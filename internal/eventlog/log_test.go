@@ -237,7 +237,9 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	}
 
 	d := &noteDomain{}
-	loaded, err := eventlog.Load(bytes.NewReader(saved.Bytes()), &stepClock{next: start(), step: time.Second}, d)
+	// A saved log is loaded with a clock at or after its last event, or the
+	// later events would count as scheduled (see schedule_test.go).
+	loaded, err := eventlog.Load(bytes.NewReader(saved.Bytes()), &stepClock{next: start().Add(2 * time.Second), step: time.Second}, d)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,14 +253,15 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	if !bytes.Equal(saved.Bytes(), again.Bytes()) {
 		t.Errorf("round trip changed the bytes:\n%s\n%s", saved.String(), again.String())
 	}
-	// Appending after a load continues the sequence. The loaded log's clock
-	// is behind the loaded events, which the log refuses to stamp.
-	if _, err := loaded.Append(eventlog.Draft{Actor: "alice", Payload: note{Text: "d"}}); !errors.Is(err, eventlog.ErrTimestamp) {
-		t.Errorf("stamping behind the loaded events: error = %v, want ErrTimestamp", err)
+	// Appending after a load continues the sequence.
+	ev, err := loaded.Append(eventlog.Draft{Actor: "alice", Payload: note{Text: "d"}})
+	if err != nil || ev.Seq != 4 || !ev.At.Equal(start().Add(2*time.Second)) {
+		t.Errorf("append after load = seq %d at %s, %v; want 4 at the clock's now", ev.Seq, ev.At, err)
 	}
-	ev, err := loaded.Append(eventlog.Draft{Actor: "alice", At: start().Add(time.Hour), Payload: note{Text: "d"}})
-	if err != nil || ev.Seq != 4 {
-		t.Errorf("append after load = seq %d, %v; want 4", ev.Seq, err)
+	// An event dated before the last one is refused, not reordered.
+	_, err = loaded.Append(eventlog.Draft{Actor: "alice", At: start(), Payload: note{Text: "e"}})
+	if !errors.Is(err, eventlog.ErrTimestamp) {
+		t.Errorf("a draft before the last event: error = %v, want ErrTimestamp", err)
 	}
 }
 
@@ -352,8 +355,11 @@ func TestRejectedAppendDoesNotAdvanceTheClock(t *testing.T) {
 		t.Errorf("first recorded event at %s, want %s: the rejection moved the clock", ev.At, start())
 	}
 	// An event with its own timestamp doesn't move the clock either.
-	if _, err := l.Append(eventlog.Draft{Actor: "alice", At: start().Add(time.Hour), Payload: note{}}); err != nil {
+	if _, err := l.Append(eventlog.Draft{Actor: "alice", At: start(), Payload: note{}}); err != nil {
 		t.Fatal(err)
+	}
+	if ev := appendNote(t, l, "next"); !ev.At.Equal(start().Add(time.Second)) {
+		t.Errorf("next stamped event at %s, want one step on", ev.At)
 	}
 }
 

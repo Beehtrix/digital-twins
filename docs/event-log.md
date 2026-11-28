@@ -24,8 +24,14 @@ flowchart LR
 
 ## Decisions
 
-- **`Clock` has `Now()` and `Advance()`.** `Now` is read-only: the timestamp for the next event, whole seconds in UTC. The log calls `Advance` only after an append stamped from `Now` was recorded, so a rejected event never moves a stepping clock. Card 006 implements both for manual, fixed-step and wall clocks. A draft with its own `At` (a seed, a builder's `At(t0)`) never touches the clock, which may then be nil. If the clock is behind the last event, the append fails with `ErrTimestamp` rather than bending the order.
-- **Future-dated events are scheduled, not appended early (decided; implemented in card 006).** Order and causality are the sequence, and timestamps never decrease as it rises. So an event dated T+1h can't be admitted while the clock reads T: every later live append at "now" would be earlier than it and fail, and stamping those with `max(now, last.At)` would make live writes invisible until T+1h. Instead a future-dated event is held in a schedule and is only sequenced (given its `Seq` and admitted through `admit`) when the clock reaches its time, in time order, before any live append at or after that time. "Seeded future events appear as the clock reaches them" then holds by construction, and the log stays strictly ordered. What 005 does now: `Append` and `Load` refuse an event earlier than the last one and otherwise admit whatever they are given, so nothing here blocks the schedule. What 006 adds: the schedule (it holds drafts, and sequence numbers in a seed file are assigned on admission for scheduled events), and the rule that `Load` of a file with future-dated events puts them in the schedule. Until then, don't seed events later than the clock.
+- **`Clock` has `Now()` and `Advance()`.** `Now` is read-only: the timestamp for the next event, whole seconds in UTC. The log calls `Advance` only after an append stamped from `Now` was recorded, so a rejected event never moves a stepping clock. `internal/clock` implements both (see below). The log reads `Now` once per operation. A draft with its own `At` (a seed, a builder's `At(t0)`) never touches the clock, which may then be nil. If the clock is behind the last event, the append fails with `ErrTimestamp` rather than bending the order.
+- **Future-dated events are scheduled, not appended early (card 006).** Order and causality are the sequence, and timestamps never decrease as it rises. So an event dated T+1h can't be admitted while the clock reads T: every later live append at "now" would be earlier than it and fail, and stamping those with `max(now, last.At)` would make live writes invisible until T+1h. Instead `Append` of a draft dated after the clock's now (or `Load` of such a line) holds it in a schedule, checked for form only and returned with `Seq` 0 (`Event.Scheduled`). It is sequenced and fully validated (`admit`, so observers and the projection see it then) when the clock reaches it. Rules:
+  - `Release` admits everything due, in time order (ties in scheduling order). `Append` calls it first, so a live write never overtakes a due event. The harness (card 008's `/_twin/clock`) calls it after moving the clock, and before reads when the clock is a wall clock. `Visible` is `Release` then `Events`: what a read serves is "events visible at now".
+  - Sequence numbers are assigned on admission, so they follow time order, not the order events were scheduled. A scheduled event's ID is known only when it appears.
+  - An event valid when scheduled can be invalid when due. It is dropped and reported (`ErrScheduled` wrapping the cause), the other due events still release, and sequence numbers have no gap. An append that triggered the release returns that error and records nothing; a retry succeeds. Dropping loudly beats holding it forever, where it would fail on every read.
+  - Without a clock nothing is in the future, so every event is admitted at once (seed-only tools).
+  - JSONL: a line after the clock's now (read once at the start) is scheduled and must have `"seq": 0`; timestamps must not decrease across the file. `Save` writes recorded events and then pending ones with seq 0. A saved log therefore loads with a clock at or after its last recorded event, or its later events would count as future.
+  - The clock's own state isn't in the log. The harness sets it (card 008); the schedule is not a timer, so nothing happens while no one releases, and a real wall clock needs a release before each read.
 - **Observers keep the projection in step.** `Log.Subscribe` registers an `Observer`; `Observe(ev)` runs for each event after validation and before it is recorded, and an error rejects the event (`ErrObserver`). The projection (card 007) subscribes, so the log and projection can't diverge, and applies in a transaction so a failure leaves it unchanged. After `Load`, subscribe, then feed the observer `Events()`.
 - **Single writer, no mutex.** A `Log` is not safe for concurrent use. The server (card 008) must serialise `Append` and reads of the log and projection (one goroutine, or its own lock). A mutex inside the log would hide that rule rather than keep it.
 - **`Load` is a constructor.** `eventlog.Load(r, clock, domains...)` returns a log or an error, never a half-loaded log. It needs fresh domains.
@@ -38,6 +44,22 @@ flowchart LR
 - **Invented rules are labelled `believed:` in code**, with the source they come from: user-repository collaborators are write-only, the last owner can't leave or step down, `defaultOrgSettings`, the bot's coarse permission, forks inheriting visibility, `membersCanChangeRepoVisibility`, and a removed member keeping their direct grants (open in [domain.md](domain.md)). A recording replaces each.
 - **Bots get a coarse permission.** An App's bot on a repository in its installation has write if any installation permission is write or admin, else read. That is enough to ask "can this actor see the repository" and nothing finer; the PR domain refines it when it needs per-resource permissions ([backlog](../tasks/backlog/app-bot-permissions.md)).
 - **Seeding is direct.** Invitations are accepted and collaborators granted in one event each, with no pending state for collaborators ([backlog](../tasks/backlog/collaborator-invitations.md)).
+
+## Clock and randomness
+
+`internal/clock.Clock` is the one clock, and the only code allowed to read the wall clock. It reads whole seconds in UTC and never moves backwards.
+
+| Mode     | Constructor            | Moves when                                       |
+| -------- | ---------------------- | ------------------------------------------------ |
+| `Manual` | `NewManual(start)`     | the harness calls `Set` or `AdvanceBy`           |
+| `Step`   | `NewStep(start, step)` | an event is recorded (`Advance`), or as `Manual` |
+| `Wall`   | `NewWall()`            | real time passes; it can't be set or advanced    |
+
+A step of 0 keeps every write in one second for tie tests; `DefaultStep` is 1 s. `Set` to an earlier time fails with `ErrBackwards`, and a wall clock that is corrected backwards holds still. Sub-second times, steps and durations are refused (`ErrPrecision`) rather than truncated, so a typo can't silently move the clock. `NewWallFrom(src)` takes the source of real time, for tests. Moving the clock doesn't release scheduled events; the log does (`Release`, above).
+
+`internal/rng.Source` is the seeded random source (PCG, whose stream Go keeps stable). `Fork(name)` derives an independent stream from the seed and a name, so adding randomness in one part of the twin doesn't shift another. Pass it as a parameter; nothing else may import `math/rand` or `crypto/rand`.
+
+Neither is safe for concurrent use; the server serialises them with the log.
 
 ## Adding an event type
 

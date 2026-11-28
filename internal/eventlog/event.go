@@ -28,6 +28,9 @@ var (
 	ErrNoClock = errors.New("no clock")
 	// ErrObserver means an observer refused an otherwise valid event.
 	ErrObserver = errors.New("observer failed")
+	// ErrScheduled wraps the reason a scheduled event, valid when it was
+	// scheduled, was refused when its time came.
+	ErrScheduled = errors.New("scheduled event failed")
 	// ErrDuplicateType means two payloads claim the same event type.
 	ErrDuplicateType = errors.New("duplicate event type")
 )
@@ -45,11 +48,13 @@ type Payload interface {
 // Event is the envelope around one cause.
 type Event struct {
 	// Seq is the sequence number, assigned by the log. It starts at 1 and rises
-	// by one for every event. Database IDs derive from it (internal/ids).
+	// by one for every event. Database IDs derive from it (internal/ids). It is
+	// 0 for an event that is scheduled and not yet sequenced.
 	Seq int64
 	// At is the event's time: whole seconds, UTC. Timestamps may repeat but
-	// never decrease as Seq rises. It may be in the future of the clock's now;
-	// visibility is the projection's concern.
+	// never decrease as Seq rises. An event dated after the clock's now is
+	// scheduled and only sequenced once the clock reaches it, so every
+	// recorded event is visible.
 	At time.Time
 	// Actor is the login of who caused the event: a user, an App's bot
 	// ("slug[bot]"), or the harness for causes that are GitHub's own.
@@ -57,6 +62,10 @@ type Event struct {
 	// Payload is the cause. Its EventType is the event's type.
 	Payload Payload
 }
+
+// Scheduled reports whether the event is waiting for the clock to reach it, so
+// has no sequence number yet.
+func (e Event) Scheduled() bool { return e.Seq == 0 }
 
 // Type is the event's type.
 func (e Event) Type() Type { return e.Payload.EventType() }
@@ -66,13 +75,15 @@ type Draft struct {
 	// Actor is required.
 	Actor string
 	// At is optional: the zero time asks the log to stamp the event from its
-	// clock. A seed file or a builder sets it to give the event a fixed date.
+	// clock. A seed file or a builder sets it to give the event a fixed date;
+	// a date after the clock's now schedules the event until the clock gets there.
 	At time.Time
 	// Payload is required, and its type must be registered.
 	Payload Payload
 }
 
-// Clock supplies event timestamps. Card 006 builds the real clocks.
+// Clock supplies event timestamps, and says when scheduled events are due.
+// internal/clock has the real clocks (manual, fixed step, wall).
 //
 // Timestamps are whole seconds in UTC. The log only advances the clock after
 // an append succeeds, so a rejected event never moves a stepping clock.

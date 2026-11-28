@@ -24,6 +24,9 @@
 //
 // # Clock
 //
-// The log takes a minimal Clock. A Log is not safe for concurrent use: the
-// twin has a single writer.
+// The log takes a Clock (internal/clock has the manual, fixed-step and wall
+// modes). An event dated after the clock's now is scheduled, and only
+// sequenced and validated when the clock reaches it (Release, Visible), so
+// "the events visible at now" are exactly the recorded ones. A Log is not safe
+// for concurrent use: the twin has a single writer.
 package eventlog

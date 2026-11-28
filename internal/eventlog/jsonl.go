@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"reflect"
+	"slices"
 	"time"
 )
 
@@ -25,10 +26,11 @@ type wire struct {
 	Payload json.RawMessage `json:"payload"`
 }
 
-// Save writes every event as JSONL, one event per line. The output is
-// deterministic: the same log always gives the same bytes.
+// Save writes every event as JSONL, one event per line: the recorded events,
+// then the scheduled ones with seq 0. The output is deterministic: the same
+// log always gives the same bytes.
 func (l *Log) Save(w io.Writer) error {
-	for _, ev := range l.events {
+	for _, ev := range slices.Concat(l.events, l.scheduled) {
 		line, err := encodeEvent(ev)
 		if err != nil {
 			return err
@@ -44,7 +46,13 @@ func (l *Log) Save(w io.Writer) error {
 // validation as Append, so a bad reference, a gap in the sequence, a
 // decreasing timestamp or an unknown field fails loudly with the line number.
 // Events keep the sequence number and timestamp in the file, which must start
-// at 1. The domains must be fresh (unused). On error no log is returned, so a
+// at 1 and never go back in time.
+//
+// An event dated after the clock's now (read once, at the start) is scheduled,
+// not admitted; see Log.Release. It has no sequence number until then, so its
+// "seq" must be 0, and so must every line after it be dated no earlier. Save
+// writes pending events this way, so a log round trips. Without a clock
+// nothing is scheduled. The domains must be fresh (unused). On error no log is returned, so a
 // half-loaded log can't be used; the domains are spent too.
 //
 // The returned log has no observers; subscribe, then feed them Events.
@@ -53,6 +61,7 @@ func Load(r io.Reader, clock Clock, domains ...Domain) (*Log, error) {
 	if err != nil {
 		return nil, err
 	}
+	now, hasClock := l.now()
 	br := bufio.NewReader(r)
 	for line := 1; ; line++ {
 		raw, err := br.ReadBytes('\n')
@@ -67,13 +76,38 @@ func Load(r io.Reader, clock Clock, domains ...Domain) (*Log, error) {
 		if derr != nil {
 			return nil, fmt.Errorf("line %d: %w", line, derr)
 		}
-		if aerr := l.admit(ev); aerr != nil {
+		if aerr := l.admitOrSchedule(ev, now, hasClock); aerr != nil {
 			return nil, fmt.Errorf("line %d: %w", line, aerr)
 		}
 		if atEOF {
 			return l, nil // the last line had no newline
 		}
 	}
+}
+
+// admitOrSchedule is Load's path for one decoded event. Timestamps must not go
+// back across the whole file, scheduled lines included.
+func (l *Log) admitOrSchedule(ev Event, now time.Time, hasClock bool) error {
+	if n := len(l.scheduled); n > 0 && ev.At.Before(l.scheduled[n-1].At) {
+		return fmt.Errorf("%w: event at %s is before the scheduled event at %s",
+			ErrTimestamp, formatTime(ev.At), formatTime(l.scheduled[n-1].At))
+	}
+	if !hasClock || !ev.At.After(now) {
+		return l.admit(ev)
+	}
+	if ev.Seq != 0 {
+		return fmt.Errorf("%w: event %d at %s is after the clock's now (%s), so it is scheduled and needs seq 0",
+			ErrSequence, ev.Seq, formatTime(ev.At), formatTime(now))
+	}
+	if err := l.precheck(ev); err != nil {
+		return err
+	}
+	if n := len(l.events); n > 0 && ev.At.Before(l.events[n-1].At) {
+		return fmt.Errorf("%w: event at %s is before event %d at %s",
+			ErrTimestamp, formatTime(ev.At), l.events[n-1].Seq, formatTime(l.events[n-1].At))
+	}
+	l.schedule(ev)
+	return nil
 }
 
 func encodeEvent(ev Event) ([]byte, error) {
