@@ -3,6 +3,8 @@ package eventlog_test
 import (
 	"bytes"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -34,9 +36,26 @@ type noteDomain struct {
 
 func (*noteDomain) Payloads() []eventlog.Payload { return []eventlog.Payload{note{}} }
 
-func (*noteDomain) Check(ev eventlog.Event) error {
-	if n, ok := ev.Payload.(note); ok && strings.Contains(n.Text, "banned") {
+// Check has three rules, so tests can make events valid or invalid by what
+// happened before them: "banned" never passes; "needs:X" needs a note X;
+// and a note "k=v" needs a key k nobody has used.
+func (d *noteDomain) Check(ev eventlog.Event) error {
+	n, ok := ev.Payload.(note)
+	if !ok {
+		return nil
+	}
+	if strings.Contains(n.Text, "banned") {
 		return errBanned
+	}
+	if need, ok := strings.CutPrefix(n.Text, "needs:"); ok && !slices.Contains(d.applied, need) {
+		return fmt.Errorf("%w: %s", eventlog.ErrReference, need)
+	}
+	if key, _, ok := strings.Cut(n.Text, "="); ok {
+		for _, a := range d.applied {
+			if k, _, _ := strings.Cut(a, "="); k == key && strings.Contains(a, "=") {
+				return fmt.Errorf("%w: key %s", eventlog.ErrExists, key)
+			}
+		}
 	}
 	return nil
 }
@@ -66,15 +85,29 @@ func (c *stepClock) Advance()       { c.next = c.next.Add(c.step) }
 
 func start() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) }
 
+// notes is a factory for the toy domains. The first noteDomain it builds is
+// the log's own (later ones are dry runs), and is kept in main.
+type notes struct{ main *noteDomain }
+
+func (n *notes) build() []eventlog.Domain {
+	d := &noteDomain{}
+	if n.main == nil {
+		n.main = d
+	}
+	return []eventlog.Domain{d, otherDomain{}}
+}
+
 func newLog(t *testing.T, step time.Duration) (*eventlog.Log, *noteDomain) {
 	t.Helper()
-	d := &noteDomain{}
-	l, err := eventlog.New(&stepClock{next: start(), step: step}, d, otherDomain{})
+	n := &notes{}
+	l, err := eventlog.New(&stepClock{next: start(), step: step}, n.build)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return l, d
+	return l, n.main
 }
+
+func noteFactory() []eventlog.Domain { return (&notes{}).build() }
 
 func appendNote(t *testing.T, l *eventlog.Log, text string) eventlog.Event {
 	t.Helper()
@@ -117,7 +150,7 @@ func TestAppendWithExplicitTimestamp(t *testing.T) {
 	t.Parallel()
 
 	future := start().Add(48 * time.Hour)
-	l, err := eventlog.New(nil, &noteDomain{})
+	l, err := eventlog.New(nil, noteFactory)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +208,7 @@ func TestAppendRejectsInvalidEventsAndRecordsNothing(t *testing.T) {
 func TestUnknownTypeIsReported(t *testing.T) {
 	t.Parallel()
 
-	l, err := eventlog.New(nil, &noteDomain{})
+	l, err := eventlog.New(nil, func() []eventlog.Domain { return []eventlog.Domain{&noteDomain{}} })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +221,7 @@ func TestUnknownTypeIsReported(t *testing.T) {
 func TestNewRejectsDuplicateTypes(t *testing.T) {
 	t.Parallel()
 
-	_, err := eventlog.New(nil, &noteDomain{}, clashDomain{})
+	_, err := eventlog.New(nil, func() []eventlog.Domain { return []eventlog.Domain{&noteDomain{}, clashDomain{}} })
 	if !errors.Is(err, eventlog.ErrDuplicateType) {
 		t.Errorf("error = %v, want ErrDuplicateType", err)
 	}
@@ -236,15 +269,15 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		t.Errorf("first line = %s, want %s", first, want)
 	}
 
-	d := &noteDomain{}
+	n := &notes{}
 	// A saved log is loaded with a clock at or after its last event, or the
 	// later events would count as scheduled (see schedule_test.go).
-	loaded, err := eventlog.Load(bytes.NewReader(saved.Bytes()), &stepClock{next: start().Add(2 * time.Second), step: time.Second}, d)
+	loaded, err := eventlog.Load(bytes.NewReader(saved.Bytes()), &stepClock{next: start().Add(2 * time.Second), step: time.Second}, n.build)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(d.applied) != 3 {
-		t.Errorf("loading applied %d events, want 3", len(d.applied))
+	if len(n.main.applied) != 3 {
+		t.Errorf("loading applied %d events, want 3", len(n.main.applied))
 	}
 	var again bytes.Buffer
 	if err := loaded.Save(&again); err != nil {
@@ -269,7 +302,7 @@ func TestLoadAcceptsAMissingFinalNewline(t *testing.T) {
 	t.Parallel()
 
 	line := `{"seq":1,"at":"2026-01-02T03:04:05Z","actor":"alice","type":"note","payload":{"text":"a"}}`
-	l, err := eventlog.Load(strings.NewReader(line), nil, &noteDomain{})
+	l, err := eventlog.Load(strings.NewReader(line), nil, noteFactory)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -310,7 +343,7 @@ func TestLoadFailsLoudly(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			l, err := eventlog.Load(strings.NewReader(tt.input), nil, &noteDomain{})
+			l, err := eventlog.Load(strings.NewReader(tt.input), nil, noteFactory)
 			if l != nil {
 				t.Error("a failed Load returned a log")
 			}
@@ -401,5 +434,17 @@ func TestObserversSeeEachAdmittedEventOnce(t *testing.T) {
 	}
 	if l.Len() != 2 || len(d.applied) != 2 {
 		t.Errorf("an event the observer refused was recorded: %d events", l.Len())
+	}
+	// An observer fault is fatal: the log refuses everything after it, even
+	// once the observer recovers, until it is rebuilt.
+	obs.fail = false
+	if _, err := l.Append(eventlog.Draft{Actor: "alice", Payload: note{Text: "d"}}); !errors.Is(err, eventlog.ErrBroken) || !errors.Is(err, errRefused) {
+		t.Errorf("append after the fault: error = %v, want ErrBroken wrapping the cause", err)
+	}
+	if _, err := l.Visible(); !errors.Is(err, eventlog.ErrBroken) {
+		t.Errorf("Visible after the fault: error = %v, want ErrBroken", err)
+	}
+	if _, err := l.AdvanceClock(time.Second); !errors.Is(err, eventlog.ErrBroken) {
+		t.Errorf("AdvanceClock after the fault: error = %v, want ErrBroken", err)
 	}
 }

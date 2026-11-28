@@ -27,10 +27,12 @@ type wire struct {
 }
 
 // Save writes every event as JSONL, one event per line: the recorded events,
-// then the scheduled ones with seq 0. The output is deterministic: the same
-// log always gives the same bytes.
+// then the scheduled ones, each with the sequence number it has or will have
+// if nothing else is recorded first. The output is deterministic: the same log
+// always gives the same bytes.
 func (l *Log) Save(w io.Writer) error {
-	for _, ev := range slices.Concat(l.events, l.scheduled) {
+	for i, ev := range slices.Concat(l.events, l.scheduled) {
+		ev.Seq = int64(i) + 1
 		line, err := encodeEvent(ev)
 		if err != nil {
 			return err
@@ -43,25 +45,33 @@ func (l *Log) Save(w io.Writer) error {
 }
 
 // Load builds a log from JSONL events, admitting each through the same
-// validation as Append, so a bad reference, a gap in the sequence, a
-// decreasing timestamp or an unknown field fails loudly with the line number.
-// Events keep the sequence number and timestamp in the file, which must start
-// at 1 and never go back in time.
+// validation as Append, so a bad reference, a decreasing timestamp or an
+// unknown field fails loudly with the line number. Timestamps must never go
+// back across the file.
+//
+// The "seq" of a line is optional. If it is there it must equal the line's
+// position (1 for the first event, and so on), which catches a deleted or
+// repeated line; either way the log assigns sequence numbers itself, on
+// admission. A seed therefore doesn't depend on the clock it is loaded under.
 //
 // An event dated after the clock's now (read once, at the start) is scheduled,
-// not admitted; see Log.Release. It has no sequence number until then, so its
-// "seq" must be 0, and so must every line after it be dated no earlier. Save
-// writes pending events this way, so a log round trips. Without a clock
-// nothing is scheduled. The domains must be fresh (unused). On error no log is returned, so a
-// half-loaded log can't be used; the domains are spent too.
+// not admitted; see Log.Release. The file is time ordered, so the events
+// admitted are a prefix of it and get the sequence numbers the file gives
+// them. Once everything is read the schedule is dry-run (see Log.Append), so a
+// seed whose future events can't be admitted fails here, on the line of the
+// first one that can't. Without a clock nothing is scheduled.
+//
+// On error no log is returned, so a half-loaded log can't be used. The
+// factory builds the log's domains, and may be called again for the dry run.
 //
 // The returned log has no observers; subscribe, then feed them Events.
-func Load(r io.Reader, clock Clock, domains ...Domain) (*Log, error) {
-	l, err := New(clock, domains...)
+func Load(r io.Reader, clock Clock, build Factory) (*Log, error) {
+	l, err := New(clock, build)
 	if err != nil {
 		return nil, err
 	}
 	now, hasClock := l.now()
+	var pendingLines []int // the line of each scheduled event
 	br := bufio.NewReader(r)
 	for line := 1; ; line++ {
 		raw, err := br.ReadBytes('\n')
@@ -70,44 +80,63 @@ func Load(r io.Reader, clock Clock, domains ...Domain) (*Log, error) {
 			return nil, fmt.Errorf("read line %d: %w", line, err)
 		}
 		if len(raw) == 0 {
-			return l, nil // a clean end: the last line had its newline
+			break // a clean end: the last line had its newline
 		}
 		ev, derr := l.decode(raw)
 		if derr != nil {
 			return nil, fmt.Errorf("line %d: %w", line, derr)
 		}
-		if aerr := l.admitOrSchedule(ev, now, hasClock); aerr != nil {
+		scheduled, aerr := l.admitOrSchedule(ev, now, hasClock)
+		if aerr != nil {
 			return nil, fmt.Errorf("line %d: %w", line, aerr)
 		}
+		if scheduled {
+			pendingLines = append(pendingLines, line)
+		}
 		if atEOF {
-			return l, nil // the last line had no newline
+			break // the last line had no newline
 		}
 	}
+	if len(l.scheduled) > 0 {
+		if i, err := l.dryRun(l.scheduled); err != nil {
+			return nil, fmt.Errorf("line %d: %w: it would be refused when due: %w", pendingLines[i], ErrScheduled, err)
+		}
+	}
+	return l, nil
 }
 
-// admitOrSchedule is Load's path for one decoded event. Timestamps must not go
-// back across the whole file, scheduled lines included.
-func (l *Log) admitOrSchedule(ev Event, now time.Time, hasClock bool) error {
-	if n := len(l.scheduled); n > 0 && ev.At.Before(l.scheduled[n-1].At) {
-		return fmt.Errorf("%w: event at %s is before the scheduled event at %s",
-			ErrTimestamp, formatTime(ev.At), formatTime(l.scheduled[n-1].At))
+// admitOrSchedule is Load's path for one decoded event. It reports whether the
+// event was scheduled rather than admitted.
+func (l *Log) admitOrSchedule(ev Event, now time.Time, hasClock bool) (bool, error) {
+	position := int64(len(l.events)+len(l.scheduled)) + 1
+	if ev.Seq != 0 && ev.Seq != position {
+		return false, fmt.Errorf("%w: got %d, want %d", ErrSequence, ev.Seq, position)
+	}
+	if t, ok := l.latest(); ok && ev.At.Before(t) {
+		return false, fmt.Errorf("%w: event at %s is before the previous event at %s",
+			ErrTimestamp, formatTime(ev.At), formatTime(t))
 	}
 	if !hasClock || !ev.At.After(now) {
-		return l.admit(ev)
+		ev.Seq = int64(len(l.events)) + 1 // equals position: the admitted events are a prefix
+		return false, l.admit(ev)
 	}
-	if ev.Seq != 0 {
-		return fmt.Errorf("%w: event %d at %s is after the clock's now (%s), so it is scheduled and needs seq 0",
-			ErrSequence, ev.Seq, formatTime(ev.At), formatTime(now))
-	}
+	ev.Seq = 0
 	if err := l.precheck(ev); err != nil {
-		return err
+		return false, err
 	}
-	if n := len(l.events); n > 0 && ev.At.Before(l.events[n-1].At) {
-		return fmt.Errorf("%w: event at %s is before event %d at %s",
-			ErrTimestamp, formatTime(ev.At), l.events[n-1].Seq, formatTime(l.events[n-1].At))
+	l.scheduled = append(l.scheduled, ev)
+	return true, nil
+}
+
+// latest is the time of the last event recorded or scheduled.
+func (l *Log) latest() (time.Time, bool) {
+	if n := len(l.scheduled); n > 0 {
+		return l.scheduled[n-1].At, true
 	}
-	l.schedule(ev)
-	return nil
+	if n := len(l.events); n > 0 {
+		return l.events[n-1].At, true
+	}
+	return time.Time{}, false
 }
 
 func encodeEvent(ev Event) ([]byte, error) {

@@ -107,9 +107,9 @@ func (c *Clock) Mode() Mode { return c.mode }
 // StepSize is the step of a Step clock, and 0 for the other modes.
 func (c *Clock) StepSize() time.Duration { return c.step }
 
-// Now is the current time, whole seconds in UTC. It never goes backwards, and
-// reading it doesn't change the simulated time (a wall clock only remembers
-// the latest reading so it can't go back).
+// Now is the current time, whole seconds in UTC. It never goes backwards. A
+// manual or step clock is unchanged by reading it; a wall clock remembers its
+// latest reading, so that a system clock corrected backwards can't move it back.
 func (c *Clock) Now() time.Time {
 	if c.mode == Wall {
 		if t := c.wall().UTC().Truncate(time.Second); t.After(c.now) {
@@ -128,9 +128,9 @@ func (c *Clock) Advance() {
 }
 
 // Set moves a Manual or Step clock to t. Setting it to now is allowed;
-// anything earlier fails with ErrBackwards. Events dated by the clock's old
-// time don't change, and scheduled events become visible once the log is
-// released (eventlog.Log.Release).
+// anything earlier fails with ErrBackwards. Events already recorded don't
+// change. Move the clock through eventlog.Log.SetClock, which also releases
+// the scheduled events that became due.
 func (c *Clock) Set(t time.Time) error {
 	if c.mode == Wall {
 		return ErrWallClock

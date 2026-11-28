@@ -26,11 +26,17 @@ var (
 	ErrTimestamp = errors.New("invalid timestamp")
 	// ErrNoClock means an event needed stamping and the log has no clock.
 	ErrNoClock = errors.New("no clock")
-	// ErrObserver means an observer refused an otherwise valid event.
+	// ErrObserver means an observer failed on an otherwise valid event. It is
+	// fatal: see ErrBroken.
 	ErrObserver = errors.New("observer failed")
-	// ErrScheduled wraps the reason a scheduled event, valid when it was
-	// scheduled, was refused when its time came.
-	ErrScheduled = errors.New("scheduled event failed")
+	// ErrScheduled wraps the reason a scheduled event was refused, when it was
+	// scheduled (a dry run found it can't be admitted) or when it came due.
+	ErrScheduled = errors.New("scheduled event refused")
+	// ErrBroken means an observer failed earlier, so the log refuses to move
+	// until it is rebuilt from its events.
+	ErrBroken = errors.New("event log is broken")
+	// ErrClockFixed means the log's clock can't be set or advanced by the log.
+	ErrClockFixed = errors.New("clock cannot be moved by the log")
 	// ErrDuplicateType means two payloads claim the same event type.
 	ErrDuplicateType = errors.New("duplicate event type")
 )
@@ -94,6 +100,14 @@ type Clock interface {
 	// Advance moves the clock on by its step after an event stamped from Now
 	// was recorded: a fixed-step clock moves, a manual or wall clock does not.
 	Advance()
+}
+
+// MovableClock is a Clock the harness can move. Log.SetClock and
+// Log.AdvanceClock use it, and release what became due.
+type MovableClock interface {
+	Clock
+	Set(t time.Time) error
+	AdvanceBy(d time.Duration) error
 }
 
 // Observer sees every admitted event, once, in sequence order. The projection

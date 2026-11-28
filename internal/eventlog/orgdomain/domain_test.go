@@ -29,8 +29,14 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	d := orgdomain.New()
-	l, err := eventlog.New(&secondClock{next: start()}, d)
+	var d *orgdomain.Domain
+	l, err := eventlog.New(&secondClock{next: start()}, func() []eventlog.Domain {
+		dom := orgdomain.New()
+		if d == nil {
+			d = dom // the log's own domain; later calls are dry runs
+		}
+		return []eventlog.Domain{dom}
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +137,7 @@ func TestEveryEventTypeAppliesAndRoundTrips(t *testing.T) {
 	if err := w.log.Save(&saved); err != nil {
 		t.Fatal(err)
 	}
-	loadedLog, err := eventlog.Load(bytes.NewReader(saved.Bytes()), nil, orgdomain.New())
+	loadedLog, err := eventlog.Load(bytes.NewReader(saved.Bytes()), nil, func() []eventlog.Domain { return []eventlog.Domain{orgdomain.New()} })
 	if err != nil {
 		t.Fatalf("load: %v\n%s", err, saved.String())
 	}

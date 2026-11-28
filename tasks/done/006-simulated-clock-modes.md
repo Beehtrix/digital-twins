@@ -43,3 +43,10 @@ Changed from 005: `Append` with its own `At` in the future of a clock now schedu
 For later cards: 007's projection subscribes as an observer, so it only ever sees visible events; reads call `Log.Release` first (or `Visible`). 008's `/_twin/clock` set and advance must call `Release` afterwards, and wrap `Set`/`AdvanceBy` errors (`ErrBackwards`, `ErrWallClock`, `ErrPrecision`) as 4xx. 009's builder can use `At` freely: a future `At` is a scheduled event. No card needs correcting.
 
 Deferred: switching a clock's mode at runtime (construct a new clock for now), and a timer-driven release for wall-clock servers (reads release instead, which keeps the twin free of goroutines).
+
+### Review follow-up
+
+- **Fail early, drop loudly.** Scheduling (and `Load`) dry-runs the whole schedule on a scratch log, so an event that can't be admitted fails at `Append` or `Load` with its line. To build scratch domains, `New` and `Load` now take an `eventlog.Factory` instead of domain values. An event that live writes make invalid by its due time goes to the persistent `Log.Dropped()` (event and reason) and never fails someone else's `Append`. Observer errors are fatal: the log is broken (`ErrBroken`) until rebuilt.
+- **The log owns the clock.** `Log.SetClock` and `Log.AdvanceClock` (via `MovableClock`) release what became due; `Visible` and `VisibleAfter` release before reading, so 008 never calls `Release`. The correction above to "For later cards" is: 008 uses `SetClock`, `AdvanceClock`, `Visible` and `Dropped`. A clock move is not rolled back by drops (documented).
+- **JSONL `seq` is optional** and checked against the line's position, so a seed loads under any start clock. `Save` writes a seq on every line. This replaces the "seq must be 0" rule above.
+- Nits: the wall clock's `Now` comment is honest, the duplicated timestamp check in `Load` is one check, and tests cover stable same-second order, a cascading drop, and an observer failure during release.

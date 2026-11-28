@@ -8,6 +8,12 @@ import (
 	"time"
 )
 
+// Factory builds a fresh, unused set of domains each time it is called. The
+// log calls it once for itself and once for each dry run of the schedule
+// (domains hold validation state, and one that depends on another must be
+// built with its dependency, so the log can't copy them).
+type Factory func() []Domain
+
 // Log is the ordered record of everything that happened. Create one with New
 // or Load.
 //
@@ -15,13 +21,19 @@ import (
 // server (card 008) must run Append and every read of the log (and of the
 // projection fed by it) from one goroutine, or guard them with its own lock.
 // The log has no mutex, so that the rule is the server's to see, not hidden.
+//
+// Serve reads from Visible and VisibleAfter, which release what is due first.
+// Events and After return what is recorded without releasing, for tests,
+// saving and catching an observer up.
 type Log struct {
 	clock     Clock
-	domains   []Domain
+	build     Factory
 	types     map[Type]registration
 	events    []Event
 	scheduled []Event // future-dated, Seq 0, in release order
+	dropped   []Dropped
 	observers []Observer
+	fatal     error // set when an observer fails; the log then refuses to move
 }
 
 type registration struct {
@@ -29,12 +41,21 @@ type registration struct {
 	payload reflect.Type
 }
 
-// New returns an empty log that admits the payloads of the given domains. The
-// clock may be nil if every event is given its own timestamp (as a seed file
-// does). It fails if two payloads claim one type.
-func New(clock Clock, domains ...Domain) (*Log, error) {
-	l := &Log{clock: clock, domains: domains, types: map[Type]registration{}}
-	for _, d := range domains {
+// Dropped is a scheduled event that was refused when its time came, and why.
+// It stays in Log.Dropped, so a harness can show it (/_twin, card 008).
+type Dropped struct {
+	// Event is the event as it was scheduled (Seq 0).
+	Event Event
+	// Err is why it was refused, wrapping ErrScheduled and the cause.
+	Err error
+}
+
+// New returns an empty log that admits the payloads of the domains the factory
+// builds. The clock may be nil if every event is given its own timestamp (as a
+// seed file does). It fails if two payloads claim one type.
+func New(clock Clock, build Factory) (*Log, error) {
+	l := &Log{clock: clock, build: build, types: map[Type]registration{}}
+	for _, d := range build() {
 		for _, p := range d.Payloads() {
 			typ := p.EventType()
 			if _, dup := l.types[typ]; dup {
@@ -48,6 +69,10 @@ func New(clock Clock, domains ...Domain) (*Log, error) {
 
 // Subscribe registers an observer for every event admitted from now on. To
 // catch up on earlier events (after Load, say), read Events or After first.
+//
+// Observers are the projection: an error from one is a fault in the twin, not
+// a rejected cause. It rejects the event and makes the log refuse everything
+// after (ErrBroken); rebuild the log from its events.
 func (l *Log) Subscribe(o Observer) { l.observers = append(l.observers, o) }
 
 // Append numbers, stamps, validates and records one event, and returns it. It
@@ -56,16 +81,20 @@ func (l *Log) Subscribe(o Observer) { l.observers = append(l.observers, o) }
 //
 // A draft with its own At is dated by the caller and doesn't touch the clock.
 // If that time is later than the clock's now, the event is scheduled instead
-// of recorded: it is checked for form only, returned with Seq 0 (see
-// Event.Scheduled), and sequenced and fully validated when the clock reaches
-// it (see Release). Without a clock nothing can be in the future, so every
-// event is recorded at once.
+// of recorded: it is returned with Seq 0 (see Event.Scheduled), and sequenced
+// and validated when the clock reaches it (see Release). Scheduling dry-runs
+// the whole schedule on a scratch log, so an event that couldn't be admitted
+// when its turn comes fails here, with ErrScheduled. Without a clock nothing
+// can be in the future, so every event is recorded at once.
 //
 // Events already due are released first, so a live write never overtakes a
-// scheduled event that the clock has passed. If one of them fails, Append
-// returns that error (wrapping ErrScheduled) and records nothing: the failed
-// events are gone from the schedule, so the caller may retry.
+// scheduled event the clock has passed. One of them failing is not this
+// caller's error: it goes to Dropped. Append fails only for the draft itself,
+// or because the log is broken.
 func (l *Log) Append(d Draft) (Event, error) {
+	if err := l.broken(); err != nil {
+		return Event{}, err
+	}
 	now, hasClock := l.now()
 	at, stamped := d.At, false
 	if at.IsZero() {
@@ -79,12 +108,17 @@ func (l *Log) Append(d Draft) (Event, error) {
 		return Event{}, err
 	}
 	if hasClock {
-		if err := l.release(now); err != nil {
+		if _, err := l.release(now); err != nil {
 			return Event{}, err
 		}
 	}
 	if hasClock && at.After(now) {
-		l.schedule(ev)
+		candidate := l.withScheduled(ev)
+		if i, err := l.dryRun(candidate); err != nil {
+			return Event{}, fmt.Errorf("%w: scheduled event %d (%s at %s) would be refused when due: %w",
+				ErrScheduled, i+1, candidate[i].Type(), formatTime(candidate[i].At), err)
+		}
+		l.scheduled = candidate
 		return ev, nil
 	}
 	ev.Seq = int64(len(l.events)) + 1
@@ -99,31 +133,91 @@ func (l *Log) Append(d Draft) (Event, error) {
 
 // Release admits every scheduled event the clock has reached, in time order
 // (ties in the order they were scheduled), giving each the next sequence
-// number. Call it after moving the clock and before reading, so that what is
-// read is what is visible at now. Append calls it too. A wall clock moves
-// without anyone telling the log, so a server using one releases before each
-// read.
+// number, and returns the events dropped on the way (also kept in Dropped).
+// Append, Visible, SetClock and AdvanceClock release by themselves, so a
+// caller rarely needs it; a wall clock moves without anyone telling the log,
+// which is why reads go through Visible.
 //
-// An event that was valid when scheduled can be invalid by the time it is due
-// (its repository was archived, say). It is then dropped from the schedule
-// and reported with ErrScheduled; the other due events are still released and
-// every failure is returned together.
-func (l *Log) Release() error {
+// An event that was valid when scheduled can be invalid by the time it is due,
+// because live writes came in between (its repository was archived, say). It
+// is dropped, the other due events still release, and sequence numbers have no
+// gap. The error is for a broken log only: an observer (the projection)
+// failing is not a drop. The event stays scheduled and the log refuses
+// everything after (ErrBroken).
+func (l *Log) Release() ([]Dropped, error) {
+	if err := l.broken(); err != nil {
+		return nil, err
+	}
 	now, ok := l.now()
 	if !ok {
-		return nil
+		return nil, nil
 	}
 	return l.release(now)
+}
+
+// SetClock moves the clock to t and releases what became due. The log owns
+// clock movement so that releasing can't be forgotten. It fails if the log has
+// no clock or one that can't be moved (ErrClockFixed), or with the clock's
+// own error (clock.ErrBackwards, clock.ErrWallClock).
+//
+// The move is not rolled back if releasing drops events: the clock is where
+// the harness put it, and the drops are the returned data.
+func (l *Log) SetClock(t time.Time) ([]Dropped, error) {
+	m, err := l.movable()
+	if err != nil {
+		return nil, err
+	}
+	if err := m.Set(t); err != nil {
+		return nil, fmt.Errorf("set clock: %w", err)
+	}
+	return l.Release()
+}
+
+// AdvanceClock moves the clock forward by d and releases what became due. See
+// SetClock.
+func (l *Log) AdvanceClock(d time.Duration) ([]Dropped, error) {
+	m, err := l.movable()
+	if err != nil {
+		return nil, err
+	}
+	if err := m.AdvanceBy(d); err != nil {
+		return nil, fmt.Errorf("advance clock: %w", err)
+	}
+	return l.Release()
+}
+
+func (l *Log) movable() (MovableClock, error) {
+	if err := l.broken(); err != nil {
+		return nil, err
+	}
+	if l.clock == nil {
+		return nil, ErrNoClock
+	}
+	m, ok := l.clock.(MovableClock)
+	if !ok {
+		return nil, ErrClockFixed
+	}
+	return m, nil
 }
 
 // Visible releases what is due and returns every event visible at the clock's
 // now, in sequence order. Without a clock, every event is visible.
 func (l *Log) Visible() ([]Event, error) {
-	if err := l.Release(); err != nil {
+	return l.VisibleAfter(0)
+}
+
+// VisibleAfter is Visible for the events with a sequence number above seq, so
+// a consumer that has applied events up to seq can catch up.
+func (l *Log) VisibleAfter(seq int64) ([]Event, error) {
+	if _, err := l.Release(); err != nil {
 		return nil, err
 	}
-	return l.Events(), nil
+	return l.After(seq), nil
 }
+
+// Dropped returns a copy of every scheduled event that was refused when due,
+// oldest first. It only grows.
+func (l *Log) Dropped() []Dropped { return slices.Clone(l.dropped) }
 
 // Pending returns a copy of the scheduled events (Seq 0) in the order they
 // will be released.
@@ -138,6 +232,13 @@ func (l *Log) NextDue() (time.Time, bool) {
 	return l.scheduled[0].At, true
 }
 
+func (l *Log) broken() error {
+	if l.fatal != nil {
+		return fmt.Errorf("%w: %w", ErrBroken, l.fatal)
+	}
+	return nil
+}
+
 // now reads the clock once, so one operation sees one instant even if a wall
 // clock ticks over.
 func (l *Log) now() (time.Time, bool) {
@@ -147,32 +248,64 @@ func (l *Log) now() (time.Time, bool) {
 	return l.clock.Now(), true
 }
 
-func (l *Log) schedule(ev Event) {
+// withScheduled returns the schedule with ev added: in time order, after any
+// events at the same time.
+func (l *Log) withScheduled(ev Event) []Event {
 	i := slices.IndexFunc(l.scheduled, func(s Event) bool { return s.At.After(ev.At) })
 	if i < 0 {
 		i = len(l.scheduled)
 	}
-	l.scheduled = slices.Insert(l.scheduled, i, ev)
+	return slices.Insert(slices.Clone(l.scheduled), i, ev)
 }
 
-func (l *Log) release(now time.Time) error {
-	n := 0
-	for n < len(l.scheduled) && !l.scheduled[n].At.After(now) {
-		n++
+// dryRun admits the recorded events and then the given schedule, in release
+// order, on a scratch log with fresh domains, and returns the index of the
+// first scheduled event that is refused. Live writes between now and then can
+// still make an event fail when due (that is what Dropped is for), but a
+// seed or a scheduled write that is wrong by itself fails now.
+func (l *Log) dryRun(schedule []Event) (int, error) {
+	scratch, err := New(nil, l.build)
+	if err != nil {
+		return -1, err
 	}
-	if n == 0 {
-		return nil
-	}
-	due := l.scheduled[:n]
-	l.scheduled = slices.Clone(l.scheduled[n:])
-	var errs []error
-	for _, ev := range due {
-		ev.Seq = int64(len(l.events)) + 1
-		if err := l.admit(ev); err != nil {
-			errs = append(errs, fmt.Errorf("%w: %w", ErrScheduled, err))
+	for _, ev := range l.events {
+		if err := scratch.admit(ev); err != nil {
+			return -1, fmt.Errorf("replay recorded events: %w", err)
 		}
 	}
-	return errors.Join(errs...)
+	for i, ev := range schedule {
+		ev.Seq = int64(len(scratch.events)) + 1
+		if err := scratch.admit(ev); err != nil {
+			return i, err
+		}
+	}
+	return -1, nil
+}
+
+func (l *Log) release(now time.Time) ([]Dropped, error) {
+	var dropped []Dropped
+	for len(l.scheduled) > 0 && !l.scheduled[0].At.After(now) {
+		ev := l.scheduled[0]
+		ev.Seq = int64(len(l.events)) + 1
+		err := l.admit(ev)
+		if errors.Is(err, ErrObserver) {
+			return dropped, err // stays scheduled; the log is now broken
+		}
+		l.scheduled = slices.Delete(l.scheduled, 0, 1)
+		if err != nil {
+			d := Dropped{Event: l.scheduledForm(ev), Err: fmt.Errorf("%w: %w", ErrScheduled, err)}
+			l.dropped = append(l.dropped, d)
+			dropped = append(dropped, d)
+		}
+	}
+	return dropped, nil
+}
+
+// scheduledForm is ev as it was scheduled, without the sequence number the
+// failed admission gave it.
+func (*Log) scheduledForm(ev Event) Event {
+	ev.Seq = 0
+	return ev
 }
 
 // precheck is the part of validation that needs no log state: the form of the
@@ -213,7 +346,8 @@ func (l *Log) admit(ev Event) error {
 	}
 	for _, o := range l.observers {
 		if err := o.Observe(ev); err != nil {
-			return fmt.Errorf("event %d (%s): %w: %w", ev.Seq, ev.Type(), ErrObserver, err)
+			l.fatal = fmt.Errorf("event %d (%s): %w: %w", ev.Seq, ev.Type(), ErrObserver, err)
+			return l.fatal
 		}
 	}
 	l.events = append(l.events, ev)
@@ -224,7 +358,8 @@ func (l *Log) admit(ev Event) error {
 // Len is the number of events recorded (not counting scheduled ones).
 func (l *Log) Len() int { return len(l.events) }
 
-// Events returns a copy of every event, in sequence order.
+// Events returns a copy of every recorded event, in sequence order, without
+// releasing anything: use Visible to serve a read.
 func (l *Log) Events() []Event { return slices.Clone(l.events) }
 
 // After returns a copy of the events with a sequence number above seq, so a
