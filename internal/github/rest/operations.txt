@@ -1,0 +1,32 @@
+# Operations the twin generates a typed server for, by GitHub operationId: the
+# REST side of the organisation domain (docs/domain.md). Every other operation
+# in GitHub's REST API still routes, and answers "not implemented".
+#
+# Add an operation here when a card starts implementing it, then run
+# `mise run gen`. See docs/rest-codegen.md.
+
+# Actors
+users/get-authenticated
+users/get-by-username
+
+# Organisations and membership
+orgs/get
+orgs/list-for-authenticated-user
+orgs/list-members
+orgs/check-membership-for-user
+orgs/list-public-members
+orgs/check-public-membership-for-user
+orgs/get-membership-for-user
+orgs/list-memberships-for-authenticated-user
+orgs/get-membership-for-authenticated-user
+orgs/list-pending-invitations
+orgs/list-outside-collaborators
+
+# Repositories and permissions
+repos/get
+repos/list-for-org
+repos/list-for-user
+repos/list-for-authenticated-user
+repos/list-collaborators
+repos/get-collaborator-permission-level
+apps/list-repos-accessible-to-installation

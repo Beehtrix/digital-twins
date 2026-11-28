@@ -78,6 +78,10 @@ linters:
       # internal/clock owns the wall clock; it's the one place allowed to read it.
       - path: internal/clock/
         linters: [forbidigo]
+      # Tests spell out GitHub's literal values (versions, field names, bodies)
+      # so a failure reads like the recording it checks; constants would hide them.
+      - path: _test\.go$
+        linters: [goconst]
 
 issues:
   max-issues-per-linter: 0 # show everything

@@ -1,0 +1,5553 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "version": "1.1.4",
+    "title": "GitHub v3 REST API",
+    "description": "GitHub's v3 REST API.",
+    "license": {
+      "name": "MIT",
+      "url": "https://spdx.org/licenses/MIT"
+    },
+    "termsOfService": "https://docs.github.com/articles/github-terms-of-service",
+    "contact": {
+      "name": "Support",
+      "url": "https://support.github.com/contact?tags=dotcom-rest-api"
+    },
+    "x-github-plan": "api.github.com"
+  },
+  "paths": {
+    "/installation/repositories": {
+      "get": {
+        "summary": "List repositories accessible to the app installation",
+        "description": "List repositories that an app installation can access.",
+        "tags": [
+          "apps"
+        ],
+        "operationId": "apps/list-repos-accessible-to-installation",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/apps/installations#list-repositories-accessible-to-the-app-installation"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "total_count",
+                    "repositories"
+                  ],
+                  "properties": {
+                    "total_count": {
+                      "type": "integer"
+                    },
+                    "repositories": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/repository"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "custom_properties": {
+                                "type": "object",
+                                "description": "The custom properties that were defined for the repository. The keys are the custom property names, and the values are the corresponding custom property values. Present for org repos only.",
+                                "additionalProperties": true
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "repository_selection": {
+                      "type": "string",
+                      "example": "selected"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed_simple"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "apps",
+          "subcategory": "installations"
+        }
+      }
+    },
+    "/orgs/{org}": {
+      "get": {
+        "summary": "Get an organization",
+        "description": "Gets information about an organization.\n\nWhen the value of `two_factor_requirement_enabled` is `true`, the organization requires all members, billing managers, outside collaborators, guest collaborators, repository collaborators, or everyone with access to any repository within the organization to enable [two-factor authentication](https://docs.github.com/articles/securing-your-account-with-two-factor-authentication-2fa/).\n\nTo see the full details about an organization, the authenticated user must be an organization owner.\n\nOAuth app tokens and personal access tokens (classic) need the `admin:org` scope to see the full details about an organization.\n\nTo see information about an organization's GitHub plan, GitHub Apps need the `Organization plan` permission.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/get",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/orgs#get-an-organization"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/organization-full"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "orgs"
+        }
+      }
+    },
+    "/orgs/{org}/invitations": {
+      "get": {
+        "summary": "List pending organization invitations",
+        "description": "The return hash contains a `role` field which refers to the Organization\nInvitation role and will be one of the following values: `direct_member`, `admin`,\n`billing_manager`, or `hiring_manager`. If the invitee is not a GitHub\nmember, the `login` field in the return hash will be `null`.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/list-pending-invitations",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/members#list-pending-organization-invitations"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "name": "role",
+            "description": "Filter invitations by their member role.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invitation_source",
+            "description": "Filter invitations by their invitation source.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/organization-invitation"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "members"
+        }
+      }
+    },
+    "/orgs/{org}/members": {
+      "get": {
+        "summary": "List organization members",
+        "description": "List all users who are members of an organization. If the authenticated user is also a member of this organization then both concealed and public members will be returned.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/list-members",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/members#list-organization-members"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "name": "filter",
+            "description": "Filter members returned in the list. `2fa_disabled` means that only members without [two-factor authentication](https://github.com/blog/1614-two-factor-authentication) enabled will be returned. `2fa_insecure` means that only members with [insecure 2FA methods](https://docs.github.com/organizations/keeping-your-organization-secure/managing-two-factor-authentication-for-your-organization/requiring-two-factor-authentication-in-your-organization#requiring-secure-methods-of-two-factor-authentication-in-your-organization) will be returned. These options are only available for organization owners.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "description": "Filter members returned by their role.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/simple-user"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "members"
+        }
+      }
+    },
+    "/orgs/{org}/members/{username}": {
+      "get": {
+        "summary": "Check organization membership for a user",
+        "description": "Check if a user is, publicly or privately, a member of the organization.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/check-membership-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/members#check-organization-membership-for-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "$ref": "#/components/parameters/username"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response if requester is an organization member and user is a member"
+          },
+          "302": {
+            "description": "Response if requester is not an organization member",
+            "headers": {
+              "Location": {
+                "example": "https://api.github.com/orgs/github/public_members/pezra",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found if requester is an organization member and user is not a member"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "members"
+        }
+      }
+    },
+    "/orgs/{org}/memberships/{username}": {
+      "get": {
+        "summary": "Get organization membership for a user",
+        "description": "In order to get a user's membership with an organization, the authenticated user must be an organization member. The `state` parameter in the response can be used to identify the user's membership status.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/get-membership-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/members#get-organization-membership-for-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "$ref": "#/components/parameters/username"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org-membership"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "members"
+        }
+      }
+    },
+    "/orgs/{org}/outside_collaborators": {
+      "get": {
+        "summary": "List outside collaborators for an organization",
+        "description": "List all users who are outside collaborators of an organization.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/list-outside-collaborators",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/outside-collaborators#list-outside-collaborators-for-an-organization"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "name": "filter",
+            "description": "Filter the list of outside collaborators. `2fa_disabled` means that only outside collaborators without [two-factor authentication](https://github.com/blog/1614-two-factor-authentication) enabled will be returned. `2fa_insecure` means that only outside collaborators with [insecure 2FA methods](https://docs.github.com/organizations/keeping-your-organization-secure/managing-two-factor-authentication-for-your-organization/requiring-two-factor-authentication-in-your-organization#requiring-secure-methods-of-two-factor-authentication-in-your-organization) will be returned.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/simple-user"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "outside-collaborators"
+        }
+      }
+    },
+    "/orgs/{org}/public_members": {
+      "get": {
+        "summary": "List public organization members",
+        "description": "Members of an organization can choose to have their membership publicized or not.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/list-public-members",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/members#list-public-organization-members"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/simple-user"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "members"
+        }
+      }
+    },
+    "/orgs/{org}/public_members/{username}": {
+      "get": {
+        "summary": "Check public organization membership for a user",
+        "description": "Check if the provided user is a public member of the organization.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/check-public-membership-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/members#check-public-organization-membership-for-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "$ref": "#/components/parameters/username"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response if user is a public member"
+          },
+          "404": {
+            "description": "Not Found if user is not a public member"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "members"
+        }
+      }
+    },
+    "/orgs/{org}/repos": {
+      "get": {
+        "summary": "List organization repositories",
+        "description": "Lists repositories for the specified organization.\n\n> [!NOTE]\n> In order to see the `security_and_analysis` block for a repository you must have admin permissions for the repository or be an owner or security manager for the organization that owns the repository. For more information, see \"[Managing security managers in your organization](https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization).\"",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/list-for-org",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/repos/repos#list-organization-repositories"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "name": "type",
+            "description": "Specifies the types of repositories you want returned.\n\n- `all`: All repositories the caller can access in the organization.\n- `public`: Public repositories.\n- `private`: Private repositories.\n- `forks`: Repositories that are forks of another repository.\n- `sources`: Repositories that are not forks.\n- `member`: Repositories that the authenticated user has access to through direct collaboration or organization permissions, such as team membership or organization ownership.\n\nThese filters can overlap. For example, a fork can be public or private, and either a fork or a source repository can be returned by `member`. Only one `type` value can be specified per request. All results are subject to the caller's access permissions.\n\nFor more information, see \"[Repository terminology](https://docs.github.com/repositories/creating-and-managing-repositories/about-repositories#repository-terminology).\"",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "description": "The property to sort the results by.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "description": "The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/minimal-repository"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "repos",
+          "subcategory": "repos"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}": {
+      "get": {
+        "summary": "Get a repository",
+        "description": "The `parent` and `source` objects are present when the repository is a fork. `parent` is the repository this repository was forked from, `source` is the ultimate source for the network.\n\nWhen present and non-empty, `temp_clone_token` is a temporary credential for read-only Git access to this repository. It expires five minutes after generation and cannot be used to push changes. Treat this value as sensitive and avoid recording it in logs.\n\n> [!NOTE]\n> - In order to see the `security_and_analysis` block for a repository you must have admin permissions for the repository or be an owner or security manager for the organization that owns the repository. For more information, see \"[Managing security managers in your organization](https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization).\"\n> - To view merge-related settings, you must have the `contents:read` and `contents:write` permissions.",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/get",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/repos/repos#get-a-repository"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/full-repository"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "301": {
+            "$ref": "#/components/responses/moved_permanently"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "repos",
+          "subcategory": "repos"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/collaborators": {
+      "get": {
+        "summary": "List repository collaborators",
+        "description": "For organization-owned repositories, the list of collaborators includes outside collaborators, organization members that are direct collaborators, organization members with access through team memberships, organization members with access through default organization permissions, and organization owners.\nThe `permissions` hash returned in the response contains the base role permissions of the collaborator. The `role_name` is the highest role assigned to the collaborator after considering all sources of grants, including: repo, teams, organization, and enterprise.\nThere is presently not a way to differentiate between an organization level grant and a repository level grant from this endpoint response.\n\nTeam members will include the members of child teams.\n\nThe authenticated user must have write, maintain, or admin privileges on the repository to use this endpoint. For organization-owned repositories, the authenticated user needs to be a member of the organization.\nOAuth app tokens and personal access tokens (classic) need the `read:org` and `repo` scopes to use this endpoint.",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/list-collaborators",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/collaborators/collaborators#list-repository-collaborators"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "affiliation",
+            "description": "Filter collaborators returned by their affiliation. `outside` means all outside collaborators of an organization-owned repository. `direct` means all collaborators with permissions to an organization-owned repository, regardless of organization membership status. `all` means all collaborators the authenticated user can see.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "permission",
+            "description": "Filter collaborators by the permissions they have on the repository. If not specified, all collaborators will be returned.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/collaborator"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "collaborators",
+          "subcategory": "collaborators"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/collaborators/{username}/permission": {
+      "get": {
+        "summary": "Get repository permissions for a user",
+        "description": "Checks the repository permission and role of a collaborator.\n\nThe `permission` attribute provides the legacy base roles of `admin`, `write`, `read`, and `none`, where the\n`maintain` role is mapped to `write` and the `triage` role is mapped to `read`.\nThe `role_name` attribute provides the name of the assigned role, including custom roles. The\n`permission` can also be used to determine which base level of access the collaborator has to the repository.\n\nThe calculated permissions are the highest role assigned to the collaborator after considering all sources of grants, including: repo, teams, organization, and enterprise.\nThere is presently not a way to differentiate between an organization level grant and a repository level grant from this endpoint response.",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/get-collaborator-permission-level",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/collaborators/collaborators#get-repository-permissions-for-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/username"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "if user has admin permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/repository-collaborator-permission"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "collaborators",
+          "subcategory": "collaborators"
+        }
+      }
+    },
+    "/user": {
+      "get": {
+        "summary": "Get the authenticated user",
+        "description": "OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader `user` scope, for this endpoint to return the private user response. The private user response includes additional fields such as `private_gists`, `total_private_repos`, `owned_private_repos`, `disk_usage`, `collaborators`, and `two_factor_authentication`. Tokens without these scopes receive the public user response.\n\nThe private and public user response types are unrelated to the [private profile](https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles) setting. A token without scopes still authenticates as the token's owner, so values subject to private profile visibility, such as `followers` and `following`, may differ from an unauthenticated response.\n\nFor enterprise-managed users, if their email is unverified, this endpoint will return a placeholder email in the format `email+shortcode@domain.com` instead of their actual email. This placeholder email [may cause issues with some third-party apps](https://github.blog/changelog/2024-08-01-enterprise-managed-user-accounts-now-require-email-verification/). Once the user has [verified their email address](https://docs.github.com/account-and-profile/how-tos/email-preferences/verifying-your-email-address), the endpoint will return their real email.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/get-authenticated",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/users#get-the-authenticated-user"
+        },
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/private-user"
+                    },
+                    {
+                      "$ref": "#/components/schemas/public-user"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "user_view_type",
+                    "mapping": {
+                      "public": "#/components/schemas/public-user",
+                      "private": "#/components/schemas/private-user"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "users"
+        }
+      }
+    },
+    "/user/memberships/orgs": {
+      "get": {
+        "summary": "List organization memberships for the authenticated user",
+        "description": "Lists all of the authenticated user's organization memberships.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/list-memberships-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/members#list-organization-memberships-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "name": "state",
+            "description": "Indicates the state of the memberships to return. If not specified, the API returns both active and pending memberships.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/org-membership"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "members"
+        }
+      }
+    },
+    "/user/memberships/orgs/{org}": {
+      "get": {
+        "summary": "Get an organization membership for the authenticated user",
+        "description": "If the authenticated user is an active or pending member of the organization, this endpoint will return the user's membership. If the authenticated user is not affiliated with the organization, a `404` is returned. This endpoint will return a `403` if the request is made by a GitHub App that is blocked by the organization.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/get-membership-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/members#get-an-organization-membership-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org-membership"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "members"
+        }
+      }
+    },
+    "/user/orgs": {
+      "get": {
+        "summary": "List organizations for the authenticated user",
+        "description": "List organizations for the authenticated user.\n\nFor OAuth app tokens and personal access tokens (classic), this endpoint only lists organizations that your authorization allows you to operate on in some way (e.g., you can list teams with `read:org` scope, you can publicize your organization membership with `user` scope, etc.). Therefore, this API requires at least `user` or `read:org` scope for OAuth app tokens and personal access tokens (classic). Requests with insufficient scope will receive a `403 Forbidden` response.\n\n> [!NOTE]\n> Requests using a fine-grained access token will receive a `200 Success` response with an empty list.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/list-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/orgs#list-organizations-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/organization-simple"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "orgs",
+          "subcategory": "orgs"
+        }
+      }
+    },
+    "/user/repos": {
+      "get": {
+        "summary": "List repositories for the authenticated user",
+        "description": "Lists repositories that the authenticated user has explicit permission (`:read`, `:write`, or `:admin`) to access.\n\nThe authenticated user has explicit permission to access repositories they own, repositories where they are a collaborator, and repositories that they can access through an organization membership.",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/list-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/repos/repos#list-repositories-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "name": "visibility",
+            "description": "Limit results to repositories with the specified visibility.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "affiliation",
+            "description": "Comma-separated list of values. Can include:  \n * `owner`: Repositories that are owned by the authenticated user.  \n * `collaborator`: Repositories that the user has been added to as a collaborator.  \n * `organization_member`: Repositories that the user has access to through being a member of an organization. This includes every repository on every team that the user is on.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "description": "Limit results to repositories of the specified type. Will cause a `422` error if used in the same request as **visibility** or **affiliation**.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "description": "The property to sort the results by.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "description": "The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/since-repo-date"
+          },
+          {
+            "$ref": "#/components/parameters/before-repo-date"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/repository"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "repos",
+          "subcategory": "repos"
+        }
+      }
+    },
+    "/users/{username}": {
+      "get": {
+        "summary": "Get a user",
+        "description": "Provides publicly available information about someone with a GitHub account.\n\nIf the specified user has a [private profile](https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles), the `followers` and `following` values are `0` unless the request is authenticated as that user. A request authenticated as the specified user returns the actual values even if the token has no OAuth scopes.\n\nThe `events_url` value is a URI template. Replace `{/privacy}` with `/public` to retrieve only public events. Omit it to retrieve public events and, when authenticated as the user, private events. For more information, see \"[List events for the authenticated user](https://docs.github.com/rest/activity/events#list-events-for-the-authenticated-user).\"\n\nIf you are requesting information about an [Enterprise Managed User](https://docs.github.com/enterprise-cloud@latest/admin/managing-iam/understanding-iam-for-enterprises/about-enterprise-managed-users), or a GitHub App bot that is installed in an organization that uses Enterprise Managed Users, your requests must be authenticated as a user or GitHub App that has access to the organization to view that account's information. If you are not authorized, the request will return a `404 Not Found` status.\n\nThe `email` key in the following response is the publicly visible email address from your GitHub [profile page](https://github.com/settings/profile). When setting up your profile, you can select a primary email address to be public which provides an email entry for this endpoint. If you do not set a public email address for `email`, then it will have a value of `null`. You only see publicly visible email addresses when authenticated with GitHub. For more information, see [Authentication](https://docs.github.com/rest/guides/getting-started-with-the-rest-api#authentication).\n\nThe Emails API enables you to list all of your email addresses, and toggle a primary email to be visible publicly. For more information, see [Emails API](https://docs.github.com/rest/users/emails).",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/get-by-username",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/users#get-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/private-user"
+                    },
+                    {
+                      "$ref": "#/components/schemas/public-user"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "user_view_type",
+                    "mapping": {
+                      "public": "#/components/schemas/public-user",
+                      "private": "#/components/schemas/private-user"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "users",
+          "subcategory": "users"
+        }
+      }
+    },
+    "/users/{username}/repos": {
+      "get": {
+        "summary": "List repositories for a user",
+        "description": "Lists public repositories for the specified user.",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/list-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/repos/repos#list-repositories-for-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          },
+          {
+            "name": "type",
+            "description": "Limit results to repositories of the specified type.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "description": "The property to sort the results by.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "description": "The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/minimal-repository"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "repos",
+          "subcategory": "repos"
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "link": {
+        "example": "<https://api.github.com/resource?page=2>; rel=\"next\", <https://api.github.com/resource?page=5>; rel=\"last\"",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "parameters": {
+      "before-repo-date": {
+        "name": "before",
+        "description": "Only show repositories updated before the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`.",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "org": {
+        "name": "org",
+        "description": "The organization name. The name is not case sensitive.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "owner": {
+        "name": "owner",
+        "description": "The account owner of the repository. The name is not case sensitive.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "page": {
+        "name": "page",
+        "description": "The page number of the results to fetch. For more information, see \"[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api).\"",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "per-page": {
+        "name": "per_page",
+        "description": "The number of results per page (max 100). For more information, see \"[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api).\"",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "repo": {
+        "name": "repo",
+        "description": "The name of the repository without the `.git` extension. The name is not case sensitive.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "since-repo-date": {
+        "name": "since",
+        "description": "Only show repositories updated after the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`.",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "username": {
+        "name": "username",
+        "description": "The handle for the GitHub user account.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "forbidden": {
+        "description": "Forbidden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/basic-error"
+            }
+          }
+        }
+      },
+      "moved_permanently": {
+        "description": "Moved permanently",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/basic-error"
+            }
+          }
+        }
+      },
+      "not_found": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/basic-error"
+            }
+          }
+        }
+      },
+      "not_modified": {
+        "description": "Not modified"
+      },
+      "requires_authentication": {
+        "description": "Requires authentication",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/basic-error"
+            }
+          }
+        }
+      },
+      "validation_failed": {
+        "description": "Validation failed, or the endpoint has been spammed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/validation-error"
+            }
+          }
+        }
+      },
+      "validation_failed_simple": {
+        "description": "Validation failed, or the endpoint has been spammed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/validation-error-simple"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "basic-error": {
+        "title": "Basic Error",
+        "description": "Basic Error",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "documentation_url": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "code-of-conduct": {
+        "title": "Code Of Conduct",
+        "description": "Code Of Conduct",
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "contributor_covenant"
+          },
+          "name": {
+            "type": "string",
+            "example": "Contributor Covenant"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/codes_of_conduct/contributor_covenant"
+          },
+          "body": {
+            "type": "string",
+            "example": "# Contributor Covenant Code of Conduct\n\n## Our Pledge\n\nIn the interest of fostering an open and welcoming environment, we as contributors and maintainers pledge to making participation in our project and our community a harassment-free experience for everyone, regardless of age, body size, disability, ethnicity, gender identity and expression, level of experience, nationality, personal appearance, race, religion, or sexual identity and orientation.\n\n## Our Standards\n\nExamples of behavior that contributes to creating a positive environment include:\n\n* Using welcoming and inclusive language\n* Being respectful of differing viewpoints and experiences\n* Gracefully accepting constructive criticism\n* Focusing on what is best for the community\n* Showing empathy towards other community members\n\nExamples of unacceptable behavior by participants include:\n\n* The use of sexualized language or imagery and unwelcome sexual attention or advances\n* Trolling, insulting/derogatory comments, and personal or political attacks\n* Public or private harassment\n* Publishing others' private information, such as a physical or electronic address, without explicit permission\n* Other conduct which could reasonably be considered inappropriate in a professional setting\n\n## Our Responsibilities\n\nProject maintainers are responsible for clarifying the standards of acceptable behavior and are expected to take appropriate and fair corrective action in response\n                  to any instances of unacceptable behavior.\n\nProject maintainers have the right and responsibility to remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that are not aligned to this Code of Conduct, or to ban temporarily or permanently any contributor for other behaviors that they deem inappropriate, threatening, offensive, or harmful.\n\n## Scope\n\nThis Code of Conduct applies both within project spaces and in public spaces when an individual is representing the project or its community. Examples of representing a project or community include using an official project e-mail address,\n                  posting via an official social media account, or acting as an appointed representative at an online or offline event. Representation of a project may be further defined and clarified by project maintainers.\n\n## Enforcement\n\nInstances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting the project team at [EMAIL]. The project team will review and investigate all complaints, and will respond in a way that it deems appropriate to the circumstances. The project team is obligated to maintain confidentiality with regard to the reporter of an incident. Further details of specific enforcement policies may be posted separately.\n\nProject maintainers who do not follow or enforce the Code of Conduct in good faith may face temporary or permanent repercussions as determined by other members of the project's leadership.\n\n## Attribution\n\nThis Code of Conduct is adapted from the [Contributor Covenant](http://contributor-covenant.org), version 1.4, available at [http://contributor-covenant.org/version/1/4](http://contributor-covenant.org/version/1/4/).\n"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        },
+        "required": [
+          "url",
+          "html_url",
+          "key",
+          "name"
+        ]
+      },
+      "code-of-conduct-simple": {
+        "title": "Code Of Conduct Simple",
+        "description": "Code of Conduct Simple",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/repos/github/docs/community/code_of_conduct"
+          },
+          "key": {
+            "type": "string",
+            "example": "citizen_code_of_conduct"
+          },
+          "name": {
+            "type": "string",
+            "example": "Citizen Code of Conduct"
+          },
+          "html_url": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "https://github.com/github/docs/blob/main/CODE_OF_CONDUCT.md"
+          }
+        },
+        "required": [
+          "url",
+          "key",
+          "name",
+          "html_url"
+        ]
+      },
+      "collaborator": {
+        "title": "Collaborator",
+        "description": "Collaborator",
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string",
+            "example": "octocat"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDQ6VXNlcjE="
+          },
+          "avatar_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/images/error/octocat_happy.gif"
+          },
+          "gravatar_id": {
+            "type": "string",
+            "example": "41d064eb2195891e12d0413f63227ea7",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat"
+          },
+          "followers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/followers"
+          },
+          "following_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/following{/other_user}"
+          },
+          "gists_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/gists{/gist_id}"
+          },
+          "starred_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/starred{/owner}{/repo}"
+          },
+          "subscriptions_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/subscriptions"
+          },
+          "organizations_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/orgs"
+          },
+          "repos_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/repos"
+          },
+          "events_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/events{/privacy}"
+          },
+          "received_events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/received_events"
+          },
+          "type": {
+            "type": "string",
+            "example": "User"
+          },
+          "site_admin": {
+            "type": "boolean"
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "pull": {
+                "type": "boolean"
+              },
+              "triage": {
+                "type": "boolean"
+              },
+              "push": {
+                "type": "boolean"
+              },
+              "maintain": {
+                "type": "boolean"
+              },
+              "admin": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "pull",
+              "push",
+              "admin"
+            ]
+          },
+          "role_name": {
+            "type": "string",
+            "example": "admin"
+          },
+          "user_view_type": {
+            "type": "string",
+            "example": "public"
+          }
+        },
+        "required": [
+          "avatar_url",
+          "events_url",
+          "followers_url",
+          "following_url",
+          "gists_url",
+          "gravatar_id",
+          "html_url",
+          "id",
+          "node_id",
+          "login",
+          "organizations_url",
+          "received_events_url",
+          "repos_url",
+          "site_admin",
+          "starred_url",
+          "subscriptions_url",
+          "type",
+          "url",
+          "role_name"
+        ]
+      },
+      "full-repository": {
+        "title": "Full Repository",
+        "description": "Full Repository",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1296269
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5"
+          },
+          "name": {
+            "type": "string",
+            "example": "Hello-World"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "octocat/Hello-World"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/simple-user"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat/Hello-World"
+          },
+          "description": {
+            "type": "string",
+            "example": "This your first repo!",
+            "nullable": true
+          },
+          "fork": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/repos/octocat/Hello-World"
+          },
+          "archive_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/{archive_format}{/ref}"
+          },
+          "assignees_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/assignees{/user}"
+          },
+          "blobs_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/blobs{/sha}"
+          },
+          "branches_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/branches{/branch}"
+          },
+          "collaborators_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/collaborators{/collaborator}"
+          },
+          "comments_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/comments{/number}"
+          },
+          "commits_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/commits{/sha}"
+          },
+          "compare_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/compare/{base}...{head}"
+          },
+          "contents_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/contents/{+path}"
+          },
+          "contributors_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/contributors"
+          },
+          "deployments_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/deployments"
+          },
+          "downloads_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/downloads"
+          },
+          "events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/events"
+          },
+          "forks_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/forks"
+          },
+          "git_commits_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/commits{/sha}"
+          },
+          "git_refs_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/refs{/sha}"
+          },
+          "git_tags_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/tags{/sha}"
+          },
+          "git_url": {
+            "type": "string",
+            "example": "git:github.com/octocat/Hello-World.git"
+          },
+          "issue_comment_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues/comments{/number}"
+          },
+          "issue_events_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues/events{/number}"
+          },
+          "issues_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues{/number}"
+          },
+          "keys_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/keys{/key_id}"
+          },
+          "labels_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/labels{/name}"
+          },
+          "languages_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/languages"
+          },
+          "merges_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/merges"
+          },
+          "milestones_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/milestones{/number}"
+          },
+          "notifications_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/notifications{?since,all,participating}"
+          },
+          "pulls_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/pulls{/number}"
+          },
+          "releases_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/releases{/id}"
+          },
+          "ssh_url": {
+            "type": "string",
+            "example": "git@github.com:octocat/Hello-World.git"
+          },
+          "stargazers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/stargazers"
+          },
+          "statuses_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/statuses/{sha}"
+          },
+          "subscribers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/subscribers"
+          },
+          "subscription_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/subscription"
+          },
+          "tags_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/tags"
+          },
+          "teams_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/teams"
+          },
+          "trees_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/trees{/sha}"
+          },
+          "clone_url": {
+            "type": "string",
+            "example": "https://github.com/octocat/Hello-World.git"
+          },
+          "mirror_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "git:git.example.com/octocat/Hello-World",
+            "nullable": true
+          },
+          "hooks_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/hooks"
+          },
+          "svn_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://svn.github.com/octocat/Hello-World"
+          },
+          "homepage": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "forks_count": {
+            "type": "integer",
+            "example": 9
+          },
+          "stargazers_count": {
+            "type": "integer",
+            "example": 80
+          },
+          "watchers_count": {
+            "type": "integer",
+            "example": 80
+          },
+          "size": {
+            "description": "The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially created, the size is 0.",
+            "type": "integer",
+            "example": 108
+          },
+          "default_branch": {
+            "type": "string",
+            "example": "master"
+          },
+          "open_issues_count": {
+            "type": "integer",
+            "example": 0
+          },
+          "is_template": {
+            "type": "boolean",
+            "example": true
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "octocat",
+              "atom",
+              "electron",
+              "API"
+            ]
+          },
+          "has_issues": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_projects": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_wiki": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_pages": {
+            "type": "boolean"
+          },
+          "has_downloads": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_discussions": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_pull_requests": {
+            "type": "boolean",
+            "example": true
+          },
+          "pull_request_creation_policy": {
+            "description": "The policy controlling who can create pull requests: all or collaborators_only.",
+            "type": "string",
+            "enum": [
+              "all",
+              "collaborators_only"
+            ],
+            "example": "all"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "Returns whether or not this repository disabled."
+          },
+          "visibility": {
+            "description": "The repository visibility: public, private, or internal.",
+            "type": "string",
+            "example": "public"
+          },
+          "pushed_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:06:43Z"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:01:12Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:14:43Z"
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "admin": {
+                "type": "boolean"
+              },
+              "maintain": {
+                "type": "boolean"
+              },
+              "push": {
+                "type": "boolean"
+              },
+              "triage": {
+                "type": "boolean"
+              },
+              "pull": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "admin",
+              "pull",
+              "push"
+            ]
+          },
+          "allow_rebase_merge": {
+            "type": "boolean",
+            "example": true
+          },
+          "template_repository": {
+            "$ref": "#/components/schemas/nullable-repository"
+          },
+          "temp_clone_token": {
+            "description": "When present and non-empty, a temporary credential for read-only Git access to this repository.\nIt expires five minutes after generation and cannot be used to push changes.\nTreat this value as sensitive and avoid recording it in logs.",
+            "type": "string",
+            "nullable": true
+          },
+          "allow_squash_merge": {
+            "type": "boolean",
+            "example": true
+          },
+          "allow_auto_merge": {
+            "type": "boolean",
+            "example": false
+          },
+          "delete_branch_on_merge": {
+            "type": "boolean",
+            "example": false
+          },
+          "allow_merge_commit": {
+            "type": "boolean",
+            "example": true
+          },
+          "allow_update_branch": {
+            "type": "boolean",
+            "example": true
+          },
+          "use_squash_pr_title_as_default": {
+            "type": "boolean",
+            "example": false
+          },
+          "squash_merge_commit_title": {
+            "type": "string",
+            "example": "PR_TITLE",
+            "enum": [
+              "PR_TITLE",
+              "COMMIT_OR_PR_TITLE"
+            ],
+            "description": "The default value for a squash merge commit title:\n\n- `PR_TITLE` - default to the pull request's title.\n- `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's title (when more than one commit)."
+          },
+          "squash_merge_commit_message": {
+            "type": "string",
+            "example": "PR_BODY",
+            "enum": [
+              "PR_BODY",
+              "COMMIT_MESSAGES",
+              "BLANK"
+            ],
+            "description": "The default value for a squash merge commit message:\n\n- `PR_BODY` - default to the pull request's body.\n- `COMMIT_MESSAGES` - default to the branch's commit messages.\n- `BLANK` - default to a blank commit message."
+          },
+          "merge_commit_title": {
+            "type": "string",
+            "example": "PR_TITLE",
+            "enum": [
+              "PR_TITLE",
+              "MERGE_MESSAGE"
+            ],
+            "description": "The default value for a merge commit title.\n\n  - `PR_TITLE` - default to the pull request's title.\n  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123 from branch-name)."
+          },
+          "merge_commit_message": {
+            "type": "string",
+            "example": "PR_BODY",
+            "enum": [
+              "PR_BODY",
+              "PR_TITLE",
+              "BLANK"
+            ],
+            "description": "The default value for a merge commit message.\n\n- `PR_TITLE` - default to the pull request's title.\n- `PR_BODY` - default to the pull request's body.\n- `BLANK` - default to a blank commit message."
+          },
+          "allow_forking": {
+            "type": "boolean",
+            "example": true
+          },
+          "web_commit_signoff_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "subscribers_count": {
+            "type": "integer",
+            "example": 42
+          },
+          "network_count": {
+            "type": "integer",
+            "example": 0
+          },
+          "license": {
+            "$ref": "#/components/schemas/nullable-license-simple"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/nullable-simple-user"
+          },
+          "parent": {
+            "$ref": "#/components/schemas/repository"
+          },
+          "source": {
+            "$ref": "#/components/schemas/repository"
+          },
+          "forks": {
+            "type": "integer"
+          },
+          "master_branch": {
+            "type": "string"
+          },
+          "open_issues": {
+            "type": "integer"
+          },
+          "watchers": {
+            "type": "integer"
+          },
+          "anonymous_access_enabled": {
+            "description": "Whether anonymous git access is allowed.",
+            "default": true,
+            "type": "boolean"
+          },
+          "code_of_conduct": {
+            "$ref": "#/components/schemas/code-of-conduct-simple"
+          },
+          "security_and_analysis": {
+            "$ref": "#/components/schemas/security-and-analysis"
+          },
+          "custom_properties": {
+            "type": "object",
+            "description": "The custom properties that were defined for the repository. The keys are the custom property names, and the values are the corresponding custom property values.",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "archive_url",
+          "assignees_url",
+          "blobs_url",
+          "branches_url",
+          "collaborators_url",
+          "comments_url",
+          "commits_url",
+          "compare_url",
+          "contents_url",
+          "contributors_url",
+          "deployments_url",
+          "description",
+          "downloads_url",
+          "events_url",
+          "fork",
+          "forks_url",
+          "full_name",
+          "git_commits_url",
+          "git_refs_url",
+          "git_tags_url",
+          "hooks_url",
+          "html_url",
+          "id",
+          "node_id",
+          "issue_comment_url",
+          "issue_events_url",
+          "issues_url",
+          "keys_url",
+          "labels_url",
+          "languages_url",
+          "merges_url",
+          "milestones_url",
+          "name",
+          "notifications_url",
+          "owner",
+          "private",
+          "pulls_url",
+          "releases_url",
+          "stargazers_url",
+          "statuses_url",
+          "subscribers_url",
+          "subscription_url",
+          "tags_url",
+          "teams_url",
+          "trees_url",
+          "url",
+          "clone_url",
+          "default_branch",
+          "forks",
+          "forks_count",
+          "git_url",
+          "has_issues",
+          "has_projects",
+          "has_wiki",
+          "has_pages",
+          "has_discussions",
+          "homepage",
+          "language",
+          "archived",
+          "disabled",
+          "mirror_url",
+          "open_issues",
+          "open_issues_count",
+          "license",
+          "pushed_at",
+          "size",
+          "ssh_url",
+          "stargazers_count",
+          "svn_url",
+          "watchers",
+          "watchers_count",
+          "created_at",
+          "updated_at",
+          "network_count",
+          "subscribers_count"
+        ]
+      },
+      "minimal-repository": {
+        "title": "Minimal Repository",
+        "description": "Minimal Repository",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1296269
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5"
+          },
+          "name": {
+            "type": "string",
+            "example": "Hello-World"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "octocat/Hello-World"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/simple-user"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat/Hello-World"
+          },
+          "description": {
+            "type": "string",
+            "example": "This your first repo!",
+            "nullable": true
+          },
+          "fork": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/repos/octocat/Hello-World"
+          },
+          "archive_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/{archive_format}{/ref}"
+          },
+          "assignees_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/assignees{/user}"
+          },
+          "blobs_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/blobs{/sha}"
+          },
+          "branches_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/branches{/branch}"
+          },
+          "collaborators_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/collaborators{/collaborator}"
+          },
+          "comments_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/comments{/number}"
+          },
+          "commits_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/commits{/sha}"
+          },
+          "compare_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/compare/{base}...{head}"
+          },
+          "contents_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/contents/{+path}"
+          },
+          "contributors_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/contributors"
+          },
+          "deployments_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/deployments"
+          },
+          "downloads_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/downloads"
+          },
+          "events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/events"
+          },
+          "forks_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/forks"
+          },
+          "git_commits_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/commits{/sha}"
+          },
+          "git_refs_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/refs{/sha}"
+          },
+          "git_tags_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/tags{/sha}"
+          },
+          "git_url": {
+            "type": "string"
+          },
+          "issue_comment_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues/comments{/number}"
+          },
+          "issue_events_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues/events{/number}"
+          },
+          "issues_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues{/number}"
+          },
+          "keys_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/keys{/key_id}"
+          },
+          "labels_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/labels{/name}"
+          },
+          "languages_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/languages"
+          },
+          "merges_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/merges"
+          },
+          "milestones_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/milestones{/number}"
+          },
+          "notifications_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/notifications{?since,all,participating}"
+          },
+          "pulls_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/pulls{/number}"
+          },
+          "releases_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/releases{/id}"
+          },
+          "ssh_url": {
+            "type": "string"
+          },
+          "stargazers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/stargazers"
+          },
+          "statuses_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/statuses/{sha}"
+          },
+          "subscribers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/subscribers"
+          },
+          "subscription_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/subscription"
+          },
+          "tags_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/tags"
+          },
+          "teams_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/teams"
+          },
+          "trees_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/trees{/sha}"
+          },
+          "clone_url": {
+            "type": "string"
+          },
+          "mirror_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "hooks_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/hooks"
+          },
+          "svn_url": {
+            "type": "string"
+          },
+          "homepage": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "forks_count": {
+            "type": "integer"
+          },
+          "stargazers_count": {
+            "type": "integer"
+          },
+          "watchers_count": {
+            "type": "integer"
+          },
+          "size": {
+            "description": "The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially created, the size is 0.",
+            "type": "integer"
+          },
+          "default_branch": {
+            "type": "string"
+          },
+          "open_issues_count": {
+            "type": "integer"
+          },
+          "is_template": {
+            "type": "boolean"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "has_issues": {
+            "type": "boolean"
+          },
+          "has_projects": {
+            "type": "boolean"
+          },
+          "has_wiki": {
+            "type": "boolean"
+          },
+          "has_pages": {
+            "type": "boolean"
+          },
+          "has_downloads": {
+            "type": "boolean"
+          },
+          "has_discussions": {
+            "type": "boolean"
+          },
+          "has_pull_requests": {
+            "type": "boolean"
+          },
+          "pull_request_creation_policy": {
+            "description": "The policy controlling who can create pull requests: all or collaborators_only.",
+            "type": "string",
+            "enum": [
+              "all",
+              "collaborators_only"
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "visibility": {
+            "type": "string"
+          },
+          "pushed_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:06:43Z",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:01:12Z",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:14:43Z",
+            "nullable": true
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "admin": {
+                "type": "boolean"
+              },
+              "maintain": {
+                "type": "boolean"
+              },
+              "push": {
+                "type": "boolean"
+              },
+              "triage": {
+                "type": "boolean"
+              },
+              "pull": {
+                "type": "boolean"
+              }
+            }
+          },
+          "role_name": {
+            "type": "string",
+            "example": "admin"
+          },
+          "temp_clone_token": {
+            "description": "When present and non-empty, a temporary credential for read-only Git access to this repository.\nIt expires five minutes after generation and cannot be used to push changes.\nTreat this value as sensitive and avoid recording it in logs.",
+            "type": "string"
+          },
+          "delete_branch_on_merge": {
+            "type": "boolean"
+          },
+          "subscribers_count": {
+            "type": "integer"
+          },
+          "network_count": {
+            "type": "integer"
+          },
+          "code_of_conduct": {
+            "$ref": "#/components/schemas/code-of-conduct"
+          },
+          "license": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "spdx_id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "nullable": true
+              },
+              "node_id": {
+                "type": "string"
+              }
+            },
+            "nullable": true
+          },
+          "forks": {
+            "type": "integer",
+            "example": 0
+          },
+          "open_issues": {
+            "type": "integer",
+            "example": 0
+          },
+          "watchers": {
+            "type": "integer",
+            "example": 0
+          },
+          "allow_forking": {
+            "type": "boolean"
+          },
+          "web_commit_signoff_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "security_and_analysis": {
+            "$ref": "#/components/schemas/security-and-analysis"
+          },
+          "custom_properties": {
+            "type": "object",
+            "description": "The custom properties that were defined for the repository. The keys are the custom property names, and the values are the corresponding custom property values.",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "archive_url",
+          "assignees_url",
+          "blobs_url",
+          "branches_url",
+          "collaborators_url",
+          "comments_url",
+          "commits_url",
+          "compare_url",
+          "contents_url",
+          "contributors_url",
+          "deployments_url",
+          "description",
+          "downloads_url",
+          "events_url",
+          "fork",
+          "forks_url",
+          "full_name",
+          "git_commits_url",
+          "git_refs_url",
+          "git_tags_url",
+          "hooks_url",
+          "html_url",
+          "id",
+          "node_id",
+          "issue_comment_url",
+          "issue_events_url",
+          "issues_url",
+          "keys_url",
+          "labels_url",
+          "languages_url",
+          "merges_url",
+          "milestones_url",
+          "name",
+          "notifications_url",
+          "owner",
+          "private",
+          "pulls_url",
+          "releases_url",
+          "stargazers_url",
+          "statuses_url",
+          "subscribers_url",
+          "subscription_url",
+          "tags_url",
+          "teams_url",
+          "trees_url",
+          "url"
+        ]
+      },
+      "nullable-collaborator": {
+        "title": "Collaborator",
+        "description": "Collaborator",
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string",
+            "example": "octocat"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDQ6VXNlcjE="
+          },
+          "avatar_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/images/error/octocat_happy.gif"
+          },
+          "gravatar_id": {
+            "type": "string",
+            "example": "41d064eb2195891e12d0413f63227ea7",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat"
+          },
+          "followers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/followers"
+          },
+          "following_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/following{/other_user}"
+          },
+          "gists_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/gists{/gist_id}"
+          },
+          "starred_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/starred{/owner}{/repo}"
+          },
+          "subscriptions_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/subscriptions"
+          },
+          "organizations_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/orgs"
+          },
+          "repos_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/repos"
+          },
+          "events_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/events{/privacy}"
+          },
+          "received_events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/received_events"
+          },
+          "type": {
+            "type": "string",
+            "example": "User"
+          },
+          "site_admin": {
+            "type": "boolean"
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "pull": {
+                "type": "boolean"
+              },
+              "triage": {
+                "type": "boolean"
+              },
+              "push": {
+                "type": "boolean"
+              },
+              "maintain": {
+                "type": "boolean"
+              },
+              "admin": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "pull",
+              "push",
+              "admin"
+            ]
+          },
+          "role_name": {
+            "type": "string",
+            "example": "admin"
+          },
+          "user_view_type": {
+            "type": "string",
+            "example": "public"
+          }
+        },
+        "required": [
+          "avatar_url",
+          "events_url",
+          "followers_url",
+          "following_url",
+          "gists_url",
+          "gravatar_id",
+          "html_url",
+          "id",
+          "node_id",
+          "login",
+          "organizations_url",
+          "received_events_url",
+          "repos_url",
+          "site_admin",
+          "starred_url",
+          "subscriptions_url",
+          "type",
+          "url",
+          "role_name"
+        ],
+        "nullable": true
+      },
+      "nullable-license-simple": {
+        "title": "License Simple",
+        "description": "License Simple",
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "mit"
+          },
+          "name": {
+            "type": "string",
+            "example": "MIT License"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "https://api.github.com/licenses/mit"
+          },
+          "spdx_id": {
+            "type": "string",
+            "nullable": true,
+            "example": "MIT"
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDc6TGljZW5zZW1pdA=="
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "url",
+          "spdx_id",
+          "node_id"
+        ],
+        "nullable": true
+      },
+      "nullable-repository": {
+        "title": "Repository",
+        "description": "A repository on GitHub.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the repository",
+            "example": 42,
+            "type": "integer",
+            "format": "int64"
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5"
+          },
+          "name": {
+            "description": "The name of the repository.",
+            "type": "string",
+            "example": "Team Environment"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "octocat/Hello-World"
+          },
+          "license": {
+            "$ref": "#/components/schemas/nullable-license-simple"
+          },
+          "forks": {
+            "type": "integer"
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "admin": {
+                "type": "boolean"
+              },
+              "pull": {
+                "type": "boolean"
+              },
+              "triage": {
+                "type": "boolean"
+              },
+              "push": {
+                "type": "boolean"
+              },
+              "maintain": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "admin",
+              "pull",
+              "push"
+            ]
+          },
+          "owner": {
+            "$ref": "#/components/schemas/simple-user"
+          },
+          "private": {
+            "description": "Whether the repository is private or public.",
+            "default": false,
+            "type": "boolean"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat/Hello-World"
+          },
+          "description": {
+            "type": "string",
+            "example": "This your first repo!",
+            "nullable": true
+          },
+          "fork": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/repos/octocat/Hello-World"
+          },
+          "archive_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/{archive_format}{/ref}"
+          },
+          "assignees_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/assignees{/user}"
+          },
+          "blobs_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/blobs{/sha}"
+          },
+          "branches_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/branches{/branch}"
+          },
+          "collaborators_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/collaborators{/collaborator}"
+          },
+          "comments_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/comments{/number}"
+          },
+          "commits_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/commits{/sha}"
+          },
+          "compare_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/compare/{base}...{head}"
+          },
+          "contents_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/contents/{+path}"
+          },
+          "contributors_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/contributors"
+          },
+          "deployments_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/deployments"
+          },
+          "downloads_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/downloads"
+          },
+          "events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/events"
+          },
+          "forks_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/forks"
+          },
+          "git_commits_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/commits{/sha}"
+          },
+          "git_refs_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/refs{/sha}"
+          },
+          "git_tags_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/tags{/sha}"
+          },
+          "git_url": {
+            "type": "string",
+            "example": "git:github.com/octocat/Hello-World.git"
+          },
+          "issue_comment_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues/comments{/number}"
+          },
+          "issue_events_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues/events{/number}"
+          },
+          "issues_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues{/number}"
+          },
+          "keys_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/keys{/key_id}"
+          },
+          "labels_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/labels{/name}"
+          },
+          "languages_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/languages"
+          },
+          "merges_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/merges"
+          },
+          "milestones_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/milestones{/number}"
+          },
+          "notifications_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/notifications{?since,all,participating}"
+          },
+          "pulls_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/pulls{/number}"
+          },
+          "releases_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/releases{/id}"
+          },
+          "ssh_url": {
+            "type": "string",
+            "example": "git@github.com:octocat/Hello-World.git"
+          },
+          "stargazers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/stargazers"
+          },
+          "statuses_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/statuses/{sha}"
+          },
+          "subscribers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/subscribers"
+          },
+          "subscription_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/subscription"
+          },
+          "tags_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/tags"
+          },
+          "teams_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/teams"
+          },
+          "trees_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/trees{/sha}"
+          },
+          "clone_url": {
+            "type": "string",
+            "example": "https://github.com/octocat/Hello-World.git"
+          },
+          "mirror_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "git:git.example.com/octocat/Hello-World",
+            "nullable": true
+          },
+          "hooks_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/hooks"
+          },
+          "svn_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://svn.github.com/octocat/Hello-World"
+          },
+          "homepage": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "forks_count": {
+            "type": "integer",
+            "example": 9
+          },
+          "stargazers_count": {
+            "type": "integer",
+            "example": 80
+          },
+          "watchers_count": {
+            "type": "integer",
+            "example": 80
+          },
+          "size": {
+            "description": "The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially created, the size is 0.",
+            "type": "integer",
+            "example": 108
+          },
+          "default_branch": {
+            "description": "The default branch of the repository.",
+            "type": "string",
+            "example": "master"
+          },
+          "open_issues_count": {
+            "type": "integer",
+            "example": 0
+          },
+          "is_template": {
+            "description": "Whether this repository acts as a template that can be used to generate new repositories.",
+            "default": false,
+            "type": "boolean",
+            "example": true
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "has_issues": {
+            "description": "Whether issues are enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "has_projects": {
+            "description": "Whether projects are enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "has_wiki": {
+            "description": "Whether the wiki is enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "has_pages": {
+            "type": "boolean"
+          },
+          "has_downloads": {
+            "description": "Whether downloads are enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true,
+            "deprecated": true
+          },
+          "has_discussions": {
+            "description": "Whether discussions are enabled.",
+            "default": false,
+            "type": "boolean",
+            "example": true
+          },
+          "has_pull_requests": {
+            "description": "Whether pull requests are enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "pull_request_creation_policy": {
+            "description": "The policy controlling who can create pull requests: all or collaborators_only.",
+            "type": "string",
+            "enum": [
+              "all",
+              "collaborators_only"
+            ],
+            "example": "all"
+          },
+          "archived": {
+            "description": "Whether the repository is archived.",
+            "default": false,
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "Returns whether or not this repository disabled."
+          },
+          "visibility": {
+            "description": "The repository visibility: public, private, or internal.",
+            "default": "public",
+            "type": "string"
+          },
+          "pushed_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:06:43Z",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:01:12Z",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:14:43Z",
+            "nullable": true
+          },
+          "allow_rebase_merge": {
+            "description": "Whether to allow rebase merges for pull requests.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "temp_clone_token": {
+            "description": "When present and non-empty, a temporary credential for read-only Git access to this repository.\nIt expires five minutes after generation and cannot be used to push changes.\nTreat this value as sensitive and avoid recording it in logs.",
+            "type": "string"
+          },
+          "allow_squash_merge": {
+            "description": "Whether to allow squash merges for pull requests.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "allow_auto_merge": {
+            "description": "Whether to allow Auto-merge to be used on pull requests.",
+            "default": false,
+            "type": "boolean",
+            "example": false
+          },
+          "delete_branch_on_merge": {
+            "description": "Whether to delete head branches when pull requests are merged",
+            "default": false,
+            "type": "boolean",
+            "example": false
+          },
+          "allow_update_branch": {
+            "description": "Whether or not a pull request head branch that is behind its base branch can always be updated even if it is not required to be up to date before merging.",
+            "default": false,
+            "type": "boolean",
+            "example": false
+          },
+          "use_squash_pr_title_as_default": {
+            "type": "boolean",
+            "description": "Whether a squash merge commit can use the pull request title as default. **This property is closing down. Please use `squash_merge_commit_title` instead.",
+            "default": false,
+            "deprecated": true
+          },
+          "squash_merge_commit_title": {
+            "type": "string",
+            "enum": [
+              "PR_TITLE",
+              "COMMIT_OR_PR_TITLE"
+            ],
+            "description": "The default value for a squash merge commit title:\n\n- `PR_TITLE` - default to the pull request's title.\n- `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's title (when more than one commit)."
+          },
+          "squash_merge_commit_message": {
+            "type": "string",
+            "enum": [
+              "PR_BODY",
+              "COMMIT_MESSAGES",
+              "BLANK"
+            ],
+            "description": "The default value for a squash merge commit message:\n\n- `PR_BODY` - default to the pull request's body.\n- `COMMIT_MESSAGES` - default to the branch's commit messages.\n- `BLANK` - default to a blank commit message."
+          },
+          "merge_commit_title": {
+            "type": "string",
+            "enum": [
+              "PR_TITLE",
+              "MERGE_MESSAGE"
+            ],
+            "description": "The default value for a merge commit title.\n\n- `PR_TITLE` - default to the pull request's title.\n- `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123 from branch-name)."
+          },
+          "merge_commit_message": {
+            "type": "string",
+            "enum": [
+              "PR_BODY",
+              "PR_TITLE",
+              "BLANK"
+            ],
+            "description": "The default value for a merge commit message.\n\n- `PR_TITLE` - default to the pull request's title.\n- `PR_BODY` - default to the pull request's body.\n- `BLANK` - default to a blank commit message."
+          },
+          "allow_merge_commit": {
+            "description": "Whether to allow merge commits for pull requests.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "allow_forking": {
+            "description": "Whether to allow forking this repo",
+            "type": "boolean"
+          },
+          "web_commit_signoff_required": {
+            "description": "Whether to require contributors to sign off on web-based commits",
+            "default": false,
+            "type": "boolean"
+          },
+          "open_issues": {
+            "type": "integer"
+          },
+          "watchers": {
+            "type": "integer"
+          },
+          "master_branch": {
+            "type": "string"
+          },
+          "starred_at": {
+            "type": "string",
+            "example": "\"2020-07-09T00:17:42Z\""
+          },
+          "anonymous_access_enabled": {
+            "type": "boolean",
+            "description": "Whether anonymous git access is enabled for this repository"
+          },
+          "code_search_index_status": {
+            "type": "object",
+            "description": "The status of the code search index for this repository",
+            "properties": {
+              "lexical_search_ok": {
+                "type": "boolean"
+              },
+              "lexical_commit_sha": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "archive_url",
+          "assignees_url",
+          "blobs_url",
+          "branches_url",
+          "collaborators_url",
+          "comments_url",
+          "commits_url",
+          "compare_url",
+          "contents_url",
+          "contributors_url",
+          "deployments_url",
+          "description",
+          "downloads_url",
+          "events_url",
+          "fork",
+          "forks_url",
+          "full_name",
+          "git_commits_url",
+          "git_refs_url",
+          "git_tags_url",
+          "hooks_url",
+          "html_url",
+          "id",
+          "node_id",
+          "issue_comment_url",
+          "issue_events_url",
+          "issues_url",
+          "keys_url",
+          "labels_url",
+          "languages_url",
+          "merges_url",
+          "milestones_url",
+          "name",
+          "notifications_url",
+          "owner",
+          "private",
+          "pulls_url",
+          "releases_url",
+          "stargazers_url",
+          "statuses_url",
+          "subscribers_url",
+          "subscription_url",
+          "tags_url",
+          "teams_url",
+          "trees_url",
+          "url",
+          "clone_url",
+          "default_branch",
+          "forks",
+          "forks_count",
+          "git_url",
+          "has_downloads",
+          "has_issues",
+          "has_projects",
+          "has_wiki",
+          "has_pages",
+          "homepage",
+          "language",
+          "archived",
+          "disabled",
+          "mirror_url",
+          "open_issues",
+          "open_issues_count",
+          "license",
+          "pushed_at",
+          "size",
+          "ssh_url",
+          "stargazers_count",
+          "svn_url",
+          "watchers",
+          "watchers_count",
+          "created_at",
+          "updated_at"
+        ],
+        "nullable": true
+      },
+      "nullable-simple-user": {
+        "title": "Simple User",
+        "description": "A GitHub user.",
+        "type": "object",
+        "properties": {
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "login": {
+            "type": "string",
+            "example": "octocat"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDQ6VXNlcjE="
+          },
+          "avatar_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/images/error/octocat_happy.gif"
+          },
+          "gravatar_id": {
+            "type": "string",
+            "example": "41d064eb2195891e12d0413f63227ea7",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat"
+          },
+          "followers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/followers"
+          },
+          "following_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/following{/other_user}"
+          },
+          "gists_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/gists{/gist_id}"
+          },
+          "starred_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/starred{/owner}{/repo}"
+          },
+          "subscriptions_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/subscriptions"
+          },
+          "organizations_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/orgs"
+          },
+          "repos_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/repos"
+          },
+          "events_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/events{/privacy}"
+          },
+          "received_events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/received_events"
+          },
+          "type": {
+            "type": "string",
+            "example": "User"
+          },
+          "site_admin": {
+            "type": "boolean"
+          },
+          "starred_at": {
+            "type": "string",
+            "example": "\"2020-07-09T00:17:55Z\""
+          },
+          "user_view_type": {
+            "type": "string",
+            "example": "public"
+          }
+        },
+        "required": [
+          "avatar_url",
+          "events_url",
+          "followers_url",
+          "following_url",
+          "gists_url",
+          "gravatar_id",
+          "html_url",
+          "id",
+          "node_id",
+          "login",
+          "organizations_url",
+          "received_events_url",
+          "repos_url",
+          "site_admin",
+          "starred_url",
+          "subscriptions_url",
+          "type",
+          "url"
+        ],
+        "nullable": true
+      },
+      "org-membership": {
+        "title": "Org Membership",
+        "description": "Org Membership",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/orgs/octocat/memberships/defunkt"
+          },
+          "state": {
+            "type": "string",
+            "description": "The state of the member in the organization. The `pending` state indicates the user has not yet accepted an invitation.",
+            "example": "active",
+            "enum": [
+              "active",
+              "pending"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "description": "The user's membership type in the organization.",
+            "example": "admin",
+            "enum": [
+              "admin",
+              "member",
+              "billing_manager"
+            ]
+          },
+          "direct_membership": {
+            "type": "boolean",
+            "description": "Whether the user has direct membership in the organization.",
+            "example": true
+          },
+          "enterprise_teams_providing_indirect_membership": {
+            "type": "array",
+            "description": "The slugs of the enterprise teams providing the user with indirect membership in the organization.\nA limit of 100 enterprise team slugs is returned.",
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "ent:team-one",
+              "ent:team-two"
+            ]
+          },
+          "organization_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/orgs/octocat"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/organization-simple"
+          },
+          "user": {
+            "$ref": "#/components/schemas/nullable-simple-user"
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "can_create_repository": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "can_create_repository"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "role",
+          "organization_url",
+          "url",
+          "organization",
+          "user"
+        ]
+      },
+      "organization-full": {
+        "title": "Organization Full",
+        "description": "Organization Full",
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string",
+            "example": "github"
+          },
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDEyOk9yZ2FuaXphdGlvbjE="
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/orgs/github"
+          },
+          "repos_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/orgs/github/repos"
+          },
+          "events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/orgs/github/events"
+          },
+          "hooks_url": {
+            "type": "string",
+            "example": "https://api.github.com/orgs/github/hooks"
+          },
+          "issues_url": {
+            "type": "string",
+            "example": "https://api.github.com/orgs/github/issues"
+          },
+          "members_url": {
+            "type": "string",
+            "example": "https://api.github.com/orgs/github/members{/member}"
+          },
+          "public_members_url": {
+            "type": "string",
+            "example": "https://api.github.com/orgs/github/public_members{/member}"
+          },
+          "avatar_url": {
+            "type": "string",
+            "example": "https://github.com/images/error/octocat_happy.gif"
+          },
+          "description": {
+            "type": "string",
+            "example": "A great organization",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "example": "github"
+          },
+          "company": {
+            "type": "string",
+            "example": "GitHub",
+            "nullable": true
+          },
+          "blog": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/blog",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "example": "San Francisco",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "octocat@github.com",
+            "nullable": true
+          },
+          "twitter_username": {
+            "type": "string",
+            "example": "github",
+            "nullable": true
+          },
+          "is_verified": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_organization_projects": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_repository_projects": {
+            "type": "boolean",
+            "example": true
+          },
+          "public_repos": {
+            "type": "integer",
+            "example": 2
+          },
+          "public_gists": {
+            "type": "integer",
+            "example": 1
+          },
+          "followers": {
+            "type": "integer",
+            "example": 20
+          },
+          "following": {
+            "type": "integer",
+            "example": 0
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat"
+          },
+          "type": {
+            "type": "string",
+            "example": "Organization"
+          },
+          "total_private_repos": {
+            "type": "integer",
+            "example": 100
+          },
+          "owned_private_repos": {
+            "type": "integer",
+            "example": 100
+          },
+          "private_gists": {
+            "type": "integer",
+            "example": 81,
+            "nullable": true
+          },
+          "disk_usage": {
+            "type": "integer",
+            "example": 10000,
+            "nullable": true
+          },
+          "collaborators": {
+            "type": "integer",
+            "example": 8,
+            "nullable": true,
+            "description": "The number of collaborators on private repositories.\n\nThis field may be null if the number of private repositories is over 50,000."
+          },
+          "billing_email": {
+            "type": "string",
+            "format": "email",
+            "example": "org@example.com",
+            "nullable": true
+          },
+          "plan": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "space": {
+                "type": "integer"
+              },
+              "private_repos": {
+                "type": "integer"
+              },
+              "filled_seats": {
+                "type": "integer"
+              },
+              "seats": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "name",
+              "space",
+              "private_repos"
+            ]
+          },
+          "default_repository_permission": {
+            "type": "string",
+            "nullable": true
+          },
+          "default_repository_branch": {
+            "type": "string",
+            "example": "main",
+            "nullable": true,
+            "description": "The default branch for repositories created in this organization."
+          },
+          "members_can_create_repositories": {
+            "type": "boolean",
+            "example": true,
+            "nullable": true
+          },
+          "two_factor_requirement_enabled": {
+            "type": "boolean",
+            "example": true,
+            "nullable": true
+          },
+          "members_allowed_repository_creation_type": {
+            "type": "string",
+            "example": "all"
+          },
+          "members_can_create_public_repositories": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_private_repositories": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_internal_repositories": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_pages": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_public_pages": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_private_pages": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_delete_repositories": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_change_repo_visibility": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_invite_outside_collaborators": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_delete_issues": {
+            "type": "boolean",
+            "example": true
+          },
+          "display_commenter_full_name_setting_enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "readers_can_create_discussions": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_teams": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_view_dependency_insights": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_fork_private_repositories": {
+            "type": "boolean",
+            "example": false,
+            "nullable": true
+          },
+          "web_commit_signoff_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "advanced_security_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether GitHub Advanced Security is enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "dependabot_alerts_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether Dependabot alerts are automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "dependabot_security_updates_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether Dependabot security updates are automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "dependency_graph_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether dependency graph is automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "secret_scanning_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether secret scanning is automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "secret_scanning_push_protection_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether secret scanning push protection is automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "secret_scanning_push_protection_custom_link_enabled": {
+            "type": "boolean",
+            "example": false,
+            "description": "Whether a custom link is shown to contributors who are blocked from pushing a secret by push protection."
+          },
+          "secret_scanning_push_protection_custom_link": {
+            "type": "string",
+            "example": "https://github.com/test-org/test-repo/blob/main/README.md",
+            "nullable": true,
+            "description": "An optional URL string to display to contributors who are blocked from pushing a secret."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2008-01-14T04:33:35Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "archived_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deploy_keys_enabled_for_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "Controls whether or not deploy keys may be added and used for repositories in the organization."
+          }
+        },
+        "required": [
+          "login",
+          "url",
+          "id",
+          "node_id",
+          "repos_url",
+          "events_url",
+          "hooks_url",
+          "issues_url",
+          "members_url",
+          "public_members_url",
+          "avatar_url",
+          "description",
+          "html_url",
+          "has_organization_projects",
+          "has_repository_projects",
+          "public_repos",
+          "public_gists",
+          "followers",
+          "following",
+          "type",
+          "created_at",
+          "updated_at",
+          "archived_at"
+        ]
+      },
+      "organization-invitation": {
+        "title": "Organization Invitation",
+        "description": "Organization Invitation",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "login": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "failed_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "failed_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "inviter": {
+            "$ref": "#/components/schemas/simple-user"
+          },
+          "team_count": {
+            "type": "integer"
+          },
+          "node_id": {
+            "type": "string",
+            "example": "\"MDIyOk9yZ2FuaXphdGlvbkludml0YXRpb24x\""
+          },
+          "invitation_teams_url": {
+            "type": "string",
+            "example": "\"https://api.github.com/organizations/16/invitations/1/teams\""
+          },
+          "invitation_source": {
+            "type": "string",
+            "example": "\"member\""
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "email",
+          "role",
+          "created_at",
+          "inviter",
+          "team_count",
+          "invitation_teams_url",
+          "node_id"
+        ]
+      },
+      "organization-simple": {
+        "title": "Organization Simple",
+        "description": "A GitHub organization.",
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string",
+            "example": "github"
+          },
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDEyOk9yZ2FuaXphdGlvbjE="
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/orgs/github"
+          },
+          "repos_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/orgs/github/repos"
+          },
+          "events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/orgs/github/events"
+          },
+          "hooks_url": {
+            "type": "string",
+            "example": "https://api.github.com/orgs/github/hooks"
+          },
+          "issues_url": {
+            "type": "string",
+            "example": "https://api.github.com/orgs/github/issues"
+          },
+          "members_url": {
+            "type": "string",
+            "example": "https://api.github.com/orgs/github/members{/member}"
+          },
+          "public_members_url": {
+            "type": "string",
+            "example": "https://api.github.com/orgs/github/public_members{/member}"
+          },
+          "avatar_url": {
+            "type": "string",
+            "example": "https://github.com/images/error/octocat_happy.gif"
+          },
+          "description": {
+            "type": "string",
+            "example": "A great organization",
+            "nullable": true
+          }
+        },
+        "required": [
+          "login",
+          "url",
+          "id",
+          "node_id",
+          "repos_url",
+          "events_url",
+          "hooks_url",
+          "issues_url",
+          "members_url",
+          "public_members_url",
+          "avatar_url",
+          "description"
+        ]
+      },
+      "private-user": {
+        "title": "Private User",
+        "description": "Private User",
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string",
+            "example": "octocat"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "user_view_type": {
+            "type": "string"
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDQ6VXNlcjE="
+          },
+          "avatar_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/images/error/octocat_happy.gif"
+          },
+          "gravatar_id": {
+            "type": "string",
+            "example": "41d064eb2195891e12d0413f63227ea7",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat"
+          },
+          "followers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/followers"
+          },
+          "following_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/following{/other_user}"
+          },
+          "gists_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/gists{/gist_id}"
+          },
+          "starred_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/starred{/owner}{/repo}"
+          },
+          "subscriptions_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/subscriptions"
+          },
+          "organizations_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/orgs"
+          },
+          "repos_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/repos"
+          },
+          "events_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/events{/privacy}"
+          },
+          "received_events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/received_events"
+          },
+          "type": {
+            "type": "string",
+            "example": "User"
+          },
+          "site_admin": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "example": "monalisa octocat",
+            "nullable": true
+          },
+          "company": {
+            "type": "string",
+            "example": "GitHub",
+            "nullable": true
+          },
+          "blog": {
+            "type": "string",
+            "example": "https://github.com/blog",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "example": "San Francisco",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "octocat@github.com",
+            "nullable": true
+          },
+          "notification_email": {
+            "type": "string",
+            "format": "email",
+            "example": "octocat@github.com",
+            "nullable": true
+          },
+          "hireable": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "bio": {
+            "type": "string",
+            "example": "There once was...",
+            "nullable": true
+          },
+          "twitter_username": {
+            "type": "string",
+            "example": "monalisa",
+            "nullable": true
+          },
+          "public_repos": {
+            "type": "integer",
+            "example": 2
+          },
+          "public_gists": {
+            "type": "integer",
+            "example": 1
+          },
+          "followers": {
+            "type": "integer",
+            "example": 20
+          },
+          "following": {
+            "type": "integer",
+            "example": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2008-01-14T04:33:35Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2008-01-14T04:33:35Z"
+          },
+          "private_gists": {
+            "type": "integer",
+            "example": 81
+          },
+          "total_private_repos": {
+            "type": "integer",
+            "example": 100
+          },
+          "owned_private_repos": {
+            "type": "integer",
+            "example": 100
+          },
+          "disk_usage": {
+            "type": "integer",
+            "example": 10000
+          },
+          "collaborators": {
+            "type": "integer",
+            "example": 8
+          },
+          "two_factor_authentication": {
+            "type": "boolean",
+            "example": true
+          },
+          "plan": {
+            "type": "object",
+            "properties": {
+              "collaborators": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "space": {
+                "type": "integer"
+              },
+              "private_repos": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "collaborators",
+              "name",
+              "space",
+              "private_repos"
+            ]
+          },
+          "business_plus": {
+            "type": "boolean"
+          },
+          "ldap_dn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "avatar_url",
+          "events_url",
+          "followers_url",
+          "following_url",
+          "gists_url",
+          "gravatar_id",
+          "html_url",
+          "id",
+          "node_id",
+          "login",
+          "organizations_url",
+          "received_events_url",
+          "repos_url",
+          "site_admin",
+          "starred_url",
+          "subscriptions_url",
+          "type",
+          "url",
+          "bio",
+          "blog",
+          "company",
+          "email",
+          "followers",
+          "following",
+          "hireable",
+          "location",
+          "name",
+          "public_gists",
+          "public_repos",
+          "created_at",
+          "updated_at",
+          "collaborators",
+          "disk_usage",
+          "owned_private_repos",
+          "private_gists",
+          "total_private_repos",
+          "two_factor_authentication"
+        ]
+      },
+      "public-user": {
+        "title": "Public User",
+        "description": "Public User",
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "user_view_type": {
+            "type": "string"
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "avatar_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "gravatar_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "followers_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "following_url": {
+            "type": "string"
+          },
+          "gists_url": {
+            "type": "string"
+          },
+          "starred_url": {
+            "type": "string"
+          },
+          "subscriptions_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "organizations_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "repos_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "events_url": {
+            "type": "string"
+          },
+          "received_events_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "type": {
+            "type": "string"
+          },
+          "site_admin": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "company": {
+            "type": "string",
+            "nullable": true
+          },
+          "blog": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          },
+          "notification_email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          },
+          "hireable": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "bio": {
+            "type": "string",
+            "nullable": true
+          },
+          "twitter_username": {
+            "type": "string",
+            "nullable": true
+          },
+          "public_repos": {
+            "type": "integer"
+          },
+          "public_gists": {
+            "type": "integer"
+          },
+          "followers": {
+            "type": "integer"
+          },
+          "following": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plan": {
+            "type": "object",
+            "properties": {
+              "collaborators": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "space": {
+                "type": "integer"
+              },
+              "private_repos": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "collaborators",
+              "name",
+              "space",
+              "private_repos"
+            ]
+          },
+          "private_gists": {
+            "type": "integer",
+            "example": 1
+          },
+          "total_private_repos": {
+            "type": "integer",
+            "example": 2
+          },
+          "owned_private_repos": {
+            "type": "integer",
+            "example": 2
+          },
+          "disk_usage": {
+            "type": "integer",
+            "example": 1
+          },
+          "collaborators": {
+            "type": "integer",
+            "example": 3
+          }
+        },
+        "required": [
+          "avatar_url",
+          "events_url",
+          "followers_url",
+          "following_url",
+          "gists_url",
+          "gravatar_id",
+          "html_url",
+          "id",
+          "node_id",
+          "login",
+          "organizations_url",
+          "received_events_url",
+          "repos_url",
+          "site_admin",
+          "starred_url",
+          "subscriptions_url",
+          "type",
+          "url",
+          "bio",
+          "blog",
+          "company",
+          "email",
+          "followers",
+          "following",
+          "hireable",
+          "location",
+          "name",
+          "public_gists",
+          "public_repos",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "repository": {
+        "title": "Repository",
+        "description": "A repository on GitHub.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the repository",
+            "example": 42,
+            "type": "integer",
+            "format": "int64"
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5"
+          },
+          "name": {
+            "description": "The name of the repository.",
+            "type": "string",
+            "example": "Team Environment"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "octocat/Hello-World"
+          },
+          "license": {
+            "$ref": "#/components/schemas/nullable-license-simple"
+          },
+          "forks": {
+            "type": "integer"
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "admin": {
+                "type": "boolean"
+              },
+              "pull": {
+                "type": "boolean"
+              },
+              "triage": {
+                "type": "boolean"
+              },
+              "push": {
+                "type": "boolean"
+              },
+              "maintain": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "admin",
+              "pull",
+              "push"
+            ]
+          },
+          "owner": {
+            "$ref": "#/components/schemas/simple-user"
+          },
+          "private": {
+            "description": "Whether the repository is private or public.",
+            "default": false,
+            "type": "boolean"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat/Hello-World"
+          },
+          "description": {
+            "type": "string",
+            "example": "This your first repo!",
+            "nullable": true
+          },
+          "fork": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/repos/octocat/Hello-World"
+          },
+          "archive_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/{archive_format}{/ref}"
+          },
+          "assignees_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/assignees{/user}"
+          },
+          "blobs_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/blobs{/sha}"
+          },
+          "branches_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/branches{/branch}"
+          },
+          "collaborators_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/collaborators{/collaborator}"
+          },
+          "comments_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/comments{/number}"
+          },
+          "commits_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/commits{/sha}"
+          },
+          "compare_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/compare/{base}...{head}"
+          },
+          "contents_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/contents/{+path}"
+          },
+          "contributors_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/contributors"
+          },
+          "deployments_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/deployments"
+          },
+          "downloads_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/downloads"
+          },
+          "events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/events"
+          },
+          "forks_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/forks"
+          },
+          "git_commits_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/commits{/sha}"
+          },
+          "git_refs_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/refs{/sha}"
+          },
+          "git_tags_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/tags{/sha}"
+          },
+          "git_url": {
+            "type": "string",
+            "example": "git:github.com/octocat/Hello-World.git"
+          },
+          "issue_comment_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues/comments{/number}"
+          },
+          "issue_events_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues/events{/number}"
+          },
+          "issues_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/issues{/number}"
+          },
+          "keys_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/keys{/key_id}"
+          },
+          "labels_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/labels{/name}"
+          },
+          "languages_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/languages"
+          },
+          "merges_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/merges"
+          },
+          "milestones_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/milestones{/number}"
+          },
+          "notifications_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/notifications{?since,all,participating}"
+          },
+          "pulls_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/pulls{/number}"
+          },
+          "releases_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/releases{/id}"
+          },
+          "ssh_url": {
+            "type": "string",
+            "example": "git@github.com:octocat/Hello-World.git"
+          },
+          "stargazers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/stargazers"
+          },
+          "statuses_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/statuses/{sha}"
+          },
+          "subscribers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/subscribers"
+          },
+          "subscription_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/subscription"
+          },
+          "tags_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/tags"
+          },
+          "teams_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/teams"
+          },
+          "trees_url": {
+            "type": "string",
+            "example": "http://api.github.com/repos/octocat/Hello-World/git/trees{/sha}"
+          },
+          "clone_url": {
+            "type": "string",
+            "example": "https://github.com/octocat/Hello-World.git"
+          },
+          "mirror_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "git:git.example.com/octocat/Hello-World",
+            "nullable": true
+          },
+          "hooks_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "http://api.github.com/repos/octocat/Hello-World/hooks"
+          },
+          "svn_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://svn.github.com/octocat/Hello-World"
+          },
+          "homepage": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "forks_count": {
+            "type": "integer",
+            "example": 9
+          },
+          "stargazers_count": {
+            "type": "integer",
+            "example": 80
+          },
+          "watchers_count": {
+            "type": "integer",
+            "example": 80
+          },
+          "size": {
+            "description": "The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially created, the size is 0.",
+            "type": "integer",
+            "example": 108
+          },
+          "default_branch": {
+            "description": "The default branch of the repository.",
+            "type": "string",
+            "example": "master"
+          },
+          "open_issues_count": {
+            "type": "integer",
+            "example": 0
+          },
+          "is_template": {
+            "description": "Whether this repository acts as a template that can be used to generate new repositories.",
+            "default": false,
+            "type": "boolean",
+            "example": true
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "has_issues": {
+            "description": "Whether issues are enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "has_projects": {
+            "description": "Whether projects are enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "has_wiki": {
+            "description": "Whether the wiki is enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "has_pages": {
+            "type": "boolean"
+          },
+          "has_downloads": {
+            "description": "Whether downloads are enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true,
+            "deprecated": true
+          },
+          "has_discussions": {
+            "description": "Whether discussions are enabled.",
+            "default": false,
+            "type": "boolean",
+            "example": true
+          },
+          "has_pull_requests": {
+            "description": "Whether pull requests are enabled.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "pull_request_creation_policy": {
+            "description": "The policy controlling who can create pull requests: all or collaborators_only.",
+            "type": "string",
+            "enum": [
+              "all",
+              "collaborators_only"
+            ],
+            "example": "all"
+          },
+          "archived": {
+            "description": "Whether the repository is archived.",
+            "default": false,
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "Returns whether or not this repository disabled."
+          },
+          "visibility": {
+            "description": "The repository visibility: public, private, or internal.",
+            "default": "public",
+            "type": "string"
+          },
+          "pushed_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:06:43Z",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:01:12Z",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-01-26T19:14:43Z",
+            "nullable": true
+          },
+          "allow_rebase_merge": {
+            "description": "Whether to allow rebase merges for pull requests.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "temp_clone_token": {
+            "description": "When present and non-empty, a temporary credential for read-only Git access to this repository.\nIt expires five minutes after generation and cannot be used to push changes.\nTreat this value as sensitive and avoid recording it in logs.",
+            "type": "string"
+          },
+          "allow_squash_merge": {
+            "description": "Whether to allow squash merges for pull requests.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "allow_auto_merge": {
+            "description": "Whether to allow Auto-merge to be used on pull requests.",
+            "default": false,
+            "type": "boolean",
+            "example": false
+          },
+          "delete_branch_on_merge": {
+            "description": "Whether to delete head branches when pull requests are merged",
+            "default": false,
+            "type": "boolean",
+            "example": false
+          },
+          "allow_update_branch": {
+            "description": "Whether or not a pull request head branch that is behind its base branch can always be updated even if it is not required to be up to date before merging.",
+            "default": false,
+            "type": "boolean",
+            "example": false
+          },
+          "use_squash_pr_title_as_default": {
+            "type": "boolean",
+            "description": "Whether a squash merge commit can use the pull request title as default. **This property is closing down. Please use `squash_merge_commit_title` instead.",
+            "default": false,
+            "deprecated": true
+          },
+          "squash_merge_commit_title": {
+            "type": "string",
+            "enum": [
+              "PR_TITLE",
+              "COMMIT_OR_PR_TITLE"
+            ],
+            "description": "The default value for a squash merge commit title:\n\n- `PR_TITLE` - default to the pull request's title.\n- `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's title (when more than one commit)."
+          },
+          "squash_merge_commit_message": {
+            "type": "string",
+            "enum": [
+              "PR_BODY",
+              "COMMIT_MESSAGES",
+              "BLANK"
+            ],
+            "description": "The default value for a squash merge commit message:\n\n- `PR_BODY` - default to the pull request's body.\n- `COMMIT_MESSAGES` - default to the branch's commit messages.\n- `BLANK` - default to a blank commit message."
+          },
+          "merge_commit_title": {
+            "type": "string",
+            "enum": [
+              "PR_TITLE",
+              "MERGE_MESSAGE"
+            ],
+            "description": "The default value for a merge commit title.\n\n- `PR_TITLE` - default to the pull request's title.\n- `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123 from branch-name)."
+          },
+          "merge_commit_message": {
+            "type": "string",
+            "enum": [
+              "PR_BODY",
+              "PR_TITLE",
+              "BLANK"
+            ],
+            "description": "The default value for a merge commit message.\n\n- `PR_TITLE` - default to the pull request's title.\n- `PR_BODY` - default to the pull request's body.\n- `BLANK` - default to a blank commit message."
+          },
+          "allow_merge_commit": {
+            "description": "Whether to allow merge commits for pull requests.",
+            "default": true,
+            "type": "boolean",
+            "example": true
+          },
+          "allow_forking": {
+            "description": "Whether to allow forking this repo",
+            "type": "boolean"
+          },
+          "web_commit_signoff_required": {
+            "description": "Whether to require contributors to sign off on web-based commits",
+            "default": false,
+            "type": "boolean"
+          },
+          "open_issues": {
+            "type": "integer"
+          },
+          "watchers": {
+            "type": "integer"
+          },
+          "master_branch": {
+            "type": "string"
+          },
+          "starred_at": {
+            "type": "string",
+            "example": "\"2020-07-09T00:17:42Z\""
+          },
+          "anonymous_access_enabled": {
+            "type": "boolean",
+            "description": "Whether anonymous git access is enabled for this repository"
+          },
+          "code_search_index_status": {
+            "type": "object",
+            "description": "The status of the code search index for this repository",
+            "properties": {
+              "lexical_search_ok": {
+                "type": "boolean"
+              },
+              "lexical_commit_sha": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "archive_url",
+          "assignees_url",
+          "blobs_url",
+          "branches_url",
+          "collaborators_url",
+          "comments_url",
+          "commits_url",
+          "compare_url",
+          "contents_url",
+          "contributors_url",
+          "deployments_url",
+          "description",
+          "downloads_url",
+          "events_url",
+          "fork",
+          "forks_url",
+          "full_name",
+          "git_commits_url",
+          "git_refs_url",
+          "git_tags_url",
+          "hooks_url",
+          "html_url",
+          "id",
+          "node_id",
+          "issue_comment_url",
+          "issue_events_url",
+          "issues_url",
+          "keys_url",
+          "labels_url",
+          "languages_url",
+          "merges_url",
+          "milestones_url",
+          "name",
+          "notifications_url",
+          "owner",
+          "private",
+          "pulls_url",
+          "releases_url",
+          "stargazers_url",
+          "statuses_url",
+          "subscribers_url",
+          "subscription_url",
+          "tags_url",
+          "teams_url",
+          "trees_url",
+          "url",
+          "clone_url",
+          "default_branch",
+          "forks",
+          "forks_count",
+          "git_url",
+          "has_downloads",
+          "has_issues",
+          "has_projects",
+          "has_wiki",
+          "has_pages",
+          "homepage",
+          "language",
+          "archived",
+          "disabled",
+          "mirror_url",
+          "open_issues",
+          "open_issues_count",
+          "license",
+          "pushed_at",
+          "size",
+          "ssh_url",
+          "stargazers_count",
+          "svn_url",
+          "watchers",
+          "watchers_count",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "repository-collaborator-permission": {
+        "title": "Repository Collaborator Permission",
+        "description": "Repository Collaborator Permission",
+        "type": "object",
+        "properties": {
+          "permission": {
+            "type": "string"
+          },
+          "role_name": {
+            "type": "string",
+            "example": "admin"
+          },
+          "user": {
+            "$ref": "#/components/schemas/nullable-collaborator"
+          }
+        },
+        "required": [
+          "permission",
+          "role_name",
+          "user"
+        ]
+      },
+      "security-and-analysis": {
+        "nullable": true,
+        "type": "object",
+        "properties": {
+          "advanced_security": {
+            "description": "Enable or disable GitHub Advanced Security for the repository.\n\nFor standalone Code Scanning or Secret Protection products, this parameter cannot be used.\n",
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "code_security": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "dependabot_security_updates": {
+            "description": "Enable or disable Dependabot security updates for the repository.",
+            "type": "object",
+            "properties": {
+              "status": {
+                "description": "The enablement status of Dependabot security updates for the repository.",
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning_push_protection": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning_non_provider_patterns": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning_ai_detection": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning_delegated_alert_dismissal": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning_delegated_bypass": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning_delegated_bypass_options": {
+            "type": "object",
+            "properties": {
+              "reviewers": {
+                "type": "array",
+                "description": "The bypass reviewers for secret scanning delegated bypass",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "reviewer_id",
+                    "reviewer_type"
+                  ],
+                  "properties": {
+                    "reviewer_id": {
+                      "type": "integer",
+                      "description": "The ID of the team or role selected as a bypass reviewer"
+                    },
+                    "reviewer_type": {
+                      "type": "string",
+                      "description": "The type of the bypass reviewer",
+                      "enum": [
+                        "TEAM",
+                        "ROLE"
+                      ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "description": "The bypass mode for the reviewer",
+                      "enum": [
+                        "ALWAYS",
+                        "EXEMPT"
+                      ],
+                      "default": "ALWAYS"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "simple-user": {
+        "title": "Simple User",
+        "description": "A GitHub user.",
+        "type": "object",
+        "properties": {
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "login": {
+            "type": "string",
+            "example": "octocat"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDQ6VXNlcjE="
+          },
+          "avatar_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/images/error/octocat_happy.gif"
+          },
+          "gravatar_id": {
+            "type": "string",
+            "example": "41d064eb2195891e12d0413f63227ea7",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat"
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://github.com/octocat"
+          },
+          "followers_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/followers"
+          },
+          "following_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/following{/other_user}"
+          },
+          "gists_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/gists{/gist_id}"
+          },
+          "starred_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/starred{/owner}{/repo}"
+          },
+          "subscriptions_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/subscriptions"
+          },
+          "organizations_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/orgs"
+          },
+          "repos_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/repos"
+          },
+          "events_url": {
+            "type": "string",
+            "example": "https://api.github.com/users/octocat/events{/privacy}"
+          },
+          "received_events_url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.github.com/users/octocat/received_events"
+          },
+          "type": {
+            "type": "string",
+            "example": "User"
+          },
+          "site_admin": {
+            "type": "boolean"
+          },
+          "starred_at": {
+            "type": "string",
+            "example": "\"2020-07-09T00:17:55Z\""
+          },
+          "user_view_type": {
+            "type": "string",
+            "example": "public"
+          }
+        },
+        "required": [
+          "avatar_url",
+          "events_url",
+          "followers_url",
+          "following_url",
+          "gists_url",
+          "gravatar_id",
+          "html_url",
+          "id",
+          "node_id",
+          "login",
+          "organizations_url",
+          "received_events_url",
+          "repos_url",
+          "site_admin",
+          "starred_url",
+          "subscriptions_url",
+          "type",
+          "url"
+        ]
+      },
+      "validation-error": {
+        "title": "Validation Error",
+        "description": "Validation Error",
+        "type": "object",
+        "required": [
+          "message",
+          "documentation_url"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "documentation_url": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "resource": {
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "index": {
+                  "type": "integer"
+                },
+                "value": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "validation-error-simple": {
+        "title": "Validation Error Simple",
+        "description": "Validation Error Simple",
+        "type": "object",
+        "required": [
+          "message",
+          "documentation_url"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "documentation_url": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -14,9 +14,15 @@ run = [
   "oxfmt --check --disable-nested-config",
 ]
 
+# Regenerates code from GitHub's pinned specs (fetching them first if needed):
+# the REST route table, trimmed description and ogen server. See docs/rest-codegen.md.
+[tasks.gen]
+run = ["./specs/github/refresh.sh", "go generate ./internal/github/rest/..."]
+
 # May auto-fix, then checks. Use before handing off.
 [tasks.verify]
 run = [
+  "mise run gen",
   "golangci-lint fmt",
   "go mod tidy",
   "golangci-lint run --fix",

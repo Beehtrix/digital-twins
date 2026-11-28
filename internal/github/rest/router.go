@@ -1,0 +1,119 @@
+package rest
+
+import (
+	"slices"
+	"strings"
+)
+
+// operation is one operation in GitHub's REST API, from the generated route
+// table (routes_gen.go).
+type operation struct {
+	method    string // upper case, e.g. GET
+	path      string // GitHub's template, e.g. /repos/{owner}/{repo}
+	id        string // GitHub's operationId, e.g. repos/get
+	docs      string // GitHub's documentation URL for the operation
+	generated bool   // whether ogen serves it (operations.txt)
+}
+
+// router matches a request path against GitHub's path templates.
+//
+// A literal segment beats a parameter, and a parameter matches one non-empty
+// segment. A few parameters that end a template also match several segments
+// when nothing narrower does, because they hold slashes: see spanning.
+type router struct {
+	root *routeNode
+}
+
+type routeNode struct {
+	literals map[string]*routeNode
+	param    *routeNode
+	ops      map[string]operation // by method: templates that end at this node
+	tail     map[string]operation // by method: templates whose final parameter starts here
+}
+
+func newRouteNode() *routeNode {
+	return &routeNode{literals: map[string]*routeNode{}, ops: map[string]operation{}, tail: map[string]operation{}}
+}
+
+func newRouter(ops []operation) *router {
+	r := &router{root: newRouteNode()}
+	for _, op := range ops {
+		r.add(op)
+	}
+	return r
+}
+
+func (r *router) add(op operation) {
+	n := r.root
+	segs := segments(op.path)
+	for i, s := range segs {
+		if !isParam(s) {
+			next, ok := n.literals[s]
+			if !ok {
+				next = newRouteNode()
+				n.literals[s] = next
+			}
+			n = next
+			continue
+		}
+		if i == len(segs)-1 && spanning(s) {
+			n.tail[op.method] = op
+		}
+		if n.param == nil {
+			n.param = newRouteNode()
+		}
+		n = n.param
+	}
+	n.ops[op.method] = op
+}
+
+// match finds the operation for a method and an (escaped) request path.
+func (r *router) match(method, path string) (operation, bool) {
+	return r.root.match(method, segments(path))
+}
+
+func (n *routeNode) match(method string, segs []string) (operation, bool) {
+	if len(segs) == 0 {
+		op, ok := n.ops[method]
+		return op, ok
+	}
+	if next, ok := n.literals[segs[0]]; ok {
+		if op, ok := next.match(method, segs[1:]); ok {
+			return op, true
+		}
+	}
+	if slices.Contains(segs, "") {
+		return operation{}, false // a parameter never matches an empty segment
+	}
+	if n.param != nil {
+		if op, ok := n.param.match(method, segs[1:]); ok {
+			return op, true
+		}
+	}
+	op, ok := n.tail[method]
+	return op, ok
+}
+
+func segments(path string) []string {
+	path = strings.TrimPrefix(path, "/")
+	if path == "" {
+		return nil
+	}
+	return strings.Split(path, "/")
+}
+
+// spanning reports whether a final template parameter may hold slashes: a
+// file path (/contents/{path}), a ref or branch name (heads/main,
+// feature/x), or a compare range (main...feature/x). Believed from GitHub's
+// docs; any other parameter is one segment.
+func spanning(param string) bool {
+	switch param {
+	case "{path}", "{ref}", "{branch}", "{basehead}":
+		return true
+	}
+	return false
+}
+
+func isParam(seg string) bool {
+	return strings.HasPrefix(seg, "{") && strings.HasSuffix(seg, "}")
+}

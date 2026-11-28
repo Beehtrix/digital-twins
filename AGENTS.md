@@ -49,8 +49,8 @@ The twin is an **event log plus a SQLite projection**, run as a **deterministic 
 
 Generate the API's shape from GitHub's published specs; write behaviour by hand only where consumers depend on it.
 
-- **Shape:** GraphQL server from GitHub's [public schema](https://docs.github.com/en/graphql/overview/public-schema) via `gqlgen`; REST from the [OpenAPI description](https://github.com/github/rest-api-description) via `ogen`. Field names, nullability, enums and connection shapes come from the specs. Unimplemented operations return "not implemented".
-- **Risk:** both specs are huge (the GraphQL schema is about 70k lines) and may not go through these generators cleanly or produce manageable code. If they don't, the likely fallback is to trim each spec to what's implemented and generate from that. Decide when we get there, and record the decision.
+- **Shape:** GraphQL server from GitHub's [public schema](https://docs.github.com/en/graphql/overview/public-schema) via `gqlgen`; REST from the [OpenAPI descriptions](https://github.com/github/rest-api-description) via `ogen`, one per REST API version (`2022-11-28`, the default and the most important, and `2026-03-10`), chosen by the `X-GitHub-Api-Version` header. Field names, nullability, enums and connection shapes come from the specs. Unimplemented operations return "not implemented".
+- **Risk:** both specs are huge (the GraphQL schema is about 70k lines) and may not go through these generators cleanly or produce manageable code. If they don't, the likely fallback is to trim each spec to what's implemented and generate from that. Decide when we get there, and record the decision. REST is decided: ogen for the implemented operations, and a route table of all of GitHub's operations answering "not implemented" for the rest ([REST codegen](docs/rest-codegen.md)).
 - **Behaviour by hand:** `updatedAt` bump rules, ordering and tie-breaks, `Link` header pagination, page-size caps (100), rate-limit headers, search caps, `mergeable` timing.
 - **Cursors** are opaque keyset cursors (sort key + ID), not offsets or frozen snapshots, so pagination under change behaves like GitHub's and exercises the consumer's duplicate and gap handling.
 - **Consistent by default, inconsistent on request:** real GitHub's inconsistencies (`mergeable` starting `null`, search lagging writes, REST issues including PRs) are toggles tests can turn on.
@@ -121,7 +121,7 @@ Work is tracked as cards in `tasks/`: `ready/` (numbered, in order), `done/`, an
 ## Feedback loop
 
     mise run check    # while working, report-only: go test, golangci-lint, gofmt via golangci-lint, oxfmt on the docs
-    mise run verify   # before handing off, may auto-fix: gofmt, go mod tidy, lint --fix, oxfmt on the docs, tests
+    mise run verify   # before handing off, may auto-fix: regenerate (mise run gen), gofmt, go mod tidy, lint --fix, oxfmt on the docs, tests
 
 Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`), pinned. For a narrow loop: `mise exec -- go test ./...`. There is no CI yet.
 
@@ -136,5 +136,6 @@ Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and check
 - [Test org](docs/test-org.md): what exists in the `ghtwin-lab` test org, how each actor authenticates, and what we learned setting it up.
 - [Organisation domain first](docs/organisation-domain-first.md): why the organisation domain comes before pull requests.
 - [Domain model](docs/domain.md): the GitHub domains the twin models (organisations first, pull requests to come): entities, causes, derived state, GraphQL and REST mapping, the visibility matrix and open questions. The pinned specs it is written from are in `specs/github/` (`refresh.sh` fetches the REST description).
+- [REST codegen](docs/rest-codegen.md): how the REST API is generated (ogen for implemented operations, a route table for the rest), the evidence, the not-implemented response, and how to regenerate (`mise run gen`).
 - Put new docs in `docs/` and link them here. Be concise, describe how things work now, use mermaid for diagrams, and start each doc with a `#` heading and a one-line `>` summary.
 - Record decisions that change direction as short notes in `docs/`, so the brief isn't the only record of intent.

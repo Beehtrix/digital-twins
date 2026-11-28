@@ -4,7 +4,9 @@
 
 ## How to read this
 
-- **Known** means a recording against the [test org](test-org.md) settled it. Nothing is known yet: test-org.md records no recordings, only setup observations, which count as believed. Every rule below is believed, and its source is the spec or doc named beside it.
+- **Known** means a recording against the [test org](test-org.md) settled it. Nothing is known yet: test-org.md records no recordings, only setup observations, which count as believed.
+- **Observed** means seen by hand against real GitHub, with the date, but not stored as a recording. Stronger than believed; the first fidelity pass re-records it.
+- Every other rule below is believed, and its source is the spec or doc named beside it.
 - **Core fields** are the ones v1 models. Every other field, operation and endpoint on the type returns an explicit "not implemented" error (see [AGENTS.md](../AGENTS.md)).
 - **Causes** are the events that change an entity. Events record causes, never effects. Derived state is computed by the projection.
 - GraphQL names are `camelCase`, REST names are `snake_case`. Where a table gives one name, both sides use it in that form.
@@ -14,7 +16,7 @@
 | Spec | Version | Stored in `specs/github/` |
 | --- | --- | --- |
 | GraphQL public schema (fpt, github.com) | Checksum in `pins.env`. docs.github.com serves it at an unversioned URL, so the committed copy is the pin | `schema.docs.graphql`, committed (1.6 MB, 76,600 lines) |
-| REST OpenAPI description (`api.github.com.json`, v1.1.4) | `github/rest-api-description` at commit `d560905` (2026-11-26), checksum in `pins.env` | Not committed (14 MB, and it changes daily). `./specs/github/refresh.sh` fetches it and verifies the checksum; `refresh.sh update` moves the pins |
+| REST OpenAPI descriptions, one per [API version](#rest-api-versions) (`api.github.com.2022-11-28.json` and `api.github.com.2026-03-10.json`, v1.1.4) | `github/rest-api-description` at commit `d560905` (2026-11-26), a checksum for each in `pins.env` | Not committed (14 MB each, and they change daily). `./specs/github/refresh.sh` fetches them and verifies the checksums; `refresh.sh update` moves the pins. The unversioned `api.github.com.json` matches neither version, so it isn't used |
 
 Both are public, unauthenticated downloads.
 
@@ -384,14 +386,34 @@ The org domain's lists are small, so 100-versus-101 boundaries aren't recordable
 - **Visibility first.** Every read resolves the viewer, then the effective permission, then the answer. A private repo the viewer can't read is indistinguishable from one that doesn't exist.
 - **Known fields only.** Unimplemented fields, endpoints and arguments are errors, never defaults.
 - **Same projection, two APIs.** REST and GraphQL read the same rows. An agreement test (card 012) asserts that the same viewer gets the same facts from both.
+- **REST tolerates bad query values.** Malformed or out-of-range values (`per_page=abc`, `page=abc`, `type=bogus`) are ignored with a 200 and the defaults, and `per_page` above 100 is capped (observed 2026-11-29). Unknown paths, and methods a path doesn't have, are 404s.
+- **REST JSON formatting depends on the client.** curl's user agent gets indented JSON; other clients (Go's default, `gh`) get compact JSON (observed 2026-11-29). The twin always sends compact JSON.
 - **Rate limits are per viewer** (observed for installation tokens: 5000 an hour core, with `X-Accepted-GitHub-Permissions`). Modelling them is [a backlog card](../tasks/backlog/rate-limit-modelling.md).
+
+### REST API versions
+
+REST is versioned by date, chosen per request with the `X-GitHub-Api-Version` header. GitHub supports `2022-11-28` and `2026-03-10`. Observed 2026-11-29 against `api.github.com`, with a token and without:
+
+| Request | Response |
+| --- | --- |
+| No header | The `2022-11-28` version (also GitHub's docs) |
+| A supported version | That version |
+| Every response from a known route, including its 404s | `X-GitHub-Api-Version-Selected: <version>`. Not on the version errors, and not on an unknown route's 404 (the route is resolved before the version) |
+| An unknown version (`2021-01-01`, `garbage`), with a token | 400, `{"message": "Bad Request", "errors": "The version you specified in the \"X-GitHub-API-Version\" request header, \"garbage\", is not a supported version. The following versions are currently supported: \"2026-03-10\" (most recent) and \"2022-11-28\".", "documentation_url": "https://docs.github.com/rest", "status": "400"}`. `errors` is a string here, not the usual array |
+| A retired version | 410 Gone (believed, from GitHub's docs; no version has been retired, so it can't be observed). The twin's body copies the 400's, with `"Gone"` and "is no longer supported" (a guess) |
+| A version before its release date (the twin's clock set back) | 400, as an unknown version, listing only the versions released by then (believed) |
+| Without a token | Responses are cached per URL and the cache ignores the header (it isn't in `Vary`): whichever version filled the cache is served, even for `garbage`, with a 200. The twin doesn't model this CDN artefact ([backlog](../tasks/backlog/rest-version-cache-toggle.md)) |
+
+**Retirement follows the clock.** GitHub supports a version for at least 24 months after its successor is released (believed, from the API versions doc). The twin retires a version once the simulated clock passes its successor's release date plus 24 months, so `2022-11-28` returns 410 from `2028-03-10`. Each version's release date and the window are configuration.
+
+**What `2026-03-10` removes in our domains** (observed for the first two and `assignee`, otherwise from the spec's changelog): `has_downloads` from repositories, `merge_commit_sha` and the singular `assignee` from pull requests, `use_squash_pr_title_as_default` from repository settings, and `rate` from `GET /rate_limit`. The `beta` media type is deprecated. The other breaking changes are for endpoints or writes the twin doesn't serve yet; the full list is GitHub's `CHANGELOG.md` beside the descriptions. Both versions render the same projection; how the code avoids duplicate handlers is decided in the REST codegen spike (card 004).
 
 ### Decisions left open
 
 For the cards that build the API (003, 004, 010, 011):
 
-1. **How a REST object represents unimplemented fields.** The OpenAPI schema requires fields the twin doesn't model (for example an org's `followers`). Options: omit them (strict decoders may fail), or set a documented constant for fields that are constant in a small world. Never a plausible default for something that isn't. Decide in the REST spike (card 004) and record it.
-2. **The REST "not implemented" status.** 501 is proposed above, since it is unlike any status the real API returns on these routes.
+1. **How a REST object represents unimplemented fields.** Decided (card 004): they are left out of the response, never zero-filled or given a plausible default. A twin-only header listing the omitted fields may be added for debugging. How the generated code allows it is in [REST codegen](rest-codegen.md).
+2. **The REST "not implemented" status.** Decided (card 004): 501, `{"message": "not implemented", "documentation_url": <GitHub's doc for the operation>, "operation": <operationId>, "status": "501"}`, for every operation in GitHub's REST API the twin doesn't serve. See [REST codegen](rest-codegen.md).
 3. **The App's viewer in GraphQL.** Whether the twin accepts `viewer` for an installation depends on the recorded answer.
 
 ## Open questions
@@ -453,6 +475,8 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 33. Rate-limit headers and GraphQL `rateLimit` costs per viewer kind.
 34. Whether REST `User` and GraphQL `User` agree on a private email (`""` against `null`).
 35. Whether the REST org repo type filter `member` and GraphQL `affiliations` / `ownerAffiliations` line up, and the default `ownerAffiliations` of `[OWNER, COLLABORATOR]` on `Organization.repositories`.
+36. A retired REST API version: the 410 body, and whether a request without a header moves to the next version or gets the 410. Unrecordable until GitHub retires `2022-11-28`.
+37. An unknown REST API version without a token, from a URL that isn't cached.
 
 ## Pull request domain
 

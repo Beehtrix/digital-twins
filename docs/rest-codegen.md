@@ -1,0 +1,84 @@
+# REST codegen
+
+> How the twin's REST API is generated from GitHub's OpenAPI descriptions: ogen for the operations we implement, a generated route table for the rest, and why (card 004).
+
+## Decision
+
+- **Route table for all of GitHub's REST API.** `internal/github/rest/routes_gen.go` lists every operation in GitHub's description (1,281 at the pinned commit) with its method, path template, `operationId` and documentation URL. Every request is matched against it first. A path GitHub doesn't have gets GitHub's 404, and any operation the twin doesn't serve gets "not implemented".
+- **ogen only for the operations we implement.** `internal/github/rest/operations.txt` lists them by `operationId`. A generator (`internal/github/rest/gen`) trims GitHub's description to those operations and the components they reach, and ogen generates a typed server from that (`internal/github/rest/oas`). All of it is committed, so a clone builds and `go install` works without fetching specs.
+- **Generated from the 2022-11-28 description.** It's the default version. The two versions have the same operations (the generator fails if that changes). How 2026-03-10's differences are served without duplicating handlers is left for when real handlers exist (card 011). The likely route: the trimming marks fields that 2026-03-10 removes as optional, and handlers set them only for 2022-11-28.
+
+```mermaid
+flowchart LR
+  req[Request] --> rt{Route table}
+  rt -- no match --> nf[404, GitHub's body]
+  rt -- match --> v{X-GitHub-Api-Version}
+  v -- unknown --> e400[400]
+  v -- retired at the clock's now --> e410[410]
+  v -- ok --> g{In operations.txt?}
+  g -- no --> ni[501 not implemented]
+  g -- yes --> ogen[ogen server] --> h[Handler, or 501 until implemented]
+```
+
+## Evidence
+
+Measured 2026-11-29 on the 2022-11-28 description at the pinned commit, ogen v1.25.0, Go 1.27.4.
+
+|  | Whole description, server only | Operations in `operations.txt` (20) |
+| --- | --- | --- |
+| Generates as published | No: fails on the first schema it can't handle | Yes |
+| Preparation needed | 33 parameter schemas hoisted to named schemas (name collisions), 3 `oneOf` merges patched (actions policies, rulesets), 1 component renamed (code scanning), 1 field renamed (`validate` clashes with ogen's `Validate()`) | Query parameters loosened (below); no patches |
+| Operations ogen skips | 101 of 1,281 (complex `anyOf`, discriminators, same-name sum types, nested arrays in form parameters), none of them v1 reads | none |
+| Generated code | 1.27M lines, 36 MB | 53k lines, 1.4 MB |
+| Generation | 4 s | 2 s |
+| Cold build | 29 s (97 s CPU) | 6 s; cold build plus the package's tests 8 s |
+| Binary | 9.6 MB | 6.3 MB |
+
+Generating the whole description would still not give "everything returns not implemented", because of the 101 skipped operations, and 36 MB of generated code is too much to commit. The route table gives every operation the same answer at a fraction of the cost. oapi-codegen wasn't tried: ogen works, and the sandbox refused an unpinned `go run …@latest`. Pin it as a tool to compare if ogen becomes a problem.
+
+## The trimmed description
+
+`gen` writes `internal/github/rest/openapi.json` (committed, about 180 KB, readable in review):
+
+- only the listed operations, with their path-level parameters, in route-table order
+- only the components they reach, transitively, sorted by section and name
+- no OpenAPI example maps (most of the description's size; ogen ignores them)
+- **query parameters loosened to optional plain strings.** GitHub ignores malformed or out-of-range query values (observed 2026-11-29: `per_page=abc`, `page=abc` and `type=bogus` return 200 with the defaults, and `per_page=1000` is capped at 100). ogen would reject them with a 400, so handlers parse query values and apply GitHub's defaults themselves.
+
+Key order is kept from GitHub's description, so the generated types list fields in GitHub's order.
+
+**Fields the twin doesn't model** are left out of responses, never zero-filled (see "Decisions left open" in [domain.md](domain.md)). ogen makes required fields non-optional, so its encoder would write zeros. When card 011 implements an endpoint, `gen` also marks that endpoint's non-core fields optional, so handlers leave them unset.
+
+## Routing
+
+GitHub's behaviour, observed 2026-11-29, that the twin copies:
+
+- The route is resolved before the version: an unknown path with a bad version is a 404.
+- A method a path doesn't have is a 404, not a 405.
+- An unknown route's 404 has no `X-GitHub-Api-Version-Selected`. Every response from a known route has it, except the version errors.
+- The 404 body is `{"message": "Not Found", "documentation_url": "https://docs.github.com/rest", "status": "404"}`.
+
+Matching is by path segment: a literal beats a parameter, and a parameter matches one non-empty segment. `{path}`, `{ref}`, `{branch}` and `{basehead}` at the end of a template also span several segments when nothing narrower matches, because they can hold slashes (believed). Version rules are in "REST API versions" in [domain.md](domain.md).
+
+## Not implemented
+
+```json
+{
+  "message": "not implemented",
+  "documentation_url": "https://docs.github.com/rest/orgs/orgs#get-an-organization",
+  "operation": "orgs/get",
+  "status": "501"
+}
+```
+
+501 is a status the real API doesn't return on these routes, so a consumer can't mistake it for GitHub. The same body comes from the route table (operations not generated) and from ogen's `UnimplementedHandler` (generated, not yet implemented).
+
+## Regenerating
+
+    mise run gen    # refresh.sh (fetch and verify the pinned specs), then go generate
+
+- To implement an operation: add its `operationId` to `operations.txt`, run `mise run gen`, and implement the method on the ogen `Handler`.
+- To move the spec pins: `specs/github/refresh.sh update`, then `mise run gen`, and review the diff of `openapi.json` and `routes_gen.go`.
+- `mise run verify` runs `gen` first, so the generated files can't drift from the pins and `operations.txt`. The generator is byte-stable.
+- ogen is pinned in `go.mod` as a `tool`. `ogen.yml` turns on only the server and the unimplemented handler, and doesn't skip unsupported features: an operation we list must generate, or generation fails.
+- Generated Go files carry the `DO NOT EDIT` header, so lint skips them. `openapi.json` is excluded from oxfmt.

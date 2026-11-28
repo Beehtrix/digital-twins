@@ -1,0 +1,201 @@
+// Command gen prepares GitHub's REST description for the twin. Run it through
+// `go generate ./internal/github/rest/...` (or `mise run gen`), not directly.
+//
+// It writes two files:
+//
+//   - the route table (routes_gen.go): every operation in GitHub's REST API, so
+//     the twin answers each one GitHub has with "not implemented" until it is
+//     built, and anything else with GitHub's 404;
+//   - the trimmed description (openapi.json) that ogen generates the server
+//     from: only the operations listed in operations.txt, the components they
+//     reach, and query parameters loosened to plain strings, because GitHub
+//     ignores malformed query values rather than rejecting them.
+//
+// See docs/rest-codegen.md.
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"errors"
+	"flag"
+	"fmt"
+	"go/format"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+var (
+	ErrVersionsDiffer   = errors.New("the REST API versions have different operations")
+	ErrUnknownOperation = errors.New("operation is not in GitHub's REST description")
+	ErrDuplicate        = errors.New("operation listed twice")
+	ErrBadRef           = errors.New("unsupported $ref")
+)
+
+// versions are the REST API versions whose descriptions are pinned in
+// specs/github. The first is the default, and the trimmed description is
+// generated from it.
+func versions() []string { return []string{"2022-11-28", "2026-03-10"} }
+
+// methods in the order the route table lists them.
+func methods() []string { return []string{"get", "head", "post", "put", "patch", "delete"} }
+
+type route struct {
+	method, path, id, docs string
+}
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "gen:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	specs := flag.String("specs", "../../../specs/github", "directory holding the pinned REST descriptions")
+	opsFile := flag.String("ops", "operations.txt", "operation IDs to generate a server for")
+	specOut := flag.String("spec", "openapi.json", "trimmed description to write")
+	routesOut := flag.String("routes", "routes_gen.go", "route table to write")
+	flag.Parse()
+
+	docs := make([]*object, len(versions()))
+	for i, v := range versions() {
+		doc, err := load(filepath.Join(*specs, "api.github.com."+v+".json"))
+		if err != nil {
+			return fmt.Errorf("%w (run specs/github/refresh.sh to fetch the pinned descriptions)", err)
+		}
+		docs[i] = doc
+	}
+
+	routes, err := routesOf(docs[0])
+	if err != nil {
+		return err
+	}
+	for i, doc := range docs[1:] {
+		other, err := routesOf(doc)
+		if err != nil {
+			return err
+		}
+		if !sameOperations(routes, other) {
+			return fmt.Errorf("%w: %s and %s; route versions separately", ErrVersionsDiffer, versions()[0], versions()[i+1])
+		}
+	}
+
+	ids, err := readOperations(*opsFile)
+	if err != nil {
+		return err
+	}
+	trimmed, err := trim(docs[0], routes, ids)
+	if err != nil {
+		return err
+	}
+	spec, err := marshalIndent(trimmed)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(*specOut, spec, 0o600); err != nil {
+		return fmt.Errorf("write: %w", err)
+	}
+	table, err := routeTable(routes, ids)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(*routesOut, table, 0o600); err != nil {
+		return fmt.Errorf("write: %w", err)
+	}
+	return nil
+}
+
+func load(path string) (*object, error) {
+	f, err := os.Open(path) //nolint:gosec // G304: the path is a generator flag, not user input
+	if err != nil {
+		return nil, fmt.Errorf("open: %w", err)
+	}
+	defer func() { _ = f.Close() }()
+	doc, err := decodeObject(bufio.NewReader(f))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return doc, nil
+}
+
+// routesOf lists every operation, sorted by path then method.
+func routesOf(doc *object) ([]route, error) {
+	paths, err := doc.child("paths")
+	if err != nil {
+		return nil, err
+	}
+	keys := slices.Clone(paths.keys)
+	slices.Sort(keys)
+	var routes []route
+	for _, p := range keys {
+		item, err := paths.child(p)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range methods() {
+			op, err := item.child(m)
+			if errors.Is(err, ErrMissingKey) {
+				continue
+			}
+			if err != nil {
+				return nil, fmt.Errorf("%s %s: %w", m, p, err)
+			}
+			r := route{method: strings.ToUpper(m), path: p, id: op.str("operationId")}
+			if ext, err := op.child("externalDocs"); err == nil {
+				r.docs = ext.str("url")
+			}
+			routes = append(routes, r)
+		}
+	}
+	return routes, nil
+}
+
+func sameOperations(a, b []route) bool {
+	return slices.EqualFunc(a, b, func(x, y route) bool {
+		return x.method == y.method && x.path == y.path && x.id == y.id
+	})
+}
+
+// readOperations reads one operation ID per line; blank lines and # comments
+// are ignored.
+func readOperations(path string) ([]string, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a generator flag, not user input
+	if err != nil {
+		return nil, fmt.Errorf("read: %w", err)
+	}
+	var ids []string
+	for line := range strings.SplitSeq(string(data), "\n") {
+		line, _, _ = strings.Cut(line, "#")
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if slices.Contains(ids, line) {
+			return nil, fmt.Errorf("%w: %s", ErrDuplicate, line)
+		}
+		ids = append(ids, line)
+	}
+	return ids, nil
+}
+
+func routeTable(routes []route, generated []string) ([]byte, error) {
+	var b bytes.Buffer
+	b.WriteString("// Code generated by internal/github/rest/gen from GitHub's REST descriptions; DO NOT EDIT.\n\n")
+	b.WriteString("package rest\n\n")
+	fmt.Fprintf(&b, "// operations is every operation in GitHub's REST API, the same in versions %s.\n", strings.Join(versions(), " and "))
+	b.WriteString("// generated marks the ones ogen serves (operations.txt); the rest answer \"not implemented\".\n")
+	b.WriteString("var operations = []operation{\n")
+	for _, r := range routes {
+		fmt.Fprintf(&b, "\t{method: %q, path: %q, id: %q, docs: %q, generated: %t},\n",
+			r.method, r.path, r.id, r.docs, slices.Contains(generated, r.id))
+	}
+	b.WriteString("}\n")
+	out, err := format.Source(b.Bytes())
+	if err != nil {
+		return nil, fmt.Errorf("format: %w", err)
+	}
+	return out, nil
+}
