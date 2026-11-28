@@ -14,11 +14,23 @@ import (
 // backstop.
 type Unimplemented struct{}
 
+// Bot returns exec.BotResolver implementation.
+func (Unimplemented) Bot() exec.BotResolver { return UnimplementedBot{} }
+
+// UnimplementedBot answers "not implemented" for every field of Bot.
+type UnimplementedBot struct{}
+
 // Mutation returns exec.MutationResolver implementation.
 func (Unimplemented) Mutation() exec.MutationResolver { return UnimplementedMutation{} }
 
 // UnimplementedMutation answers "not implemented" for every field of Mutation.
 type UnimplementedMutation struct{}
+
+// Organization returns exec.OrganizationResolver implementation.
+func (Unimplemented) Organization() exec.OrganizationResolver { return UnimplementedOrganization{} }
+
+// UnimplementedOrganization answers "not implemented" for every field of Organization.
+type UnimplementedOrganization struct{}
 
 // Query returns exec.QueryResolver implementation.
 func (Unimplemented) Query() exec.QueryResolver { return UnimplementedQuery{} }
@@ -26,6 +38,22 @@ func (Unimplemented) Query() exec.QueryResolver { return UnimplementedQuery{} }
 // UnimplementedQuery answers "not implemented" for every field of Query.
 type UnimplementedQuery struct{}
 
+// Repository returns exec.RepositoryResolver implementation.
+func (Unimplemented) Repository() exec.RepositoryResolver { return UnimplementedRepository{} }
+
+// UnimplementedRepository answers "not implemented" for every field of Repository.
+type UnimplementedRepository struct{}
+
+// User returns exec.UserResolver implementation.
+func (Unimplemented) User() exec.UserResolver { return UnimplementedUser{} }
+
+// UnimplementedUser answers "not implemented" for every field of User.
+type UnimplementedUser struct{}
+
+func (UnimplementedBot) AvatarURL(ctx context.Context, obj *model.Bot, size *int) (string, error) {
+	var zero string
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedMutation) AbortQueuedMigrations(ctx context.Context, input model.AbortQueuedMigrationsInput) (*model.AbortQueuedMigrationsPayload, error) {
 	var zero *model.AbortQueuedMigrationsPayload
 	return zero, notImplemented(ctx)
@@ -1166,6 +1194,30 @@ func (UnimplementedMutation) VerifyVerifiableDomain(ctx context.Context, input m
 	var zero *model.VerifyVerifiableDomainPayload
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedOrganization) AvatarURL(ctx context.Context, obj *model.Organization, size *int) (string, error) {
+	var zero string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) MembersCanForkPrivateRepositories(ctx context.Context, obj *model.Organization) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) MembersWithRole(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int) (*model.OrganizationMemberConnection, error) {
+	var zero *model.OrganizationMemberConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) PendingMembers(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int) (*model.UserConnection, error) {
+	var zero *model.UserConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) Repositories(ctx context.Context, obj *model.Organization, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isArchived *bool, isFork *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
+	var zero *model.RepositoryConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) RequiresTwoFactorAuthentication(ctx context.Context, obj *model.Organization) (*bool, error) {
+	var zero *bool
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedQuery) CodeOfConduct(ctx context.Context, key string) (*model.CodeOfConduct, error) {
 	var zero *model.CodeOfConduct
 	return zero, notImplemented(ctx)
@@ -1288,5 +1340,29 @@ func (UnimplementedQuery) User(ctx context.Context, login string) (*model.User, 
 }
 func (UnimplementedQuery) Viewer(ctx context.Context) (*model.User, error) {
 	var zero *model.User
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) Collaborators(ctx context.Context, obj *model.Repository, affiliation *model.CollaboratorAffiliation, after *string, before *string, first *int, last *int, login *string, query *string) (*model.RepositoryCollaboratorConnection, error) {
+	var zero *model.RepositoryCollaboratorConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error) {
+	var zero model.RepositoryOwner
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) Parent(ctx context.Context, obj *model.Repository) (*model.Repository, error) {
+	var zero *model.Repository
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) AvatarURL(ctx context.Context, obj *model.User, size *int) (string, error) {
+	var zero string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) Organizations(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.OrganizationOrder) (*model.OrganizationConnection, error) {
+	var zero *model.OrganizationConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) Repositories(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isArchived *bool, isFork *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
+	var zero *model.RepositoryConnection
 	return zero, notImplemented(ctx)
 }

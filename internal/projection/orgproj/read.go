@@ -5,8 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"slices"
-	"strings"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
@@ -14,21 +12,27 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
-// Reads the APIs build on: a viewer-aware repository lookup and a keyset
-// paginated listing. They show how the schema serves both GraphQL and REST,
-// and cards 010 and 011 add the rest (members, collaborators, actors) in the
-// same style. Call Log.Visible before reading, so a wall clock's due events
-// have been applied.
+// Reads the APIs build on, shared by GraphQL and REST: viewer-aware lookups
+// (repository, user, organisation) and keyset-paginated listings (repositories,
+// members, collaborators, a user's organisations), in read.go, read_repos.go,
+// read_account.go, read_members.go and read_collab.go. Every one takes the
+// Viewer, so what a viewer may see is decided here, once. Reads go through
+// Projection.Read, which makes the projection current first.
 
 // Sentinel errors.
 var (
 	// ErrNotFound means there is no such thing, or the viewer can't see it:
 	// the two are the same answer (a 404 on REST, NOT_FOUND on GraphQL).
 	ErrNotFound = errors.New("not found")
-	// ErrPageSize means a page size below one.
-	ErrPageSize = errors.New("page size must be at least 1")
+	// ErrForbidden means the thing exists and the viewer can see it, but may
+	// not ask for this part of it (a repository's collaborators without write
+	// access, an organisation's pending members for a non-owner): a 403 on
+	// REST and FORBIDDEN on GraphQL.
+	ErrForbidden = errors.New("forbidden")
 	// ErrSort means an unknown sort field.
 	ErrSort = errors.New("unknown sort")
+	// ErrFilter means an unknown value for a filter.
+	ErrFilter = errors.New("unknown filter value")
 )
 
 // Viewer is who is reading, as a login: a user, or an App's bot
@@ -71,6 +75,9 @@ func (r Repo) FullName() string { return r.Owner.Login + "/" + r.Name }
 
 // Private is true unless the repository is public.
 func (r Repo) Private() bool { return r.Visibility != orgdomain.Public }
+
+// CanAdminister is true if the viewer has admin permission on the repository.
+func (r Repo) CanAdminister() bool { return r.Permission == orgdomain.Admin }
 
 // NodeID is the repository's node ID, derived from its database ID.
 func (r Repo) NodeID() string { return ids.Node(ids.Repository, r.ID) }
@@ -126,13 +133,31 @@ func (r *Reader) Repo(ctx context.Context, v Viewer, fullName string) (Repo, err
 	if err != nil {
 		return Repo{}, fmt.Errorf("read repository: %w", err)
 	}
-	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (Repo, error) { return scanRepo(rows, nil) },
+	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (Repo, error) { return scanRepo(rows.Scan) },
 		`SELECT `+repoColumns+repoFrom+` WHERE r.full_name_key = ? AND`+repoVisible, key(string(v)), key(fullName))
 	if err != nil {
 		return Repo{}, err
 	}
 	if len(rows) == 0 {
 		return Repo{}, fmt.Errorf("%w: repository %q", ErrNotFound, fullName)
+	}
+	return rows[0], nil
+}
+
+// RepoByID returns the repository with the database ID, as the viewer sees
+// it, or ErrNotFound if there is none or the viewer can't read it.
+func (r *Reader) RepoByID(ctx context.Context, v Viewer, id int64) (Repo, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return Repo{}, fmt.Errorf("read repository: %w", err)
+	}
+	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (Repo, error) { return scanRepo(rows.Scan) },
+		`SELECT `+repoColumns+repoFrom+` WHERE r.id = ? AND`+repoVisible, key(string(v)), id)
+	if err != nil {
+		return Repo{}, err
+	}
+	if len(rows) == 0 {
+		return Repo{}, fmt.Errorf("%w: repository %d", ErrNotFound, id)
 	}
 	return rows[0], nil
 }
@@ -147,188 +172,9 @@ func (r *Reader) Permission(ctx context.Context, v Viewer, fullName string) (org
 	return repo.Permission, nil
 }
 
-// Sort is a repository listing's order, as REST's sort and GraphQL's
-// RepositoryOrderField (docs/domain.md "Ordering").
-type Sort string
-
-// Sorts. Each is a sort key followed by the ID tie-break (believed: ties
-// break by ID in the sort's direction, so same-second repositories keep
-// creation order; the tie-break is open in docs/domain.md).
-//
-// SortName (GraphQL NAME) orders by the repository's name and SortFullName
-// (REST full_name) by "owner/name". Within one owner they agree; across owners
-// (a cross-owner listing, left to cards 010 and 011) they differ.
-const (
-	SortCreated  Sort = "created"
-	SortUpdated  Sort = "updated"
-	SortPushed   Sort = "pushed"
-	SortName     Sort = "name"
-	SortFullName Sort = "full_name"
-)
-
-// RepoQuery is one page of a repository listing, in GraphQL's terms: forward
-// paging is First and After, backward paging is Last and Before, and exactly
-// one of First and Last is set. After and Before may both bound the window.
-// Cursors are tied to the Sort they were made under.
-type RepoQuery struct {
-	Sort Sort
-	// Descending reverses the order (REST's direction, GraphQL's direction).
-	Descending bool
-	// First is the page size for forward paging; the API layer caps it (100).
-	First int
-	// After keeps only repositories after the cursor in the listing's order.
-	After string
-	// Last is the page size for backward paging: the last Last repositories
-	// of the window, still returned in the listing's order.
-	Last int
-	// Before keeps only repositories before the cursor in the listing's order.
-	Before string
-}
-
-// RepoEdge is a repository with its own cursor, which a client can pass back
-// as After or Before (GraphQL's edge cursor).
-type RepoEdge struct {
-	Repo   Repo
-	Cursor string
-}
-
-// RepoPage is a page of repositories, in the listing's order.
-type RepoPage struct {
-	Edges []RepoEdge
-	// StartCursor and EndCursor are the first and last edges' cursors; empty
-	// for an empty page.
-	StartCursor, EndCursor string
-	// HasNext is true if forward paging has more after the page. HasPrevious is
-	// true if backward paging has more before it. Each is false for the other
-	// direction, as GraphQL allows.
-	HasNext, HasPrevious bool
-}
-
-// Repos are the page's repositories without their cursors.
-func (p RepoPage) Repos() []Repo {
-	out := make([]Repo, len(p.Edges))
-	for i, e := range p.Edges {
-		out[i] = e.Repo
-	}
-	return out
-}
-
-// sortKey is each sort's key expression, and false for an unknown sort. A
-// repository never pushed sorts as the empty string, before any push.
-func sortKey(s Sort) (string, bool) {
-	switch s {
-	case SortCreated:
-		return "r.created_at", true
-	case SortUpdated:
-		return "r.updated_at", true
-	case SortPushed:
-		return "COALESCE(r.pushed_at, '')", true
-	case SortName:
-		return "lower(r.name)", true
-	case SortFullName:
-		return "r.full_name_key", true
-	}
-	return "", false
-}
-
-// edgeRow is a repository and the value of its sort key, read from SQL by the
-// same expression that orders the listing.
-type edgeRow struct {
-	repo Repo
-	key  string
-}
-
-// OrgRepos lists the repositories an account (organisation or user) owns that
-// the viewer can see, in keyset order: (sort key, ID) inside the window the
-// cursors bound. A repository created or changed while the consumer pages
-// moves in and out of the pages not yet read, as on GitHub.
-func (r *Reader) OrgRepos(ctx context.Context, v Viewer, owner string, q RepoQuery) (RepoPage, error) {
-	keyExpr, ok := sortKey(q.Sort)
-	if !ok {
-		return RepoPage{}, fmt.Errorf("%w: %q", ErrSort, q.Sort)
-	}
-	if q.First < 0 || q.Last < 0 || (q.First > 0) == (q.Last > 0) {
-		return RepoPage{}, fmt.Errorf("%w: first %d, last %d", ErrPageSize, q.First, q.Last)
-	}
-	// forward and back are the comparison and order that run with and against
-	// the listing's order.
-	forward, back, fwdDir, backDir := ">", "<", "ASC", "DESC"
-	if q.Descending {
-		forward, back, fwdDir, backDir = "<", ">", "DESC", "ASC"
-	}
-	args := []any{key(string(v)), key(owner)}
-	conds := []string{`o.login_key = ?`, repoVisible}
-	for _, b := range []struct{ cursor, cmp string }{{q.After, forward}, {q.Before, back}} {
-		if b.cursor == "" {
-			continue
-		}
-		c, err := decodeCursor(q.Sort, b.cursor)
-		if err != nil {
-			return RepoPage{}, err
-		}
-		conds = append(conds, `(`+keyExpr+`, r.id) `+b.cmp+` (?, ?)`)
-		args = append(args, c.Key, c.ID)
-	}
-	where := ` WHERE ` + strings.Join(conds, ` AND `)
-	size, dir := q.First, fwdDir
-	if q.Last > 0 {
-		size, dir = q.Last, backDir // fetch from the far end, then put it back in order
-	}
-	// keyExpr and dir come from fixed sets above, never from the caller's text.
-	query := `SELECT ` + repoColumns + `, ` + keyExpr + repoFrom + where +
-		` ORDER BY ` + keyExpr + ` ` + dir + `, r.id ` + dir + ` LIMIT ?`
-	db, err := r.p.Read(ctx)
-	if err != nil {
-		return RepoPage{}, fmt.Errorf("read repositories: %w", err)
-	}
-	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (edgeRow, error) {
-		var e edgeRow
-		repo, err := scanRepo(rows, &e.key)
-		e.repo = repo
-		return e, err
-	}, query, append(args, size+1)...)
-	if err != nil {
-		return RepoPage{}, err
-	}
-	return newPage(q, rows, size), nil
-}
-
-// newPage trims the extra row (which says there is more), restores the
-// listing's order for backward paging and builds the edges and cursors.
-func newPage(q RepoQuery, rows []edgeRow, size int) RepoPage {
-	more := len(rows) > size
-	if more {
-		rows = rows[:size]
-	}
-	if q.Last > 0 {
-		slices.Reverse(rows)
-	}
-	page := RepoPage{Edges: make([]RepoEdge, len(rows))}
-	for i, e := range rows {
-		page.Edges[i] = RepoEdge{Repo: e.repo, Cursor: projection.Cursor{Sort: string(q.Sort), Key: e.key, ID: e.repo.ID}.Encode()}
-	}
-	if n := len(page.Edges); n > 0 {
-		page.StartCursor, page.EndCursor = page.Edges[0].Cursor, page.Edges[n-1].Cursor
-	}
-	page.HasNext, page.HasPrevious = more && q.First > 0, more && q.Last > 0
-	return page
-}
-
-// decodeCursor parses a cursor and checks it belongs to the sort.
-func decodeCursor(s Sort, cursor string) (projection.Cursor, error) {
-	c, err := projection.DecodeCursor(cursor)
-	if err != nil {
-		return projection.Cursor{}, fmt.Errorf("cursor: %w", err)
-	}
-	if c.Sort != string(s) {
-		return projection.Cursor{}, fmt.Errorf("%w: made for sort %q, used with %q", projection.ErrCursor, c.Sort, s)
-	}
-	return c, nil
-}
-
-// scanRepo reads a repository row; sortKey, if given, receives the extra
-// trailing column a listing selects.
-func scanRepo(rows *sql.Rows, sortKey *string) (Repo, error) {
+// scanRepo reads a repository row through scan, which takes the destinations
+// of repoColumns (a *sql.Rows' Scan, or the one Paginate gives).
+func scanRepo(scan func(dest ...any) error) (Repo, error) {
 	var (
 		r                                                 Repo
 		vis, perm, created, updated                       string
@@ -337,14 +183,10 @@ func scanRepo(rows *sql.Rows, sortKey *string) (Repo, error) {
 		empty, archived, disabled, fork, tmpl             int
 		issues, wiki, projects, discussions, pullRequests int
 	)
-	dest := []any{&r.ID, &r.Owner.ID, &r.Owner.Kind, &r.Owner.Login, &r.Name, &vis, &desc, &home, &r.DefaultBranch,
+	if err := scan(&r.ID, &r.Owner.ID, &r.Owner.Kind, &r.Owner.Login, &r.Name, &vis, &desc, &home, &r.DefaultBranch,
 		&empty, &archived, &disabled, &fork, &parent, &tmpl,
 		&issues, &wiki, &projects, &discussions, &pullRequests,
-		&created, &updated, &pushed, &perm}
-	if sortKey != nil {
-		dest = append(dest, sortKey)
-	}
-	if err := rows.Scan(dest...); err != nil {
+		&created, &updated, &pushed, &perm); err != nil {
 		return Repo{}, scanErr(err)
 	}
 	r.Visibility, r.Permission = orgdomain.Visibility(vis), orgdomain.Permission(perm)

@@ -1,0 +1,82 @@
+# GraphQL organisation domain
+
+> How the twin serves the organisation domain over GraphQL: which fields resolve, what each viewer sees, how connections, cursors and errors behave, and which of it was observed on real GitHub (card 010).
+
+The resolvers are in [`internal/github/graphql`](../internal/github/graphql/resolver.go). They turn arguments into a call on [`orgproj.Reader`](projection.md), which REST uses too, and the result into models. Who may see what is decided in the Reader, once. [domain.md](domain.md) is the model, and its visibility matrix is the spec the tests follow (`org_matrix_test.go`, one test per GraphQL row).
+
+```mermaid
+flowchart LR
+  q[POST /graphql] --> a[auth: token to viewer]
+  a --> g{gate: in fields.txt?}
+  g -- no --> ni[NOT_IMPLEMENTED]
+  g -- yes --> r[resolver]
+  r --> rd["orgproj.Reader<br/>(viewer-aware reads)"]
+  rd --> p[(projection)]
+  r --> m[models: only the fields in fields.txt]
+```
+
+## What resolves
+
+Every field in [`fields.txt`](../internal/github/graphql/fields.txt), nothing else. The rest answer `NOT_IMPLEMENTED`, including arguments the twin can't honour ([below](#not-implemented)).
+
+| Type | Fields |
+| --- | --- |
+| `Query` | `viewer`, `organization`, `user`, `repositoryOwner`, `repository`, `node`, `nodes` |
+| `Organization` | `id`, `databaseId`, `login`, `name`, `description`, `email`, `location`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `archivedAt`, `viewerIsAMember`, `viewerCanAdminister`, `requiresTwoFactorAuthentication`, `membersCanForkPrivateRepositories`, `repositories`, `membersWithRole`, `pendingMembers` |
+| `User` | `id`, `databaseId`, `login`, `name`, `email`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `isSiteAdmin`, `repositories`, `organizations` |
+| `Bot` | `id`, `databaseId`, `login`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt` |
+| `Repository` | `id`, `databaseId`, `fullDatabaseId`, `name`, `nameWithOwner`, `owner`, `visibility`, `isPrivate`, `description`, `homepageUrl`, `isFork`, `parent`, `isArchived`, `isDisabled`, `isEmpty`, `isTemplate`, `defaultBranchRef { name }`, the five `has*Enabled`, `createdAt`, `updatedAt`, `pushedAt`, `url`, `resourcePath`, `sshUrl`, `viewerPermission`, `viewerCanAdminister`, `collaborators` |
+| Connections | `edges`, `nodes`, `pageInfo`, `totalCount`, and each edge's `cursor`, `node` (`role` on a member, `permission` on a collaborator) |
+
+Implement a type's non-null fields together: one unimplemented non-null field nulls its parent. `Organization.membersCanForkPrivateRepositories` is non-null and owner-only, so it nulls the organisation for everyone else, as on GitHub.
+
+Not served: `permissionSources`, `hasTwoFactorEnabled` (nothing models two-factor per user), `avatarUrl` beyond `size`, `Ref` beyond `name`, `Organization.repository(name:)`, `orderBy` on `organizations`, the `STARGAZERS` order, `isLocked`.
+
+## The viewer
+
+`viewer` is the token's user. An App's bot isn't a user and `viewer` is `User!`, so it is `FORBIDDEN` "Resource not accessible by integration" with `data` null (believed). Anonymous callers never get here: `/graphql` refuses them before the query is read ([server](server.md#callers)).
+
+| Read | Rule |
+| --- | --- |
+| `repository(owner:, name:)`, `node` of a repository, `repositories` | The viewer's effective permission decides: a repository the viewer can't read is `NOT_FOUND` with the message of a missing one. |
+| `viewerPermission` | The effective permission, `READ` at least; null for an App's bot. |
+| `Organization.viewerIsAMember`, `viewerCanAdminister` | An active member; an active owner. An invitee and an outside collaborator are neither. |
+| `Organization.membersCanForkPrivateRepositories`, `requiresTwoFactorAuthentication` | Owners only; `FORBIDDEN` "`<login>` does not have the right permission to view `<field>`." |
+| `membersWithRole` | A member sees everyone. Anyone else sees public memberships. An App's bot sees everyone with the `members` permission on its installation. Ordered by user ID. |
+| `pendingMembers` | Owners only; `FORBIDDEN` otherwise (believed). |
+| `Repository.collaborators` | Write access or above; otherwise the field is `null` with `FORBIDDEN` "You do not have permission to view repository collaborators." and the repository is still served. |
+| `User.organizations` | A user's active memberships the viewer may see: public ones, their own, and those of an organisation the viewer is a member of. |
+
+`collaborators` lists, with `affiliation: ALL` (the default), the direct collaborators, and for an organisation's repository its owners and the members its base permission lets in, each at their effective permission, ordered by user ID. `DIRECT` lists the direct grants only, `OUTSIDE` the direct grants of non-members (none on a user's repository), `login` matches one login and `query` a part of a login or name. Public read isn't collaboration.
+
+## Connections
+
+[domain.md](domain.md#graphql-connections-observed-not-yet-a-recording) lists what was observed; the code follows it.
+
+- **Arguments** are checked in `connArgs.page`: first and last together, below zero, above 100, neither when a page of nodes is selected, bad cursors. The text is GitHub's, down to which connections name themselves.
+- **Cursors** are GitHub's `cursor:v2:` plus MessagePack: `[id]` with no `orderBy`, `[key, id]` with one. They are keyset cursors made and read by `projection.Paginate` for every connection, so a client sees duplicates and gaps as it would on GitHub (`connection_test.go` pages while events are appended).
+- **`pageInfo`** follows the observed rule (`hasPreviousPage` with `after`, `hasNextPage` with `before`), computed in `Paginate`.
+- **Orders**: `CREATED_AT`, `UPDATED_AT`, `PUSHED_AT` and `NAME`, each ending in the ID tie-break in the same direction, so same-second repositories keep creation order (believed).
+- **Errors in the response** are in document order (`compareErrors`), though gqlgen resolves fields concurrently ([graphql-codegen.md](graphql-codegen.md#running-one-field-at-a-time)).
+
+`Organization.repositories` and `User.repositories` take `privacy` or `visibility` (not both: `ARGUMENT_ERROR`; `INTERNAL` matches nothing, there are no internal repositories), `isFork`, `isArchived`, `hasIssuesEnabled` and `orderBy`.
+
+### A user's repositories
+
+`User.repositories` (also `viewer.repositories` and `repositoryOwner(login:)` for a user) lists the repositories _related to the user_ that the viewer can see, not just the ones they own. Observed 2026-11-29, from about fifteen cases, so believed beyond them:
+
+- `ownerAffiliations` (default `[OWNER, COLLABORATOR]`) is how the listed user relates to a repository: `OWNER` owns it, `COLLABORATOR` has a direct grant on one they don't own, `ORGANIZATION_MEMBER` is an active member of the owning organisation, where the viewer may see that membership. A member's base permission is no grant, so `private-collab` (base read only) is in none of a member's lists by default.
+- `affiliations` is how the _viewer_ relates to it, and defaults to "public, or the viewer owns it or holds a direct grant". An organisation's owner, who has no grant on its private repositories, does not see them in a member's list by default, and does with `affiliations: [ORGANIZATION_MEMBER]`. Given explicitly, it also drops public repositories the viewer has no relation to.
+- `Organization.repositories` ignores both.
+
+## Not implemented
+
+An argument value the twin can't honour is `NOT_IMPLEMENTED` naming it (`not implemented: Organization.repositories(isLocked)`), never ignored. A field outside `fields.txt` is the gate's error ([graphql-codegen.md](graphql-codegen.md)).
+
+## What is observed, what is believed
+
+Observed 2026-11-29 and not yet a recording: node ID formats and prefix behaviour; the pagination errors, `pageInfo` rule and cursor format; `NOT_FOUND`, `FORBIDDEN` and `EXCESSIVE_PAGINATION` texts; `membersWithRole` for an owner, a member and a non-member; `collaborators` and `viewerPermission` for an owner, a member with push, a member with base read and a non-member; the user-repository affiliations; `repositoryOwner` of an unknown login.
+
+Believed: everything about an App's bot (its `viewer`, its `members` permission), `pendingMembers` for non-owners, public-only `membersWithRole` for a non-member when some memberships are public, the owner and base-permission rows of `collaborators` beyond the owner, the `ORGANIZATION_MEMBER` rule, every other connection's argument-error wording, and the order the argument checks run in.
+
+Deferred: legacy node IDs ([backlog](../tasks/backlog/graphql-legacy-node-ids.md)), token scopes ([backlog](../tasks/backlog/token-scopes.md)), `permissionSources` ([backlog](../tasks/backlog/graphql-permission-sources.md)).

@@ -1,0 +1,132 @@
+package orgproj
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+)
+
+// Member is an active member of an organisation.
+type Member struct {
+	Account
+	Role orgdomain.Role
+}
+
+// orgByLogin is an organisation's account ID by login, or NULL.
+const orgByLogin = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'Organization')`
+
+// Members lists an organisation's active members, ordered by user ID (which
+// is the order they joined the twin; observed 2026-11-29 that GitHub orders
+// by user ID, with ID-only cursors). A member sees everyone, concealed
+// memberships included (observed for a member without admin rights); anyone
+// else sees only the public ones (believed: the only non-member observed saw
+// an empty list, and no membership of the test org is public), and so does an
+// App's bot unless its installation has the members permission (believed).
+// An unknown organisation is ErrNotFound.
+func (r *Reader) Members(ctx context.Context, v Viewer, org string, page projection.PageArgs) (projection.Paged[Member], error) {
+	if err := r.requireOrg(ctx, org); err != nil {
+		return projection.Paged[Member]{}, err
+	}
+	seeAll, err := r.seesConcealedMembers(ctx, v, org)
+	if err != nil {
+		return projection.Paged[Member]{}, err
+	}
+	conds := []string{`m.org_id = ` + orgByLogin, `m.state = 'active'`}
+	if !seeAll {
+		conds = append(conds, `m.public = 1`)
+	}
+	spec := projection.Spec[Member]{
+		Select: accountColumns + `, m.role`, From: `FROM memberships m JOIN actors a ON a.id = m.user_id`,
+		Where: conds, Args: []any{key(org)}, ID: "m.user_id", Page: page,
+		Scan: func(scan func(dest ...any) error) (Member, error) {
+			var role string
+			a, err := scanAccount(scan, &role)
+			return Member{Account: a, Role: orgdomain.Role(role)}, err
+		},
+	}
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return projection.Paged[Member]{}, fmt.Errorf("read members: %w", err)
+	}
+	out, err := projection.Paginate(ctx, db, spec)
+	if err != nil {
+		return projection.Paged[Member]{}, fmt.Errorf("list members: %w", err)
+	}
+	return out, nil
+}
+
+// PendingMembers lists the users invited to an organisation who haven't
+// accepted, ordered by user ID. Only an owner may ask (ErrForbidden for
+// anyone else; believed, since GitHub's answer to a non-owner couldn't be
+// observed, only its token-scope error). An unknown organisation is
+// ErrNotFound.
+func (r *Reader) PendingMembers(ctx context.Context, v Viewer, org string, page projection.PageArgs) (projection.Paged[Account], error) {
+	o, err := r.Org(ctx, v, org)
+	if err != nil {
+		return projection.Paged[Account]{}, err
+	}
+	if !o.ViewerIsOwner {
+		return projection.Paged[Account]{}, fmt.Errorf("%w: pending members of %q", ErrForbidden, org)
+	}
+	spec := projection.Spec[Account]{
+		Select: accountColumns, From: `FROM memberships m JOIN actors a ON a.id = m.user_id`,
+		Where: []string{`m.org_id = ` + orgByLogin, `m.state = 'pending'`}, Args: []any{key(org)},
+		ID: "m.user_id", Page: page,
+		Scan: func(scan func(dest ...any) error) (Account, error) { return scanAccount(scan) },
+	}
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return projection.Paged[Account]{}, fmt.Errorf("read pending members: %w", err)
+	}
+	out, err := projection.Paginate(ctx, db, spec)
+	if err != nil {
+		return projection.Paged[Account]{}, fmt.Errorf("list pending members: %w", err)
+	}
+	return out, nil
+}
+
+// requireOrg is ErrNotFound unless the organisation exists.
+func (r *Reader) requireOrg(ctx context.Context, org string) error {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return fmt.Errorf("read organization: %w", err)
+	}
+	n, err := queryAll(ctx, db, func(rows *sql.Rows) (int64, error) {
+		var id int64
+		return id, scanErr(rows.Scan(&id))
+	}, `SELECT id FROM actors WHERE login_key = ? AND kind = 'Organization'`, key(org))
+	if err != nil {
+		return err
+	}
+	if len(n) == 0 {
+		return fmt.Errorf("%w: organization %q", ErrNotFound, org)
+	}
+	return nil
+}
+
+// seesConcealedMembers is true for an active member of the organisation, and
+// for a bot whose installation on it has the members permission.
+func (r *Reader) seesConcealedMembers(ctx context.Context, v Viewer, org string) (bool, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return false, fmt.Errorf("read members: %w", err)
+	}
+	n, err := queryAll(ctx, db, func(rows *sql.Rows) (int, error) {
+		var n int
+		return n, scanErr(rows.Scan(&n))
+	}, `SELECT
+		EXISTS (SELECT 1 FROM memberships m JOIN actors u ON u.id = m.user_id
+			WHERE m.org_id = `+orgByLogin+` AND m.state = 'active' AND u.login_key = ? AND u.kind = 'User')
+		OR EXISTS (SELECT 1 FROM installations i
+			JOIN installation_permissions p ON p.installation_id = i.id AND p.name = 'members'
+			JOIN actors b ON b.id = i.app_id AND b.kind = 'Bot'
+			WHERE i.org_id = `+orgByLogin+` AND b.login_key = ?)`,
+		key(org), key(string(v)), key(org), key(string(v)))
+	if err != nil {
+		return false, err
+	}
+	return n[0] != 0, nil
+}

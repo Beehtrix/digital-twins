@@ -6,7 +6,7 @@
 
 - **gqlgen on GitHub's whole schema.** The twin serves exactly GitHub's schema: every type, field, argument, enum, interface and union, and the same introspection. A query that's valid against GitHub is valid against the twin, and one that isn't fails validation the same way (with a different message; see [validation errors](#validation-errors)). One patch is needed (below).
 - **A field gate decides what's served.** `internal/github/graphql/fields.txt` lists the implemented fields as schema coordinates (`Organization.login`). gqlgen runs field middleware for every field it resolves, including fields read straight from a model struct, so the gate (`gate.go`) answers `NOT_IMPLEMENTED` for every field not listed, before a resolver or struct field is read. An unimplemented field can't come back as a zero value, an empty list or a default.
-- **Generated "unimplemented" resolvers as a backstop.** gqlgen asks for resolvers only for the fields of `Query` and `Mutation` (316 of them). They're generated from `unimplemented.gotpl` as `Unimplemented`, `UnimplementedQuery` and `UnimplementedMutation`, which answer "not implemented" too. Real resolvers embed them and override what they implement, like ogen's `UnimplementedHandler` or gRPC's `Unimplemented…Server`. They're never hand-edited, so a schema refresh regenerates them.
+- **Generated "unimplemented" resolvers as a backstop.** gqlgen asks for resolvers only for the fields of `Query` and `Mutation` (316 of them), and for the fields `gqlgen.yml` marks `resolver: true`. They're generated from `unimplemented.gotpl` as `Unimplemented`, `UnimplementedQuery` and `UnimplementedMutation`, which answer "not implemented" too. Real resolvers embed them and override what they implement, like ogen's `UnimplementedHandler` or gRPC's `Unimplemented…Server`. They're never hand-edited, so a schema refresh regenerates them.
 - **Everything generated is committed**, so a clone builds and `go install` works without fetching specs.
 
 ```mermaid
@@ -69,11 +69,23 @@ The visible difference: introspection doesn't list `Node` among `Query`'s interf
 
 A query that isn't valid against the schema doesn't execute: no `data`, just `errors`, as on GitHub. But gqlgen validates with gqlparser and GitHub with graphql-ruby, so the messages and extensions differ. GitHub says `Field 'noSuchField' doesn't exist on type 'User'` with `extensions.code: "undefinedField"` and a `path`; gqlparser says `Cannot query field "noSuchField" on type "User".` without them. Mapping them is [a backlog idea](../tasks/backlog/graphql-validation-errors.md).
 
+## The one ungated field
+
+`Query.relay` isn't gated: gqlgen writes it as "return an empty root object" with no middleware, so `{ relay { ... } }` resolves, to the same `Query`. Everything under it is gated like any other field, and GitHub's `relay` is the same value, so nothing wrong can come back through it. It is the only field known to skip the gate.
+
+## Directives are no-ops
+
+The schema's three directives (`@docsCategory`, `@preview`, `@possibleTypes`) are GitHub's documentation metadata. gqlgen runs a directive wherever the schema puts one (on an input object or an enum as an argument is read, on a field as it is resolved) and fails with "directive ... is not implemented" if the `DirectiveRoot` has no function for it, so `directives()` in `graphql.go` passes each through. Card 003's tests never queried a field with an input object argument, so this surfaced in card 010 with `orderBy`.
+
+## Running one field at a time
+
+gqlgen resolves the fields of a selection in goroutines. The twin is single-threaded: every read releases due events from the log, which isn't safe to call concurrently, and the server's lock covers the request, not the fields inside it. The gate holds a mutex around each field it lets through, so resolvers run one at a time, and `writeResponse` sorts the errors into document order (by the location of the field, then the list index) so a response doesn't depend on which goroutine finished first. A test with two failing root fields fails without it.
+
 ## Implementing a field
 
 1. Add its coordinate to `fields.txt`, on the concrete type (`Organization.login`, not `Actor.login`). `New` fails if a listed field isn't in the schema.
-2. If it's a field of `Query` or `Mutation`, override the method on a type that embeds `UnimplementedQuery`.
-3. Otherwise gqlgen reads it from the model struct. A field with arguments (connections such as `Organization.repositories(first:, after:, orderBy:)`) is also read from the struct by default, ignoring the arguments, so mark it `resolver: true` in `gqlgen.yml` and write a resolver. Forcing a resolver on a handful of fields is fine; forcing it on every field doesn't build (above).
+2. If it's a field of `Query` or `Mutation`, override the method on a type that embeds `UnimplementedQuery` (the organisation domain's are in `resolver.go`).
+3. Otherwise gqlgen reads it from the model struct, so the code that builds the model sets it (`convert.go`). A field with arguments (connections such as `Organization.repositories(first:, after:, orderBy:)`), or one that reads the projection or depends on the viewer, is also read from the struct by default, ignoring the arguments, so mark it `resolver: true` in the `models:` section of `gqlgen.yml`, regenerate, and implement the generated method on a type that embeds its `Unimplemented...`. Forcing a resolver on a handful of fields is fine; forcing it on every field doesn't build (above). Card 010 marked 17; regenerating after the change took about the time above.
 
 ## Regenerating
 

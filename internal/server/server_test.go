@@ -101,8 +101,6 @@ func (f *fixture) do(method, path, token, body string) reply {
 	return reply{status: res.StatusCode, header: res.Header, body: string(data)}
 }
 
-// graphql asks for an organisation, which isn't implemented yet, as the token's
-// viewer.
 func closeBody(t *testing.T, res *http.Response) {
 	t.Helper()
 	if err := res.Body.Close(); err != nil {
@@ -110,9 +108,13 @@ func closeBody(t *testing.T, res *http.Response) {
 	}
 }
 
-func (f *fixture) graphql(token string) reply {
+// graphql asks a field that isn't implemented, as the token's viewer.
+func (f *fixture) graphql(token string) reply { return f.query(token, unimplementedQuery) }
+
+// query asks GraphQL as the token's viewer.
+func (f *fixture) query(token, query string) reply {
 	f.t.Helper()
-	body, err := json.Marshal(map[string]string{"query": orgQuery})
+	body, err := json.Marshal(map[string]string{"query": query})
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -120,9 +122,9 @@ func (f *fixture) graphql(token string) reply {
 }
 
 const (
-	orgQuery              = `{ organization(login: "acme") { login } }`
+	unimplementedQuery    = `{ codeOfConduct(key: "x") { name } }`
 	notImplementedREST    = `{"message":"not implemented","documentation_url":"https://docs.github.com/rest/orgs/orgs#get-an-organization","operation":"orgs/get","status":"501"}`
-	notImplementedGraphQL = `{"data":{"organization":null},"errors":[{"type":"NOT_IMPLEMENTED","path":["organization"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.organization"}]}`
+	notImplementedGraphQL = `{"data":{"codeOfConduct":null},"errors":[{"type":"NOT_IMPLEMENTED","path":["codeOfConduct"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.codeOfConduct"}]}`
 	unauthorizedBody      = `{"message":"Bad credentials","documentation_url":"https://docs.github.com/rest","status":"401"}`
 )
 
@@ -145,6 +147,16 @@ func TestEndToEnd(t *testing.T) {
 		}
 	}
 
+	// GraphQL answers for the organisation domain: each token's viewer reads
+	// its own data, and what it may see of acme.
+	const orgQ = `{ viewer { login } organization(login: "acme") { login viewerIsAMember repositories(first: 10) { nodes { name } } } }`
+	if r := f.query("alice-token", orgQ); r.body != `{"data":{"viewer":{"login":"alice"},"organization":{"login":"acme","viewerIsAMember":true,"repositories":{"nodes":[{"name":"api"},{"name":"web"}]}}}}` {
+		t.Errorf("GraphQL as alice: %d %s", r.status, r.body)
+	}
+	if r := f.query("bob-token", orgQ); r.body != `{"data":{"viewer":{"login":"bob"},"organization":{"login":"acme","viewerIsAMember":true,"repositories":{"nodes":[{"name":"api"},{"name":"web"}]}}}}` {
+		t.Errorf("GraphQL as bob: %d %s", r.status, r.body)
+	}
+
 	// GitHub's answers to callers it doesn't know.
 	if r := f.graphql(""); r.status != http.StatusForbidden || r.header.Get("X-Ratelimit-Resource") != "graphql" {
 		t.Errorf("anonymous GraphQL: %d %s", r.status, r.body)
@@ -165,7 +177,7 @@ func TestEndToEnd(t *testing.T) {
 	if r := f.do(http.MethodGet, "/orgs/acme", "carol-token", ""); r.status != http.StatusNotImplemented || r.body != notImplementedREST {
 		t.Errorf("carol after her time: %d %s, want 501", r.status, r.body)
 	}
-	if r := f.graphql("carol-token"); r.body != notImplementedGraphQL {
+	if r := f.query("carol-token", orgQ); r.body != `{"data":{"viewer":{"login":"carol"},"organization":{"login":"acme","viewerIsAMember":false,"repositories":{"nodes":[{"name":"web"}]}}}}` {
 		t.Errorf("carol on GraphQL: %d %s", r.status, r.body)
 	}
 
@@ -323,6 +335,10 @@ func TestConcurrentRequests(t *testing.T) {
 				}
 				if r := f.graphql("bob-token"); r.body != notImplementedGraphQL {
 					t.Errorf("GraphQL: %d %s", r.status, r.body)
+				}
+				const q = `{ viewer { login } organization(login: "acme") { membersWithRole(first: 10) { totalCount } repositories(first: 10) { totalCount } } }`
+				if r := f.query("bob-token", q); r.status != http.StatusOK || !strings.Contains(r.body, `"login":"bob"`) {
+					t.Errorf("GraphQL reads: %d %s", r.status, r.body)
 				}
 				if r := f.do(http.MethodPost, "/_twin/clock", "", `{"advance":"1s"}`); r.status != http.StatusOK {
 					t.Errorf("clock: %d %s", r.status, r.body)

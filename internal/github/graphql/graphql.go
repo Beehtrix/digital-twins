@@ -14,6 +14,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
+	"strings"
+	"sync"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/handler"
@@ -23,6 +26,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
 // ErrNotImplemented is wrapped by the error for a field the twin doesn't
@@ -41,9 +45,10 @@ const typeNotImplemented = "NOT_IMPLEMENTED"
 // New returns the GraphQL handler, to be served at /graphql. Like GitHub it
 // authenticates before it reads the query: a token nobody issued is a 401 and
 // no token is a 403 (see package auth). A resolver reads the viewer with
-// auth.ViewerFrom.
-func New(authn *auth.Authenticator) (http.Handler, error) {
-	srv, err := newHandler(Unimplemented{}, implementedFields())
+// auth.ViewerFrom, and the projection through reader. The handler must run
+// inside twin.Exclusive, like every read.
+func New(authn *auth.Authenticator, reader *orgproj.Reader) (http.Handler, error) {
+	srv, err := newHandler(&Resolver{reader: reader}, implementedFields())
 	if err != nil {
 		return nil, err
 	}
@@ -57,15 +62,35 @@ func New(authn *auth.Authenticator) (http.Handler, error) {
 }
 
 func newHandler(resolvers exec.ResolverRoot, implemented map[string]bool) (http.Handler, error) {
-	es := exec.NewExecutableSchema(exec.Config{Resolvers: resolvers})
+	es := exec.NewExecutableSchema(exec.Config{Resolvers: resolvers, Directives: directives()})
 	if err := checkFields(es.Schema(), implemented); err != nil {
 		return nil, err
 	}
 	srv := handler.New(es)
 	srv.AddTransport(postTransport{})
 	srv.Use(extension.Introspection{})
-	srv.AroundFields(gate{implemented: implemented}.around)
+	srv.AroundFields(gate{implemented: implemented, mu: &sync.Mutex{}}.around)
 	return srv, nil
+}
+
+// directives implements the schema's three directives as no-ops. They are
+// GitHub's documentation metadata (docsCategory, preview, possibleTypes), but
+// gqlgen runs a directive wherever the schema puts one, on an input object or
+// an enum as an argument is unmarshalled and on a field as it is resolved,
+// and fails with "directive ... is not implemented" if there is no function
+// for it. Before card 010 no query reached one: orderBy's input type has one.
+func directives() exec.DirectiveRoot {
+	return exec.DirectiveRoot{
+		DocsCategory: func(ctx context.Context, _ any, next gqlgen.Resolver, _ string) (any, error) {
+			return next(ctx)
+		},
+		Preview: func(ctx context.Context, _ any, next gqlgen.Resolver, _ string) (any, error) {
+			return next(ctx)
+		},
+		PossibleTypes: func(ctx context.Context, _ any, next gqlgen.Resolver, _ *string, _ []string) (any, error) {
+			return next(ctx)
+		},
+	}
 }
 
 // notImplemented is the error for the field being resolved. Path and
@@ -75,7 +100,17 @@ func notImplemented(ctx context.Context) error {
 	return &gqlerror.Error{
 		Err:        ErrNotImplemented,
 		Message:    fmt.Sprintf("not implemented: %s.%s", fc.Object, fc.Field.Name),
-		Extensions: map[string]any{"type": typeNotImplemented},
+		Extensions: map[string]any{extType: typeNotImplemented},
+	}
+}
+
+// notImplementedArg is the error for an argument value the twin doesn't
+// serve, on a field it otherwise does: coord is "Type.field(argument)".
+func notImplementedArg(coord string) error {
+	return &gqlerror.Error{
+		Err:        ErrNotImplemented,
+		Message:    "not implemented: " + coord,
+		Extensions: map[string]any{extType: typeNotImplemented},
 	}
 }
 
@@ -128,10 +163,17 @@ type responseError struct {
 
 func writeResponse(w http.ResponseWriter, r *gqlgen.Response) {
 	out := response{Data: r.Data, Extensions: r.Extensions}
-	for _, e := range r.Errors {
+	errs := slices.Clone(r.Errors)
+	slices.SortStableFunc(errs, compareErrors)
+	for _, e := range errs {
+		// GitHub refuses a query with too many node ids before running it, so
+		// the response has no data at all, not even null (observed 2026-11-29).
+		if t, _ := e.Extensions[extType].(string); t == typeArgumentLimit {
+			out.Data = nil
+		}
 		re := responseError{Path: e.Path, Locations: e.Locations, Message: e.Message}
 		for k, v := range e.Extensions {
-			if t, ok := v.(string); ok && k == "type" {
+			if t, ok := v.(string); ok && k == extType {
 				re.Type = t
 				continue
 			}
@@ -148,4 +190,37 @@ func writeResponse(w http.ResponseWriter, r *gqlgen.Response) {
 		return
 	}
 	_, _ = w.Write(body)
+}
+
+// compareErrors puts errors in document order: where their field is in the
+// query, then, for the items of one list, by index. gqlgen resolves fields in
+// goroutines and collects errors as they finish, so without this the order
+// of two errors in one response would vary from run to run.
+func compareErrors(a, b *gqlerror.Error) int {
+	if c := compareLocations(a.Locations, b.Locations); c != 0 {
+		return c
+	}
+	for i := range min(len(a.Path), len(b.Path)) {
+		switch pa := a.Path[i].(type) {
+		case ast.PathIndex:
+			if pb, ok := b.Path[i].(ast.PathIndex); ok && pa != pb {
+				return int(pa) - int(pb)
+			}
+		case ast.PathName:
+			if pb, ok := b.Path[i].(ast.PathName); ok && pa != pb {
+				return strings.Compare(string(pa), string(pb))
+			}
+		}
+	}
+	return len(a.Path) - len(b.Path)
+}
+
+func compareLocations(a, b []gqlerror.Location) int {
+	switch {
+	case len(a) == 0 || len(b) == 0:
+		return len(a) - len(b)
+	case a[0].Line != b[0].Line:
+		return a[0].Line - b[0].Line
+	}
+	return a[0].Column - b[0].Column
 }

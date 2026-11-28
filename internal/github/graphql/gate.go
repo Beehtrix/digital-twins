@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -50,8 +51,17 @@ func checkFields(schema *ast.Schema, implemented map[string]bool) error {
 // gate answers "not implemented" for any field not in fields.txt. gqlgen runs
 // field middleware for every field, including fields read straight from a
 // model struct, so this is the one place that decides what's served.
+//
+// It also runs one field at a time. gqlgen resolves the fields of a selection
+// in goroutines, but the twin is single-threaded: a resolver reads the
+// projection, and every read runs the log's release, which isn't safe to call
+// concurrently. The server holds the twin for the whole request (Twin.
+// Exclusive), so this is the only concurrency left, and the lock removes it.
+// The responses stay deterministic because writeResponse puts the errors in
+// document order.
 type gate struct {
 	implemented map[string]bool
+	mu          *sync.Mutex
 }
 
 func (g gate) around(ctx context.Context, next gqlgen.Resolver) (any, error) {
@@ -59,6 +69,8 @@ func (g gate) around(ctx context.Context, next gqlgen.Resolver) (any, error) {
 	// Introspection (__schema, __type and the __Type... objects) is served in full.
 	if strings.HasPrefix(fc.Object, "__") || strings.HasPrefix(fc.Field.Name, "__") ||
 		g.implemented[fc.Object+"."+fc.Field.Name] {
+		g.mu.Lock()
+		defer g.mu.Unlock()
 		return next(ctx)
 	}
 	return nil, notImplemented(ctx)

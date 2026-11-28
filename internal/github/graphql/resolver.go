@@ -1,0 +1,542 @@
+package graphql
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	gqlgen "github.com/99designs/gqlgen/graphql"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/gqlerror"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+)
+
+// Resolver serves the organisation domain (docs/domain.md) from the
+// projection. Everything it doesn't override is the generated backstop that
+// answers "not implemented".
+//
+// It runs inside twin.Exclusive (see internal/server), so it reads the
+// projection with no locking of its own, and the viewer is in the context
+// (auth.ViewerFrom). The shared read logic is in orgproj.Reader, which the
+// REST handlers use too: a resolver turns arguments into a Reader call and the
+// result into models, and decides nothing about who may see what.
+type Resolver struct {
+	Unimplemented
+	reader *orgproj.Reader
+}
+
+// Query implements exec.ResolverRoot.
+func (r *Resolver) Query() exec.QueryResolver { return queryResolver{r: r} }
+
+// Organization implements exec.ResolverRoot.
+func (r *Resolver) Organization() exec.OrganizationResolver { return organizationResolver{r: r} }
+
+// User implements exec.ResolverRoot.
+func (r *Resolver) User() exec.UserResolver { return userResolver{r: r} }
+
+// Bot implements exec.ResolverRoot.
+func (r *Resolver) Bot() exec.BotResolver { return botResolver{} }
+
+// Repository implements exec.ResolverRoot.
+func (r *Resolver) Repository() exec.RepositoryResolver { return repositoryResolver{r: r} }
+
+func viewerOf(ctx context.Context) orgproj.Viewer { return auth.ViewerFrom(ctx) }
+
+func isBot(v orgproj.Viewer) bool { return strings.HasSuffix(string(v), orgdomain.BotSuffix) }
+
+// fail turns an error from the reader into the error GraphQL answers with.
+// what describes the thing asked for, for NOT_FOUND.
+func fail(err error, notFoundMsg string) error {
+	switch {
+	case errors.Is(err, orgproj.ErrNotFound):
+		return notFound("%s", notFoundMsg)
+	case errors.Is(err, orgproj.ErrForbidden):
+		return err
+	}
+	return fmt.Errorf("twin: %w", err)
+}
+
+// ---- Query ----
+
+type queryResolver struct {
+	UnimplementedQuery
+	r *Resolver
+}
+
+// Viewer is the user the token acts as. An App's bot isn't a user, and
+// GitHub refuses it (believed: docs/domain.md "The viewer", not observable
+// without an installation token).
+func (q queryResolver) Viewer(ctx context.Context) (*model.User, error) {
+	v := viewerOf(ctx)
+	if isBot(v) || v == "" {
+		return nil, forbidden("Resource not accessible by integration")
+	}
+	a, err := q.r.reader.User(ctx, string(v))
+	if err != nil {
+		return nil, fail(err, "Could not resolve to a User with the login of '"+string(v)+"'.")
+	}
+	return userModel(a), nil
+}
+
+func (q queryResolver) Organization(ctx context.Context, login string) (*model.Organization, error) {
+	o, err := q.r.reader.Org(ctx, viewerOf(ctx), login)
+	if err != nil {
+		return nil, fail(err, "Could not resolve to an Organization with the login of '"+login+"'.")
+	}
+	return orgModel(o), nil
+}
+
+func (q queryResolver) User(ctx context.Context, login string) (*model.User, error) {
+	a, err := q.r.reader.User(ctx, login)
+	if err != nil {
+		return nil, fail(err, "Could not resolve to a User with the login of '"+login+"'.")
+	}
+	return userModel(a), nil
+}
+
+// RepositoryOwner is null with no error for a login that isn't there
+// (observed 2026-11-29, unlike organization and user).
+func (q queryResolver) RepositoryOwner(ctx context.Context, login string) (model.RepositoryOwner, error) {
+	a, err := q.r.reader.Owner(ctx, login)
+	if errors.Is(err, orgproj.ErrNotFound) {
+		return nil, nil //nolint:nilnil // GitHub answers a null owner without an error
+	}
+	if err != nil {
+		return nil, fail(err, "")
+	}
+	return q.r.owner(ctx, a)
+}
+
+// owner is an account as a RepositoryOwner: an organisation reads with the
+// viewer's relation to it.
+func (r *Resolver) owner(ctx context.Context, a orgproj.Account) (model.RepositoryOwner, error) {
+	if a.Kind != orgproj.KindOrganization {
+		return userModel(a), nil
+	}
+	o, err := r.reader.OrgByID(ctx, viewerOf(ctx), a.ID)
+	if err != nil {
+		return nil, fail(err, "")
+	}
+	return orgModel(o), nil
+}
+
+// Repository ignores followRenames: the twin has no renames yet.
+func (q queryResolver) Repository(ctx context.Context, _ *bool, name string, owner string) (*model.Repository, error) {
+	v := viewerOf(ctx)
+	repo, err := q.r.reader.Repo(ctx, v, owner+"/"+name)
+	if err != nil {
+		return nil, fail(err, "Could not resolve to a Repository with the name '"+owner+"/"+name+"'.")
+	}
+	return repoModel(repo, isBot(v)), nil
+}
+
+// maxNodeIDs is GitHub's limit on ids in one nodes query.
+const maxNodeIDs = 100
+
+func (q queryResolver) Node(ctx context.Context, id string) (model.Node, error) {
+	n, err := q.r.node(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return n, nil
+}
+
+// Nodes answers each id in its place, null with an error at its path for one
+// that isn't found. More than 100 ids is refused before the query runs, so
+// there is no data at all (observed 2026-11-29).
+func (q queryResolver) Nodes(ctx context.Context, idList []string) ([]model.Node, error) {
+	if len(idList) > maxNodeIDs {
+		return nil, newError(ErrArgument, typeArgumentLimit, "You may not provide more than %d node ids; you provided %d.", maxNodeIDs, len(idList))
+	}
+	fc := gqlgen.GetFieldContext(ctx)
+	out := make([]model.Node, len(idList))
+	for i, id := range idList {
+		n, err := q.r.node(ctx, id)
+		if err == nil {
+			out[i] = n
+			continue
+		}
+		var gerr *gqlerror.Error
+		if !errors.As(err, &gerr) {
+			return nil, err
+		}
+		gerr.Path = ast.Path{ast.PathName(fc.Field.Alias), ast.PathIndex(i)}
+		if p := fc.Field.Position; p != nil {
+			gerr.Locations = []gqlerror.Location{{Line: p.Line, Column: p.Column}}
+		}
+		gqlgen.AddError(ctx, gerr)
+	}
+	return out, nil
+}
+
+// node resolves a global ID. Observed 2026-11-29:
+//   - the type prefix is a hint, not a key: "U_" finds a user or an
+//     organisation (the one ID space), "O_" only an organisation, so an owner's
+//     ID with the "O_" prefix is not found, and the object's own ID comes
+//     back;
+//   - an ID that doesn't decode: NOT_FOUND "Could not resolve to a node with
+//     the global id of 'x'" with no full stop; one that decodes to something
+//     other than [0, id]: "Invalid global ID template"; one that is well formed
+//     and finds nothing, or nothing the viewer may see: the first message with
+//     a full stop (the same, so a hidden repository can't be told from a
+//     missing one).
+//
+// Legacy IDs ("MDEw...") are not accepted yet: GitHub resolves them, with a
+// deprecation warning, and the twin answers not found (deferred in card 010).
+func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
+	kind, n, err := ids.ParseNode(id)
+	switch {
+	case errors.Is(err, ids.ErrNodeTemplate):
+		return nil, notFound("Invalid global ID template")
+	case err != nil:
+		return nil, notFound("Could not resolve to a node with the global id of '%s'", id)
+	}
+	v := viewerOf(ctx)
+	var found model.Node
+	switch kind {
+	case ids.User:
+		var a orgproj.Account
+		if a, err = r.reader.AccountByID(ctx, n, orgproj.KindUser, orgproj.KindOrganization); err == nil {
+			if a.Kind == orgproj.KindOrganization {
+				var o orgproj.Org
+				if o, err = r.reader.OrgByID(ctx, v, n); err == nil {
+					found = orgModel(o)
+				}
+			} else {
+				found = userModel(a)
+			}
+		}
+	case ids.Organization:
+		var o orgproj.Org
+		if o, err = r.reader.OrgByID(ctx, v, n); err == nil {
+			found = orgModel(o)
+		}
+	case ids.Repository:
+		var repo orgproj.Repo
+		if repo, err = r.reader.RepoByID(ctx, v, n); err == nil {
+			found = repoModel(repo, isBot(v))
+		}
+	case ids.Bot:
+		var a orgproj.Account
+		if a, err = r.reader.AccountByID(ctx, n, orgproj.KindBot); err == nil {
+			found = botModel(a)
+		}
+	case ids.App:
+		err = orgproj.ErrNotFound
+	default:
+		err = orgproj.ErrNotFound
+	}
+	if err != nil {
+		return nil, fail(err, "Could not resolve to a node with the global id of '"+id+"'.")
+	}
+	return found, nil
+}
+
+// ---- Organization ----
+
+type organizationResolver struct {
+	UnimplementedOrganization
+	r *Resolver
+}
+
+func (organizationResolver) AvatarURL(_ context.Context, obj *model.Organization, size *int) (string, error) {
+	return avatar(int64(*obj.DatabaseID), size), nil
+}
+
+// settings is the organisation's owner-only settings, or FORBIDDEN for anyone
+// else (observed 2026-11-29 for membersCanForkPrivateRepositories, a
+// non-owner member and a non-member alike; believed for the rest).
+func (o organizationResolver) settings(ctx context.Context, obj *model.Organization, field string) (orgproj.OrgSettings, error) {
+	v := viewerOf(ctx)
+	org, err := o.r.reader.Org(ctx, v, obj.Login)
+	if err != nil {
+		return orgproj.OrgSettings{}, fail(err, "")
+	}
+	if org.Settings == nil {
+		return orgproj.OrgSettings{}, forbidden("%s does not have the right permission to view %s.", v, field)
+	}
+	return *org.Settings, nil
+}
+
+func (o organizationResolver) MembersCanForkPrivateRepositories(ctx context.Context, obj *model.Organization) (bool, error) {
+	s, err := o.settings(ctx, obj, "membersCanForkPrivateRepositories")
+	return s.MembersCanForkPrivateRepos, err
+}
+
+func (o organizationResolver) RequiresTwoFactorAuthentication(ctx context.Context, obj *model.Organization) (*bool, error) {
+	s, err := o.settings(ctx, obj, "requiresTwoFactorAuthentication")
+	if err != nil {
+		return nil, err
+	}
+	return &s.TwoFactorRequired, nil
+}
+
+// Repositories lists the organisation's repositories the viewer can see.
+// affiliations and ownerAffiliations make no difference here (observed
+// 2026-11-29: every combination listed the same repositories, for an owner, a
+// member and a non-member).
+func (o organizationResolver) Repositories(ctx context.Context, obj *model.Organization, _ []*model.RepositoryAffiliation, after, before *string, first *int, hasIssuesEnabled, isArchived, isFork, isLocked *bool, last *int, orderBy *model.RepositoryOrder, _ []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
+	args := connArgs{first: first, last: last, after: after, before: before, field: "repositories"}
+	q, err := repoQuery(ctx, "Organization.repositories", args, repoArgs{
+		hasIssues: hasIssuesEnabled, isArchived: isArchived, isFork: isFork, isLocked: isLocked,
+		orderBy: orderBy, privacy: privacy, visibility: visibility,
+	})
+	if err != nil {
+		return nil, err
+	}
+	v := viewerOf(ctx)
+	page, err := o.r.reader.OwnerRepos(ctx, v, obj.Login, q)
+	if err != nil {
+		return nil, cursorError(fail(err, ""), q.Page)
+	}
+	return repoConnection(page, isBot(v)), nil
+}
+
+func (o organizationResolver) MembersWithRole(ctx context.Context, obj *model.Organization, after, before *string, first, last *int) (*model.OrganizationMemberConnection, error) {
+	p, err := connArgs{first: first, last: last, after: after, before: before, field: "membersWithRole", named: true}.page(ctx)
+	if err != nil {
+		return nil, err
+	}
+	page, err := o.r.reader.Members(ctx, viewerOf(ctx), obj.Login, p)
+	if err != nil {
+		return nil, cursorError(fail(err, ""), p)
+	}
+	nodes, edges := mapPage(page,
+		func(m orgproj.Member) *model.User { return userModel(m.Account) },
+		func(cursor string, n *model.User) *model.OrganizationMemberEdge {
+			return &model.OrganizationMemberEdge{Cursor: cursor, Node: n}
+		})
+	for i, m := range page.Items {
+		role := model.OrganizationMemberRoleMember
+		if m.Role == orgdomain.RoleAdmin {
+			role = model.OrganizationMemberRoleAdmin
+		}
+		edges[i].Role = &role
+	}
+	return &model.OrganizationMemberConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
+}
+
+func (o organizationResolver) PendingMembers(ctx context.Context, obj *model.Organization, after, before *string, first, last *int) (*model.UserConnection, error) {
+	p, err := connArgs{first: first, last: last, after: after, before: before, field: "pendingMembers", named: true}.page(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v := viewerOf(ctx)
+	page, err := o.r.reader.PendingMembers(ctx, v, obj.Login, p)
+	if errors.Is(err, orgproj.ErrForbidden) {
+		// believed: GitHub's wording for a field the viewer may not read
+		return nil, forbidden("%s does not have the right permission to view pendingMembers.", v)
+	}
+	if err != nil {
+		return nil, cursorError(fail(err, ""), p)
+	}
+	nodes, edges := mapPage(page, userModel,
+		func(cursor string, n *model.User) *model.UserEdge { return &model.UserEdge{Cursor: cursor, Node: n} })
+	return &model.UserConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
+}
+
+// ---- User and Bot ----
+
+type userResolver struct {
+	UnimplementedUser
+	r *Resolver
+}
+
+func (userResolver) AvatarURL(_ context.Context, obj *model.User, size *int) (string, error) {
+	return avatar(int64(*obj.DatabaseID), size), nil
+}
+
+// Organizations lists the organisations the user belongs to that the viewer
+// may see their membership of (orgproj.Reader.UserOrgs). An orderBy isn't
+// implemented.
+func (u userResolver) Organizations(ctx context.Context, obj *model.User, after, before *string, first, last *int, orderBy *model.OrganizationOrder) (*model.OrganizationConnection, error) {
+	p, err := connArgs{first: first, last: last, after: after, before: before, field: "organizations", named: true}.page(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if orderBy != nil {
+		return nil, notImplementedArg("User.organizations(orderBy)")
+	}
+	page, err := u.r.reader.UserOrgs(ctx, viewerOf(ctx), obj.Login, p)
+	if err != nil {
+		return nil, cursorError(fail(err, ""), p)
+	}
+	nodes, edges := mapPage(page, orgModel,
+		func(cursor string, n *model.Organization) *model.OrganizationEdge {
+			return &model.OrganizationEdge{Cursor: cursor, Node: n}
+		})
+	return &model.OrganizationConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
+}
+
+// Repositories lists the repositories related to the user (see
+// orgproj.UserRepoRelation for what affiliations mean, and how they were
+// observed).
+func (u userResolver) Repositories(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after, before *string, first *int, hasIssuesEnabled, isArchived, isFork, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
+	args := connArgs{first: first, last: last, after: after, before: before, field: "repositories", named: true}
+	q, err := repoQuery(ctx, "User.repositories", args, repoArgs{
+		hasIssues: hasIssuesEnabled, isArchived: isArchived, isFork: isFork, isLocked: isLocked,
+		orderBy: orderBy, privacy: privacy, visibility: visibility,
+	})
+	if err != nil {
+		return nil, err
+	}
+	v := viewerOf(ctx)
+	page, err := u.r.reader.UserRepos(ctx, v, obj.Login, orgproj.UserRepoRelation{
+		OwnerAffiliations: affiliationsOf(ownerAffiliations), ViewerAffiliations: affiliationsOf(affiliations),
+	}, q)
+	if err != nil {
+		return nil, cursorError(fail(err, ""), q.Page)
+	}
+	return repoConnection(page, isBot(v)), nil
+}
+
+type botResolver struct{ UnimplementedBot }
+
+func (botResolver) AvatarURL(_ context.Context, obj *model.Bot, size *int) (string, error) {
+	return avatar(int64(*obj.DatabaseID), size), nil
+}
+
+// ---- Repository ----
+
+type repositoryResolver struct {
+	UnimplementedRepository
+	r *Resolver
+}
+
+func (rr repositoryResolver) Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error) {
+	login, _, _ := strings.Cut(obj.NameWithOwner, "/")
+	a, err := rr.r.reader.Owner(ctx, login)
+	if err != nil {
+		return nil, fail(err, "")
+	}
+	return rr.r.owner(ctx, a)
+}
+
+// Parent is the repository this one was forked from, or null if it isn't a
+// fork or the viewer can't read the source (believed).
+func (rr repositoryResolver) Parent(ctx context.Context, obj *model.Repository) (*model.Repository, error) {
+	v := viewerOf(ctx)
+	repo, err := rr.r.reader.RepoByID(ctx, v, int64(*obj.DatabaseID))
+	if err != nil {
+		return nil, fail(err, "")
+	}
+	if repo.ParentID == nil {
+		return nil, nil //nolint:nilnil // not a fork: null
+	}
+	parent, err := rr.r.reader.RepoByID(ctx, v, *repo.ParentID)
+	if errors.Is(err, orgproj.ErrNotFound) {
+		return nil, nil //nolint:nilnil // a source the viewer can't see
+	}
+	if err != nil {
+		return nil, fail(err, "")
+	}
+	return repoModel(parent, isBot(v)), nil
+}
+
+// Collaborators needs write access: without it the field is null with a
+// FORBIDDEN error, the repository still served (observed 2026-11-29, for a
+// member with only read and for a non-member on a public repository).
+func (rr repositoryResolver) Collaborators(ctx context.Context, obj *model.Repository, affiliation *model.CollaboratorAffiliation, after, before *string, first, last *int, login, query *string) (*model.RepositoryCollaboratorConnection, error) {
+	p, err := connArgs{first: first, last: last, after: after, before: before, field: "collaborators"}.page(ctx)
+	if err != nil {
+		return nil, err
+	}
+	q := orgproj.CollaboratorQuery{Page: p}
+	if affiliation != nil {
+		q.Affiliation = orgproj.CollaboratorAffiliation(strings.ToLower(string(*affiliation)))
+	}
+	if login != nil {
+		q.Login = *login
+	}
+	if query != nil {
+		q.Query = *query
+	}
+	page, err := rr.r.reader.Collaborators(ctx, viewerOf(ctx), obj.NameWithOwner, q)
+	if errors.Is(err, orgproj.ErrForbidden) {
+		return nil, forbidden("You do not have permission to view repository collaborators.")
+	}
+	if err != nil {
+		return nil, cursorError(fail(err, ""), p)
+	}
+	nodes, edges := mapPage(page, func(c orgproj.Collaborator) *model.User { return userModel(c.Account) },
+		func(cursor string, n *model.User) *model.RepositoryCollaboratorEdge {
+			return &model.RepositoryCollaboratorEdge{Cursor: cursor, Node: n}
+		})
+	for i, c := range page.Items {
+		edges[i].Permission = permissionOf(c.Permission)
+	}
+	return &model.RepositoryCollaboratorConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
+}
+
+// ---- repositories arguments ----
+
+type repoArgs struct {
+	hasIssues, isArchived, isFork, isLocked *bool
+	orderBy                                 *model.RepositoryOrder
+	privacy                                 *model.RepositoryPrivacy
+	visibility                              *model.RepositoryVisibility
+}
+
+// repoQuery turns the arguments of a repositories connection into a Reader
+// query. isLocked and the stargazers order name things the twin doesn't model,
+// so they are "not implemented" rather than ignored.
+func repoQuery(ctx context.Context, coord string, conn connArgs, a repoArgs) (orgproj.RepoQuery, error) {
+	p, err := conn.page(ctx)
+	if err != nil {
+		return orgproj.RepoQuery{}, err
+	}
+	q := orgproj.RepoQuery{Sort: orgproj.SortID, Page: p, Filter: orgproj.RepoFilter{
+		IsFork: a.isFork, IsArchived: a.isArchived, HasIssues: a.hasIssues,
+	}}
+	if a.isLocked != nil {
+		return q, notImplementedArg(coord + "(isLocked)")
+	}
+	if a.privacy != nil && a.visibility != nil {
+		return q, newError(ErrArgument, typeArgumentError, "Privacy and visibility cannot both be specified")
+	}
+	switch {
+	case a.privacy != nil:
+		q.Filter.Visibility = orgdomain.Visibility(strings.ToLower(string(*a.privacy)))
+	case a.visibility != nil:
+		// INTERNAL matches nothing: the twin has no internal repositories.
+		q.Filter.Visibility = orgdomain.Visibility(strings.ToLower(string(*a.visibility)))
+	}
+	if a.orderBy != nil {
+		sorts := map[model.RepositoryOrderField]orgproj.Sort{
+			model.RepositoryOrderFieldCreatedAt: orgproj.SortCreated, model.RepositoryOrderFieldUpdatedAt: orgproj.SortUpdated,
+			model.RepositoryOrderFieldPushedAt: orgproj.SortPushed, model.RepositoryOrderFieldName: orgproj.SortName,
+		}
+		s, ok := sorts[a.orderBy.Field]
+		if !ok {
+			return q, notImplementedArg(fmt.Sprintf("%s(orderBy: %s)", coord, a.orderBy.Field))
+		}
+		q.Sort, q.Descending = s, a.orderBy.Direction == model.OrderDirectionDesc
+	}
+	return q, nil
+}
+
+func affiliationsOf(in []*model.RepositoryAffiliation) []orgproj.Affiliation {
+	out := make([]orgproj.Affiliation, 0, len(in))
+	for _, a := range in {
+		if a != nil {
+			out = append(out, orgproj.Affiliation(strings.ToLower(string(*a))))
+		}
+	}
+	return out
+}
+
+func repoConnection(page projection.Paged[orgproj.Repo], viewerIsBot bool) *model.RepositoryConnection {
+	nodes, edges := mapPage(page, func(r orgproj.Repo) *model.Repository { return repoModel(r, viewerIsBot) },
+		func(cursor string, n *model.Repository) *model.RepositoryEdge {
+			return &model.RepositoryEdge{Cursor: cursor, Node: n}
+		})
+	return &model.RepositoryConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}
+}

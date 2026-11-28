@@ -7,11 +7,12 @@ package ids
 
 import (
 	"encoding/base64"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"math"
 	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/msgpack"
 )
 
 // Kind is the type prefix of a node ID.
@@ -31,6 +32,12 @@ const (
 // ErrNodeID is wrapped by every error from ParseNode.
 var ErrNodeID = errors.New("invalid node ID")
 
+// ErrNodeTemplate is also wrapped when the ID decodes but isn't a [0, id]
+// array, which GitHub answers with "Invalid global ID template" rather than
+// the not-found message it gives an ID that doesn't decode at all (observed
+// 2026-11-29 for [2, 5], believed for other shapes).
+var ErrNodeTemplate = errors.New("invalid global ID template")
+
 // Database returns the database ID of the entity created by the event with the
 // given sequence number. It is the single place that decides the mapping, so a
 // change (an offset, say) stays in one function.
@@ -42,25 +49,9 @@ func Database(seq int64) int64 { return seq }
 // "O_kgDOFZhgGw".
 func Node(kind Kind, databaseID int64) string {
 	// 0x92 is a two-element fixarray; the first element is the integer 0.
-	buf := []byte{0x92, 0x00}
-	buf = appendUint(buf, uint64(databaseID)) //nolint:gosec // database IDs are positive sequence numbers
+	buf := []byte{msgpack.Array2, 0x00}
+	buf = msgpack.AppendUint(buf, uint64(databaseID)) //nolint:gosec // database IDs are positive sequence numbers
 	return string(kind) + "_" + base64.RawURLEncoding.EncodeToString(buf)
-}
-
-// appendUint appends n as the shortest MessagePack unsigned integer.
-func appendUint(buf []byte, n uint64) []byte {
-	switch {
-	case n < 1<<7:
-		return append(buf, byte(n&0x7f))
-	case n <= math.MaxUint8:
-		return append(buf, 0xcc, byte(n&0xff))
-	case n <= math.MaxUint16:
-		return binary.BigEndian.AppendUint16(append(buf, 0xcd), uint16(n&math.MaxUint16))
-	case n <= math.MaxUint32:
-		return binary.BigEndian.AppendUint32(append(buf, 0xce), uint32(n&math.MaxUint32))
-	default:
-		return binary.BigEndian.AppendUint64(append(buf, 0xcf), n)
-	}
 }
 
 // ParseNode is the inverse of Node. It accepts only the current format.
@@ -73,31 +64,15 @@ func ParseNode(id string) (Kind, int64, error) {
 	if err != nil {
 		return "", 0, fmt.Errorf("%w: %q: %w", ErrNodeID, id, err)
 	}
-	if len(raw) < 3 || raw[0] != 0x92 || raw[1] != 0x00 {
-		return "", 0, fmt.Errorf("%w: %q is not a [0, id] MessagePack array", ErrNodeID, id)
+	if len(raw) < 3 || raw[0] != msgpack.Array2 || raw[1] != 0x00 {
+		return "", 0, fmt.Errorf("%w: %w: %q is not a [0, id] MessagePack array", ErrNodeID, ErrNodeTemplate, id)
 	}
-	n, rest, err := readUint(raw[2:])
+	n, rest, err := msgpack.ReadUint(raw[2:])
 	if err != nil || len(rest) != 0 {
-		return "", 0, fmt.Errorf("%w: %q has a malformed integer", ErrNodeID, id)
+		return "", 0, fmt.Errorf("%w: %w: %q has a malformed integer", ErrNodeID, ErrNodeTemplate, id)
 	}
 	if n > math.MaxInt64 {
 		return "", 0, fmt.Errorf("%w: %q is out of range", ErrNodeID, id)
 	}
 	return Kind(prefix), int64(n), nil
-}
-
-func readUint(b []byte) (uint64, []byte, error) {
-	widths := map[byte]int{0xcc: 1, 0xcd: 2, 0xce: 4, 0xcf: 8}
-	if b[0] < 1<<7 {
-		return uint64(b[0]), b[1:], nil
-	}
-	width, ok := widths[b[0]]
-	if !ok || len(b) < 1+width {
-		return 0, nil, ErrNodeID
-	}
-	var n uint64
-	for _, c := range b[1 : 1+width] {
-		n = n<<8 | uint64(c)
-	}
-	return n, b[1+width:], nil
 }

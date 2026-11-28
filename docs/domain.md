@@ -310,6 +310,7 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `GET /orgs/{org}` (profile fields) | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
 | `GET /orgs/{org}` (full-detail fields: plan, `default_repository_permission`, `members_can_*`, counts of private repos) | 200, present | 200, absent or null (?) | same as member (?) | absent or null (?) | absent or null (?) | present, if the "Organization plan" / administration permission allows (?) | absent (?) |
+| GraphQL `membersCanForkPrivateRepositories` (non-null), `requiresTwoFactorAuthentication` | value | `FORBIDDEN` "`<login>` does not have the right permission to view membersCanForkPrivateRepositories." and, as the field is non-null, `organization: null` (observed, for a member and a non-member) | same (observed) | same (observed) | 403 | `FORBIDDEN` (?) | `FORBIDDEN` (?) |
 | Unknown org | 404 | 404 | 404 | 404 | 404 | 404 | 404 |
 
 **Membership**
@@ -322,8 +323,8 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 | `GET /orgs/{org}/memberships/{user}` | 200 | 200 | 404 (?) or 403 | 404 (?) or 403 | 401 (?) | 200 (?) | 403 (?) |
 | `GET /orgs/{org}/invitations` (pending) | 200 | 403 (?) | 404 (?) | 404 (?) | 401 (?) | 200 (?) | 403 (?) |
 | `GET /orgs/{org}/outside_collaborators` | 200 | 403 (?) | 403 (?) | 403 (?) | 401 (?) | 200 (?) | 403 (?) |
-| GraphQL `membersWithRole` | all, `hasTwoFactorEnabled` set | all, `hasTwoFactorEnabled` null | public only (?) | public only (?) | 401 | all (?) | public only (?) |
-| GraphQL `pendingMembers` | list | error or null (?) | (?) | (?) | 401 | (?) | (?) |
+| GraphQL `membersWithRole` | all, `hasTwoFactorEnabled` set | all (observed 2026-11-29, as a plain member), `hasTwoFactorEnabled` null | public only (?) | public only: an empty connection, not an error (observed; no membership of the test org is public) | 403 | all, with the `members` permission (?) | public only (?) |
+| GraphQL `pendingMembers` | list | `FORBIDDEN` (?) | `FORBIDDEN` (?) | `FORBIDDEN` (?) | 403 | `FORBIDDEN` (?) | `FORBIDDEN` (?) |
 
 **Repositories**
 
@@ -333,9 +334,9 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 | `GET /repos/{o}/{r}`, private repo | 200 | 200 (base read) | 200 if granted, else 404 | **404** (observed in setup, unrecorded) | 404 | 200 | 404 (?) or 403 |
 | `GET /repos/{o}/{r}`, repo that doesn't exist | 404 | 404 | 404 | 404, same body as a private repo (?) | 404 | 404 | 404 |
 | `GET /orgs/{org}/repos` | all repos | all (base read) | public only | public only | public only | all in the selection | public only (?) |
-| GraphQL `repository(owner, name)` private | repo | repo | repo if granted, else `null` + `NOT_FOUND` | `null` + `NOT_FOUND` | 401 | repo | `null` + `NOT_FOUND` (?) |
-| GraphQL `Organization.repositories` | all | all | public only | public only | 401 | all | public only (?) |
-| `viewerPermission` | `ADMIN` | `READ` or the direct grant | the grant, or `READ` if public | `READ` (public) | 401 | `null` (schema says so) | `null` |
+| GraphQL `repository(owner, name)` private | repo | repo | repo if granted, else `null` + `NOT_FOUND` | `null` + `NOT_FOUND` (observed, with the message of a missing repository) | 403 | repo | `null` + `NOT_FOUND` (?) |
+| GraphQL `Organization.repositories` | all | all | public, and any repository they hold a grant on (the cell said "public only", which holds when they have no grant) | public only (observed) | 403 | all | public only (?) |
+| `viewerPermission` | `ADMIN` (observed) | `READ` or the direct grant (observed: `WRITE` for base read plus direct push) | the grant, or `READ` if public | `READ` (public; observed) | 403 | `null` (schema says so) | `null` |
 | REST `permissions` object | all five true | per the effective rule | per the effective rule | `pull` true only (?) | omitted (?) | per the effective rule (?) | (?) |
 
 **Permissions and collaborators**
@@ -344,15 +345,16 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `GET .../collaborators` | 200, all sources | 200 if write or above, else 403 (?) | 403 (?) | 403 or 404 (?) | 401 (?) | 200 (?) | 403 (?) |
 | `GET .../collaborators/{user}/permission` | 200 | 200 if write or above (?) | (?) | 403 or 404 (?) | 401 (?) | 200 (?) | 403 (?) |
-| GraphQL `collaborators` | connection | connection if write or above, else `null` (?) | `null` (?) | `null` (?) | 401 | connection (?) | `null` or error (?) |
+| GraphQL `collaborators` | connection | connection if write or above, else `null` with `FORBIDDEN` "You do not have permission to view repository collaborators." (observed: a member with base read) | the same rule, so a connection with a grant of write or above (?) | `null` + `FORBIDDEN`, even on a public repository (observed) | 403 | the same rule, from the installation's level (?) | `null` + `FORBIDDEN` (?) |
 
 **Actors**
 
 | Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `GET /users/{user}` | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
-| `GET /user`, `viewer` | the user | the user | the user | the user | 401 | 403 on REST, error on GraphQL | same |
-| `GET /user/orgs`, `GET /user/memberships/orgs` | includes the org | includes the org | excludes the org (?) | excludes the org | 401 | 403 (?) | 403 |
+| `GET /user`, `viewer` | the user | the user | the user | the user | 401 on REST, 403 on GraphQL | 403 on REST; on GraphQL `FORBIDDEN` "Resource not accessible by integration" and `data: null` (?) | same |
+| `GET /user/orgs`, `GET /user/memberships/orgs`, GraphQL `viewer.organizations` | includes the org | includes the org | excludes the org (?) | excludes the org (observed on GraphQL) | 401 | 403 (?) | 403 |
+| GraphQL `user(login).organizations` | the user's visible memberships | a fellow member sees a concealed membership (observed) | public memberships | public memberships only (observed) | 403 | (?) | (?) |
 | `GET /installation/repositories` | 403 (not an installation token) | 403 | 403 | 403 | 401 | 200, the selected repos | 200, fewer repos |
 
 A public user profile is the same for every viewer, so only the viewer's own identity differs.
@@ -363,9 +365,9 @@ Believed from GitHub's documented and common behaviour. The first fidelity pass 
 
 | Case | REST | GraphQL |
 | --- | --- | --- |
-| Not found, or hidden private | 404, `{"message": "Not Found", "documentation_url": "...", "status": "404"}` | HTTP 200, `data.repository: null`, `errors[0]` `{type: "NOT_FOUND", path: ["repository"], locations, message: "Could not resolve to a Repository with the name 'o/r'."}` (observed 2026-11-29, in that key order) |
+| Not found, or hidden private | 404, `{"message": "Not Found", "documentation_url": "...", "status": "404"}` | HTTP 200, `data.repository: null`, `errors[0]` `{type: "NOT_FOUND", path: ["repository"], locations, message: "Could not resolve to a Repository with the name 'o/r'."}` (observed 2026-11-29, in that key order). `organization`: "Could not resolve to an Organization with the login of 'x'."; `user`: "Could not resolve to a User with the login of 'x'."; `node`: [see above](#graphql-connections-observed-not-yet-a-recording) |
 | Not authenticated | 401, `{"message": "Requires authentication", ...}` on viewer-only endpoints. A bad token gives `{"message": "Bad credentials"}` (observed 2026-11-29, public routes too) | A bad token: the same REST-shaped 401, even for a valid query (observed). No token: 403 `API rate limit exceeded for <ip>` (observed) |
-| Forbidden | 403, `{"message": "Must have admin rights to Repository.", ...}` (message varies per endpoint) | HTTP 200, `errors[0].type: "FORBIDDEN"`, the field is `null` |
+| Forbidden | 403, `{"message": "Must have admin rights to Repository.", ...}` (message varies per endpoint) | HTTP 200, `errors[0].type: "FORBIDDEN"`, the field is `null`, and a non-null field takes its parent with it (observed 2026-11-29: "ghtwin-alpha does not have the right permission to view membersCanForkPrivateRepositories."; "You do not have permission to view repository collaborators.") |
 | App lacks permission | 403, `{"message": "Resource not accessible by integration", ...}`, and `X-Accepted-GitHub-Permissions` | `errors[0].type: "FORBIDDEN"`, same message, partial `data` |
 | Not implemented (the twin) | 501, `{"message": "not implemented", "documentation_url": "<the doc for it>", "operation": "<operationId>", "status": "501"}` ([REST codegen](rest-codegen.md)) | HTTP 200, the field is `null`, `errors[0]` `{type: "NOT_IMPLEMENTED", path, locations, message: "not implemented: Type.field"}` ([GraphQL codegen](graphql-codegen.md)) |
 
@@ -377,9 +379,33 @@ The last row is the twin's own and isn't from GitHub, so it can't be recorded; i
 | --- | --- | --- |
 | Request | `first`/`after`, `last`/`before`; `first` max 100 | `per_page` (default 30, max 100), `page` |
 | Response | `pageInfo { hasNextPage, endCursor }`, `totalCount`, `edges { cursor }` | `Link` header with `rel="next"`, `"last"`, `"first"`, `"prev"` |
-| Cursor | Opaque. The twin uses keyset cursors (sort key plus ID) per AGENTS.md. Real GitHub's cursors are believed to be offset-based on some connections and keyset on others (open) | none; `page` is an offset |
+| Cursor | Opaque, and keyset: `cursor:v2:` and a MessagePack `[key, id]`, or `[id]` for the default order (observed 2026-11-29, below). The twin's cursors are exactly that, per AGENTS.md | none; `page` is an offset |
 
 The org domain's lists are small, so 100-versus-101 boundaries aren't recordable here (see [the decision](organisation-domain-first.md)).
+
+#### GraphQL connections (observed, not yet a recording)
+
+Observed 2026-11-29 with the persona accounts against `ghtwin-lab` (four repositories, three members), read-only. The twin copies each of these; where only one case was tried, the generalisation to the other connections is **believed**. The twin serves them from [`orgproj.Reader`](projection.md) and [`internal/github/graphql`](graphql-organisation.md).
+
+- **Cursors are keyset and GitHub's own format.** URL-safe base64, with padding, of `cursor:v2:` and a MessagePack array: `[id]` with no `orderBy` (and for `membersWithRole`, `collaborators` and a user's `organizations`), `[key, id]` with one, where the key is the timestamp (`"2026-11-28T11:44:42Z"`) for `CREATED_AT`, `UPDATED_AT` and `PUSHED_AT`, and the name for `NAME`. `STARGAZERS` uses `[0, id]`. The direction doesn't change the cursor. Decoding `Y3Vyc29yOnYyOpHOV_KiMQ==` gives the repository's database ID, 1475519025.
+- **Order**: repositories by database ID with no `orderBy` (the same as creation order); members, collaborators and organisations by the user's or organisation's database ID. `NAME` order puts `private-collab` before `private-sandbox` before `sandbox-a`: believed to compare lowercase, since every name tried was.
+- **Argument errors** (HTTP 200, `data` null up the first nullable parent, `path` the connection, `type` first in the error):
+  - `first: 101` is `EXCESSIVE_PAGINATION`, "Requesting 101 records on the connection exceeds the `first` limit of 100 records." On `Organization.repositories` and `Repository.collaborators` it says "the connection"; on `Organization.membersWithRole`, `User.repositories` and `User.organizations` it says "the `membersWithRole` connection". Same for `last`.
+  - `first: -1` is `INVALID_PAGINATION`, "`first` on the `repositories` connection cannot be less than zero."
+  - `first` and `last` together is an error with **no `type`**: "Passing both `first` and `last` to paginate the connection is not supported."
+  - Neither, when `edges`, `nodes` or `pageInfo` is selected, is `MISSING_PAGINATION_BOUNDARIES`, "You must provide a `first` or `last` value to properly paginate the `repositories` connection." `totalCount` alone needs no page size.
+  - `first: 0` and `last: 0` are valid: no edges, null cursors.
+  - A cursor that isn't one is `INVALID_CURSOR_ARGUMENTS`, "`garbage` does not appear to be a valid cursor."; a cursor of the wrong shape for the order (an `[id]` cursor with `CREATED_AT`) is "The cursor does not appear to be a valid cursor." A cursor of the right shape from another ordering is not refused: it is read as a position in this one, and gives a meaningless page (a `CREATED_AT` cursor under `NAME`). The twin refuses only the wrong shape.
+  - `null` and `""` for `first`, `last`, `after` and `before` mean absent.
+  - `privacy` and `visibility` together is `ARGUMENT_ERROR`, "Privacy and visibility cannot both be specified".
+  - A missing direction in `orderBy` fails validation, which is the schema's.
+- **`pageInfo`** (four combinations observed): the window is what `after` and `before` bound. Forward, `hasNextPage` is whether the window holds more than `first`, and `hasPreviousPage` is whether `after` was given **and `before` wasn't**. Backward, `hasPreviousPage` is whether the window holds more than `last`, and `hasNextPage` is whether `before` was given and `after` wasn't. So `first: 3, after: X` says `hasPreviousPage: true` even when `X` is the last row, and `last: 1, before: Y` says `hasNextPage: true`. `startCursor` and `endCursor` are null for an empty page.
+- **`totalCount`** counts the whole listing the viewer can see, whatever the window.
+- **`nodes`**: `node(id:)` and `nodes(ids:)` take a node ID whose type prefix is a hint, not a key: `U_` finds a user _or_ an organisation (one ID space), `O_` only an organisation (an owner's ID with `O_` is not found), and the object's own ID comes back. An ID that doesn't decode is `NOT_FOUND` "Could not resolve to a node with the global id of 'x'" with **no full stop**; one that decodes but isn't `[0, id]` is "Invalid global ID template"; a well-formed ID that finds nothing, or nothing the viewer may see, has the first message **with** a full stop. In `nodes`, each failure is an error at `["nodes", i]` and the item is `null`. More than 100 IDs is `ARGUMENT_LIMIT`, "You may not provide more than 100 node ids; you provided 101.", and the response has **no `data` key at all**. A legacy ID (`MDEwOlJlcG9zaXRvcnkx...`) still resolves, with the new ID in `id` and an `extensions.warnings` DEPRECATION entry; the twin doesn't accept them yet ([backlog](../tasks/backlog/graphql-legacy-node-ids.md)).
+- **`repositoryOwner(login:)`** for a login that doesn't exist is `null` with **no error**, unlike `organization` and `user`.
+- **A repository the viewer can't see** is `NOT_FOUND`, "Could not resolve to a Repository with the name 'ghtwin-lab/private-sandbox'.", the same text as for one that doesn't exist, for a non-member (observed). So are `organization { repository(name:) }` and a node ID.
+- **`affiliations` and `ownerAffiliations`** make no difference on `Organization.repositories` (every combination, including `[]`, listed the same repositories for an owner, a member and a non-member). On `User.repositories` (and `viewer.repositories`, `repositoryOwner`) they do; see [what the twin does](graphql-organisation.md#a-users-repositories).
+- **Token scopes are enforced**, which the twin doesn't model: `viewer { email }`, `Organization.requiresTwoFactorAuthentication` and `pendingMembers` answer `INSUFFICIENT_SCOPES` (no `path`, and no `data`) to a token without `user:email` or `read:user`, or `admin:org` ([backlog](../tasks/backlog/token-scopes.md)).
 
 ### Cross-cutting rules
 
@@ -415,7 +441,7 @@ For the cards that build the API (003, 004, 010, 011):
 1. **How a REST object represents unimplemented fields.** Decided (card 004): they are left out of the response, never zero-filled or given a plausible default. A twin-only header listing the omitted fields may be added for debugging. How the generated code allows it is in [REST codegen](rest-codegen.md).
 2. **The REST "not implemented" status.** Decided (card 004): 501, `{"message": "not implemented", "documentation_url": <GitHub's doc for the operation>, "operation": <operationId>, "status": "501"}`, for every operation in GitHub's REST API the twin doesn't serve. See [REST codegen](rest-codegen.md).
 3. **How GraphQL represents unimplemented fields and operations.** Decided (card 003): every field not in `fields.txt` is `null` with a `NOT_IMPLEMENTED` error, in GitHub's execution-error shape. See [GraphQL codegen](graphql-codegen.md).
-4. **The App's viewer in GraphQL.** Whether the twin accepts `viewer` for an installation depends on the recorded answer.
+4. **The App's viewer in GraphQL.** Decided (card 010), as a believed rule that the first fidelity pass replaces: `viewer` for an installation is `FORBIDDEN`, "Resource not accessible by integration", and as `viewer` is `User!` the whole of `data` is null. Everything else an installation reads works as for a user, with `viewerPermission` null.
 
 ## Open questions
 
@@ -427,19 +453,19 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 2. Does `default_repository_permission` read `read`, and does `none` appear as `null` or `"none"`?
 3. Ordering of `GET /orgs/{org}/members` and `/orgs/{org}/repos` (default sort, direction, tie-break), and the `Link` header's exact shape.
 4. For a repo created in the web UI with a README: `created_at`, `updated_at` and `pushed_at` relative to each other, and what bumps `updated_at` afterwards (a push, an issue, a PR, a settings change).
-5. Node ID format for an org, user, repo, bot and App: new (`O_kgDO...`) or legacy, and whether `node_id` equals GraphQL `id`.
+5. Node ID format for an org, user, repo, bot and App: new (`O_kgDO...`) or legacy, and whether `node_id` equals GraphQL `id`. **GraphQL observed 2026-11-29: new format for an organisation, user and repository** (`O_kgDOFZhgGw` is the test org, as computed); a legacy ID is accepted on input. Bot and App are still open, and so is REST's `node_id`.
 6. What `GET .../collaborators` lists on a repo where base permission is read: every member as `read`, owners as `admin`, direct collaborators at their level? And `role_name` values.
 7. Pending state: what `GET /orgs/{org}/memberships/{user}` and `/orgs/{org}/invitations` return for an invited user who hasn't accepted. Record it with `charlie`'s pending invite, before withdrawing that invite (which makes `charlie` a clean non-member).
 8. Does a membership change, a repo creation, or a collaborator change bump the org's `updated_at`?
-9. Whether `membersWithRole` and `pendingMembers` page by offset or keyset cursors (decode the cursor).
+9. Whether `membersWithRole` and `pendingMembers` page by offset or keyset cursors (decode the cursor). **Observed 2026-11-29: keyset** (`[id]` for `membersWithRole`; `pendingMembers` needs `admin:org`, which the persona tokens lack).
 
 **Member (`ghtwin-alpha`)**
 
 10. Which org full-detail fields does a plain member see: absent, `null`, or present?
-11. Does a member see concealed members in `GET /orgs/{org}/members` and `membersWithRole`? `hasTwoFactorEnabled` null?
+11. Does a member see concealed members in `GET /orgs/{org}/members` and `membersWithRole`? `hasTwoFactorEnabled` null? **GraphQL observed 2026-11-29: yes, and null** (an owner sees `true`).
 12. `GET /orgs/{org}/members/{user}`: 204 for a member and 404 for a non-member?
-13. What does `GET .../collaborators` return to a member with direct push, and to one with only base read (403, 404, or a list)? Needs a read-only member: temporarily downgrade `alpha` on one repo.
-14. The `permissions` object and `viewerPermission` for base read plus direct push: `push: true`, `pull: true`, others false? (`WRITE`?)
+13. What does `GET .../collaborators` return to a member with direct push, and to one with only base read (403, 404, or a list)? Needs a read-only member: temporarily downgrade `alpha` on one repo. **GraphQL observed 2026-11-29** without a downgrade (`alpha` has only base read on `private-collab`): a list for a member with push, and `null` with `FORBIDDEN` for base read.
+14. The `permissions` object and `viewerPermission` for base read plus direct push: `push: true`, `pull: true`, others false? (`WRITE`?) **`viewerPermission` observed 2026-11-29: `WRITE`**; the REST `permissions` object is still open.
 15. `GET /user/orgs` and `/user/memberships/orgs` shapes.
 
 **Outside collaborator (needs setup: `charlie` as a collaborator on `private-collab`; fallback `bravo` temporarily removed from the org, then re-invited with write restored)**
@@ -454,8 +480,8 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 20. 404 vs 403 for a private repo, over REST and GraphQL. Is the body byte-identical to a repo that doesn't exist (the existence leak)?
 21. `permissions` on a public repo: absent, or `pull: true` only? `viewerPermission` `READ`?
 22. `members/{user}`: 302 with which `Location`? `memberships/{user}`, `invitations`, `outside_collaborators`: status for each.
-23. `GET .../collaborators` on a public repo: 403 or 404, and the message.
-24. What does `membersWithRole` return on GraphQL: public members only, an empty connection, or an error?
+23. `GET .../collaborators` on a public repo: 403 or 404, and the message. **GraphQL observed 2026-11-29: `FORBIDDEN`, "You do not have permission to view repository collaborators."**, the repository itself readable.
+24. What does `membersWithRole` return on GraphQL: public members only, an empty connection, or an error? **Observed 2026-11-29: an empty connection** (`totalCount` 0). No membership of the test org is public, so "public only" is the believed rule.
 
 **Anonymous (no credential)**
 
@@ -475,7 +501,7 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 
 33. Rate-limit headers and GraphQL `rateLimit` costs per viewer kind.
 34. Whether REST `User` and GraphQL `User` agree on a private email (`""` against `null`).
-35. Whether the REST org repo type filter `member` and GraphQL `affiliations` / `ownerAffiliations` line up, and the default `ownerAffiliations` of `[OWNER, COLLABORATOR]` on `Organization.repositories`.
+35. Whether the REST org repo type filter `member` and GraphQL `affiliations` / `ownerAffiliations` line up, and the default `ownerAffiliations` of `[OWNER, COLLABORATOR]` on `Organization.repositories`. **GraphQL observed 2026-11-29**: no effect on `Organization.repositories`; on `User.repositories` they are two filters ([graphql-organisation.md](graphql-organisation.md#a-users-repositories)). The REST side is open.
 36. A retired REST API version: the 410 body, and whether a request without a header moves to the next version or gets the 410. Unrecordable until GitHub retires `2022-11-28`.
 37. An unknown REST API version without a token, from a URL that isn't cached.
 38. A repository created with an initial commit: is `pushed_at` equal to `created_at`, a moment later, or null? (The projection sets it to `created_at`, believed.)

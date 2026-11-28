@@ -96,7 +96,9 @@ A handler gets both things without any locking of its own, because it only runs 
 - **The viewer**: `auth.ViewerFrom(r.Context())`. REST puts it there before it calls the operation (an ogen handler's `ctx`), GraphQL before it executes the query (a resolver's `ctx`). It is an `orgproj.Viewer`, which is what every read takes.
 - **A reader**: construct the handlers with `Twin.Reader()` (an `*orgproj.Reader`). Every read goes through `Projection.Read`, which has already made the projection current. Use it only inside the request: don't keep it in a goroutine that outlives the handler.
 
-`TestHandlerSeesViewerAndReader` is the pattern. Cards 010 and 011 add a `*orgproj.Reader` parameter to `graphql.New` and `rest.New`, and `server.New` passes `Twin.Reader()`.
+`TestHandlerSeesViewerAndReader` is the pattern. `graphql.New(authn, reader)` takes the reader (card 010; the organisation domain is served, see [GraphQL organisation domain](graphql-organisation.md)), and card 011 adds one to `rest.New`. `server.New` passes `Twin.Reader()`.
+
+A GraphQL query runs its resolvers one at a time even though gqlgen would run them in goroutines, because the twin's reads aren't safe to run concurrently; see [graphql-codegen.md](graphql-codegen.md#running-one-field-at-a-time).
 
 ## Control plane
 
@@ -128,7 +130,7 @@ If the projection fails on an event, the log is broken for good (`eventlog.ErrBr
 
 ## Not yet
 
-- Real GraphQL resolvers and REST handlers (cards 010 and 011) and the anonymous REST decision per operation.
+- REST handlers (card 011) and the anonymous REST decision per operation. The GraphQL resolvers for the organisation domain are done (card 010).
 - Fault injection (`/_twin/faults`, [backlog](../tasks/backlog/fault-control-plane.md)).
 - Token expiry, revocation, scopes and Basic auth ([backlog](../tasks/backlog/token-lifecycle.md)); real App JWTs ([backlog](../tasks/backlog/github-app-auth.md)).
 - A request log, and a timer-driven release for a wall clock (reads release instead, so the twin has no goroutines of its own).

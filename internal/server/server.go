@@ -33,7 +33,7 @@ const maxBody = 32 << 20
 // New returns the twin's HTTP handler.
 func New(t *twin.Twin) (http.Handler, error) {
 	authn := auth.New(t.Reader(), t.Clock())
-	gql, err := graphql.New(authn)
+	gql, err := graphql.New(authn, t.Reader())
 	if err != nil {
 		return nil, fmt.Errorf("graphql: %w", err)
 	}

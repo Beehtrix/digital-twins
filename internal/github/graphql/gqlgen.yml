@@ -23,3 +23,31 @@ resolver:
 # Don't go through every package in the module looking for types to bind.
 autobind: []
 skip_mod_tidy: true
+
+# Fields the twin implements with a resolver rather than a model field: those
+# with arguments (gqlgen would otherwise read them from the struct and ignore
+# the arguments), and those that read the projection or depend on the viewer
+# (docs/graphql-codegen.md "Implementing a field"). Keep this list short: every
+# change regenerates the exec package.
+models:
+  Organization:
+    fields:
+      avatarUrl: { resolver: true }
+      repositories: { resolver: true }
+      membersWithRole: { resolver: true }
+      pendingMembers: { resolver: true }
+      requiresTwoFactorAuthentication: { resolver: true }
+      membersCanForkPrivateRepositories: { resolver: true }
+  User:
+    fields:
+      avatarUrl: { resolver: true }
+      repositories: { resolver: true }
+      organizations: { resolver: true }
+  Bot:
+    fields:
+      avatarUrl: { resolver: true }
+  Repository:
+    fields:
+      owner: { resolver: true }
+      parent: { resolver: true }
+      collaborators: { resolver: true }

@@ -61,7 +61,7 @@ func postAs(t *testing.T, h http.Handler, token, query string) (int, string) {
 
 func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
-	h, err := New(newAuth())
+	h, err := New(newAuth(), nil) // these tests never reach a resolver that reads
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,36 +78,36 @@ func assertResponse(t *testing.T, h http.Handler, query, want string) {
 
 func TestNonNullRootFieldIsNotImplemented(t *testing.T) {
 	t.Parallel()
-	// viewer is User!, so its error nulls the whole of data.
-	assertResponse(t, newTestHandler(t), `{ viewer { login } }`,
-		`{"data":null,"errors":[{"type":"NOT_IMPLEMENTED","path":["viewer"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.viewer"}]}`)
+	// meta is GitHubMetadata!, so its error nulls the whole of data.
+	assertResponse(t, newTestHandler(t), `{ meta { gitHubServicesSha } }`,
+		`{"data":null,"errors":[{"type":"NOT_IMPLEMENTED","path":["meta"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.meta"}]}`)
 }
 
 func TestNullableRootFieldIsNotImplemented(t *testing.T) {
 	t.Parallel()
-	assertResponse(t, newTestHandler(t), `query { organization(login: "acme") { login } }`,
-		`{"data":{"organization":null},"errors":[{"type":"NOT_IMPLEMENTED","path":["organization"],"locations":[{"line":1,"column":9}],"message":"not implemented: Query.organization"}]}`)
+	assertResponse(t, newTestHandler(t), `query { codeOfConduct(key: "x") { name } }`,
+		`{"data":{"codeOfConduct":null},"errors":[{"type":"NOT_IMPLEMENTED","path":["codeOfConduct"],"locations":[{"line":1,"column":9}],"message":"not implemented: Query.codeOfConduct"}]}`)
 }
 
 func TestEveryRootFieldIsNotImplemented(t *testing.T) {
 	t.Parallel()
 	h := newTestHandler(t)
-	assertResponse(t, h, `{ a: organization(login: "x") { login } b: repository(owner: "x", name: "y") { name } }`,
+	assertResponse(t, h, `{ a: codeOfConduct(key: "x") { name } b: enterprise(slug: "y") { name } }`,
 		`{"data":{"a":null,"b":null},"errors":[`+
-			`{"type":"NOT_IMPLEMENTED","path":["a"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.organization"},`+
-			`{"type":"NOT_IMPLEMENTED","path":["b"],"locations":[{"line":1,"column":41}],"message":"not implemented: Query.repository"}]}`)
+			`{"type":"NOT_IMPLEMENTED","path":["a"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.codeOfConduct"},`+
+			`{"type":"NOT_IMPLEMENTED","path":["b"],"locations":[{"line":1,"column":39}],"message":"not implemented: Query.enterprise"}]}`)
 }
 
 // A listed field gets past the gate to the generated backstop resolver, which
 // answers the same way.
 func TestBackstopResolverIsNotImplemented(t *testing.T) {
 	t.Parallel()
-	h, err := newHandler(Unimplemented{}, map[string]bool{"Query.organization": true})
+	h, err := newHandler(Unimplemented{}, map[string]bool{"Query.codeOfConduct": true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertResponse(t, h, `{ organization(login: "acme") { login } }`,
-		`{"data":{"organization":null},"errors":[{"type":"NOT_IMPLEMENTED","path":["organization"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.organization"}]}`)
+	assertResponse(t, h, `{ codeOfConduct(key: "x") { name } }`,
+		`{"data":{"codeOfConduct":null},"errors":[{"type":"NOT_IMPLEMENTED","path":["codeOfConduct"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.codeOfConduct"}]}`)
 }
 
 func TestIntrospectionIsServed(t *testing.T) {
@@ -121,7 +121,7 @@ func TestIntrospectionIsServed(t *testing.T) {
 // from GitHub's (see docs/graphql-codegen.md).
 func TestUnknownFieldFailsValidation(t *testing.T) {
 	t.Parallel()
-	status, got := post(t, newTestHandler(t), `{ viewer { login noSuchField } }`)
+	status, got := post(t, newTestHandler(t), `{ meta { noSuchField } }`)
 	var resp struct {
 		Data   *json.RawMessage `json:"data"`
 		Errors []struct {
