@@ -25,5 +25,5 @@ The plan is `gqlgen`, schema-first, from GitHub's public schema, so the API's sh
 ## Done when
 
 - [ ] Decision recorded with the evidence.
-- [ ] Generation is reproducible from a devbox script or `go generate`.
-- [ ] The skeleton compiles, generated code is excluded from linting, and `devbox run check` passes.
+- [ ] Generation is reproducible from a mise task or `go generate`.
+- [ ] The skeleton compiles, generated code is excluded from linting, and `mise run check` passes.

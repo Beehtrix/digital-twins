@@ -27,4 +27,4 @@ See "Architecture rules" in [AGENTS.md](../../AGENTS.md): events record causes, 
 
 - [ ] Event types cover the causes in domain.md, or the Outcome lists what's deferred.
 - [ ] Tests cover append, validation failures, JSONL round trip, and ID determinism.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

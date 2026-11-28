@@ -13,7 +13,7 @@ Experimental. Start with [AGENTS.md](AGENTS.md) for the goal and architecture ru
 
 ## Developing
 
-Not set up yet: card 002 adds `devbox.json` with these scripts.
+[mise](https://mise.jdx.dev) installs the tools (`mise install`). Not set up yet: card 002 adds these tasks to `mise.toml`.
 
-    devbox run check    # report-only
-    devbox run verify   # may auto-fix
+    mise run check    # report-only
+    mise run verify   # may auto-fix

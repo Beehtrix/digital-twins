@@ -26,4 +26,4 @@ See "Events and projection" and "Ticks, sequence and clock" in [AGENTS.md](../..
 
 - [ ] Every event type from card 005 applies, or the Outcome lists what's deferred.
 - [ ] Incremental apply and rebuild agree.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

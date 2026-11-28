@@ -22,4 +22,4 @@ Both APIs render one projection, so they must agree: the same PRs, comments, rev
 ## Done when
 
 - [ ] Every entity in domain.md is compared, or the Outcome lists what's deferred.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

@@ -25,4 +25,4 @@ See "API layer" in [AGENTS.md](../../AGENTS.md) and [domain.md](../../docs/domai
 
 - [ ] Every core field and connection in domain.md resolves, or the Outcome lists what's deferred.
 - [ ] A realistic incremental-sync query (PRs windowed on `updatedAt`, with nested reviews, comments, review threads and commits, as in the [initial brief](../../docs/initial-brief.md)) runs against the twin without errors.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

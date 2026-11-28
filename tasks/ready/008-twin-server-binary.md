@@ -28,4 +28,4 @@ Brings together the GraphQL skeleton (003), the REST skeleton (004) and the proj
 
 - [ ] The binary runs locally with a documented command in `README.md`.
 - [ ] Control plane endpoints are tested.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

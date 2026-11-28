@@ -26,4 +26,4 @@ See "Seeding" in [AGENTS.md](../../AGENTS.md) and the boundary list in the [init
 ## Done when
 
 - [ ] Each story exists, is named, and has tests.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

@@ -120,10 +120,10 @@ Work is tracked as cards in `tasks/`: `ready/` (numbered, in order), `done/`, an
 
 ## Feedback loop
 
-    devbox run check    # while working, report-only: go test, golangci-lint, gofmt -l
-    devbox run verify   # before handing off, may auto-fix: gofmt, go mod tidy, lint --fix, tests, oxfmt on the docs
+    mise run check    # while working, report-only: go test, golangci-lint, gofmt -l
+    mise run verify   # before handing off, may auto-fix: gofmt, go mod tidy, lint --fix, tests, oxfmt on the docs
 
-`devbox.json` doesn't exist yet; card 002 adds it with these two scripts. For a narrow loop: `devbox run -- go test ./...`. There is no CI yet.
+Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`). The two tasks don't exist yet; card 002 adds them. For a narrow loop: `mise exec -- go test ./...`. There is no CI yet.
 
 ## Docs
 

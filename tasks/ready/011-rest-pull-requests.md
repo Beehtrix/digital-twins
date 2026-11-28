@@ -24,4 +24,4 @@ See [domain.md](../../docs/domain.md) for the REST side of each entity and how i
 ## Done when
 
 - [ ] Every REST endpoint listed in domain.md responds, or the Outcome lists what's deferred.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

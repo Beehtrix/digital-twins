@@ -13,7 +13,7 @@
 1. Take the lowest-numbered card in `ready/` whose `Depends on` cards are all in `done/`.
 2. Read it, and the docs it links. If it's unclear or no longer makes sense given what's in `done/`, stop and ask before starting.
 3. Do the work. Stay inside the card's scope; put anything else you think of in `backlog/` as a new idea.
-4. Finish: run `devbox run verify`, add an `## Outcome` section to the card, `git mv` it to `done/`, and commit the work and the card together with the number in the message (e.g. `006: Add the simulated clock`).
+4. Finish: run `mise run verify`, add an `## Outcome` section to the card, `git mv` it to `done/`, and commit the work and the card together with the number in the message (e.g. `006: Add the simulated clock`).
 
 ## Rules
 

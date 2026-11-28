@@ -23,4 +23,4 @@ Compute `reviewDecision` (and related derived review state) the way GitHub does.
 ## Done when
 
 - [ ] Tests cover approve, request changes, comment-only, dismissal, re-review, and stale approvals.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

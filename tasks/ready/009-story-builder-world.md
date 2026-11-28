@@ -25,4 +25,4 @@ See "Seeding" in [AGENTS.md](../../AGENTS.md). Tests should talk about a small w
 
 - [ ] The base world loads into the server and the projection.
 - [ ] The builder is documented by example in tests.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

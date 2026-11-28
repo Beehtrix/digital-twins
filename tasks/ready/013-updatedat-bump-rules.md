@@ -23,4 +23,4 @@ Incremental syncs window on the PR's `updatedAt`, so these rules matter most. Wh
 ## Done when
 
 - [ ] Every event type has an explicit bump rule.
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.

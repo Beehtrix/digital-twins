@@ -26,4 +26,4 @@ See "Ticks, sequence and clock" and "Determinism" in [AGENTS.md](../../AGENTS.md
 
 - [ ] Tests cover each mode, moving backwards being rejected, same-second ties with step 0, and future events becoming visible.
 - [ ] No other package reads the wall clock or global random (lint enforces it).
-- [ ] `devbox run check` passes.
+- [ ] `mise run check` passes.
