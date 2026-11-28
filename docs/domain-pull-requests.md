@@ -1,0 +1,494 @@
+# GitHub pull request domain
+
+> What the twin models of GitHub's pull requests: pull requests, changed files, issue comments, reviews, review threads and comments, reactions and commits, with their causes, derived state (`updatedAt`, `reviewDecision`, `isOutdated`, `mergeable`, `authorAssociation`), the GraphQL and REST shapes side by side, visibility, and the open questions for fidelity testing (card 016). The second domain; it builds on the [organisation domain](domain.md#organisation-domain).
+
+## How to read this
+
+The terms are those of [domain.md](domain.md#how-to-read-this): **known** (a recording settled it), **observed** (seen by hand against real GitHub on the date given, not yet a recording) and **believed** (from the spec and docs, or inferred). Nothing here is known: the test org has no pull requests yet. The cards that build on this ([013](../tasks/ready/013-updatedat-bump-rules.md) bump rules, [014](../tasks/ready/014-review-decision-rules.md) `reviewDecision`, [017](../tasks/ready/017-pull-request-events.md) events, [018](../tasks/ready/018-graphql-pull-requests.md) GraphQL, [019](../tasks/ready/019-rest-pull-requests.md) REST) take their rules from here, and each should say which row it relied on.
+
+**What was observed, and where.** Read-only on 2026-11-29 as `ghtwin-alpha` (a persona with no tie to the repositories, so it saw what any signed-in stranger sees), on public repositories: `cli/cli` in depth (PR 15100: 11 reviews, 6 threads, 14 review comments, 7 commits, 10 files; PR 9595 for issue comments and a PR reaction), and bulk reads of 25 to 150 recent PRs each from `cli/cli`, `kubernetes/kubernetes`, `rust-lang/rust`, `nodejs/node`, `home-assistant/core`, `python/cpython`, `golang/go`, `github/gitignore`, `facebook/react` and `microsoft/vscode` for the bump, review-decision and thread rules. Those repositories have branch rules, bots and fork PRs the test org will not, so a rule seen there is observed for them and believed for us. Nothing was created or changed on GitHub. The sample scripts are not kept, because a recording replaces them.
+
+**Consumers.** The incremental-sync query in the [initial brief](initial-brief.md#scope-for-v1) (PRs windowed on `updatedAt`, with nested reviews, comments, review threads, commits) is a coverage check on this model, not its source. Everything it reads is here, and so is a good deal it does not.
+
+## Overview
+
+```mermaid
+erDiagram
+    REPOSITORY ||--o{ PULL_REQUEST : "has (number shared with issues)"
+    REPOSITORY ||--o{ LABEL : defines
+    REPOSITORY ||--o{ MILESTONE : defines
+    PULL_REQUEST }o--o{ LABEL : "labelled with"
+    PULL_REQUEST }o--o| MILESTONE : "in"
+    ACTOR ||--o{ PULL_REQUEST : "authors, merges, closes"
+    PULL_REQUEST }o--o{ ACTOR : "assigned, review requested"
+    PULL_REQUEST ||--o{ PR_COMMIT : "lists, in order"
+    PR_COMMIT }o--|| COMMIT : wraps
+    PULL_REQUEST ||--o{ CHANGED_FILE : "diff of head against merge base"
+    PULL_REQUEST ||--o{ ISSUE_COMMENT : "conversation"
+    PULL_REQUEST ||--o{ REVIEW : receives
+    PULL_REQUEST ||--o{ REVIEW_THREAD : "inline discussion"
+    REVIEW_THREAD ||--|{ REVIEW_COMMENT : "root, then replies"
+    REVIEW ||--o{ REVIEW_COMMENT : "submits"
+    ACTOR ||--o{ REVIEW : writes
+    ACTOR ||--o{ ISSUE_COMMENT : writes
+    ACTOR ||--o{ REVIEW_COMMENT : writes
+    ACTOR ||--o{ REACTION : adds
+    REACTION }o--|| PULL_REQUEST : "on one of"
+    REACTION }o--|| ISSUE_COMMENT : "on one of"
+    REACTION }o--|| REVIEW : "on one of"
+    REACTION }o--|| REVIEW_COMMENT : "on one of"
+```
+
+A pull request belongs to one repository (its base) and is also an issue in that repository: they share one number space and one conversation. Threads belong to the PR, not to a review: a review submits comments, and each comment either starts a thread or replies in one. Reactions can sit on four things. Changed files are derived from git, never an event.
+
+**Who acts in the test org** ([persona substitutions](test-org.md#persona-substitutions)): `alpha` authors, `bravo` and `admin` review (so a PR can have at most two reviewers besides its author), and the planned `ghtwin-app-writer` is the bot. `charlie` is flagged and is the only non-member, so a comment from a stranger is a `charlie` recording marked as such; there is no outsider. PR scenarios run in the public repos, because the Free plan has no branch rules, required reviews or drafts on private ones ([test org](test-org.md#repos)). `private-collab` (members have only base read) still carries the visibility cases.
+
+## Identifiers
+
+| Thing | Database ID (GraphQL `databaseId`, REST `id`) | Node ID (GraphQL `id`, REST `node_id`) |
+| --- | --- | --- |
+| Pull request | `fullDatabaseId` is the same number as a string | `PR_` and MessagePack `[0, repositoryID, pullRequestID]` |
+| Review |  | `PRR_` `[0, repositoryID, reviewID]` |
+| Review comment | REST `id` is GraphQL `databaseId` | `PRRC_` `[0, repositoryID, commentID]` |
+| Review thread | Its own ID (a 32-bit number in the sample), **never in REST** | `PRRT_` `[0, repositoryID, threadID]` |
+| Issue comment |  | `IC_` `[0, repositoryID, commentID]` |
+| Reaction |  | `REA_` `[kind, repositoryID, subjectID, reactionID]`; kind 1 on a pull request, 2 on an issue comment, 4 on a review comment. The review's kind is unseen |
+| PR commit (the list entry) | none | `PURC_` `[0, repositoryID, pullRequestID, "<sha>"]` |
+| Commit | the SHA | `C_` `[0, repositoryID, "<sha>"]` |
+| Label, milestone | `id` | `LA_` and `MI_` `[0, repositoryID, ID]` |
+
+All of this is observed 2026-11-29 (decoded from `cli/cli`, `sandbox-a` and `kubernetes/kubernetes`). Three things differ from the [organisation domain](domain.md#identifiers):
+
+- **Node IDs carry the repository's ID**, so a node ID is no longer a function of kind and database ID alone. The twin derives it from kind, the repository's ID and the entity's ID (and the SHA or subject where the shape has one). `internal/ids` has only `[0, id]` and needs the longer shapes (cards 017, 018).
+- **A pull request has two database IDs.** REST `GET /issues/{n}` for a PR returns an issue `id` that is not the pull `id` (6478572522 against 5385641167), and its `node_id` is the PR's. The twin gives the issue facet its own ID only when issues are served; the PR facet's is what every PR route and field shows.
+- **IDs for different kinds are separate sequences on GitHub** (a thread's ID is 3,107,929,511, its first comment's 4,622,141,622). In the twin they all come from the event sequence ([event log](event-log.md#identifiers)), so ordering by ID within a kind is creation order, as on GitHub.
+
+Old accounts get legacy user node IDs (`MDQ6VXNlcjQ3Mzk0MjAw`) in both APIs, and the new form from REST with `X-Github-Next-Global-ID: 1` (observed). The test org's accounts all have new-form IDs, so the twin only needs those.
+
+## Pull request
+
+A proposal to merge a head branch into a base branch of one repository, with its conversation.
+
+**Relationships.** Belongs to its base repository, with a `number` from the repository's counter shared with issues (REST `GET /pulls/{n}` for an issue's number is a 404 with "Not Found", GraphQL `pullRequest(number:)` is `NOT_FOUND` "Could not resolve to a PullRequest with the number of 15184."; observed). Has an author, a head (a branch in the base repository or in a fork, at a commit) and a base (a branch at a commit), labels, at most one milestone, assignees, requested reviewers, commits, changed files, issue comments, reviews, review threads and reactions.
+
+**Causes.** Event names are proposals for card 017. The actor is always recorded. "Needs" is who may do it (believed unless marked).
+
+| Event | Actor needs | Effect |
+| --- | --- | --- |
+| `pr_opened` (base branch, head branch and commit, title, body, draft) | Read on the base repo. Same-repo head needs write; a fork head needs read on the fork | Creates the PR with the next number, state `open`, `createdAt` the event's time |
+| `pr_edited` (title, body, base branch) | The author, or write | Changes the fields. A base change can change the diff and the merge base |
+| `pr_closed`, `pr_reopened` | The author, or write | `closed`, `closedAt`. Reopening clears `closedAt` (believed) |
+| `pr_merged` (method: merge, squash, rebase; the merge commit's SHA) | Write, and the rules in [mergeability](#mergeability) | `merged`, `mergedAt` equal to `closedAt` (observed: `MergedEvent` and `ClosedEvent` in the same second), `mergedBy`, `mergeCommit`. Not needed until merges are modelled; seed it |
+| `pr_ready_for_review`, `pr_converted_to_draft` | The author, or write | `isDraft` |
+| `pr_labeled`, `pr_unlabeled` (label) | Triage | The labels |
+| `pr_milestoned`, `pr_demilestoned` (milestone) | Triage | The milestone |
+| `pr_assigned`, `pr_unassigned` (user) | Triage; the assignee must be assignable (read on public repos, collaborator on private) | The assignees |
+| `pr_review_requested`, `pr_review_request_removed` (user) | Write | The requested reviewers (users only: no teams in v1) |
+| `pr_locked`, `pr_unlocked` (reason) | Write | `locked`, `activeLockReason`. A locked PR takes comments only from write |
+| `commits_pushed` (repository, branch, the commits, force or not) | Write on the branch's repository | Sets the repo's `pushed_at`; for every open PR with that head: new commits, `headRefOid`, changed files, outdated threads, stale approvals |
+| `head_ref_deleted` | Write | Not core. It is a timeline event that bumps `updatedAt` (observed) |
+
+Repository-level causes the PR domain needs: `label_created` (name, colour, description), `milestone_created` and `milestone_changed` (title, due date, state), and `review_rule_set` (base branch, required approving review count, dismiss stale approvals), which [`reviewDecision`](#review-decision) reads. A new real repository gets ten default labels, `default: true` (observed on `sandbox-a`: `bug`, `documentation`, `enhancement`, ...). The twin creates no labels on its own: a label exists only through `label_created`. That is a known divergence, and a story that wants the defaults seeds them.
+
+`commits_pushed` is the repository-domain cause that [event-log.md](event-log.md#not-yet-in-the-log) deferred. It must carry commit content (identity, dates, parents, and the files each commit changes), because changed files, patches, diff hunks and thread positions are computed from it. Until [git](../AGENTS.md#git) writes real repositories, the event carries the file contents inline and the projection diffs them. The twin never stores changed files or counts as events.
+
+**Derived state**
+
+| Field | Rule |
+| --- | --- |
+| `state` | `open` until closed or merged. GraphQL `OPEN`, `CLOSED`, `MERGED`; REST `state` is only `open` or `closed`, with `merged` a boolean (observed) |
+| `closedAt`, `mergedAt` | The closing and merging event's time. Equal for a merge (observed) |
+| `updatedAt` | The [bump table](#updatedat). Whole seconds, UTC. `createdAt <= updatedAt` always |
+| `headRefOid`, `head.sha` | The tip of the head branch as of the last push before the PR closed. After a merge it stays the last head commit (observed: `headRefOid` is not the merge commit) |
+| `baseRefOid`, `base.sha` | The base branch's tip when the PR last computed it (believed: opened, base changed, reopened, push to the base). It is not the merge commit's parent (observed: `acee710` against parents `480a182` and `a18329c`) |
+| Counts: `commits`, `changed_files`, `additions`, `deletions`, `comments`, `review_comments` | Computed in the tick. REST `comments` is **issue comments only** and `review_comments` every review comment, replies and outdated ones included (observed: 0 and 14 on PR 15100) |
+| `mergeable`, `mergeStateStatus`, `mergeable_state` | [Mergeability](#mergeability) |
+| `reviewDecision` | [Review decision](#review-decision) |
+| `authorAssociation` | [authorAssociation](#authorassociation) |
+| `totalCommentsCount` (GraphQL) | Observed to equal issue comments plus review comments plus reviews with a non-empty body on three PRs, and one more on a fourth (PR 9595: 6 against 5). Not core |
+
+**Core fields**
+
+| Concept | GraphQL (`PullRequest`) | REST (`pull-request` on a single GET, `pull-request-simple` in lists) |
+| --- | --- | --- |
+| IDs | `id`, `databaseId`, `fullDatabaseId`, `number` | `node_id`, `id`, `number` |
+| Title, body | `title`, `body` | `title`, `body` |
+| State | `state`, `closed`, `merged`, `isDraft`, `locked`, `activeLockReason` | `state`, `merged` (single only), `draft`, `locked`, `active_lock_reason` |
+| Author | `author` (`Actor`, null if deleted), `authorAssociation` | `user`, `author_association` |
+| Timestamps | `createdAt`, `updatedAt`, `closedAt`, `mergedAt` | `created_at`, `updated_at`, `closed_at`, `merged_at` |
+| Head and base | `headRefName`, `headRefOid`, `baseRefName`, `baseRefOid`, `headRepository`, `baseRepository`, `isCrossRepository` | `head` and `base`, each `{label, ref, sha, repo, user}` |
+| Merge | `merged`, `mergedBy`, `mergeCommit { oid }`, `mergeable`, `mergeStateStatus` | `merged_by`, `merge_commit_sha` (`2022-11-28` only), `mergeable`, `mergeable_state` (single only) |
+| Labels, milestone | `labels`, `milestone` | `labels`, `milestone` |
+| People | `assignees`, `reviewRequests` | `assignees`, `assignee` (`2022-11-28` only), `requested_reviewers`, `requested_teams` (empty) |
+| Counts | `additions`, `deletions`, `changedFiles`; `commits`, `comments`, `reviews`, `files` `.totalCount` | `additions`, `deletions`, `changed_files`, `commits`, `comments`, `review_comments` (single GET only) |
+| Decision | `reviewDecision` | **none** |
+| URLs | `url`, `resourcePath`, `permalink` | `html_url`, `url`, `diff_url`, `patch_url`, `issue_url`, `commits_url`, `comments_url`, `review_comments_url`, `review_comment_url`, `statuses_url`, `_links` (each a function of repository and number, as the repository's) |
+
+The REST list item has no `merged`, `mergeable`, `mergeable_state`, `merged_by`, `comments`, `review_comments`, `commits`, `additions`, `deletions`, `changed_files` or `maintainer_can_modify` (observed 2026-11-29, as the schema says). `merge_commit_sha` and the singular `assignee` go in `2026-03-10`, as [domain.md](domain.md#rest-api-versions) says. Not implemented: auto-merge, merge queue, `stack`, projects, `participants`, hovercards, the `viewerCan*` and `viewerCannot*` fields, suggestions, `isReadByViewer`, `totalCommentsCount`, timeline, `rebaseable`, `maintainer_can_modify`. REST fields the schema requires that the twin has no cause for (`auto_merge`, `maintainer_can_modify`) follow the policy of [card 011](rest-organisation.md#how-a-body-is-made): left out unless a documented constant is true for every PR the model can produce.
+
+**Endpoints**
+
+| What | GraphQL | REST |
+| --- | --- | --- |
+| Look up | `repository(owner:, name:) { pullRequest(number:) }`, `node(id:)` | `GET /repos/{o}/{r}/pulls/{n}` |
+| List | `Repository.pullRequests(first, after, states, baseRefName, headRefName, labels, orderBy)` | `GET /repos/{o}/{r}/pulls?state&head&base&sort&direction` |
+| Same as an issue | none | `GET /repos/{o}/{r}/issues/{n}`, and the [issues list includes PRs](#where-rest-and-graphql-disagree) |
+
+**Listing and ordering** (observed 2026-11-29 on `cli/cli`)
+
+- GraphQL `pullRequests` with **no `orderBy` is oldest first**, by database ID, with cursors `[id]`. `states` omitted means every state. `orderBy` takes `IssueOrder` (`CREATED_AT`, `UPDATED_AT`, `COMMENTS`), a direction required; cursors are `[timestamp, id]`, and for `COMMENTS` `[null, id]`, which is not a true keyset (see [pagination](#pagination-and-ordering)).
+- REST `pulls`: `state` defaults to `open`; an unknown `state` is ignored and gives the default (200, observed, as the other lists); `sort` is `created` (default), `updated`, `popularity` (comment count) or `long-running`. **`direction` defaults to `desc` for `created` and when `sort` is absent, and `asc` for the other sorts** (documented, and observed: `sort=updated` alone returned the oldest-updated first). Twin v1 serves `created` and `updated`; `popularity` and `long-running` answer 501 naming the parameter, as the organisation domain does.
+- `head` is `user:ref-name` or `org:ref-name`, `base` a branch name. GraphQL has `headRefName` and `baseRefName` only.
+
+## Labels and milestones
+
+Defined per repository, attached to PRs (and issues). A PR carries the labels as objects (REST) or a connection (GraphQL).
+
+**Causes.** `label_created` and `milestone_created` by someone with triage; renaming, recolouring, deleting and closing a milestone are `label_changed`, `milestone_changed` events (a renamed label changes every PR's label objects; whether it bumps `updatedAt` is [open](#open-questions)).
+
+**Core fields.** Label: `id`, `name`, `color`, `description`, `default` / `isDefault`, `url`; GraphQL adds `createdAt`, `updatedAt`. Milestone: `number`, `title`, `description`, `state`, `dueOn` / `due_on`, `createdAt`, `closedAt`, `creator`, `open_issues` / `closed_issues` (REST; counts include PRs, believed). GraphQL `PullRequest.labels(orderBy)` defaults to `CREATED_AT` ascending, as the schema says, and its cursors are **positions** (the base64 of `"1"`, `"2"`; observed), not keys, so a label added or removed mid-pagination shifts the page. The order of REST `labels` is [open](#open-questions).
+
+## Changed files
+
+The files the PR changes: the diff of the head against the merge base. **Derived from git, never an event.**
+
+**Causes.** `commits_pushed` on the head branch, `pr_edited` with a new base, and a push to the base branch (moves the merge base). Nothing writes a file row directly.
+
+**Derived state.** Per file: path, status, additions, deletions, the patch. The PR's `changedFiles`, `additions`, `deletions` are sums. Order: **by path, ascending** (observed on both sides: `internal/authflow/revoke.go`, `.../revoke_test.go`, `internal/config/config.go`, ...). Caps, believed from the REST docs: 3000 files, and the list ends there.
+
+| Concept | GraphQL (`PullRequestChangedFile`) | REST (`diff-entry`) |
+| --- | --- | --- |
+| Path | `path` | `filename`, `previous_filename` for a rename |
+| Status | `changeType`: `ADDED`, `DELETED`, `MODIFIED`, `RENAMED`, `COPIED`, `CHANGED` | `status`: `added`, `removed`, `modified`, `renamed`, `copied`, `changed`, `unchanged` (**`removed` against `DELETED`**) |
+| Counts | `additions`, `deletions` | `additions`, `deletions`, `changes` (their sum) |
+| Patch | none | `patch` (omitted for binary or very large diffs, believed) |
+| Blob | none | `sha` (the blob), `blob_url`, `raw_url`, `contents_url` |
+| Viewer state | `viewerViewedState` (not implemented) | none |
+
+GraphQL: `PullRequest.files(first, after)` (cursors are positions). REST: `GET /repos/{o}/{r}/pulls/{n}/files`.
+
+## Commits on a PR
+
+The commits between the merge base and the head, oldest first (observed: committer date ascending on 7 commits; GitHub orders by topology and then date, believed).
+
+**Causes.** `commits_pushed` and `pr_opened` (the head commits). A force push replaces the list (believed: the old commits leave `commits` and a `HeadRefForcePushedEvent` appears in the timeline).
+
+**Derived state.** The list, `commits.totalCount`, `headRefOid`. Caps, believed: REST lists at most **250** commits (documented), GraphQL's is unconfirmed.
+
+**Core fields.** The commit is the git object: SHA, message, author and committer (name, email, date) and the user each email maps to, parents, tree. Dates come from the event, not the clock: a commit pushed today can be years old, and the sync cares (card 015).
+
+| Concept | GraphQL (`PullRequestCommit { commit }`) | REST (`commit` list item) |
+| --- | --- | --- |
+| Wrapper | `PullRequestCommit.id`, `.commit` | none: the commit itself |
+| SHA | `oid`, `abbreviatedOid` | `sha` |
+| Message | `message`, `messageHeadline` | `commit.message` |
+| Author, committer | `author`, `committer` (`GitActor`: `name`, `email`, `date`, `user`) and `authoredDate`, `committedDate` | `commit.author`, `commit.committer` (`name`, `email`, `date`) and top-level `author`, `committer` (the linked users, **null when the email maps to no account**) |
+| Parents | `parents { nodes { oid } }` | `parents[].sha` |
+| URLs | `url`, `resourcePath` | `html_url`, `url`, `comments_url` |
+| Not core | stats, `status`, signature, checks | `stats`, `files`, `verification`, `commit.tree` |
+
+The GraphQL `author.user` and REST top-level `author` are null for an email that no account claims (believed); commits made with a persona's noreply address (`<id>+<login>@users.noreply.github.com`, as [test-org.md](test-org.md#actors) says) link to it. `GitActor.date` and `authoredDate` agree (observed).
+
+## Issue comments
+
+The conversation on the PR itself, as on an issue.
+
+**Relationships.** One PR, one author. (GraphQL calls it `IssueComment` and exposes it on `PullRequest.comments`, and `IssueComment.pullRequest` points back. REST hangs it off the issue: `issue_url`.)
+
+**Causes**
+
+| Event | Actor needs | Effect |
+| --- | --- | --- |
+| `issue_comment_posted` (PR, body) | Read on the repo (public: any signed-in account); write if the PR is locked | Creates it, even on a closed or merged PR (observed: a comment on a PR merged a month earlier) |
+| `issue_comment_edited` | The author, or admin | `updatedAt` of the comment |
+| `issue_comment_deleted` | The author, or write | Removes it |
+
+**Derived state.** The comment's `updatedAt` is its last edit and **is not moved by a reaction** (observed). `authorAssociation` follows [the rule](#authorassociation). The PR's `comments` count.
+
+**Core fields**
+
+| Concept | GraphQL (`IssueComment`) | REST (`issue-comment`) |
+| --- | --- | --- |
+| IDs | `id`, `databaseId` | `node_id`, `id` |
+| Author | `author`, `authorAssociation` | `user`, `author_association` |
+| Body | `body` | `body` (`body_text`, `body_html` need a media type: not implemented) |
+| Timestamps | `createdAt`, `updatedAt` | `created_at`, `updated_at` |
+| Parent, URLs | `pullRequest`, `url` | `issue_url`, `html_url`, `url` |
+| Reactions | `reactions`, `reactionGroups` | `reactions` (a rollup, see [reactions](#reactions)) |
+
+Not implemented: `isMinimized`, `pin`, `performed_via_github_app`, edits history, `viewerCan*`. Endpoints: GraphQL `PullRequest.comments(first, after, orderBy)` (`IssueCommentOrder`, `CREATED_AT`); REST `GET /repos/{o}/{r}/issues/{n}/comments?since` and the repository-wide `GET /repos/{o}/{r}/issues/comments?sort&direction&since` (which includes comments on issues), `GET .../issues/comments/{id}`. Order: ascending by ID on both (documented, observed); cursors `[databaseId]`. REST `since` filters on `updated_at` (believed).
+
+## Reviews
+
+A reviewer's verdict on the PR: a state, an optional body, and the inline comments submitted with it.
+
+**Relationships.** One PR, one author (the reviewer), the head commit it was made against, and zero or more review comments. **A reply in a thread is a review too**: on PR 15100 the author's replies are each a `COMMENTED` review with an empty body and one comment (11 reviews, 14 comments, observed). So a reply is `review_submitted` with one comment that has `reply_to`, and `reviews.totalCount` counts it.
+
+**Causes**
+
+| Event | Actor needs | Effect |
+| --- | --- | --- |
+| `review_submitted` (PR, state `approved`, `changes_requested` or `commented`, body, commit, comments each with path, line, side, optional start line, body, optional `reply_to`) | Read on the repo. **Not the PR's author, for approve and request changes** (believed: the API refuses it). A review on a closed PR is allowed (believed) | Creates the review and its comments, each starting a thread or joining the one `reply_to` names |
+| `review_dismissed` (review, message) | Write | State becomes `DISMISSED`, and a dismissal message is kept |
+| Stale approvals dismissed by a push | the projection, when `review_rule_set` says so | Same effect as a dismissal, with no actor; a system of the tick, not an event |
+
+**Pending reviews** (`PENDING`: drafted, unsubmitted, visible only to their author) are not in v1. The state is in both enums, and the twin never produces it. The cost: a review's `createdAt` is when it was started and `submittedAt` when it was submitted, and they differ (observed: a review with 5 comments started 18:23:35 and submitted 18:24:03). In the twin they are equal, a believed simplification that a story cannot express and the first recording may have to bring back: the comments' `createdAt` equals the review's `createdAt`, and their `updatedAt` its `submittedAt`.
+
+**Derived state**
+
+| Field | Rule |
+| --- | --- |
+| `state` | The submitted state, `DISMISSED` after a dismissal. REST and GraphQL both use the upper-case values (observed) |
+| `submittedAt` | The event's time (null for `PENDING`, which does not occur) |
+| `createdAt`, `publishedAt`, `updatedAt` | Equal to `submittedAt` in the twin. Observed to differ by 0 to 1 s after submission (a review at 18:48:19 was updated at :20) |
+| `commit` | The head at submission. Not moved by later pushes (observed: reviews on one PR show three different commits) |
+| `authorAssociation` | [The rule](#authorassociation) |
+| Counts | `comments.totalCount` |
+| Bumps | The PR's `updatedAt`, [every state](#updatedat) |
+
+**Order.** Chronological, ties by ID (documented: "chronological order"). GraphQL cursors are `[submittedAt, createdAt, id]`, three elements (observed). REST `reviews` has no sort parameters and pages by offset.
+
+**Core fields**
+
+| Concept | GraphQL (`PullRequestReview`) | REST (`pull-request-review`) |
+| --- | --- | --- |
+| IDs | `id`, `databaseId` | `node_id`, `id` |
+| Author | `author`, `authorAssociation` | `user`, `author_association` |
+| Verdict | `state`, `body` | `state`, `body` |
+| Times | `submittedAt`, `createdAt`, `updatedAt`, `publishedAt` | `submitted_at` only |
+| Commit | `commit { oid }` | `commit_id` |
+| Comments | `comments`, `onBehalfOf` (not implemented) | `GET .../reviews/{id}/comments` |
+| URLs | `url`, `resourcePath`, `pullRequest` | `html_url`, `pull_request_url`, `_links` |
+
+Not implemented: `isCopilotCodeReview`, Copilot effort fields, `isMinimized`, `reactions` on a review over REST (GitHub has no REST route for it; GraphQL has the field), `viewerCan*`.
+
+**Endpoints**: GraphQL `PullRequest.reviews(first, after, states, author)`, `latestReviews`, `latestOpinionatedReviews(writersOnly)`, `viewerLatestReview`; REST `GET .../pulls/{n}/reviews`, `GET .../pulls/{n}/reviews/{id}`, `GET .../pulls/{n}/reviews/{id}/comments`.
+
+### Review decision
+
+`reviewDecision` (GraphQL only; REST has no equivalent) is the PR's status "with respect to code review": `APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED` or null. Card 014 builds it. Rules, with their evidence (a bulk read of about 1,800 PRs, 2026-11-29, in repositories with rules and without):
+
+1. **Only each reviewer's latest opinionated review counts.** `COMMENTED` and `PENDING` never replace a verdict: observed on `rust-lang/rust#164461`, where a reviewer's `CHANGES_REQUESTED` stayed in `latestOpinionatedReviews` after their later `COMMENTED`. A later `APPROVED` replaces an earlier `CHANGES_REQUESTED` (observed on PR 15100, where the decision was `APPROVED`). **Observed.**
+2. **A standing `CHANGES_REQUESTED` wins**: approval plus change request is `CHANGES_REQUESTED` (observed in 11 open and closed PRs). One merged PR in `home-assistant/core` was `APPROVED` with both; the reason is unexplained (a reviewer without write is the guess: GraphQL's `writersOnly` hints at it). Believed, with that exception open.
+3. **A `DISMISSED` review has no vote.** A PR whose only verdict is dismissed reads `REVIEW_REQUIRED` where reviews are required (observed, 6 PRs).
+4. **`REVIEW_REQUIRED` needs a rule that requires reviews.** Where the base branch had none (`golang/go`, `octocat/Hello-World`), the decision is **null** with no reviews, **and null even with an approving review** (observed: six PRs in `golang/go`; also `cli/cli#52`). Where the rule exists and nothing is approved it is `REVIEW_REQUIRED`, **open or closed** (observed: 292 open and 317 closed in one pass). So null means "not required", and an approval alone does not set `APPROVED`. Believed from this; the first recording decides.
+5. **Approvals can leave it at `REVIEW_REQUIRED`** (observed: 51 PRs with an approval and `REVIEW_REQUIRED`): the rule asks for more approvals, or a code owner, or the approver lacks write. The twin models the count only (`required_approving_review_count`).
+6. **The PR author's own reviews don't count** (believed; the API refuses an author's approval).
+7. **Stale approvals**: with `dismiss_stale_reviews` a push dismisses approvals, so they become `DISMISSED` and the decision falls back to `REVIEW_REQUIRED`. Without it an approval survives a push. Believed from the docs.
+8. **The decision persists after close and merge** (observed: `APPROVED` on merged PRs, `CHANGES_REQUESTED` on closed ones).
+
+`latestReviews` (the latest review per reviewer of any state) is [unsettled](#open-questions): it omitted two of three reviewers on `rust#164461` and left out the author's own reviews on PR 15100. `latestOpinionatedReviews` is the one `reviewDecision` follows, and the only one the twin serves.
+
+## Review threads and comments
+
+A thread is the discussion at one place in the diff: a root review comment and its replies. **GraphQL only**: REST has no thread, only comments with `in_reply_to_id`.
+
+**Relationships.** A thread belongs to a PR and a path (and a line or a range, or the whole file: `subjectType` `LINE` or `FILE`). Its comments are ordered by creation; each belongs to one review. Replies all point at the **root** (observed: four replies each with `in_reply_to_id` of the thread's first comment, though some answered a reply), so threads are flat.
+
+**Causes**
+
+| Event | Actor needs | Effect |
+| --- | --- | --- |
+| a comment in `review_submitted` with no `reply_to` | as a review | Starts a thread at (path, side, line, start line) on the commit the review names |
+| a comment in `review_submitted` with `reply_to` | as a review; the thread must exist | Joins that thread |
+| `review_thread_resolved`, `review_thread_unresolved` | The PR's author, or write (believed) | `isResolved`, `resolvedBy` |
+| `review_comment_edited`, `review_comment_deleted` | The author (edit), write (delete) | The comment's `updatedAt`, or removal (a thread that loses its last comment goes) |
+| `commits_pushed`, `pr_edited` (base) |  | Re-evaluates `isOutdated` and `line` |
+
+**Derived state**
+
+| Field | Rule |
+| --- | --- |
+| `isResolved`, `resolvedBy` | Set by the resolve event, cleared by unresolve. `resolvedBy` is non-null exactly when resolved (observed, 51 threads) |
+| `isCollapsed` | **Equals `isResolved`.** An outdated, unresolved thread is not collapsed (observed in 51 threads; GraphQL's description says "collapsed (resolved)") |
+| `isOutdated` | The thread's lines are no longer in the PR's diff at the current head: the code under the comment changed or went. It is **not** "the comment's commit is not the head": a thread whose root comment was made on the first commit, with the head three commits later, stayed current because its line moved from 26 to 30 (observed) |
+| `line`, `startLine` | The line (and start of the range) at the current head, **null when outdated** (observed on 8 of 9 outdated threads; one outdated thread kept a line, unexplained) |
+| `originalLine`, `originalStartLine` | The line on the commit the comment was made on. Never moves |
+| `comment.commit` | The current head when current, else the original commit (observed: `fe9ea5c` against an `originalCommit` of `24968b6`) |
+| `comment.position`, `originalPosition` | Index into the diff hunk. **An outdated comment read `position: 1` on both APIs** (observed; GitHub's docs call it closing down) |
+| `comment.outdated` | The thread's `isOutdated` |
+| `comment.diffHunk` | The hunk of the diff on the original commit that ends at the comment's line |
+| Thread's `startLine` for a one-line comment | **Set, equal to `line`** on the thread, while REST `start_line` and the comment's own `startLine` are null (observed: 30, 30 and null). A multi-line thread has `startLine` below `line` and `originalStartLine` set |
+
+Computing `isOutdated`, `line` and `diffHunk` needs the diff at each commit, so it is **derived from git**, not from the event. The twin has the commit contents (see [commits](#commits-on-a-pr)), so it can: a story with a push after a review comment is how the outdated paths are exercised.
+
+**Core fields**
+
+| Concept | GraphQL (`PullRequestReviewThread`, `PullRequestReviewComment`) | REST (`pull-request-review-comment`, `review-comment`) |
+| --- | --- | --- |
+| Thread | `id`, `isResolved`, `isOutdated`, `isCollapsed`, `path`, `line`, `startLine`, `originalLine`, `originalStartLine`, `diffSide`, `startDiffSide`, `subjectType`, `resolvedBy`, `comments` | **none** |
+| Comment IDs | `id`, `databaseId` | `node_id`, `id` |
+| Comment text and author | `body`, `author`, `authorAssociation` | `body`, `user`, `author_association` |
+| Place | `path`, `line`, `originalLine`, `startLine`, `originalStartLine`, `position`, `originalPosition`, `outdated`, `diffHunk` | `path`, `line`, `original_line`, `start_line`, `original_start_line`, `position`, `original_position`, `diff_hunk` |
+| Side, subject | thread's `diffSide`, `subjectType` (`LINE`, `FILE`) | `side`, `start_side` (`LEFT`, `RIGHT`), `subject_type` (`line`, `file`, lower case) |
+| Replies | `replyTo { databaseId }` | `in_reply_to_id` |
+| Review, commit | `pullRequestReview { databaseId }`, `commit`, `originalCommit` | `pull_request_review_id`, `commit_id`, `original_commit_id` |
+| Times | `createdAt`, `updatedAt` | `created_at`, `updated_at` |
+| URLs | `url`, `pullRequest` | `url`, `html_url`, `pull_request_url`, `_links` |
+
+A comment's `updatedAt` is its review's `submittedAt` or its last edit. The thread's own ID is `PRRT_...` and exists only in GraphQL, so a consumer that joins REST comments to GraphQL threads does it through `databaseId` and `in_reply_to_id`.
+
+**Endpoints**: GraphQL `PullRequest.reviewThreads(first, after)`, `PullRequestReviewThread.comments(first, after, skip)`, `PullRequestReview.comments`; REST `GET .../pulls/{n}/comments?sort&direction&since` (ascending by ID by default, observed), the repository-wide `GET .../pulls/comments`, `GET .../pulls/comments/{id}`. Thread order and cursors: [below](#pagination-and-ordering).
+
+## Reactions
+
+An emoji from one actor on a PR, an issue comment, a review or a review comment. There are eight contents: `THUMBS_UP`, `THUMBS_DOWN`, `LAUGH`, `HOORAY`, `CONFUSED`, `HEART`, `ROCKET`, `EYES`; REST says `+1`, `-1`, `laugh`, `hooray`, `confused`, `heart`, `rocket`, `eyes`.
+
+**Causes.** `reaction_added` (subject, content) by anyone who can read the repo, and `reaction_removed`. One reaction per (actor, subject, content); adding it again changes nothing (believed: REST answers 200 for an existing one and 201 for a new one). The actor is the user, bots can react (believed).
+
+**Derived state.** The counts per content, the total, and `viewerHasReacted` (not implemented). **A reaction does not bump `updatedAt` of the PR, the comment or anything else** (observed; see [updatedAt](#updatedat)).
+
+| Concept | GraphQL | REST |
+| --- | --- | --- |
+| The reaction | `Reaction { id, databaseId, content, createdAt, user }` | `reaction { id, node_id, content, created_at, user }` |
+| Counts | `reactionGroups { content, createdAt, reactors { totalCount }, users { totalCount } }`: **all eight contents are always present** (observed), `createdAt` null when empty, else when the first or latest reaction was made (unsettled) | `reactions` on the PR, comment or review comment: `{ url, total_count, +1, -1, laugh, hooray, confused, heart, rocket, eyes }`, all keys always present (observed) |
+| Listing | `reactions(first, after, content, orderBy)` on each reactable, `ReactionConnection { totalCount, viewerHasReacted }`; `orderBy` field `CREATED_AT` | `GET .../issues/{n}/reactions` (the PR), `.../issues/comments/{id}/reactions`, `.../pulls/comments/{id}/reactions`, each with `content` and no sort. **None for a review** |
+| Cursors | `[databaseId]` (observed) | offsets |
+
+`user` is a `User` on both sides. A bot's reaction has no representation in `Reaction.user` (believed; `reactors` is the union that can hold a `Bot`). Creating and deleting reactions are writes: later.
+
+## authorAssociation
+
+How a PR's, comment's or review's author relates to the **repository**, as a string: `OWNER`, `MEMBER`, `COLLABORATOR`, `CONTRIBUTOR`, `FIRST_TIME_CONTRIBUTOR`, `FIRST_TIMER`, `MANNEQUIN`, `NONE` (the same on both APIs, observed). Docs: owner of the repository; member of the owning organisation; invited collaborator; has previously committed to the repository; first PR to this repository; first commit on GitHub; placeholder for an unclaimed user; none.
+
+**Rule (believed), first match wins**, built on [the organisation domain](domain.md#repository-permissions):
+
+1. `OWNER`: the account owns the repository (a user-owned repo). **Whether an organisation's owners read `OWNER` or `MEMBER` on its repositories is open**; the sample shows `MEMBER` for an organisation's staff, not for a known owner.
+2. `MEMBER`: the author has an active membership of the organisation that owns the repo, **whether or not it is public** (believed; concealed membership is private to others only through `members` listings).
+3. `COLLABORATOR`: the author holds a direct collaborator grant on the repository and is not a member.
+4. `CONTRIBUTOR`: the author has commits in the repository's history (believed: merged to the default branch; observed: two commenters on one `kubernetes` PR read `NONE` and `CONTRIBUTOR`).
+5. `FIRST_TIME_CONTRIBUTOR`: the author has opened a PR here before, with no merged commit (believed); `FIRST_TIMER` has no commits anywhere on GitHub and is unreachable with our accounts.
+6. `NONE`.
+
+An App's bot reads `CONTRIBUTOR` or `NONE`: the sample's Copilot reviewer was `CONTRIBUTOR` on a PR (observed). **Is it live or fixed at the time?** GitHub is believed to compute it on read, so a comment's association changes when its author joins the org or a grant is removed. The twin computes on read from the same permission rows as [`repo_permissions`](projection.md), never stores it. A member removed from an org who keeps a direct grant becomes `COLLABORATOR` (see [membership](domain.md#membership)). Neither the viewer nor the token changes it (believed, open: see below). Test-org coverage: `admin` (owner), `alpha`, `bravo` (members, with write or base read), `charlie` (non-member: `NONE` or `FIRST_TIME_CONTRIBUTOR`), the bot; `COLLABORATOR` needs `charlie` granted on `private-collab`, and `CONTRIBUTOR` a person who is no member with a merged commit, which `bravo` removed from the org can be.
+
+## updatedAt
+
+The rules that matter most: a sync windows on the PR's `updatedAt`, so a missed bump loses data. `updatedAt` is **the time of the last event of the kinds below**, a whole second in UTC, never later than the clock and never earlier than `createdAt`. This is the table card 013 implements (its `bumpRules`, see [projection.md](projection.md#where-later-systems-go)), one row per event type, with the status of the rule.
+
+| Cause | Bumps the PR's `updatedAt` | Status |
+| --- | --- | --- |
+| `pr_opened` | Sets it to `createdAt` | Believed |
+| `pr_edited` (title, body, base) | Yes | Believed |
+| `pr_closed`, `pr_reopened`, `pr_merged` | Yes: the merge's `ClosedEvent` was the last event, and `updatedAt` equal to it, on 8 of 15 closed PRs whose last event was a close | **Observed** |
+| `pr_ready_for_review`, `pr_converted_to_draft` | Yes | Believed |
+| `pr_labeled`, `pr_unlabeled`, `pr_milestoned`, `pr_demilestoned`, `pr_assigned`, `pr_unassigned`, `pr_review_requested`, `pr_review_request_removed`, `pr_locked`, `pr_unlocked` | Yes | Believed. Not separable in the sample: none was the PR's last event |
+| `commits_pushed` to the head (and a force push) | Yes, at **the push's time**, not the commits' dates | Believed. Commit dates are client-set; the push is the event ([card 015](../tasks/ready/015-boundary-story-set.md)) |
+| Push to the base branch | No (believed) | Believed; a base move changes `mergeable`, not the PR's own fields |
+| `issue_comment_posted` | Yes, on an open, closed or merged PR: a comment a month after a merge moved it to the comment's time | **Observed**: 167 of 417 PRs whose last event was a comment had `updatedAt` equal to it, and `kubernetes#141015` |
+| `issue_comment_edited`, `issue_comment_deleted` | Yes | Believed |
+| `review_submitted` (any state, with its comments and replies) | Yes | **Observed** for submission: `updatedAt` equal to the time on 43 of 227 PRs whose last event was a review. The comments themselves are part of it |
+| `review_dismissed` | Yes | Believed |
+| `review_thread_resolved`, `review_thread_unresolved` | Yes | **Believed, the weakest row** (no sample isolates it; `GraphQL` thread resolution may not bump) |
+| `review_comment_edited`, `review_comment_deleted` | Yes | Believed |
+| `head_ref_deleted` | Yes | **Observed**: 21 of 22 PRs whose last event was one (PR 15100: merged at 22:39:52, `updatedAt` 22:39:55, the deletion) |
+| `reaction_added` or `reaction_removed` **on a pull request** | **No** | **Observed**: `facebook/react#38395` has a reaction at 2026-11-28T15:40:08Z (from the REST reactions list) and `updated_at` 2026-11-27T06:29:55Z; two more PRs in the bulk read |
+| `reaction_added` on **an issue comment** | **No**, and not the comment's own `updatedAt` either | **Observed**: 18 reaction groups (`kubernetes#141015`: a reaction at 04:51:35 after the comment and PR at 04:40:36) |
+| `reaction_added` on **a review comment** | **No** | **Observed**: 4 PRs (`cpython`, `rust`) |
+| `reaction_added` on **a review** | No (believed) | Believed: no sample |
+| A cross-reference from another issue or PR (a mention elsewhere) | No | **Observed**: `CrossReferencedEvent`s dated up to two days after PR 15100's `updatedAt`, and 417 timeline items after `updatedAt` in the bulk read |
+| Comment or review on another PR, a check run or status, a push to the base | No | Believed; checks and statuses are out of v1 |
+
+Two consequences. First, AGENTS.md says the exception is "reactions on comments"; **the observed exception is every reaction**, including one on the PR itself. Second, "every other change bumps" is believed in the table's rows, where no sample has separated a cause. Every row marked believed is a question for the first recording, grouped [below](#open-questions).
+
+Children have their own `updatedAt` and each is a **separate** rule: a comment's is its last edit (not its reactions, observed), a review's and its comments' are the submission (observed to within a second), a label's and a milestone's their last change. A child's bump is not required to bump the PR's, and the table above is the PR's. Ties are normal: many events in one second give the same `updatedAt`, and ordering falls to the ID ([pagination](#pagination-and-ordering)).
+
+## Mergeability
+
+Whether the PR can merge now. Computed in the tick, **read as unknown until a delay has passed** ([AGENTS.md](../AGENTS.md)). Card 014 does not need it; mergeability can be a seeded event until merges are real.
+
+| Field | GraphQL | REST |
+| --- | --- | --- |
+| Conflicts | `mergeable`: `MERGEABLE`, `CONFLICTING`, `UNKNOWN` | `mergeable`: `true`, `false`, `null` (single GET only) |
+| State | `mergeStateStatus`: `CLEAN`, `DIRTY`, `BLOCKED`, `BEHIND`, `UNSTABLE`, `HAS_HOOKS`, `DRAFT` (deprecated), `UNKNOWN` | `mergeable_state`: the same lower-case (single GET only) |
+
+**Rules**
+
+- **Unknown first (believed, from the docs).** After a PR is opened, its head or base moves, or it is reopened, GitHub computes a test merge in the background: `mergeable` is `null`/`UNKNOWN` until it finishes ("resubmit the request"). The twin computes it in the tick and hides it until N seconds after the last such event (N is configuration; tests can set 0). While hidden, `mergeStateStatus` is `UNKNOWN`. The 2022 REST docs describe this; the delay and trigger (a read, or the push) are [open](#open-questions).
+- **A merged PR is always unknown** (observed on both APIs: `UNKNOWN` and `null`, `mergeable_state` `unknown`; PR 15100).
+- **A closed PR keeps its last value** (observed: `cli/cli#15180` closed unmerged reads `true` and `blocked`; old closed PRs read `CONFLICTING` and `DIRTY`).
+- **Conflicts** come from merging the head into the base in git (believed): any conflict is `CONFLICTING`, `DIRTY`. Until real merges, a `mergeability_calculated` event (PR, conflicting or not) stands in.
+- **`mergeStateStatus`** (observed values: `CLEAN` where there is no rule, `BLOCKED` where reviews are required and missing, `DIRTY` on conflicts, `UNKNOWN` when merged). Believed: `DIRTY` over everything, then `BLOCKED` (a review decision of `REVIEW_REQUIRED` or `CHANGES_REQUESTED`, or required checks), `BEHIND` (strict up-to-date rule, base ahead), `UNSTABLE` (failing non-required check), else `CLEAN`. A draft PR is `BLOCKED` (observed; `DRAFT` is deprecated). Checks, statuses and merge queues are out of v1, so `UNSTABLE` and `HAS_HOOKS` don't occur.
+
+## Visibility
+
+A PR, its comments, reviews, threads, reactions, files and commits are visible to a viewer exactly when **the base repository is** ([effective permission](domain.md#repository-permissions)). There is no per-PR visibility in v1 (not drafts, not locked conversations, not minimised comments), except **a pending review, visible only to its author**, which v1 does not have. Hidden and missing are the same answer (observed for the repo, below for the PR).
+
+Conventions, as the [organisation matrix](domain.md#visibility-matrix): a hidden or missing thing is **404 on REST** and **`null` with `NOT_FOUND` on GraphQL**; a 403 means the thing exists and the viewer may not ask. Observed 2026-11-29 where marked; everything else is believed.
+
+| Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `GET .../pulls` and `/pulls/{n}`, public repo | 200 | 200 | 200 | 200 (observed, any signed-in user) | 200 (observed) | 200 | 200 (?) |
+| `GET .../pulls`, private repo | 200 | 200 (base read; observed: `[]` for `alpha` on `private-sandbox`) | 200 if granted, else 404 | **404**, with `documentation_url` for the operation (observed: `list-pull-requests`, and `list-repository-issues` for `.../issues`; `charlie`) | 404 | 200 | 404 (?) or 403 |
+| `GET .../pulls/{n}`, a number that is an issue or doesn't exist | 404 | 404 | 404 | 404, the same body as a hidden PR (observed on a public repo: "Not Found" with the operation's URL) | 404 | 404 | 404 |
+| GraphQL `repository.pullRequest(number:)`, a hidden repo | PR | PR | PR if granted, else `repository: null` + `NOT_FOUND` | `repository: null` + `NOT_FOUND` | 403 | PR | `repository: null` (?) |
+| GraphQL `pullRequest`, a missing number | `null` + `NOT_FOUND`, "Could not resolve to a PullRequest with the number of N." (observed) | same | same | same | 403 | same | same |
+| GraphQL `node(id: PR_...)` of a hidden PR | the PR | the PR | the PR if granted, else `NOT_FOUND` "Could not resolve to a node with the global id of '...'." | `NOT_FOUND` (believed) | 403 | the PR | `NOT_FOUND` (?) |
+| `GET .../issues/comments/{id}`, `.../pulls/comments/{id}`, a comment in a hidden repo | 200 | 200 | granted, else 404 | 404 | 404 | 200 | 404 (?) |
+| `GET .../pulls/{n}/reviews`, `/comments`, `/commits`, `/files` on a PR the viewer can see | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
+| `reviewDecision`, `mergeable`, `authorAssociation` | the value | the value | the value | the value (believed: not viewer-dependent) | REST: no `reviewDecision` | the value | the value |
+
+The author of a PR in a private repository can lose access (removed from the org) and the PR stays, with their `authorAssociation` changing under the [rule](#authorassociation); an author who is a deleted user reads as null (GraphQL) or `ghost` (REST): not v1. REST reads need the repository's permission and the **same status as the repository read**: the PR routes add no 403 of their own (believed), apart from the write-only ones.
+
+## Pagination and ordering
+
+The organisation domain's [pagination](domain.md#pagination) rules apply unchanged: page size at most 100 on every connection (nested too: **the caps are per connection**), `first` or `last` required for `edges`, `nodes`, `pageInfo`, REST `per_page` default 30 and capped at 100, `Link` rels in the order `prev`, `next`, `last`, `first`. The PR connections add these, **observed 2026-11-29**:
+
+| Connection | Order (no argument) | GraphQL cursor |
+| --- | --- | --- |
+| `Repository.pullRequests` | Oldest first, by database ID | `[id]`; with `orderBy` `CREATED_AT` or `UPDATED_AT`, `[timestamp, id]`; with `COMMENTS`, `[null, id]` (not a keyset, believed: ties and changes behave unlike the others) |
+| `PullRequest.comments` | Ascending ID | `[databaseId]` |
+| `PullRequest.reviews` | By `submittedAt`, then `createdAt`, then ID | `[submittedAt, createdAt, id]` |
+| `PullRequest.reviewThreads` | By the root comment's `createdAt`, then the thread ID | `[createdAt, threadID]` |
+| `PullRequestReviewThread.comments`, `PullRequestReview.comments` | By `createdAt`, then ID | `[createdAt, databaseId]` |
+| `PullRequest.reactions` | Ascending ID | `[databaseId]` |
+| `PullRequest.files`, `commits`, `labels` | Path order; commit order; label creation | **A position, not a key**: the base64 of `"1"`, `"2"` |
+
+So a cursor on `files`, `commits` and `labels` is an offset and behaves like REST's `page`: a commit pushed between pages shifts the next page, while the keyed connections do not. That is the behaviour a sync under change meets, and the twin copies it. The wire format of the keyed cursors is that of the organisation domain (`cursor:v2:` and a MessagePack array, in URL-safe base64).
+
+REST: `GET .../pulls` with `sort=created` (default) newest first, `sort=updated` oldest first unless `direction=desc` (see above); reviews, commits, files, issue comments and review comments are ascending by ID or order. The `Link` URLs use `/repositories/{id}/...` and keep the request's query in order, for every PR route (observed: `pulls`, `pulls/{n}/comments`, `/reviews`, `/commits`, `/files`, `issues/{n}/comments`, `pulls/comments`, `issues/comments`), so each needs an alias route as [card 012 found](api-agreement.md#what-it-found). The repository-wide comment listings reported a `last` page of 30000 at `per_page=1` on `cli/cli` for `issues/comments`: a deep-page cap, or a coincidence (open).
+
+## Where REST and GraphQL disagree
+
+Declared differences for the [agreement tests](api-agreement.md#adding-a-domain), so card 018 and 019 don't have to rediscover them:
+
+| Difference | Where |
+| --- | --- |
+| REST `state` is `open` or `closed` and `merged` a boolean; GraphQL has `OPEN`, `CLOSED`, `MERGED` | Pull request |
+| REST lists give `pull-request-simple`; counts, `merged`, `mergeable`, `merged_by` only on a single GET | Pull request |
+| `reviewDecision`, `latestOpinionatedReviews`, `reviewThreads` and `isOutdated` are GraphQL only. REST's nearest is `position` null, which is not what GitHub does (observed: `1`) | Reviews, threads |
+| REST review comments are flat with `in_reply_to_id`; GraphQL nests them in threads. A thread has no REST ID | Threads |
+| `subject_type` is `line` or `file`, `side` and `start_side` `LEFT` or `RIGHT`; GraphQL `LINE` or `FILE`, `diffSide`, `startDiffSide` on the thread | Threads |
+| Thread `startLine` equals `line` for a one-line comment; REST `start_line` and the comment's `startLine` are null | Threads |
+| Reaction contents: `THUMBS_UP`, `THUMBS_DOWN` against `+1`, `-1`; REST has no route to list a review's reactions; GraphQL always lists eight groups | Reactions |
+| File status: `DELETED` against `removed`; REST has `changes`, `patch`, blob URLs | Changed files |
+| A commit's linked `author` and `committer` users: REST top level, GraphQL `GitActor.user`; null when the email maps to no account | Commits |
+| A Bot's `login` is `slug[bot]` on REST and `slug` on GraphQL (observed: `copilot-pull-request-reviewer[bot]` and `copilot-pull-request-reviewer`; `dependabot`) | Actors. [domain.md](domain.md#actor) said `<slug>[bot]` was believed for both |
+| REST issues include PRs: `GET /issues` lists them with a `pull_request` object, `open_issues_count` counts them (observed on `cli/cli`: 1142 open issues and PRs, GraphQL 1084 and 58), `GET /issues/{n}` for a PR has the issue `id`, the PR's `node_id` and its `comments` count. GraphQL keeps issues and PRs apart | A toggle: consistent by default |
+| REST `comments` is issue comments, GraphQL `comments.totalCount` the same, and `review_comments` has no connection of its own (count it from threads' comments) | Counts |
+| `merge_commit_sha`, `assignee` | `2022-11-28` only |
+| Timeline: GraphQL `timelineItems`, REST `GET /issues/{n}/timeline` and `/events`, whose item kinds are the causes above (`closed`, `merged`, `labeled`, `review_requested`, `head_ref_deleted`, `cross-referenced`, ...) | Not implemented in v1 |
+
+## Not modelled
+
+Stated so a gap is never read as an empty value (the explicit "not implemented" of [AGENTS.md](../AGENTS.md)): pending reviews and draft comments; suggestions and "apply suggestion"; minimised and hidden comments; edit history; locked-conversation rules beyond posting; the timeline and issue events; auto-merge, merge queue and the merge endpoint; check runs, statuses and required checks; code owners; teams (review requests to a team); projects; stacked PRs; mannequins and deleted users (`ghost`); Copilot review fields; token scopes; PR search. Writes and webhooks come later, and each cause above is one write endpoint or one webhook.
+
+## Open questions
+
+Settle by recording against `ghtwin-lab`. Grouped by the personas and setup each needs, as the [organisation ones](domain.md#open-questions). Numbering is `P1`... so it doesn't collide with those. Setup in this org needs `admin` to configure rules (branch rule, labels, milestones), `alpha` to author, `bravo` and `admin` to review. **With two reviewers besides the author, a required count of two is the most that can be tested.** "Public repo" means `sandbox-a` or `sandbox-b`, because the Free plan has no rules on private repos.
+
+**Author `alpha`, reviewers `bravo` and `admin`, a public repo (the core recording)**
+
+P1. The [bump table](#updatedat), cause by cause: do each of label, milestone, assignee, review request, lock, draft toggle, edit, push, force push, comment edit and delete, review (each state), reply, dismissal, resolve, unresolve, comment on a thread, merge, close, reopen, delete head branch bump the PR's `updatedAt`, and to which second? One PR, one cause, a read after each, with the clock of the recording's own. Highest value first: resolve and unresolve, label rename or delete, labels, push. P2. Reactions: confirm on the test org that a reaction on the PR, an issue comment and a review comment (and on a review, if the UI allows) bumps nothing, nor does its removal. Does a reaction bump the comment's own `updatedAt`? (Observed no.) P3. Same-second ties: events in one second, and the sort order of `pullRequests(orderBy: UPDATED_AT)` and REST `sort=updated`, cursors and `Link`. What ties break on (believed ID). P4. Review decision, with a rule requiring one then two approvals on `main`: the [eight rules](#review-decision); in particular approval without a rule (null?), `CHANGES_REQUESTED` then `COMMENTED` by the same reviewer, the author's own approval (a 422?), a dismissal, a push with and without `dismiss_stale_reviews`, and `latestReviews`. P5. Review timestamps and replies: `createdAt`, `submittedAt`, `publishedAt` and the comments' times for a review with several comments, in the UI and by the API; that a reply is its own review; a review on a closed and on a merged PR (allowed?). P6. `isOutdated`, `line`, `position` and `commit` after: a push that moves the commented line, one that removes it, a force push, a base rebase, a multi-line range, a file-level (`FILE`) comment. Is `position` 1 for every outdated comment? P7. Thread resolution: who can resolve, `resolvedBy`, `isCollapsed` for each combination, whether a reply reopens, whether resolving bumps `updatedAt` (P1). P8. Mergeability: how long `mergeable` reads `null` after opening, a push, a base move, a reopen; whether a read triggers it; `mergeStateStatus` for conflict, rule-blocked, draft, behind; the same on REST; closed and merged. This needs a conflicting branch pair. P9. Merge methods: `merge_commit_sha`, `mergeCommit`, `mergedBy`, `closedAt` against `mergedAt`, `headRefOid` and `baseRefOid` after each of merge, squash and rebase; branch deletion and `delete_branch_on_merge`. P10. Counts: REST `comments`, `review_comments`, GraphQL `totalCommentsCount` (the PR 9595 off-by-one), `commits`, `changed_files`, `additions`, `deletions` through pushes and force pushes; the 250-commit and 3000-file caps in both APIs (a script that pushes 251 commits). P11. Issues and PRs together: a number shared with issues (create one between two PRs), `GET /issues` including PRs, `open_issues_count`, the issue `id` against the pull `id`. P12. Labels and milestones: the default labels of a new repository (observed ten on `sandbox-a`), the order of a PR's labels in REST, rename and delete effects, a milestone's counts when it holds PRs, `updatedAt` effects. P13. Node IDs of review, review comment, thread, issue comment, reaction (kind for a review), commit and PR commit on the test org; a legacy ID accepted on input. P14. Pagination under change: the keyed and positional cursors [above](#pagination-and-ordering), with a push, a label change and a new comment between pages; the REST `last` page cap; the `Link` URL form on each PR route. P15. Commits: order, `author` null for an unknown email, old author and committer dates, a rebased branch's list, a merge commit in a PR, what REST and GraphQL say for a squashed one. P16. Changed files: order, renamed and copied detection, binary and large patches, a deleted file, the `patch` field's omission rule.
+
+**Several viewers**
+
+P17. Visibility of every PR read, as `alpha` (member), `charlie` (non-member, flagged), `bravo` temporarily outside, anonymous and the reader App: the [matrix](#visibility) cells marked `(?)`, on `private-collab` and a public repo. Does an outside collaborator see PRs? Does a GraphQL `node(id:)` of a private PR's review leak? P18. `authorAssociation` for each persona on a PR, an issue comment, a review and a review comment: `admin` (`OWNER` or `MEMBER`), `alpha`, `bravo`, `charlie`; after joining or leaving; after a first and a merged commit; whether it changes on old comments (live) and whether it depends on the viewer (concealed membership read by a non-member). `FIRST_TIMER` can't be reached. P19. Comments by a non-member on a public repo (`charlie`, if the flag allows it), including on a locked PR; a collaborator with read only commenting, reviewing and approving (`CHANGES_REQUESTED` from a non-writer, and whether it counts in P4). P20. Whether any PR field depends on the viewer besides `viewer*` fields: `reactionGroups.viewerHasReacted`, a pending review.
+
+**The bot (`ghtwin-app-writer`, once it exists)**
+
+P21. A PR comment, review and reaction by the bot: its login on each API (`slug[bot]` or `slug`), `type`, `authorAssociation`, `performed_via_github_app`, and whether a bot's approval counts toward a rule. P22. An App without the Pull requests permission reading PRs: 403 "Resource not accessible by integration" on which routes, `NOT_FOUND` or `FORBIDDEN` on GraphQL (needs a narrower App, [backlog](../tasks/backlog/github-app-auth.md)).
+
+**Faults and scale (later, with card 015's volume)**
+
+P23. A nested sync query (25 PRs with reviews, threads, comments and commits) at 100 and 101: the node limit and timeout shape, and whether `first: 100` on every level is accepted (node limit 500,000 is believed, not recorded).

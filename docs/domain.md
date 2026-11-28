@@ -1,6 +1,6 @@
 # GitHub domain model
 
-> What the twin models of GitHub, domain by domain: entities, causes, derived state, and the GraphQL and REST shapes served from one projection. Written from GitHub's specs and docs, so every rule is **believed** until a recording settles it. Sections: [organisation domain](#organisation-domain) (this card), [pull request domain](#pull-request-domain) (card 016, to come).
+> What the twin models of GitHub, domain by domain: entities, causes, derived state, and the GraphQL and REST shapes served from one projection. Written from GitHub's specs and docs, so every rule is **believed** until a recording settles it. Sections: [organisation domain](#organisation-domain) (card 001), [pull request domain](#pull-request-domain) (card 016, in [its own doc](domain-pull-requests.md)).
 
 ## How to read this
 
@@ -190,7 +190,7 @@ Anything that acts: a user, a bot (an App's identity), an organisation (as an ow
 | Kind | GraphQL | REST `type` | Notes |
 | --- | --- | --- | --- |
 | User | `User` (implements `Actor`) | `User` | Test org: `ghtwin-admin`, `alpha`, `bravo`, `charlie` |
-| Bot | `Bot` (implements `Actor`): `id`, `databaseId`, `login`, `url`, `avatarUrl`, `createdAt`, `updatedAt` only | `Bot` | Login is `<slug>[bot]` (believed) |
+| Bot | `Bot` (implements `Actor`): `id`, `databaseId`, `login`, `url`, `avatarUrl`, `createdAt`, `updatedAt` only | `Bot` | REST login is `<slug>[bot]`; **GraphQL login is the bare `<slug>`** (observed 2026-11-29: `copilot-pull-request-reviewer[bot]` and `dependabot[bot]` on REST, `copilot-pull-request-reviewer` and `dependabot` on GraphQL) |
 | App | `App` (a `Node` but not an `Actor`): `slug`, `name`, `clientId`, `logoUrl`, `description` | `integration` schema from `/app` | Not who comments; its bot is |
 | Organisation | `Organization` (implements `Actor`) | `Organization` |  |
 | Mannequin | `Mannequin` | none | Not in v1 |
@@ -525,4 +525,22 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 
 ## Pull request domain
 
-Added by card 016. It will add sections for pull requests, changed files, issue comments, reviews, review threads and comments, reactions and commits, each with relationships, causes, derived state, core fields and the GraphQL and REST mapping, and rows for the visibility matrix (including `authorAssociation`, which depends on the viewer's membership and permission above).
+Written by card 016 in [domain-pull-requests.md](domain-pull-requests.md), split out because this file was already 500 lines. It is the second domain and builds on the organisation domain above: it reads [repository permissions](#repository-permissions) for visibility and [membership](#membership) for `authorAssociation`, and shares the [conventions](#how-to-read-this), [error shapes](#error-shapes), [pagination](#pagination) and [REST versions](#rest-api-versions). Where to look:
+
+| Entity | Section of domain-pull-requests.md |
+| --- | --- |
+| Pull requests: state, merge information, labels, milestones | [Pull request](domain-pull-requests.md#pull-request), [labels and milestones](domain-pull-requests.md#labels-and-milestones) |
+| Changed files | [Changed files](domain-pull-requests.md#changed-files) |
+| Commits on a PR | [Commits on a PR](domain-pull-requests.md#commits-on-a-pr) |
+| Issue comments on PRs | [Issue comments](domain-pull-requests.md#issue-comments) |
+| Reviews, `reviewDecision` | [Reviews](domain-pull-requests.md#reviews), [review decision](domain-pull-requests.md#review-decision) |
+| Review threads and comments, `isOutdated` | [Review threads and comments](domain-pull-requests.md#review-threads-and-comments) |
+| Reactions | [Reactions](domain-pull-requests.md#reactions) |
+| `authorAssociation` | [authorAssociation](domain-pull-requests.md#authorassociation) |
+| `updatedAt` bump rules (card 013) | [updatedAt](domain-pull-requests.md#updatedat) |
+| `mergeable` and its timing | [Mergeability](domain-pull-requests.md#mergeability) |
+| Visibility matrix | [Visibility](domain-pull-requests.md#visibility) |
+| Cursors, ordering, REST against GraphQL | [Pagination and ordering](domain-pull-requests.md#pagination-and-ordering), [where they disagree](domain-pull-requests.md#where-rest-and-graphql-disagree) |
+| Open questions `P1`...`P23` | [Open questions](domain-pull-requests.md#open-questions) |
+
+Things the pull request domain changes here: node IDs for pull request entities carry the repository's ID (`[0, repositoryID, ID]`, [identifiers](domain-pull-requests.md#identifiers)), unlike the `[0, ID]` of the organisation domain; and REST's `open_issues` and `open_issues_count` include pull requests, a [toggle](domain-pull-requests.md#where-rest-and-graphql-disagree) the repository's constants await.
