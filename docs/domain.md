@@ -46,9 +46,9 @@ Every read has a **viewer**: who the token acts as. The server resolves it from 
 | Viewer | Test org account | Notes |
 | --- | --- | --- |
 | Owner | `ghtwin-admin` | Admin on every repo in the org, sees full org detail |
-| Member | `ghtwin-alpha` (also `bravo`, `charlie`) | Base permission (read) on every org repo, plus any direct grant (write) |
-| Outside collaborator | none yet | A non-member with a direct grant on a repo. Needs setup: invite `ghtwin-outsider` to `private-sandbox` and accept |
-| Non-member | `ghtwin-outsider` | Public data only |
+| Member | `ghtwin-alpha` (also `bravo`) | Base permission (read) on every org repo, plus any direct grant (write) |
+| Outside collaborator | `ghtwin-charlie` on `private-collab`, if it can accept; else `bravo`, temporarily removed from the org | A non-member with a direct grant on a repo. Needs setup, see [persona substitutions](test-org.md#persona-substitutions) |
+| Non-member | `ghtwin-charlie` (flagged, so mark recordings from it; clean once its org invite is withdrawn) | Public data only |
 | Anonymous | no credential | REST only. GraphQL requires a token |
 | App installation, with the permission | `ghtwin-app-reader` | The reader has read on everything, so it only shows the "permitted" side |
 | App installation, without the permission | none yet | Needs a narrower App ([backlog](../tasks/backlog/github-app-auth.md)) |
@@ -189,7 +189,7 @@ Anything that acts: a user, a bot (an App's identity), an organisation (as an ow
 
 | Kind | GraphQL | REST `type` | Notes |
 | --- | --- | --- | --- |
-| User | `User` (implements `Actor`) | `User` | Test org: `ghtwin-admin`, `alpha`, `bravo`, `charlie`, `outsider` |
+| User | `User` (implements `Actor`) | `User` | Test org: `ghtwin-admin`, `alpha`, `bravo`, `charlie` |
 | Bot | `Bot` (implements `Actor`): `id`, `databaseId`, `login`, `url`, `avatarUrl`, `createdAt`, `updatedAt` only | `Bot` | Login is `<slug>[bot]` (believed) |
 | App | `App` (a `Node` but not an `Actor`): `slug`, `name`, `clientId`, `logoUrl`, `description` | `integration` schema from `/app` | Not who comments; its bot is |
 | Organisation | `Organization` (implements `Actor`) | `Organization` |  |
@@ -429,7 +429,7 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 4. For a repo created in the web UI with a README: `created_at`, `updated_at` and `pushed_at` relative to each other, and what bumps `updated_at` afterwards (a push, an issue, a PR, a settings change).
 5. Node ID format for an org, user, repo, bot and App: new (`O_kgDO...`) or legacy, and whether `node_id` equals GraphQL `id`.
 6. What `GET .../collaborators` lists on a repo where base permission is read: every member as `read`, owners as `admin`, direct collaborators at their level? And `role_name` values.
-7. Pending state: what `GET /orgs/{org}/memberships/{user}` and `/orgs/{org}/invitations` return for an invited user who hasn't accepted. Needs a second invitation to a persona that hasn't joined (`bravo` or `charlie`).
+7. Pending state: what `GET /orgs/{org}/memberships/{user}` and `/orgs/{org}/invitations` return for an invited user who hasn't accepted. Record it with `charlie`'s pending invite, before withdrawing that invite (which makes `charlie` a clean non-member).
 8. Does a membership change, a repo creation, or a collaborator change bump the org's `updated_at`?
 9. Whether `membersWithRole` and `pendingMembers` page by offset or keyset cursors (decode the cursor).
 
@@ -438,18 +438,18 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 10. Which org full-detail fields does a plain member see: absent, `null`, or present?
 11. Does a member see concealed members in `GET /orgs/{org}/members` and `membersWithRole`? `hasTwoFactorEnabled` null?
 12. `GET /orgs/{org}/members/{user}`: 204 for a member and 404 for a non-member?
-13. What does `GET .../collaborators` return to a member with direct push, and to one with only base read (403, 404, or a list)? Needs a read-only member: temporarily downgrade `alpha` on one repo, or add a persona.
+13. What does `GET .../collaborators` return to a member with direct push, and to one with only base read (403, 404, or a list)? Needs a read-only member: temporarily downgrade `alpha` on one repo.
 14. The `permissions` object and `viewerPermission` for base read plus direct push: `push: true`, `pull: true`, others false? (`WRITE`?)
 15. `GET /user/orgs` and `/user/memberships/orgs` shapes.
 
-**Outside collaborator (needs setup: `ghtwin-outsider` as a collaborator on `private-sandbox`)**
+**Outside collaborator (needs setup: `charlie` as a collaborator on `private-collab`; fallback `bravo` temporarily removed from the org, then re-invited with write restored)**
 
 16. Read of the private repo: 200? `permissions` and `viewerPermission`? Does `GET /orgs/{org}/repos` list it, and does `GET /user/repos?affiliation=collaborator` do so?
 17. Are they listed in `outside_collaborators`, in `collaborators`, and absent from `members`?
 18. Do they get a 302 or a 404 on `members/{user}`, and a 404 or 403 on `memberships/{user}`?
 19. Is the invitation itself a pending state (`GET /repos/{o}/{r}/invitations`) before acceptance?
 
-**Non-member (`ghtwin-outsider`, before the grant above)**
+**Non-member (`ghtwin-charlie`, flagged so mark the recordings; before the grant above, and after record Q7 and withdrawing its invite)**
 
 20. 404 vs 403 for a private repo, over REST and GraphQL. Is the body byte-identical to a repo that doesn't exist (the existence leak)?
 21. `permissions` on a public repo: absent, or `pull: true` only? `viewerPermission` `READ`?

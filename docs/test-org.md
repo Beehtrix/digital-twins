@@ -9,11 +9,20 @@ The org exists to record fidelity tests against real GitHub. It was set up by ha
 | Step | State |
 | --- | --- |
 | 0. 1Password vault, Firefox containers | Done 2026-11-28 |
-| 1. Persona accounts | `ghtwin-admin`, `ghtwin-alpha` and `ghtwin-bravo` done 2026-11-28. `ghtwin-charlie` signed up 2026-11-28 but is flagged (see below). `outsider` to do, on a later day |
-| 2. Org, settings, repos | Done 2026-11-28; `alpha` and `bravo` are members with write (not on `private-collab`); `charlie` invited, but can't accept while flagged |
+| 1. Persona accounts | `ghtwin-admin`, `ghtwin-alpha` and `ghtwin-bravo` done 2026-11-28. `ghtwin-charlie` signed up 2026-11-28 but is flagged (see below). `ghtwin-outsider` will not be created: no new accounts can be made (see [Persona substitutions](#persona-substitutions)) |
+| 2. Org, settings, repos | Done 2026-11-28; `alpha` and `bravo` are members with write (not on `private-collab`); `charlie` invited, but can't accept while flagged; it stays a pending invitee unless the invite is withdrawn |
 | 3. GitHub App (reader) | Done 2026-11-28 |
 | 4. Persona gh logins | `ghtwin-admin`, `ghtwin-alpha`, `ghtwin-bravo` done 2026-11-28; the rest after their signups |
 | License | MIT, added 2026-11-28 |
+
+## Persona substitutions
+
+No new GitHub accounts can be created (decided 2026-11-29), so the personas are `admin`, `alpha`, `bravo` and the flagged `charlie`. A second App (`ghtwin-app-writer`) is still possible, since an App isn't an account. What stands in for what:
+
+- **Authenticated non-member:** `charlie`, which never joined and whose token works. A flagged account may not be representative, so mark recordings from it as such. While its org invite is pending it is the pending-invitee case; withdrawing the invite makes it a clean non-member. Record the pending case first, then withdraw.
+- **Outside collaborator:** try adding `charlie` as a collaborator on `private-collab` (the flag may block accepting). Fallback: temporarily remove `bravo` from the org, add it as a collaborator, record, then re-invite it and restore write.
+- **Read-only member:** temporarily downgrade `alpha` on one repo.
+- **PR actors:** `alpha` authors, `bravo` and `admin` review, and `ghtwin-app-writer` is the bot.
 
 ## Org
 
@@ -54,8 +63,8 @@ Free-plan limits on private repos (branch protection, rulesets, required reviewe
 | `ghtwin-admin` | Owns the org and App, approves OAuth apps. Not a scenario actor | Owner | `~/.config/gh-ghtwin/admin` |
 | `ghtwin-alpha` | Usually the PR author | Member (write) | `~/.config/gh-ghtwin/alpha` |
 | `ghtwin-bravo` | Usually a reviewer | Member (write) | `~/.config/gh-ghtwin/bravo` |
-| `ghtwin-charlie` | Usually a reviewer | Member (write), to invite | `~/.config/gh-ghtwin/charlie` |
-| `ghtwin-outsider` | Non-member: 404s, `authorAssociation` NONE/CONTRIBUTOR, fork PRs | No | `~/.config/gh-ghtwin/outsider` |
+| `ghtwin-charlie` | Flagged: stands in as the authenticated non-member (token and `/user` work) | Pending invite; can't accept. Appeal optional | `~/.config/gh-ghtwin/charlie` |
+| `ghtwin-outsider` | Never created: no new accounts can be made | n/a | none |
 | `ghtwin-app-reader[bot]` | The read-only App | Installed | none: tokens are minted from the key |
 
 Each persona account has:
