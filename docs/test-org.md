@@ -76,12 +76,16 @@ Owned by `ghtwin-lab` and installable only on it, with the webhook off, no callb
 | Client ID | `Iv23liUPkZscxJs1XdUs` |
 | Slug | `ghtwin-app-reader` |
 | Installation ID | 186796857 (all repos) |
-| Permissions | Repository: contents, issues, metadata, pull requests, all read. Nothing else |
+| Permissions | Read on every repository and organisation permission that offers it (88 on the installation, 2026-11-28). Nothing is write |
 | Private key fingerprint | `SHA256:sLfZQ7ZVE0ofVhnmcRBRw1jozWURGWjY5IrEmxKFPYU=` |
 
-Record every permission added later here, with the scenario that needed it.
+The App started with four repository permissions (contents, issues, metadata, pull requests). On 2026-11-28 it was widened to read on everything, to keep things simple: one App can read every domain the twin models. The account and enterprise permissions are also set to read at the App level. Installation tokens don't get them, so they don't affect recordings.
 
-A second App with write access, `ghtwin-app-writer`, is planned for bot actors (comments, reviews, check runs). It's kept separate so that the reader's recordings show what a read-only consumer actually gets. See the [backlog card](../tasks/backlog/github-test-org.md).
+**The trade-off:** recordings made with this App show what a fully permitted reader gets. They don't show the 403 "Resource not accessible by integration", or the GraphQL errors and partial data, that a consumer's narrower App gets. They may also include fields that only appear with extra permissions, such as `security_and_analysis` with Administration: read. A minimal App for the "no permission" cases is in the [App auth backlog card](../tasks/backlog/github-app-auth.md). Each recording records the App and permission set it was made with.
+
+The installation's current permission list comes from `GET /app/installations` with an App JWT. When you change the App's permissions, an org owner has to accept the request on the installation; until then, tokens keep the old set.
+
+A second App with write access, `ghtwin-app-writer`, is planned for bot actors (comments, reviews, check runs). It's kept separate so that the reader can't change anything. See the [backlog card](../tasks/backlog/github-test-org.md).
 
 ## Credentials
 
