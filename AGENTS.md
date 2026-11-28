@@ -129,5 +129,6 @@ Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`). T
 
 - [Initial brief](docs/initial-brief.md): the original design brief, from a conversation before any code. It records the original intent and reasoning (options considered, open questions), but some details are already superseded: it describes holdout scenarios, and a v1 scoped to what one pipeline reads rather than to GitHub domains. Where it disagrees with this file or later decisions, they win.
 - [Test org setup](docs/test-org-setup.md): the handover for setting up the GitHub test org, personas and App by hand.
+- [Test org](docs/test-org.md): what exists in the `ghtwin-lab` test org, how each actor authenticates, and what we learned setting it up.
 - Put new docs in `docs/` and link them here. Be concise, describe how things work now, use mermaid for diagrams, and start each doc with a `#` heading and a one-line `>` summary.
 - Record decisions that change direction as short notes in `docs/`, so the brief isn't the only record of intent.

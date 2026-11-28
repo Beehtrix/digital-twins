@@ -1,0 +1,133 @@
+# GitHub test org
+
+> What exists in the `ghtwin-lab` test org, how to authenticate as each actor, and what we learned setting it up. **In progress**: see [Status](#status).
+
+The org exists to record fidelity tests against real GitHub. It was set up by hand, following [the setup handover](test-org-setup.md). This doc records what was actually done, including where it differs from the plan.
+
+## Status
+
+| Step | State |
+| --- | --- |
+| 0. 1Password vault, Firefox containers | Done 2026-11-28 |
+| 1. Persona accounts | `ghtwin-admin` and `ghtwin-alpha` done 2026-11-28; `bravo`, `charlie`, `outsider` to do, a few hours apart |
+| 2. Org, settings, repos | Done 2026-11-28; `alpha` is a member with write; `bravo`, `charlie` to invite |
+| 3. GitHub App (reader) | Done 2026-11-28 |
+| 4. Persona gh logins | `ghtwin-admin`, `ghtwin-alpha` done 2026-11-28; the rest after their signups |
+| License | MIT, to add |
+
+## Org
+
+`ghtwin-lab` (id 362307611), Free plan, created by `ghtwin-admin`.
+
+| Setting | Value |
+| --- | --- |
+| Owners | `ghtwin-admin` only. No second owner, so its recovery codes are the only way back in |
+| 2FA | Required for members |
+| Base permission | Read; write is given per repo, as a direct collaborator with `push` (`PUT repos/<repo>/collaborators/<login>` from the admin token) |
+| Repo creation by members | Off |
+| Advanced Security | No configuration applied, none set as default |
+| Secret scanning, push protection | Off on every repo |
+| Dependabot alerts | Off on every repo. GitHub turned them on by default for the public repos; they were turned off through the API |
+| Dependabot security updates | Off |
+| Actions | **On** for all repos, with no workflows, so Actions support can be added to the twin later. Workflow token read-only; Actions can't approve PRs; allowed actions: all |
+| GitHub CLI (OAuth app) | Not blocked: a plain member (`ghtwin-alpha`) can read `private-sandbox` through gh |
+
+Membership is private by default, so `orgs/ghtwin-lab/public_members` is empty.
+
+## Repos
+
+All created by `ghtwin-admin` with a README (an initial commit on `main`), no license and no `.gitignore`.
+
+| Repo | Visibility | Use |
+| --- | --- | --- |
+| `sandbox-a` | public | PR scenarios |
+| `sandbox-b` | public | PR scenarios; a second repo for cross-repo cases |
+| `private-sandbox` | private | 404 vs 403 checks |
+
+Free-plan limits on private repos (branch protection, rulesets, required reviewers, draft PRs) mean those scenarios run in the public repos.
+
+## Actors
+
+| Login | Role | In the org | gh config |
+| --- | --- | --- | --- |
+| `ghtwin-admin` | Owns the org and App, approves OAuth apps. Not a scenario actor | Owner | `~/.config/gh-ghtwin/admin` |
+| `ghtwin-alpha` | Usually the PR author | Member (write) | `~/.config/gh-ghtwin/alpha` |
+| `ghtwin-bravo` | Usually a reviewer | Member (write), to invite | `~/.config/gh-ghtwin/bravo` |
+| `ghtwin-charlie` | Usually a reviewer | Member (write), to invite | `~/.config/gh-ghtwin/charlie` |
+| `ghtwin-outsider` | Non-member: 404s, `authorAssociation` NONE/CONTRIBUTOR, fork PRs | No | `~/.config/gh-ghtwin/outsider` |
+| `ghtwin-app-reader[bot]` | The read-only App | Installed | none: tokens are minted from the key |
+
+Each persona account has:
+
+- a plus-address on Jack's personal email
+- private email on (commits use `<id>+<login>@users.noreply.github.com`)
+- TOTP 2FA
+- the bio "Test account for ghtwin-lab. Automation only, not a person."
+
+User ids: `ghtwin-admin` 362305765, `ghtwin-alpha` 362317378.
+
+## GitHub App: `ghtwin-app-reader`
+
+Owned by `ghtwin-lab` and installable only on it, with the webhook off, no callback URL and no client secret.
+
+| | |
+| --- | --- |
+| App ID | 5965400 |
+| Client ID | `Iv23liUPkZscxJs1XdUs` |
+| Slug | `ghtwin-app-reader` |
+| Installation ID | 186796857 (all repos) |
+| Permissions | Repository: contents, issues, metadata, pull requests, all read. Nothing else |
+| Private key fingerprint | `SHA256:sLfZQ7ZVE0ofVhnmcRBRw1jozWURGWjY5IrEmxKFPYU=` |
+
+Record every permission added later here, with the scenario that needed it.
+
+A second App with write access, `ghtwin-app-writer`, is planned for bot actors (comments, reviews, check runs). It's kept separate so that the reader's recordings show what a read-only consumer actually gets. See the [backlog card](../tasks/backlog/github-test-org.md).
+
+## Credentials
+
+Everything lives in the 1Password vault `ghtwin` (in Jack's personal account), tagged `ghtwin`.
+
+| Item | Kind | Fields | Attachment |
+| --- | --- | --- | --- |
+| `ghtwin-<persona>` (one per persona) | Login | `username`, `password`, `email`, `one-time password` | `github-recovery-codes.txt` |
+| `ghtwin-app-reader` | API Credential | `app-id`, `client-id`, `slug`, `installation-id` | `private-key.pem` |
+
+The App key's reference is `op://ghtwin/ghtwin-app-reader/private-key.pem`. `op` works from inside the agent sandbox through the 1Password desktop app integration.
+
+Persona OAuth tokens come from `gh auth login` and are stored in the macOS keychain, not in 1Password. To log in on another machine, use the password and TOTP from 1Password. Scopes:
+
+- `ghtwin-admin`: `admin:org`, `delete_repo`, `gist`, `repo`
+- the other personas: gh's defaults, `gist`, `read:org` and `repo`
+
+The login command, run in a separate terminal and approved in the persona's Firefox container:
+
+```sh
+GH_CONFIG_DIR=~/.config/gh-ghtwin/<persona> GH_BROWSER=true \
+  gh auth login --hostname github.com --web --git-protocol ssh --skip-ssh-key
+```
+
+The App's installation tokens are minted from the key when needed and last an hour. Getting them to the recording tool is [a backlog card](../tasks/backlog/github-app-auth.md).
+
+## Things we learned
+
+These were observed during setup. They aren't recordings yet, so they count as "believed", not "known".
+
+- **gh's keychain entries are shared across config dirs.** gh stores each token under `gh:github.com` with the username as the account, and also writes the active token to a shared fallback entry with an empty account. Every `gh auth login` overwrites that fallback, whichever `GH_CONFIG_DIR` it runs in. gh reads the per-user entry first, so Jack's own `gh` keeps working, but anything that reads the fallback entry directly gets the last persona's token. Logging out of the last account in any config dir deletes the fallback.
+- **An App installable only on its owner** returns 404 from `GET /apps/<slug>` to other users. Use a JWT and `GET /app` instead.
+- **App JWTs need `Authorization: Bearer`.** Passing one as `GH_TOKEN` to `gh api` fails with 401 "A JSON web token could not be decoded".
+- **`op` reads a dot in an assignment field name as a section separator**, so `private-key.pem[file]=…` creates a file called `pem`. Escape it: `private-key\.pem[file]=…`.
+- **Installation tokens:** core rate limit 5000 an hour, and responses carry `X-Accepted-GitHub-Permissions`.
+- **The private repo returns 404 to non-members**, as documented.
+- **No check suites** on initial commits made in the web UI, with Actions on and no workflows. Whether a git push creates an Actions check suite is still untested.
+
+## Known gaps against Enterprise Cloud
+
+Many consumers target Enterprise Cloud orgs, but this Free org can't reproduce:
+
+- SAML SSO, including the 403 with an `X-GitHub-SSO` header
+- `internal` visibility
+- Enterprise Cloud's higher App rate limits
+- IP allow lists
+- enterprise-level policies for PATs, OAuth apps and Apps
+
+Add others as we find them.
