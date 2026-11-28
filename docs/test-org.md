@@ -77,16 +77,21 @@ Owned by `ghtwin-lab` and installable only on it, with the webhook off, no callb
 | Client ID | `Iv23liUPkZscxJs1XdUs` |
 | Slug | `ghtwin-app-reader` |
 | Installation ID | 186796857 (all repos) |
-| Permissions | Read on every repository and organisation permission that offers it (88 on the installation, 2026-11-28). Nothing is write |
+| Permissions | Read on every repository and organisation permission that offers it (84 on the installation, 2026-11-28; 126 at the App level, including the account and enterprise ones). Nothing is write |
 | Private key fingerprint | `SHA256:sLfZQ7ZVE0ofVhnmcRBRw1jozWURGWjY5IrEmxKFPYU=` |
 
 The App started with four repository permissions (contents, issues, metadata, pull requests). On 2026-11-28 it was widened to read on everything, to keep things simple: one App can read every domain the twin models. The account and enterprise permissions are also set to read at the App level. Installation tokens don't get them, so they don't affect recordings.
 
 **The trade-off:** recordings made with this App show what a fully permitted reader gets. They don't show the 403 "Resource not accessible by integration", or the GraphQL errors and partial data, that a consumer's narrower App gets. They may also include fields that only appear with extra permissions, such as `security_and_analysis` with Administration: read. A minimal App for the "no permission" cases is in the [App auth backlog card](../tasks/backlog/github-app-auth.md). Each recording records the App and permission set it was made with.
 
-The installation's current permission list comes from `GET /app/installations` with an App JWT. When you change the App's permissions, an org owner has to accept the request on the installation; until then, tokens keep the old set.
+[`scripts/github-app-check.sh`](../scripts/github-app-check.sh) checks the App end to end. It reads the key from 1Password, shows the App and its installations, mints an installation token, lists the repos it sees, and revokes the token. It prints no secrets. The installation's current permission list comes from `GET /app/installations` with an App JWT. When you change the App's permissions, an org owner has to accept the request on the installation; until then, tokens keep the old set.
 
-A second App with write access, `ghtwin-app-writer`, is planned for bot actors (comments, reviews, check runs). It's kept separate so that the reader can't change anything. See the [backlog card](../tasks/backlog/github-test-org.md).
+A second App with write access, `ghtwin-app-writer`, is planned for bot actors. It's kept separate so that the reader can't change anything. Its planned repository permissions are:
+
+- Contents, Issues, Pull requests and Checks: read and write
+- Metadata: read
+
+Those cover bot commits and branches, comments, labels, reactions, reviews and check runs (which only Apps can create). It gets nothing else until a scenario needs it. It's set up like the reader: webhook off, installable only on this account, no client secret, installed on all repos. See the [backlog card](../tasks/backlog/github-test-org.md).
 
 ## Credentials
 
@@ -103,6 +108,8 @@ Persona OAuth tokens come from `gh auth login` and are stored in the macOS keych
 
 - `ghtwin-admin`: `admin:org`, `delete_repo`, `gist`, `repo`
 - the other personas: gh's defaults, `gist`, `read:org` and `repo`
+
+Each persona has a Firefox Multi-Account Container named after its login, so all of them stay logged in alongside Jack's own account. The containers were added by editing `containers.json` in the Firefox profile while Firefox was closed (Firefox rewrites the file when it quits).
 
 The login command, run in a separate terminal and approved in the persona's Firefox container:
 
