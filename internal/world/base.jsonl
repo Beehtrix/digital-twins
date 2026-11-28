@@ -1,0 +1,41 @@
+{"seq":1,"at":"2025-01-20T10:00:00Z","actor":"frank","type":"user_created","payload":{"login":"frank","name":"Frank Fork"}}
+{"seq":2,"at":"2025-01-20T10:00:01Z","actor":"frank","type":"repo_created","payload":{"owner":"frank","name":"dotfiles","visibility":"public","auto_init":true,"description":"Frank's dotfiles"}}
+{"seq":3,"at":"2025-02-03T10:00:00Z","actor":"owen","type":"user_created","payload":{"login":"owen","name":"Owen Owner"}}
+{"seq":4,"at":"2025-02-10T10:00:00Z","actor":"alice","type":"user_created","payload":{"login":"alice","name":"Alice Author"}}
+{"seq":5,"at":"2025-02-11T09:30:00Z","actor":"frank","type":"repo_created","payload":{"owner":"frank","name":"notes","visibility":"private","auto_init":true,"description":"Frank's private notes"}}
+{"seq":6,"at":"2025-02-11T09:30:01Z","actor":"frank","type":"collaborator_added","payload":{"repo":"frank/notes","user":"alice","permission":"write"}}
+{"seq":7,"at":"2025-02-17T10:00:00Z","actor":"bob","type":"user_created","payload":{"login":"bob","name":"Bob Reviewer"}}
+{"seq":8,"at":"2025-03-03T10:00:00Z","actor":"dana","type":"user_created","payload":{"login":"dana","name":"Dana Member"}}
+{"seq":9,"at":"2025-03-10T10:00:00Z","actor":"carol","type":"user_created","payload":{"login":"carol","name":"Carol Invitee"}}
+{"seq":10,"at":"2025-03-17T10:00:00Z","actor":"dave","type":"user_created","payload":{"login":"dave","name":"Dave Collaborator"}}
+{"seq":11,"at":"2025-03-24T10:00:00Z","actor":"erin","type":"user_created","payload":{"login":"erin","name":"Erin Stranger"}}
+{"seq":12,"at":"2025-04-07T09:00:00Z","actor":"owen","type":"org_created","payload":{"login":"acme","name":"Acme","description":"The base world's organisation"}}
+{"seq":13,"at":"2025-04-07T09:00:01Z","actor":"twin","type":"org_plan_set","payload":{"org":"acme","name":"free","space":976562499,"private_repos":10000,"seats":0}}
+{"seq":14,"at":"2025-04-07T09:00:02Z","actor":"owen","type":"org_setting_changed","payload":{"org":"acme","two_factor_required":true,"members_can_create_repositories":false}}
+{"seq":15,"at":"2025-04-07T10:00:00Z","actor":"owen","type":"member_invited","payload":{"org":"acme","invitee":"alice","role":"member"}}
+{"seq":16,"at":"2025-04-07T10:00:01Z","actor":"alice","type":"invitation_accepted","payload":{"org":"acme","invitee":"alice"}}
+{"seq":17,"at":"2025-04-07T10:00:02Z","actor":"alice","type":"membership_publicised","payload":{"org":"acme","member":"alice"}}
+{"seq":18,"at":"2025-04-07T10:00:03Z","actor":"owen","type":"member_invited","payload":{"org":"acme","invitee":"bob","role":"member"}}
+{"seq":19,"at":"2025-04-07T10:00:04Z","actor":"bob","type":"invitation_accepted","payload":{"org":"acme","invitee":"bob"}}
+{"seq":20,"at":"2025-04-07T10:00:05Z","actor":"owen","type":"member_invited","payload":{"org":"acme","invitee":"dana","role":"member"}}
+{"seq":21,"at":"2025-04-07T10:00:06Z","actor":"dana","type":"invitation_accepted","payload":{"org":"acme","invitee":"dana"}}
+{"seq":22,"at":"2025-04-07T10:00:07Z","actor":"owen","type":"member_invited","payload":{"org":"acme","invitee":"carol","role":"member"}}
+{"seq":23,"at":"2025-04-08T09:00:00Z","actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"api","visibility":"public","auto_init":true,"description":"The public API"}}
+{"seq":24,"at":"2025-04-08T09:00:01Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/api","user":"alice","permission":"write"}}
+{"seq":25,"at":"2025-04-08T09:00:02Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/api","user":"bob","permission":"write"}}
+{"seq":26,"at":"2025-04-08T09:00:03Z","actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"ops","visibility":"private","auto_init":true,"description":"Private operations notes"}}
+{"seq":27,"at":"2025-04-08T09:00:04Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/ops","user":"alice","permission":"write"}}
+{"seq":28,"at":"2025-04-08T09:00:05Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/ops","user":"bob","permission":"write"}}
+{"seq":29,"at":"2025-04-08T09:00:06Z","actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"billing","visibility":"private","auto_init":true,"description":"Private, with an outside collaborator"}}
+{"seq":30,"at":"2025-04-08T09:00:07Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/billing","user":"dave","permission":"write"}}
+{"seq":31,"at":"2025-04-14T09:00:00Z","actor":"owen","type":"app_registered","payload":{"slug":"acme-reader","name":"Acme Reader","description":"Reads everything in acme","owner":"acme"}}
+{"seq":32,"at":"2025-04-14T09:00:01Z","actor":"owen","type":"app_installed","payload":{"app":"acme-reader","org":"acme","repository_selection":"all","permissions":{"contents":"read","issues":"read","members":"read","metadata":"read","pull_requests":"read"}}}
+{"seq":33,"at":"2025-04-15T09:00:00Z","actor":"owen","type":"token_issued","payload":{"token":"fake-token-owen","login":"owen"}}
+{"seq":34,"at":"2025-04-15T09:00:01Z","actor":"alice","type":"token_issued","payload":{"token":"fake-token-alice","login":"alice"}}
+{"seq":35,"at":"2025-04-15T09:00:02Z","actor":"bob","type":"token_issued","payload":{"token":"fake-token-bob","login":"bob"}}
+{"seq":36,"at":"2025-04-15T09:00:03Z","actor":"dana","type":"token_issued","payload":{"token":"fake-token-dana","login":"dana"}}
+{"seq":37,"at":"2025-04-15T09:00:04Z","actor":"carol","type":"token_issued","payload":{"token":"fake-token-carol","login":"carol"}}
+{"seq":38,"at":"2025-04-15T09:00:05Z","actor":"dave","type":"token_issued","payload":{"token":"fake-token-dave","login":"dave"}}
+{"seq":39,"at":"2025-04-15T09:00:06Z","actor":"erin","type":"token_issued","payload":{"token":"fake-token-erin","login":"erin"}}
+{"seq":40,"at":"2025-04-15T09:00:07Z","actor":"frank","type":"token_issued","payload":{"token":"fake-token-frank","login":"frank"}}
+{"seq":41,"at":"2025-04-15T09:00:08Z","actor":"twin","type":"token_issued","payload":{"token":"fake-token-acme-reader-installation","login":"acme-reader[bot]"}}

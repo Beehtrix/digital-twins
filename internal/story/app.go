@@ -1,0 +1,76 @@
+package story
+
+import (
+	"maps"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+)
+
+// App is a GitHub App owned by an organisation in the story. Its bot,
+// "<slug>[bot]", is the actor that installation tokens act as.
+type App struct {
+	org        *Org
+	registered orgdomain.AppRegistered
+}
+
+// App registers a GitHub App owned by the organisation, registered by the
+// organisation's actor. Describe it straight away; it is registered at the
+// next step.
+func (o *Org) App(slug, name string) *App {
+	a := &App{org: o, registered: orgdomain.AppRegistered{Slug: slug, Name: name, Owner: o.login}}
+	o.w.stage(a)
+	return a
+}
+
+func (a *App) create() { a.org.w.emit(a.org.actor, a.registered) }
+
+// Slug is the App's slug.
+func (a *App) Slug() string { return a.registered.Slug }
+
+// Bot is the login of the App's bot.
+func (a *App) Bot() string { return a.registered.Slug + orgdomain.BotSuffix }
+
+// Describe sets the description the App is registered with.
+func (a *App) Describe(description string) *App {
+	if a.org.w.staged(a, "App.Describe") {
+		a.registered.Description = description
+	}
+	return a
+}
+
+// Install installs the App on all of the organisation's repositories with the
+// permissions given (name to "read", "write" or "admin").
+func (a *App) Install(permissions map[string]string) *App {
+	a.org.w.settle()
+	a.org.w.emit(a.org.actor, orgdomain.AppInstalled{
+		App: a.registered.Slug, Org: a.org.login, Selection: orgdomain.SelectionAll,
+		Permissions: maps.Clone(permissions),
+	})
+	return a
+}
+
+// InstallOn installs the App on only the named repositories of the
+// organisation (names without the owner).
+func (a *App) InstallOn(permissions map[string]string, repos ...string) *App {
+	a.org.w.settle()
+	a.org.w.emit(a.org.actor, orgdomain.AppInstalled{
+		App: a.registered.Slug, Org: a.org.login, Selection: orgdomain.SelectionSelected,
+		Repos: repos, Permissions: maps.Clone(permissions),
+	})
+	return a
+}
+
+// Uninstall removes the App from the organisation.
+func (a *App) Uninstall() *App {
+	a.org.w.settle()
+	a.org.w.emit(a.org.actor, orgdomain.AppUninstalled{App: a.registered.Slug, Org: a.org.login})
+	return a
+}
+
+// Token has the harness issue an installation token for the App's bot, which
+// stands in for GitHub's exchange of an App's JWT for a token.
+func (a *App) Token(token string) *App {
+	a.org.w.settle()
+	a.org.w.emit(orgdomain.HarnessActor, orgdomain.TokenIssued{Token: token, Login: a.Bot()})
+	return a
+}

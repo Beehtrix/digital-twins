@@ -1,0 +1,13 @@
+// Package world is the twin's curated base world: a small organisation, its
+// repositories and the people around it, told with the story builder and
+// committed as a JSONL seed (base.jsonl). Tests and humans talk about it by
+// name ("acme/api", "the outside collaborator, dave"); docs/base-world.md says
+// who is who and which token is which viewer.
+//
+// The seed is generated from Base, never edited by hand: run `mise run gen`
+// (go generate), and TestBaseSeedIsCurrent fails when it is stale. Card 017
+// adds pull requests to Base, and card 015 layers boundary stories on top of
+// it in their own functions.
+package world
+
+//go:generate go run ./gen base.jsonl

@@ -20,12 +20,14 @@ run = [
 
 # Regenerates code from GitHub's pinned specs (fetching them first if needed):
 # the REST route table, trimmed description and ogen server (docs/rest-codegen.md),
-# and the gqlgen server for the whole GraphQL schema (docs/graphql-codegen.md).
+# the gqlgen server for the whole GraphQL schema (docs/graphql-codegen.md), and
+# the base world's seed file from its story (docs/base-world.md).
 [tasks.gen]
 run = [
   "./specs/github/refresh.sh",
   "go generate ./internal/github/rest/...",
   "go generate ./internal/github/graphql/...",
+  "go generate ./internal/world/...",
 ]
 
 # May auto-fix, then checks. Use before handing off.

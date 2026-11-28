@@ -1,0 +1,154 @@
+package world
+
+import (
+	_ "embed" // the committed seed
+	"slices"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/story"
+)
+
+// The cast and the places of the base world. docs/base-world.md describes each.
+const (
+	Org = "acme"
+
+	Owner         = "owen"  // owner of acme
+	Alice         = "alice" // member, public membership, write on the repos she works in
+	Bob           = "bob"   // member, private membership, write on the repos he works in
+	Dana          = "dana"  // member with only the organisation's base permission
+	Carol         = "carol" // invited to acme, not yet accepted
+	Dave          = "dave"  // outside collaborator on acme/billing
+	Erin          = "erin"  // not in acme at all
+	Frank         = "frank" // a user account that owns its own repositories
+	App           = "acme-reader"
+	AppBot        = App + orgdomain.BotSuffix
+	RepoAPI       = "acme/api"       // public
+	RepoOps       = "acme/ops"       // private
+	RepoBilling   = "acme/billing"   // private, with an outside collaborator
+	RepoDotfiles  = "frank/dotfiles" // public
+	RepoNotes     = "frank/notes"    // private, alice has write
+	tokenPrefix   = "fake-token-"
+	installSuffix = "-installation"
+)
+
+// read is an App permission level.
+const read = "read"
+
+// Token is the bearer token the base world issues to a user. All tokens are
+// obviously fake fixtures: they are accepted by the twin and by nothing else.
+func Token(login string) string { return tokenPrefix + login }
+
+// AppToken is the installation token the base world issues to the App's bot.
+const AppToken = tokenPrefix + App + installSuffix
+
+// A Viewer is one kind of caller of the twin and the token that acts as it.
+type Viewer struct {
+	// Kind says what sort of viewer this is, as docs/domain.md names them.
+	Kind string
+	// Login is who the token acts as: a user or the App's bot. Empty for
+	// anonymous.
+	Login string
+	// Token is the bearer token, or empty for anonymous.
+	Token string
+}
+
+// Viewers are the base world's viewer kinds, in a fixed order, each with its
+// token. Anonymous is last and has no token.
+func Viewers() []Viewer {
+	return []Viewer{
+		{"owner", Owner, Token(Owner)},
+		{"member with a public membership", Alice, Token(Alice)},
+		{"member", Bob, Token(Bob)},
+		{"member with base permission only", Dana, Token(Dana)},
+		{"pending invitee", Carol, Token(Carol)},
+		{"outside collaborator", Dave, Token(Dave)},
+		{"non-member", Erin, Token(Erin)},
+		{"user account owner", Frank, Token(Frank)},
+		{"app installation", AppBot, AppToken},
+		{"anonymous", "", ""},
+	}
+}
+
+// date is a moment of the base world: always 2025, and the story's events are
+// in the order things happen. The pull request stories of card 017 come after
+// the last of them (the tokens, on 2025-04-15).
+func date(month time.Month, day, hour, minute int) time.Time {
+	return time.Date(2025, month, day, hour, minute, 0, 0, time.UTC)
+}
+
+// Base tells the base world. It is deterministic: the same story every time.
+func Base() *story.World {
+	w := story.New(date(time.January, 20, 10, 0))
+
+	// Accounts, and frank's own repositories.
+	frank := w.User(Frank).Name("Frank Fork")
+	frank.Repo("dotfiles").AutoInit().Describe("Frank's dotfiles")
+
+	w.At(date(time.February, 3, 10, 0)).User(Owner).Name("Owen Owner")
+	w.At(date(time.February, 10, 10, 0)).User(Alice).Name("Alice Author")
+	w.At(date(time.February, 11, 9, 30))
+	frank.Repo("notes").Private().AutoInit().Describe("Frank's private notes").
+		Collaborator(Alice, orgdomain.Write) // a direct grant on a user's repository
+
+	w.At(date(time.February, 17, 10, 0)).User(Bob).Name("Bob Reviewer")
+	w.At(date(time.March, 3, 10, 0)).User(Dana).Name("Dana Member")
+	w.At(date(time.March, 10, 10, 0)).User(Carol).Name("Carol Invitee")
+	w.At(date(time.March, 17, 10, 0)).User(Dave).Name("Dave Collaborator")
+	w.At(date(time.March, 24, 10, 0)).User(Erin).Name("Erin Stranger")
+
+	// The organisation, shaped like the test org: members get the base read
+	// permission, and write is given per repository as a direct grant;
+	// members can't create repositories; two-factor authentication is required.
+	no, yes := false, true
+	acme := w.At(date(time.April, 7, 9, 0)).Org(Org, Owner).Name("Acme").Describe("The base world's organisation")
+	acme.Plan("free", 976562499, 10000, 0) // believed: GitHub's Free plan, see docs/test-org.md
+	acme.Configure(orgdomain.OrgSettingChanged{MembersCanCreateRepositories: &no, TwoFactorRequired: &yes})
+
+	w.At(date(time.April, 7, 10, 0))
+	acme.Member(Alice).Public()
+	acme.Member(Bob)
+	acme.Member(Dana)
+	acme.Invite(Carol) // never accepted: the pending invitee
+
+	// Repositories, with permissions given in different ways: base read for
+	// every member, a direct write grant, and a direct grant to someone who
+	// isn't a member.
+	w.At(date(time.April, 8, 9, 0))
+	acme.Repo("api").AutoInit().Describe("The public API").
+		Collaborator(Alice, orgdomain.Write).
+		Collaborator(Bob, orgdomain.Write)
+	acme.Repo("ops").Private().AutoInit().Describe("Private operations notes").
+		Collaborator(Alice, orgdomain.Write).
+		Collaborator(Bob, orgdomain.Write)
+	acme.Repo("billing").Private().AutoInit().Describe("Private, with an outside collaborator").
+		Collaborator(Dave, orgdomain.Write)
+
+	// An App installed on all of acme's repositories, read-only.
+	w.At(date(time.April, 14, 9, 0))
+	reader := acme.App(App, "Acme Reader").Describe("Reads everything in acme")
+	reader.Install(map[string]string{
+		"contents": read, "issues": read, "members": read, "metadata": read, "pull_requests": read,
+	})
+
+	// A token for every viewer that can have one. Users issue their own;
+	// the harness issues the App's.
+	w.At(date(time.April, 15, 9, 0))
+	for _, v := range Viewers() {
+		switch {
+		case v.Token == "":
+		case v.Login == AppBot:
+			reader.Token(v.Token)
+		default:
+			w.Do(v.Login, orgdomain.TokenIssued{Token: v.Token, Login: v.Login})
+		}
+	}
+	return w
+}
+
+//go:embed base.jsonl
+var baseJSONL []byte
+
+// BaseJSONL is the committed seed of the base world. A test checks it is what
+// Base tells.
+func BaseJSONL() []byte { return slices.Clone(baseJSONL) }

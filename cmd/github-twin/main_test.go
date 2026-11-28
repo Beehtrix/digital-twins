@@ -9,11 +9,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
+	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
@@ -217,5 +219,25 @@ func TestRunFailsLoudlyOnABadSeed(t *testing.T) {
 	}
 	if err := run(t.Context(), []string{"-seed-file", filepath.Join(t.TempDir(), "missing")}, env(nil), io.Discard, nil); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("a missing seed file: error = %v", err)
+	}
+}
+
+// The base world, as a human would run it: from its seed file, with the
+// default clock start (the seed's last event), so all of it is visible.
+func TestRunServesTheBaseWorld(t *testing.T) {
+	t.Parallel()
+
+	events, err := world.Base().Events()
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr, stderr, stop := runInBackground(t, "-seed-file", "../../internal/world/base.jsonl", "-clock", "manual")
+	defer func() { _ = stop() }()
+	want := `"seq":` + strconv.Itoa(len(events)) + `,`
+	if _, body := get(t, "http://"+addr+"/_twin/status"); !strings.Contains(body, want) || !strings.Contains(body, `"pending":0`) {
+		t.Errorf("status = %s, want %s and nothing pending", body, want)
+	}
+	if out := stderr.String(); !strings.Contains(out, strconv.Itoa(len(events))+" events, 0 scheduled") {
+		t.Errorf("startup line:\n%s", out)
 	}
 }
