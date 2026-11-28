@@ -84,7 +84,7 @@ A new domain is a new package that implements `eventlog.Domain` and is built by 
 
 A bot and its App both take the sequence of the `app_registered` event: they are different types, so their node IDs differ.
 
-An event can create several things of one kind (a review and its comments). The first takes the sequence and the rest `ids.Child(seq, i)`, that is `seq * 1000 + i`, so IDs of a kind still rise with the sequence ([pull request events](pull-request-events.md#identifiers)). The pull request domain's node IDs carry the repository's ID (`ids.NodeInRepo` and the shapes beside it).
+An event can create several things of one kind (a review and its comments). The event's own entity (the review) takes the sequence and its children (the comments) `ids.Child(seq, i)`, that is `seq * 1000 + i`, so IDs of a kind still rise with the sequence ([pull request events](pull-request-events.md#identifiers)). The pull request domain's node IDs carry the repository's ID (`ids.NodeInRepo` and the shapes beside it).
 
 ## JSONL
 

@@ -14,15 +14,21 @@ import (
 type Store struct {
 	commits  map[string]*Commit
 	branches map[string]string
+	// anc memoises ancestors: a commit's parents never change, so its
+	// ancestors don't, until a commit is added that one was waiting for.
+	anc map[string]map[string]bool
 }
 
 // NewStore returns an empty store.
 func NewStore() *Store {
-	return &Store{commits: map[string]*Commit{}, branches: map[string]string{}}
+	return &Store{commits: map[string]*Commit{}, branches: map[string]string{}, anc: map[string]map[string]bool{}}
 }
 
 // Add records a commit. Its parents must already be there.
-func (s *Store) Add(c *Commit) { s.commits[c.SHA] = c }
+func (s *Store) Add(c *Commit) {
+	s.commits[c.SHA] = c
+	clear(s.anc)
+}
 
 // SetBranch points a branch at a commit, creating it if need be.
 func (s *Store) SetBranch(name, sha string) { s.branches[name] = sha }
@@ -114,7 +120,18 @@ func (s *Store) pushParent(branch, from string, force bool) (*Commit, error) {
 
 // ancestors is the set of SHAs reachable from sha through parents, sha
 // included.
+//
+// The result is shared: callers must not change it.
 func (s *Store) ancestors(sha string) map[string]bool {
+	if m, ok := s.anc[sha]; ok {
+		return m
+	}
+	m := s.walk(sha)
+	s.anc[sha] = m
+	return m
+}
+
+func (s *Store) walk(sha string) map[string]bool {
 	seen := map[string]bool{}
 	stack := []string{sha}
 	for len(stack) > 0 {
@@ -137,8 +154,8 @@ func (s *Store) IsAncestor(a, b string) bool { return s.ancestors(b)[a] }
 
 // MergeBase is the best common ancestor of two commits: a common ancestor
 // that isn't an ancestor of another. If there are several (a criss-cross
-// merge), the latest by committer date, then the smallest SHA (git's choice
-// among them is not settled, believed). The second result is false if the
+// merge), the latest by committer date, then the smallest SHA (believed: git's
+// choice among them is not settled). The second result is false if the
 // histories share nothing.
 func (s *Store) MergeBase(a, b string) (string, bool) {
 	inA, inB := s.ancestors(a), s.ancestors(b)

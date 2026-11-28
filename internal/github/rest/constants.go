@@ -50,7 +50,11 @@ func orgSafe() []string {
 // open_issues, which reads the projection (Repo.OpenIssues) and so isn't a
 // constant; and commits_pushed gives the repository content, but language is
 // GitHub's guess from file extensions, which the twin does not make, so it
-// stays null (a known divergence: docs/domain-pull-requests.md).
+// stays null (a known divergence: docs/domain-pull-requests.md). `size` (which
+// a push would change) is checked not to be a constant: it is not in fields.txt
+// for the repository, so it isn't served, and listing commits_pushed as safe
+// stays honest. If `size` is ever served it must read the projection, and this
+// list must change.
 func repoSafe() []string { return append(orgSafe(), prSafe()...) }
 
 // prSafe are the pull request domain's event types, reviewed for both groups.

@@ -12,14 +12,19 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
-// runPullGit recomputes, for every open pull request, the commits it spans (its
+// runPullGit recomputes, for the open pull requests the event can have changed, the commits it spans (its
 // head, base and merge base), its commits, its changed files and the counts
 // that come from them. A closed or merged pull request keeps what it had when it
 // closed (frozen_head_sha, frozen_merge_base_sha), as GitHub's does, and is
 // not touched: so a push to the head, or a merge that moves the base, can't
-// change a finished pull request's files. Brute force: every open pull
-// request, every tick of this module's events, which is fine at test scale.
-func runPullGit(ctx context.Context, tx *sql.Tx, _ eventlog.Event) error {
+// change a finished pull request's files. Which pull requests the event can
+// have changed is gitScope's answer, so a comment or a label costs nothing and
+// a push costs the pull requests on that branch.
+func runPullGit(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	scope, ok, err := gitScope(ctx, tx, ev)
+	if err != nil || !ok {
+		return err
+	}
 	type openPull struct {
 		id, repoID                 int64
 		base, head                 string
@@ -28,7 +33,8 @@ func runPullGit(ctx context.Context, tx *sql.Tx, _ eventlog.Event) error {
 	pulls, err := queryAll(ctx, tx, func(r *sql.Rows) (openPull, error) {
 		var x openPull
 		return x, scanErr(r.Scan(&x.id, &x.repoID, &x.base, &x.head, &x.frozenHead, &x.frozenMergeBse))
-	}, `SELECT id, repo_id, base_branch, head_branch, frozen_head_sha, frozen_merge_base_sha FROM pulls WHERE state = 'open' ORDER BY id`)
+	}, `SELECT id, repo_id, base_branch, head_branch, frozen_head_sha, frozen_merge_base_sha FROM pulls
+		WHERE state = 'open' AND `+scope.where+` ORDER BY id`, scope.args...)
 	if err != nil {
 		return err
 	}
@@ -111,7 +117,11 @@ func fileAt(ctx context.Context, tx *sql.Tx, repoID int64, sha, path string) (co
 // on the old side (LEFT) is outdated only when its file leaves the pull
 // request. The line of an outdated thread is NULL (observed). GitHub's own rule
 // is not documented, so this is the simplest one that fits what was observed.
-func runThreads(ctx context.Context, tx *sql.Tx, _ eventlog.Event) error {
+func runThreads(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	scope, ok, err := gitScope(ctx, tx, ev)
+	if err != nil || !ok {
+		return err
+	}
 	type threadRow struct {
 		id, pullID, repoID, line int64
 		path, side, origin, head string
@@ -126,7 +136,7 @@ func runThreads(ctx context.Context, tx *sql.Tx, _ eventlog.Event) error {
 		return x, scanErr(err)
 	}, `SELECT t.id, t.pull_id, p.repo_id, t.path, t.side, t.line, t.start_line, t.original_commit_sha, p.head_sha,
 			EXISTS (SELECT 1 FROM pull_files f WHERE f.pull_id = p.id AND f.path = t.path)
-		FROM review_threads t JOIN pulls p ON p.id = t.pull_id WHERE p.state = 'open' ORDER BY t.id`)
+		FROM review_threads t JOIN pulls p ON p.id = t.pull_id WHERE p.state = 'open' AND `+scope.where+` ORDER BY t.id`, scope.args...)
 	if err != nil {
 		return err
 	}
@@ -185,15 +195,95 @@ func threadNow(ctx context.Context, tx *sql.Tx, repoID int64, path, side, origin
 	return false, mapped, start, nil
 }
 
-// runCounts recomputes the comment and review counts of every pull request,
-// and each repository's open_issues (its open pull requests: a column of the
-// organisation module's table that only this system writes).
-func runCounts(ctx context.Context, tx *sql.Tx, _ eventlog.Event) error {
-	if err := exec(ctx, tx, `UPDATE repos SET open_issues = (SELECT COUNT(*) FROM pulls p WHERE p.repo_id = repos.id AND p.state = 'open')`); err != nil {
+// scope is which open pull requests of a repository an event can have changed:
+// a where clause on pulls (p. columns are not used, so it works on the table
+// alone or aliased p in the one place that needs it).
+type scope struct {
+	where string
+	args  []any
+}
+
+// gitScope says which open pull requests' git state an event can have
+// changed, and false if it can't have changed any. Pushes change the pull
+// requests whose head or base is the branch; a merge moves its base; opening,
+// reopening, a base edit and a head deletion change the one pull request (and
+// whatever shares its branches); nothing else (a comment, a label, a review)
+// touches git, so those events cost nothing here.
+func gitScope(ctx context.Context, tx *sql.Tx, ev eventlog.Event) (scope, bool, error) {
+	var repo string
+	var number int
+	var branch string
+	switch p := ev.Payload.(type) {
+	case prdomain.CommitsPushed:
+		repo, branch = p.Repo, p.Branch
+	case prdomain.PROpened:
+		repo, number = p.Repo, -1 // the new pull request is the repository's latest
+	case prdomain.PRReopened:
+		repo, number = p.Repo, p.Number
+	case prdomain.PREdited:
+		repo, number = p.Repo, p.Number
+	case prdomain.PRMerged:
+		repo, number = p.Repo, p.Number
+	case prdomain.HeadRefDeleted:
+		repo, number = p.Repo, p.Number
+	default:
+		return scope{}, false, nil
+	}
+	repoID, err := repoIDOf(ctx, tx, repo)
+	if err != nil {
+		return scope{}, false, err
+	}
+	if number == -1 {
+		if number, err = one[int](ctx, tx, `SELECT MAX(number) FROM pulls WHERE repo_id = ?`, repoID); err != nil {
+			return scope{}, false, err
+		}
+	}
+	if branch == "" {
+		// The branches a pull request's own change can move: its head and base.
+		var head, base string
+		if err := tx.QueryRowContext(ctx, `SELECT head_branch, base_branch FROM pulls WHERE repo_id = ? AND number = ?`, repoID, number).Scan(&head, &base); err != nil {
+			return scope{}, false, fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+		}
+		return scope{where: `repo_id = ? AND (number = ? OR head_branch IN (?, ?) OR base_branch IN (?, ?))`, args: []any{repoID, number, head, base, head, base}}, true, nil
+	}
+	return scope{where: `repo_id = ? AND (head_branch = ? OR base_branch = ?)`, args: []any{repoID, branch, branch}}, true, nil
+}
+
+// eventRepo is the repository a pull request event is about, for the
+// systems that only need to look there.
+func eventRepo(ev eventlog.Event) (string, bool) {
+	switch p := ev.Payload.(type) {
+	case prdomain.PROpened:
+		return p.Repo, true
+	case prdomain.PullEvent:
+		repo, _ := p.Pull()
+		return repo, true
+	}
+	return "", false
+}
+
+// runCounts recomputes the comment and review counts of the event's
+// repository's pull requests, and its open_issues (its open pull requests: a
+// column of the organisation module's table that only this system writes).
+// Only the event's repository can have changed, so only it is touched.
+//
+// open_issues is the open pull requests only because the twin has no issues:
+// when issues exist it must count open issues as well, as GitHub's does.
+func runCounts(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	repo, ok := eventRepo(ev)
+	if !ok {
+		return nil
+	}
+	repoID, err := repoIDOf(ctx, tx, repo)
+	if err != nil {
+		return err
+	}
+	if err := exec(ctx, tx, `UPDATE repos SET open_issues = (SELECT COUNT(*) FROM pulls p WHERE p.repo_id = repos.id AND p.state = 'open') WHERE id = ?`, repoID); err != nil {
 		return err
 	}
 	return exec(ctx, tx, `UPDATE pulls SET
 		comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id),
 		review_comment_count = (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id),
-		review_count = (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id)`)
+		review_count = (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id)
+		WHERE repo_id = ?`, repoID)
 }

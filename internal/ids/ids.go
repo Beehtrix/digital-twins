@@ -59,10 +59,10 @@ const (
 	OnReviewComment ReactionSubject = 4
 )
 
-// ChildrenPerSequence is how many entities one event can create of a kind:
-// an event's first entity takes the event's sequence as its database ID and
-// the rest take Child(seq, i), so a review can hold up to this many less one
-// comments.
+// ChildrenPerSequence is how many entities one event can create of a kind
+// through Child: a review's comments are Child(seq, 1), (seq, 2), ... (the
+// review itself takes the sequence), so a review holds up to this many less
+// one comments.
 const ChildrenPerSequence = 1000
 
 // ErrNodeID is wrapped by every error from ParseNode.
@@ -79,12 +79,19 @@ var ErrNodeTemplate = errors.New("invalid global ID template")
 // change (an offset, say) stays in one function.
 func Database(seq int64) int64 { return seq }
 
-// Child returns the database ID of the i'th (from 1) entity of one kind that
-// an event creates beyond its first, which takes the sequence itself: a review
-// submitted at sequence 9 is review 9, and its comments are 9001, 9002, ...
-// (separate kinds are separate ID sequences, as on GitHub). IDs of one kind
-// still rise with the sequence, so ordering by ID is creation order. i must
-// be below ChildrenPerSequence; the PR domain refuses events that need more.
+// Child returns the database ID of the i'th (from 1) child of the event with
+// the given sequence, such as a review's comments: a review submitted at
+// sequence 9 is review 9, and its comments are 9001, 9002, ... Every child,
+// the first included, uses Child, so comments never share the sequence. The
+// PR issue ID is Child(seq, 1) too, but it is a separate kind from review
+// comments (kinds are separate ID sequences, as on GitHub). IDs of one kind
+// still rise with the sequence, so ordering by ID is creation order. i must be
+// below ChildrenPerSequence; the PR domain refuses events that need more.
+//
+// These IDs are about 1000 times the sequence, so a client that stores them in
+// an int32 overflows beyond about 2.1 million events (database IDs that big
+// are also above GitHub's int32 limit for some kinds); test worlds are far
+// smaller.
 func Child(seq int64, i int) int64 { return seq*ChildrenPerSequence + int64(i) }
 
 // Node returns the node ID in GitHub's current format: the kind, an
