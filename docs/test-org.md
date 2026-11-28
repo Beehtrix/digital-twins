@@ -9,10 +9,10 @@ The org exists to record fidelity tests against real GitHub. It was set up by ha
 | Step | State |
 | --- | --- |
 | 0. 1Password vault, Firefox containers | Done 2026-11-28 |
-| 1. Persona accounts | `ghtwin-admin` and `ghtwin-alpha` done 2026-11-28; `bravo`, `charlie`, `outsider` to do, a few hours apart |
-| 2. Org, settings, repos | Done 2026-11-28; `alpha` is a member with write; `bravo`, `charlie` to invite |
+| 1. Persona accounts | `ghtwin-admin`, `ghtwin-alpha` and `ghtwin-bravo` done 2026-11-28. `ghtwin-charlie` signed up 2026-11-28 but its profile is hidden (see below). `outsider` to do, on a later day |
+| 2. Org, settings, repos | Done 2026-11-28; `alpha` and `bravo` are members with write (not on `private-collab`); `charlie` invited, not to accept until its profile is visible |
 | 3. GitHub App (reader) | Done 2026-11-28 |
-| 4. Persona gh logins | `ghtwin-admin`, `ghtwin-alpha` done 2026-11-28; the rest after their signups |
+| 4. Persona gh logins | `ghtwin-admin`, `ghtwin-alpha`, `ghtwin-bravo` done 2026-11-28; the rest after their signups |
 | License | MIT, added 2026-11-28 |
 
 ## Org
@@ -38,11 +38,12 @@ Membership is private by default, so `orgs/ghtwin-lab/public_members` is empty.
 
 All created by `ghtwin-admin` with a README (an initial commit on `main`), no license and no `.gitignore`.
 
-| Repo              | Visibility | Use                                              |
-| ----------------- | ---------- | ------------------------------------------------ |
-| `sandbox-a`       | public     | PR scenarios                                     |
-| `sandbox-b`       | public     | PR scenarios; a second repo for cross-repo cases |
-| `private-sandbox` | private    | 404 vs 403 checks                                |
+| Repo              | Visibility | Use                                                          |
+| ----------------- | ---------- | ------------------------------------------------------------ |
+| `sandbox-a`       | public     | PR scenarios                                                 |
+| `sandbox-b`       | public     | PR scenarios; a second repo for cross-repo cases             |
+| `private-sandbox` | private    | 404 vs 403 checks                                            |
+| `private-collab`  | private    | Outside collaborator cases; members have only base read here |
 
 Free-plan limits on private repos (branch protection, rulesets, required reviewers, draft PRs) mean those scenarios run in the public repos.
 
@@ -52,7 +53,7 @@ Free-plan limits on private repos (branch protection, rulesets, required reviewe
 | --- | --- | --- | --- |
 | `ghtwin-admin` | Owns the org and App, approves OAuth apps. Not a scenario actor | Owner | `~/.config/gh-ghtwin/admin` |
 | `ghtwin-alpha` | Usually the PR author | Member (write) | `~/.config/gh-ghtwin/alpha` |
-| `ghtwin-bravo` | Usually a reviewer | Member (write), to invite | `~/.config/gh-ghtwin/bravo` |
+| `ghtwin-bravo` | Usually a reviewer | Member (write) | `~/.config/gh-ghtwin/bravo` |
 | `ghtwin-charlie` | Usually a reviewer | Member (write), to invite | `~/.config/gh-ghtwin/charlie` |
 | `ghtwin-outsider` | Non-member: 404s, `authorAssociation` NONE/CONTRIBUTOR, fork PRs | No | `~/.config/gh-ghtwin/outsider` |
 | `ghtwin-app-reader[bot]` | The read-only App | Installed | none: tokens are minted from the key |
@@ -64,7 +65,7 @@ Each persona account has:
 - TOTP 2FA
 - the bio "Test account for ghtwin-lab. Automation only, not a person."
 
-User ids: `ghtwin-admin` 362305765, `ghtwin-alpha` 362317378.
+User ids: `ghtwin-admin` 362305765, `ghtwin-alpha` 362317378, `ghtwin-bravo` 362329097, `ghtwin-charlie` 362330955.
 
 ## GitHub App: `ghtwin-app-reader`
 
@@ -122,6 +123,22 @@ These were observed during setup. They aren't recordings yet, so they count as "
 - **`op` reads a dot in an assignment field name as a section separator**, so `private-key.pem[file]=…` creates a file called `pem`. Escape it: `private-key\.pem[file]=…`.
 - **Installation tokens:** core rate limit 5000 an hour, and responses carry `X-Accepted-GitHub-Permissions`.
 - **The private repo returns 404 to non-members**, as documented.
+- **Pending org invitations** (bravo, 2026-11-28, seen as admin):
+  - `memberships/{user}` shows `state: pending`, `role: member`.
+  - `orgs/{org}/invitations` calls the same role `direct_member`.
+  - Pending users aren't in `orgs/{org}/members`, and `orgs/{org}/members/{user}` returns 404 for them, to an owner and to a member.
+  - GraphQL lists them in `pendingMembers`, not in `membersWithRole`.
+- **`ghtwin-charlie`'s profile is hidden**, probably because the account was flagged (2026-11-28). Charlie was created at 12:52Z, seven minutes after bravo and the fourth signup that day.
+  - `users/ghtwin-charlie` returns 404 to everyone, including charlie's own token, and so does the logged-out web profile. User search doesn't find it.
+  - `/user`, the gh login and the org invite all work, and no banner appears on charlie's own profile page.
+  - The next step is to wait, then appeal to GitHub Support if it's still hidden.
+  - Lesson: leave hours between signups, not minutes.
+- **A pending invitee is a non-member** (bravo, 2026-11-28, as bravo):
+  - `user/memberships/orgs/{org}` returns 200 with `state: pending` and `direct_membership: false`, which becomes `true` on accepting. It also has an `enterprise_teams_providing_indirect_membership` field.
+  - `user/orgs` is empty, and GraphQL `viewerIsAMember` is false.
+  - `orgs/{org}/members/{self}` returns 404.
+  - Only public repos are visible, and the private repo returns 404.
+- **`orgs/{org}/invitations` timestamps aren't GitHub's usual format.** `created_at` came back as `2026-11-28T23:49:03.000+11:00`: milliseconds and a local offset, not whole seconds with `Z`. The offset is probably the inviter's or Jack's time zone. Timestamp comparisons can't assume `Z` everywhere.
 - **No check suites** on initial commits made in the web UI, with Actions on and no workflows. Whether a git push creates an Actions check suite is still untested.
 
 ## Known gaps against Enterprise Cloud
