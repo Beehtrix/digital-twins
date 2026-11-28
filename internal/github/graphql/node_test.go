@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
@@ -189,4 +190,21 @@ func TestFieldsOutsideTheDomainAreNotImplemented(t *testing.T) {
 	if len(r.Errors) != 1 || r.Errors[0]["message"] != "not implemented: OrganizationMemberEdge.hasTwoFactorEnabled" {
 		t.Errorf("%s", r.Raw)
 	}
+}
+
+// isSiteAdmin and archivedAt are served as constants because no cause in the
+// model can change them. This test names that limit: when a site-admin cause or
+// an organisation-archive cause is added, it fails, and the two functions in
+// convert.go must start reading the projection instead.
+func TestNoSiteAdminOrArchiveCause(t *testing.T) {
+	t.Parallel()
+	for _, p := range orgdomain.New().Payloads() {
+		typ := string(p.EventType())
+		if strings.Contains(typ, "site_admin") || strings.Contains(typ, "org_archived") || strings.Contains(typ, "org_unarchived") {
+			t.Errorf("event %q can change isSiteAdmin or archivedAt: make them read the projection (convert.go)", typ)
+		}
+	}
+	f := newBase(t)
+	r := f.ask("owen", `{ organization(login: "acme") { archivedAt } user(login: "owen") { isSiteAdmin } }`)
+	r.want(t, `{"organization":{"archivedAt":null},"user":{"isSiteAdmin":false}}`)
 }

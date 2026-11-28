@@ -57,6 +57,9 @@ func checkFields(schema *ast.Schema, implemented map[string]bool) error {
 // projection, and every read runs the log's release, which isn't safe to call
 // concurrently. The server holds the twin for the whole request (Twin.
 // Exclusive), so this is the only concurrency left, and the lock removes it.
+// A resolver must therefore never wait on another field's resolution (it
+// can't, the lock is held), nor on the twin's own lock (Twin.Exclusive, held
+// by the server for the whole request): either would deadlock.
 // The responses stay deterministic because writeResponse puts the errors in
 // document order.
 type gate struct {

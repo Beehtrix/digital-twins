@@ -39,7 +39,7 @@ type connArgs struct {
 //   - a cursor that doesn't decode, or that doesn't suit the ordering:
 //     INVALID_CURSOR_ARGUMENTS; an empty or null cursor means none.
 //
-// The order those checks run in is believed, as only single faults were tried.
+// believed: the order those checks run in, as only single faults were tried.
 func (a connArgs) page(ctx context.Context) (projection.PageArgs, error) {
 	var p projection.PageArgs
 	if a.first != nil && a.last != nil {

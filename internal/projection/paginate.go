@@ -11,6 +11,9 @@ import (
 // ErrPageSize means a page size below zero.
 var ErrPageSize = errors.New("page size can't be negative")
 
+// ErrPageArgs means PageArgs that can't be combined, or a negative offset.
+var ErrPageArgs = errors.New("invalid page arguments")
+
 // PageArgs is one page of a listing, in GraphQL's terms: forward paging is
 // first and after, backward paging is last and before, and After and Before
 // may both bound the window. Size is first or last. The API layer decides
@@ -26,6 +29,11 @@ type PageArgs struct {
 	// After keeps only rows after the cursor in the listing's order, and
 	// Before only rows before it. Empty means unbounded.
 	After, Before string
+	// Offset skips this many rows of the window before a forward page, for
+	// REST's page and per_page (page n is Offset (n-1)*per_page), which are
+	// offsets, not cursors. It can't be combined with Backward, After or
+	// Before (ErrPageArgs). Cursors are still returned.
+	Offset int
 }
 
 // PageInfo says where a page sits in its listing, as GraphQL's pageInfo.
@@ -93,6 +101,9 @@ func Paginate[T any](ctx context.Context, q Querier, s Spec[T]) (Paged[T], error
 	if s.Page.Size < 0 {
 		return Paged[T]{}, fmt.Errorf("%w: %d", ErrPageSize, s.Page.Size)
 	}
+	if p := s.Page; p.Offset < 0 || (p.Offset > 0 && (p.Backward || p.After != "" || p.Before != "")) {
+		return Paged[T]{}, fmt.Errorf("%w: offset %d with backward %v, after %q, before %q", ErrPageArgs, p.Offset, p.Backward, p.After, p.Before)
+	}
 	total, err := count(ctx, q, s)
 	if err != nil {
 		return Paged[T]{}, err
@@ -138,6 +149,9 @@ func Paginate[T any](ctx context.Context, q Querier, s Spec[T]) (Paged[T], error
 // flags is PageInfo's HasNext and HasPrevious, given whether the window held
 // more rows than the page.
 func (s Spec[T]) flags(more bool) (hasNext, hasPrevious bool) {
+	if s.Page.Offset > 0 {
+		return more, true // an offset page has rows before it
+	}
 	bothBounds := s.Page.After != "" && s.Page.Before != ""
 	if s.Page.Backward {
 		return s.Page.Before != "" && !bothBounds, more
@@ -184,8 +198,8 @@ func (s Spec[T]) statement() (string, []any, error) {
 	}
 	// keyExpr, ID and dir are fixed by the caller's code, never by a client.
 	query := "SELECT " + s.Select + ", " + keyExpr + ", " + s.ID + " " + s.From + where(conds) +
-		" ORDER BY " + keyExpr + " " + dir + ", " + s.ID + " " + dir + " LIMIT ?"
-	return query, append(args, s.Page.Size+1), nil
+		" ORDER BY " + keyExpr + " " + dir + ", " + s.ID + " " + dir + " LIMIT ? OFFSET ?"
+	return query, append(args, s.Page.Size+1, s.Page.Offset), nil
 }
 
 // count is the size of the whole listing: the base conditions, no cursors.

@@ -108,3 +108,31 @@ func TestPaginate(t *testing.T) {
 		t.Errorf("after an ID with no row: %v", got.Items)
 	}
 }
+
+func TestPaginateOffset(t *testing.T) {
+	t.Parallel()
+
+	ctx, db := context.Background(), items(t)
+	run := func(s projection.Spec[string]) projection.Paged[string] {
+		t.Helper()
+		p, err := projection.Paginate(ctx, db, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	all := run(spec("", projection.PageArgs{Size: 10}))
+	// REST pages: page 2 of 2 per page, and what it refuses.
+	page2 := run(spec("", projection.PageArgs{Size: 2, Offset: 2}))
+	if !slices.Equal(page2.Items, []string{"e!", "c!"}) || !page2.HasNext || !page2.HasPrevious || page2.Total != 5 {
+		t.Errorf("offset page: %v %+v", page2.Items, page2.PageInfo)
+	}
+	if last := run(spec("", projection.PageArgs{Size: 2, Offset: 4})); !slices.Equal(last.Items, []string{"a!"}) || last.HasNext {
+		t.Errorf("last offset page: %v %+v", last.Items, last.PageInfo)
+	}
+	for _, bad := range []projection.PageArgs{{Size: 1, Offset: -1}, {Size: 1, Offset: 1, Backward: true}, {Size: 1, Offset: 1, After: all.EndCursor}} {
+		if _, err := projection.Paginate(ctx, db, spec("", bad)); !errors.Is(err, projection.ErrPageArgs) {
+			t.Errorf("%+v: %v", bad, err)
+		}
+	}
+}

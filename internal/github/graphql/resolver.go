@@ -53,7 +53,9 @@ func viewerOf(ctx context.Context) orgproj.Viewer { return auth.ViewerFrom(ctx) 
 func isBot(v orgproj.Viewer) bool { return strings.HasSuffix(string(v), orgdomain.BotSuffix) }
 
 // fail turns an error from the reader into the error GraphQL answers with.
-// what describes the thing asked for, for NOT_FOUND.
+// notFoundMsg is GitHub's NOT_FOUND text for the thing asked for; it is always
+// real text, even where the thing was just found, so a race can't give a
+// consumer an empty message.
 func fail(err error, notFoundMsg string) error {
 	switch {
 	case errors.Is(err, orgproj.ErrNotFound):
@@ -71,9 +73,9 @@ type queryResolver struct {
 	r *Resolver
 }
 
-// Viewer is the user the token acts as. An App's bot isn't a user, and
-// GitHub refuses it (believed: docs/domain.md "The viewer", not observable
-// without an installation token).
+// Viewer is the user the token acts as. believed: an App's bot isn't a user,
+// and GitHub refuses it with FORBIDDEN (docs/domain.md "The viewer", not
+// observable without an installation token).
 func (q queryResolver) Viewer(ctx context.Context) (*model.User, error) {
 	v := viewerOf(ctx)
 	if isBot(v) || v == "" {
@@ -110,7 +112,7 @@ func (q queryResolver) RepositoryOwner(ctx context.Context, login string) (model
 		return nil, nil //nolint:nilnil // GitHub answers a null owner without an error
 	}
 	if err != nil {
-		return nil, fail(err, "")
+		return nil, fail(err, "Could not resolve to a RepositoryOwner with the login of '"+login+"'.")
 	}
 	return q.r.owner(ctx, a)
 }
@@ -123,19 +125,22 @@ func (r *Resolver) owner(ctx context.Context, a orgproj.Account) (model.Reposito
 	}
 	o, err := r.reader.OrgByID(ctx, viewerOf(ctx), a.ID)
 	if err != nil {
-		return nil, fail(err, "")
+		return nil, fail(err, fmt.Sprintf("Could not resolve to an Organization with the database id of %d.", a.ID))
 	}
 	return orgModel(o), nil
 }
 
-// Repository ignores followRenames: the twin has no renames yet.
+// Repository ignores followRenames. That is faithful, not a guess: the argument
+// only matters for a repository that was renamed, and the twin models no
+// rename (docs/domain.md lists it as not in v1), so following or not finds the
+// same repository.
 func (q queryResolver) Repository(ctx context.Context, _ *bool, name string, owner string) (*model.Repository, error) {
 	v := viewerOf(ctx)
 	repo, err := q.r.reader.Repo(ctx, v, owner+"/"+name)
 	if err != nil {
 		return nil, fail(err, "Could not resolve to a Repository with the name '"+owner+"/"+name+"'.")
 	}
-	return repoModel(repo, isBot(v)), nil
+	return repoModel(repo, isBot(v))
 }
 
 // maxNodeIDs is GitHub's limit on ids in one nodes query.
@@ -201,7 +206,7 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 	}
 	v := viewerOf(ctx)
 	var found model.Node
-	switch kind {
+	switch kind { //nolint:exhaustive // an App's ID and a type the twin lacks are both not found (default)
 	case ids.User:
 		var a orgproj.Account
 		if a, err = r.reader.AccountByID(ctx, n, orgproj.KindUser, orgproj.KindOrganization); err == nil {
@@ -222,16 +227,18 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 	case ids.Repository:
 		var repo orgproj.Repo
 		if repo, err = r.reader.RepoByID(ctx, v, n); err == nil {
-			found = repoModel(repo, isBot(v))
+			var m *model.Repository
+			if m, err = repoModel(repo, isBot(v)); err != nil {
+				return nil, err
+			}
+			found = m
 		}
 	case ids.Bot:
 		var a orgproj.Account
 		if a, err = r.reader.AccountByID(ctx, n, orgproj.KindBot); err == nil {
 			found = botModel(a)
 		}
-	case ids.App:
-		err = orgproj.ErrNotFound
-	default:
+	default: // an App's ID, or a type the twin doesn't have
 		err = orgproj.ErrNotFound
 	}
 	if err != nil {
@@ -258,7 +265,7 @@ func (o organizationResolver) settings(ctx context.Context, obj *model.Organizat
 	v := viewerOf(ctx)
 	org, err := o.r.reader.Org(ctx, v, obj.Login)
 	if err != nil {
-		return orgproj.OrgSettings{}, fail(err, "")
+		return orgproj.OrgSettings{}, fail(err, "Could not resolve to an Organization with the login of '"+obj.Login+"'.")
 	}
 	if org.Settings == nil {
 		return orgproj.OrgSettings{}, forbidden("%s does not have the right permission to view %s.", v, field)
@@ -295,9 +302,9 @@ func (o organizationResolver) Repositories(ctx context.Context, obj *model.Organ
 	v := viewerOf(ctx)
 	page, err := o.r.reader.OwnerRepos(ctx, v, obj.Login, q)
 	if err != nil {
-		return nil, cursorError(fail(err, ""), q.Page)
+		return nil, cursorError(fail(err, "Could not resolve to an Organization with the login of '"+obj.Login+"'."), q.Page)
 	}
-	return repoConnection(page, isBot(v)), nil
+	return repoConnection(page, isBot(v))
 }
 
 func (o organizationResolver) MembersWithRole(ctx context.Context, obj *model.Organization, after, before *string, first, last *int) (*model.OrganizationMemberConnection, error) {
@@ -307,7 +314,7 @@ func (o organizationResolver) MembersWithRole(ctx context.Context, obj *model.Or
 	}
 	page, err := o.r.reader.Members(ctx, viewerOf(ctx), obj.Login, p)
 	if err != nil {
-		return nil, cursorError(fail(err, ""), p)
+		return nil, cursorError(fail(err, "Could not resolve to an Organization with the login of '"+obj.Login+"'."), p)
 	}
 	nodes, edges := mapPage(page,
 		func(m orgproj.Member) *model.User { return userModel(m.Account) },
@@ -336,7 +343,7 @@ func (o organizationResolver) PendingMembers(ctx context.Context, obj *model.Org
 		return nil, forbidden("%s does not have the right permission to view pendingMembers.", v)
 	}
 	if err != nil {
-		return nil, cursorError(fail(err, ""), p)
+		return nil, cursorError(fail(err, "Could not resolve to an Organization with the login of '"+obj.Login+"'."), p)
 	}
 	nodes, edges := mapPage(page, userModel,
 		func(cursor string, n *model.User) *model.UserEdge { return &model.UserEdge{Cursor: cursor, Node: n} })
@@ -367,7 +374,7 @@ func (u userResolver) Organizations(ctx context.Context, obj *model.User, after,
 	}
 	page, err := u.r.reader.UserOrgs(ctx, viewerOf(ctx), obj.Login, p)
 	if err != nil {
-		return nil, cursorError(fail(err, ""), p)
+		return nil, cursorError(fail(err, "Could not resolve to a User with the login of '"+obj.Login+"'."), p)
 	}
 	nodes, edges := mapPage(page, orgModel,
 		func(cursor string, n *model.Organization) *model.OrganizationEdge {
@@ -393,9 +400,9 @@ func (u userResolver) Repositories(ctx context.Context, obj *model.User, affilia
 		OwnerAffiliations: affiliationsOf(ownerAffiliations), ViewerAffiliations: affiliationsOf(affiliations),
 	}, q)
 	if err != nil {
-		return nil, cursorError(fail(err, ""), q.Page)
+		return nil, cursorError(fail(err, "Could not resolve to a User with the login of '"+obj.Login+"'."), q.Page)
 	}
-	return repoConnection(page, isBot(v)), nil
+	return repoConnection(page, isBot(v))
 }
 
 type botResolver struct{ UnimplementedBot }
@@ -415,7 +422,7 @@ func (rr repositoryResolver) Owner(ctx context.Context, obj *model.Repository) (
 	login, _, _ := strings.Cut(obj.NameWithOwner, "/")
 	a, err := rr.r.reader.Owner(ctx, login)
 	if err != nil {
-		return nil, fail(err, "")
+		return nil, fail(err, "Could not resolve to a RepositoryOwner with the login of '"+login+"'.")
 	}
 	return rr.r.owner(ctx, a)
 }
@@ -426,7 +433,7 @@ func (rr repositoryResolver) Parent(ctx context.Context, obj *model.Repository) 
 	v := viewerOf(ctx)
 	repo, err := rr.r.reader.RepoByID(ctx, v, int64(*obj.DatabaseID))
 	if err != nil {
-		return nil, fail(err, "")
+		return nil, fail(err, fmt.Sprintf("Could not resolve to a Repository with the database id of %d.", *obj.DatabaseID))
 	}
 	if repo.ParentID == nil {
 		return nil, nil //nolint:nilnil // not a fork: null
@@ -436,9 +443,9 @@ func (rr repositoryResolver) Parent(ctx context.Context, obj *model.Repository) 
 		return nil, nil //nolint:nilnil // a source the viewer can't see
 	}
 	if err != nil {
-		return nil, fail(err, "")
+		return nil, fail(err, fmt.Sprintf("Could not resolve to a Repository with the database id of %d.", *repo.ParentID))
 	}
-	return repoModel(parent, isBot(v)), nil
+	return repoModel(parent, isBot(v))
 }
 
 // Collaborators needs write access: without it the field is null with a
@@ -464,14 +471,16 @@ func (rr repositoryResolver) Collaborators(ctx context.Context, obj *model.Repos
 		return nil, forbidden("You do not have permission to view repository collaborators.")
 	}
 	if err != nil {
-		return nil, cursorError(fail(err, ""), p)
+		return nil, cursorError(fail(err, "Could not resolve to a Repository with the name '"+obj.NameWithOwner+"'."), p)
 	}
 	nodes, edges := mapPage(page, func(c orgproj.Collaborator) *model.User { return userModel(c.Account) },
 		func(cursor string, n *model.User) *model.RepositoryCollaboratorEdge {
 			return &model.RepositoryCollaboratorEdge{Cursor: cursor, Node: n}
 		})
 	for i, c := range page.Items {
-		edges[i].Permission = permissionOf(c.Permission)
+		if edges[i].Permission, err = permissionOf(c.Permission); err != nil {
+			return nil, err
+		}
 	}
 	return &model.RepositoryCollaboratorConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
 }
@@ -533,10 +542,18 @@ func affiliationsOf(in []*model.RepositoryAffiliation) []orgproj.Affiliation {
 	return out
 }
 
-func repoConnection(page projection.Paged[orgproj.Repo], viewerIsBot bool) *model.RepositoryConnection {
-	nodes, edges := mapPage(page, func(r orgproj.Repo) *model.Repository { return repoModel(r, viewerIsBot) },
+func repoConnection(page projection.Paged[orgproj.Repo], viewerIsBot bool) (*model.RepositoryConnection, error) {
+	models := projection.Paged[*model.Repository]{Cursors: page.Cursors, Total: page.Total, PageInfo: page.PageInfo, Items: make([]*model.Repository, len(page.Items))}
+	for i, r := range page.Items {
+		m, err := repoModel(r, viewerIsBot)
+		if err != nil {
+			return nil, err
+		}
+		models.Items[i] = m
+	}
+	nodes, edges := mapPage(models, func(m *model.Repository) *model.Repository { return m },
 		func(cursor string, n *model.Repository) *model.RepositoryEdge {
 			return &model.RepositoryEdge{Cursor: cursor, Node: n}
 		})
-	return &model.RepositoryConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}
+	return &model.RepositoryConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
 }

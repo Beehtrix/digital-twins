@@ -89,7 +89,7 @@ An account that owns repositories and has members.
 | --- | --- |
 | `updated_at` / `updatedAt` | Believed: bumps on profile and setting changes. Whether membership or repository changes bump it is open |
 | `public_repos`, `total_private_repos`, `owned_private_repos` | Counts of repositories by visibility, computed in the tick. The private counts are owner-only |
-| `archivedAt` | Null until archived. Archiving isn't a v1 cause, so it's always null |
+| `archivedAt` | Null until archived. Archiving an organisation isn't a v1 cause, so it's always null: GraphQL derives it in one place (`archivedAt` in `convert.go`) and a test fails if a cause appears. `User.isSiteAdmin` is always false likewise (no site-admin cause) |
 
 **Core fields.** Present on both sides unless noted.
 
@@ -400,6 +400,7 @@ Observed 2026-11-29 with the persona accounts against `ghtwin-lab` (four reposit
   - `privacy` and `visibility` together is `ARGUMENT_ERROR`, "Privacy and visibility cannot both be specified".
   - A missing direction in `orderBy` fails validation, which is the schema's.
 - **`pageInfo`** (four combinations observed): the window is what `after` and `before` bound. Forward, `hasNextPage` is whether the window holds more than `first`, and `hasPreviousPage` is whether `after` was given **and `before` wasn't**. Backward, `hasPreviousPage` is whether the window holds more than `last`, and `hasNextPage` is whether `before` was given and `after` wasn't. So `first: 3, after: X` says `hasPreviousPage: true` even when `X` is the last row, and `last: 1, before: Y` says `hasNextPage: true`. `startCursor` and `endCursor` are null for an empty page.
+- **Believed, not observed**: the order the argument checks run in (only single faults were tried); where a never-pushed repository sorts under `PUSHED_AT`, and its cursor key (the twin: first, key empty; every test-org repository has been pushed); `NAME` order for non-ASCII names (the twin compares ASCII-lowercased names); and the App-bot `viewer` being `FORBIDDEN` (no installation token was available).
 - **`totalCount`** counts the whole listing the viewer can see, whatever the window.
 - **`nodes`**: `node(id:)` and `nodes(ids:)` take a node ID whose type prefix is a hint, not a key: `U_` finds a user _or_ an organisation (one ID space), `O_` only an organisation (an owner's ID with `O_` is not found), and the object's own ID comes back. An ID that doesn't decode is `NOT_FOUND` "Could not resolve to a node with the global id of 'x'" with **no full stop**; one that decodes but isn't `[0, id]` is "Invalid global ID template"; a well-formed ID that finds nothing, or nothing the viewer may see, has the first message **with** a full stop. In `nodes`, each failure is an error at `["nodes", i]` and the item is `null`. More than 100 IDs is `ARGUMENT_LIMIT`, "You may not provide more than 100 node ids; you provided 101.", and the response has **no `data` key at all**. A legacy ID (`MDEwOlJlcG9zaXRvcnkx...`) still resolves, with the new ID in `id` and an `extensions.warnings` DEPRECATION entry; the twin doesn't accept them yet ([backlog](../tasks/backlog/graphql-legacy-node-ids.md)).
 - **`repositoryOwner(login:)`** for a login that doesn't exist is `null` with **no error**, unlike `organization` and `user`.
@@ -441,7 +442,7 @@ For the cards that build the API (003, 004, 010, 011):
 1. **How a REST object represents unimplemented fields.** Decided (card 004): they are left out of the response, never zero-filled or given a plausible default. A twin-only header listing the omitted fields may be added for debugging. How the generated code allows it is in [REST codegen](rest-codegen.md).
 2. **The REST "not implemented" status.** Decided (card 004): 501, `{"message": "not implemented", "documentation_url": <GitHub's doc for the operation>, "operation": <operationId>, "status": "501"}`, for every operation in GitHub's REST API the twin doesn't serve. See [REST codegen](rest-codegen.md).
 3. **How GraphQL represents unimplemented fields and operations.** Decided (card 003): every field not in `fields.txt` is `null` with a `NOT_IMPLEMENTED` error, in GitHub's execution-error shape. See [GraphQL codegen](graphql-codegen.md).
-4. **The App's viewer in GraphQL.** Decided (card 010), as a believed rule that the first fidelity pass replaces: `viewer` for an installation is `FORBIDDEN`, "Resource not accessible by integration", and as `viewer` is `User!` the whole of `data` is null. Everything else an installation reads works as for a user, with `viewerPermission` null.
+4. **The App's viewer in GraphQL.** Decided (card 010), as a believed rule that the first fidelity pass replaces: `viewer` for an installation is `FORBIDDEN` (**believed**, not observed), "Resource not accessible by integration", and as `viewer` is `User!` the whole of `data` is null. Everything else an installation reads works as for a user, with `viewerPermission` null.
 
 ## Open questions
 

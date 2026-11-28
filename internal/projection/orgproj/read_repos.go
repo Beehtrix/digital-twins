@@ -33,8 +33,12 @@ const (
 )
 
 // sortKey is each sort's key expression, whether its cursor keys are
-// timestamps, and false for an unknown sort. A repository never pushed sorts
-// as the empty string, before any push. The empty expression is the default
+// timestamps, and false for an unknown sort. believed: a repository never
+// pushed sorts as the empty string, before any push, and its pushed cursor key
+// is empty (GitHub's null ordering and key were not observed: every test-org
+// repository has been pushed). believed: NAME compares lower(name), which
+// SQLite folds for ASCII only, so a non-ASCII name's order is unverified (GitHub
+// logins and repository names are ASCII). The empty expression is the default
 // order, by ID alone.
 func sortKey(s Sort) (expr string, timestamp, ok bool) {
 	switch s {

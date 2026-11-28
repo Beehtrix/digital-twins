@@ -30,6 +30,8 @@ Every field in [`fields.txt`](../internal/github/graphql/fields.txt), nothing el
 
 Implement a type's non-null fields together: one unimplemented non-null field nulls its parent. `Organization.membersCanForkPrivateRepositories` is non-null and owner-only, so it nulls the organisation for everyone else, as on GitHub.
 
+Two fields are constants, on purpose: `User.isSiteAdmin` is always false and `Organization.archivedAt` always null. Each is the true value for every account the model can produce, since the twin has no site-admin cause and no cause that archives an organisation. They are derived in one place each (`isSiteAdmin` and `archivedAt` in `convert.go`), and `TestNoSiteAdminOrArchiveCause` fails when an event type that could change either is added, so whoever adds the cause makes them read the projection. `repository(followRenames:)` is ignored for the same reason: no rename is modelled, so both values find the same repository.
+
 Not served: `permissionSources`, `hasTwoFactorEnabled` (nothing models two-factor per user), `avatarUrl` beyond `size`, `Ref` beyond `name`, `Organization.repository(name:)`, `orderBy` on `organizations`, the `STARGAZERS` order, `isLocked`.
 
 ## The viewer
@@ -77,6 +79,6 @@ An argument value the twin can't honour is `NOT_IMPLEMENTED` naming it (`not imp
 
 Observed 2026-11-29 and not yet a recording: node ID formats and prefix behaviour; the pagination errors, `pageInfo` rule and cursor format; `NOT_FOUND`, `FORBIDDEN` and `EXCESSIVE_PAGINATION` texts; `membersWithRole` for an owner, a member and a non-member; `collaborators` and `viewerPermission` for an owner, a member with push, a member with base read and a non-member; the user-repository affiliations; `repositoryOwner` of an unknown login.
 
-Believed: everything about an App's bot (its `viewer`, its `members` permission), `pendingMembers` for non-owners, public-only `membersWithRole` for a non-member when some memberships are public, the owner and base-permission rows of `collaborators` beyond the owner, the `ORGANIZATION_MEMBER` rule, every other connection's argument-error wording, and the order the argument checks run in.
+Believed (and labelled `believed:` in the code): the order of the argument checks, the position and cursor key of a never-pushed repository in the `PUSHED_AT` order (null sorts first, key empty), `NAME` order for non-ASCII names (SQLite folds ASCII only; GitHub names are ASCII), everything about an App's bot (its `viewer`, its `members` permission), `pendingMembers` for non-owners, public-only `membersWithRole` for a non-member when some memberships are public, the owner and base-permission rows of `collaborators` beyond the owner, the `ORGANIZATION_MEMBER` rule, every other connection's argument-error wording, and the order the argument checks run in.
 
 Deferred: legacy node IDs ([backlog](../tasks/backlog/graphql-legacy-node-ids.md)), token scopes ([backlog](../tasks/backlog/token-scopes.md)), `permissionSources` ([backlog](../tasks/backlog/graphql-permission-sources.md)).
