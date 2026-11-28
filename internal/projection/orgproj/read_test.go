@@ -417,3 +417,45 @@ func TestReadsNeedTheLog(t *testing.T) {
 		t.Errorf("the read didn't release the due event: %v", err)
 	}
 }
+
+func TestViewerForToken(t *testing.T) {
+	t.Parallel()
+
+	w := newWorld(t, time.Second).base()
+	rd := orgproj.NewReader(w.proj)
+	w.do("bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob"})
+	w.do(orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "Builder[bot]"})
+
+	for token, want := range map[string]orgproj.Viewer{"bob-token": "bob", "builder-token": "builder[bot]"} {
+		got, err := rd.ViewerForToken(context.Background(), token)
+		if err != nil || got != want {
+			t.Errorf("token %q = %q, %v; want %q", token, got, err, want)
+		}
+	}
+	for _, token := range []string{"nobody-token", "", "BOB-TOKEN"} {
+		if _, err := rd.ViewerForToken(context.Background(), token); !errors.Is(err, orgproj.ErrNotFound) {
+			t.Errorf("token %q: error = %v, want ErrNotFound", token, err)
+		}
+	}
+}
+
+// A token dated in the future is no credential until the clock gets there.
+func TestFutureTokenIsNoCredentialYet(t *testing.T) {
+	t.Parallel()
+
+	w := newWorld(t, time.Second).base()
+	rd := orgproj.NewReader(w.proj)
+	later := w.clock.Now().Add(time.Hour)
+	if _, err := w.log.Append(eventlog.Draft{Actor: "bob", At: later, Payload: orgdomain.TokenIssued{Token: "later", Login: "bob"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rd.ViewerForToken(context.Background(), "later"); !errors.Is(err, orgproj.ErrNotFound) {
+		t.Fatalf("before its time: error = %v, want ErrNotFound", err)
+	}
+	if _, err := w.log.SetClock(later); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := rd.ViewerForToken(context.Background(), "later"); err != nil || got != "bob" {
+		t.Errorf("after its time = %q, %v; want bob", got, err)
+	}
+}

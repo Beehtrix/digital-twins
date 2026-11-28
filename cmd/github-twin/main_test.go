@@ -1,0 +1,221 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"flag"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
+)
+
+func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+
+func TestParseOptionsDefaults(t *testing.T) {
+	t.Parallel()
+
+	o, err := parseOptions(nil, env(nil), io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := options{addr: "127.0.0.1:8080", clockMode: "step", clockStep: time.Second, randomSeed: 1}
+	if o != want {
+		t.Errorf("defaults = %+v, want %+v", o, want)
+	}
+}
+
+func TestFlagsBeatEnvironmentWhichBeatsDefaults(t *testing.T) {
+	t.Parallel()
+
+	e := env(map[string]string{
+		"GITHUB_TWIN_ADDR": ":9999", "GITHUB_TWIN_SEED_FILE": "/env/seed.jsonl", "GITHUB_TWIN_CLOCK": "manual",
+		"GITHUB_TWIN_CLOCK_START": "2030-01-01T00:00:00Z", "GITHUB_TWIN_CLOCK_STEP": "0s", "GITHUB_TWIN_RANDOM_SEED": "42",
+	})
+	o, err := parseOptions([]string{"-addr", ":1234", "-random-seed", "7"}, e, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := options{addr: ":1234", seedFile: "/env/seed.jsonl", clockMode: "manual", clockStart: "2030-01-01T00:00:00Z", clockStep: 0, randomSeed: 7}
+	if o != want {
+		t.Errorf("options = %+v, want %+v", o, want)
+	}
+}
+
+func TestBadOptions(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range [][]string{
+		{"-clock-step", "soon"}, {"-random-seed", "-1"}, {"-random-seed", "x"}, {"-nope"}, {"extra"},
+	} {
+		if _, err := parseOptions(args, env(nil), io.Discard); !errors.Is(err, ErrUsage) {
+			t.Errorf("%v: error = %v, want ErrUsage", args, err)
+		}
+	}
+	_, err := parseOptions([]string{"-h"}, env(nil), io.Discard)
+	if !errors.Is(err, flag.ErrHelp) {
+		t.Errorf("-h: error = %v, want flag.ErrHelp so main exits cleanly", err)
+	}
+}
+
+func TestNewClock(t *testing.T) {
+	t.Parallel()
+
+	from := time.Date(2030, 6, 1, 0, 0, 0, 0, time.UTC)
+	explicit := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	c, err := options{clockMode: "step", clockStep: 0}.newClock(from)
+	if err != nil || c.Mode() != clock.Step || c.StepSize() != 0 || !c.Now().Equal(from) {
+		t.Errorf("step clock = %v, %v; want it to start at the given time", c, err)
+	}
+	c, err = options{clockMode: "manual", clockStart: "2026-01-01T00:00:00Z"}.newClock(from)
+	if err != nil || c.Mode() != clock.Manual || !c.Now().Equal(explicit) {
+		t.Errorf("manual clock = %v, %v; want -clock-start to win", c, err)
+	}
+	if c, err = (options{clockMode: "wall", clockStart: "ignored"}).newClock(from); err != nil || c.Mode() != clock.Wall {
+		t.Errorf("wall clock = %v, %v", c, err)
+	}
+	for _, bad := range []options{
+		{clockMode: "sundial"},
+		{clockMode: "step", clockStart: "yesterday"},
+		{clockMode: "step", clockStart: "2026-01-01T00:00:00.5Z"},
+		{clockMode: "step", clockStep: 1500 * time.Millisecond},
+	} {
+		if _, err := bad.newClock(from); !errors.Is(err, ErrUsage) {
+			t.Errorf("%+v: error = %v, want ErrUsage", bad, err)
+		}
+	}
+}
+
+func TestSeedEnd(t *testing.T) {
+	t.Parallel()
+
+	write := func(content string) string {
+		path := filepath.Join(t.TempDir(), "seed.jsonl")
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	got, err := seedEnd(write(`{"at":"2026-03-01T00:00:00Z"}` + "\n\n" + `{"at":"2026-02-01T00:00:00Z"}` + "\n"))
+	if want := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC); err != nil || !got.Equal(want) {
+		t.Errorf("seed end = %v, %v; want the latest at, %v", got, err, want)
+	}
+	if got, err = seedEnd(write("")); err != nil || !got.Equal(defaultStart()) {
+		t.Errorf("an empty seed ends at %v, %v; want the default start", got, err)
+	}
+	for _, bad := range []string{"nope\n", `{"at":"yesterday"}` + "\n", "{}\n"} {
+		if _, err := seedEnd(write(bad)); err == nil || !strings.Contains(err.Error(), "line 1") {
+			t.Errorf("%q: error = %v, want one naming line 1", bad, err)
+		}
+	}
+	if _, err := seedEnd(filepath.Join(t.TempDir(), "missing")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("missing file: error = %v", err)
+	}
+}
+
+// runInBackground starts the command on a free port and returns its address
+// and a function that stops it and returns run's error.
+func runInBackground(t *testing.T, args ...string) (addr string, stderr *bytes.Buffer, stop func() error) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	stderr = &bytes.Buffer{}
+	ready := make(chan string, 1)
+	done := make(chan error, 1)
+	go func() {
+		done <- run(ctx, append([]string{"-addr", "127.0.0.1:0"}, args...), env(nil), stderr, func(a string) { ready <- a })
+	}()
+	select {
+	case addr = <-ready:
+	case err := <-done:
+		cancel()
+		t.Fatalf("run failed to start: %v\n%s", err, stderr)
+	}
+	return addr, stderr, func() error { cancel(); return <-done }
+}
+
+func get(t *testing.T, url string) (int, string) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := res.Body.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	b, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.StatusCode, string(b)
+}
+
+func TestRunServesTheSeedAndStopsCleanly(t *testing.T) {
+	t.Parallel()
+
+	seed := filepath.Join(t.TempDir(), "seed.jsonl")
+	lines := `{"at":"2026-01-01T00:00:00Z","actor":"alice","type":"user_created","payload":{"login":"alice"}}` + "\n" +
+		`{"at":"2026-01-01T00:00:01Z","actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice"}}` + "\n"
+	if err := os.WriteFile(seed, []byte(lines), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	addr, stderr, stop := runInBackground(t, "-seed-file", seed, "-clock", "manual", "-random-seed", "5")
+
+	status, body := get(t, "http://"+addr+"/_twin/status")
+	if status != http.StatusOK || !strings.Contains(body, `"seq":2`) || !strings.Contains(body, `"random_seed":5`) || !strings.Contains(body, `"mode":"manual"`) {
+		t.Errorf("status: %d %s", status, body)
+	}
+	if status, _ := get(t, "http://"+addr+"/orgs/acme"); status != http.StatusNotImplemented {
+		t.Errorf("REST: %d", status)
+	}
+	if err := stop(); err != nil {
+		t.Errorf("run returned %v on shutdown", err)
+	}
+	if out := stderr.String(); !strings.Contains(out, "listening on http://"+addr) || !strings.Contains(out, "random seed 5") || !strings.Contains(out, "2 events, 0 scheduled") {
+		t.Errorf("startup line missing or wrong:\n%s", out)
+	}
+}
+
+func TestAnEarlierClockStartSchedulesTheSeed(t *testing.T) {
+	t.Parallel()
+
+	seed := filepath.Join(t.TempDir(), "seed.jsonl")
+	lines := `{"at":"2026-01-01T00:00:00Z","actor":"alice","type":"user_created","payload":{"login":"alice"}}` + "\n" +
+		`{"at":"2026-01-01T00:00:09Z","actor":"bob","type":"user_created","payload":{"login":"bob"}}` + "\n"
+	if err := os.WriteFile(seed, []byte(lines), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	addr, _, stop := runInBackground(t, "-seed-file", seed, "-clock", "manual", "-clock-start", "2026-01-01T00:00:05Z")
+	defer func() { _ = stop() }()
+	if _, body := get(t, "http://"+addr+"/_twin/status"); !strings.Contains(body, `"seq":1`) || !strings.Contains(body, `"pending":1`) {
+		t.Errorf("status: %s", body)
+	}
+}
+
+func TestRunFailsLoudlyOnABadSeed(t *testing.T) {
+	t.Parallel()
+
+	seed := filepath.Join(t.TempDir(), "seed.jsonl")
+	if err := os.WriteFile(seed, []byte(`{"at":"2026-01-01T00:00:00Z","actor":"ghost","type":"user_created","payload":{"login":"alice"}}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := run(t.Context(), []string{"-addr", "127.0.0.1:0", "-seed-file", seed}, env(nil), io.Discard, nil)
+	if err == nil || !strings.Contains(err.Error(), "line 1") {
+		t.Errorf("error = %v, want one naming line 1", err)
+	}
+	if err := run(t.Context(), []string{"-seed-file", filepath.Join(t.TempDir(), "missing")}, env(nil), io.Discard, nil); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("a missing seed file: error = %v", err)
+	}
+}

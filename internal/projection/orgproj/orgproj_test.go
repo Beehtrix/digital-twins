@@ -118,6 +118,10 @@ func story() []step {
 		{"dave", orgdomain.RepoVisibilityChanged{Repo: "dave/tools", Visibility: orgdomain.Private}},
 		// A fork of a private repository is private, and only its owner sees it.
 		{"bob", orgdomain.RepoForked{Source: "acme/api", Owner: "bob", Name: "api"}},
+		// Tokens: a user's own, one the harness issues for a user, and a bot's.
+		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob"}},
+		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice"}},
+		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
 	}
 }
 

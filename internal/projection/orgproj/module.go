@@ -117,6 +117,7 @@ func handlers() map[eventlog.Type]handler {
 		orgdomain.TypeAppInstalled:                  handle(applyAppInstalled),
 		orgdomain.TypeAppInstallationChanged:        handle(applyAppInstallationChanged),
 		orgdomain.TypeAppUninstalled:                handle(applyAppUninstalled),
+		orgdomain.TypeTokenIssued:                   handle(applyTokenIssued),
 	}
 }
 

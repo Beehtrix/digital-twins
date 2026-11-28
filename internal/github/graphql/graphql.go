@@ -21,6 +21,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 )
 
@@ -37,9 +38,22 @@ var ErrBadImplementedField = errors.New("fields.txt lists a field not in the sch
 // this one, so a consumer can't mistake it for GitHub.
 const typeNotImplemented = "NOT_IMPLEMENTED"
 
-// New returns the GraphQL handler, to be served at /graphql.
-func New() (http.Handler, error) {
-	return newHandler(Unimplemented{}, implementedFields())
+// New returns the GraphQL handler, to be served at /graphql. Like GitHub it
+// authenticates before it reads the query: a token nobody issued is a 401 and
+// no token is a 403 (see package auth). A resolver reads the viewer with
+// auth.ViewerFrom.
+func New(authn *auth.Authenticator) (http.Handler, error) {
+	srv, err := newHandler(Unimplemented{}, implementedFields())
+	if err != nil {
+		return nil, err
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		viewer, ok := authn.Authenticate(w, r)
+		if !ok || !authn.RequireToken(w, r, viewer) {
+			return
+		}
+		srv.ServeHTTP(w, r.WithContext(auth.WithViewer(r.Context(), viewer)))
+	}), nil
 }
 
 func newHandler(resolvers exec.ResolverRoot, implemented map[string]bool) (http.Handler, error) {

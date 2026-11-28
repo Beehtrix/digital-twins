@@ -112,6 +112,9 @@ func story() []step {
 		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
 		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
 		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
+		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob"}},
+		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice"}},
+		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
 	}
 }
 
@@ -294,6 +297,39 @@ func appRejections() []rejection {
 		{"bad permission level", "alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "owner"}}, eventlog.ErrInvalid},
 		{"bad selection", "alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: "some", Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrInvalid},
 	}
+}
+
+func tokenRejections() []rejection {
+	return []rejection{
+		{"empty token", "alice", orgdomain.TokenIssued{Token: "", Login: "alice"}, eventlog.ErrInvalid},
+		{"a token with a space", "alice", orgdomain.TokenIssued{Token: "two words", Login: "alice"}, eventlog.ErrInvalid},
+		{"an unknown holder", "alice", orgdomain.TokenIssued{Token: "t", Login: "nobody"}, eventlog.ErrReference},
+		{"an organisation can't hold one", "alice", orgdomain.TokenIssued{Token: "t", Login: "acme"}, eventlog.ErrReference},
+		{"the harness can't hold one", orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "t", Login: orgdomain.HarnessActor}, eventlog.ErrReference},
+		{"an unknown bot", orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "t", Login: "nope[bot]"}, eventlog.ErrReference},
+		{"a token for someone else", "bob", orgdomain.TokenIssued{Token: "t", Login: "alice"}, eventlog.ErrNotAllowed},
+		{"a user issuing a bot's token", "alice", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]"}, eventlog.ErrNotAllowed},
+		{"an unknown actor", "nobody", orgdomain.TokenIssued{Token: "t", Login: "alice"}, eventlog.ErrReference},
+	}
+}
+
+func TestTokenRules(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	for _, tt := range tokenRejections() {
+		if err := w.try(tt.actor, tt.p); !errors.Is(err, tt.want) {
+			t.Errorf("%s: error = %v, want %v", tt.name, err, tt.want)
+		}
+	}
+	w.do("alice", orgdomain.TokenIssued{Token: "alice-token", Login: "ALICE"})
+	if err := w.try("bob", orgdomain.TokenIssued{Token: "alice-token", Login: "bob"}); !errors.Is(err, eventlog.ErrExists) {
+		t.Errorf("a token held by someone else: error = %v, want ErrExists", err)
+	}
+	if err := w.try("alice", orgdomain.TokenIssued{Token: "Alice-Token", Login: "alice"}); err != nil {
+		t.Errorf("tokens are case-sensitive, so a different case is another token: %v", err)
+	}
+	w.do("alice", orgdomain.TokenIssued{Token: "second", Login: "alice"})
 }
 
 func TestRejectedEvents(t *testing.T) {

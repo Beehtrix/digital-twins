@@ -154,7 +154,35 @@ func encodeEvent(ev Event) ([]byte, error) {
 	return line, nil
 }
 
-func (l *Log) decode(line []byte) (Event, error) {
+// MarshalJSON writes the event as its JSONL line (see wire), so an event can
+// be served as it is saved. A scheduled event has "seq": 0. There is no
+// UnmarshalJSON: decoding needs the log's registry of payload types, so use
+// Load or Log.DecodeDraft.
+func (e Event) MarshalJSON() ([]byte, error) { return encodeEvent(e) }
+
+// DecodeDraft parses one JSONL line into a draft, for a source of events that
+// isn't a seed file (the control plane, card 008). It applies the same strict
+// decoding as Load: unknown fields, trailing data, an unregistered type and a
+// payload of the wrong shape all fail. Differences from a line of a saved log:
+// "at" is optional (left out, the log stamps the event from its clock, as for
+// any live write), and "seq" must be absent or 0, because the log assigns
+// sequence numbers itself and a caller's guess would silently be ignored.
+func (l *Log) DecodeDraft(line []byte) (Draft, error) {
+	ev, err := l.decodeLine(line, false)
+	if err != nil {
+		return Draft{}, err
+	}
+	if ev.Seq != 0 {
+		return Draft{}, fmt.Errorf("%w: seq %d given; the log assigns sequence numbers", ErrDecode, ev.Seq)
+	}
+	return Draft{Actor: ev.Actor, At: ev.At, Payload: ev.Payload}, nil
+}
+
+func (l *Log) decode(line []byte) (Event, error) { return l.decodeLine(line, true) }
+
+// decodeLine decodes one line; atRequired says whether a missing "at" is an
+// error, or leaves the time zero.
+func (l *Log) decodeLine(line []byte, atRequired bool) (Event, error) {
 	var w wire
 	if err := strictUnmarshal(line, &w); err != nil {
 		return Event{}, fmt.Errorf("%w: %w", ErrDecode, err)
@@ -166,9 +194,12 @@ func (l *Log) decode(line []byte) (Event, error) {
 	if len(w.Payload) == 0 || string(w.Payload) == "null" {
 		return Event{}, fmt.Errorf("%w: no payload", ErrDecode)
 	}
-	at, err := time.Parse(timeFormat, w.At)
-	if err != nil {
-		return Event{}, fmt.Errorf("%w: %w: %q", ErrTimestamp, err, w.At)
+	var at time.Time
+	if w.At != "" || atRequired {
+		var err error
+		if at, err = time.Parse(timeFormat, w.At); err != nil {
+			return Event{}, fmt.Errorf("%w: %w: %q", ErrTimestamp, err, w.At)
+		}
 	}
 	ptr := reflect.New(reg.payload)
 	if err := strictUnmarshal(w.Payload, ptr.Interface()); err != nil {

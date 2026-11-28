@@ -40,6 +40,15 @@ func accountTables() []string {
 		updated_at TEXT NOT NULL
 	) STRICT`,
 
+		// Bearer tokens, each acting as one user or bot (card 008): the server
+		// resolves a request's viewer from here. Tokens are test fixtures, kept
+		// as they are.
+		`CREATE TABLE tokens (
+		token TEXT PRIMARY KEY,
+		actor_id INTEGER NOT NULL REFERENCES actors (id),
+		created_at TEXT NOT NULL
+	) STRICT, WITHOUT ROWID`,
+
 		// Organisation-only columns.
 		`CREATE TABLE orgs (
 		actor_id INTEGER PRIMARY KEY REFERENCES actors (id),

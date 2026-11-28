@@ -1,0 +1,134 @@
+# Server
+
+> How the twin binary serves GitHub's GraphQL and REST APIs and the `/_twin` control plane: the one lock that serialises the twin, how a bearer token becomes a viewer, and how handlers get the viewer and a reader (card 008).
+
+## Running it
+
+    mise exec -- go run ./cmd/github-twin -seed-file world.jsonl
+    mise exec -- go build -o github-twin ./cmd/github-twin    # or build it
+
+| Flag | Environment | Default |  |
+| --- | --- | --- | --- |
+| `-addr` | `GITHUB_TWIN_ADDR` | `127.0.0.1:8080` | Listen address. The control plane has no authentication, so keep it on loopback unless the network is the test's own |
+| `-seed-file` | `GITHUB_TWIN_SEED_FILE` | none | JSONL events loaded at startup, all or nothing: a bad line fails startup with its line number |
+| `-clock` | `GITHUB_TWIN_CLOCK` | `step` | `step` (moves on per recorded event), `manual` (the harness moves it), or `wall` (real time, for an agent using the twin interactively) |
+| `-clock-start` | `GITHUB_TWIN_CLOCK_START` | the last event in the seed, else `2026-01-01T00:00:00Z` | Start of a step or manual clock. A wall clock ignores it. Start earlier than the seed's end to have its later events scheduled |
+| `-clock-step` | `GITHUB_TWIN_CLOCK_STEP` | `1s` | Step per recorded event, `0s` for same-second ties |
+| `-random-seed` | `GITHUB_TWIN_RANDOM_SEED` | `1` | Seed of the random source, printed at startup |
+
+A flag beats the environment, which beats the default. Nothing reads the wall clock except `-clock wall`: the default start is derived from the seed, never from the machine, so a run replays exactly from its seed file, flags and the requests it receives. The binary is `github-twin` (`cmd/github-twin`), named for the service so a Buildkite twin on the same engine is `buildkite-twin` ([backlog](../tasks/backlog/buildkite-twin.md)).
+
+## Layout
+
+```mermaid
+flowchart TD
+    req[HTTP request] --> mux{path}
+    mux -->|"/_twin/..."| ctl["control (control.go)<br/>no credentials"]
+    mux -->|/graphql| gx["exclusive: lock, release, buffer"]
+    mux -->|"everything else"| rx["exclusive: lock, release, buffer"]
+    gx --> gq["graphql: authenticate, then the field gate"]
+    rx --> rt["rest: route table, authenticate, version, handler"]
+    ctl --> tw
+    gq --> tw
+    rt --> tw
+    tw["twin.Twin: one mutex<br/>Log + Clock + Projection + Rand"]
+```
+
+- `internal/twin` assembles the log, clock, projection and random source, and owns the lock.
+- `internal/server` is the HTTP surface: routing, the `exclusive` wrapper, the control plane.
+- `internal/github/auth` turns credentials into a viewer for both APIs.
+- `cmd/github-twin` is flags, seed file and graceful shutdown.
+
+## Concurrency
+
+**One mutex, held for the whole of every operation that touches the twin.** The log, clock, projection and random source are single-writer, and some reads change state (a wall clock moves, a read releases due events), but net/http runs handlers on many goroutines. So:
+
+- An API request runs inside `Twin.Exclusive`: it takes the mutex, makes the twin current (releases what the clock has reached) and refuses if the twin is broken, then runs the handler. The handler may use the reader, the clock and the random source freely, and sees one consistent state for the whole request: nothing can land between its reads.
+- Each control-plane operation (`Append`, `SetClock`, `AdvanceClock`, `Status`, `Save`, `Dropped`) takes the same mutex.
+- The response is buffered while the lock is held and written to the client after it is released, so a slow client can't hold the twin.
+
+The alternative, one goroutine owning the twin and serving requests over a channel, would make the rule structural, but handlers would have to be written as messages. A mutex lets a handler read the twin directly, and running requests one at a time is what a deterministic simulation wants anyway at test scale. The cost is that a slow handler delays everyone; if that matters, the answer is cheaper handlers, not finer locks. `TestConcurrentUseIsSerialised` and `TestConcurrentRequests` run many goroutines against the twin and fail under `go test -race` if any part is touched outside the lock.
+
+## Callers
+
+Both APIs ask `internal/github/auth` who is calling. The viewer is the login of an actor in the log: a user, or an App's bot (`slug[bot]`, standing for an installation). No credential is the anonymous viewer, the empty login.
+
+### Tokens
+
+A token is declared by an event, so it goes through the one append function like everything else:
+
+```json
+{
+  "at": "2026-01-01T00:00:03Z",
+  "actor": "alice",
+  "type": "token_issued",
+  "payload": { "token": "alice-token", "login": "alice" }
+}
+```
+
+- A user issues their own token (a personal access token). The harness (`twin`) may issue one for any user, and issues a bot's (it stands in for the App's JWT exchange; see the backlog idea [github-app-auth](../tasks/backlog/github-app-auth.md)).
+- A token is 1 to 255 letters, digits, `_`, `.` or `-`; it is unique and case-sensitive, and kept as it is. They are fixtures, never real credentials.
+- The projection stores it in `tokens` (orgproj), so a token dated in the future isn't a credential until the clock reaches it, and the control plane can issue one mid-test.
+- Believed, and simpler than GitHub: a token never expires or is revoked, and a bot's token still works after its App is uninstalled. See [token lifecycle](../tasks/backlog/token-lifecycle.md).
+
+### What GitHub returns (observed, not yet a recording)
+
+Observed 2026-11-29 against `api.github.com` with `curl` and the `ghtwin-alpha` persona's token, read-only:
+
+| Request | GitHub's answer | The twin |
+| --- | --- | --- |
+| REST, `Authorization: Bearer bogus` (or `token bogus`, any case of the scheme) on `/user`, and on public `/orgs/github` | 401, `{"message": "Bad credentials", "documentation_url": "https://docs.github.com/rest", "status": "401"}` | the same |
+| `Bearer ` with an empty token | 401 `Bad credentials` | the same |
+| A bare word (`Authorization: bogus`), or `Basic ...` | 401 `Requires authentication` (for Basic on `/user`, with that operation's `documentation_url`) | 401 `Requires authentication`, with the generic `documentation_url`. Basic isn't implemented, though GitHub takes a token as its password |
+| Bad token on a path GitHub doesn't have | 404 | 404 |
+| Bad token with an unsupported `X-GitHub-Api-Version` | 401, with no `X-GitHub-Api-Version-Selected` | the same: route, then credentials, then version |
+| No credential on REST `/user` | 401 `Requires authentication` | A handler decision (card 011): the twin passes an anonymous caller through to the operation |
+| `POST /graphql` with a bad token, with or without a valid body | the same REST-shaped 401 | the same, before the body is read |
+| `POST /graphql` with no credential | 403, `{"message": "API rate limit exceeded for <ip>. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.)", "documentation_url": "https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting"}` with no `status` key, and `X-RateLimit-Limit: 0`, `Remaining: 0`, `Used: 0`, `Resource: graphql`, `Reset` an hour away | the same, with the caller's address from the connection |
+| Valid token | 200 with `X-RateLimit-Limit: 5000` and `X-OAuth-Scopes` | rate-limit and scope headers aren't modelled ([backlog](../tasks/backlog/rate-limit-modelling.md)) |
+
+domain.md and its open question 26 said an anonymous GraphQL call is a 401; what was observed is the 403 above. A 5xx from the twin itself (the projection failing while it looks a token up) is a 500 in the twin's own shape.
+
+### Handlers
+
+A handler gets both things without any locking of its own, because it only runs inside `Exclusive`:
+
+- **The viewer**: `auth.ViewerFrom(r.Context())`. REST puts it there before it calls the operation (an ogen handler's `ctx`), GraphQL before it executes the query (a resolver's `ctx`). It is an `orgproj.Viewer`, which is what every read takes.
+- **A reader**: construct the handlers with `Twin.Reader()` (an `*orgproj.Reader`). Every read goes through `Projection.Read`, which has already made the projection current. Use it only inside the request: don't keep it in a goroutine that outlives the handler.
+
+`TestHandlerSeesViewerAndReader` is the pattern. Cards 010 and 011 add a `*orgproj.Reader` parameter to `graphql.New` and `rest.New`, and `server.New` passes `Twin.Reader()`.
+
+## Control plane
+
+`/_twin` is the harness's way to read and change the twin. It isn't GitHub's API: no credentials, no GitHub error shapes. Faults (`/_twin/faults`) are a separate card.
+
+| Endpoint |  |
+| --- | --- |
+| `GET /_twin/status` | `seq` (the last event recorded), `now`, `clock`, `pending` and `next_due` (scheduled events), `dropped` (count), `random_seed`, and `broken` (null, or why) |
+| `GET /_twin/events` | Every event, recorded then scheduled, as JSONL: a seed that rebuilds this twin |
+| `POST /_twin/events` | Append JSONL events (blank lines skipped). A line is a saved-log line with `at` optional, so the clock stamps it, and `seq` absent. Each goes through `Log.Append`, so a future `at` is scheduled |
+| `GET /_twin/clock` | `{"now", "mode", "step_seconds"}` |
+| `POST /_twin/clock` | `{"set": "<RFC 3339>"}` or `{"advance": "<duration>"}`, whole seconds; releases what became due and returns it in `dropped` if any were refused |
+| `GET /_twin/dropped` | Scheduled events refused when their time came, with the reason |
+
+`POST /_twin/events` stops at the first line that fails and returns `{"message", "line", "appended"}`; the lines before it stay, because the log is append-only. Statuses: 400 for a line or body that can't be understood (JSON, unknown fields, a `seq`) and a bad duration or time, 422 for an event the log refuses (reference, rule, duplicate, timestamp order), 409 for a clock that can't move that way (backwards, a wall clock), 413 over 32 MiB, 500 for a twin fault.
+
+## When the twin breaks
+
+If the projection fails on an event, the log is broken for good (`eventlog.ErrBroken`) and the twin no longer follows it. The twin doesn't keep serving the stale projection: it logs the cause once, and every API request and control write answers 500 `{"message": "twin broken: ...", "status": "500"}` with the cause. `GET /_twin/status` still works and shows `broken`. Restart from the seed and a saved `GET /_twin/events`.
+
+## Decisions
+
+- **The binary is `github-twin`**, flags with environment fallbacks. The environment is a convenience for containers; every flag is documented above.
+- **One mutex**, over a goroutine that owns the twin (above).
+- **Tokens are `token_issued` events** in the organisation domain, not a side table or flag, so they replay, can be future-dated, can be issued mid-run, and a log is the whole fixture. The alternative, a `-tokens` flag or file, would be state outside the log.
+- **The default clock start comes from the seed**, so a seed is fully visible unless the harness asks otherwise. A fixed default would silently schedule a seed dated after it.
+- **A broken twin answers 500, not 503**, so a consumer's retry logic doesn't treat it as a transient fault and hide it.
+- **Authentication is by the credential, before the version and before the body**, in the order GitHub does it (table above).
+
+## Not yet
+
+- Real GraphQL resolvers and REST handlers (cards 010 and 011) and the anonymous REST decision per operation.
+- Fault injection (`/_twin/faults`, [backlog](../tasks/backlog/fault-control-plane.md)).
+- Token expiry, revocation, scopes and Basic auth ([backlog](../tasks/backlog/token-lifecycle.md)); real App JWTs ([backlog](../tasks/backlog/github-app-auth.md)).
+- A request log, and a timer-driven release for a wall clock (reads release instead, so the twin has no goroutines of its own).

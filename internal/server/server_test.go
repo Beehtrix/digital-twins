@@ -1,0 +1,340 @@
+package server
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
+	"github.com/jay-aye-see-kay/digital-twins/internal/twin"
+)
+
+func start() time.Time { return time.Date(2026, 1, 1, 0, 1, 0, 0, time.UTC) }
+
+// seed: alice owns acme, bob is a member, acme/api is private and acme/web
+// public. Alice and bob have tokens. Carol, and her token, appear an hour
+// after the clock starts.
+const seed = `{"at":"2026-01-01T00:00:00Z","actor":"alice","type":"user_created","payload":{"login":"alice"}}
+{"at":"2026-01-01T00:00:00Z","actor":"bob","type":"user_created","payload":{"login":"bob"}}
+{"at":"2026-01-01T00:00:01Z","actor":"alice","type":"org_created","payload":{"login":"acme"}}
+{"at":"2026-01-01T00:00:02Z","actor":"alice","type":"member_invited","payload":{"org":"acme","invitee":"bob","role":"member"}}
+{"at":"2026-01-01T00:00:03Z","actor":"bob","type":"invitation_accepted","payload":{"org":"acme","invitee":"bob"}}
+{"at":"2026-01-01T00:00:04Z","actor":"alice","type":"repo_created","payload":{"owner":"acme","name":"api","visibility":"private"}}
+{"at":"2026-01-01T00:00:05Z","actor":"alice","type":"repo_created","payload":{"owner":"acme","name":"web","visibility":"public"}}
+{"at":"2026-01-01T00:00:06Z","actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice"}}
+{"at":"2026-01-01T00:00:06Z","actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob"}}
+{"at":"2026-01-01T01:01:00Z","actor":"carol","type":"user_created","payload":{"login":"carol"}}
+{"at":"2026-01-01T01:01:01Z","actor":"carol","type":"token_issued","payload":{"token":"carol-token","login":"carol"}}
+`
+
+// fixture is a twin served over real HTTP.
+type fixture struct {
+	t    *testing.T
+	twin *twin.Twin
+	srv  *httptest.Server
+}
+
+func newFixture(t *testing.T, clk *clock.Clock) *fixture {
+	t.Helper()
+	tw, err := twin.New(twin.Config{Clock: clk, Rand: rng.New(1), Seed: strings.NewReader(seed)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := New(tw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	t.Cleanup(func() {
+		srv.Close()
+		if err := tw.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return &fixture{t: t, twin: tw, srv: srv}
+}
+
+func newManual(t *testing.T) *fixture {
+	t.Helper()
+	clk, err := clock.NewManual(start())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newFixture(t, clk)
+}
+
+type reply struct {
+	status int
+	header http.Header
+	body   string
+}
+
+// do sends a request. token is "" for anonymous.
+func (f *fixture) do(method, path, token, body string) reply {
+	f.t.Helper()
+	req, err := http.NewRequestWithContext(f.t.Context(), method, f.srv.URL+path, strings.NewReader(body))
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	res, err := f.srv.Client().Do(req)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	defer closeBody(f.t, res)
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return reply{status: res.StatusCode, header: res.Header, body: string(data)}
+}
+
+// graphql asks for an organisation, which isn't implemented yet, as the token's
+// viewer.
+func closeBody(t *testing.T, res *http.Response) {
+	t.Helper()
+	if err := res.Body.Close(); err != nil {
+		t.Error(err)
+	}
+}
+
+func (f *fixture) graphql(token string) reply {
+	f.t.Helper()
+	body, err := json.Marshal(map[string]string{"query": orgQuery})
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return f.do(http.MethodPost, "/graphql", token, string(body))
+}
+
+const (
+	orgQuery              = `{ organization(login: "acme") { login } }`
+	notImplementedREST    = `{"message":"not implemented","documentation_url":"https://docs.github.com/rest/orgs/orgs#get-an-organization","operation":"orgs/get","status":"501"}`
+	notImplementedGraphQL = `{"data":{"organization":null},"errors":[{"type":"NOT_IMPLEMENTED","path":["organization"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.organization"}]}`
+	unauthorizedBody      = `{"message":"Bad credentials","documentation_url":"https://docs.github.com/rest","status":"401"}`
+)
+
+// The card's end-to-end test: seed, advance the clock, call as different
+// viewers, and get "not implemented" from both APIs.
+func TestEndToEnd(t *testing.T) {
+	t.Parallel()
+
+	f := newManual(t)
+
+	for _, token := range []string{"alice-token", "bob-token", ""} {
+		r := f.do(http.MethodGet, "/orgs/acme", token, "")
+		if r.status != http.StatusNotImplemented || r.body != notImplementedREST || r.header.Get("X-Github-Api-Version-Selected") != "2022-11-28" {
+			t.Errorf("REST as %q: %d %s", token, r.status, r.body)
+		}
+	}
+	for _, token := range []string{"alice-token", "bob-token"} {
+		if r := f.graphql(token); r.status != http.StatusOK || r.body != notImplementedGraphQL {
+			t.Errorf("GraphQL as %q: %d %s", token, r.status, r.body)
+		}
+	}
+
+	// GitHub's answers to callers it doesn't know.
+	if r := f.graphql(""); r.status != http.StatusForbidden || r.header.Get("X-Ratelimit-Resource") != "graphql" {
+		t.Errorf("anonymous GraphQL: %d %s", r.status, r.body)
+	}
+	for _, r := range []reply{f.do(http.MethodGet, "/orgs/acme", "bogus", ""), f.graphql("bogus")} {
+		if r.status != http.StatusUnauthorized || r.body != unauthorizedBody {
+			t.Errorf("unknown token: %d %s", r.status, r.body)
+		}
+	}
+
+	// Carol and her token exist only once the clock reaches them.
+	if r := f.do(http.MethodGet, "/orgs/acme", "carol-token", ""); r.status != http.StatusUnauthorized {
+		t.Errorf("carol before her time: %d %s, want 401", r.status, r.body)
+	}
+	if r := f.do(http.MethodPost, "/_twin/clock", "", `{"advance":"1h2m"}`); r.status != http.StatusOK {
+		t.Fatalf("advance: %d %s", r.status, r.body)
+	}
+	if r := f.do(http.MethodGet, "/orgs/acme", "carol-token", ""); r.status != http.StatusNotImplemented || r.body != notImplementedREST {
+		t.Errorf("carol after her time: %d %s, want 501", r.status, r.body)
+	}
+	if r := f.graphql("carol-token"); r.body != notImplementedGraphQL {
+		t.Errorf("carol on GraphQL: %d %s", r.status, r.body)
+	}
+
+	// A token issued through the control plane works at once.
+	r := f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"token_issued","payload":{"token":"bob-new","login":"bob"}}`)
+	if r.status != http.StatusOK {
+		t.Fatalf("issue a token: %d %s", r.status, r.body)
+	}
+	if r := f.do(http.MethodGet, "/orgs/acme", "bob-new", ""); r.status != http.StatusNotImplemented {
+		t.Errorf("a token issued over the control plane: %d %s", r.status, r.body)
+	}
+}
+
+func TestRoutesAreGitHubsOwn(t *testing.T) {
+	t.Parallel()
+
+	f := newManual(t)
+	if r := f.do(http.MethodGet, "/no/such/path", "alice-token", ""); r.status != http.StatusNotFound {
+		t.Errorf("unknown REST path: %d %s", r.status, r.body)
+	}
+	if r := f.do(http.MethodGet, "/orgs/acme/members", "alice-token", ""); r.status != http.StatusNotImplemented {
+		t.Errorf("an implemented-later route: %d %s", r.status, r.body)
+	}
+	// A GET on /graphql isn't a transport the twin serves.
+	if r := f.do(http.MethodGet, "/graphql", "alice-token", ""); r.status == http.StatusOK {
+		t.Errorf("GET /graphql: %d %s", r.status, r.body)
+	}
+}
+
+// A handler written for cards 010 and 011: authenticate, take the viewer from
+// the context, read through the Reader. This is how it's meant to be done, and
+// it checks the viewer reaches the handler and sees only what it may.
+func TestHandlerSeesViewerAndReader(t *testing.T) {
+	t.Parallel()
+
+	f := newManual(t)
+	authn := auth.New(f.twin.Reader(), f.twin.Clock())
+	h := exclusive(f.twin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		viewer, ok := authn.Authenticate(w, r)
+		if !ok {
+			return
+		}
+		r = r.WithContext(auth.WithViewer(r.Context(), viewer))
+		viewer = auth.ViewerFrom(r.Context())
+		repo, err := f.twin.Reader().Repo(r.Context(), viewer, r.URL.Query().Get("repo"))
+		switch {
+		case errors.Is(err, orgproj.ErrNotFound):
+			w.WriteHeader(http.StatusNotFound)
+		case err != nil:
+			w.WriteHeader(http.StatusInternalServerError)
+		default:
+			_, _ = fmt.Fprintf(w, "%s sees %s with %s", viewer, repo.FullName(), repo.Permission)
+		}
+	}))
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+
+	get := func(token, repo string) (int, string) {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/?repo="+repo, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		res, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer closeBody(t, res)
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(b)
+	}
+	for _, tc := range []struct {
+		token, repo string
+		status      int
+		body        string
+	}{
+		{"alice-token", "acme/api", 200, "alice sees acme/api with admin"},
+		{"bob-token", "acme/api", 200, "bob sees acme/api with read"},
+		{"", "acme/web", 200, " sees acme/web with read"},
+		{"", "acme/api", 404, ""},
+		{"carol-token", "acme/api", 401, unauthorizedBody}, // carol doesn't exist yet
+	} {
+		if status, body := get(tc.token, tc.repo); status != tc.status || body != tc.body {
+			t.Errorf("%q reading %s: %d %q, want %d %q", tc.token, tc.repo, status, body, tc.status, tc.body)
+		}
+	}
+	if _, _, err := f.twin.AdvanceClock(time.Hour + time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := get("carol-token", "acme/api"); status != http.StatusNotFound {
+		t.Errorf("carol (not a member) reading the private repo: %d, want 404", status)
+	}
+}
+
+// A wall clock moves without anyone telling the log; a request still sees
+// what has come due, because the twin releases before it serves.
+func TestWallClockDueEventsAppearOnRequest(t *testing.T) {
+	t.Parallel()
+
+	now := start()
+	var mu sync.Mutex
+	clk := clock.NewWallFrom(func() time.Time { mu.Lock(); defer mu.Unlock(); return now })
+	f := newFixture(t, clk)
+	if r := f.do(http.MethodGet, "/orgs/acme", "carol-token", ""); r.status != http.StatusUnauthorized {
+		t.Fatalf("before: %d %s", r.status, r.body)
+	}
+	mu.Lock()
+	now = start().Add(2 * time.Hour)
+	mu.Unlock()
+	if r := f.do(http.MethodGet, "/orgs/acme", "carol-token", ""); r.status != http.StatusNotImplemented {
+		t.Errorf("after the wall clock passed carol's time: %d %s", r.status, r.body)
+	}
+}
+
+// failing is a twin that is broken: a stand-in, because a real twin can only
+// be broken by the projection failing, which the twin package tests.
+type failing struct{}
+
+func (failing) Exclusive(func() error) error {
+	return fmt.Errorf("%w: event 9 (token_issued): observer failed: boom", twin.ErrBroken)
+}
+
+func TestBrokenTwinAnswersEveryAPIRequestWithAClearError(t *testing.T) {
+	t.Parallel()
+
+	ran := false
+	h := exclusive(failing{}, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { ran = true }))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/orgs/acme", nil))
+	want := `{"message":"twin broken: the twin is broken: event 9 (token_issued): observer failed: boom","status":"500"}`
+	if rec.Code != http.StatusInternalServerError || rec.Body.String() != want || ran {
+		t.Errorf("%d %s (handler ran: %v), want 500 %s", rec.Code, rec.Body.String(), ran, want)
+	}
+}
+
+// Many clients at once: with -race this fails if anything in the twin is
+// touched concurrently, and the final state shows no write was lost.
+func TestConcurrentRequests(t *testing.T) {
+	t.Parallel()
+
+	f := newManual(t)
+	const clients, rounds = 8, 20
+	var wg sync.WaitGroup
+	for c := range clients {
+		wg.Go(func() {
+			for i := range rounds {
+				line := fmt.Sprintf(`{"actor":"bob","type":"token_issued","payload":{"token":"bob-%d-%d","login":"bob"}}`, c, i)
+				if r := f.do(http.MethodPost, "/_twin/events", "", line); r.status != http.StatusOK {
+					t.Errorf("append: %d %s", r.status, r.body)
+				}
+				if r := f.do(http.MethodGet, "/orgs/acme", "alice-token", ""); r.status != http.StatusNotImplemented {
+					t.Errorf("REST: %d %s", r.status, r.body)
+				}
+				if r := f.graphql("bob-token"); r.body != notImplementedGraphQL {
+					t.Errorf("GraphQL: %d %s", r.status, r.body)
+				}
+				if r := f.do(http.MethodPost, "/_twin/clock", "", `{"advance":"1s"}`); r.status != http.StatusOK {
+					t.Errorf("clock: %d %s", r.status, r.body)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	if got, want := f.twin.Status().Seq, int64(9+clients*rounds); got < want {
+		t.Errorf("seq = %d, want at least %d", got, want)
+	}
+	if r := f.do(http.MethodGet, "/orgs/acme", fmt.Sprintf("bob-%d-%d", clients-1, rounds-1), ""); r.status != http.StatusNotImplemented {
+		t.Errorf("the last token issued: %d %s", r.status, r.body)
+	}
+}

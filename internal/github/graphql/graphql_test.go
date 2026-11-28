@@ -4,16 +4,43 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
+type fixedClock time.Time
+
+func (c fixedClock) Now() time.Time { return time.Time(c) }
+
+// tokens knows one token, "alice-token".
+type tokens struct{}
+
+func (tokens) ViewerForToken(_ context.Context, token string) (auth.Viewer, error) {
+	if token == "alice-token" {
+		return "alice", nil
+	}
+	return "", fmt.Errorf("%w: token", orgproj.ErrNotFound)
+}
+
+func newAuth() *auth.Authenticator {
+	return auth.New(tokens{}, fixedClock(time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)))
+}
+
 func post(t *testing.T, h http.Handler, query string) (int, string) {
+	t.Helper()
+	return postAs(t, h, "alice-token", query)
+}
+
+func postAs(t *testing.T, h http.Handler, token, query string) (int, string) {
 	t.Helper()
 	body, err := json.Marshal(map[string]string{"query": query})
 	if err != nil {
@@ -21,6 +48,9 @@ func post(t *testing.T, h http.Handler, query string) (int, string) {
 	}
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/graphql", strings.NewReader(string(body)))
 	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if ct := rec.Header().Get("Content-Type"); ct != "application/json; charset=utf-8" {
@@ -31,7 +61,7 @@ func post(t *testing.T, h http.Handler, query string) (int, string) {
 
 func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
-	h, err := New()
+	h, err := New(newAuth())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,4 +167,32 @@ func TestGateCoversModelFields(t *testing.T) {
 	}
 	assertResponse(t, h, `{ organization(login: "acme") { login name } }`,
 		`{"data":{"organization":{"login":"acme","name":null}},"errors":[{"type":"NOT_IMPLEMENTED","path":["organization","name"],"locations":[{"line":1,"column":39}],"message":"not implemented: Organization.name"}]}`)
+}
+
+// GitHub authenticates before it reads the query (observed 2026-11-29).
+func TestGraphQLAuthentication(t *testing.T) {
+	t.Parallel()
+	h := newTestHandler(t)
+
+	status, body := postAs(t, h, "bogus", "this is not even GraphQL")
+	if status != http.StatusUnauthorized || body != `{"message":"Bad credentials","documentation_url":"https://docs.github.com/rest","status":"401"}` {
+		t.Errorf("a bad token: %d %s", status, body)
+	}
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/graphql", strings.NewReader(`{"query":"{ viewer { login } }"}`))
+	req.RemoteAddr = "203.0.113.9:5555"
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	want := `{"message":"API rate limit exceeded for 203.0.113.9. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.)","documentation_url":"https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting"}`
+	if rec.Code != http.StatusForbidden || rec.Body.String() != want {
+		t.Errorf("no token: %d %s", rec.Code, rec.Body.String())
+	}
+	for header, value := range map[string]string{
+		"X-Ratelimit-Limit": "0", "X-Ratelimit-Remaining": "0", "X-Ratelimit-Used": "0",
+		"X-Ratelimit-Resource": "graphql", "X-Ratelimit-Reset": "1795914000",
+	} {
+		if got := rec.Header().Get(header); got != value {
+			t.Errorf("%s = %q, want %q", header, got, value)
+		}
+	}
 }

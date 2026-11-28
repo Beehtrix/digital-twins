@@ -1,0 +1,93 @@
+// Package server is the twin's HTTP surface: GitHub's GraphQL and REST APIs
+// on one host like api.github.com, plus the /_twin control plane.
+//
+//	/graphql   GraphQL (internal/github/graphql)
+//	/_twin/    the control plane (control.go): events, clock, status, dropped
+//	/          everything else is REST (internal/github/rest)
+//
+// Every API request runs inside twin.Twin.Exclusive, so the twin is one
+// request at a time and a handler needs no locking of its own (see the twin
+// package). The response is buffered and only written to the client after the
+// twin is released.
+//
+// A handler gets the viewer from auth.ViewerFrom(r.Context()) and reads
+// through the *orgproj.Reader it was constructed with (Twin.Reader). See
+// docs/server.md.
+package server
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest"
+	"github.com/jay-aye-see-kay/digital-twins/internal/twin"
+)
+
+// maxBody caps a request body (a GraphQL query, or the JSONL of
+// POST /_twin/events). Far above anything a consumer sends.
+const maxBody = 32 << 20
+
+// New returns the twin's HTTP handler.
+func New(t *twin.Twin) (http.Handler, error) {
+	authn := auth.New(t.Reader(), t.Clock())
+	gql, err := graphql.New(authn)
+	if err != nil {
+		return nil, fmt.Errorf("graphql: %w", err)
+	}
+	api, err := rest.New(t.Clock(), authn)
+	if err != nil {
+		return nil, fmt.Errorf("rest: %w", err)
+	}
+	c := &control{twin: t}
+
+	mux := http.NewServeMux()
+	mux.Handle("/graphql", exclusive(t, gql))
+	mux.Handle("/_twin/", c)
+	mux.Handle("/", exclusive(t, api))
+	return limitBody(mux), nil
+}
+
+func limitBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		next.ServeHTTP(w, r)
+	})
+}
+
+// holder is what exclusive needs of the twin: *twin.Twin.
+type holder interface {
+	Exclusive(fn func() error) error
+}
+
+// exclusive runs an API handler holding the twin, and writes what it
+// produced after releasing it. A broken twin answers 500 and says why: a
+// consumer must not mistake its stale data for GitHub's.
+func exclusive(t holder, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		buf := newBuffer()
+		err := t.Exclusive(func() error {
+			next.ServeHTTP(buf, r)
+			return nil
+		})
+		if err != nil {
+			writeTwinError(w, err)
+			return
+		}
+		buf.writeTo(w)
+	})
+}
+
+// writeTwinError answers a request the twin itself can't serve, in GitHub's
+// error shape with 500, which GitHub's own APIs can send but never with this
+// message.
+func writeTwinError(w http.ResponseWriter, err error) {
+	status := http.StatusInternalServerError
+	body := errorBody{Message: "twin error: " + err.Error(), Status: "500"}
+	if errors.Is(err, twin.ErrBroken) {
+		body.Message = "twin broken: " + err.Error()
+	}
+	writeJSON(w, status, body)
+}

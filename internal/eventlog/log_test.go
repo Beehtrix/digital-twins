@@ -2,6 +2,7 @@ package eventlog_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -446,5 +447,58 @@ func TestObserversSeeEachAdmittedEventOnce(t *testing.T) {
 	}
 	if _, err := l.AdvanceClock(time.Second); !errors.Is(err, eventlog.ErrBroken) {
 		t.Errorf("AdvanceClock after the fault: error = %v, want ErrBroken", err)
+	}
+}
+
+func TestDecodeDraft(t *testing.T) {
+	t.Parallel()
+
+	l, _ := newLog(t, time.Second)
+	draft, err := l.DecodeDraft([]byte(`{"actor":"alice","type":"note","payload":{"text":"hi"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !draft.At.IsZero() || draft.Actor != "alice" || draft.Payload != (note{Text: "hi"}) {
+		t.Errorf("draft = %+v, want alice's note with no time (the log stamps it)", draft)
+	}
+	dated, err := l.DecodeDraft([]byte(`{"seq":0,"at":"2030-01-01T00:00:00Z","actor":"alice","type":"note","payload":{"text":"hi"}}`))
+	if err != nil || !dated.At.Equal(time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Errorf("dated draft = %+v, %v", dated, err)
+	}
+
+	bad := map[string]struct {
+		line string
+		want error
+	}{
+		"a sequence number":  {`{"seq":7,"actor":"alice","type":"note","payload":{"text":"hi"}}`, eventlog.ErrDecode},
+		"an unknown field":   {`{"actor":"alice","type":"note","payload":{"text":"hi"},"extra":1}`, eventlog.ErrDecode},
+		"an unknown payload": {`{"actor":"alice","type":"note","payload":{"txt":"hi"}}`, eventlog.ErrDecode},
+		"not JSON":           {`nope`, eventlog.ErrDecode},
+		"an unknown type":    {`{"actor":"alice","type":"nope","payload":{}}`, eventlog.ErrUnknownType},
+		"a bad timestamp":    {`{"at":"yesterday","actor":"alice","type":"note","payload":{"text":"hi"}}`, eventlog.ErrTimestamp},
+		"no payload":         {`{"actor":"alice","type":"note"}`, eventlog.ErrDecode},
+	}
+	for name, tc := range bad {
+		if _, err := l.DecodeDraft([]byte(tc.line)); !errors.Is(err, tc.want) {
+			t.Errorf("%s: error = %v, want %v", name, err, tc.want)
+		}
+	}
+}
+
+func TestEventMarshalsAsItsSavedLine(t *testing.T) {
+	t.Parallel()
+
+	l, _ := newLog(t, time.Second)
+	ev := appendNote(t, l, "x")
+	got, err := json.Marshal(ev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved bytes.Buffer
+	if err := l.Save(&saved); err != nil {
+		t.Fatal(err)
+	}
+	if want := strings.TrimSuffix(saved.String(), "\n"); string(got) != want {
+		t.Errorf("json.Marshal(event) = %s, want the saved line %s", got, want)
 	}
 }

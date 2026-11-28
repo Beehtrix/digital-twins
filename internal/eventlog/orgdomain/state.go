@@ -16,6 +16,7 @@ type Domain struct {
 	repos         map[string]*repo // by lowercase "owner/name"
 	apps          map[string]*app
 	installations map[string]*installation // by lowercase "org/slug"
+	tokens        map[string]string        // token to the holder's lowercase login
 }
 
 type user struct {
@@ -86,6 +87,7 @@ func New() *Domain {
 		repos:         map[string]*repo{},
 		apps:          map[string]*app{},
 		installations: map[string]*installation{},
+		tokens:        map[string]string{},
 	}
 }
 
@@ -110,6 +112,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		RepoArchived{}, RepoUnarchived{}, RepoForked{},
 		CollaboratorAdded{}, CollaboratorPermissionChanged{}, CollaboratorRemoved{},
 		AppRegistered{}, AppInstalled{}, AppInstallationChanged{}, AppUninstalled{},
+		TokenIssued{},
 	}
 }
 
@@ -141,6 +144,12 @@ func (d *Domain) ActorExists(login string) bool {
 	}
 	_, found := d.users[fold(login)]
 	return found
+}
+
+// isBot reports whether login is the bot of a registered App.
+func (d *Domain) isBot(login string) bool {
+	slug, ok := strings.CutSuffix(login, BotSuffix)
+	return ok && d.apps[fold(slug)] != nil
 }
 
 // RepoExists reports whether the repository "owner/name" exists.

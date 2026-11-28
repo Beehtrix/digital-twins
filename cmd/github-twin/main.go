@@ -1,0 +1,255 @@
+// Command github-twin serves the GitHub digital twin: GraphQL and REST on one
+// host, like api.github.com, plus the /_twin control plane. See README.md for
+// how to run it and docs/server.md for how it works.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strconv"
+	"syscall"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
+	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
+	"github.com/jay-aye-see-kay/digital-twins/internal/server"
+	"github.com/jay-aye-see-kay/digital-twins/internal/twin"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err := run(ctx, os.Args[1:], os.Getenv, os.Stderr, nil)
+	stop()
+	if err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return
+		}
+		fmt.Fprintln(os.Stderr, "github-twin:", err)
+		os.Exit(1)
+	}
+}
+
+// ErrUsage means a flag or environment variable has a bad value.
+var ErrUsage = errors.New("usage")
+
+// Defaults for the flags. The clock starts at a fixed time, never the wall
+// clock, so a run replays; use -clock wall for interactive use.
+const (
+	defaultAddr       = "127.0.0.1:8080"
+	defaultClock      = "step"
+	defaultClockStart = "2026-01-01T00:00:00Z" // when there is no seed to start from
+	defaultClockStep  = time.Second
+	defaultRandomSeed = 1
+)
+
+// options is everything the command line decides.
+type options struct {
+	addr       string
+	seedFile   string
+	clockMode  string
+	clockStart string
+	clockStep  time.Duration
+	randomSeed uint64
+}
+
+// parseOptions reads flags, each defaulting to its environment variable
+// (GITHUB_TWIN_ADDR, GITHUB_TWIN_SEED_FILE, GITHUB_TWIN_CLOCK,
+// GITHUB_TWIN_CLOCK_START, GITHUB_TWIN_CLOCK_STEP, GITHUB_TWIN_RANDOM_SEED)
+// when set. A flag beats the environment.
+func parseOptions(args []string, getenv func(string) string, stderr io.Writer) (options, error) {
+	env := func(name, fallback string) string {
+		if v := getenv("GITHUB_TWIN_" + name); v != "" {
+			return v
+		}
+		return fallback
+	}
+	var o options
+	fs := flag.NewFlagSet("github-twin", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.StringVar(&o.addr, "addr", env("ADDR", defaultAddr), "address to listen on (env GITHUB_TWIN_ADDR)")
+	fs.StringVar(&o.seedFile, "seed-file", env("SEED_FILE", ""), "JSONL events to load at startup (env GITHUB_TWIN_SEED_FILE)")
+	fs.StringVar(&o.clockMode, "clock", env("CLOCK", defaultClock), "clock mode: step, manual or wall (env GITHUB_TWIN_CLOCK)")
+	fs.StringVar(&o.clockStart, "clock-start", env("CLOCK_START", ""), "start time of a step or manual clock, RFC 3339, whole seconds; default the time of the seed's last event, so a seed is fully visible, or "+defaultClockStart+" with no seed; start earlier to schedule the seed's later events (env GITHUB_TWIN_CLOCK_START)")
+	step := fs.String("clock-step", env("CLOCK_STEP", defaultClockStep.String()), "how far a step clock moves per recorded event, such as 1s, or 0 for same-second ties (env GITHUB_TWIN_CLOCK_STEP)")
+	seed := fs.String("random-seed", env("RANDOM_SEED", strconv.Itoa(defaultRandomSeed)), "seed of the random source, printed at startup so a run can be replayed (env GITHUB_TWIN_RANDOM_SEED)")
+	if err := fs.Parse(args); err != nil {
+		return options{}, fmt.Errorf("%w: %w", ErrUsage, err)
+	}
+	if fs.NArg() > 0 {
+		return options{}, fmt.Errorf("%w: unexpected argument %q", ErrUsage, fs.Arg(0))
+	}
+	var err error
+	if o.clockStep, err = time.ParseDuration(*step); err != nil {
+		return options{}, fmt.Errorf("%w: -clock-step: %w", ErrUsage, err)
+	}
+	if o.randomSeed, err = strconv.ParseUint(*seed, 10, 64); err != nil {
+		return options{}, fmt.Errorf("%w: -random-seed: %w", ErrUsage, err)
+	}
+	return o, nil
+}
+
+// newClock builds the clock. start is the start time to use when
+// -clock-start wasn't given (see seedEnd); a wall clock ignores both.
+func (o options) newClock(start time.Time) (*clock.Clock, error) {
+	if o.clockMode == "wall" {
+		return clock.NewWall(), nil
+	}
+	if o.clockStart != "" {
+		var err error
+		if start, err = time.Parse(time.RFC3339, o.clockStart); err != nil {
+			return nil, fmt.Errorf("%w: -clock-start: %w", ErrUsage, err)
+		}
+	}
+	switch o.clockMode {
+	case "step":
+		c, err := clock.NewStep(start, o.clockStep)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrUsage, err)
+		}
+		return c, nil
+	case "manual":
+		c, err := clock.NewManual(start)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrUsage, err)
+		}
+		return c, nil
+	}
+	return nil, fmt.Errorf("%w: -clock %q (want step, manual or wall)", ErrUsage, o.clockMode)
+}
+
+func defaultStart() time.Time {
+	t, err := time.Parse(time.RFC3339, defaultClockStart)
+	if err != nil {
+		panic(err) // a constant of this file
+	}
+	return t
+}
+
+// seedEnd is the time of the last event in a seed file, which is where a
+// clock starts unless told otherwise: everything in the seed is then visible,
+// and nothing is scheduled by accident. A seed's lines are time ordered (the
+// log refuses it otherwise), so this reads each line's "at" and keeps the
+// latest; twin.New does the real validation. An empty seed starts at the
+// default.
+func seedEnd(path string) (time.Time, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the seed path is the operator's own flag
+	if err != nil {
+		return time.Time{}, fmt.Errorf("seed file: %w", err)
+	}
+	end := defaultStart()
+	found := false
+	for i, line := range bytes.Split(data, []byte("\n")) {
+		if len(bytes.TrimSpace(line)) == 0 {
+			continue
+		}
+		var l struct {
+			At string `json:"at"`
+		}
+		if err := json.Unmarshal(line, &l); err != nil {
+			return time.Time{}, fmt.Errorf("seed file line %d: %w", i+1, err)
+		}
+		at, err := time.Parse(time.RFC3339, l.At)
+		if err != nil {
+			return time.Time{}, fmt.Errorf("seed file line %d: at: %w", i+1, err)
+		}
+		if !found || at.After(end) {
+			end, found = at, true
+		}
+	}
+	return end, nil
+}
+
+// newTwin builds the twin from the options: the clock, the random source and
+// the seed file, if any.
+func (o options) newTwin(stderr io.Writer) (*twin.Twin, error) {
+	cfg := twin.Config{Rand: rng.New(o.randomSeed), Logger: newLogger(stderr)}
+	start := defaultStart()
+	if o.seedFile != "" {
+		var err error
+		if start, err = seedEnd(o.seedFile); err != nil {
+			return nil, err
+		}
+		f, err := os.Open(o.seedFile)
+		if err != nil {
+			return nil, fmt.Errorf("seed file: %w", err)
+		}
+		defer f.Close() //nolint:errcheck // a read-only file, closed after New has read it
+		cfg.Seed = f
+	}
+	var err error
+	if cfg.Clock, err = o.newClock(start); err != nil {
+		return nil, err
+	}
+	t, err := twin.New(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("start the twin: %w", err)
+	}
+	return t, nil
+}
+
+// run starts the twin and serves until ctx is cancelled. If ready is not nil
+// it is called with the address once the server is listening (tests use it
+// with port 0).
+func run(ctx context.Context, args []string, getenv func(string) string, stderr io.Writer, ready func(addr string)) error {
+	o, err := parseOptions(args, getenv, stderr)
+	if err != nil {
+		return err
+	}
+	t, err := o.newTwin(stderr)
+	if err != nil {
+		return err
+	}
+	defer t.Close() //nolint:errcheck // shutting down; nothing to do about a failure
+	handler, err := server.New(t)
+	if err != nil {
+		return fmt.Errorf("build the server: %w", err)
+	}
+
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", o.addr)
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+	s := t.Status()
+	_, _ = fmt.Fprintf(stderr, "github-twin: listening on http://%s (clock %s at %s, random seed %d, %d events, %d scheduled)\n",
+		ln.Addr(), s.Clock.Mode, s.Clock.Now.Format(time.RFC3339), s.RandomSeed, s.Seq, s.Pending)
+	if ready != nil {
+		ready(ln.Addr().String())
+	}
+
+	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
+	errc := make(chan error, 1)
+	go func() { errc <- srv.Serve(ln) }()
+	select {
+	case err := <-errc:
+		return fmt.Errorf("serve: %w", err)
+	case <-ctx.Done():
+	}
+	shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdown); err != nil {
+		return fmt.Errorf("shut down: %w", err)
+	}
+	return nil
+}
+
+// newLogger writes the twin's diagnostics without timestamps: they aren't
+// part of the twin's state, and a run's output reads the same each time.
+func newLogger(w io.Writer) *slog.Logger {
+	return slog.New(slog.NewTextHandler(w, &slog.HandlerOptions{ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+		if len(groups) == 0 && a.Key == slog.TimeKey {
+			return slog.Attr{}
+		}
+		return a
+	}}))
+}

@@ -4,16 +4,36 @@
 
 Experimental. Start with [AGENTS.md](AGENTS.md) for the goal and architecture rules, and the [initial brief](docs/initial-brief.md) for the original intent.
 
+## Running the GitHub twin
+
+    mise exec -- go run ./cmd/github-twin -seed-file world.jsonl
+
+It serves GraphQL (`/graphql`) and REST (everything else) on one host like `api.github.com`, and the `/_twin` control plane, on `127.0.0.1:8080`. Every field and operation answers "not implemented" until the resolvers and handlers land (cards 010 and 011), but authentication, the clock and the event log work now:
+
+    curl -s localhost:8080/_twin/status
+    curl -s -X POST localhost:8080/_twin/events -d '{"actor":"alice","type":"user_created","payload":{"login":"alice"}}'
+    curl -s -X POST localhost:8080/_twin/events -d '{"actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice"}}'
+    curl -s -H 'Authorization: Bearer alice-token' localhost:8080/orgs/acme    # 501 not implemented
+    curl -s -X POST localhost:8080/_twin/clock -d '{"advance":"1h"}'
+    curl -s localhost:8080/_twin/events                                         # the log, as a seed
+
+Flags (each also an environment variable) choose the listen address, the seed file, the clock (`step`, `manual` or `wall`), its start and step, and the random seed. `github-twin -h` lists them, and [docs/server.md](docs/server.md) explains them and the control plane. Point a consumer at it by setting its API base URL (Octokit's `baseUrl`, for example).
+
 ## Layout
 
-| Path     | What                                               |
-| -------- | -------------------------------------------------- |
-| `docs/`  | Design notes; `initial-brief.md`                   |
+| Path | What |
+| --- | --- |
+| `cmd/github-twin/` | The binary: flags, seed file, graceful shutdown |
+| `internal/server/` | HTTP routing, the lock around API requests, `/_twin` |
+| `internal/twin/` | The twin: log, clock, projection and the one mutex |
+| `internal/github/` | The generated GraphQL and REST APIs, and authentication |
+| `internal/eventlog/`, `internal/projection/` | The event log and the SQLite projection |
+| `docs/` | Design notes; `initial-brief.md` |
 | `tasks/` | Task cards; see [tasks/README.md](tasks/README.md) |
 
 ## Developing
 
-[mise](https://mise.jdx.dev) installs the tools (`mise install`). Not set up yet: card 002 adds these tasks to `mise.toml`.
+[mise](https://mise.jdx.dev) installs the tools (`mise install`).
 
     mise run check    # report-only
     mise run verify   # may auto-fix

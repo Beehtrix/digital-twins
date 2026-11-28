@@ -25,6 +25,10 @@ flowchart LR
 
 The projection holds exactly what the log has admitted. The log keeps future-dated events in its schedule and admits them (sequence, validation, observers) only when the clock reaches them, so nothing the clock hasn't reached is in the database. There is no visibility filter in SQL to forget. A wall clock moves unannounced, so the log must release due events before a read, and the projection makes that impossible to forget: the database is reachable only through `Projection.Read`, which runs the function given to `Projection.Bind` first (the server binds `Log.Release`) and fails with `ErrUnbound` or `ErrStale` rather than serve a read it could not make current. `Reader` reads only through it. `TestReadsNeedTheLog` covers a clock moved behind the log's back. A scheduled event dropped when due never reaches the projection. `TestReadsSeeOnlyWhatIsVisible` and `TestDroppedScheduledEventLeavesNoTrace` cover it.
 
+## Callers
+
+The `tokens` table (orgproj) holds each bearer token and the user or bot it acts as, from `token_issued` events. `Reader.ViewerForToken` resolves one (a miss is `ErrNotFound`), through `Projection.Read` like every read, so a token dated in the future isn't a credential yet. The server's `auth` package builds the viewer on it ([server](server.md#callers)).
+
 ## Organisation schema
 
 Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields come from the same columns. Details and the conventions (IDs, timestamps, lookup keys, NULLs) are in the comment at the top of [schema.go](../internal/projection/orgproj/schema.go).

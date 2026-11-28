@@ -41,7 +41,7 @@ Organisations and users are both accounts that own repositories. Membership link
 
 ### Viewers
 
-Every read has a **viewer**: who the token acts as. The server resolves it from the credential on every request (card 008). The matrix below is by viewer kind.
+Every read has a **viewer**: who the token acts as. The server resolves it from the credential on every request: a bearer token declared by a `token_issued` event, mapped to a user or an App's bot ([server](server.md#callers), card 008). The matrix below is by viewer kind.
 
 | Viewer | Test org account | Notes |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Every read has a **viewer**: who the token acts as. The server resolves it from 
 | Member | `ghtwin-alpha` (also `bravo`) | Base permission (read) on every org repo, plus any direct grant (write) |
 | Outside collaborator | `ghtwin-charlie` on `private-collab`, if it can accept; else `bravo`, temporarily removed from the org | A non-member with a direct grant on a repo. Needs setup, see [persona substitutions](test-org.md#persona-substitutions) |
 | Non-member | `ghtwin-charlie` (flagged, so mark recordings from it; clean once its org invite is withdrawn) | Public data only |
-| Anonymous | no credential | REST only. GraphQL requires a token |
+| Anonymous | no credential | REST only. GraphQL refuses it with a 403 (observed 2026-11-29, see [server](server.md#what-github-returns-observed-not-yet-a-recording)) |
 | App installation, with the permission | `ghtwin-app-reader` | The reader has read on everything, so it only shows the "permitted" side |
 | App installation, without the permission | none yet | Needs a narrower App ([backlog](../tasks/backlog/github-app-auth.md)) |
 
@@ -207,7 +207,7 @@ Anything that acts: a user, a bot (an App's identity), an organisation (as an ow
 | --- | --- | --- |
 | User token | The user | The user |
 | App installation token | 403 "Resource not accessible by integration" (believed) | Error (believed). Acts as the Bot, but `viewer` is typed `User!` |
-| None | 401 `Requires authentication` | 401 for the whole request |
+| None | 401 `Requires authentication` | 403 for the whole request, a rate limit of 0 (observed 2026-11-29; was believed a 401) |
 
 ### Membership
 
@@ -302,7 +302,7 @@ Listing collaborators needs write, maintain or admin on the repo (from the spec)
 
 What each viewer gets. Cell values: the HTTP status, and the content in short. `?` means the spec and docs don't settle it, and it is an [open question](#open-questions). **Everything here is believed.** "Public" and "private" refer to a repo in the org. The App columns are for an installation whose repository selection includes the repo.
 
-Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `NOT_FOUND` error on GraphQL** ([error shapes](#error-shapes)). A **403** means the thing exists but the viewer isn't allowed to ask. Anonymous GraphQL is always 401, so the Anonymous column reads "401" for every GraphQL row and the table gives the REST answer.
+Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `NOT_FOUND` error on GraphQL** ([error shapes](#error-shapes)). A **403** means the thing exists but the viewer isn't allowed to ask. Anonymous GraphQL is always refused (a 403 with a rate limit of 0, observed 2026-11-29), so the Anonymous column reads "403" for every GraphQL row and the table gives the REST answer.
 
 **Organisation**
 
@@ -364,7 +364,7 @@ Believed from GitHub's documented and common behaviour. The first fidelity pass 
 | Case | REST | GraphQL |
 | --- | --- | --- |
 | Not found, or hidden private | 404, `{"message": "Not Found", "documentation_url": "...", "status": "404"}` | HTTP 200, `data.repository: null`, `errors[0]` `{type: "NOT_FOUND", path: ["repository"], locations, message: "Could not resolve to a Repository with the name 'o/r'."}` (observed 2026-11-29, in that key order) |
-| Not authenticated | 401, `{"message": "Requires authentication", ...}` on viewer-only endpoints. A bad token gives `{"message": "Bad credentials"}` | 401 with a REST-shaped body, even for a valid query |
+| Not authenticated | 401, `{"message": "Requires authentication", ...}` on viewer-only endpoints. A bad token gives `{"message": "Bad credentials"}` (observed 2026-11-29, public routes too) | A bad token: the same REST-shaped 401, even for a valid query (observed). No token: 403 `API rate limit exceeded for <ip>` (observed) |
 | Forbidden | 403, `{"message": "Must have admin rights to Repository.", ...}` (message varies per endpoint) | HTTP 200, `errors[0].type: "FORBIDDEN"`, the field is `null` |
 | App lacks permission | 403, `{"message": "Resource not accessible by integration", ...}`, and `X-Accepted-GitHub-Permissions` | `errors[0].type: "FORBIDDEN"`, same message, partial `data` |
 | Not implemented (the twin) | 501, `{"message": "not implemented", "documentation_url": "<the doc for it>", "operation": "<operationId>", "status": "501"}` ([REST codegen](rest-codegen.md)) | HTTP 200, the field is `null`, `errors[0]` `{type: "NOT_IMPLEMENTED", path, locations, message: "not implemented: Type.field"}` ([GraphQL codegen](graphql-codegen.md)) |
@@ -460,7 +460,7 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 **Anonymous (no credential)**
 
 25. Public REST reads: 200 with the same bodies as the non-member? `permissions` omitted? The rate-limit headers (believed 60 an hour).
-26. The GraphQL 401 body and headers.
+26. The anonymous GraphQL answer. Observed 2026-11-29: 403 `API rate limit exceeded for <ip>...`, graphql rate limit 0 ([server](server.md#what-github-returns-observed-not-yet-a-recording)); record it, and check it is stable and not just this address's limit.
 27. `/user`, `/user/orgs`, `memberships/{user}`: 401 or 404, and the bodies.
 
 **App installation (`ghtwin-app-reader`)**

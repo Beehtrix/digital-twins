@@ -1,17 +1,41 @@
 package rest
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"testing"
 	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
 type fixedClock time.Time
 
 func (c fixedClock) Now() time.Time { return time.Time(c) }
+
+// tokens knows one token, "alice-token".
+type tokens struct{}
+
+func (tokens) ViewerForToken(_ context.Context, token string) (auth.Viewer, error) {
+	if token == "alice-token" {
+		return "alice", nil
+	}
+	return "", fmt.Errorf("%w: token", orgproj.ErrNotFound)
+}
+
+func newHandler(t *testing.T, now time.Time) *Handler {
+	t.Helper()
+	h, err := New(fixedClock(now), auth.New(tokens{}, fixedClock(now)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
 
 // today is when the version behaviour was observed against real GitHub.
 func today() time.Time { return time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC) }
@@ -24,10 +48,7 @@ type response struct {
 
 func call(t *testing.T, now time.Time, method, path string, header map[string]string) response {
 	t.Helper()
-	h, err := New(fixedClock(now))
-	if err != nil {
-		t.Fatal(err)
-	}
+	h := newHandler(t, now)
 	req := httptest.NewRequestWithContext(t.Context(), method, path, nil)
 	for k, v := range header {
 		req.Header.Set(k, v)
@@ -201,6 +222,41 @@ func assertBody(t *testing.T, got, want map[string]string) {
 	for k, v := range want {
 		if got[k] != v {
 			t.Errorf("body[%q] = %q, want %q", k, got[k], v)
+		}
+	}
+}
+
+// GitHub resolves the route, then the credentials, then the version
+// (observed 2026-11-29).
+func TestCredentialsComeAfterTheRouteAndBeforeTheVersion(t *testing.T) {
+	bad := map[string]string{"Authorization": "Bearer bogus"}
+	got := call(t, today(), http.MethodGet, "/nope/nothing", bad)
+	if got.status != http.StatusNotFound {
+		t.Errorf("a bad token on an unknown route: status %d, want 404", got.status)
+	}
+
+	got = call(t, today(), http.MethodGet, "/orgs/acme", bad)
+	if got.status != http.StatusUnauthorized || got.selected != "" {
+		t.Errorf("a bad token: status %d, selected %q; want 401 and no version header", got.status, got.selected)
+	}
+	assertBody(t, got.body, map[string]string{"message": "Bad credentials", "documentation_url": "https://docs.github.com/rest", "status": "401"})
+
+	got = call(t, today(), http.MethodGet, "/orgs/acme", map[string]string{"Authorization": "Bearer bogus", versionHeader: "1999-01-01"})
+	if got.status != http.StatusUnauthorized {
+		t.Errorf("a bad token and a bad version: status %d, want 401", got.status)
+	}
+
+	got = call(t, today(), http.MethodGet, "/orgs/acme", map[string]string{"Authorization": "Bearer alice-token", versionHeader: "1999-01-01"})
+	if got.status != http.StatusBadRequest {
+		t.Errorf("a good token and a bad version: status %d, want 400", got.status)
+	}
+}
+
+func TestIssuedTokenAndAnonymousReachTheOperation(t *testing.T) {
+	for _, header := range []map[string]string{nil, {"Authorization": "Bearer alice-token"}, {"Authorization": "token alice-token"}} {
+		got := call(t, today(), http.MethodGet, "/orgs/acme", header)
+		if got.status != http.StatusNotImplemented || got.selected != "2022-11-28" {
+			t.Errorf("headers %v: status %d, selected %q; want 501 from the operation", header, got.status, got.selected)
 		}
 	}
 }

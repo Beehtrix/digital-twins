@@ -82,6 +82,11 @@ linters:
       # so a failure reads like the recording it checks; constants would hide them.
       - path: _test\.go$
         linters: [goconst]
+      # Tests use fixture tokens such as "alice-token" for the twin's
+      # token_issued events. They are not credentials.
+      - path: _test\.go$
+        linters: [gosec]
+        text: G101
 
 issues:
   max-issues-per-linter: 0 # show everything

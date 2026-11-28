@@ -18,6 +18,7 @@ import (
 
 	ht "github.com/ogen-go/ogen/http"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
 )
 
@@ -25,7 +26,9 @@ import (
 // request: a bug in the twin, not a client error.
 var ErrRouting = errors.New("route table and generated router disagree")
 
-// Clock gives the simulated time. The twin never reads the wall clock.
+// Clock gives the simulated time. The twin never reads the wall clock. The
+// server holds the twin (internal/twin) around every request, which is what
+// makes it safe to read a clock that isn't safe for concurrent use.
 type Clock interface {
 	Now() time.Time
 }
@@ -33,14 +36,16 @@ type Clock interface {
 // Handler is the REST API as an http.Handler.
 type Handler struct {
 	clock  Clock
+	authn  *auth.Authenticator
 	routes *router
 	api    *oas.Server
 }
 
 // New returns the REST handler. Every generated operation answers "not
-// implemented" until a later card implements it.
-func New(clock Clock) (*Handler, error) {
-	h := &Handler{clock: clock, routes: newRouter(operations)}
+// implemented" until a later card implements it. authn resolves the viewer of
+// every request to a known route; a handler reads it with auth.ViewerFrom.
+func New(clock Clock, authn *auth.Authenticator) (*Handler, error) {
+	h := &Handler{clock: clock, authn: authn, routes: newRouter(operations)}
 	api, err := oas.NewServer(oas.UnimplementedHandler{},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
@@ -62,6 +67,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	op, ok := h.routes.match(r.Method, r.URL.EscapedPath())
 	if !ok {
 		writeJSON(w, http.StatusNotFound, errorBody{Message: "Not Found", DocumentationURL: restDocs, Status: "404"})
+		return
+	}
+
+	// Then the credentials, before the version: observed 2026-11-29, a bad
+	// token with a bad version is a 401, and the 401 has no
+	// X-GitHub-Api-Version-Selected.
+	viewer, ok := h.authn.Authenticate(w, r)
+	if !ok {
 		return
 	}
 
@@ -88,7 +101,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeNotImplemented(w, op)
 		return
 	}
-	h.api.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), operationKey{}, op)))
+	h.api.ServeHTTP(w, r.WithContext(context.WithValue(auth.WithViewer(r.Context(), viewer), operationKey{}, op)))
 }
 
 // apiError handles errors from the generated server.

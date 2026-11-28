@@ -1,0 +1,366 @@
+// Package twin assembles the GitHub twin: the event log, the clock, the
+// projection and the seeded random source, and owns the rule that keeps them
+// consistent: one writer at a time.
+//
+// # Concurrency
+//
+// The log, the clock, the projection and the random source are each
+// single-writer (and a wall clock or a release changes state on a read), but
+// net/http runs handlers on many goroutines. The twin is guarded by ONE mutex,
+// held for the whole of every operation that touches any of them:
+//
+//   - each control-plane method here (Append, SetClock, AdvanceClock, Status,
+//     Save, Dropped) takes it itself;
+//   - an API request runs inside Exclusive, so a handler may use Reader,
+//     Clock and Rand freely and sees one consistent state for the whole
+//     request: no event or clock move can land between two reads of it.
+//
+// A single goroutine that owns the twin and takes requests over a channel
+// would be the other way to do this. A mutex is chosen because handlers are
+// plain request-in, response-out functions that want to read the twin
+// directly, and the cost, requests running one at a time, is the point of a
+// deterministic simulation at test scale. The server buffers a response
+// before it leaves the lock, so a slow client can't hold the twin.
+//
+// Reader, Clock and Rand are only valid inside Exclusive (or a method of
+// Twin). Don't keep them past it or use them from another goroutine.
+//
+// # Faults in the twin
+//
+// If the projection fails on an event (an observer failure), the log is
+// broken for good (eventlog.ErrBroken). The twin then refuses every API
+// request and every write with ErrBroken, saying why, rather than serving
+// state that no longer follows the log. Status still reports it. The cure is
+// to restart from the seed and the saved events.
+package twin
+
+import (
+	"bufio"
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"sync"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
+)
+
+// ErrBroken means the twin can no longer follow its log (see the package
+// comment). It wraps the cause.
+var ErrBroken = errors.New("the twin is broken")
+
+// ErrConfig means a Config is missing something.
+var ErrConfig = errors.New("invalid twin config")
+
+// Config is what a twin is made from. The clock and the random source are
+// passed in: nothing in the twin reads the wall clock or a global generator.
+type Config struct {
+	// Clock is the simulated clock, required. The twin takes it over: after
+	// New, only the twin may move it.
+	Clock *clock.Clock
+	// Rand is the seeded source, required. Nothing draws from it yet; the
+	// generators for volume do later, from Rand().Fork(name).
+	Rand *rng.Source
+	// Seed is JSONL events to load at startup, or nil. A line dated after
+	// the clock's now is scheduled until the clock reaches it.
+	Seed io.Reader
+	// Logger gets the twin's own diagnostics (a dropped scheduled event, the
+	// twin breaking). Nil discards them.
+	Logger *slog.Logger
+}
+
+// Twin is the assembled twin. Create one with New.
+type Twin struct {
+	mu     sync.Mutex
+	clock  *clock.Clock
+	rand   *rng.Source
+	log    *eventlog.Log
+	proj   *projection.Projection
+	reader *orgproj.Reader
+	logger *slog.Logger
+
+	reportedBroken bool
+}
+
+// domains builds the log's domains, once for the log and once for each dry
+// run of its schedule. A new domain (pull requests, card 017) is added here
+// and its projection module in New.
+func domains() []eventlog.Domain { return []eventlog.Domain{orgdomain.New()} }
+
+// New builds a twin: it loads the seed (all or nothing, failing with the line
+// that is wrong), builds the projection from what was admitted, and wires it
+// to the log so every later event reaches it.
+func New(cfg Config) (*Twin, error) {
+	if cfg.Clock == nil || cfg.Rand == nil {
+		return nil, fmt.Errorf("%w: a clock and a random source are required", ErrConfig)
+	}
+	logger := cfg.Logger
+	if logger == nil {
+		logger = slog.New(slog.DiscardHandler)
+	}
+
+	var (
+		l   *eventlog.Log
+		err error
+	)
+	if cfg.Seed != nil {
+		l, err = eventlog.Load(cfg.Seed, cfg.Clock, domains)
+		if err != nil {
+			return nil, fmt.Errorf("seed: %w", err)
+		}
+	} else if l, err = eventlog.New(cfg.Clock, domains); err != nil {
+		return nil, fmt.Errorf("event log: %w", err)
+	}
+
+	p, err := projection.New(orgproj.New())
+	if err != nil {
+		return nil, fmt.Errorf("projection: %w", err)
+	}
+	if err := p.Rebuild(l.Events()); err != nil {
+		return nil, errors.Join(fmt.Errorf("projection of the seed: %w", err), p.Close())
+	}
+	l.Subscribe(p)
+
+	t := &Twin{clock: cfg.Clock, rand: cfg.Rand, log: l, proj: p, reader: orgproj.NewReader(p), logger: logger}
+	// Every read goes through Projection.Read, which releases what the clock
+	// has reached first, so a read can't see a projection that is behind a
+	// wall clock. There is no way around it.
+	p.Bind(t.release)
+	return t, nil
+}
+
+// Close releases the projection's database.
+func (t *Twin) Close() error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if err := t.proj.Close(); err != nil {
+		return fmt.Errorf("close twin: %w", err)
+	}
+	return nil
+}
+
+// Reader reads the organisation projection. Only use it inside Exclusive.
+func (t *Twin) Reader() *orgproj.Reader { return t.reader }
+
+// Clock is the simulated clock. Only read it inside Exclusive: reading a wall
+// clock changes it. Move it with SetClock or AdvanceClock, never directly.
+func (t *Twin) Clock() *clock.Clock { return t.clock }
+
+// Rand is the seeded random source. Only draw from it inside Exclusive.
+func (t *Twin) Rand() *rng.Source { return t.rand }
+
+// Exclusive runs fn holding the twin, so nothing else reads or writes it
+// meanwhile. It first makes the twin current (releasing what the clock has
+// reached) and refuses with ErrBroken if the twin is broken, without running
+// fn. The API handlers run inside it, one request each.
+func (t *Twin) Exclusive(fn func() error) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if err := t.healthy(); err != nil {
+		return err
+	}
+	return fn()
+}
+
+// healthy releases what is due and reports whether the log is still sound.
+// The caller holds the lock.
+func (t *Twin) healthy() error {
+	if err := t.release(); err != nil {
+		return t.broken(err)
+	}
+	return nil
+}
+
+// release is the projection's freshness function, and what healthy runs. It
+// logs events dropped when they came due. The caller holds the lock.
+func (t *Twin) release() error {
+	dropped, err := t.log.Release()
+	t.reportDropped(dropped)
+	if err != nil {
+		return fmt.Errorf("release: %w", err)
+	}
+	return nil
+}
+
+func (t *Twin) reportDropped(dropped []eventlog.Dropped) {
+	for _, d := range dropped {
+		t.logger.Warn("scheduled event dropped when due",
+			slog.String("type", string(d.Event.Type())),
+			slog.String("at", projection.FormatTime(d.Event.At)),
+			slog.String("actor", d.Event.Actor),
+			slog.String("reason", d.Err.Error()))
+	}
+}
+
+// broken wraps a log failure as ErrBroken and says so, once, in the log.
+func (t *Twin) broken(err error) error {
+	if !t.reportedBroken {
+		t.reportedBroken = true
+		t.logger.Error("the twin is broken and will refuse requests until restarted", slog.String("cause", err.Error()))
+	}
+	return fmt.Errorf("%w: %w", ErrBroken, err)
+}
+
+// failure classifies an error from the log: one that means the log is
+// broken becomes ErrBroken.
+func (t *Twin) failure(err error) error {
+	if errors.Is(err, eventlog.ErrBroken) || errors.Is(err, eventlog.ErrObserver) {
+		return t.broken(err)
+	}
+	return err
+}
+
+// ClockState is a clock's mode and step.
+type ClockState struct {
+	Now  time.Time
+	Mode clock.Mode
+	// Step is the fixed step of a step clock, and 0 for the other modes.
+	Step time.Duration
+}
+
+func (t *Twin) clockState() ClockState {
+	return ClockState{Now: t.clock.Now(), Mode: t.clock.Mode(), Step: t.clock.StepSize()}
+}
+
+// Status is a snapshot of the twin, for /_twin/status.
+type Status struct {
+	// Seq is the sequence number of the last event recorded, 0 for none.
+	Seq   int64
+	Clock ClockState
+	// Pending is the number of scheduled events, and NextDue when the first
+	// is due (nil if none).
+	Pending int
+	NextDue *time.Time
+	// Dropped is how many scheduled events were refused when due.
+	Dropped int
+	// Broken is why the twin is broken, or nil.
+	Broken     error
+	RandomSeed uint64
+}
+
+// Status reports the twin's state. It works on a broken twin: that is when
+// it is wanted.
+func (t *Twin) Status() Status {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	s := Status{RandomSeed: t.rand.Seed()}
+	if err := t.healthy(); err != nil {
+		s.Broken = err
+	}
+	s.Seq = int64(t.log.Len())
+	s.Clock = t.clockState()
+	s.Pending = len(t.log.Pending())
+	if due, ok := t.log.NextDue(); ok {
+		s.NextDue = &due
+	}
+	s.Dropped = len(t.log.Dropped())
+	return s
+}
+
+// Append appends events given as JSONL, one per line (blank lines are
+// skipped), each through the one append function. A line is a saved-log line
+// (eventlog.Log.DecodeDraft): "at" is optional, so the clock stamps the event,
+// and "seq" must be absent.
+//
+// It stops at the first line that fails, and returns the events appended
+// before it with the failing line's number (1-based) and the error. Nothing
+// is rolled back: the log is append-only, so an earlier line stays. A
+// scheduled event is returned with Seq 0.
+func (t *Twin) Append(r io.Reader) (appended []eventlog.Event, failedLine int, err error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if err := t.healthy(); err != nil {
+		return nil, 0, err
+	}
+	br := bufio.NewReader(r)
+	for line := 1; ; line++ {
+		raw, rerr := br.ReadBytes('\n')
+		if rerr != nil && !errors.Is(rerr, io.EOF) {
+			return appended, line, fmt.Errorf("read: %w", rerr)
+		}
+		if len(bytes.TrimSpace(raw)) > 0 {
+			draft, derr := t.log.DecodeDraft(raw)
+			if derr != nil {
+				return appended, line, derr //nolint:wrapcheck // the error already says what is wrong with the line
+			}
+			ev, aerr := t.log.Append(draft)
+			if aerr != nil {
+				return appended, line, t.failure(aerr)
+			}
+			appended = append(appended, ev)
+		}
+		if rerr != nil {
+			return appended, 0, nil
+		}
+	}
+}
+
+// SetClock moves the clock to at, releasing the scheduled events that became
+// due. It returns the clock after the move and the events dropped on the way
+// (the clock stays moved when events drop). A manual or step clock can only
+// move forward, and a wall clock can't be moved (clock.ErrBackwards,
+// clock.ErrWallClock, clock.ErrPrecision).
+func (t *Twin) SetClock(at time.Time) (ClockState, []eventlog.Dropped, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if err := t.healthy(); err != nil {
+		return ClockState{}, nil, err
+	}
+	dropped, err := t.log.SetClock(at)
+	t.reportDropped(dropped)
+	if err != nil {
+		return ClockState{}, nil, t.failure(err)
+	}
+	return t.clockState(), dropped, nil
+}
+
+// AdvanceClock moves the clock forward by d. See SetClock.
+func (t *Twin) AdvanceClock(d time.Duration) (ClockState, []eventlog.Dropped, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if err := t.healthy(); err != nil {
+		return ClockState{}, nil, err
+	}
+	dropped, err := t.log.AdvanceClock(d)
+	t.reportDropped(dropped)
+	if err != nil {
+		return ClockState{}, nil, t.failure(err)
+	}
+	return t.clockState(), dropped, nil
+}
+
+// ReadClock reports the clock without moving it, for /_twin/clock.
+func (t *Twin) ReadClock() ClockState {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.clockState()
+}
+
+// Save writes every event, recorded and scheduled, as JSONL: a seed that
+// rebuilds this twin's state.
+func (t *Twin) Save(w io.Writer) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if err := t.healthy(); err != nil {
+		return err
+	}
+	if err := t.log.Save(w); err != nil {
+		return fmt.Errorf("save events: %w", err)
+	}
+	return nil
+}
+
+// Dropped lists the scheduled events that were refused when their time came,
+// oldest first.
+func (t *Twin) Dropped() []eventlog.Dropped {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.log.Dropped()
+}
