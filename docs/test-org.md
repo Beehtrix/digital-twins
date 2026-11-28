@@ -38,11 +38,11 @@ Membership is private by default, so `orgs/ghtwin-lab/public_members` is empty.
 
 All created by `ghtwin-admin` with a README (an initial commit on `main`), no license and no `.gitignore`.
 
-| Repo | Visibility | Use |
-| --- | --- | --- |
-| `sandbox-a` | public | PR scenarios |
-| `sandbox-b` | public | PR scenarios; a second repo for cross-repo cases |
-| `private-sandbox` | private | 404 vs 403 checks |
+| Repo              | Visibility | Use                                              |
+| ----------------- | ---------- | ------------------------------------------------ |
+| `sandbox-a`       | public     | PR scenarios                                     |
+| `sandbox-b`       | public     | PR scenarios; a second repo for cross-repo cases |
+| `private-sandbox` | private    | 404 vs 403 checks                                |
 
 Free-plan limits on private repos (branch protection, rulesets, required reviewers, draft PRs) mean those scenarios run in the public repos.
 
@@ -70,7 +70,7 @@ User ids: `ghtwin-admin` 362305765, `ghtwin-alpha` 362317378.
 
 Owned by `ghtwin-lab` and installable only on it, with the webhook off, no callback URL and no client secret.
 
-| | |
+|  |  |
 | --- | --- |
 | App ID | 5965400 |
 | Client ID | `Iv23liUPkZscxJs1XdUs` |

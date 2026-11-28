@@ -6,9 +6,9 @@ Experimental. Start with [AGENTS.md](AGENTS.md) for the goal and architecture ru
 
 ## Layout
 
-| Path     | What                                          |
-| -------- | --------------------------------------------- |
-| `docs/`  | Design notes; `initial-brief.md`              |
+| Path     | What                                               |
+| -------- | -------------------------------------------------- |
+| `docs/`  | Design notes; `initial-brief.md`                   |
 | `tasks/` | Task cards; see [tasks/README.md](tasks/README.md) |
 
 ## Developing

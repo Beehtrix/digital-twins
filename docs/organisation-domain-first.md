@@ -21,6 +21,7 @@ The [initial brief](initial-brief.md) and the first task cards started with the 
   - App access that depends on the App's permissions
 
   Every later domain inherits these rules, so it's better to get them right on a small domain first.
+
 - **Every domain hangs off it, and consumers use it.** A sync finds its repos before anything else.
 
 ## What it costs

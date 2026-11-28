@@ -1,0 +1,92 @@
+# Strict lint for a codebase mostly written by agents. Correctness, error
+# handling, determinism and maintainability matter; formatting and pure style
+# don't. Every disabled linter and every exclusion says why.
+version: "2"
+
+linters:
+  default: all
+  disable:
+    # Deprecated, and replaced by the _v2/_v5 versions that `all` also enables.
+    - gomodguard
+    - exhaustruct
+    - wsl
+    # Formatting and layout: gofmt decides, nothing else.
+    - wsl_v5 # blank-line placement
+    - nlreturn # blank line before return
+    - whitespace # leading and trailing blank lines
+    - lll # line length
+    - tagalign # struct tag alignment
+    - godot # full stops in comments
+    - grouper # declaration grouping
+    - decorder # declaration order
+    - funcorder # function order
+    - embeddedstructfieldcheck # embedded field placement
+    # Style preferences.
+    - revive # mostly naming and comment style; staticcheck and gocritic cover the bugs
+    - varnamelen # short names are idiomatic Go
+    - nonamedreturns # named returns are sometimes clearer
+    - noinlineerr # `if err := f(); err != nil` is idiomatic
+    - inamedparam # unnamed interface parameters are fine
+    - testpackage # internal tests are allowed
+    - ireturn # returning interfaces (e.g. a clock) is sometimes right
+    - godox # TODOs are allowed; tasks/ tracks work
+    # Noise for this codebase.
+    - exhaustruct_v5 # zero values are meaningful; forcing every field is churn
+    - mnd # status codes, page sizes and caps are GitHub's numbers, named where it helps
+    - err113 # wrapped ad hoc errors are fine; sentinels where callers branch on them
+    - tagliatelle # JSON tags must match GitHub's field names, not a house style
+    - gosmopolitan # no i18n
+    - paralleltest # t.Parallel isn't required; deterministic tests matter more
+    - cyclop # duplicates gocognit
+    - gocyclo # duplicates gocognit
+    - maintidx # duplicates gocognit and funlen
+
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        # Wall-clock time: only internal/clock may read or wait on it.
+        - pattern: ^time\.(Now|Since|Until)$
+          pkg: ^time$
+          msg: use the simulated clock passed in (internal/clock); the twin must be deterministic
+        - pattern: ^time\.(Sleep|After|AfterFunc|Tick|NewTimer|NewTicker)$
+          pkg: ^time$
+          msg: no wall-clock waits; advance the simulated clock (internal/clock)
+
+    depguard:
+      rules:
+        determinism:
+          files:
+            - $all
+            - "!**/internal/rng/**"
+          deny:
+            - pkg: math/rand
+              desc: use the seeded random source passed in (internal/rng); runs must replay from their seed
+            - pkg: math/rand/v2
+              desc: use the seeded random source passed in (internal/rng); runs must replay from their seed
+            - pkg: crypto/rand
+              desc: use the seeded random source passed in (internal/rng); runs must replay from their seed
+
+    nolintlint:
+      require-explanation: true # every //nolint says why
+      require-specific: true # and names the linter
+
+  exclusions:
+    # Generated code (gqlgen and ogen, cards 003 and 004) carries the standard
+    # "Code generated ... DO NOT EDIT." header, so it's skipped without listing paths.
+    generated: strict
+    rules:
+      # internal/clock owns the wall clock; it's the one place allowed to read it.
+      - path: internal/clock/
+        linters: [forbidigo]
+
+issues:
+  max-issues-per-linter: 0 # show everything
+  max-same-issues: 0
+
+formatters:
+  enable:
+    - gofmt
+  settings:
+    gofmt:
+      simplify: true

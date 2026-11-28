@@ -120,10 +120,12 @@ Work is tracked as cards in `tasks/`: `ready/` (numbered, in order), `done/`, an
 
 ## Feedback loop
 
-    mise run check    # while working, report-only: go test, golangci-lint, gofmt -l
-    mise run verify   # before handing off, may auto-fix: gofmt, go mod tidy, lint --fix, tests, oxfmt on the docs
+    mise run check    # while working, report-only: go test, golangci-lint, gofmt via golangci-lint, oxfmt on the docs
+    mise run verify   # before handing off, may auto-fix: gofmt, go mod tidy, lint --fix, oxfmt on the docs, tests
 
-Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`). The two tasks don't exist yet; card 002 adds them. For a narrow loop: `mise exec -- go test ./...`. There is no CI yet.
+Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`), pinned. For a narrow loop: `mise exec -- go test ./...`. There is no CI yet.
+
+Lint is strict ([.golangci.yml](.golangci.yml) says why each linter is off). Determinism is enforced: `time.Now`, `time.Since`, `time.Until`, sleeps, timers and tickers are banned outside `internal/clock`, and `math/rand`, `math/rand/v2` and `crypto/rand` are banned outside `internal/rng`. Take a clock or a seeded source as a parameter instead. A `//nolint` must name the linter and say why.
 
 ## Docs
 

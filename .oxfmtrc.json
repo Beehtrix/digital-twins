@@ -1,4 +1,4 @@
 {
-  "ignorePatterns": [],
+  "ignorePatterns": [".claude/**", "specs/**"],
   "proseWrap": "never"
 }

@@ -1,3 +1,25 @@
 [tools]
-go = "latest"
-golangci-lint = "latest"
+go = "1.27.4"
+golangci-lint = "2.15.0"
+# oxfmt formats the Markdown docs. mise installs it from npm, which needs Node.
+node = "24.22.3"
+"npm:oxfmt" = "0.80.0"
+
+# Report only: fails on any problem, changes nothing. Use while working.
+[tasks.check]
+run = [
+  "go test ./...",
+  "golangci-lint run",
+  "golangci-lint fmt --diff",
+  "oxfmt --check --disable-nested-config",
+]
+
+# May auto-fix, then checks. Use before handing off.
+[tasks.verify]
+run = [
+  "golangci-lint fmt",
+  "go mod tidy",
+  "golangci-lint run --fix",
+  "oxfmt --disable-nested-config",
+  "go test ./...",
+]

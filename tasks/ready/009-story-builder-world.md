@@ -20,6 +20,7 @@ See "Seeding" in [AGENTS.md](../../AGENTS.md). Tests should talk about a small w
   - a second owner of repos: a user account with its own repos
 
   Shape it like the [test org](../../docs/test-org.md), so that recordings and the twin cover the same kinds of viewer, but use the twin's own names.
+
 - The base world committed as a JSONL seed, regenerated from the builder, with a test that it's current.
 
 ## Out of scope

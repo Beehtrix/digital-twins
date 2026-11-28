@@ -122,7 +122,7 @@ The App's installation token is made from the private key when it's needed, so t
   - fields `app-id`, `client-id`, `slug` and `installation-id`
   - attachment `private-key.pem`
 - **References** look like `op://<vault>/ghtwin-app-reader/private-key.pem`. Short titles with no spaces keep them clean.
-- **Checking items:** use `op item get <item> --vault <vault> --format json`, filtered with jq to field *labels* and attachment *names*. Never read secret values out.
+- **Checking items:** use `op item get <item> --vault <vault> --format json`, filtered with jq to field _labels_ and attachment _names_. Never read secret values out.
 
 ## Credential rules
 
