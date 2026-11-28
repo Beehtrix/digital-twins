@@ -478,6 +478,9 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 35. Whether the REST org repo type filter `member` and GraphQL `affiliations` / `ownerAffiliations` line up, and the default `ownerAffiliations` of `[OWNER, COLLABORATOR]` on `Organization.repositories`.
 36. A retired REST API version: the 410 body, and whether a request without a header moves to the next version or gets the 410. Unrecordable until GitHub retires `2022-11-28`.
 37. An unknown REST API version without a token, from a URL that isn't cached.
+38. A repository created with an initial commit: is `pushed_at` equal to `created_at`, a moment later, or null? (The projection sets it to `created_at`, believed.)
+39. A fork: is its `pushed_at` the source's, its own creation time, or null, and does it start non-empty? (The projection copies the source's, believed.)
+40. `filled_seats` in the organisation's `plan`: active members only, or also pending invitations and outside collaborators? (The projection counts active members, believed.)
 
 ## Pull request domain
 

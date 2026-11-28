@@ -18,7 +18,7 @@ func applyAppRegistered(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p or
 	if err := exec(ctx, tx, insertActor, ev.Seq, "Bot", login, key(login), nil, nil, nil, nil, ts(ev), ts(ev)); err != nil {
 		return err
 	}
-	return exec(ctx, tx, `INSERT INTO apps (id, slug, slug_key, name, description, owner_id, created_at, updated_at)
+	return execOne(ctx, tx, `INSERT INTO apps (id, slug, slug_key, name, description, owner_id, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, `+ownerID+`, ?, ?)`,
 		ev.Seq, p.Slug, key(p.Slug), p.Name, null(p.Description), key(p.Owner), ts(ev), ts(ev))
 }
@@ -35,12 +35,25 @@ func applyAppInstalled(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p org
 	return setInstallationDetails(ctx, tx, ev.Seq, p.Org, p.Repos, p.Permissions)
 }
 
-func applyAppInstallationChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.AppInstallationChanged) error {
-	var id int64
-	if err := tx.QueryRowContext(ctx, `SELECT `+installationID, key(p.App), key(p.Org)).Scan(&id); err != nil {
-		return queryErr(err)
+// findInstallation returns the installation's ID, which the log's validation
+// guarantees exists.
+func findInstallation(ctx context.Context, tx *sql.Tx, app, org string) (int64, error) {
+	var id sql.NullInt64
+	if err := tx.QueryRowContext(ctx, `SELECT `+installationID, key(app), key(org)).Scan(&id); err != nil {
+		return 0, notFoundErr(err)
 	}
-	if err := exec(ctx, tx, `UPDATE installations SET selection = ?, updated_at = ? WHERE id = ?`, string(p.Selection), ts(ev), id); err != nil {
+	if !id.Valid {
+		return 0, notFoundErr(sql.ErrNoRows)
+	}
+	return id.Int64, nil
+}
+
+func applyAppInstallationChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.AppInstallationChanged) error {
+	id, err := findInstallation(ctx, tx, p.App, p.Org)
+	if err != nil {
+		return err
+	}
+	if err := execOne(ctx, tx, `UPDATE installations SET selection = ?, updated_at = ? WHERE id = ?`, string(p.Selection), ts(ev), id); err != nil {
 		return err
 	}
 	if err := exec(ctx, tx, `DELETE FROM installation_repos WHERE installation_id = ?`, id); err != nil {
@@ -53,20 +66,21 @@ func applyAppInstallationChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Ev
 }
 
 func applyAppUninstalled(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.AppUninstalled) error {
-	var id int64
-	if err := tx.QueryRowContext(ctx, `SELECT `+installationID, key(p.App), key(p.Org)).Scan(&id); err != nil {
-		return queryErr(err)
+	id, err := findInstallation(ctx, tx, p.App, p.Org)
+	if err != nil {
+		return err
 	}
-	for _, table := range []string{
+	// An installation may have no repositories (selection all), so only the
+	// installation itself must be found.
+	for _, query := range []string{
 		`DELETE FROM installation_repos WHERE installation_id = ?`,
 		`DELETE FROM installation_permissions WHERE installation_id = ?`,
-		`DELETE FROM installations WHERE id = ?`,
 	} {
-		if err := exec(ctx, tx, table, id); err != nil {
+		if err := exec(ctx, tx, query, id); err != nil {
 			return err
 		}
 	}
-	return nil
+	return execOne(ctx, tx, `DELETE FROM installations WHERE id = ?`, id)
 }
 
 // setInstallationDetails writes an installation's repositories and

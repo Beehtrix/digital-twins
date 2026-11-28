@@ -26,8 +26,8 @@ func fiveRepos(w *world) {
 }
 
 func names(page orgproj.RepoPage) []string {
-	out := make([]string, 0, len(page.Repos))
-	for _, r := range page.Repos {
+	out := make([]string, 0, len(page.Edges))
+	for _, r := range page.Repos() {
 		out = append(out, r.Name)
 	}
 	return out
@@ -87,11 +87,11 @@ func TestOrgReposKeysetPagination(t *testing.T) {
 		t.Errorf("anonymous sees %v, want the four public repositories", got)
 	}
 	page, err := rd.OrgRepos(ctx, "alice", "ACME", orgproj.RepoQuery{Sort: orgproj.SortCreated, First: 7})
-	if err != nil || page.HasNext || len(page.Repos) != 7 {
-		t.Errorf("exactly one full page: %v, hasNext %v, %d repos", err, page.HasNext, len(page.Repos))
+	if err != nil || page.HasNext || len(page.Edges) != 7 {
+		t.Errorf("exactly one full page: %v, hasNext %v, %d repos", err, page.HasNext, len(page.Edges))
 	}
 	page, err = rd.OrgRepos(ctx, "alice", "nobody", orgproj.RepoQuery{Sort: orgproj.SortCreated, First: 7})
-	if err != nil || page.HasNext || len(page.Repos) != 0 || page.EndCursor != "" {
+	if err != nil || page.HasNext || len(page.Edges) != 0 || page.EndCursor != "" {
 		t.Errorf("unknown owner: %v %+v", err, page)
 	}
 }
@@ -153,8 +153,11 @@ func TestOrgReposRejectsBadInput(t *testing.T) {
 		want error
 	}{
 		{"no page size", orgproj.RepoQuery{Sort: orgproj.SortCreated}, orgproj.ErrPageSize},
+		{"first and last", orgproj.RepoQuery{Sort: orgproj.SortCreated, First: 1, Last: 1}, orgproj.ErrPageSize},
+		{"negative", orgproj.RepoQuery{Sort: orgproj.SortCreated, First: -1}, orgproj.ErrPageSize},
 		{"bad sort", orgproj.RepoQuery{Sort: "stars", First: 1}, orgproj.ErrSort},
 		{"bad cursor", orgproj.RepoQuery{Sort: orgproj.SortCreated, First: 1, After: "!!"}, projection.ErrCursor},
+		{"bad before", orgproj.RepoQuery{Sort: orgproj.SortCreated, Last: 1, Before: "!!"}, projection.ErrCursor},
 	} {
 		if _, err := rd.OrgRepos(ctx, "alice", "acme", c.q); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v, want %v", c.name, err, c.want)
@@ -165,12 +168,16 @@ func TestOrgReposRejectsBadInput(t *testing.T) {
 func TestCursorRoundTrips(t *testing.T) {
 	t.Parallel()
 
-	c := projection.Cursor{Key: "2026-01-01T00:00:00Z", ID: 42}
+	c := projection.Cursor{Sort: "created", Key: "2026-01-01T00:00:00Z", ID: 42}
 	got, err := projection.DecodeCursor(c.Encode())
 	if err != nil || got != c {
 		t.Errorf("round trip: %+v, %v", got, err)
 	}
-	empty := projection.Cursor{Key: "", ID: 7}
+	empty := projection.Cursor{Sort: "name", Key: "", ID: 7}
+	colon := projection.Cursor{Sort: "full_name", Key: "a:b", ID: 8}
+	if got, err := projection.DecodeCursor(colon.Encode()); err != nil || got != colon {
+		t.Errorf("key with a colon: %+v, %v", got, err)
+	}
 	if got, err := projection.DecodeCursor(empty.Encode()); err != nil || got != empty {
 		t.Errorf("empty key: %+v, %v", got, err)
 	}
@@ -242,5 +249,171 @@ func TestDroppedScheduledEventLeavesNoTrace(t *testing.T) {
 	}
 	if w.dump() != before {
 		t.Error("a dropped event changed the projection")
+	}
+}
+
+func TestBackwardPaging(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, 0).base()
+	fiveRepos(w) // api web r1 r2 r3 r4 r5, one second
+	rd := orgproj.NewReader(w.proj)
+
+	for _, desc := range []bool{false, true} {
+		q := orgproj.RepoQuery{Sort: orgproj.SortCreated, Descending: desc}
+		forward := pageAll(t, rd, "alice", orgproj.RepoQuery{Sort: q.Sort, Descending: desc, First: 100})
+		// Page backward from the end with last 3; the pages, put back in
+		// order, must rebuild the whole listing with no gap or repeat.
+		var got []string
+		q.Last = 3
+		for range 10 {
+			page, err := rd.OrgRepos(ctx, "alice", "acme", q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if page.HasNext {
+				t.Error("backward paging reported HasNext")
+			}
+			got = append(names(page), got...)
+			if !page.HasPrevious {
+				break
+			}
+			q.Before = page.StartCursor
+		}
+		if !slices.Equal(got, forward) {
+			t.Errorf("descending %v: backward gave %v, forward %v", desc, got, forward)
+		}
+	}
+
+	// A window bounded on both sides, taken from either end.
+	all, err := rd.OrgRepos(ctx, "alice", "acme", orgproj.RepoQuery{Sort: orgproj.SortCreated, First: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, before := all.Edges[1].Cursor, all.Edges[6].Cursor // exclusive: r1..r4 sit between
+	win := orgproj.RepoQuery{Sort: orgproj.SortCreated, After: after, Before: before}
+	win.First = 2
+	first, err := rd.OrgRepos(ctx, "alice", "acme", win)
+	if err != nil {
+		t.Fatal(err)
+	}
+	win.First, win.Last = 0, 2
+	last, err := rd.OrgRepos(ctx, "alice", "acme", win)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := names(first), []string{"r1", "r2"}; !slices.Equal(got, want) || !first.HasNext || first.HasPrevious {
+		t.Errorf("first 2 of the window: %v %+v", got, first)
+	}
+	if got, want := names(last), []string{"r3", "r4"}; !slices.Equal(got, want) || last.HasNext || !last.HasPrevious {
+		t.Errorf("last 2 of the window: %v %+v", got, last)
+	}
+}
+
+func TestEdgeCursorsResumePaging(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	fiveRepos(w)
+	w.do("alice", orgdomain.RepoSettingsChanged{Repo: "acme/r1", Description: new("touched")})
+	rd := orgproj.NewReader(w.proj)
+	for _, s := range []orgproj.Sort{orgproj.SortCreated, orgproj.SortUpdated, orgproj.SortPushed, orgproj.SortName, orgproj.SortFullName} {
+		page, err := rd.OrgRepos(ctx, "alice", "acme", orgproj.RepoQuery{Sort: s, First: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The cursor of every edge, used as After, gives exactly the edges after it.
+		for i, e := range page.Edges {
+			rest, err := rd.OrgRepos(ctx, "alice", "acme", orgproj.RepoQuery{Sort: s, First: 100, After: e.Cursor})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, want := names(rest), names(orgproj.RepoPage{Edges: page.Edges[i+1:]}); !slices.Equal(got, want) {
+				t.Errorf("sort %s after %s: %v, want %v", s, e.Repo.Name, got, want)
+			}
+		}
+		if page.StartCursor != page.Edges[0].Cursor || page.EndCursor != page.Edges[len(page.Edges)-1].Cursor {
+			t.Errorf("sort %s: start and end cursors don't match the edges", s)
+		}
+	}
+}
+
+func TestCursorIsBoundToItsSort(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	rd := orgproj.NewReader(newWorld(t, time.Second).base().proj)
+	page, err := rd.OrgRepos(ctx, "alice", "acme", orgproj.RepoQuery{Sort: orgproj.SortCreated, First: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []orgproj.Sort{orgproj.SortUpdated, orgproj.SortName, orgproj.SortFullName, orgproj.SortPushed} {
+		for _, q := range []orgproj.RepoQuery{
+			{Sort: s, First: 1, After: page.EndCursor},
+			{Sort: s, Last: 1, Before: page.EndCursor},
+		} {
+			if _, err := rd.OrgRepos(ctx, "alice", "acme", q); !errors.Is(err, projection.ErrCursor) {
+				t.Errorf("a created cursor used with sort %s: %v, want ErrCursor", s, err)
+			}
+		}
+	}
+}
+
+// TestNameAndFullNameSortsDiffer: GraphQL NAME orders by repository name and
+// REST full_name by owner/name, which differ once a listing crosses owners.
+// OrgRepos lists one owner, where they agree, but the keys are different
+// expressions, so a cursor from one is refused by the other.
+func TestNameAndFullNameSortsDiffer(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	rd := orgproj.NewReader(newWorld(t, time.Second).base().proj)
+	byName, err := rd.OrgRepos(ctx, "alice", "acme", orgproj.RepoQuery{Sort: orgproj.SortName, First: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	byFull, err := rd.OrgRepos(ctx, "alice", "acme", orgproj.RepoQuery{Sort: orgproj.SortFullName, First: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(names(byName), names(byFull)) || byName.EndCursor == byFull.EndCursor {
+		t.Errorf("within one owner the orders agree and the cursors differ: %v %v", names(byName), names(byFull))
+	}
+	c, err := projection.DecodeCursor(byName.EndCursor)
+	if err != nil || c.Key != "web" && c.Key != "api" {
+		t.Errorf("a name cursor holds the lowercase name, got %+v (%v)", c, err)
+	}
+	c, err = projection.DecodeCursor(byFull.EndCursor)
+	if err != nil || c.Key != "acme/web" && c.Key != "acme/api" {
+		t.Errorf("a full-name cursor holds owner/name, got %+v (%v)", c, err)
+	}
+}
+
+func TestReadsNeedTheLog(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	unbound, err := projection.New(orgproj.New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unbound.Close() //nolint:errcheck // a test
+	if _, err := orgproj.NewReader(unbound).Repo(ctx, "alice", "acme/api"); !errors.Is(err, projection.ErrUnbound) {
+		t.Errorf("an unbound reader: %v, want ErrUnbound", err)
+	}
+	// A wall-clock-style move: the clock passes a scheduled event with nobody
+	// telling the log, and the read releases it.
+	due := w.clock.Now().Add(time.Hour)
+	if _, err := w.log.Append(eventlog.Draft{Actor: "alice", At: due, Payload: orgdomain.RepoCreated{Owner: "acme", Name: "later", Visibility: orgdomain.Public}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.clock.AdvanceBy(time.Hour); err != nil { // moves the clock directly, not through the log
+		t.Fatal(err)
+	}
+	if _, err := orgproj.NewReader(w.proj).Repo(ctx, "alice", "acme/later"); err != nil {
+		t.Errorf("the read didn't release the due event: %v", err)
 	}
 }

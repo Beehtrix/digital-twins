@@ -14,17 +14,17 @@ const (
 )
 
 func applyMemberInvited(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.MemberInvited) error {
-	return exec(ctx, tx, `INSERT INTO memberships (org_id, user_id, role, state, public)
+	return execOne(ctx, tx, `INSERT INTO memberships (org_id, user_id, role, state, public)
 		VALUES (`+orgID+`, `+userID+`, ?, 'pending', 0)`, key(p.Org), key(p.Invitee), string(p.Role))
 }
 
 func applyInvitationAccepted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.InvitationAccepted) error {
-	return exec(ctx, tx, `UPDATE memberships SET state = 'active' WHERE org_id = `+orgID+` AND user_id = `+userID,
+	return execOne(ctx, tx, `UPDATE memberships SET state = 'active' WHERE org_id = `+orgID+` AND user_id = `+userID,
 		key(p.Org), key(p.Invitee))
 }
 
 func applyMemberRoleChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.MemberRoleChanged) error {
-	return exec(ctx, tx, `UPDATE memberships SET role = ? WHERE org_id = `+orgID+` AND user_id = `+userID,
+	return execOne(ctx, tx, `UPDATE memberships SET role = ? WHERE org_id = `+orgID+` AND user_id = `+userID,
 		string(p.Role), key(p.Org), key(p.Member))
 }
 
@@ -37,13 +37,13 @@ func applyMembershipConcealed(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 }
 
 func setPublic(ctx context.Context, tx *sql.Tx, org, member string, public int) error {
-	return exec(ctx, tx, `UPDATE memberships SET public = ? WHERE org_id = `+orgID+` AND user_id = `+userID,
+	return execOne(ctx, tx, `UPDATE memberships SET public = ? WHERE org_id = `+orgID+` AND user_id = `+userID,
 		public, key(org), key(member))
 }
 
 // A removed member's direct grants stay (believed, as in orgdomain), so only
 // the membership row goes; the permissions system drops their base access.
 func applyMemberRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.MemberRemoved) error {
-	return exec(ctx, tx, `DELETE FROM memberships WHERE org_id = `+orgID+` AND user_id = `+userID,
+	return execOne(ctx, tx, `DELETE FROM memberships WHERE org_id = `+orgID+` AND user_id = `+userID,
 		key(p.Org), key(p.Member))
 }

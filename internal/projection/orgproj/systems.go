@@ -110,13 +110,6 @@ func insertPermissions(ctx context.Context, tx *sql.Tx, g *grants, repos []repoR
 	return nil
 }
 
-func scanErr(err error) error {
-	if err != nil {
-		return fmt.Errorf("scan: %w", err)
-	}
-	return nil
-}
-
 // access is what the rule reads about one actor and one repository.
 func (g *grants) access(r repoRow, a actingRow) orgdomain.Access {
 	acc := orgdomain.Access{Public: r.public, Direct: g.direct[pair{r.id, a.id}]}

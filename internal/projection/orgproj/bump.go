@@ -11,16 +11,25 @@ import (
 // bump is one row an event moves updated_at on: the table, its lookup column
 // and the value to look for.
 type bump struct {
-	table, column, value string
+	table  table
+	column column
+	value  string
 }
 
-// The tables and lookup columns a bump names. They are fixed here, never
-// taken from an event, so they are safe in the statement.
+// table and column name the tables and lookup columns a bump can use. They
+// are typed constants, never taken from an event, so they are safe in the
+// statement.
+type (
+	table  string
+	column string
+)
+
 const (
-	tblActors   = "actors"
-	tblRepos    = "repos"
-	loginKey    = "login_key"
-	fullNameKey = "full_name_key"
+	tblActors table = "actors"
+	tblRepos  table = "repos"
+
+	loginKey    column = "login_key"
+	fullNameKey column = "full_name_key"
 )
 
 // bumpRules says which rows' updated_at an event bumps. This is the one place
@@ -35,8 +44,8 @@ const (
 // and repository-creation events bump nothing (whether they bump the
 // organisation is open, question 8 in domain.md), and neither does setting
 // the plan or an App being registered, installed or removed (an installation's
-// own updated_at is set when it is changed, in apply_app.go). Creation sets updated_at to created_at without a
-// bump.
+// own updated_at is set when it is changed, in apply_app.go). Creation sets
+// updated_at to created_at without a bump.
 func bumpRules(ev eventlog.Event) []bump {
 	switch p := ev.Payload.(type) {
 	case orgdomain.UserProfileChanged:
@@ -64,7 +73,7 @@ func repoBump(fullName string) bump { return bump{tblRepos, fullNameKey, key(ful
 // updated_at never goes backwards.
 func runBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	for _, b := range bumpRules(ev) {
-		query := "UPDATE " + b.table + " SET updated_at = ? WHERE " + b.column + " = ?"
+		query := "UPDATE " + string(b.table) + " SET updated_at = ? WHERE " + string(b.column) + " = ?"
 		if err := exec(ctx, tx, query, ts(ev), b.value); err != nil {
 			return err
 		}

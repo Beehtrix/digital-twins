@@ -22,7 +22,7 @@ func applyRepoCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgd
 	if p.AutoInit {
 		pushed = ts(ev)
 	}
-	return exec(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description,
+	return execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description,
 			default_branch, is_empty, created_at, updated_at, pushed_at)
 		VALUES (?, `+ownerID+`, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), string(p.Visibility), null(p.Description),
@@ -39,7 +39,7 @@ func applyRepoSettingsChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 	setDisc, disc := optBool(p.HasDiscussions)
 	setPRs, prs := optBool(p.HasPullRequests)
 	setTmpl, tmpl := optBool(p.IsTemplate)
-	return exec(ctx, tx, `UPDATE repos SET
+	return execOne(ctx, tx, `UPDATE repos SET
 			description = CASE WHEN ? THEN ? ELSE description END,
 			homepage = CASE WHEN ? THEN ? ELSE homepage END,
 			default_branch = CASE WHEN ? THEN ? ELSE default_branch END,
@@ -55,15 +55,15 @@ func applyRepoSettingsChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 }
 
 func applyRepoVisibilityChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoVisibilityChanged) error {
-	return exec(ctx, tx, `UPDATE repos SET visibility = ? WHERE full_name_key = ?`, string(p.Visibility), key(p.Repo))
+	return execOne(ctx, tx, `UPDATE repos SET visibility = ? WHERE full_name_key = ?`, string(p.Visibility), key(p.Repo))
 }
 
 func applyRepoArchived(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoArchived) error {
-	return exec(ctx, tx, `UPDATE repos SET archived = 1 WHERE full_name_key = ?`, key(p.Repo))
+	return execOne(ctx, tx, `UPDATE repos SET archived = 1 WHERE full_name_key = ?`, key(p.Repo))
 }
 
 func applyRepoUnarchived(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoUnarchived) error {
-	return exec(ctx, tx, `UPDATE repos SET archived = 0 WHERE full_name_key = ?`, key(p.Repo))
+	return execOne(ctx, tx, `UPDATE repos SET archived = 0 WHERE full_name_key = ?`, key(p.Repo))
 }
 
 // applyRepoForked copies what a fork starts with from its source: visibility
@@ -71,7 +71,7 @@ func applyRepoUnarchived(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p or
 // content and when it was last pushed (believed: a fork carries its source's
 // commits, so it isn't empty and its pushed_at is the source's).
 func applyRepoForked(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoForked) error {
-	return exec(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description,
+	return execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description,
 			default_branch, is_empty, fork, parent_id, created_at, updated_at, pushed_at)
 		SELECT ?, `+ownerID+`, ?, ?, visibility, description, default_branch, is_empty, 1, id, ?, ?, pushed_at
 		FROM repos WHERE full_name_key = ?`,
@@ -79,16 +79,16 @@ func applyRepoForked(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdo
 }
 
 func applyCollaboratorAdded(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.CollaboratorAdded) error {
-	return exec(ctx, tx, `INSERT INTO collaborations (repo_id, user_id, permission) VALUES (`+repoID+`, `+userID+`, ?)`,
+	return execOne(ctx, tx, `INSERT INTO collaborations (repo_id, user_id, permission) VALUES (`+repoID+`, `+userID+`, ?)`,
 		key(p.Repo), key(p.User), string(p.Permission))
 }
 
 func applyCollaboratorPermissionChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.CollaboratorPermissionChanged) error {
-	return exec(ctx, tx, `UPDATE collaborations SET permission = ? WHERE repo_id = `+repoID+` AND user_id = `+userID,
+	return execOne(ctx, tx, `UPDATE collaborations SET permission = ? WHERE repo_id = `+repoID+` AND user_id = `+userID,
 		string(p.Permission), key(p.Repo), key(p.User))
 }
 
 func applyCollaboratorRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.CollaboratorRemoved) error {
-	return exec(ctx, tx, `DELETE FROM collaborations WHERE repo_id = `+repoID+` AND user_id = `+userID,
+	return execOne(ctx, tx, `DELETE FROM collaborations WHERE repo_id = `+repoID+` AND user_id = `+userID,
 		key(p.Repo), key(p.User))
 }

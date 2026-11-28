@@ -54,6 +54,27 @@ func (m userModule) Systems() []projection.System {
 	}}}
 }
 
+// newProjection returns a projection bound to a freshness function that
+// does nothing, as these tests have no log.
+func newProjection(t *testing.T, modules ...projection.Module) *projection.Projection {
+	t.Helper()
+	p, err := projection.New(modules...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Bind(func() error { return nil })
+	return p
+}
+
+func readDB(t *testing.T, p *projection.Projection) projection.ReadDB {
+	t.Helper()
+	db, err := p.Read(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
 func userEvent(seq int64, login string) eventlog.Event {
 	return eventlog.Event{
 		Seq: seq, At: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), Actor: login,
@@ -64,7 +85,7 @@ func userEvent(seq int64, login string) eventlog.Event {
 func count(t *testing.T, p *projection.Projection, table string) int {
 	t.Helper()
 	var n int
-	if err := p.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM `+table).Scan(&n); err != nil {
+	if err := readDB(t, p).QueryRowContext(context.Background(), `SELECT COUNT(*) FROM `+table).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n
@@ -73,10 +94,7 @@ func count(t *testing.T, p *projection.Projection, table string) int {
 func TestOneEventPerTick(t *testing.T) {
 	t.Parallel()
 
-	p, err := projection.New(userModule{name: "a"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := newProjection(t, userModule{name: "a"})
 	defer p.Close() //nolint:errcheck // a test
 	for i, login := range []string{"alice", "bob"} {
 		if err := p.Observe(userEvent(int64(i+1), login)); err != nil {
@@ -87,7 +105,7 @@ func TestOneEventPerTick(t *testing.T) {
 		t.Errorf("applied %d, rows %d", p.Applied(), count(t, p, "a_users"))
 	}
 	var n int
-	if err := p.DB().QueryRowContext(context.Background(), `SELECT n FROM a_count`).Scan(&n); err != nil || n != 2 {
+	if err := readDB(t, p).QueryRowContext(context.Background(), `SELECT n FROM a_count`).Scan(&n); err != nil || n != 2 {
 		t.Errorf("the system saw %d users (%v), want 2: it runs in the same tick as the apply", n, err)
 	}
 	if err := p.Observe(userEvent(5, "carol")); !errors.Is(err, projection.ErrOutOfOrder) {
@@ -101,10 +119,7 @@ func TestOneEventPerTick(t *testing.T) {
 func TestFailedTickRollsBack(t *testing.T) {
 	t.Parallel()
 
-	p, err := projection.New(userModule{name: "a"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := newProjection(t, userModule{name: "a"})
 	defer p.Close() //nolint:errcheck // a test
 	if err := p.Observe(userEvent(1, "alice")); err != nil {
 		t.Fatal(err)
@@ -138,10 +153,7 @@ func TestModuleRegistration(t *testing.T) {
 	if _, err := projection.New(userModule{name: "a"}, userModule{name: "b"}); !errors.Is(err, projection.ErrDuplicateType) {
 		t.Errorf("two modules for one type: %v", err)
 	}
-	p, err := projection.New(userModule{name: "a"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := newProjection(t, userModule{name: "a"})
 	defer p.Close() //nolint:errcheck // a test
 	if got := p.EventTypes(); len(got) != 1 || got[0] != orgdomain.TypeUserCreated {
 		t.Errorf("event types %v", got)
@@ -157,10 +169,7 @@ func TestRebuildMatchesAndFailsAtomically(t *testing.T) {
 
 	ctx := context.Background()
 	events := []eventlog.Event{userEvent(1, "alice"), userEvent(2, "bob"), userEvent(3, "carol")}
-	inc, err := projection.New(userModule{name: "a"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	inc := newProjection(t, userModule{name: "a"})
 	defer inc.Close() //nolint:errcheck // a test
 	for _, ev := range events {
 		if err := inc.Observe(ev); err != nil {
@@ -175,10 +184,7 @@ func TestRebuildMatchesAndFailsAtomically(t *testing.T) {
 		t.Errorf("unexpected dump:\n%s", want)
 	}
 
-	reb, err := projection.New(userModule{name: "a"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	reb := newProjection(t, userModule{name: "a"})
 	defer reb.Close() //nolint:errcheck // a test
 	if err := reb.Observe(userEvent(1, "stale")); err != nil {
 		t.Fatal(err)
@@ -216,10 +222,7 @@ func TestObserverFailureBreaksTheLog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := projection.New(userModule{name: "a"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := newProjection(t, userModule{name: "a"})
 	defer p.Close() //nolint:errcheck // a test
 	l.Subscribe(p)
 	if _, err := l.Append(eventlog.Draft{Actor: "alice", Payload: orgdomain.UserCreated{Login: "alice"}}); err != nil {
@@ -234,5 +237,28 @@ func TestObserverFailureBreaksTheLog(t *testing.T) {
 	}
 	if l.Len() != 1 || p.Applied() != 1 || count(t, p, "a_users") != 1 {
 		t.Errorf("log has %d events, projection applied %d: they diverged", l.Len(), p.Applied())
+	}
+}
+
+func TestReadNeedsAFreshnessFunction(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	p, err := projection.New(userModule{name: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close() //nolint:errcheck // a test
+	if _, err := p.Read(ctx); !errors.Is(err, projection.ErrUnbound) {
+		t.Errorf("read before Bind: %v, want ErrUnbound", err)
+	}
+	calls := 0
+	p.Bind(func() error { calls++; return nil })
+	if _, err := p.Read(ctx); err != nil || calls != 1 {
+		t.Errorf("read: %v after %d freshness calls, want 1", err, calls)
+	}
+	p.Bind(func() error { return errBoom })
+	if _, err := p.Read(ctx); !errors.Is(err, projection.ErrStale) || !errors.Is(err, errBoom) {
+		t.Errorf("read with a failing freshness function: %v, want ErrStale", err)
 	}
 }

@@ -15,13 +15,13 @@ const insertActor = `INSERT INTO actors (id, kind, login, login_key, name, descr
 	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 func applyUserCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.UserCreated) error {
-	return exec(ctx, tx, insertActor, ev.Seq, "User", p.Login, key(p.Login), null(p.Name), nil, null(p.Email), nil, ts(ev), ts(ev))
+	return execOne(ctx, tx, insertActor, ev.Seq, "User", p.Login, key(p.Login), null(p.Name), nil, null(p.Email), nil, ts(ev), ts(ev))
 }
 
 func applyUserProfileChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.UserProfileChanged) error {
 	setName, name := optStr(p.Name)
 	setEmail, email := optStr(p.Email)
-	return exec(ctx, tx, `UPDATE actors SET
+	return execOne(ctx, tx, `UPDATE actors SET
 			name = CASE WHEN ? THEN ? ELSE name END,
 			email = CASE WHEN ? THEN ? ELSE email END
 		WHERE login_key = ?`, setName, name, setEmail, email, key(p.Login))
@@ -40,7 +40,7 @@ func applyOrgCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdo
 		return err
 	}
 	// The creator becomes the first owner.
-	return exec(ctx, tx, `INSERT INTO memberships (org_id, user_id, role, state, public)
+	return execOne(ctx, tx, `INSERT INTO memberships (org_id, user_id, role, state, public)
 		VALUES (?, (SELECT id FROM actors WHERE login_key = ?), 'admin', 'active', 0)`, ev.Seq, key(ev.Actor))
 }
 
@@ -49,7 +49,7 @@ func applyOrgProfileChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p
 	setDesc, desc := optStr(p.Description)
 	setEmail, email := optStr(p.Email)
 	setLoc, loc := optStr(p.Location)
-	return exec(ctx, tx, `UPDATE actors SET
+	return execOne(ctx, tx, `UPDATE actors SET
 			name = CASE WHEN ? THEN ? ELSE name END,
 			description = CASE WHEN ? THEN ? ELSE description END,
 			email = CASE WHEN ? THEN ? ELSE email END,
@@ -67,7 +67,7 @@ func applyOrgSettingChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p
 	setCreate, create := optBool(p.MembersCanCreateRepositories)
 	setFork, fork := optBool(p.MembersCanForkPrivateRepos)
 	setVis, vis := optBool(p.MembersCanChangeRepoVisibility)
-	return exec(ctx, tx, `UPDATE orgs SET
+	return execOne(ctx, tx, `UPDATE orgs SET
 			base_permission = CASE WHEN ? THEN ? ELSE base_permission END,
 			two_factor_required = CASE WHEN ? THEN ? ELSE two_factor_required END,
 			members_can_create_repos = CASE WHEN ? THEN ? ELSE members_can_create_repos END,
@@ -78,6 +78,6 @@ func applyOrgSettingChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p
 }
 
 func applyOrgPlanSet(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.OrgPlanSet) error {
-	return exec(ctx, tx, `UPDATE orgs SET plan_name = ?, plan_space = ?, plan_private_repos = ?, plan_seats = ?
+	return execOne(ctx, tx, `UPDATE orgs SET plan_name = ?, plan_space = ?, plan_private_repos = ?, plan_seats = ?
 		WHERE actor_id = (SELECT id FROM actors WHERE login_key = ?)`, p.Name, p.Space, p.PrivateRepos, p.Seats, key(p.Org))
 }

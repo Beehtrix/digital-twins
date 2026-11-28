@@ -2,7 +2,9 @@ package orgproj_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -54,6 +56,8 @@ func newWorld(t *testing.T, step time.Duration) *world {
 		}
 	})
 	l.Subscribe(p)
+	// Reads release what the clock has reached, as the server will.
+	p.Bind(func() error { _, err := l.Release(); return err }) //nolint:wrapcheck // a test
 	return &world{t: t, log: l, org: d, proj: p, clock: clk}
 }
 
@@ -109,7 +113,21 @@ func story() []step {
 			Permissions: map[string]string{"contents": "write"},
 		}},
 		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
+		// A user-owned repository going private takes it away from everyone but
+		// its owner and collaborators, and its public fork is unaffected.
+		{"dave", orgdomain.RepoVisibilityChanged{Repo: "dave/tools", Visibility: orgdomain.Private}},
+		// A fork of a private repository is private, and only its owner sees it.
+		{"bob", orgdomain.RepoForked{Source: "acme/api", Owner: "bob", Name: "api"}},
 	}
+}
+
+func (w *world) db(ctx context.Context) projection.ReadDB {
+	w.t.Helper()
+	db, err := w.proj.Read(ctx)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return db
 }
 
 func (w *world) dump() string {
@@ -189,6 +207,7 @@ func TestIncrementalAndRebuildAgree(t *testing.T) {
 		steps := slices.Concat(baseSteps(), story())
 		for i, s := range steps {
 			w.do(s.actor, s.p)
+			w.checkDerived(i+1, s.p)
 			if got, want := w.dump(), w.rebuilt(); got != want {
 				t.Fatalf("step %d (%T, clock step %v): incremental and rebuilt databases differ\nincremental:\n%s\nrebuilt:\n%s", i+1, s.p, step, got, want)
 			}
@@ -235,7 +254,7 @@ func TestPermissionsAgreeWithOrgdomain(t *testing.T) {
 	w := newWorld(t, time.Second)
 	rd := orgproj.NewReader(w.proj)
 	actors := []string{"alice", "bob", "carol", "dave", "builder[bot]", "nobody"}
-	repos := []string{"acme/api", "acme/web", "dave/tools", "bob/tools"}
+	repos := []string{"acme/api", "acme/web", "dave/tools", "bob/tools", "bob/api"}
 	for i, s := range slices.Concat(baseSteps(), story()) {
 		w.do(s.actor, s.p)
 		for _, repo := range repos {
@@ -268,7 +287,7 @@ func TestNewOrgStartsWithDefaultSettings(t *testing.T) {
 	s := orgdomain.DefaultSettings()
 	var base string
 	var twoFA, create, fork, vis int
-	err := w.proj.DB().QueryRowContext(context.Background(), `SELECT base_permission, two_factor_required, members_can_create_repos,
+	err := w.db(context.Background()).QueryRowContext(context.Background(), `SELECT base_permission, two_factor_required, members_can_create_repos,
 		members_can_fork_private_repos, members_can_change_repo_visibility FROM orgs`).Scan(&base, &twoFA, &create, &fork, &vis)
 	if err != nil {
 		t.Fatal(err)
@@ -292,7 +311,7 @@ func TestDerivedOrgState(t *testing.T) {
 	w := newWorld(t, time.Second).base()
 	counts := func() (pub, priv, seats int) {
 		t.Helper()
-		err := w.proj.DB().QueryRowContext(ctx, `SELECT public_repos, private_repos, filled_seats FROM orgs`).Scan(&pub, &priv, &seats)
+		err := w.db(ctx).QueryRowContext(ctx, `SELECT public_repos, private_repos, filled_seats FROM orgs`).Scan(&pub, &priv, &seats)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -321,7 +340,7 @@ func TestUpdatedAtBumps(t *testing.T) {
 	updated := func(table, where, val string) string {
 		t.Helper()
 		var s string
-		if err := w.proj.DB().QueryRowContext(ctx, `SELECT updated_at FROM `+table+` WHERE `+where+` = ?`, val).Scan(&s); err != nil {
+		if err := w.db(ctx).QueryRowContext(ctx, `SELECT updated_at FROM `+table+` WHERE `+where+` = ?`, val).Scan(&s); err != nil {
 			t.Fatal(err)
 		}
 		return s
@@ -454,5 +473,179 @@ func TestRemovedMemberKeepsDirectGrant(t *testing.T) {
 	w.do("alice", orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "bob"})
 	if _, err := rd.Permission(ctx, "bob", "acme/api"); !errors.Is(err, orgproj.ErrNotFound) {
 		t.Errorf("bob with no grant and no membership: %v; want not found", err)
+	}
+}
+
+// checkDerived is an oracle independent of the systems: it recomputes the
+// derived tables from orgdomain's index and from the base tables with
+// different code, and compares. If the incremental and rebuilt databases
+// agreed but both were wrong, this fails.
+func (w *world) checkDerived(step int, p eventlog.Payload) {
+	w.t.Helper()
+	ctx := context.Background()
+	db := w.db(ctx)
+	w.checkPermissions(ctx, db, step, p)
+	w.checkCounts(ctx, db, step, p)
+}
+
+func str(r *sql.Rows) (string, error) {
+	var s string
+	return s, r.Scan(&s) //nolint:wrapcheck // a test
+}
+
+func (w *world) checkPermissions(ctx context.Context, db projection.ReadDB, step int, p eventlog.Payload) {
+	w.t.Helper()
+
+	// repo_permissions: every user and bot against every repository, by
+	// orgdomain's own answer.
+	logins, err := projection.QueryAll(ctx, db, str, `SELECT login FROM actors WHERE kind IN ('User', 'Bot')`)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	repos, err := projection.QueryAll(ctx, db, str, `SELECT o.login || '/' || r.name FROM repos r JOIN actors o ON o.id = r.owner_id`)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	var want []string
+	for _, repo := range repos {
+		for _, login := range logins {
+			perm, ok := w.org.Permission(login, repo)
+			if !ok {
+				w.t.Fatalf("step %d: the projection has repository %s that orgdomain doesn't", step, repo)
+			}
+			if perm.AtLeast(orgdomain.Read) {
+				want = append(want, fmt.Sprintf("%s|%s|%s|%d", login, repo, perm, perm.Rank()))
+			}
+		}
+	}
+	got, err := projection.QueryAll(ctx, db, str, `SELECT a.login || '|' || o.login || '/' || r.name || '|' || rp.permission || '|' || rp.rank
+		FROM repo_permissions rp JOIN actors a ON a.id = rp.actor_id JOIN repos r ON r.id = rp.repo_id JOIN actors o ON o.id = r.owner_id`)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	slices.Sort(want)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		w.t.Fatalf("step %d (%T): repo_permissions differ from orgdomain's answers\n got %v\nwant %v", step, p, got, want)
+	}
+}
+
+func (w *world) checkCounts(ctx context.Context, db projection.ReadDB, step int, p eventlog.Payload) {
+	w.t.Helper()
+	// org counts, from the base rows, grouped in Go.
+	type count struct{ pub, priv, seats int }
+	counts := map[string]*count{}
+	orgs, err := projection.QueryAll(ctx, db, str, `SELECT a.login FROM orgs o JOIN actors a ON a.id = o.actor_id`)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	for _, o := range orgs {
+		counts[o] = &count{}
+	}
+	owned, err := projection.QueryAll(ctx, db, str, `SELECT o.login || '|' || r.visibility FROM repos r JOIN actors o ON o.id = r.owner_id`)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	for _, row := range owned {
+		login, vis, _ := strings.Cut(row, "|")
+		if c := counts[login]; c != nil {
+			if vis == "public" {
+				c.pub++
+			} else {
+				c.priv++
+			}
+		}
+	}
+	seats, err := projection.QueryAll(ctx, db, str, `SELECT o.login FROM memberships m JOIN actors o ON o.id = m.org_id WHERE m.state = 'active'`)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	for _, login := range seats {
+		counts[login].seats++
+	}
+	stored, err := projection.QueryAll(ctx, db, str, `SELECT a.login || '|' || o.public_repos || '|' || o.private_repos || '|' || o.filled_seats
+		FROM orgs o JOIN actors a ON a.id = o.actor_id`)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	for _, row := range stored {
+		parts := strings.Split(row, "|")
+		c := counts[parts[0]]
+		if want := fmt.Sprintf("%s|%d|%d|%d", parts[0], c.pub, c.priv, c.seats); row != want {
+			w.t.Fatalf("step %d (%T): org counts %s, recomputed %s", step, p, row, want)
+		}
+	}
+}
+
+func TestPrivateForkAndUserRepoVisibility(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	w.do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "tools", Visibility: orgdomain.Public})
+	w.do("bob", orgdomain.RepoForked{Source: "acme/api", Owner: "bob", Name: "api"})
+	rd := orgproj.NewReader(w.proj)
+	read := func(v orgproj.Viewer, repo string) error {
+		_, err := rd.Repo(ctx, v, repo)
+		return err //nolint:wrapcheck // a test
+	}
+	if err := read("bob", "bob/api"); err != nil {
+		t.Errorf("a fork's owner can't read it: %v", err)
+	}
+	for _, v := range []orgproj.Viewer{"carol", "dave", "", "alice"} {
+		if err := read(v, "bob/api"); !errors.Is(err, orgproj.ErrNotFound) {
+			t.Errorf("%q read bob's private fork: %v", v, err)
+		}
+	}
+	if err := read("carol", "dave/tools"); err != nil {
+		t.Fatalf("a public user repository: %v", err)
+	}
+	w.do("dave", orgdomain.RepoVisibilityChanged{Repo: "dave/tools", Visibility: orgdomain.Private})
+	for _, v := range []orgproj.Viewer{"carol", "bob", "alice", ""} {
+		if err := read(v, "dave/tools"); !errors.Is(err, orgproj.ErrNotFound) {
+			t.Errorf("%q read dave's now-private repository: %v", v, err)
+		}
+	}
+	if err := read("dave", "dave/tools"); err != nil {
+		t.Errorf("the owner lost their own repository: %v", err)
+	}
+	w.do("dave", orgdomain.RepoVisibilityChanged{Repo: "dave/tools", Visibility: orgdomain.Public})
+	if err := read("", "dave/tools"); err != nil {
+		t.Errorf("back to public: %v", err)
+	}
+}
+
+// TestApplyFailsWhenItHitsNoRow: an update or delete that finds nothing means
+// the projection and the log disagree, and must fail the tick.
+func TestApplyFailsWhenItHitsNoRow(t *testing.T) {
+	t.Parallel()
+
+	at := start()
+	for _, p := range []eventlog.Payload{
+		orgdomain.RepoArchived{Repo: "acme/api"},
+		orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("x")},
+		orgdomain.UserProfileChanged{Login: "ghost", Name: new("x")},
+		orgdomain.OrgSettingChanged{Org: "ghost", TwoFactorRequired: new(true)},
+		orgdomain.MemberRemoved{Org: "acme", Member: "bob"},
+		orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "bob"},
+		orgdomain.AppUninstalled{App: "builder", Org: "acme"},
+		orgdomain.RepoForked{Source: "acme/api", Owner: "bob", Name: "api"},
+	} {
+		proj, err := projection.New(orgproj.New())
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = proj.Observe(eventlog.Event{Seq: 1, At: at, Actor: "alice", Payload: p})
+		if cerr := proj.Close(); cerr != nil {
+			t.Error(cerr)
+		}
+		switch {
+		case err == nil:
+			t.Errorf("%T on an empty projection was applied", p)
+		case !strings.Contains(err.Error(), "changed 0 rows") && !strings.Contains(err.Error(), "lookup found no row"):
+			t.Errorf("%T: %v, want a failure for hitting no row", p, err)
+		case !errors.Is(err, projection.ErrApply):
+			t.Errorf("%T: %v, want ErrApply", p, err)
+		}
 	}
 }

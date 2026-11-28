@@ -128,6 +128,26 @@ func exec(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
 	return nil
 }
 
+// execOne runs an apply statement that must change exactly one row: an update
+// or delete whose target the log's validation guarantees exists. Finding none
+// means the projection and the log disagree, which is a bug in the twin, so
+// it fails the tick (and, through the log, breaks it) instead of carrying on
+// with a silent no-op.
+func execOne(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
+	res, err := tx.ExecContext(ctx, query, args...)
+	if err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("%w: rows affected: %w", projection.ErrDatabase, err)
+	}
+	if n != 1 {
+		return fmt.Errorf("%w: expected to change 1 row, changed %d rows", projection.ErrApply, n)
+	}
+	return nil
+}
+
 // key is the lookup form of a login, repository name or slug: GitHub matches
 // them case-insensitively.
 func key(s string) string { return orgdomain.Fold(s) }
@@ -174,6 +194,15 @@ func optStr(p *string) (set bool, v any) {
 	return true, null(*p)
 }
 
+// notFoundErr is queryErr for a lookup an apply needs to find a row: no row
+// is the projection and the log disagreeing, like execOne's zero rows.
+func notFoundErr(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("%w: lookup found no row", projection.ErrApply)
+	}
+	return queryErr(err)
+}
+
 // queryErr wraps a failed query or scan.
 func queryErr(err error) error { return fmt.Errorf("%w: %w", projection.ErrDatabase, err) }
 
@@ -195,4 +224,13 @@ func queryAll[T any](ctx context.Context, q projection.Querier, scan func(*sql.R
 		return nil, fmt.Errorf("org projection: %w", err)
 	}
 	return out, nil
+}
+
+// scanErr wraps a failed row scan (and passes nil through, so a scan callback
+// can return it directly).
+func scanErr(err error) error {
+	if err != nil {
+		return fmt.Errorf("%w: scan: %w", projection.ErrDatabase, err)
+	}
+	return nil
 }

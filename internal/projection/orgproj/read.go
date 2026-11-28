@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
@@ -93,15 +95,18 @@ func (a Actor) NodeID() string {
 	}
 }
 
-// Reader reads the organisation domain from a projection.
+// Reader reads the organisation domain from a projection. Every read goes
+// through Projection.Read, which first makes the projection current with the
+// log, so a read can't see state that is behind the clock.
 type Reader struct{ p *projection.Projection }
 
-// NewReader returns a reader of p.
+// NewReader returns a reader of p, which must be bound to its log
+// (Projection.Bind) or every read fails with projection.ErrUnbound.
 func NewReader(p *projection.Projection) *Reader { return &Reader{p: p} }
 
-// viewerJoin joins the viewer's permission row on a repository r, and
-// repoVisible keeps the rows the viewer can see: public, or with a row.
-// The viewer is one bind argument, the lowercase login.
+// repoFrom joins the viewer's permission row on a repository r, and
+// repoVisible keeps the rows the viewer can see: public, or with a row. The
+// viewer is one bind argument, the lowercase login.
 const (
 	repoColumns = `r.id, o.id, o.kind, o.login, r.name, r.visibility, r.description, r.homepage, r.default_branch,
 		r.is_empty, r.archived, r.disabled, r.fork, r.parent_id, r.is_template,
@@ -117,8 +122,12 @@ const (
 // Repo returns the repository "owner/name" as the viewer sees it, or
 // ErrNotFound if there is none or the viewer can't read it.
 func (r *Reader) Repo(ctx context.Context, v Viewer, fullName string) (Repo, error) {
-	rows, err := queryAll(ctx, r.p.DB(), scanRepo, `SELECT `+repoColumns+repoFrom+
-		` WHERE r.full_name_key = ? AND`+repoVisible, key(string(v)), key(fullName))
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return Repo{}, fmt.Errorf("read repository: %w", err)
+	}
+	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (Repo, error) { return scanRepo(rows, nil) },
+		`SELECT `+repoColumns+repoFrom+` WHERE r.full_name_key = ? AND`+repoVisible, key(string(v)), key(fullName))
 	if err != nil {
 		return Repo{}, err
 	}
@@ -145,32 +154,63 @@ type Sort string
 // Sorts. Each is a sort key followed by the ID tie-break (believed: ties
 // break by ID in the sort's direction, so same-second repositories keep
 // creation order; the tie-break is open in docs/domain.md).
+//
+// SortName (GraphQL NAME) orders by the repository's name and SortFullName
+// (REST full_name) by "owner/name". Within one owner they agree; across owners
+// (a cross-owner listing, left to cards 010 and 011) they differ.
 const (
 	SortCreated  Sort = "created"
 	SortUpdated  Sort = "updated"
 	SortPushed   Sort = "pushed"
+	SortName     Sort = "name"
 	SortFullName Sort = "full_name"
 )
 
-// RepoQuery is one page of a repository listing.
+// RepoQuery is one page of a repository listing, in GraphQL's terms: forward
+// paging is First and After, backward paging is Last and Before, and exactly
+// one of First and Last is set. After and Before may both bound the window.
+// Cursors are tied to the Sort they were made under.
 type RepoQuery struct {
 	Sort Sort
 	// Descending reverses the order (REST's direction, GraphQL's direction).
 	Descending bool
-	// First is the page size; the API layer caps it (100).
+	// First is the page size for forward paging; the API layer caps it (100).
 	First int
-	// After continues after a cursor from an earlier page, or starts from the
-	// beginning if empty.
+	// After keeps only repositories after the cursor in the listing's order.
 	After string
+	// Last is the page size for backward paging: the last Last repositories
+	// of the window, still returned in the listing's order.
+	Last int
+	// Before keeps only repositories before the cursor in the listing's order.
+	Before string
 }
 
-// RepoPage is a page of repositories.
+// RepoEdge is a repository with its own cursor, which a client can pass back
+// as After or Before (GraphQL's edge cursor).
+type RepoEdge struct {
+	Repo   Repo
+	Cursor string
+}
+
+// RepoPage is a page of repositories, in the listing's order.
 type RepoPage struct {
-	Repos []Repo
-	// EndCursor continues after the last repository; empty for an empty page.
-	EndCursor string
-	// HasNext is true if more repositories follow.
-	HasNext bool
+	Edges []RepoEdge
+	// StartCursor and EndCursor are the first and last edges' cursors; empty
+	// for an empty page.
+	StartCursor, EndCursor string
+	// HasNext is true if forward paging has more after the page. HasPrevious is
+	// true if backward paging has more before it. Each is false for the other
+	// direction, as GraphQL allows.
+	HasNext, HasPrevious bool
+}
+
+// Repos are the page's repositories without their cursors.
+func (p RepoPage) Repos() []Repo {
+	out := make([]Repo, len(p.Edges))
+	for i, e := range p.Edges {
+		out[i] = e.Repo
+	}
+	return out
 }
 
 // sortKey is each sort's key expression, and false for an unknown sort. A
@@ -183,76 +223,112 @@ func sortKey(s Sort) (string, bool) {
 		return "r.updated_at", true
 	case SortPushed:
 		return "COALESCE(r.pushed_at, '')", true
+	case SortName:
+		return "lower(r.name)", true
 	case SortFullName:
 		return "r.full_name_key", true
 	}
 	return "", false
 }
 
+// edgeRow is a repository and the value of its sort key, read from SQL by the
+// same expression that orders the listing.
+type edgeRow struct {
+	repo Repo
+	key  string
+}
+
 // OrgRepos lists the repositories an account (organisation or user) owns that
-// the viewer can see, in keyset order: (sort key, ID) after the cursor. A
-// repository created or changed while the consumer pages moves in and out of
-// the pages not yet read, as on GitHub.
+// the viewer can see, in keyset order: (sort key, ID) inside the window the
+// cursors bound. A repository created or changed while the consumer pages
+// moves in and out of the pages not yet read, as on GitHub.
 func (r *Reader) OrgRepos(ctx context.Context, v Viewer, owner string, q RepoQuery) (RepoPage, error) {
 	keyExpr, ok := sortKey(q.Sort)
 	if !ok {
 		return RepoPage{}, fmt.Errorf("%w: %q", ErrSort, q.Sort)
 	}
-	if q.First < 1 {
-		return RepoPage{}, fmt.Errorf("%w: %d", ErrPageSize, q.First)
+	if q.First < 0 || q.Last < 0 || (q.First > 0) == (q.Last > 0) {
+		return RepoPage{}, fmt.Errorf("%w: first %d, last %d", ErrPageSize, q.First, q.Last)
 	}
-	cmp, dir := ">", "ASC"
+	// forward and back are the comparison and order that run with and against
+	// the listing's order.
+	forward, back, fwdDir, backDir := ">", "<", "ASC", "DESC"
 	if q.Descending {
-		cmp, dir = "<", "DESC"
+		forward, back, fwdDir, backDir = "<", ">", "DESC", "ASC"
 	}
 	args := []any{key(string(v)), key(owner)}
-	where := ` WHERE o.login_key = ? AND` + repoVisible
-	if q.After != "" {
-		c, err := projection.DecodeCursor(q.After)
-		if err != nil {
-			return RepoPage{}, fmt.Errorf("after: %w", err)
+	conds := []string{`o.login_key = ?`, repoVisible}
+	for _, b := range []struct{ cursor, cmp string }{{q.After, forward}, {q.Before, back}} {
+		if b.cursor == "" {
+			continue
 		}
-		where += ` AND (` + keyExpr + `, r.id) ` + cmp + ` (?, ?)`
+		c, err := decodeCursor(q.Sort, b.cursor)
+		if err != nil {
+			return RepoPage{}, err
+		}
+		conds = append(conds, `(`+keyExpr+`, r.id) `+b.cmp+` (?, ?)`)
 		args = append(args, c.Key, c.ID)
 	}
-	// keyExpr, cmp and dir come from fixed sets above, never from the caller's text.
-	query := `SELECT ` + repoColumns + repoFrom + where +
+	where := ` WHERE ` + strings.Join(conds, ` AND `)
+	size, dir := q.First, fwdDir
+	if q.Last > 0 {
+		size, dir = q.Last, backDir // fetch from the far end, then put it back in order
+	}
+	// keyExpr and dir come from fixed sets above, never from the caller's text.
+	query := `SELECT ` + repoColumns + `, ` + keyExpr + repoFrom + where +
 		` ORDER BY ` + keyExpr + ` ` + dir + `, r.id ` + dir + ` LIMIT ?`
-	rows, err := queryAll(ctx, r.p.DB(), scanRepo, query, append(args, q.First+1)...)
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return RepoPage{}, fmt.Errorf("read repositories: %w", err)
+	}
+	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (edgeRow, error) {
+		var e edgeRow
+		repo, err := scanRepo(rows, &e.key)
+		e.repo = repo
+		return e, err
+	}, query, append(args, size+1)...)
 	if err != nil {
 		return RepoPage{}, err
 	}
-	page := RepoPage{Repos: rows}
-	if len(rows) > q.First {
-		page.HasNext, page.Repos = true, rows[:q.First]
-	}
-	if n := len(page.Repos); n > 0 {
-		last := page.Repos[n-1]
-		page.EndCursor = projection.Cursor{Key: sortKeyValue(q.Sort, last), ID: last.ID}.Encode()
-	}
-	return page, nil
+	return newPage(q, rows, size), nil
 }
 
-// sortKeyValue is the value of the sort key on a repository, as the SQL
-// expression in sortKeys computes it.
-func sortKeyValue(s Sort, r Repo) string {
-	switch s {
-	case SortCreated:
-		return projection.FormatTime(r.CreatedAt)
-	case SortUpdated:
-		return projection.FormatTime(r.UpdatedAt)
-	case SortPushed:
-		if r.PushedAt == nil {
-			return ""
-		}
-		return projection.FormatTime(*r.PushedAt)
-	case SortFullName:
-		return key(r.FullName())
+// newPage trims the extra row (which says there is more), restores the
+// listing's order for backward paging and builds the edges and cursors.
+func newPage(q RepoQuery, rows []edgeRow, size int) RepoPage {
+	more := len(rows) > size
+	if more {
+		rows = rows[:size]
 	}
-	return ""
+	if q.Last > 0 {
+		slices.Reverse(rows)
+	}
+	page := RepoPage{Edges: make([]RepoEdge, len(rows))}
+	for i, e := range rows {
+		page.Edges[i] = RepoEdge{Repo: e.repo, Cursor: projection.Cursor{Sort: string(q.Sort), Key: e.key, ID: e.repo.ID}.Encode()}
+	}
+	if n := len(page.Edges); n > 0 {
+		page.StartCursor, page.EndCursor = page.Edges[0].Cursor, page.Edges[n-1].Cursor
+	}
+	page.HasNext, page.HasPrevious = more && q.First > 0, more && q.Last > 0
+	return page
 }
 
-func scanRepo(rows *sql.Rows) (Repo, error) {
+// decodeCursor parses a cursor and checks it belongs to the sort.
+func decodeCursor(s Sort, cursor string) (projection.Cursor, error) {
+	c, err := projection.DecodeCursor(cursor)
+	if err != nil {
+		return projection.Cursor{}, fmt.Errorf("cursor: %w", err)
+	}
+	if c.Sort != string(s) {
+		return projection.Cursor{}, fmt.Errorf("%w: made for sort %q, used with %q", projection.ErrCursor, c.Sort, s)
+	}
+	return c, nil
+}
+
+// scanRepo reads a repository row; sortKey, if given, receives the extra
+// trailing column a listing selects.
+func scanRepo(rows *sql.Rows, sortKey *string) (Repo, error) {
 	var (
 		r                                                 Repo
 		vis, perm, created, updated                       string
@@ -261,35 +337,46 @@ func scanRepo(rows *sql.Rows) (Repo, error) {
 		empty, archived, disabled, fork, tmpl             int
 		issues, wiki, projects, discussions, pullRequests int
 	)
-	if err := rows.Scan(&r.ID, &r.Owner.ID, &r.Owner.Kind, &r.Owner.Login, &r.Name, &vis, &desc, &home, &r.DefaultBranch,
+	dest := []any{&r.ID, &r.Owner.ID, &r.Owner.Kind, &r.Owner.Login, &r.Name, &vis, &desc, &home, &r.DefaultBranch,
 		&empty, &archived, &disabled, &fork, &parent, &tmpl,
 		&issues, &wiki, &projects, &discussions, &pullRequests,
-		&created, &updated, &pushed, &perm); err != nil {
-		return Repo{}, fmt.Errorf("scan repository: %w", err)
+		&created, &updated, &pushed, &perm}
+	if sortKey != nil {
+		dest = append(dest, sortKey)
+	}
+	if err := rows.Scan(dest...); err != nil {
+		return Repo{}, scanErr(err)
 	}
 	r.Visibility, r.Permission = orgdomain.Visibility(vis), orgdomain.Permission(perm)
 	r.Description, r.Homepage = nullable(desc), nullable(home)
 	r.IsEmpty, r.Archived, r.Disabled, r.Fork, r.IsTemplate = empty != 0, archived != 0, disabled != 0, fork != 0, tmpl != 0
-	r.HasIssues, r.HasWiki, r.HasProjects, r.HasDiscussions, r.HasPullRequests =
-		issues != 0, wiki != 0, projects != 0, discussions != 0, pullRequests != 0
+	r.HasIssues, r.HasWiki, r.HasProjects, r.HasDiscussions, r.HasPullRequests = issues != 0, wiki != 0, projects != 0, discussions != 0, pullRequests != 0
 	if parent.Valid {
 		r.ParentID = &parent.Int64
 	}
 	var err error
-	if r.CreatedAt, err = projection.ParseTime(created); err != nil {
-		return Repo{}, fmt.Errorf("repository %d created_at: %w", r.ID, err)
+	if r.CreatedAt, err = parseTime(created, r.ID, "created_at"); err != nil {
+		return Repo{}, err
 	}
-	if r.UpdatedAt, err = projection.ParseTime(updated); err != nil {
-		return Repo{}, fmt.Errorf("repository %d updated_at: %w", r.ID, err)
+	if r.UpdatedAt, err = parseTime(updated, r.ID, "updated_at"); err != nil {
+		return Repo{}, err
 	}
 	if pushed.Valid {
-		t, err := projection.ParseTime(pushed.String)
+		t, err := parseTime(pushed.String, r.ID, "pushed_at")
 		if err != nil {
-			return Repo{}, fmt.Errorf("repository %d pushed_at: %w", r.ID, err)
+			return Repo{}, err
 		}
 		r.PushedAt = &t
 	}
 	return r, nil
+}
+
+func parseTime(s string, repoID int64, column string) (time.Time, error) {
+	t, err := projection.ParseTime(s)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("%w: repository %d %s: %w", projection.ErrDatabase, repoID, column, err)
+	}
+	return t, nil
 }
 
 func nullable(s sql.NullString) *string {

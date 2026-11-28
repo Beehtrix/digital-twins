@@ -15,9 +15,11 @@
 //
 // What a read sees is what the log has admitted. The log holds future-dated
 // events in its schedule and only admits (and so applies) them when the clock
-// reaches them, so the projection holds exactly what is visible at the
-// clock's now. A server must call Log.Visible (or SetClock and AdvanceClock)
-// before reading, so a wall clock's due events are admitted first.
+// reaches them, so the projection holds exactly what is visible at the clock's
+// now. A wall clock moves unannounced, so reads go through Read, which first
+// runs the function given to Bind (the server binds Log.Release): a read can't
+// see a projection that is behind the clock, and fails if it can't be made
+// current.
 //
 // Like the log, a Projection is not safe for concurrent use.
 package projection
@@ -50,6 +52,12 @@ var (
 	ErrSystem = errors.New("system")
 	// ErrDatabase means a SQLite operation failed.
 	ErrDatabase = errors.New("database")
+	// ErrUnbound means a read was attempted before Bind gave the projection
+	// its freshness function.
+	ErrUnbound = errors.New("projection is not bound to a log")
+	// ErrStale means the freshness function failed, so the read was refused
+	// rather than served from state that might not be current.
+	ErrStale = errors.New("projection could not be made current")
 )
 
 // Module is one domain's part of the projection.
@@ -86,6 +94,7 @@ type Projection struct {
 	byType  map[eventlog.Type]Module
 	db      *sql.DB
 	applied int64
+	fresh   func() error
 }
 
 var _ eventlog.Observer = (*Projection)(nil)
@@ -223,10 +232,35 @@ func (p *Projection) Rebuild(events []eventlog.Event) error {
 // Applied is the sequence number of the last event applied, 0 for none.
 func (p *Projection) Applied() int64 { return p.applied }
 
-// DB is the database, for reads. Readers must not write: only Observe and
-// Rebuild change it. It changes identity when Rebuild swaps it, so don't hold
-// on to it across a rebuild.
-func (p *Projection) DB() *sql.DB { return p.db }
+// ReadDB is the read-only face of the database that reads get.
+type ReadDB interface {
+	Querier
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// Bind gives the projection the function that makes it current: the server
+// passes one that releases the log's due events (Log.Release), so a read can
+// never see a projection that is behind the clock. It must not be called from
+// inside a tick.
+func (p *Projection) Bind(fresh func() error) { p.fresh = fresh }
+
+// Read makes the projection current and returns the database for one read.
+// It is the only way to reach the database, so a read can't skip the
+// freshness step: it fails with ErrUnbound before Bind, and ErrStale if
+// freshening fails (a broken log, say). The result is valid until the next
+// Observe or Rebuild; callers must not write through it or keep it.
+func (p *Projection) Read(ctx context.Context) (ReadDB, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("read: %w", err)
+	}
+	if p.fresh == nil {
+		return nil, ErrUnbound
+	}
+	if err := p.fresh(); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrStale, err)
+	}
+	return p.db, nil
+}
 
 // Close releases the database.
 func (p *Projection) Close() error {

@@ -18,6 +18,10 @@ var ErrCursor = errors.New("invalid cursor")
 // descending, before) the pair, so rows created or changed meanwhile move in
 // and out of the pages that haven't been read yet.
 type Cursor struct {
+	// Sort names the ordering the cursor belongs to. A key is only meaningful
+	// in its own ordering, so a listing rejects a cursor from another sort
+	// (ErrCursor) instead of paging from a nonsense position.
+	Sort string
 	// Key is the sort key's value on the last row, as text. Timestamps are
 	// stored as ISO 8601 with a Z, so they sort as text.
 	Key string
@@ -27,7 +31,7 @@ type Cursor struct {
 
 // Encode returns the cursor as the string given to clients.
 func (c Cursor) Encode() string {
-	return base64.RawURLEncoding.EncodeToString([]byte(strconv.FormatInt(c.ID, 10) + ":" + c.Key))
+	return base64.RawURLEncoding.EncodeToString([]byte(c.Sort + ":" + strconv.FormatInt(c.ID, 10) + ":" + c.Key))
 }
 
 // DecodeCursor parses what Encode made.
@@ -36,7 +40,11 @@ func DecodeCursor(s string) (Cursor, error) {
 	if err != nil {
 		return Cursor{}, fmt.Errorf("%w: %q", ErrCursor, s)
 	}
-	id, key, ok := strings.Cut(string(raw), ":")
+	sort, rest, ok := strings.Cut(string(raw), ":")
+	if !ok {
+		return Cursor{}, fmt.Errorf("%w: %q", ErrCursor, s)
+	}
+	id, key, ok := strings.Cut(rest, ":")
 	if !ok {
 		return Cursor{}, fmt.Errorf("%w: %q", ErrCursor, s)
 	}
@@ -44,5 +52,5 @@ func DecodeCursor(s string) (Cursor, error) {
 	if err != nil {
 		return Cursor{}, fmt.Errorf("%w: %q", ErrCursor, s)
 	}
-	return Cursor{Key: key, ID: n}, nil
+	return Cursor{Sort: sort, Key: key, ID: n}, nil
 }
