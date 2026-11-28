@@ -127,6 +127,8 @@ Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`), p
 
 Lint is strict ([.golangci.yml](.golangci.yml) says why each linter is off). Determinism is enforced: `time.Now`, `time.Since`, `time.Until`, sleeps, timers and tickers are banned outside `internal/clock`, and `math/rand`, `math/rand/v2` and `crypto/rand` are banned outside `internal/rng`. Take a clock or a seeded source as a parameter instead. A `//nolint` must name the linter and say why.
 
+Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and checked with `errors.Is`. err113 bans ad hoc errors and `==` comparisons. `errors_test.go` fails on any hand-written type that implements `error`; generated code is exempt, and any other exception goes in its allowed list, with a reason.
+
 ## Docs
 
 - [Initial brief](docs/initial-brief.md): the original design brief, from a conversation before any code. It records the original intent and reasoning (options considered, open questions), but some details are already superseded: it describes holdout scenarios, and a v1 scoped to what one pipeline reads rather than to GitHub domains. Where it disagrees with this file or later decisions, they win.

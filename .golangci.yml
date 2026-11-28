@@ -33,7 +33,6 @@ linters:
     # Noise for this codebase.
     - exhaustruct_v5 # zero values are meaningful; forcing every field is churn
     - mnd # status codes, page sizes and caps are GitHub's numbers, named where it helps
-    - err113 # wrapped ad hoc errors are fine; sentinels where callers branch on them
     - tagliatelle # JSON tags must match GitHub's field names, not a house style
     - gosmopolitan # no i18n
     - paralleltest # t.Parallel isn't required; deterministic tests matter more

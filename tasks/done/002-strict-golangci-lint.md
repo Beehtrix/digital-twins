@@ -59,3 +59,8 @@ Done 2026-11-28.
   - The first run reformatted existing docs: table padding, `*em*` to `_em_`, and a blank line after nested lists.
 - **`.gitignore`:** added for `.claude/worktrees/` and `.claude/settings.local.json`.
 - **For later cards:** card 008 should pass the clock in. Wall-clock mode lives in `internal/clock`, so the server binary itself doesn't need a lint exception.
+
+### Follow-up: error handling
+
+- **err113 is now on.** It was first disabled as noise. It bans ad hoc errors (`errors.New` or `fmt.Errorf` without `%w`, made at the call site) and `==` comparison of errors, so errors are sentinels, wrapped with `%w` and checked with `errors.Is`.
+- **Custom error types are banned by `errors_test.go`.** No golangci-lint linter bans types that implement `error` (`errname` only checks their names). So a test parses every hand-written Go file and fails on any `Error() string` method, including on generic types. Exceptions go in the test's allowed list, with a reason. Generated code is skipped by its header. A throwaway probe confirmed it catches both kinds.
