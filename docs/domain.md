@@ -1,0 +1,459 @@
+# GitHub domain model
+
+> What the twin models of GitHub, domain by domain: entities, causes, derived state, and the GraphQL and REST shapes served from one projection. Written from GitHub's specs and docs, so every rule is **believed** until a recording settles it. Sections: [organisation domain](#organisation-domain) (this card), [pull request domain](#pull-request-domain) (card 016, to come).
+
+## How to read this
+
+- **Known** means a recording against the [test org](test-org.md) settled it. Nothing is known yet: test-org.md records no recordings, only setup observations, which count as believed. Every rule below is believed, and its source is the spec or doc named beside it.
+- **Core fields** are the ones v1 models. Every other field, operation and endpoint on the type returns an explicit "not implemented" error (see [AGENTS.md](../AGENTS.md)).
+- **Causes** are the events that change an entity. Events record causes, never effects. Derived state is computed by the projection.
+- GraphQL names are `camelCase`, REST names are `snake_case`. Where a table gives one name, both sides use it in that form.
+
+### Sources
+
+| Spec | Version | Stored in `specs/github/` |
+| --- | --- | --- |
+| GraphQL public schema (fpt, github.com) | Checksum in `pins.env`. docs.github.com serves it at an unversioned URL, so the committed copy is the pin | `schema.docs.graphql`, committed (1.6 MB, 76,600 lines) |
+| REST OpenAPI description (`api.github.com.json`, v1.1.4) | `github/rest-api-description` at commit `d560905` (2026-11-26), checksum in `pins.env` | Not committed (14 MB, and it changes daily). `./specs/github/refresh.sh` fetches it and verifies the checksum; `refresh.sh update` moves the pins |
+
+Both are public, unauthenticated downloads.
+
+## Organisation domain
+
+### Overview
+
+```mermaid
+erDiagram
+    ORGANISATION ||--o{ REPOSITORY : owns
+    ORGANISATION ||--o{ MEMBERSHIP : has
+    ACTOR ||--o{ MEMBERSHIP : "user holds"
+    ACTOR ||--o{ COLLABORATION : "user holds"
+    REPOSITORY ||--o{ COLLABORATION : grants
+    ACTOR ||--o{ REPOSITORY : "owns (user-owned)"
+    APP ||--o{ INSTALLATION : "installed as"
+    INSTALLATION }o--o{ REPOSITORY : "can access"
+    ORGANISATION ||--o{ INSTALLATION : hosts
+```
+
+Organisations and users are both accounts that own repositories. Membership links a user to an organisation. A collaboration links a user to one repository, and is how an outside collaborator has access at all. An installation links an App to an organisation, and to some or all of its repositories.
+
+### Viewers
+
+Every read has a **viewer**: who the token acts as. The server resolves it from the credential on every request (card 008). The matrix below is by viewer kind.
+
+| Viewer | Test org account | Notes |
+| --- | --- | --- |
+| Owner | `ghtwin-admin` | Admin on every repo in the org, sees full org detail |
+| Member | `ghtwin-alpha` (also `bravo`, `charlie`) | Base permission (read) on every org repo, plus any direct grant (write) |
+| Outside collaborator | none yet | A non-member with a direct grant on a repo. Needs setup: invite `ghtwin-outsider` to `private-sandbox` and accept |
+| Non-member | `ghtwin-outsider` | Public data only |
+| Anonymous | no credential | REST only. GraphQL requires a token |
+| App installation, with the permission | `ghtwin-app-reader` | The reader has read on everything, so it only shows the "permitted" side |
+| App installation, without the permission | none yet | Needs a narrower App ([backlog](../tasks/backlog/github-app-auth.md)) |
+
+Teams can grant repository permissions, and team members appear in collaborator lists. Teams are out of v1: the test org has none, and a team grant is simply zero in the effective-permission rule.
+
+### Identifiers
+
+| Thing | GraphQL | REST |
+| --- | --- | --- |
+| Database ID | `databaseId: Int` (`Repository` also has `fullDatabaseId: BigInt`) | `id` |
+| Node ID | `id: ID!` | `node_id`, the same string |
+| Users and orgs | One ID space: the test org (362307611) and its users (362305765, 362317378) are consecutive-ish ([test-org.md](test-org.md)) | Same |
+
+Node ID format, believed from GitHub's "migrating global node IDs" doc: a type prefix, `_`, then URL-safe base64 of a MessagePack array `[0, databaseId]`. Examples (computed, not recorded): the org is `O_kgDOFZhgGw`, `ghtwin-admin` is `U_kgDOFZhY5Q`. Prefixes believed: `O` organisation, `U` user, `R` repository, `BOT` bot, `A` App. The legacy format (`MDEwOlJlcG9zaXRvcnkx`, base64 of `010:Repository1`) is still accepted on input. IDs above 2^32 use a 64-bit MessagePack integer.
+
+In the twin, database IDs come from the event sequence, so ordering by ID is creation order (see AGENTS.md). Node IDs are derived from the type and database ID, never stored.
+
+### Organisation
+
+An account that owns repositories and has members.
+
+**Relationships.** Owns repositories. Has members (with role and state), outside collaborators (through repository collaborations), and App installations.
+
+**Causes**
+
+| Event | Actor | Effect |
+| --- | --- | --- |
+| Organisation created | A user, who becomes the first owner | Creates the org and the owner membership |
+| Profile changed (name, description, email, location, and so on) | Owner | Bumps `updated_at` |
+| Setting changed (base permission, 2FA requirement, member privileges) | Owner | Bumps `updated_at`. Base permission changes every member's effective permission |
+| Plan set | The twin harness; GitHub billing in reality | Sets `plan` |
+| App installed or its permissions changed | Owner | Changes what the App's viewer sees |
+
+**Derived state**
+
+| Field | Rule |
+| --- | --- |
+| `updated_at` / `updatedAt` | Believed: bumps on profile and setting changes. Whether membership or repository changes bump it is open |
+| `public_repos`, `total_private_repos`, `owned_private_repos` | Counts of repositories by visibility, computed in the tick. The private counts are owner-only |
+| `archivedAt` | Null until archived. Archiving isn't a v1 cause, so it's always null |
+
+**Core fields.** Present on both sides unless noted.
+
+| Concept | GraphQL (`Organization`) | REST (`organization-full`, or `organization-simple` in lists) |
+| --- | --- | --- |
+| ID | `id`, `databaseId` | `node_id`, `id` |
+| Login | `login` | `login` |
+| Name, description | `name`, `description` | `name`, `description` |
+| Public email | `email` | `email` |
+| Location | `location` | `location` |
+| URL | `url`, `resourcePath` | `html_url`, `url` (the API URL) |
+| Avatar | `avatarUrl` | `avatar_url` |
+| Timestamps | `createdAt`, `updatedAt`, `archivedAt` | `created_at`, `updated_at`, `archived_at` |
+| Type | `__typename` | `type: "Organization"` |
+| Base repository permission | **Not on `Organization`** (REST only) | `default_repository_permission` (`read`, `write`, `admin`, `none`; owner only) |
+| 2FA required | `requiresTwoFactorAuthentication` | `two_factor_requirement_enabled` (owner only) |
+| Plan | **Not on `Organization`** (REST only) | `plan` (`name`, `space`, `private_repos`, `seats`, `filled_seats`; owner only, and Apps need the "Organization plan" permission) |
+| Member privileges that affect reads | `membersCanForkPrivateRepositories` | `members_can_fork_private_repositories`, `members_can_create_repositories` and the other `members_*` flags (owner only) |
+| Repo counts | derived from `repositories { totalCount }` | `public_repos`, `total_private_repos`, `owned_private_repos` |
+
+Everything else (`followers`, `public_gists`, the many `*_enabled_for_new_repositories` flags, sponsors, projects, packages, audit log, IP allow lists, and so on) is not implemented. Several REST fields are required by the schema but aren't core (`followers`, `following`, `public_gists`, `has_organization_projects`). How the REST side represents "not implemented" for a field inside an otherwise-served object is a decision for cards 004 and 011; see [decisions left open](#decisions-left-open).
+
+**Connections and endpoints**
+
+| What | GraphQL | REST |
+| --- | --- | --- |
+| Look up | `organization(login:)` | `GET /orgs/{org}` |
+| Repositories | `Organization.repositories(first, after, privacy, visibility, affiliations, ownerAffiliations, isFork, isArchived, orderBy)` | `GET /orgs/{org}/repos?type&sort&direction` |
+| Members | `membersWithRole` (edges carry `role`, `hasTwoFactorEnabled`) | `GET /orgs/{org}/members?role&filter` |
+| Pending members | `pendingMembers` | `GET /orgs/{org}/invitations` |
+| Outside collaborators | none on `Organization`; use `Repository.collaborators(affiliation: OUTSIDE)` | `GET /orgs/{org}/outside_collaborators` |
+| Viewer's orgs | `viewer.organizations` | `GET /user/orgs` |
+| Installation | none | `GET /orgs/{org}/installation` (App JWT, so not in v1) |
+
+### Repository
+
+**Relationships.** Owned by one account (organisation or user). Has collaborations, a default branch, and (later) pull requests and commits. May be a fork of another repository.
+
+**Causes**
+
+| Event | Actor | Effect |
+| --- | --- | --- |
+| Repository created | Owner, or a member if the org allows it | Creates the repo, with an initial commit if requested. In the test org, members can't create repos |
+| Settings changed (description, homepage, features, default branch, merge options) | Repo admin | Bumps `updated_at` |
+| Visibility changed (public to private and back) | Org owner, or repo admin if the org allows it | Changes who can see the repo. `internal` is a known gap |
+| Archived or unarchived | Repo admin | Sets `isArchived` |
+| Commits pushed | Anyone with write | Sets `pushed_at`, makes the repo non-empty |
+| Forked | Anyone who can read it, into an account they can create repos in | Creates a repo with `fork: true` and a `parent` |
+| Deleted, renamed, transferred | Repo admin or org owner | Not in v1. Renames would need 301 redirects from the old name |
+
+**Derived state**
+
+| Field | Rule |
+| --- | --- |
+| `pushed_at` | Time of the last push. Null on a repo with no push |
+| `updated_at` | Believed: bumps on settings changes. Whether a push, an issue or a PR bumps it is open |
+| `created_at` | The clock's time at the creation event |
+| `isEmpty` | True until the first push |
+| Viewer's `permissions` / `viewerPermission` | The [effective permission](#repository-permissions) of the viewer |
+| `private`, `isPrivate` | `visibility != public`. REST `private` is true for `internal` too |
+
+**Core fields**
+
+| Concept | GraphQL (`Repository`) | REST (`full-repository`, `repository`, `minimal-repository` in lists) |
+| --- | --- | --- |
+| IDs | `id`, `databaseId`, `fullDatabaseId` | `node_id`, `id` |
+| Name | `name`, `nameWithOwner` | `name`, `full_name` |
+| Owner | `owner: RepositoryOwner!` (`Organization` or `User`) | `owner` (`simple-user`; type says `Organization` or `User`) |
+| Visibility | `visibility` (`PUBLIC`, `PRIVATE`, `INTERNAL`), `isPrivate` | `visibility`, `private` |
+| Description, homepage | `description`, `homepageUrl` | `description`, `homepage` |
+| Fork | `isFork`, `parent` | `fork`, `parent` (single-repo response only) |
+| Archived, disabled | `isArchived`, `isDisabled` | `archived`, `disabled` |
+| Default branch | `defaultBranchRef { name }` (null when empty) | `default_branch` |
+| Features | `hasIssuesEnabled`, `hasWikiEnabled`, `hasProjectsEnabled`, `hasDiscussionsEnabled`, `hasPullRequestsEnabled` | `has_issues`, `has_wiki`, `has_projects`, `has_discussions`, `has_pull_requests` |
+| Timestamps | `createdAt`, `updatedAt`, `pushedAt` | `created_at`, `updated_at`, `pushed_at` |
+| URLs | `url`, `resourcePath`, `sshUrl` | `html_url`, `url`, `ssh_url`, `clone_url` |
+| Viewer's access | `viewerPermission` | `permissions` (`admin`, `maintain`, `push`, `triage`, `pull`) |
+| Template flag | `isTemplate` | `is_template` |
+
+Not implemented: stars, watchers, forks counts, `size`, `language`, topics, licence, security and analysis, custom properties, the merge-option flags (these come with the pull request domain), and the many `*_url` templates REST adds. REST's `open_issues` and `open_issues_count` include pull requests, which is a toggle in the PR domain.
+
+**Ordering.** REST `GET /orgs/{org}/repos`: `sort` is `created` (default), `updated`, `pushed` or `full_name`. `direction` defaults to `asc` for `full_name` and `desc` otherwise (from the spec). GraphQL `RepositoryOrderField`: `CREATED_AT`, `NAME`, `PUSHED_AT`, `STARGAZERS`, `UPDATED_AT` (stargazers isn't core). Tie-breaks are open.
+
+**Endpoints**
+
+| What | GraphQL | REST |
+| --- | --- | --- |
+| Look up | `repository(owner:, name:)` | `GET /repos/{owner}/{repo}` |
+| Org's repos | `Organization.repositories` | `GET /orgs/{org}/repos` |
+| User's repos | `User.repositories`, `repositoryOwner(login:).repositories` | `GET /users/{username}/repos` |
+| Viewer's repos | `viewer.repositories(affiliations, ownerAffiliations)` | `GET /user/repos?visibility&affiliation&type` (`affiliation` defaults to `owner,collaborator,organization_member`) |
+| Installation's repos | none | `GET /installation/repositories` |
+
+### Actor
+
+Anything that acts: a user, a bot (an App's identity), an organisation (as an owner), and, only in imports, a mannequin.
+
+| Kind | GraphQL | REST `type` | Notes |
+| --- | --- | --- | --- |
+| User | `User` (implements `Actor`) | `User` | Test org: `ghtwin-admin`, `alpha`, `bravo`, `charlie`, `outsider` |
+| Bot | `Bot` (implements `Actor`): `id`, `databaseId`, `login`, `url`, `avatarUrl`, `createdAt`, `updatedAt` only | `Bot` | Login is `<slug>[bot]` (believed) |
+| App | `App` (a `Node` but not an `Actor`): `slug`, `name`, `clientId`, `logoUrl`, `description` | `integration` schema from `/app` | Not who comments; its bot is |
+| Organisation | `Organization` (implements `Actor`) | `Organization` |  |
+| Mannequin | `Mannequin` | none | Not in v1 |
+
+**Causes.** User created and profile changed (the user). App registered, installed and removed (owner). All are seeded in v1.
+
+**Core fields.** `login`, `id`/`databaseId`, `node_id`, `avatarUrl`/`avatar_url`, `url`/`html_url`, `type`/`__typename`, `createdAt`/`created_at`, `updatedAt`/`updated_at`, `name`, `email` (public email, null if private), `site_admin`/`isSiteAdmin`. Not implemented: followers, gists, sponsors, projects, status, contributions, and the REST `*_url` templates.
+
+`User.email` in GraphQL is non-null (`String!`) and returns an empty string when the email is private. REST `email` is `null`. This is one of the places the two sides differ in representation (believed from the spec; confirm).
+
+**The viewer.** A token acts as exactly one actor:
+
+| Credential | REST `GET /user` | GraphQL `viewer` |
+| --- | --- | --- |
+| User token | The user | The user |
+| App installation token | 403 "Resource not accessible by integration" (believed) | Error (believed). Acts as the Bot, but `viewer` is typed `User!` |
+| None | 401 `Requires authentication` | 401 for the whole request |
+
+### Membership
+
+A user's relationship to an organisation.
+
+**Roles and states**
+
+|  | GraphQL | REST |
+| --- | --- | --- |
+| Role | `OrganizationMemberRole`: `ADMIN`, `MEMBER` | `role`: `admin`, `member`, `billing_manager`. `ADMIN` means owner |
+| State | Members are active. Invited users are in `pendingMembers` | `state`: `active`, `pending` |
+| Visibility | `membersWithRole` shows concealed members only to the viewer who may see them (open) | Public or concealed. `public_members` lists public only |
+
+Membership is concealed (private) by default, so `orgs/ghtwin-lab/public_members` is empty (observed during setup, unrecorded).
+
+**Causes**
+
+| Event | Actor | Effect |
+| --- | --- | --- |
+| Member invited (with role) | Owner | Creates a `pending` membership and an invitation |
+| Invitation accepted | The invitee | Becomes `active`. The twin seeds this directly |
+| Role set | Owner | `admin` or `member` |
+| Membership publicised or concealed | The member (believed: only their own) | Changes `public_members` |
+| Member removed | Owner, or the member leaving | Removes the membership. Whether their direct grants survive, as outside-collaborator grants, is open |
+
+**Derived state.** Whether a user is an org member, an owner, or neither; the set of public members; `hasTwoFactorEnabled` (visible to owners only, null otherwise, per the schema description).
+
+**Core fields.** REST `org-membership`: `state`, `role`, `user`, `organization`, `organization_url`, `url`. GraphQL edge: `role`, `node`. Not implemented: `hasTwoFactorEnabled`, `permissions`, `direct_membership`, `enterprise_teams_providing_indirect_membership`.
+
+**Endpoints**
+
+| What | GraphQL | REST |
+| --- | --- | --- |
+| List members | `Organization.membersWithRole` | `GET /orgs/{org}/members?role=all\|admin\|member` (`filter` for 2FA is not implemented) |
+| Public members | none | `GET /orgs/{org}/public_members` |
+| Is X a member | filter `membersWithRole` | `GET /orgs/{org}/members/{username}`: 204, 302 or 404 |
+| X's membership | none | `GET /orgs/{org}/memberships/{username}` |
+| Viewer's memberships | `viewerIsAMember` on `Organization` | `GET /user/memberships/orgs` |
+
+### Repository permissions
+
+How a user gets access to a repository, and what the viewer can see because of it.
+
+**Permission levels.**
+
+| Level | GraphQL `RepositoryPermission` | REST `role_name` | REST `permission` (legacy, collaborator endpoint) | REST `permissions` flag |
+| --- | --- | --- | --- | --- |
+| Read | `READ` | `read` | `read` | `pull` |
+| Triage | `TRIAGE` | `triage` | `read` | `triage` |
+| Write | `WRITE` | `write` | `write` | `push` |
+| Maintain | `MAINTAIN` | `maintain` | `write` | `maintain` |
+| Admin | `ADMIN` | `admin` | `admin` | `admin` |
+
+The names differ: REST filters use `pull` and `push` where `role_name` uses `read` and `write`. GraphQL also has `MODERATE` (and the deprecated `TRIAGE_PLUS`), and the REST collaborator filter has `moderate`. Custom roles are out of scope. REST's `permissions` flags are cumulative: an admin has all five `true`. This is believed; the doc says the object "contains the base role permissions".
+
+**Effective permission (believed).** For viewer V on repo R, the highest of:
+
+1. Admin, if V is an owner of R's organisation.
+2. The org's base permission, if V is a member of R's organisation (`none`, `read`, `write`, `admin`).
+3. The direct collaboration on R, if any (an org member or an outside collaborator).
+4. Read, if R is public (any viewer, including anonymous).
+5. Team grants: zero in v1.
+
+The spec says there is "presently not a way to differentiate between an organization level grant and a repository level grant" from the collaborator endpoints. GraphQL has `permissionSources` on the collaborator edge, which does. The twin computes from the rule above and can serve both.
+
+**Causes**
+
+| Event | Actor | Effect |
+| --- | --- | --- |
+| Collaborator added (with level) | Repo admin, or org owner | A direct grant. For a non-member this makes them an outside collaborator, after the invitation is accepted. The test org does it with `PUT repos/<repo>/collaborators/<login>` and `push` |
+| Collaborator level changed | Repo admin | Changes the grant |
+| Collaborator removed | Repo admin | Removes it |
+| Base permission changed | Owner | Changes every member's baseline |
+| Member added or removed, role changed | Owner | See membership |
+
+**Derived state.** The viewer's effective permission (above), the list of collaborators with their highest role, whether a collaborator is "outside" (not an org member), `viewerCanAdminister`.
+
+**Core fields.** REST collaborator: the `simple-user` fields, plus `permissions` and `role_name`. GraphQL `RepositoryCollaboratorEdge`: `node`, `permission`, `permissionSources`. Not implemented: `permissionSources` in v1 unless cards 010 and 011 need it.
+
+**Endpoints**
+
+| What | GraphQL | REST |
+| --- | --- | --- |
+| Collaborators | `Repository.collaborators(affiliation: ALL\|DIRECT\|OUTSIDE, login, query)` | `GET /repos/{owner}/{repo}/collaborators?affiliation=all\|direct\|outside&permission` |
+| One user's level | filter `collaborators(login:)` | `GET /repos/{owner}/{repo}/collaborators/{username}/permission` |
+| Viewer's level | `viewerPermission` (null for an App) | `permissions` on the repo |
+| Outside collaborators of an org | `collaborators(affiliation: OUTSIDE)` per repo | `GET /orgs/{org}/outside_collaborators` |
+
+Listing collaborators needs write, maintain or admin on the repo (from the spec), and for an org repo the caller must be an org member. For org-owned repos the list includes owners, members with base permission, direct collaborators and outside collaborators.
+
+### Visibility matrix
+
+What each viewer gets. Cell values: the HTTP status, and the content in short. `?` means the spec and docs don't settle it, and it is an [open question](#open-questions). **Everything here is believed.** "Public" and "private" refer to a repo in the org. The App columns are for an installation whose repository selection includes the repo.
+
+Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `NOT_FOUND` error on GraphQL** ([error shapes](#error-shapes)). A **403** means the thing exists but the viewer isn't allowed to ask. Anonymous GraphQL is always 401, so the Anonymous column reads "401" for every GraphQL row and the table gives the REST answer.
+
+**Organisation**
+
+| Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `GET /orgs/{org}` (profile fields) | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
+| `GET /orgs/{org}` (full-detail fields: plan, `default_repository_permission`, `members_can_*`, counts of private repos) | 200, present | 200, absent or null (?) | same as member (?) | absent or null (?) | absent or null (?) | present, if the "Organization plan" / administration permission allows (?) | absent (?) |
+| Unknown org | 404 | 404 | 404 | 404 | 404 | 404 | 404 |
+
+**Membership**
+
+| Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `GET /orgs/{org}/members` | 200, all (public and concealed) | 200, all | 200, public only | 200, public only | 200, public only | 200, all (?) | 200, public only (?) |
+| `GET /orgs/{org}/public_members` | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
+| `GET /orgs/{org}/members/{user}` | 204 or 404 | 204 or 404 | 302 to `public_members/{user}` | 302 | 302 (?) | 204 or 404 (?) | 302 (?) |
+| `GET /orgs/{org}/memberships/{user}` | 200 | 200 | 404 (?) or 403 | 404 (?) or 403 | 401 (?) | 200 (?) | 403 (?) |
+| `GET /orgs/{org}/invitations` (pending) | 200 | 403 (?) | 404 (?) | 404 (?) | 401 (?) | 200 (?) | 403 (?) |
+| `GET /orgs/{org}/outside_collaborators` | 200 | 403 (?) | 403 (?) | 403 (?) | 401 (?) | 200 (?) | 403 (?) |
+| GraphQL `membersWithRole` | all, `hasTwoFactorEnabled` set | all, `hasTwoFactorEnabled` null | public only (?) | public only (?) | 401 | all (?) | public only (?) |
+| GraphQL `pendingMembers` | list | error or null (?) | (?) | (?) | 401 | (?) | (?) |
+
+**Repositories**
+
+| Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `GET /repos/{o}/{r}`, public repo | 200, `permissions.admin` true | 200, `permissions` from base and direct grants | 200, `permissions.pull` only | 200, `permissions.pull` only (?) | 200, no `permissions` (?) | 200 | 200 (?) |
+| `GET /repos/{o}/{r}`, private repo | 200 | 200 (base read) | 200 if granted, else 404 | **404** (observed in setup, unrecorded) | 404 | 200 | 404 (?) or 403 |
+| `GET /repos/{o}/{r}`, repo that doesn't exist | 404 | 404 | 404 | 404, same body as a private repo (?) | 404 | 404 | 404 |
+| `GET /orgs/{org}/repos` | all repos | all (base read) | public only | public only | public only | all in the selection | public only (?) |
+| GraphQL `repository(owner, name)` private | repo | repo | repo if granted, else `null` + `NOT_FOUND` | `null` + `NOT_FOUND` | 401 | repo | `null` + `NOT_FOUND` (?) |
+| GraphQL `Organization.repositories` | all | all | public only | public only | 401 | all | public only (?) |
+| `viewerPermission` | `ADMIN` | `READ` or the direct grant | the grant, or `READ` if public | `READ` (public) | 401 | `null` (schema says so) | `null` |
+| REST `permissions` object | all five true | per the effective rule | per the effective rule | `pull` true only (?) | omitted (?) | per the effective rule (?) | (?) |
+
+**Permissions and collaborators**
+
+| Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `GET .../collaborators` | 200, all sources | 200 if write or above, else 403 (?) | 403 (?) | 403 or 404 (?) | 401 (?) | 200 (?) | 403 (?) |
+| `GET .../collaborators/{user}/permission` | 200 | 200 if write or above (?) | (?) | 403 or 404 (?) | 401 (?) | 200 (?) | 403 (?) |
+| GraphQL `collaborators` | connection | connection if write or above, else `null` (?) | `null` (?) | `null` (?) | 401 | connection (?) | `null` or error (?) |
+
+**Actors**
+
+| Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `GET /users/{user}` | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
+| `GET /user`, `viewer` | the user | the user | the user | the user | 401 | 403 on REST, error on GraphQL | same |
+| `GET /user/orgs`, `GET /user/memberships/orgs` | includes the org | includes the org | excludes the org (?) | excludes the org | 401 | 403 (?) | 403 |
+| `GET /installation/repositories` | 403 (not an installation token) | 403 | 403 | 403 | 401 | 200, the selected repos | 200, fewer repos |
+
+A public user profile is the same for every viewer, so only the viewer's own identity differs.
+
+### Error shapes
+
+Believed from GitHub's documented and common behaviour. The first fidelity pass records the real ones, and these tables are then replaced.
+
+| Case | REST | GraphQL |
+| --- | --- | --- |
+| Not found, or hidden private | 404, `{"message": "Not Found", "documentation_url": "...", "status": "404"}` | HTTP 200, `data.repository: null`, `errors[0]` `{type: "NOT_FOUND", path: ["repository"], locations, message: "Could not resolve to a Repository with the name 'o/r'."}` |
+| Not authenticated | 401, `{"message": "Requires authentication", ...}` on viewer-only endpoints. A bad token gives `{"message": "Bad credentials"}` | 401 with a REST-shaped body, even for a valid query |
+| Forbidden | 403, `{"message": "Must have admin rights to Repository.", ...}` (message varies per endpoint) | HTTP 200, `errors[0].type: "FORBIDDEN"`, the field is `null` |
+| App lacks permission | 403, `{"message": "Resource not accessible by integration", ...}`, and `X-Accepted-GitHub-Permissions` | `errors[0].type: "FORBIDDEN"`, same message, partial `data` |
+| Not implemented (the twin) | 501, `{"message": "Not implemented by the twin: <what>", "documentation_url": "<the doc for it>"}` (proposed) | The field is `null` and `errors[0].type: "NOT_IMPLEMENTED"` (proposed) |
+
+The last row is the twin's own and isn't from GitHub, so it can't be recorded; it needs only to be unmistakable.
+
+### Pagination
+
+|  | GraphQL | REST |
+| --- | --- | --- |
+| Request | `first`/`after`, `last`/`before`; `first` max 100 | `per_page` (default 30, max 100), `page` |
+| Response | `pageInfo { hasNextPage, endCursor }`, `totalCount`, `edges { cursor }` | `Link` header with `rel="next"`, `"last"`, `"first"`, `"prev"` |
+| Cursor | Opaque. The twin uses keyset cursors (sort key plus ID) per AGENTS.md. Real GitHub's cursors are believed to be offset-based on some connections and keyset on others (open) | none; `page` is an offset |
+
+The org domain's lists are small, so 100-versus-101 boundaries aren't recordable here (see [the decision](organisation-domain-first.md)).
+
+### Cross-cutting rules
+
+- **Visibility first.** Every read resolves the viewer, then the effective permission, then the answer. A private repo the viewer can't read is indistinguishable from one that doesn't exist.
+- **Known fields only.** Unimplemented fields, endpoints and arguments are errors, never defaults.
+- **Same projection, two APIs.** REST and GraphQL read the same rows. An agreement test (card 012) asserts that the same viewer gets the same facts from both.
+- **Rate limits are per viewer** (observed for installation tokens: 5000 an hour core, with `X-Accepted-GitHub-Permissions`). Modelling them is [a backlog card](../tasks/backlog/rate-limit-modelling.md).
+
+### Decisions left open
+
+For the cards that build the API (003, 004, 010, 011):
+
+1. **How a REST object represents unimplemented fields.** The OpenAPI schema requires fields the twin doesn't model (for example an org's `followers`). Options: omit them (strict decoders may fail), or set a documented constant for fields that are constant in a small world. Never a plausible default for something that isn't. Decide in the REST spike (card 004) and record it.
+2. **The REST "not implemented" status.** 501 is proposed above, since it is unlike any status the real API returns on these routes.
+3. **The App's viewer in GraphQL.** Whether the twin accepts `viewer` for an installation depends on the recorded answer.
+
+## Open questions
+
+Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording settles each. Where two viewers are needed to see a difference, it is listed under the first.
+
+**Owner (`ghtwin-admin`)**
+
+1. The exact field set and nullability of `GET /orgs/{org}` for an owner, including the `plan` object's values on a Free org and which `members_can_*` flags appear. Which of those GraphQL can read at all (believed: none of base permission and plan).
+2. Does `default_repository_permission` read `read`, and does `none` appear as `null` or `"none"`?
+3. Ordering of `GET /orgs/{org}/members` and `/orgs/{org}/repos` (default sort, direction, tie-break), and the `Link` header's exact shape.
+4. For a repo created in the web UI with a README: `created_at`, `updated_at` and `pushed_at` relative to each other, and what bumps `updated_at` afterwards (a push, an issue, a PR, a settings change).
+5. Node ID format for an org, user, repo, bot and App: new (`O_kgDO...`) or legacy, and whether `node_id` equals GraphQL `id`.
+6. What `GET .../collaborators` lists on a repo where base permission is read: every member as `read`, owners as `admin`, direct collaborators at their level? And `role_name` values.
+7. Pending state: what `GET /orgs/{org}/memberships/{user}` and `/orgs/{org}/invitations` return for an invited user who hasn't accepted. Needs a second invitation to a persona that hasn't joined (`bravo` or `charlie`).
+8. Does a membership change, a repo creation, or a collaborator change bump the org's `updated_at`?
+9. Whether `membersWithRole` and `pendingMembers` page by offset or keyset cursors (decode the cursor).
+
+**Member (`ghtwin-alpha`)**
+
+10. Which org full-detail fields does a plain member see: absent, `null`, or present?
+11. Does a member see concealed members in `GET /orgs/{org}/members` and `membersWithRole`? `hasTwoFactorEnabled` null?
+12. `GET /orgs/{org}/members/{user}`: 204 for a member and 404 for a non-member?
+13. What does `GET .../collaborators` return to a member with direct push, and to one with only base read (403, 404, or a list)? Needs a read-only member: temporarily downgrade `alpha` on one repo, or add a persona.
+14. The `permissions` object and `viewerPermission` for base read plus direct push: `push: true`, `pull: true`, others false? (`WRITE`?)
+15. `GET /user/orgs` and `/user/memberships/orgs` shapes.
+
+**Outside collaborator (needs setup: `ghtwin-outsider` as a collaborator on `private-sandbox`)**
+
+16. Read of the private repo: 200? `permissions` and `viewerPermission`? Does `GET /orgs/{org}/repos` list it, and does `GET /user/repos?affiliation=collaborator` do so?
+17. Are they listed in `outside_collaborators`, in `collaborators`, and absent from `members`?
+18. Do they get a 302 or a 404 on `members/{user}`, and a 404 or 403 on `memberships/{user}`?
+19. Is the invitation itself a pending state (`GET /repos/{o}/{r}/invitations`) before acceptance?
+
+**Non-member (`ghtwin-outsider`, before the grant above)**
+
+20. 404 vs 403 for a private repo, over REST and GraphQL. Is the body byte-identical to a repo that doesn't exist (the existence leak)?
+21. `permissions` on a public repo: absent, or `pull: true` only? `viewerPermission` `READ`?
+22. `members/{user}`: 302 with which `Location`? `memberships/{user}`, `invitations`, `outside_collaborators`: status for each.
+23. `GET .../collaborators` on a public repo: 403 or 404, and the message.
+24. What does `membersWithRole` return on GraphQL: public members only, an empty connection, or an error?
+
+**Anonymous (no credential)**
+
+25. Public REST reads: 200 with the same bodies as the non-member? `permissions` omitted? The rate-limit headers (believed 60 an hour).
+26. The GraphQL 401 body and headers.
+27. `/user`, `/user/orgs`, `memberships/{user}`: 401 or 404, and the bodies.
+
+**App installation (`ghtwin-app-reader`)**
+
+28. Identity: the bot's login (`ghtwin-app-reader[bot]`?), its `id` (the bot's, or the App's), and `type: "Bot"`; what GraphQL `viewer` returns, and what `GET /user` returns.
+29. `GET /installation/repositories`: the exact body (`total_count`, `repository_selection`?), ordering, pagination.
+30. The `permissions` object and `viewerPermission` (schema says null) for an installation, on public and private repos. Does `X-Accepted-GitHub-Permissions` appear on these routes?
+31. Which org full-detail fields the App sees (does Administration or "Organization plan" read unlock them?), and whether it sees concealed members and pending invitations.
+32. Which of the `?` cells for "App, not permitted" are right. This needs a narrower App; the reader can't show them ([backlog](../tasks/backlog/github-app-auth.md)).
+
+**Any viewer**
+
+33. Rate-limit headers and GraphQL `rateLimit` costs per viewer kind.
+34. Whether REST `User` and GraphQL `User` agree on a private email (`""` against `null`).
+35. Whether the REST org repo type filter `member` and GraphQL `affiliations` / `ownerAffiliations` line up, and the default `ownerAffiliations` of `[OWNER, COLLABORATOR]` on `Organization.repositories`.
+
+## Pull request domain
+
+Added by card 016. It will add sections for pull requests, changed files, issue comments, reviews, review threads and comments, reactions and commits, each with relationships, causes, derived state, core fields and the GraphQL and REST mapping, and rows for the visibility matrix (including `authorAssociation`, which depends on the viewer's membership and permission above).

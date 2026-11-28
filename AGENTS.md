@@ -133,5 +133,6 @@ Lint is strict ([.golangci.yml](.golangci.yml) says why each linter is off). Det
 - [Test org setup](docs/test-org-setup.md): the handover for setting up the GitHub test org, personas and App by hand.
 - [Test org](docs/test-org.md): what exists in the `ghtwin-lab` test org, how each actor authenticates, and what we learned setting it up.
 - [Organisation domain first](docs/organisation-domain-first.md): why the organisation domain comes before pull requests.
+- [Domain model](docs/domain.md): the GitHub domains the twin models (organisations first, pull requests to come): entities, causes, derived state, GraphQL and REST mapping, the visibility matrix and open questions. The pinned specs it is written from are in `specs/github/` (`refresh.sh` fetches the REST description).
 - Put new docs in `docs/` and link them here. Be concise, describe how things work now, use mermaid for diagrams, and start each doc with a `#` heading and a one-line `>` summary.
 - Record decisions that change direction as short notes in `docs/`, so the brief isn't the only record of intent.

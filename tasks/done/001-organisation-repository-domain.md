@@ -40,8 +40,26 @@ Sources: GitHub's [GraphQL public schema](https://docs.github.com/en/graphql/ove
 
 ## Done when
 
-- [ ] Specs are vendored or fetchable at a pinned version.
-- [ ] `docs/domain.md` covers every entity above with relationships, causes, derived state, core fields, and the GraphQL and REST mapping.
-- [ ] The visibility matrix covers every read in the core.
-- [ ] Known vs believed rules are distinguished, and open questions are listed.
-- [ ] Linked from the Docs section of AGENTS.md.
+- [x] Specs are vendored or fetchable at a pinned version.
+- [x] `docs/domain.md` covers every entity above with relationships, causes, derived state, core fields, and the GraphQL and REST mapping.
+- [x] The visibility matrix covers every read in the core.
+- [x] Known vs believed rules are distinguished, and open questions are listed.
+- [x] Linked from the Docs section of AGENTS.md.
+
+## Outcome
+
+Done 2026-11-28.
+
+- **Specs pinned in `specs/github/`.** The GraphQL public schema (fpt) is committed as `schema.docs.graphql` (1.6 MB). docs.github.com serves it at an unversioned URL, so the committed copy is the pin, guarded by a checksum. The REST OpenAPI description is 14 MB and changes daily, so it isn't committed: `pins.env` records the `github/rest-api-description` commit (`d560905`) and sha256, `refresh.sh` fetches it (gitignored) and verifies both specs, and `refresh.sh update` moves the pins. Public, unauthenticated downloads only.
+- **`docs/domain.md`** covers organisation, repository, actor, membership and repository permissions: relationships, causes, derived state, core fields, and GraphQL and REST side by side. It has a visibility matrix (seven viewer kinds), error shapes, pagination, and 35 open questions grouped by the viewer whose recording settles each. Linked from AGENTS.md.
+- **Nothing is "known".** test-org.md records setup observations, not recordings, so every rule is believed and cites the spec or doc it comes from.
+- **Facts found in the specs that later cards should know:**
+  - GraphQL `Organization` has no plan and no base repository permission; these are REST only (so card 010 can't serve them).
+  - GraphQL `Repository.viewerPermission` is null for an App, per the schema.
+  - GraphQL `viewer` is typed `User!`, which is awkward for installation tokens.
+  - GraphQL has no outside-collaborator list on `Organization`, only `Repository.collaborators(affiliation: OUTSIDE)`.
+  - REST field names for permission levels differ between `pull`/`push` and `read`/`write`.
+- **Needs test org setup before recording:** an outside collaborator (`ghtwin-outsider` invited to `private-sandbox`), a read-only member, a pending invitation (`bravo` or `charlie`), and a narrower App for the "not permitted" cells.
+- **Decisions left open for cards 004, 011 and 010:** how a REST object represents unimplemented fields the OpenAPI schema requires; the REST status for "not implemented" (501 proposed); the App's `viewer` in GraphQL. Listed in domain.md.
+- **`mise run verify`** wasn't available while this card was written (card 002 added it in parallel). After rebasing onto card 002, `mise run verify` passes; oxfmt reformatted three tables in `domain.md`.
+- **Possibly out of date:** card 003's "Risk" note on spec size can now use the real figures (76,600 lines, 14 MB OpenAPI). Cards 010 and 011 should treat domain.md's core fields as the scope, and its open questions as the first fidelity scenarios.
