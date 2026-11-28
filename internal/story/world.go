@@ -132,15 +132,24 @@ func (w *World) staged(c creation, what string) bool {
 // emit appends one event at the cursor and moves the cursor on. It does
 // nothing once the story has failed.
 func (w *World) emit(actor string, p eventlog.Payload) {
+	w.emitEvent(actor, p)
+}
+
+// emitEvent is emit, and returns the event the log recorded (whose sequence
+// number is the database ID of what it created). It returns the zero event
+// once the story has failed.
+func (w *World) emitEvent(actor string, p eventlog.Payload) eventlog.Event {
 	if !w.ok() {
-		return
+		return eventlog.Event{}
 	}
 	at := w.cursor
-	if _, err := w.log.Append(eventlog.Draft{Actor: actor, At: at, Payload: p}); err != nil {
+	ev, err := w.log.Append(eventlog.Draft{Actor: actor, At: at, Payload: p})
+	if err != nil {
 		w.fail(fmt.Errorf("%w: %s by %q at %s: %w", ErrStory, p.EventType(), actor, at.Format(time.RFC3339), err))
-		return
+		return eventlog.Event{}
 	}
 	w.cursor = at.Add(w.step)
+	return ev
 }
 
 // Do appends any event as actor, at the cursor, through the same validation

@@ -171,7 +171,7 @@ func TestCursorsAreGitHubsFormat(t *testing.T) {
 	// Each cursor resumes its own ordering.
 	for o, rest := range map[string]string{
 		"CREATED_AT": `[{"name":"ops"},{"name":"billing"}]`, "UPDATED_AT": `[{"name":"ops"},{"name":"billing"}]`,
-		"PUSHED_AT": `[{"name":"ops"},{"name":"billing"}]`, "NAME": `[{"name":"billing"},{"name":"ops"}]`,
+		"PUSHED_AT": `[{"name":"billing"},{"name":"ops"}]`, // by when each was last pushed to: api, billing, ops "NAME": `[{"name":"billing"},{"name":"ops"}]`,
 	} {
 		r := f.ask("owen", fmt.Sprintf(`{ organization(login: "acme") { repositories(first: 1, orderBy: {field: %s, direction: ASC}) { edges { cursor } } } }`, o))
 		c := str(lookup(r.Data, "organization", "repositories", "edges", 0, "cursor"))

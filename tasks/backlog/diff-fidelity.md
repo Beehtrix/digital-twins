@@ -1,0 +1,3 @@
+# Diff fidelity
+
+`gitmodel`'s diffs are minimal LCS line diffs, three lines of context, ordered by path. GitHub's also: detect renames and copies (`RENAMED`, `previous_filename`), mark binary and very large files (no `patch`), cap files (3000) and add the enclosing function after each `@@` header the way git does. The line counts and patches are checked against the git binary (`internal/gitmodel/gitoracle_test.go`), so extending the oracle to renames is the way in. Also `pull_git` recomputes every open pull request on every pull request event; recompute only those whose repository's branches moved if the base world grows.

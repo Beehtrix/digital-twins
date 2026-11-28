@@ -42,8 +42,8 @@ func (p UserCreated) check(d *Domain, ev eventlog.Event) error {
 	return nil
 }
 
-func (p UserCreated) apply(d *Domain, _ eventlog.Event) {
-	d.users[fold(p.Login)] = &user{login: p.Login}
+func (p UserCreated) apply(d *Domain, ev eventlog.Event) {
+	d.users[fold(p.Login)] = &user{login: p.Login, id: ev.Seq}
 }
 
 // UserProfileChanged is a user editing their own profile. Only the fields
@@ -101,6 +101,7 @@ func (p OrgCreated) check(d *Domain, ev eventlog.Event) error {
 func (p OrgCreated) apply(d *Domain, ev eventlog.Event) {
 	d.orgs[fold(p.Login)] = &org{
 		login:    p.Login,
+		id:       ev.Seq,
 		members:  map[string]*member{fold(ev.Actor): {role: RoleAdmin}},
 		Settings: DefaultSettings(),
 	}

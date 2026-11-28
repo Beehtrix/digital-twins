@@ -29,6 +29,42 @@ const (
 	App          Kind = "A"
 )
 
+// Node ID prefixes of the pull request domain. Their shapes carry the
+// repository's ID (observed 2026-11-29, docs/domain-pull-requests.md
+// "Identifiers"): [0, repositoryID, ID] for all but Reaction, PullRequestCommit
+// and Commit, which have their own.
+const (
+	PullRequest       Kind = "PR"
+	PullRequestReview Kind = "PRR"
+	ReviewComment     Kind = "PRRC"
+	ReviewThread      Kind = "PRRT"
+	IssueComment      Kind = "IC"
+	Label             Kind = "LA"
+	Milestone         Kind = "MI"
+	Reaction          Kind = "REA"
+	PullRequestCommit Kind = "PURC"
+	Commit            Kind = "C"
+)
+
+// ReactionSubject is the first element of a reaction's node ID: what the
+// reaction is on. Observed 2026-11-29: 1 on a pull request, 2 on an issue
+// comment, 4 on a review comment. believed: 3 on a review (never seen).
+type ReactionSubject int
+
+// Reaction subjects.
+const (
+	OnPullRequest   ReactionSubject = 1
+	OnIssueComment  ReactionSubject = 2
+	OnReview        ReactionSubject = 3
+	OnReviewComment ReactionSubject = 4
+)
+
+// ChildrenPerSequence is how many entities one event can create of a kind:
+// an event's first entity takes the event's sequence as its database ID and
+// the rest take Child(seq, i), so a review can hold up to this many less one
+// comments.
+const ChildrenPerSequence = 1000
+
 // ErrNodeID is wrapped by every error from ParseNode.
 var ErrNodeID = errors.New("invalid node ID")
 
@@ -42,6 +78,14 @@ var ErrNodeTemplate = errors.New("invalid global ID template")
 // given sequence number. It is the single place that decides the mapping, so a
 // change (an offset, say) stays in one function.
 func Database(seq int64) int64 { return seq }
+
+// Child returns the database ID of the i'th (from 1) entity of one kind that
+// an event creates beyond its first, which takes the sequence itself: a review
+// submitted at sequence 9 is review 9, and its comments are 9001, 9002, ...
+// (separate kinds are separate ID sequences, as on GitHub). IDs of one kind
+// still rise with the sequence, so ordering by ID is creation order. i must
+// be below ChildrenPerSequence; the PR domain refuses events that need more.
+func Child(seq int64, i int) int64 { return seq*ChildrenPerSequence + int64(i) }
 
 // Node returns the node ID in GitHub's current format: the kind, an
 // underscore, then URL-safe unpadded base64 of the MessagePack array
@@ -87,4 +131,74 @@ func ParseNode(id string) (Kind, int64, error) {
 		return "", 0, fmt.Errorf("%w: %q is out of range", ErrNodeID, id)
 	}
 	return Kind(prefix), int64(n), nil
+}
+
+// nodeIn builds a node ID from a prefix and the MessagePack array of parts,
+// each an unsigned integer or a string.
+func nodeIn(kind Kind, header byte, parts ...any) string {
+	buf := []byte{header}
+	for _, p := range parts {
+		switch v := p.(type) {
+		case int64:
+			buf = msgpack.AppendUint(buf, uint64(v)) //nolint:gosec // database IDs are positive sequence numbers
+		case int:
+			buf = msgpack.AppendUint(buf, uint64(v)) //nolint:gosec // small non-negative constants
+		case string:
+			var err error
+			if buf, err = msgpack.AppendString(buf, v); err != nil {
+				panic(err) // a SHA is 40 bytes; nothing the twin encodes is 64 KiB
+			}
+		}
+	}
+	return string(kind) + "_" + base64.RawURLEncoding.EncodeToString(buf)
+}
+
+// NodeInRepo is the node ID of an entity of a pull request domain kind
+// (PullRequest, PullRequestReview, ReviewComment, ReviewThread, IssueComment,
+// Label, Milestone): the kind and the MessagePack array [0, repositoryID,
+// ID].
+func NodeInRepo(kind Kind, repoID, id int64) string {
+	return nodeIn(kind, msgpack.Array3, 0, repoID, id)
+}
+
+// NodeReaction is a reaction's node ID: [subject, repositoryID, subjectID,
+// reactionID], where subjectID is the database ID of what it is on.
+func NodeReaction(on ReactionSubject, repoID, subjectID, reactionID int64) string {
+	return nodeIn(Reaction, msgpack.Array4, int(on), repoID, subjectID, reactionID)
+}
+
+// NodePullRequestCommit is the node ID of a commit's entry in a pull
+// request's commit list: [0, repositoryID, pullRequestID, "<sha>"].
+func NodePullRequestCommit(repoID, pullID int64, sha string) string {
+	return nodeIn(PullRequestCommit, msgpack.Array4, 0, repoID, pullID, sha)
+}
+
+// NodeCommit is a commit's node ID: [0, repositoryID, "<sha>"].
+func NodeCommit(repoID int64, sha string) string {
+	return nodeIn(Commit, msgpack.Array3, 0, repoID, sha)
+}
+
+// ParseRepoNode is the inverse of NodeInRepo. It accepts only the
+// [0, repositoryID, ID] shape; the other prefixes have no parser yet.
+func ParseRepoNode(id string) (kind Kind, repoID, entityID int64, err error) {
+	prefix, body, ok := strings.Cut(id, "_")
+	if !ok || prefix == "" {
+		return "", 0, 0, fmt.Errorf("%w: %q has no kind prefix", ErrNodeID, id)
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(body)
+	if err != nil {
+		return "", 0, 0, fmt.Errorf("%w: %q: %w", ErrNodeID, id, err)
+	}
+	if len(raw) < 3 || raw[0] != msgpack.Array3 || raw[1] != 0x00 {
+		return "", 0, 0, fmt.Errorf("%w: %w: %q is not a [0, repository, id] MessagePack array", ErrNodeID, ErrNodeTemplate, id)
+	}
+	repo, rest, err := msgpack.ReadUint(raw[2:])
+	if err != nil {
+		return "", 0, 0, fmt.Errorf("%w: %w: %q has a malformed integer", ErrNodeID, ErrNodeTemplate, id)
+	}
+	n, rest, err := msgpack.ReadUint(rest)
+	if err != nil || len(rest) != 0 || n > math.MaxInt64 || repo > math.MaxInt64 {
+		return "", 0, 0, fmt.Errorf("%w: %w: %q has a malformed integer", ErrNodeID, ErrNodeTemplate, id)
+	}
+	return Kind(prefix), int64(repo), int64(n), nil
 }

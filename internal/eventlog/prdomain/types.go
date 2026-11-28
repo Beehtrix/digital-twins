@@ -1,0 +1,131 @@
+package prdomain
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+)
+
+// State is a pull request's state.
+type State string
+
+// States. A merged pull request is closed on REST and MERGED on GraphQL; the
+// model keeps the three apart.
+const (
+	Open   State = "open"
+	Closed State = "closed"
+	Merged State = "merged"
+)
+
+// ReviewState is the verdict a review is submitted with.
+type ReviewState string
+
+// Review states. DISMISSED is not one a reviewer submits: a dismissal event
+// makes it. PENDING is not modelled (docs/domain-pull-requests.md "Reviews").
+const (
+	Approved         ReviewState = "approved"
+	ChangesRequested ReviewState = "changes_requested"
+	Commented        ReviewState = "commented"
+)
+
+func (s ReviewState) valid() bool {
+	return s == Approved || s == ChangesRequested || s == Commented
+}
+
+// Side is the side of the diff a review comment is on: the old file (left) or
+// the new one (right).
+type Side string
+
+// Sides, as REST's side.
+const (
+	Left  Side = "LEFT"
+	Right Side = "RIGHT"
+)
+
+// Subject is what a reaction is on.
+type Subject string
+
+// Subjects. GitHub has no REST route to react to a review, but GraphQL does.
+const (
+	OnPullRequest   Subject = "pull_request"
+	OnIssueComment  Subject = "issue_comment"
+	OnReview        Subject = "review"
+	OnReviewComment Subject = "review_comment"
+)
+
+func (s Subject) valid() bool {
+	return s == OnPullRequest || s == OnIssueComment || s == OnReview || s == OnReviewComment
+}
+
+// Content is a reaction's emoji, spelled as REST's content.
+type Content string
+
+// Reaction contents.
+const (
+	ThumbsUp   Content = "+1"
+	ThumbsDown Content = "-1"
+	Laugh      Content = "laugh"
+	Hooray     Content = "hooray"
+	Confused   Content = "confused"
+	Heart      Content = "heart"
+	Rocket     Content = "rocket"
+	Eyes       Content = "eyes"
+)
+
+func (c Content) valid() bool {
+	switch c {
+	case ThumbsUp, ThumbsDown, Laugh, Hooray, Confused, Heart, Rocket, Eyes:
+		return true
+	}
+	return false
+}
+
+// LockReason is why a conversation is locked, as GraphQL's LockReason in
+// lower case; empty means no reason was given.
+type LockReason string
+
+func (r LockReason) valid() bool {
+	switch r {
+	case "", "off-topic", "too heated", "resolved", "spam":
+		return true
+	}
+	return false
+}
+
+// MilestoneState is a milestone's state.
+type MilestoneState string
+
+// Milestone states.
+const (
+	MilestoneOpen   MilestoneState = "open"
+	MilestoneClosed MilestoneState = "closed"
+)
+
+var (
+	colorPattern  = regexp.MustCompile(`^[0-9a-fA-F]{6}$`)
+	branchPattern = regexp.MustCompile(`^[A-Za-z0-9._/-]+$`)
+)
+
+// DefaultLabelColor is a new label's colour when none is given: GitHub's
+// grey, "ededed" (believed: the colour its UI proposes).
+const DefaultLabelColor = "ededed"
+
+func fold(s string) string { return strings.ToLower(s) }
+
+func validBranch(name string) error {
+	if !branchPattern.MatchString(name) || strings.HasPrefix(name, "/") || strings.HasSuffix(name, "/") ||
+		strings.Contains(name, "//") || strings.Contains(name, "..") || strings.HasSuffix(name, ".lock") {
+		return fmt.Errorf("%w: %q is not a branch name", eventlog.ErrInvalid, name)
+	}
+	return nil
+}
+
+func wholeSeconds(t time.Time, what string) error {
+	if t.Nanosecond() != 0 {
+		return fmt.Errorf("%w: %s %s must be whole seconds", eventlog.ErrInvalid, what, t.Format(time.RFC3339Nano))
+	}
+	return nil
+}

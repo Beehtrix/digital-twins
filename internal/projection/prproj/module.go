@@ -1,0 +1,230 @@
+// Package prproj is the pull request domain's part of the SQLite projection
+// (card 017): the tables for pull requests, their labels and milestones,
+// comments, reviews, threads and reactions, and the commits they are made of;
+// the code that applies each of prdomain's event types to them; and the
+// systems that compute derived state (changed files, commits, counts,
+// outdated threads, updatedAt).
+//
+// It runs beside orgproj and reads its tables (repositories, actors). It
+// writes none of them, except through orgproj.RecordPush, which records what a
+// push does to a repository (docs/projection.md "Who owns repos.pushed_at and
+// is_empty").
+package prproj
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+)
+
+// ErrPayload means an event's payload isn't the type registered for its event
+// type, which the log prevents; it guards the handler table.
+var ErrPayload = errors.New("unexpected payload type")
+
+// Module is the pull request domain's projection module. Create one with New.
+type Module struct {
+	handlers map[eventlog.Type]handler
+}
+
+var _ projection.Module = (*Module)(nil)
+
+// New returns the pull request domain's module.
+func New() *Module { return &Module{handlers: handlers()} }
+
+// Name implements projection.Module.
+func (*Module) Name() string { return "pr" }
+
+// Types implements projection.Module: every event type of prdomain.
+func (m *Module) Types() []eventlog.Type { return slices.Sorted(maps.Keys(m.handlers)) }
+
+// Schema implements projection.Module. It must come after orgproj's, whose
+// tables it references.
+func (*Module) Schema() []string { return schema() }
+
+// Apply implements projection.Module.
+func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	h, ok := m.handlers[ev.Type()]
+	if !ok {
+		return fmt.Errorf("%w: %s", projection.ErrNoModule, ev.Type())
+	}
+	return h(ctx, tx, ev)
+}
+
+// Systems implements projection.Module. They run after the event is applied,
+// in this order, each reading what the ones above it wrote:
+//
+//  1. initial_commits: a new auto-initialised repository (or a fork of one)
+//     gets its initial commit and default branch. It reacts to the
+//     organisation domain's events, so it runs for those; the rest run only for
+//     this module's events.
+//  2. pull_git: for every open pull request, the commits it spans, its changed
+//     files, and the counts that come from them.
+//  3. threads: whether each open pull request's review threads are outdated,
+//     and the lines they sit on now.
+//  4. counts: comment and review counts.
+//  5. updated_at: bumps, by the rules in bump.go.
+//
+// Card 014 adds reviewDecision as a system after pull_git (it needs the
+// reviews and, for stale approvals, the new head) and before updated_at, and
+// card 013 extends bump.go. See docs/projection.md "Where later systems go".
+func (m *Module) Systems() []projection.System {
+	own := func(ev eventlog.Event) bool { _, ok := m.handlers[ev.Type()]; return ok }
+	return []projection.System{
+		{Name: "initial_commits", Run: runInitialCommits},
+		{Name: "pull_git", Run: ifOwn(own, runPullGit)},
+		{Name: "threads", Run: ifOwn(own, runThreads)},
+		{Name: "counts", Run: ifOwn(own, runCounts)},
+		{Name: "updated_at", Run: runBumps},
+	}
+}
+
+// handler applies one event type.
+type handler func(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
+
+// handle adapts a typed apply function to a handler.
+func handle[P eventlog.Payload](f func(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p P) error) handler {
+	return func(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+		p, ok := ev.Payload.(P)
+		if !ok {
+			return fmt.Errorf("%w: %T for %s", ErrPayload, ev.Payload, ev.Type())
+		}
+		return f(ctx, tx, ev, p)
+	}
+}
+
+// handlers has one entry for every event type prdomain owns; a test checks it
+// against prdomain's Payloads.
+func handlers() map[eventlog.Type]handler {
+	return map[eventlog.Type]handler{
+		prdomain.TypeLabelCreated:           handle(applyLabelCreated),
+		prdomain.TypeLabelChanged:           handle(applyLabelChanged),
+		prdomain.TypeMilestoneCreated:       handle(applyMilestoneCreated),
+		prdomain.TypeMilestoneChanged:       handle(applyMilestoneChanged),
+		prdomain.TypeReviewRuleSet:          handle(applyReviewRuleSet),
+		prdomain.TypeCommitsPushed:          handle(applyCommitsPushed),
+		prdomain.TypePROpened:               handle(applyPROpened),
+		prdomain.TypePREdited:               handle(applyPREdited),
+		prdomain.TypePRClosed:               handle(applyPRClosed),
+		prdomain.TypePRReopened:             handle(applyPRReopened),
+		prdomain.TypePRMerged:               handle(applyPRMerged),
+		prdomain.TypePRReadyForReview:       handle(applyPRReady),
+		prdomain.TypePRConvertedToDraft:     handle(applyPRDraft),
+		prdomain.TypePRLabeled:              handle(applyPRLabeled),
+		prdomain.TypePRUnlabeled:            handle(applyPRUnlabeled),
+		prdomain.TypePRMilestoned:           handle(applyPRMilestoned),
+		prdomain.TypePRDemilestoned:         handle(applyPRDemilestoned),
+		prdomain.TypePRAssigned:             handle(applyPRAssigned),
+		prdomain.TypePRUnassigned:           handle(applyPRUnassigned),
+		prdomain.TypePRReviewRequested:      handle(applyPRReviewRequested),
+		prdomain.TypePRReviewRequestRemoved: handle(applyPRReviewRequestRemoved),
+		prdomain.TypePRLocked:               handle(applyPRLocked),
+		prdomain.TypePRUnlocked:             handle(applyPRUnlocked),
+		prdomain.TypeHeadRefDeleted:         handle(applyHeadRefDeleted),
+		prdomain.TypeMergeabilityCalculated: handle(applyMergeability),
+		prdomain.TypeIssueCommentPosted:     handle(applyIssueCommentPosted),
+		prdomain.TypeIssueCommentEdited:     handle(applyIssueCommentEdited),
+		prdomain.TypeIssueCommentDeleted:    handle(applyIssueCommentDeleted),
+		prdomain.TypeReviewSubmitted:        handle(applyReviewSubmitted),
+		prdomain.TypeReviewDismissed:        handle(applyReviewDismissed),
+		prdomain.TypeReviewThreadResolved:   handle(applyThreadResolved),
+		prdomain.TypeReviewThreadUnresolved: handle(applyThreadUnresolved),
+		prdomain.TypeReviewCommentEdited:    handle(applyReviewCommentEdited),
+		prdomain.TypeReviewCommentDeleted:   handle(applyReviewCommentDeleted),
+		prdomain.TypeReactionAdded:          handle(applyReactionAdded),
+		prdomain.TypeReactionRemoved:        handle(applyReactionRemoved),
+	}
+}
+
+// exec runs a statement that must succeed.
+func exec(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
+	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	return nil
+}
+
+// execOne runs an apply statement that must change exactly one row: the log's
+// validation guarantees its target exists, so finding none means the
+// projection and the log disagree, which fails the tick (orgproj's rule).
+func execOne(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
+	res, err := tx.ExecContext(ctx, query, args...)
+	if err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("%w: rows affected: %w", projection.ErrDatabase, err)
+	}
+	if n != 1 {
+		return fmt.Errorf("%w: expected to change 1 row, changed %d rows", projection.ErrApply, n)
+	}
+	return nil
+}
+
+// queryAll is projection.QueryAll with this package's context.
+func queryAll[T any](ctx context.Context, q projection.Querier, scan func(*sql.Rows) (T, error), query string, args ...any) ([]T, error) {
+	out, err := projection.QueryAll(ctx, q, scan, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("pull request projection: %w", err)
+	}
+	return out, nil
+}
+
+// one runs a query for a single value an apply needs; no row is the
+// projection and the log disagreeing.
+func one[T any](ctx context.Context, tx *sql.Tx, query string, args ...any) (T, error) {
+	var v T
+	if err := tx.QueryRowContext(ctx, query, args...).Scan(&v); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return v, fmt.Errorf("%w: lookup found no row", projection.ErrApply)
+		}
+		return v, fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	return v, nil
+}
+
+// scanErr wraps a failed row scan.
+func scanErr(err error) error {
+	if err != nil {
+		return fmt.Errorf("%w: scan: %w", projection.ErrDatabase, err)
+	}
+	return nil
+}
+
+// key is the lookup form of a login or repository name.
+func key(s string) string { return orgdomain.Fold(s) }
+
+// null stores an empty string as NULL ("not set").
+func null(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func ts(ev eventlog.Event) string { return projection.FormatTime(ev.At) }
+
+// ifOwn runs a system only for this module's own event types.
+func ifOwn(own func(eventlog.Event) bool, run func(context.Context, *sql.Tx, eventlog.Event) error) func(context.Context, *sql.Tx, eventlog.Event) error {
+	return func(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+		if !own(ev) {
+			return nil
+		}
+		return run(ctx, tx, ev)
+	}
+}

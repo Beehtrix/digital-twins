@@ -1,0 +1,98 @@
+# Pull request events
+
+> How the pull request domain works in the engine (card 017): the event types and who may cause them, how identifiers are made, the git model that holds commits with real SHAs, the projection's tables and systems, and the decisions behind them. The model itself is [domain-pull-requests.md](domain-pull-requests.md).
+
+## Shape
+
+```mermaid
+flowchart LR
+    seed[Seed, builder, control plane] -->|Append| admit
+    subgraph log [eventlog.Log]
+        admit[admit: Check] --> pr[prdomain index]
+        pr -->|actor, permission,<br/>archived, origin| org[orgdomain]
+        pr --> git1[gitmodel.Store per repository]
+    end
+    admit --> proj
+    subgraph proj [Projection, one tick]
+        apply[prproj Apply] --> git2[gitmodel.Store loaded from the tables]
+        apply --> sys[systems: initial_commits, pull_git,<br/>threads, counts, updated_at]
+    end
+```
+
+- **`internal/eventlog/prdomain`** is the domain: 36 event types, each with `check` and `apply` like the organisation domain's. It takes the `*orgdomain.Domain` (so `domains.All` builds both from one instance) and asks it who exists, what an actor may do on a repository, whether it is archived and how its initial commit was made. It keeps an index of pull requests, labels, milestones and review rules, and a `gitmodel.Store` per repository.
+- **`internal/gitmodel`** is the git the domain needs, pure and unaware of GitHub (below).
+- **`internal/projection/prproj`** is the module: tables, one apply function per event type (a test fails if one is missing), and systems.
+- **`internal/story`** has the builder: `w.Repo("acme/api").PR(42).By("alice").Review(...)`.
+
+## Event types
+
+The actor is always recorded and must exist and be able to see the repository (a repository it can't see is "unknown", as on GitHub; `ErrReference`). An archived repository is read-only. Rules the doc marks as believed are labelled `believed:` in the code. A rejected cause wraps `ErrReference` (something named isn't there), `ErrExists`, `ErrNotAllowed` (the actor may not) or `ErrInvalid`.
+
+| Event | Actor needs | Notes |
+| --- | --- | --- |
+| `commits_pushed` (repo, branch, from, force, commits) | write | commits carry their files' content, and optional author and committer (name, email, date) |
+| `label_created`, `label_changed` | triage | colour six hex digits; renaming follows the label onto every pull request |
+| `milestone_created`, `milestone_changed` | triage | numbered per repository; due date and state |
+| `review_rule_set` (branch, required approvals, dismiss stale) | admin | read by `reviewDecision` (card 014) |
+| `pr_opened` (base, head, title, body, draft) | write (the head is in the repository) | the head must have commits the base hasn't (`No commits between`), and no open pull request may join the two |
+| `pr_edited` (title, body, base) | author or write |  |
+| `pr_closed`, `pr_reopened` | author or write | a merged one can't be reopened, nor one whose head branch is gone |
+| `pr_merged` (method) | write | open, not a draft, not marked conflicting; makes the merge in git |
+| `pr_ready_for_review`, `pr_converted_to_draft` | author or write |  |
+| `pr_labeled`, `pr_unlabeled`, `pr_milestoned`, `pr_demilestoned`, `pr_assigned`, `pr_unassigned` | triage | the label, milestone and assignee must exist and be readable |
+| `pr_review_requested`, `pr_review_request_removed` | write | users only; not the author |
+| `pr_locked`, `pr_unlocked` | write | a locked pull request takes comments and reviews only from write |
+| `head_ref_deleted` | write | deletes the head branch, freezing the pull requests that had it |
+| `mergeability_calculated` | the harness (`twin`) | stands in for GitHub's background test merge until the twin finds conflicts itself |
+| `issue_comment_posted`, `_edited`, `_deleted` | read; author or admin; author or write | on a closed or merged pull request too (observed) |
+| `review_submitted` (state, body, comments) | read; not the author for approve and request changes | a closed or merged pull request still takes one (believed). A reply in a thread is a one-comment `commented` review |
+| `review_dismissed` | write | an approval or a request for changes, with a message |
+| `review_thread_resolved`, `_unresolved` | author or write |  |
+| `review_comment_edited`, `_deleted` | the author; author or write | the first comment of a thread with replies can't be deleted (believed) |
+| `reaction_added`, `reaction_removed` | read | one per actor, subject and content; adding twice is `ErrExists` |
+
+An inline review comment must be in the pull request's diff, on the side it names (`Line could not be resolved` otherwise; believed), which the index works out from the same git model the projection uses.
+
+## Identifiers
+
+- **A pull request's database ID is its event's sequence.** Its **issue ID** (the REST `id` of the issue facet) is `ids.Child(seq, 1)`, computed when a route serves issues, not stored.
+- **One event can create several things of one kind**, which the old rule ("the entity an event creates has the event's sequence") didn't cover: a review is the event's sequence, and its comments are `ids.Child(seq, 1)`, `(seq, 2)`, ... that is `seq * 1000 + i`. A thread's ID is its first comment's. IDs of one kind still rise with the sequence, so ordering by ID is creation order. A review holds at most 999 comments. Kinds are separate sequences on GitHub, so one number can mean two things (a review and a comment): only a lookup within a kind matters.
+- **Events refer to what has no natural key by database ID** (a comment, review, thread). The builder returns them as it appends: `Review.ID()`, `Review.Comment(i)`, `IssueComment.ID()`. Repositories are `owner/name`, pull requests their number, branches their name.
+- **Node IDs** carry the repository: `ids.NodeInRepo(kind, repoID, id)` for `PR_`, `PRR_`, `PRRC_`, `PRRT_`, `IC_`, `LA_`, `MI_`, and `NodeReaction`, `NodePullRequestCommit`, `NodeCommit` for the others ([identifiers](domain-pull-requests.md#identifiers)). `ParseRepoNode` reads the three-element shape.
+
+## Git
+
+`gitmodel` holds one repository's commits and branches in memory, and is used by the domain's index and by the projection (which loads the repository's commits from its tables, plans with it, and writes what the plan made), so a push, a merge base and a merge are one implementation.
+
+- **SHAs are real.** A commit hashes as git does (blobs, nested trees sorted as git sorts them, the commit with its author and committer lines and zones). `TestObjectIDsMatchGit` builds the same commits with the git binary and compares; so do the line counts (a seeded set of random files), the patches, the merge bases and `rev-list`. They skip when git isn't installed.
+- **Commits carry whole trees' changes.** A pushed commit lists the files it writes or deletes (content inline); its tree is its first parent's with those applied. Deleting a file the parent doesn't have, an unsafe path or a path twice is `ErrChange`.
+- **Pushes.** A push to an existing branch fast-forwards it. A new branch starts at the tip of `from`. A forced push resets an existing branch onto the tip of `from` (the twin's way to say "rebased onto"). In a repository with no branches the first push (to the default branch) starts history with no parent.
+- **The initial commit** of an auto-initialised repository is made the way GitHub does: a README with the name (and description), authored and committed by the creator when the repository was created. Both sides build it from the same facts (`orgdomain.Origin`). A fork starts from its source's initial commit (and its default branch), not from the source's later history (believed; a limit).
+- **Identity.** A commit left without an author is the pushing actor's login and noreply address `<id>+<login>@users.noreply.github.com`, at the event's time; a committer left out is the author. A story gives an author and dates to model old commits or an email that maps to no account.
+- **Merging.** `merge` makes one commit with parents base and head. `squash` makes one commit on base, authored by the PR's author, titled `title (#n)`. `rebase` replays each commit on base, keeping author and message, committed by the merger. The tree is base's with the PR's changes since the merge base applied, head winning where both changed a file: **the twin finds no conflicts yet**, so `mergeability_calculated` is seeded. A merge counts as a push for `pushed_at`.
+- **Diffs** are LCS line diffs, three lines of context, ordered by path. Renames aren't detected (a rename is a removal and an addition). The patch has no function name after `@@` (git adds one).
+- **A pull request's span** is its head and the merge base of its head with its base branch. A closed or merged pull request, and one whose head branch was deleted, is frozen at what it had (`frozen_head_sha`, `frozen_merge_base_sha`), as GitHub's shows the files a merged pull request had.
+
+## Projection
+
+Tables are in [`schema.go`](../internal/projection/prproj/schema.go) (conventions as orgproj's): `labels`, `milestones`, `review_rules`, `pulls` (state `open`, `closed` or `merged`), `pull_labels`, `pull_assignees`, `pull_review_requests`, `pull_commits`, `pull_files`, `issue_comments`, `reviews`, `review_threads`, `review_comments`, `reactions`, and the git tables `git_commits`, `git_parents`, `git_files`, `git_blobs`, `git_branches`, `repo_origins`. A thread's `reply_to_id` is its first comment (observed: replies all point at the root). `repos.open_issues`, a column of the organisation's table, is written by this module's `counts` system and is what REST's `open_issues` reads.
+
+Systems, in order, each in the tick of the event that needs it:
+
+1. `initial_commits` (for the organisation domain's `repo_created` with `auto_init` and `repo_forked`): the initial commit and default branch.
+2. `pull_git` (every open pull request): head, base and merge base, commits, changed files, additions and deletions, the patch of each file. Not run for closed or merged pull requests, which keep what they had.
+3. `threads` (every open pull request's threads): outdated, and the lines now. believed: a thread on the new side follows its line through the changes since the commit it was made on and is outdated when the line changed or went or the file left the diff; on the old side it is outdated when its file leaves the diff. The line of an outdated thread is null (observed).
+4. `counts`: comment and review counts, and each repository's `open_issues`.
+5. `updated_at`: the bump table, `bump.go`, row by row from [the doc](domain-pull-requests.md#updatedat). No reaction bumps, nor defining a label or milestone, a review rule or mergeability. A push bumps the open pull requests it is the head of, at the push's time. Cards 013 (rules) and 014 (`reviewDecision`, a system before `updated_at`) hook in here.
+
+The tests: incremental equals rebuilt after every event (clock still and stepping); the validation index equals the tables for every pull request and every repository's commits after every event; counts and `updated_at` are recomputed by separate code (the second written from the doc, not from `bump.go`); and the base world passes the same.
+
+## Decisions
+
+- **The domain holds git state, not only the projection.** A cause such as a review on a line, or opening a pull request, can only be refused by something that knows the diff. The alternative (validating in the projection) would break "validate before recording". The cost, two copies of the state, is bounded by sharing `gitmodel` and by a test that compares them.
+- **Real SHAs now**, not placeholders, so the later git cards (a clone and the API agreeing on SHAs) start from a model that already agrees. The cost is writing git's object format, which git itself checks in the tests.
+- **A push is one event with the commits inside.** The alternative, one event per commit, would split what GitHub shows as one push (`pushed_at`, one `updatedAt` bump).
+- **IDs of children are `ids.Child`.** The alternative, a counter in the log, would make IDs depend on state rather than the sequence.
+- **No default actor for a story's repository or existing pull request handles.** `RepoRef` and `PR(n)` must be told `By`, because who may push, label or merge is the point of the rules.
+- **Bots may comment, review and react at read** (the coarse bot permission, [backlog](../tasks/backlog/app-bot-permissions.md)), and can't open a pull request, which needs write.
+- **Deferred**, with their reasons in the card's outcome: forks as heads, file-level review comments, pending reviews, rename detection, conflict detection, `diffHunk`, `position` and the other read-side derivations (cards 018 and 019).

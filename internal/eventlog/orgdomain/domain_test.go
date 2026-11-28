@@ -534,3 +534,56 @@ func TestPermissionOrdering(t *testing.T) {
 		t.Error("an unknown permission must never satisfy AtLeast")
 	}
 }
+
+// The facts a later domain asks of the index: account IDs (the sequence of the
+// creating event), a repository's default branch, archived flag, and how its
+// initial commit is made.
+func TestFactsForLaterDomains(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	alice, ok := w.org.AccountID("ALICE")
+	if !ok || alice != 1 {
+		t.Errorf("alice's ID = %d, %t; want 1 (the sequence of user_created)", alice, ok)
+	}
+	if acme, ok := w.org.AccountID("acme"); !ok || acme != 5 {
+		t.Errorf("acme's ID = %d, %t; want 5", acme, ok)
+	}
+	if bot, ok := w.org.AccountID("builder[bot]"); !ok || bot <= 0 {
+		t.Errorf("the bot's ID = %d, %t", bot, ok)
+	}
+	if _, ok := w.org.AccountID("twin"); ok {
+		t.Error("the harness has no account")
+	}
+	if _, ok := w.org.AccountID("nobody"); ok {
+		t.Error("an unknown login has an ID")
+	}
+
+	created := w.do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "tools", Visibility: orgdomain.Public, AutoInit: true, DefaultBranch: "trunk", Description: "Tools"})
+	info, ok := w.org.Repo("Dave/Tools")
+	if !ok || info.DefaultBranch != "trunk" || info.Archived || info.Origin == nil {
+		t.Fatalf("dave/tools: %+v, %t", info, ok)
+	}
+	want := orgdomain.Origin{Name: "tools", Description: "Tools", Creator: "dave", CreatedAt: created.At, Branch: "trunk"}
+	if *info.Origin != want {
+		t.Errorf("origin = %+v, want %+v", *info.Origin, want)
+	}
+	// A repository created empty has no initial commit; a fork starts from its source's.
+	w.do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "empty", Visibility: orgdomain.Public})
+	if info, _ := w.org.Repo("dave/empty"); info.Origin != nil || info.DefaultBranch != "main" {
+		t.Errorf("an empty repository: %+v", info)
+	}
+	w.do("carol", orgdomain.RepoForked{Source: "dave/tools", Owner: "carol", Name: "tools"})
+	if fork, _ := w.org.Repo("carol/tools"); fork.Origin == nil || *fork.Origin != want || fork.DefaultBranch != "trunk" {
+		t.Errorf("a fork's initial commit and branch: %+v", fork)
+	}
+	// The default branch follows settings changes; archiving shows.
+	w.do("dave", orgdomain.RepoSettingsChanged{Repo: "dave/tools", DefaultBranch: new("main")})
+	w.do("dave", orgdomain.RepoArchived{Repo: "dave/tools"})
+	if info, _ := w.org.Repo("dave/tools"); info.DefaultBranch != "main" || !info.Archived {
+		t.Errorf("after a settings change and archiving: %+v", info)
+	}
+	if _, ok := w.org.Repo("dave/nope"); ok {
+		t.Error("a repository that doesn't exist")
+	}
+}

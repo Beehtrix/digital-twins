@@ -1,0 +1,273 @@
+package prproj
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+)
+
+// gitTime is how commit dates are stored: RFC 3339, keeping the zone (which is
+// part of the commit's hash) and whole seconds.
+const gitTime = time.RFC3339
+
+func repoIDOf(ctx context.Context, tx *sql.Tx, fullName string) (int64, error) {
+	return one[int64](ctx, tx, `SELECT id FROM repos WHERE full_name_key = ?`, key(fullName))
+}
+
+func actorIDOf(ctx context.Context, tx *sql.Tx, login string) (int64, error) {
+	return one[int64](ctx, tx, `SELECT id FROM actors WHERE login_key = ?`, key(login))
+}
+
+// loadStore reads a repository's commits and branches into the git model, the
+// same type the domain's index uses, so a push or merge is planned by one
+// implementation.
+func loadStore(ctx context.Context, tx *sql.Tx, repoID int64) (*gitmodel.Store, error) {
+	files, err := loadFiles(ctx, tx, repoID)
+	if err != nil {
+		return nil, err
+	}
+	parents, err := loadParents(ctx, tx, repoID)
+	if err != nil {
+		return nil, err
+	}
+	store := gitmodel.NewStore()
+	if err := loadCommits(ctx, tx, repoID, store, files, parents); err != nil {
+		return nil, err
+	}
+	branches, err := queryAll(ctx, tx, func(r *sql.Rows) ([2]string, error) {
+		var x [2]string
+		return x, scanErr(r.Scan(&x[0], &x[1]))
+	}, `SELECT name, tip_sha FROM git_branches WHERE repo_id = ?`, repoID)
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range branches {
+		store.SetBranch(b[0], b[1])
+	}
+	return store, nil
+}
+
+// loadFiles reads every commit's tree: SHA to path to content.
+func loadFiles(ctx context.Context, tx *sql.Tx, repoID int64) (map[string]map[string]string, error) {
+	rows, err := queryAll(ctx, tx, func(r *sql.Rows) ([3]string, error) {
+		var x [3]string
+		return x, scanErr(r.Scan(&x[0], &x[1], &x[2]))
+	}, `SELECT f.sha, f.path, b.content FROM git_files f JOIN git_blobs b ON b.sha = f.blob_sha WHERE f.repo_id = ?`, repoID)
+	if err != nil {
+		return nil, err
+	}
+	files := map[string]map[string]string{}
+	for _, f := range rows {
+		if files[f[0]] == nil {
+			files[f[0]] = map[string]string{}
+		}
+		files[f[0]][f[1]] = f[2]
+	}
+	return files, nil
+}
+
+// loadParents reads every commit's parents, in order.
+func loadParents(ctx context.Context, tx *sql.Tx, repoID int64) (map[string][]string, error) {
+	rows, err := queryAll(ctx, tx, func(r *sql.Rows) ([2]string, error) {
+		var x [2]string
+		return x, scanErr(r.Scan(&x[0], &x[1]))
+	}, `SELECT sha, parent_sha FROM git_parents WHERE repo_id = ? ORDER BY sha, pos`, repoID)
+	if err != nil {
+		return nil, err
+	}
+	parents := map[string][]string{}
+	for _, p := range rows {
+		parents[p[0]] = append(parents[p[0]], p[1])
+	}
+	return parents, nil
+}
+
+type commitRow struct {
+	sha, tree, message string
+	an, ae, ad         string
+	cn, ce, cd         string
+}
+
+func loadCommits(ctx context.Context, tx *sql.Tx, repoID int64, store *gitmodel.Store, files map[string]map[string]string, parents map[string][]string) error {
+	commits, err := queryAll(ctx, tx, func(r *sql.Rows) (commitRow, error) {
+		var x commitRow
+		return x, scanErr(r.Scan(&x.sha, &x.tree, &x.message, &x.an, &x.ae, &x.ad, &x.cn, &x.ce, &x.cd))
+	}, `SELECT sha, tree_sha, message, author_name, author_email, authored_at, committer_name, committer_email, committed_at
+		FROM git_commits WHERE repo_id = ? ORDER BY sha`, repoID)
+	if err != nil {
+		return err
+	}
+	for _, x := range commits {
+		ad, err := time.Parse(gitTime, x.ad)
+		if err != nil {
+			return fmt.Errorf("%w: author date of %s: %w", projection.ErrDatabase, x.sha, err)
+		}
+		cd, err := time.Parse(gitTime, x.cd)
+		if err != nil {
+			return fmt.Errorf("%w: committer date of %s: %w", projection.ErrDatabase, x.sha, err)
+		}
+		store.Add(&gitmodel.Commit{
+			SHA: x.sha, Tree: x.tree, Message: x.message, Parents: parents[x.sha], Files: files[x.sha],
+			Author:    gitmodel.Signature{Identity: gitmodel.Identity{Name: x.an, Email: x.ae}, When: ad},
+			Committer: gitmodel.Signature{Identity: gitmodel.Identity{Name: x.cn, Email: x.ce}, When: cd},
+		})
+	}
+	return nil
+}
+
+// insertCommit records a commit and its tree. A commit already there (the same
+// SHA is the same commit) is left alone.
+func insertCommit(ctx context.Context, tx *sql.Tx, repoID int64, c *gitmodel.Commit) error {
+	res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO git_commits
+		(repo_id, sha, tree_sha, message, author_name, author_email, authored_at, committer_name, committer_email, committed_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		repoID, c.SHA, c.Tree, c.Message, c.Author.Name, c.Author.Email, c.Author.When.Format(gitTime),
+		c.Committer.Name, c.Committer.Email, c.Committer.When.Format(gitTime))
+	if err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil
+	}
+	for i, p := range c.Parents {
+		if err := exec(ctx, tx, `INSERT INTO git_parents (repo_id, sha, pos, parent_sha) VALUES (?, ?, ?, ?)`, repoID, c.SHA, i, p); err != nil {
+			return err
+		}
+	}
+	for path, content := range c.Files {
+		blob := gitmodel.BlobSHA(content)
+		if err := exec(ctx, tx, `INSERT OR IGNORE INTO git_blobs (sha, content) VALUES (?, ?)`, blob, content); err != nil {
+			return err
+		}
+		if err := exec(ctx, tx, `INSERT INTO git_files (repo_id, sha, path, blob_sha) VALUES (?, ?, ?, ?)`, repoID, c.SHA, path, blob); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func setBranch(ctx context.Context, tx *sql.Tx, repoID int64, name, sha string) error {
+	return exec(ctx, tx, `INSERT INTO git_branches (repo_id, name, tip_sha) VALUES (?, ?, ?)
+		ON CONFLICT (repo_id, name) DO UPDATE SET tip_sha = excluded.tip_sha`, repoID, name, sha)
+}
+
+// runInitialCommits gives a repository that starts with content its initial
+// commit and default branch: a repository created with auto_init, or a fork of
+// one (which starts from the source's initial commit; believed, see
+// docs/domain-pull-requests.md). The commit is built with the same function
+// and identity as the domain's index (gitmodel.RootCommit, prdomain.ActorIdentity),
+// so both report one SHA.
+func runInitialCommits(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	switch p := ev.Payload.(type) {
+	case orgdomain.RepoCreated:
+		if !p.AutoInit {
+			return nil
+		}
+		return initialCommit(ctx, tx, ev, p.Owner+"/"+p.Name, p.Name, p.Description, p.Branch())
+	case orgdomain.RepoForked:
+		return forkInitialCommit(ctx, tx, p)
+	}
+	return nil
+}
+
+func initialCommit(ctx context.Context, tx *sql.Tx, ev eventlog.Event, fullName, name, description, branch string) error {
+	repoID, err := repoIDOf(ctx, tx, fullName)
+	if err != nil {
+		return err
+	}
+	creator, err := actorIDOf(ctx, tx, ev.Actor)
+	if err != nil {
+		return err
+	}
+	root := gitmodel.RootCommit(name, description, gitmodel.Signature{Identity: prdomain.ActorIdentity(ev.Actor, creator), When: ev.At})
+	if err := insertCommit(ctx, tx, repoID, root); err != nil {
+		return err
+	}
+	if err := setBranch(ctx, tx, repoID, branch, root.SHA); err != nil {
+		return err
+	}
+	return exec(ctx, tx, `INSERT INTO repo_origins (repo_id, name, description, creator_id, created_at, branch, root_sha)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, repoID, name, null(description), creator, ts(ev), branch, root.SHA)
+}
+
+func forkInitialCommit(ctx context.Context, tx *sql.Tx, p orgdomain.RepoForked) error {
+	source, err := repoIDOf(ctx, tx, p.Source)
+	if err != nil {
+		return err
+	}
+	fork, err := repoIDOf(ctx, tx, p.Owner+"/"+p.Name)
+	if err != nil {
+		return err
+	}
+	var has int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM repo_origins WHERE repo_id = ?`, source).Scan(&has); err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	if has == 0 {
+		return nil // the source had no initial commit, so neither does the fork
+	}
+	store, err := loadStore(ctx, tx, source)
+	if err != nil {
+		return err
+	}
+	var branch, rootSHA string
+	if err := tx.QueryRowContext(ctx, `SELECT branch, root_sha FROM repo_origins WHERE repo_id = ?`, source).Scan(&branch, &rootSHA); err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	root, ok := store.Commit(rootSHA)
+	if !ok {
+		return fmt.Errorf("%w: initial commit %s of the source is missing", projection.ErrApply, rootSHA)
+	}
+	if err := insertCommit(ctx, tx, fork, root); err != nil {
+		return err
+	}
+	if err := setBranch(ctx, tx, fork, branch, root.SHA); err != nil {
+		return err
+	}
+	return exec(ctx, tx, `INSERT INTO repo_origins (repo_id, name, description, creator_id, created_at, branch, root_sha)
+		SELECT ?, name, description, creator_id, created_at, branch, root_sha FROM repo_origins WHERE repo_id = ?`, fork, source)
+}
+
+func applyCommitsPushed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.CommitsPushed) error {
+	repoID, err := repoIDOf(ctx, tx, p.Repo)
+	if err != nil {
+		return err
+	}
+	actor, err := actorIDOf(ctx, tx, ev.Actor)
+	if err != nil {
+		return err
+	}
+	store, err := loadStore(ctx, tx, repoID)
+	if err != nil {
+		return err
+	}
+	commits, err := store.PlanPush(p.Branch, p.From, p.Force, p.Specs(prdomain.ActorIdentity(ev.Actor, actor), ev.At))
+	if err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrApply, err)
+	}
+	for _, c := range commits {
+		if err := insertCommit(ctx, tx, repoID, c); err != nil {
+			return err
+		}
+	}
+	if err := setBranch(ctx, tx, repoID, p.Branch, commits[len(commits)-1].SHA); err != nil {
+		return err
+	}
+	return recordPush(ctx, tx, repoID, ev)
+}
+
+// recordPush marks the repository as pushed to at the event's time.
+func recordPush(ctx context.Context, tx *sql.Tx, repoID int64, ev eventlog.Event) error {
+	if err := orgproj.RecordPush(ctx, tx, repoID, ev.At); err != nil {
+		return fmt.Errorf("record the push: %w", err)
+	}
+	return nil
+}

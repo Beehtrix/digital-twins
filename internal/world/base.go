@@ -71,7 +71,7 @@ func Viewers() []Viewer {
 }
 
 // date is a moment of the base world: always 2025, and the story's events are
-// in the order things happen. The pull request stories of card 017 come after
+// in the order things happen. The pull request stories (pulls.go) come after
 // the last of them (the tokens, on 2025-04-15).
 func date(month time.Month, day, hour, minute int) time.Time {
 	return time.Date(2025, month, day, hour, minute, 0, 0, time.UTC)
@@ -143,6 +143,7 @@ func Base() *story.World {
 			w.Do(v.Login, orgdomain.TokenIssued{Token: v.Token, Login: v.Login})
 		}
 	}
+	tellPulls(w)
 	return w
 }
 

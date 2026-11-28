@@ -55,8 +55,8 @@ func (p AppRegistered) check(d *Domain, ev eventlog.Event) error {
 	return nil
 }
 
-func (p AppRegistered) apply(d *Domain, _ eventlog.Event) {
-	d.apps[fold(p.Slug)] = &app{slug: p.Slug, owner: p.Owner}
+func (p AppRegistered) apply(d *Domain, ev eventlog.Event) {
+	d.apps[fold(p.Slug)] = &app{slug: p.Slug, owner: p.Owner, id: ev.Seq}
 }
 
 // AppInstalled is an organisation owner installing an App on the

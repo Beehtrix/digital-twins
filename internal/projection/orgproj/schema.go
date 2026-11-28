@@ -114,7 +114,11 @@ func repoTables() []string {
 		has_pull_requests INTEGER NOT NULL DEFAULT 1,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
-		pushed_at TEXT
+		pushed_at TEXT,
+		-- derived by the pull request module's counts system: open pull
+		-- requests, which is what GitHub's open_issues counts here (issues are
+		-- not modelled). Zero without that module.
+		open_issues INTEGER NOT NULL DEFAULT 0
 	) STRICT`,
 		// The indexes serve the org and owner repository listings, one per sort
 		// (docs/domain.md "Ordering"), each ending in the ID tie-break. Full name

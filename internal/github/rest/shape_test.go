@@ -60,11 +60,30 @@ func TestConstantsInBodies(t *testing.T) {
 	}
 	r := f.get(anon, "/repos/acme/api").object(t)
 	for k, want := range map[string]any{
-		"stargazers_count": 0.0, "watchers_count": 0.0, "watchers": 0.0, "open_issues_count": 0.0, "open_issues": 0.0, "forks": 0.0, "forks_count": 0.0,
+		"stargazers_count": 0.0, "watchers_count": 0.0, "watchers": 0.0, "forks": 0.0, "forks_count": 0.0,
 		"language": nil, "mirror_url": nil, "has_pages": false, "has_downloads": false, "topics": []any{},
 	} {
 		if got, ok := r[k]; !ok || !equalJSON(got, want) {
 			t.Errorf("repository %s = %v (%t), want %v", k, got, ok, want)
+		}
+	}
+}
+
+// open_issues is not a constant: GitHub counts open pull requests in it. In the
+// base world acme/api has four open (#3, #4, #7 and #11), acme/ops two, and so
+// on, each read by someone who can see it.
+func TestOpenIssuesCountOpenPullRequests(t *testing.T) {
+	f := newBase(t)
+	for _, c := range []struct {
+		viewer, repo string
+		want         float64
+	}{
+		{"owen", "acme/api", 4}, {"owen", "acme/ops", 2}, {"owen", "acme/billing", 1},
+		{"frank", "frank/dotfiles", 0}, {"frank", "frank/notes", 1}, {anon, "acme/api", 4},
+	} {
+		r := f.get(c.viewer, "/repos/"+c.repo).object(t)
+		if r["open_issues_count"] != c.want || r["open_issues"] != c.want {
+			t.Errorf("%s: open_issues_count %v, open_issues %v, want %v", c.repo, r["open_issues_count"], r["open_issues"], c.want)
 		}
 	}
 }

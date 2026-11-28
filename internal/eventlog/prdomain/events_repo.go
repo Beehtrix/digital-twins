@@ -1,0 +1,380 @@
+package prdomain
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
+)
+
+// Event types for what a repository holds that pull requests use: labels,
+// milestones, review rules and the commits pushed to its branches.
+const (
+	TypeLabelCreated     eventlog.Type = "label_created"
+	TypeLabelChanged     eventlog.Type = "label_changed"
+	TypeMilestoneCreated eventlog.Type = "milestone_created"
+	TypeMilestoneChanged eventlog.Type = "milestone_changed"
+	TypeReviewRuleSet    eventlog.Type = "review_rule_set"
+	TypeCommitsPushed    eventlog.Type = "commits_pushed"
+)
+
+// maxLabelName is GitHub's limit on a label's name (believed: 50 characters,
+// from its docs).
+const maxLabelName = 50
+
+// LabelCreated is someone with triage defining a label. The twin creates no
+// labels on its own, not even GitHub's ten defaults: a story that wants them
+// creates them (docs/domain-pull-requests.md "Pull request").
+type LabelCreated struct {
+	Repo        string `json:"repo"`
+	Name        string `json:"name"`
+	Color       string `json:"color,omitempty"` // six hex digits; DefaultLabelColor if empty
+	Description string `json:"description,omitempty"`
+}
+
+// EventType implements eventlog.Payload.
+func (LabelCreated) EventType() eventlog.Type { return TypeLabelCreated }
+
+// ColorOrDefault is the label's colour, lower case.
+func (p LabelCreated) ColorOrDefault() string {
+	if p.Color == "" {
+		return DefaultLabelColor
+	}
+	return fold(p.Color)
+}
+
+func (p LabelCreated) check(d *Domain, ev eventlog.Event) error {
+	a, err := d.repoAccess(ev, p.Repo, orgdomain.Triage)
+	if err != nil {
+		return err
+	}
+	if err := validLabelName(p.Name); err != nil {
+		return err
+	}
+	if p.Color != "" && !colorPattern.MatchString(p.Color) {
+		return fmt.Errorf("%w: label colour %q is not six hex digits", eventlog.ErrInvalid, p.Color)
+	}
+	if a.rs.labels[fold(p.Name)] != nil {
+		return fmt.Errorf("%w: label %q in %s", eventlog.ErrExists, p.Name, p.Repo)
+	}
+	return nil
+}
+
+func (p LabelCreated) apply(d *Domain, _ eventlog.Event) {
+	d.state(p.Repo).labels[fold(p.Name)] = &label{name: p.Name}
+}
+
+func validLabelName(name string) error {
+	if name == "" || len([]rune(name)) > maxLabelName {
+		return fmt.Errorf("%w: label name %q must be 1 to %d characters", eventlog.ErrInvalid, name, maxLabelName)
+	}
+	return nil
+}
+
+// LabelChanged is someone with triage renaming, recolouring or redescribing a
+// label. Only set fields change; every pull request that carries the label
+// shows the change.
+type LabelChanged struct {
+	Repo        string  `json:"repo"`
+	Label       string  `json:"label"` // its current name
+	Name        *string `json:"name,omitempty"`
+	Color       *string `json:"color,omitempty"`
+	Description *string `json:"description,omitempty"`
+}
+
+// EventType implements eventlog.Payload.
+func (LabelChanged) EventType() eventlog.Type { return TypeLabelChanged }
+
+func (p LabelChanged) check(d *Domain, ev eventlog.Event) error {
+	a, err := d.repoAccess(ev, p.Repo, orgdomain.Triage)
+	if err != nil {
+		return err
+	}
+	if a.rs.labels[fold(p.Label)] == nil {
+		return fmt.Errorf("%w: label %q in %s", eventlog.ErrReference, p.Label, p.Repo)
+	}
+	if p.Name == nil && p.Color == nil && p.Description == nil {
+		return fmt.Errorf("%w: changes nothing", eventlog.ErrInvalid)
+	}
+	if p.Name != nil {
+		if err := validLabelName(*p.Name); err != nil {
+			return err
+		}
+		if fold(*p.Name) != fold(p.Label) && a.rs.labels[fold(*p.Name)] != nil {
+			return fmt.Errorf("%w: label %q in %s", eventlog.ErrExists, *p.Name, p.Repo)
+		}
+	}
+	if p.Color != nil && !colorPattern.MatchString(*p.Color) {
+		return fmt.Errorf("%w: label colour %q is not six hex digits", eventlog.ErrInvalid, *p.Color)
+	}
+	return nil
+}
+
+func (p LabelChanged) apply(d *Domain, _ eventlog.Event) {
+	rs := d.state(p.Repo)
+	l := rs.labels[fold(p.Label)]
+	if p.Name == nil {
+		return
+	}
+	delete(rs.labels, fold(p.Label))
+	l.name = *p.Name
+	rs.labels[fold(*p.Name)] = l
+	for _, pr := range rs.prs { // a renamed label stays on the pull requests that carry it
+		if pr.labels[fold(p.Label)] {
+			delete(pr.labels, fold(p.Label))
+			pr.labels[fold(*p.Name)] = true
+		}
+	}
+}
+
+// MilestoneCreated is someone with triage defining a milestone. Its number is
+// the repository's next milestone number.
+type MilestoneCreated struct {
+	Repo        string     `json:"repo"`
+	Title       string     `json:"title"`
+	Description string     `json:"description,omitempty"`
+	DueOn       *time.Time `json:"due_on,omitempty"`
+}
+
+// EventType implements eventlog.Payload.
+func (MilestoneCreated) EventType() eventlog.Type { return TypeMilestoneCreated }
+
+func (p MilestoneCreated) check(d *Domain, ev eventlog.Event) error {
+	if _, err := d.repoAccess(ev, p.Repo, orgdomain.Triage); err != nil {
+		return err
+	}
+	if p.Title == "" {
+		return fmt.Errorf("%w: milestone with no title", eventlog.ErrInvalid)
+	}
+	return requireWholeSecond(p.DueOn, "milestone due date")
+}
+
+func (p MilestoneCreated) apply(d *Domain, _ eventlog.Event) {
+	rs := d.state(p.Repo)
+	rs.milestones[len(rs.milestones)+1] = &milestone{state: MilestoneOpen}
+}
+
+// MilestoneChanged is someone with triage editing or closing a milestone.
+type MilestoneChanged struct {
+	Repo        string          `json:"repo"`
+	Number      int             `json:"number"`
+	Title       *string         `json:"title,omitempty"`
+	Description *string         `json:"description,omitempty"`
+	DueOn       *time.Time      `json:"due_on,omitempty"`
+	State       *MilestoneState `json:"state,omitempty"`
+}
+
+// EventType implements eventlog.Payload.
+func (MilestoneChanged) EventType() eventlog.Type { return TypeMilestoneChanged }
+
+func (p MilestoneChanged) check(d *Domain, ev eventlog.Event) error {
+	a, err := d.repoAccess(ev, p.Repo, orgdomain.Triage)
+	if err != nil {
+		return err
+	}
+	m := a.rs.milestones[p.Number]
+	if m == nil {
+		return fmt.Errorf("%w: milestone %d in %s", eventlog.ErrReference, p.Number, p.Repo)
+	}
+	if p.Title == nil && p.Description == nil && p.DueOn == nil && p.State == nil {
+		return fmt.Errorf("%w: changes nothing", eventlog.ErrInvalid)
+	}
+	if p.Title != nil && *p.Title == "" {
+		return fmt.Errorf("%w: milestone with no title", eventlog.ErrInvalid)
+	}
+	if p.State != nil && *p.State != MilestoneOpen && *p.State != MilestoneClosed {
+		return fmt.Errorf("%w: milestone state %q (want open or closed)", eventlog.ErrInvalid, *p.State)
+	}
+	return requireWholeSecond(p.DueOn, "milestone due date")
+}
+
+func (p MilestoneChanged) apply(d *Domain, _ eventlog.Event) {
+	if p.State != nil {
+		d.state(p.Repo).milestones[p.Number].state = *p.State
+	}
+}
+
+// ReviewRuleSet is a repository admin setting what a branch requires of
+// reviews. The twin models the count only, and whether a push dismisses
+// approvals (docs/domain-pull-requests.md "Review decision"); reviewDecision
+// reads it (card 014).
+type ReviewRuleSet struct {
+	Repo              string `json:"repo"`
+	Branch            string `json:"branch"`
+	RequiredApprovals int    `json:"required_approving_review_count"`
+	DismissStale      bool   `json:"dismiss_stale_reviews,omitempty"`
+}
+
+// EventType implements eventlog.Payload.
+func (ReviewRuleSet) EventType() eventlog.Type { return TypeReviewRuleSet }
+
+// maxRequiredApprovals is GitHub's cap on required approving reviews.
+const maxRequiredApprovals = 6
+
+func (p ReviewRuleSet) check(d *Domain, ev eventlog.Event) error {
+	a, err := d.repoAccess(ev, p.Repo, orgdomain.Admin)
+	if err != nil {
+		return err
+	}
+	if err := validBranch(p.Branch); err != nil {
+		return err
+	}
+	if p.RequiredApprovals < 0 || p.RequiredApprovals > maxRequiredApprovals {
+		return fmt.Errorf("%w: required approving reviews %d (want 0 to %d)", eventlog.ErrInvalid, p.RequiredApprovals, maxRequiredApprovals)
+	}
+	if _, ok := d.git(a.rs).Tip(p.Branch); !ok {
+		return fmt.Errorf("%w: branch %q in %s", eventlog.ErrReference, p.Branch, p.Repo)
+	}
+	return nil
+}
+
+func (p ReviewRuleSet) apply(d *Domain, _ eventlog.Event) {
+	d.state(p.Repo).rules[p.Branch] = ReviewRule{RequiredApprovals: p.RequiredApprovals, DismissStale: p.DismissStale}
+}
+
+// Person is the name, email and date of a commit's author or committer. A
+// field left out is the default: the pushing actor's login and noreply
+// address, and the event's time (for a committer, the author's).
+type Person struct {
+	Name  string `json:"name,omitempty"`
+	Email string `json:"email,omitempty"`
+	// Date keeps its zone, which is part of the commit's hash.
+	Date *time.Time `json:"date,omitempty"`
+}
+
+// File is one file a commit writes or deletes.
+type File struct {
+	Path    string `json:"path"`
+	Content string `json:"content,omitempty"`
+	Delete  bool   `json:"delete,omitempty"`
+}
+
+// PushedCommit is one commit of a push: what git would record, with the
+// files it changes (relative to the commit before it) carried as content,
+// because changed files, patches and the positions of review comments are
+// derived from it (docs/domain-pull-requests.md "Pull request").
+type PushedCommit struct {
+	Message string `json:"message"`
+	// Author and Committer default to the pushing actor (their login and
+	// noreply address) at the event's time; a committer left out is the author.
+	Author    *Person `json:"author,omitempty"`
+	Committer *Person `json:"committer,omitempty"`
+	Files     []File  `json:"files,omitempty"`
+}
+
+// CommitsPushed is someone with write pushing commits to a branch. A push to
+// an existing branch fast-forwards it. A new branch starts at the tip of From.
+// A forced push resets an existing branch onto the tip of From (the twin's
+// way of saying "rebased onto"). In a repository with no branches, the first
+// push starts history with a parentless commit.
+//
+// The dates are the commits' own, not the clock's: a commit pushed today can be
+// years old. The projection sets the repository's pushed_at to the event's
+// time, and recomputes the changed files, commits and outdated threads of
+// every open pull request with this branch as its head.
+type CommitsPushed struct {
+	Repo    string         `json:"repo"`
+	Branch  string         `json:"branch"`
+	From    string         `json:"from,omitempty"`
+	Force   bool           `json:"force,omitempty"`
+	Commits []PushedCommit `json:"commits"`
+}
+
+// EventType implements eventlog.Payload.
+func (CommitsPushed) EventType() eventlog.Type { return TypeCommitsPushed }
+
+// Specs turns the pushed commits into what the git model plans, with the
+// pushing actor's identity (its login and ID) for whatever the event leaves
+// out. It is how both the domain and the projection read the payload.
+func (p CommitsPushed) Specs(actor gitmodel.Identity, at time.Time) []gitmodel.CommitSpec {
+	// A person left out is the fallback (the actor, or for a committer the
+	// author); a person with a field left out takes that field from it.
+	person := func(per *Person, fallback gitmodel.Signature) gitmodel.Signature {
+		if per == nil {
+			return fallback
+		}
+		out := fallback
+		if per.Name != "" {
+			out.Name = per.Name
+		}
+		if per.Email != "" {
+			out.Email = per.Email
+		}
+		if per.Date != nil {
+			out.When = *per.Date
+		}
+		return out
+	}
+	out := make([]gitmodel.CommitSpec, len(p.Commits))
+	for i, c := range p.Commits {
+		author := person(c.Author, gitmodel.Signature{Identity: actor, When: at})
+		spec := gitmodel.CommitSpec{Message: c.Message, Author: author, Committer: person(c.Committer, author)}
+		for _, f := range c.Files {
+			spec.Changes = append(spec.Changes, gitmodel.Change{Path: f.Path, Content: f.Content, Delete: f.Delete})
+		}
+		out[i] = spec
+	}
+	return out
+}
+
+func (p CommitsPushed) check(d *Domain, ev eventlog.Event) error {
+	a, err := d.repoAccess(ev, p.Repo, orgdomain.Write)
+	if err != nil {
+		return err
+	}
+	if err := validBranch(p.Branch); err != nil {
+		return err
+	}
+	if p.From != "" {
+		if err := validBranch(p.From); err != nil {
+			return err
+		}
+	}
+	if len(p.Commits) == 0 {
+		return fmt.Errorf("%w: a push of no commits", eventlog.ErrInvalid)
+	}
+	id, ok := d.org.AccountID(ev.Actor)
+	if !ok {
+		return fmt.Errorf("%w: %q has no account to push as", eventlog.ErrNotAllowed, ev.Actor)
+	}
+	for i, c := range p.Commits {
+		if c.Message == "" {
+			return fmt.Errorf("%w: commit %d has no message", eventlog.ErrInvalid, i+1)
+		}
+		for _, per := range []*Person{c.Author, c.Committer} {
+			if per != nil && per.Date != nil {
+				if err := wholeSeconds(*per.Date, "commit date"); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	if _, err := d.git(a.rs).PlanPush(p.Branch, p.From, p.Force, p.Specs(ActorIdentity(ev.Actor, id), ev.At)); err != nil {
+		return planError(err)
+	}
+	if a.info.Origin == nil && d.git(a.rs).Empty() && p.Branch != a.info.DefaultBranch {
+		return fmt.Errorf("%w: the first push to empty %s must be to its default branch %q", eventlog.ErrInvalid, p.Repo, a.info.DefaultBranch)
+	}
+	return nil
+}
+
+func (p CommitsPushed) apply(d *Domain, ev eventlog.Event) {
+	rs := d.state(p.Repo)
+	id, _ := d.org.AccountID(ev.Actor)
+	store := d.git(rs)
+	commits, err := store.PlanPush(p.Branch, p.From, p.Force, p.Specs(ActorIdentity(ev.Actor, id), ev.At))
+	if err != nil {
+		return // Check passed, so this does not happen
+	}
+	for _, c := range commits {
+		store.Add(c)
+	}
+	store.SetBranch(p.Branch, commits[len(commits)-1].SHA)
+}
+
+// planError sorts a git model error into the log's classes.
+func planError(err error) error {
+	return fmt.Errorf("%w: %w", eventlog.ErrInvalid, err)
+}

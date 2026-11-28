@@ -1,0 +1,328 @@
+package prproj
+
+import "slices"
+
+// schema is the pull request domain's tables, from
+// docs/domain-pull-requests.md. Both APIs read these rows. The conventions are
+// orgproj's (internal/projection/orgproj/schema.go): database IDs are the
+// sequence of the event that created the row, or ids.Child of it for the
+// second and later comments of one review; node IDs are never stored;
+// timestamps are text in projection.TimeFormat; empty optional text is NULL;
+// columns marked derived are written only by systems; tables are STRICT with
+// foreign keys on.
+//
+// A pull request has two database IDs on GitHub (the pull's and the issue's).
+// pulls.id is the pull's; the issue's is ids.Child(id, 1), computed when a
+// route serves issues.
+func schema() []string {
+	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
+}
+
+// gitTables are the commits the pull requests are made of, written by
+// commits_pushed and merges, and read by the systems. A commit belongs to a
+// repository (a fork's copy of a commit is a second row with the same SHA);
+// blobs are shared by content.
+func gitTables() []string {
+	return []string{
+		`CREATE TABLE git_blobs (
+		sha TEXT PRIMARY KEY,
+		content TEXT NOT NULL
+	) STRICT, WITHOUT ROWID`,
+
+		// Dates are RFC 3339 with the zone the commit has, which is part of its
+		// hash; they are the commits' own, not the clock's.
+		`CREATE TABLE git_commits (
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		sha TEXT NOT NULL,
+		tree_sha TEXT NOT NULL,
+		message TEXT NOT NULL,
+		author_name TEXT NOT NULL,
+		author_email TEXT NOT NULL,
+		authored_at TEXT NOT NULL,
+		committer_name TEXT NOT NULL,
+		committer_email TEXT NOT NULL,
+		committed_at TEXT NOT NULL,
+		PRIMARY KEY (repo_id, sha)
+	) STRICT, WITHOUT ROWID`,
+		`CREATE TABLE git_parents (
+		repo_id INTEGER NOT NULL,
+		sha TEXT NOT NULL,
+		pos INTEGER NOT NULL,
+		parent_sha TEXT NOT NULL,
+		PRIMARY KEY (repo_id, sha, pos),
+		FOREIGN KEY (repo_id, sha) REFERENCES git_commits (repo_id, sha),
+		FOREIGN KEY (repo_id, parent_sha) REFERENCES git_commits (repo_id, sha)
+	) STRICT, WITHOUT ROWID`,
+		// A commit's whole tree: every file it has, not only the ones it changed.
+		`CREATE TABLE git_files (
+		repo_id INTEGER NOT NULL,
+		sha TEXT NOT NULL,
+		path TEXT NOT NULL,
+		blob_sha TEXT NOT NULL REFERENCES git_blobs (sha),
+		PRIMARY KEY (repo_id, sha, path),
+		FOREIGN KEY (repo_id, sha) REFERENCES git_commits (repo_id, sha)
+	) STRICT, WITHOUT ROWID`,
+	}
+}
+
+// gitRefTables are a repository's branches and what its initial commit was made from.
+func gitRefTables() []string {
+	return []string{
+		`CREATE TABLE git_branches (
+		repo_id INTEGER NOT NULL,
+		name TEXT NOT NULL,
+		tip_sha TEXT NOT NULL,
+		PRIMARY KEY (repo_id, name),
+		FOREIGN KEY (repo_id, tip_sha) REFERENCES git_commits (repo_id, sha)
+	) STRICT, WITHOUT ROWID`,
+
+		// What the initial commit of an auto-initialised repository is made from,
+		// so a fork can start from the same one. Rows are made by the
+		// initial_commits system.
+		`CREATE TABLE repo_origins (
+		repo_id INTEGER PRIMARY KEY REFERENCES repos (id),
+		name TEXT NOT NULL,
+		description TEXT,
+		creator_id INTEGER NOT NULL REFERENCES actors (id),
+		created_at TEXT NOT NULL,
+		branch TEXT NOT NULL,
+		root_sha TEXT NOT NULL
+	) STRICT`,
+	}
+}
+
+// repoTables are what a repository defines for its pull requests.
+func repoTables() []string {
+	return []string{
+		`CREATE TABLE labels (
+		id INTEGER PRIMARY KEY,
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		name TEXT NOT NULL,
+		name_key TEXT NOT NULL,
+		color TEXT NOT NULL,
+		description TEXT,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
+		UNIQUE (repo_id, name_key)
+	) STRICT`,
+
+		`CREATE TABLE milestones (
+		id INTEGER PRIMARY KEY,
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		number INTEGER NOT NULL,
+		title TEXT NOT NULL,
+		description TEXT,
+		state TEXT NOT NULL CHECK (state IN ('open', 'closed')),
+		due_on TEXT,
+		creator_id INTEGER NOT NULL REFERENCES actors (id),
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
+		closed_at TEXT,
+		UNIQUE (repo_id, number)
+	) STRICT`,
+
+		// What a branch requires of reviews. reviewDecision (card 014) reads it.
+		`CREATE TABLE review_rules (
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		branch TEXT NOT NULL,
+		required_approvals INTEGER NOT NULL,
+		dismiss_stale INTEGER NOT NULL,
+		PRIMARY KEY (repo_id, branch)
+	) STRICT, WITHOUT ROWID`,
+	}
+}
+
+func pullTables() []string {
+	return []string{
+		// A pull request. id is the pull's database ID. state is open, closed
+		// or merged. Derived by the pull_git system for an open pull request
+		// (head_sha, base_sha, merge_base_sha, the counts after them) and frozen
+		// when it closes: frozen_head_sha and frozen_merge_base_sha pin the
+		// commits it spans once it is closed or its head branch is deleted.
+		// The comment counts are derived by the counts system.
+		`CREATE TABLE pulls (
+		id INTEGER PRIMARY KEY,
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		number INTEGER NOT NULL,
+		author_id INTEGER NOT NULL REFERENCES actors (id),
+		title TEXT NOT NULL,
+		body TEXT,
+		state TEXT NOT NULL CHECK (state IN ('open', 'closed', 'merged')),
+		is_draft INTEGER NOT NULL,
+		locked INTEGER NOT NULL DEFAULT 0,
+		lock_reason TEXT,
+		base_branch TEXT NOT NULL,
+		head_branch TEXT NOT NULL,
+		head_deleted INTEGER NOT NULL DEFAULT 0,
+		frozen_head_sha TEXT,
+		frozen_merge_base_sha TEXT,
+		milestone_id INTEGER REFERENCES milestones (id),
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
+		closed_at TEXT,
+		merged_at TEXT,
+		merged_by_id INTEGER REFERENCES actors (id),
+		merge_commit_sha TEXT,
+		merge_method TEXT,
+		-- seeded by mergeability_calculated; NULL until the first one. The read
+		-- side hides it for N seconds (docs/domain-pull-requests.md).
+		conflicting INTEGER,
+		mergeability_at TEXT,
+		-- derived
+		head_sha TEXT,
+		base_sha TEXT,
+		merge_base_sha TEXT,
+		additions INTEGER NOT NULL DEFAULT 0,
+		deletions INTEGER NOT NULL DEFAULT 0,
+		changed_files INTEGER NOT NULL DEFAULT 0,
+		commit_count INTEGER NOT NULL DEFAULT 0,
+		comment_count INTEGER NOT NULL DEFAULT 0,
+		review_comment_count INTEGER NOT NULL DEFAULT 0,
+		review_count INTEGER NOT NULL DEFAULT 0,
+		UNIQUE (repo_id, number)
+	) STRICT`,
+		// The listings: by repository in each order, ending in the ID tie-break.
+		`CREATE INDEX pulls_by_repo_updated ON pulls (repo_id, updated_at, id)`,
+	}
+}
+
+// attachmentTables hang labels, people and the derived commits and files on a
+// pull request.
+func attachmentTables() []string {
+	return []string{
+		// seq is the event that attached it, which is the order labels,
+		// assignees and review requests keep on a pull request.
+		`CREATE TABLE pull_labels (
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		label_id INTEGER NOT NULL REFERENCES labels (id),
+		seq INTEGER NOT NULL,
+		PRIMARY KEY (pull_id, label_id)
+	) STRICT, WITHOUT ROWID`,
+		`CREATE TABLE pull_assignees (
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		user_id INTEGER NOT NULL REFERENCES actors (id),
+		seq INTEGER NOT NULL,
+		PRIMARY KEY (pull_id, user_id)
+	) STRICT, WITHOUT ROWID`,
+		`CREATE TABLE pull_review_requests (
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		user_id INTEGER NOT NULL REFERENCES actors (id),
+		seq INTEGER NOT NULL,
+		PRIMARY KEY (pull_id, user_id)
+	) STRICT, WITHOUT ROWID`,
+
+		// The commits of a pull request, oldest first (pos from 0), and its
+		// changed files by path, with the patch GitHub shows. Both derived by
+		// the pull_git system.
+		`CREATE TABLE pull_commits (
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pos INTEGER NOT NULL,
+		sha TEXT NOT NULL,
+		PRIMARY KEY (pull_id, pos)
+	) STRICT, WITHOUT ROWID`,
+		`CREATE TABLE pull_files (
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		path TEXT NOT NULL,
+		status TEXT NOT NULL CHECK (status IN ('added', 'removed', 'modified')),
+		additions INTEGER NOT NULL,
+		deletions INTEGER NOT NULL,
+		patch TEXT NOT NULL,
+		PRIMARY KEY (pull_id, path)
+	) STRICT, WITHOUT ROWID`,
+	}
+}
+
+// conversationTables are what is said on a pull request.
+func conversationTables() []string {
+	return []string{
+		`CREATE TABLE issue_comments (
+		id INTEGER PRIMARY KEY,
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		author_id INTEGER NOT NULL REFERENCES actors (id),
+		body TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL
+	) STRICT`,
+		`CREATE INDEX issue_comments_by_pull ON issue_comments (pull_id, id)`,
+
+		// state is the verdict submitted; dismissed says a dismissal followed.
+		// created, published and updated times are all submitted_at in the twin
+		// (docs/domain-pull-requests.md "Reviews": pending reviews are not
+		// modelled). commit_sha is the head when it was submitted.
+		`CREATE TABLE reviews (
+		id INTEGER PRIMARY KEY,
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		author_id INTEGER NOT NULL REFERENCES actors (id),
+		state TEXT NOT NULL CHECK (state IN ('approved', 'changes_requested', 'commented')),
+		body TEXT,
+		commit_sha TEXT NOT NULL,
+		submitted_at TEXT NOT NULL,
+		dismissed INTEGER NOT NULL DEFAULT 0,
+		dismissal_message TEXT,
+		dismissed_by_id INTEGER REFERENCES actors (id),
+		dismissed_at TEXT
+	) STRICT`,
+		`CREATE INDEX reviews_by_pull ON reviews (pull_id, submitted_at, id)`,
+	}
+}
+
+// reviewTables are threads and the comments in them.
+func reviewTables() []string {
+	return []string{
+		// A thread's ID is its first comment's. path, side, line and start_line
+		// are where the first comment was made, on original_commit_sha (the
+		// head then). is_outdated, current_line and current_start_line follow the
+		// head: derived by the threads system (NULL lines when outdated).
+		`CREATE TABLE review_threads (
+		id INTEGER PRIMARY KEY,
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		path TEXT NOT NULL,
+		side TEXT NOT NULL CHECK (side IN ('LEFT', 'RIGHT')),
+		line INTEGER NOT NULL,
+		start_line INTEGER,
+		original_commit_sha TEXT NOT NULL,
+		is_resolved INTEGER NOT NULL DEFAULT 0,
+		resolved_by_id INTEGER REFERENCES actors (id),
+		is_outdated INTEGER NOT NULL DEFAULT 0,
+		current_line INTEGER,
+		current_start_line INTEGER
+	) STRICT`,
+		`CREATE INDEX review_threads_by_pull ON review_threads (pull_id, id)`,
+
+		// reply_to_id is the thread's first comment for a reply and NULL for the
+		// first comment itself (observed: replies all point at the root).
+		`CREATE TABLE review_comments (
+		id INTEGER PRIMARY KEY,
+		thread_id INTEGER NOT NULL REFERENCES review_threads (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		review_id INTEGER NOT NULL REFERENCES reviews (id),
+		author_id INTEGER NOT NULL REFERENCES actors (id),
+		reply_to_id INTEGER REFERENCES review_comments (id),
+		body TEXT NOT NULL,
+		commit_sha TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL
+	) STRICT`,
+		`CREATE INDEX review_comments_by_pull ON review_comments (pull_id, id)`,
+	}
+}
+
+// reactionTables are the emoji on a pull request and its children.
+func reactionTables() []string {
+	return []string{
+		// subject is pull_request, issue_comment, review or review_comment, and
+		// subject_id the ID of the comment or review (0 for the pull request).
+		// Not a foreign key: it points at four tables, and deleting a comment
+		// deletes its reactions in the same apply.
+		`CREATE TABLE reactions (
+		id INTEGER PRIMARY KEY,
+		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		subject TEXT NOT NULL CHECK (subject IN ('pull_request', 'issue_comment', 'review', 'review_comment')),
+		subject_id INTEGER NOT NULL,
+		user_id INTEGER NOT NULL REFERENCES actors (id),
+		content TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		UNIQUE (subject, subject_id, user_id, content, pull_id)
+	) STRICT`,
+	}
+}

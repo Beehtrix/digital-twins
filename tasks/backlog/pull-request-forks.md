@@ -1,0 +1,3 @@
+# Pull request forks
+
+A pull request's head can be a branch in a fork (`headRepository`, `isCrossRepository`, REST `head.repo` and `head.label`). Card 017 models heads in the repository itself only: `pr_opened` needs write on the repository, and a fork starts with its source's initial commit and nothing after. Model a fork's branches (a fork copies the source's branches when it is made, and diverges), a `pr_opened` with a head repository (read on the fork, read on the base), commits compared across repositories (the fork's commits are fetched into the base for the merge base), and the permission rules for a fork's pull request. `erin` (a non-member) is the persona who opens one.

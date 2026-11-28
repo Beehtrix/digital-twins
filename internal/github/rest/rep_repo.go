@@ -37,7 +37,7 @@ func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r org
 		set("clone_url", webURL+r.FullName()+".git").set("svn_url", webURL+r.FullName()).
 		set("mirror_url", nil).set("homepage", optString(r.Homepage)).set("language", nil).
 		set("forks_count", forks).set("stargazers_count", repoCount(r)).set("watchers_count", repoCount(r)).
-		set("default_branch", r.DefaultBranch).set("open_issues_count", repoCount(r)).
+		set("default_branch", r.DefaultBranch).set("open_issues_count", r.OpenIssues).
 		set("is_template", r.IsTemplate).set("topics", topics(r)).
 		set("has_issues", r.HasIssues).set("has_projects", r.HasProjects).set("has_wiki", r.HasWiki).
 		set("has_pages", hasPages(r)).
@@ -45,7 +45,7 @@ func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r org
 		set("has_discussions", r.HasDiscussions).set("has_pull_requests", r.HasPullRequests).
 		set("archived", r.Archived).set("disabled", r.Disabled).set("visibility", string(r.Visibility)).
 		set("pushed_at", nil).set("created_at", timestamp(r.CreatedAt)).set("updated_at", timestamp(r.UpdatedAt)).
-		set("forks", forks).set("open_issues", repoCount(r)).set("watchers", repoCount(r))
+		set("forks", forks).set("open_issues", r.OpenIssues).set("watchers", repoCount(r))
 	if r.PushedAt != nil {
 		o.set("pushed_at", timestamp(*r.PushedAt))
 	}

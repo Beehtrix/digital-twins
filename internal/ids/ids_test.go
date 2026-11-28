@@ -71,3 +71,58 @@ func TestInvitationNodeMatchesObservedGitHubID(t *testing.T) {
 		t.Errorf("InvitationNode = %q, want %q", got, want)
 	}
 }
+
+func TestChildIDsRiseWithTheSequence(t *testing.T) {
+	t.Parallel()
+
+	if Child(9, 1) != 9001 || Child(9, 999) != 9999 {
+		t.Errorf("Child(9, 1) = %d, Child(9, 999) = %d", Child(9, 1), Child(9, 999))
+	}
+	if Child(9, ChildrenPerSequence-1) >= Child(10, 1) {
+		t.Error("the last child of one event must come before the first child of the next")
+	}
+}
+
+func TestRepoNodeRoundTripsAndNamesTheRepository(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range []Kind{PullRequest, PullRequestReview, ReviewComment, ReviewThread, IssueComment, Label, Milestone} {
+		id := NodeInRepo(kind, 1475519025, 4622141622)
+		gotKind, repo, entity, err := ParseRepoNode(id)
+		if err != nil || gotKind != kind || repo != 1475519025 || entity != 4622141622 {
+			t.Errorf("%s: parse %q = %s %d %d, %v", kind, id, gotKind, repo, entity, err)
+		}
+	}
+	// The repository's ID is part of the node ID: the same entity in another
+	// repository is a different node.
+	if NodeInRepo(PullRequest, 1, 5) == NodeInRepo(PullRequest, 2, 5) {
+		t.Error("the repository must change the node ID")
+	}
+	// GitHub's PR node IDs start "PR_kwDO" for a repository ID of this size
+	// (observed 2026-11-29): 0x93 0x00 0xce.
+	if got := NodeInRepo(PullRequest, 1475519025, 5385641167); got[:7] != "PR_kwDO" {
+		t.Errorf("PR node ID %q does not look like GitHub's", got)
+	}
+}
+
+func TestOtherNodeShapes(t *testing.T) {
+	t.Parallel()
+
+	sha := "0123456789abcdef0123456789abcdef01234567"
+	for name, id := range map[string]string{
+		"reaction on a pull request": NodeReaction(OnPullRequest, 7, 8, 9),
+		"reaction on a comment":      NodeReaction(OnReviewComment, 7, 8, 9),
+		"pull request commit":        NodePullRequestCommit(7, 8, sha),
+		"commit":                     NodeCommit(7, sha),
+	} {
+		if _, _, _, err := ParseRepoNode(id); err == nil {
+			t.Errorf("%s: %q parsed as the three-element shape", name, id)
+		}
+	}
+	if NodeReaction(OnPullRequest, 7, 8, 9) == NodeReaction(OnIssueComment, 7, 8, 9) {
+		t.Error("the subject kind must change a reaction's node ID")
+	}
+	if NodeCommit(7, sha) == NodeCommit(8, sha) || NodePullRequestCommit(7, 8, sha) == NodePullRequestCommit(7, 9, sha) {
+		t.Error("the repository and pull request must be part of commit node IDs")
+	}
+}

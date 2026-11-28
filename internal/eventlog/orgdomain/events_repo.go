@@ -56,8 +56,12 @@ func (p RepoCreated) check(d *Domain, ev eventlog.Event) error {
 	return d.checkCanCreateIn(p.Owner, p.Name, ev)
 }
 
-func (p RepoCreated) apply(d *Domain, _ eventlog.Event) {
-	d.addRepo(p.Owner, p.Name, p.Visibility)
+func (p RepoCreated) apply(d *Domain, ev eventlog.Event) {
+	r := d.addRepo(p.Owner, p.Name, p.Visibility)
+	r.defaultBranch = p.Branch()
+	if p.AutoInit {
+		r.origin = &Origin{Name: p.Name, Description: p.Description, Creator: ev.Actor, CreatedAt: ev.At, Branch: p.Branch()}
+	}
 }
 
 // checkCanCreateIn checks that ev's actor may create a repository called name
@@ -85,7 +89,7 @@ func (d *Domain) checkCanCreateIn(ownerLogin, name string, ev eventlog.Event) er
 	return nil
 }
 
-func (d *Domain) addRepo(ownerLogin, name string, vis Visibility) {
+func (d *Domain) addRepo(ownerLogin, name string, vis Visibility) *repo {
 	owner, isOrg := ownerLogin, false
 	if o := d.orgs[fold(ownerLogin)]; o != nil {
 		owner, isOrg = o.login, true
@@ -94,6 +98,7 @@ func (d *Domain) addRepo(ownerLogin, name string, vis Visibility) {
 	}
 	r := &repo{owner: owner, ownerIsOrg: isOrg, name: name, visibility: vis, collaborators: map[string]Permission{}}
 	d.repos[fold(r.fullName())] = r
+	return r
 }
 
 // RepoSettingsChanged is a repository admin changing settings. Only set
@@ -133,7 +138,11 @@ func (p RepoSettingsChanged) check(d *Domain, ev eventlog.Event) error {
 	return nil
 }
 
-func (RepoSettingsChanged) apply(*Domain, eventlog.Event) {}
+func (p RepoSettingsChanged) apply(d *Domain, _ eventlog.Event) {
+	if p.DefaultBranch != nil {
+		d.repos[fold(p.Repo)].defaultBranch = *p.DefaultBranch
+	}
+}
 
 // RepoVisibilityChanged is the repository going public or private. The actor
 // is the organisation's owner, or a repository admin if the organisation
@@ -256,8 +265,10 @@ func (p RepoForked) check(d *Domain, ev eventlog.Event) error {
 
 func (p RepoForked) apply(d *Domain, _ eventlog.Event) {
 	src := d.repos[fold(p.Source)]
-	d.addRepo(p.Owner, p.Name, src.visibility)
-	d.repos[fold(p.Owner+"/"+p.Name)].parent = src.fullName()
+	r := d.addRepo(p.Owner, p.Name, src.visibility)
+	r.parent = src.fullName()
+	r.defaultBranch = src.defaultBranch
+	r.origin = src.origin // a fork starts from the source's initial commit (believed: see docs/domain-pull-requests.md)
 }
 
 // CollaboratorAdded is a repository admin granting a user a direct

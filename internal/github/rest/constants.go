@@ -26,6 +26,10 @@ import "github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 // hireable flag or notification email, follows, makes a gist, verifies an
 // organisation or makes a site administrator.
 func accountSafe() []string {
+	return append(orgSafe(), prSafe()...)
+}
+
+func orgSafe() []string {
 	return []string{
 		"user_created", "user_profile_changed", "org_created", "org_profile_changed", "org_setting_changed", "org_plan_set",
 		"member_invited", "invitation_accepted", "member_role_changed", "membership_publicised", "membership_concealed", "member_removed",
@@ -36,12 +40,31 @@ func accountSafe() []string {
 }
 
 // repoSafe are the event types known not to change the repository constants
-// (stars, watchers and issue counts, language, topics, pages, mirror): none
-// of them stars, watches, opens an issue or pull request, sets a topic or
-// pushes content. repo_forked changes forks_count, which is modelled, not a
-// constant. An auto-initialised repository stands in for a push without
-// content, so language stays null.
-func repoSafe() []string { return accountSafe() }
+// (stars and watchers, language, topics, pages, mirror): none of them stars or
+// watches, sets a topic or publishes pages. repo_forked changes forks_count,
+// which is modelled, not a constant. An auto-initialised repository stands in
+// for a push without content, so language stays null.
+//
+// The pull request domain's events are on it too, with two reviewed
+// decisions: pull requests opened, closed, reopened and merged change
+// open_issues, which reads the projection (Repo.OpenIssues) and so isn't a
+// constant; and commits_pushed gives the repository content, but language is
+// GitHub's guess from file extensions, which the twin does not make, so it
+// stays null (a known divergence: docs/domain-pull-requests.md).
+func repoSafe() []string { return append(orgSafe(), prSafe()...) }
+
+// prSafe are the pull request domain's event types, reviewed for both groups.
+func prSafe() []string {
+	return []string{
+		"label_created", "label_changed", "milestone_created", "milestone_changed", "review_rule_set", "commits_pushed",
+		"pr_opened", "pr_edited", "pr_closed", "pr_reopened", "pr_merged", "pr_ready_for_review", "pr_converted_to_draft",
+		"pr_labeled", "pr_unlabeled", "pr_milestoned", "pr_demilestoned", "pr_assigned", "pr_unassigned",
+		"pr_review_requested", "pr_review_request_removed", "pr_locked", "pr_unlocked", "head_ref_deleted", "mergeability_calculated",
+		"issue_comment_posted", "issue_comment_edited", "issue_comment_deleted",
+		"review_submitted", "review_dismissed", "review_thread_resolved", "review_thread_unresolved",
+		"review_comment_edited", "review_comment_deleted", "reaction_added", "reaction_removed",
+	}
+}
 
 const (
 	// gravatarID is "" on every account (observed 2026-11-29 on the
@@ -66,9 +89,10 @@ func accountCount(orgproj.Actor) int { return 0 }
 // verified is an organisation's is_verified: nothing verifies one.
 func verified(orgproj.Account) bool { return false }
 
-// repoCount is a repository's stargazers, watchers and open issues: none
-// exists yet. open_issues counts pull requests too on GitHub, so the pull
-// request domain changes this row (and the base world's expectations).
+// repoCount is a repository's stargazers and watchers: nothing stars or
+// watches. open_issues is not one of the constants: it is the number of open
+// pull requests (GitHub counts them with issues, and the twin has no issues),
+// read from the projection as Repo.OpenIssues.
 func repoCount(orgproj.Repo) int { return 0 }
 
 // hasPages is false: nothing publishes pages.

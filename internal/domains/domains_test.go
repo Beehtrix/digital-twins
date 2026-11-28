@@ -14,7 +14,7 @@ func TestAllBuildsAFreshLogAndFreshStateEachTime(t *testing.T) {
 		t.Fatalf("the domains don't make a log: %v", err)
 	}
 	a, b := domains.All(), domains.All()
-	if len(a) == 0 || a[0] == b[0] {
-		t.Error("All must return new domain values on every call")
+	if len(a) != 2 || a[0] == b[0] || a[1] == b[1] {
+		t.Error("All must return new organisation and pull request domains on every call")
 	}
 }

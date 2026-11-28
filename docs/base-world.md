@@ -6,7 +6,7 @@
 
     go run ./cmd/github-twin -seed-file internal/world/base.jsonl
 
-The seed is generated, never edited by hand. `mise run gen` regenerates it (it runs `go generate ./internal/world/...`), and `TestBaseSeedIsCurrent` fails when it is stale. The default clock starts at the seed's last event, so all of it is visible. Card 017 adds pull requests to it, and card 015 layers boundary stories on top.
+The seed is generated, never edited by hand. `mise run gen` regenerates it (it runs `go generate ./internal/world/...`), and `TestBaseSeedIsCurrent` fails when it is stale. The default clock starts at the seed's last event, so all of it is visible. Card 017 added the pull requests ([below](#pull-requests)); card 015 layers boundary stories on top.
 
 ## Who is who
 
@@ -35,7 +35,7 @@ The seed is generated, never edited by hand. `mise run gen` regenerates it (it r
 | `frank/dotfiles` | public | `frank` admin, read for the rest | none |
 | `frank/notes` | private | `frank` admin, `alice` write; hidden from everyone else | none |
 
-All have an initial commit on `main`. There is no second public repository (`sandbox-b`) yet; a card that needs one adds it. What each viewer sees of each repository is `TestEachViewerSeesWhatItsKindShould`.
+All have an initial commit on `main` (a README, made by the creator when the repository was created: real git objects, [pull request events](pull-request-events.md#git)). There is no second public repository (`sandbox-b`) yet; a card that needs one adds it. What each viewer sees of each repository is `TestEachViewerSeesWhatItsKindShould`.
 
 ## Tokens
 
@@ -71,11 +71,43 @@ seed, err := w.JSONL()
 - **Time is a cursor.** It starts at the time given to `New`, advances one second per event (`Step(0)` for same-second ties), and `At` and `Wait` move it. The log refuses a backwards move. There is no clock, so a story dated in the future is recorded: scheduling happens when a seed is loaded under a clock.
 - **Actors default to the right person**: a user as themselves, an organisation's steps as its owner (`By` changes it), an App's token as the harness. `Do(actor, payload)` appends any event as any actor, which is how causes without a method of their own are written.
 
-The pull request domain (card 017) adds handles the same way (`PR(42).By("alice").At(t0).Review(...)`) and its domain to `domains.All` (`internal/domains`), the one list the twin and the builder both use.
+The pull request domain adds handles the same way, told with `w.Repo("acme/api")` (see [pull requests](#pull-requests)), and its domain is in `domains.All` (`internal/domains`), the one list the twin and the builder both use.
+
+## Pull requests
+
+Twenty pull requests, told in [`pulls.go`](../internal/world/pulls.go) from 2025-04-16 to 2025-06-03, after the tokens (the pull requests are the last events, so the default clock starts at 2025-06-03 09:30). The files are small Go and Markdown ([`pulls_files.go`](../internal/world/pulls_files.go)), so patches and review comments read like a project. A comment is placed on a line by its text, so editing a file doesn't leave it on the wrong line. The story only changes in one pull request files that nothing else merged in parallel changes, because the twin merges without finding conflicts. `mergeability_calculated` is seeded as "no conflict" for the open ones.
+
+`acme/api` has a label set (`bug`, `feature`, `docs`, `wip`, `release`), milestones `v1.0` (closed on 05-20) and `v1.1`, and a review rule on `main` (one approval, stale approvals dismissed). Main starts with a scaffold pushed straight to it by alice, so pull requests modify files. Authors are alice and bob (write), dave (write on billing as an outside collaborator) and frank (his own repositories). Others act as reviewers and commenters: dana (base read, so her approval doesn't count towards a rule), erin (a non-member, on public repositories), owen, and the App's bot (read).
+
+| Pull request | Author | State | What it is for |
+| --- | --- | --- | --- |
+| `acme/api#1` Add a health check endpoint | alice | merged (merge commit) 04-16 | Small and complete: approved with an inline comment, branch deleted. Erin comments on it a month after the merge (that bumps `updatedAt`), bob reacts. In `v1.0` |
+| `acme/api#2` Fix the pagination off-by-one | bob | merged (squash) 04-17 | Changes requested with an inline comment, replied to, thread resolved, then approved |
+| `acme/api#3` Rework configuration loading | alice | open | The busy one: 5 commits in three pushes; reviews from bob (comments on three places, one a range), dana, erin and the bot; replies, one thread resolved, two outdated by a push; bob's approval, then a later push (a stale approval); dana's approval, which a rule doesn't count. Reactions on the PR, a comment and a review comment. In `v1.1` |
+| `acme/api#4` WIP: Add rate limiting | bob | open, draft | A draft that stays one. Label `wip` |
+| `acme/api#5` Remove deprecated v1 routes | alice | closed 04-24 | Changes requested, closed without merging |
+| `acme/api#6` Update the README badges | bob | merged (rebase) 04-25 | Docs; approval with no body |
+| `acme/api#7` Add request logging | alice | open | Opened as a draft and made ready; **a burst of comment, reaction, review comment and reaction in one second** (05-05 11:30:00) |
+| `acme/api#8` Fix a typo in the README | bob | merged (squash) 05-06 | Opened, approved and merged within two minutes |
+| `acme/api#9` Refactor the handlers | alice | merged (squash) 05-12 | Five commits, one authored by an email that maps to no account; bob's request for changes **dismissed** by alice, bob approves later; erin comments (edited) and reacts to a review comment. In `v1.1` |
+| `acme/api#10` Add the OpenAPI spec | bob | merged (squash) 05-14 | **Commits dated November and December 2024**, closed and reopened, locked and unlocked. In `v1.1` |
+| `acme/api#11` Serve /metrics | alice | open | A **force push** replaced its two commits with one; approved after; title edited |
+| `acme/api#12` Hotfix: answer the health check with JSON | bob | merged (merge commit) 05-19 | **Base is `release`**, not `main` |
+| `acme/ops#1` Add the deploy runbook | bob | merged (squash) 05-02 | A private repository |
+| `acme/ops#2` Update the on-call rota | alice | open | Review requested of bob, who approved with an inline comment |
+| `acme/ops#3` Rotate the TLS certificates | bob | open, draft | dana comments (base read on a private repository), alice's inline review comment |
+| `acme/billing#1` Add invoice export | dave | open | An **outside collaborator's** pull request; alice (base read) comments inline, dave replies; the thread is unresolved |
+| `acme/billing#2` Fix rounding of totals | dave | merged (merge commit) 05-09 | Comment, merge and branch deletion **in one second** |
+| `acme/billing#3` Spike: usage-based pricing | dave | closed 05-21 | A draft, closed |
+| `frank/dotfiles#1` Add a fish config | frank | merged (squash) 06-02 | A user-owned public repository; erin comments and reacts |
+| `frank/notes#1` Meeting notes (April) | frank | open | A user-owned private repository; alice (a direct grant) approves |
+
+So later cards can say "acme/api#5" (closed, rejected), "acme/api#3" (the busy open one), "acme/api#9" (dismissed review), "acme/billing#1" (an outside collaborator, a private repository, an unresolved thread). `TestBasePullRequestCast` and `TestBaseWorldCoversWhatItPromises` in `internal/projection/prproj` pin the table and the variety above. `acme/api` has four open pull requests, so REST's `open_issues` reads 4.
 
 ## Decisions
 
 - **The builder validates through the log, not a copy of its rules**, and builds with no clock, so it needs no schedule or release step.
 - **Three repositories, five with frank's.** The test org's four repositories become `api`, `ops` and `billing` (public, private, and private with an outside collaborator); a second public repository can be added when a card needs it.
+- **The pull requests come after everything else**, so the organisation domain's world is unchanged and its tests' dates still hold; one effect is that repositories' `pushed_at` now moves (a push or a merge), which the pushed-sort tests follow.
 - **The seed lives in `internal/world`** and is embedded (`world.BaseJSONL`), so tests in other packages can load it without finding a path. The file is for humans and the binary.
 - **Names are the twin's own, not `ghtwin-*`**: recordings normalise logins anyway, and a world you can talk about ("alice's PR in acme/api") is the goal. The mapping is in the tables above.

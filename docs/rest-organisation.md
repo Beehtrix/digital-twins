@@ -61,7 +61,8 @@ The constants, with the limit that makes each true:
 | `gravatar_id`, `blog` (user), `user_view_type`, `site_admin` | `""`, `""`, `"public"`, `false` | observed on every account; no cause sets them |
 | `company`, `hireable`, `bio`, `twitter_username`, `notification_email`, org `blog` | `null` | a profile has a name, an email, and for an organisation a description and location |
 | `followers`, `following`, `public_gists`, `is_verified` | `0`, `0`, `0`, `false` | nothing follows, makes a gist or verifies |
-| `stargazers_count`, `watchers_count`, `watchers`, `open_issues_count`, `open_issues` | `0` | no stars, watches, issues or pull requests exist yet; the pull request domain changes this |
+| `stargazers_count`, `watchers_count`, `watchers` | `0` | no stars or watches exist |
+| `open_issues_count`, `open_issues` | not a constant | the repository's open pull requests, which GitHub counts as issues, and the twin has no issues (card 017: `Repo.OpenIssues`, from `repos.open_issues`) |
 | `language`, `mirror_url`, `topics`, `has_pages` | `null`, `null`, `[]`, `false` | no content, mirror, topic or pages cause |
 | `has_downloads` | `false`, **2022-11-28 only** | deprecated, false for every new repository (observed); 2026-03-10 removes it |
 | `email`, `failed_at`, `failed_reason`, `team_count`, `invitation_source` (invitations) | `null`, `null`, `null`, `0`, `"member"` | an invitation names a user, never fails, has no teams and no SCIM |

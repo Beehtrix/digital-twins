@@ -39,7 +39,7 @@ flowchart LR
 - **`Load` is a constructor.** `eventlog.Load(r, clock, factory)` returns a log or an error, never a half-loaded log.
 - **References are logins and `owner/name`, not IDs.** Fixtures are written by people, and v1 has no renames. They are matched case-insensitively and keep the case they were created with, as on GitHub.
 - **Domains own their validation state.** The log knows nothing about GitHub. A `Domain` supplies its payload types, `Check` (read-only, against the log so far) and `Apply` (records an admitted event in an index). That index only answers "is this cause allowed now"; it is not the projection and is never served. Two copies of the state is the price of validating before card 007 exists, and of the log not depending on SQLite.
-- **A domain can depend on another.** The pull request domain (card 017) takes the `*orgdomain.Domain` and asks `Permission`, `CanRead` and `ActorExists` ("no comment from an actor who can't see the repo").
+- **A domain can depend on another.** The pull request domain ([pull request events](pull-request-events.md), card 017) takes the `*orgdomain.Domain` and asks `Permission`, `CanRead`, `ActorExists`, `AccountID`, `Repo` ("no comment from an actor who can't see the repo"). `domains.All` builds both from one instance, so a dry run of the schedule gets a fresh pair.
 - **Payload decoding is strict.** Unknown fields, a missing or `null` payload, trailing data and a sub-second or non-UTC timestamp all fail with the line number. A fixture typo can't silently become a default.
 - **Settings default to GitHub's.** A new organisation has base permission `read`, members can create repositories, and members can't change visibility (believed). `OrgCreated` carries no settings; `OrgSettingChanged` changes them.
 - **One cause, one event type** (`membership_publicised` and `membership_concealed`, `repo_archived` and `repo_unarchived`), except where domain.md names one cause (`repo_visibility_changed`).
@@ -72,7 +72,7 @@ Neither is safe for concurrent use; the server serialises them with the log.
 
 ## Adding an event type
 
-1. In the domain's package, a struct with `json` tags in `snake_case` and an `EventType()` method.
+1. In the domain's package, a struct with `json` tags in `snake_case` and an `EventType()` method. Events refer to repositories by `owner/name`, to what has a number by its number, and to what has neither by database ID.
 2. `check(d, ev)` returns an error wrapping `ErrInvalid`, `ErrReference`, `ErrExists` or `ErrNotAllowed`, and changes nothing. `apply(d, ev)` records the effect in the index.
 3. List it in the domain's `Payloads`. The story test in `orgdomain` fails if a listed type has no event in it.
 
@@ -83,6 +83,8 @@ A new domain is a new package that implements `eventlog.Domain` and is built by 
 `internal/ids`: the database ID of the entity an event creates is the event's sequence number, so ordering by ID is creation order. Node IDs are derived from a kind and a database ID, never stored: the kind, `_`, then URL-safe unpadded base64 of the MessagePack array `[0, id]`. Checked against the test org on 2026-11-29: `O_kgDOFZhgGw` for organisation 362307611, `U_kgDOFZiGQg` for user 362317378, `R_kgDOV_KiMQ` for repository 1475519025. The `BOT` and `A` prefixes are still believed.
 
 A bot and its App both take the sequence of the `app_registered` event: they are different types, so their node IDs differ.
+
+An event can create several things of one kind (a review and its comments). The first takes the sequence and the rest `ids.Child(seq, i)`, that is `seq * 1000 + i`, so IDs of a kind still rise with the sequence ([pull request events](pull-request-events.md#identifiers)). The pull request domain's node IDs carry the repository's ID (`ids.NodeInRepo` and the shapes beside it).
 
 ## JSONL
 
@@ -104,6 +106,6 @@ One event per line, keys in this order:
 
 Causes from [domain.md](domain.md) left out of card 005:
 
-- **Commits pushed** (sets `pushed_at`, ends `isEmpty`). It needs commit content, which belongs with the pull request and git cards. `RepoCreated.AutoInit` stands in for the initial commit.
+- **Commits pushed** are in the log since card 017, as `commits_pushed` of the pull request domain, with the content inline ([pull request events](pull-request-events.md)). `RepoCreated.AutoInit` makes the initial commit.
 - **Deleted, renamed and transferred repositories.** Not in v1 per domain.md.
 - **Billing managers**, `internal` visibility, teams, and installations on user accounts. All out of v1.

@@ -3,8 +3,8 @@
 //
 // The engine here knows nothing about GitHub. A Module owns a domain's tables,
 // the event types it applies and the systems that compute its derived state;
-// orgproj is the organisation domain's module, and the pull request domain
-// (card 017) adds another. Projection is an eventlog.Observer, so the log
+// orgproj is the organisation domain's module, and prproj the pull request
+// domain's. Projection is an eventlog.Observer, so the log
 // applies each event to it before recording the event, and an error from it
 // breaks the log: the projection is the one fallible observer.
 //

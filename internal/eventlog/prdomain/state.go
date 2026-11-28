@@ -1,0 +1,359 @@
+package prdomain
+
+import (
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
+)
+
+// Domain is the pull request domain: it implements eventlog.Domain and keeps
+// the index its rules read. Create one with New, giving it the organisation
+// domain the same log runs.
+type Domain struct {
+	org   *orgdomain.Domain
+	repos map[string]*repoState // by lowercase "owner/name"
+}
+
+// repoState is what the domain knows of one repository. It is created the
+// first time a pull request event names the repository.
+type repoState struct {
+	fullName   string
+	nextNumber int
+	prs        map[int]*pull
+	labels     map[string]*label // by lowercase name
+	milestones map[int]*milestone
+	rules      map[string]ReviewRule // by branch
+	store      *gitmodel.Store       // built on first use
+}
+
+type label struct{ name string }
+
+type milestone struct {
+	state MilestoneState
+}
+
+// ReviewRule is what a branch requires of reviews, from review_rule_set.
+type ReviewRule struct {
+	RequiredApprovals int
+	DismissStale      bool
+}
+
+// pull is one pull request in the index.
+type pull struct {
+	number   int
+	author   string
+	state    State
+	draft    bool
+	locked   bool
+	conflict bool // mergeability_calculated said so
+	title    string
+	body     string
+	base     string
+	head     string
+	// frozenHead and frozenMergeBase pin the commits the pull request spans
+	// once it is closed or its head branch is deleted (gitmodel.PullRange).
+	frozenHead, frozenMergeBase string
+	headDeleted                 bool
+
+	labels     map[string]bool // lowercase names
+	milestone  int
+	assignees  map[string]bool
+	requested  map[string]bool
+	issueCmts  map[int64]*issueComment
+	reviews    map[int64]*review
+	reviewCmts map[int64]*reviewComment
+	threads    map[int64]*thread
+	reactions  map[reactionKey]bool
+}
+
+type issueComment struct{ author string }
+
+type review struct {
+	author    string
+	state     ReviewState
+	dismissed bool
+}
+
+type reviewComment struct {
+	author string
+	thread int64
+}
+
+type thread struct {
+	path     string
+	comments []int64
+	resolved bool
+}
+
+type reactionKey struct {
+	actor   string
+	subject Subject
+	id      int64
+	content Content
+}
+
+// New returns an empty pull request domain over org.
+func New(org *orgdomain.Domain) *Domain {
+	return &Domain{org: org, repos: map[string]*repoState{}}
+}
+
+var _ eventlog.Domain = (*Domain)(nil)
+
+// payload is a pull request domain payload: an event type that validates and
+// applies itself.
+type payload interface {
+	eventlog.Payload
+	check(d *Domain, ev eventlog.Event) error
+	apply(d *Domain, ev eventlog.Event)
+}
+
+// Payloads implements eventlog.Domain.
+func (*Domain) Payloads() []eventlog.Payload {
+	return []eventlog.Payload{
+		LabelCreated{}, LabelChanged{}, MilestoneCreated{}, MilestoneChanged{}, ReviewRuleSet{}, CommitsPushed{},
+		PROpened{}, PREdited{}, PRClosed{}, PRReopened{}, PRMerged{}, PRReadyForReview{}, PRConvertedToDraft{},
+		PRLabeled{}, PRUnlabeled{}, PRMilestoned{}, PRDemilestoned{}, PRAssigned{}, PRUnassigned{},
+		PRReviewRequested{}, PRReviewRequestRemoved{}, PRLocked{}, PRUnlocked{}, HeadRefDeleted{}, MergeabilityCalculated{},
+		IssueCommentPosted{}, IssueCommentEdited{}, IssueCommentDeleted{},
+		ReviewSubmitted{}, ReviewDismissed{}, ReviewThreadResolved{}, ReviewThreadUnresolved{},
+		ReviewCommentEdited{}, ReviewCommentDeleted{},
+		ReactionAdded{}, ReactionRemoved{},
+	}
+}
+
+// Check implements eventlog.Domain.
+func (d *Domain) Check(ev eventlog.Event) error {
+	p, ok := ev.Payload.(payload)
+	if !ok {
+		return fmt.Errorf("%w: %T is not a pull request event", eventlog.ErrInvalid, ev.Payload)
+	}
+	return p.check(d, ev)
+}
+
+// Apply implements eventlog.Domain.
+func (d *Domain) Apply(ev eventlog.Event) {
+	if p, ok := ev.Payload.(payload); ok {
+		p.apply(d, ev)
+	}
+}
+
+// ActorIdentity is the git identity of an account that pushes without naming
+// an author: its login and its noreply address, which carries its database ID
+// (docs/test-org.md "Actors"). The projection uses it too, so both compute the
+// same commit SHAs.
+func ActorIdentity(login string, accountID int64) gitmodel.Identity {
+	return gitmodel.Identity{Name: login, Email: gitmodel.NoReplyEmail(accountID, login)}
+}
+
+// state returns the index entry for a repository, creating it on first use.
+// Creating an empty entry changes nothing the rules can see, so Check may.
+func (d *Domain) state(fullName string) *repoState {
+	key := fold(fullName)
+	rs := d.repos[key]
+	if rs == nil {
+		rs = &repoState{
+			fullName: fullName, nextNumber: 1, prs: map[int]*pull{}, labels: map[string]*label{},
+			milestones: map[int]*milestone{}, rules: map[string]ReviewRule{},
+		}
+		d.repos[key] = rs
+	}
+	return rs
+}
+
+// git is the repository's commits and branches, with the initial commit of an
+// auto-initialised repository in place (built on first use from the
+// organisation domain's facts).
+func (d *Domain) git(rs *repoState) *gitmodel.Store {
+	if rs.store != nil {
+		return rs.store
+	}
+	rs.store = gitmodel.NewStore()
+	if info, ok := d.org.Repo(rs.fullName); ok && info.Origin != nil {
+		o := info.Origin
+		id, _ := d.org.AccountID(o.Creator)
+		root := gitmodel.RootCommit(o.Name, o.Description, gitmodel.Signature{Identity: ActorIdentity(o.Creator, id), When: o.CreatedAt})
+		rs.store.Add(root)
+		rs.store.SetBranch(o.Branch, root.SHA)
+	}
+	return rs.store
+}
+
+// access is what an event needs to know before it can act on a repository.
+type access struct {
+	rs   *repoState
+	perm orgdomain.Permission
+	info orgdomain.RepoInfo
+}
+
+// repoAccess finds the repository for an event and checks the actor may act
+// on it at level need: the actor exists, can see the repository (one they
+// can't is reported as unknown, as GitHub does), has at least need, and the
+// repository isn't archived.
+func (d *Domain) repoAccess(ev eventlog.Event, repo string, need orgdomain.Permission) (access, error) {
+	if !d.org.ActorExists(ev.Actor) {
+		return access{}, fmt.Errorf("%w: actor %q", eventlog.ErrReference, ev.Actor)
+	}
+	if _, _, err := orgdomain.SplitRepo(repo); err != nil {
+		return access{}, fmt.Errorf("repository: %w", err)
+	}
+	info, ok := d.org.Repo(repo)
+	perm, _ := d.org.Permission(ev.Actor, repo)
+	if !ok || !perm.AtLeast(orgdomain.Read) {
+		return access{}, fmt.Errorf("%w: repository %q", eventlog.ErrReference, repo)
+	}
+	if !perm.AtLeast(need) {
+		return access{}, fmt.Errorf("%w: %q has %s on %s, which is less than the %s this needs", eventlog.ErrNotAllowed, ev.Actor, perm, repo, need)
+	}
+	if info.Archived {
+		return access{}, fmt.Errorf("%w: %s is archived", eventlog.ErrNotAllowed, repo)
+	}
+	return access{rs: d.state(repo), perm: perm, info: info}, nil
+}
+
+// pullAccess is repoAccess for an event on a pull request.
+func (d *Domain) pullAccess(ev eventlog.Event, repo string, number int, need orgdomain.Permission) (access, *pull, error) {
+	a, err := d.repoAccess(ev, repo, need)
+	if err != nil {
+		return access{}, nil, err
+	}
+	pr, err := a.rs.pull(number)
+	return a, pr, err
+}
+
+func (rs *repoState) pull(number int) (*pull, error) {
+	pr := rs.prs[number]
+	if pr == nil {
+		return nil, fmt.Errorf("%w: pull request #%d in %s", eventlog.ErrReference, number, rs.fullName)
+	}
+	return pr, nil
+}
+
+// isAuthor reports whether login wrote the pull request.
+func (pr *pull) isAuthor(login string) bool { return fold(pr.author) == fold(login) }
+
+// authorOrWrite is the common rule for changing a pull request: its author,
+// or someone with write (docs/domain-pull-requests.md, believed).
+func (a access) authorOrWrite(pr *pull, ev eventlog.Event, what string) error {
+	if pr.isAuthor(ev.Actor) || a.perm.AtLeast(orgdomain.Write) {
+		return nil
+	}
+	return fmt.Errorf("%w: %q is neither the author of #%d nor has write, so can't %s", eventlog.ErrNotAllowed, ev.Actor, pr.number, what)
+}
+
+// canComment reports whether the actor may add to the conversation: a locked
+// pull request takes comments only from write (believed: the doc's rule for
+// comments, applied to reviews and their comments too).
+func (a access) canComment(pr *pull, ev eventlog.Event) error {
+	if pr.locked && !a.perm.AtLeast(orgdomain.Write) {
+		return fmt.Errorf("%w: #%d is locked and %q doesn't have write", eventlog.ErrNotAllowed, pr.number, ev.Actor)
+	}
+	return nil
+}
+
+// span returns the head and merge base of a pull request now.
+func (d *Domain) span(rs *repoState, pr *pull) (head, mergeBase string, ok bool) {
+	return d.git(rs).PullRange(pr.base, pr.head, pr.frozenHead, pr.frozenMergeBase)
+}
+
+// diff is the pull request's changed files now.
+func (d *Domain) diff(rs *repoState, pr *pull) []gitmodel.FileDiff {
+	head, mb, ok := d.span(rs, pr)
+	if !ok {
+		return nil
+	}
+	return d.git(rs).DiffRange(mb, head)
+}
+
+// freeze pins a pull request to the commits it spans now.
+func (d *Domain) freeze(rs *repoState, pr *pull) {
+	if head, mb, ok := d.span(rs, pr); ok {
+		pr.frozenHead, pr.frozenMergeBase = head, mb
+	}
+}
+
+// PullInfo is what the index says of a pull request, for tests and tools that
+// compare it with the projection. It is not served.
+type PullInfo struct {
+	Number     int
+	Author     string
+	State      State
+	Draft      bool
+	Locked     bool
+	Base, Head string
+	Labels     []string
+	Milestone  int
+	Assignees  []string
+	Requested  []string
+	// Commits are the SHAs between the base and the head, oldest first, and
+	// Files the paths changed.
+	Commits []string
+	Files   []string
+	// HeadSHA is the head commit the pull request spans.
+	HeadSHA string
+}
+
+// Pull returns what the index says of pull request number in a repository.
+func (d *Domain) Pull(repo string, number int) (PullInfo, bool) {
+	rs := d.repos[fold(repo)]
+	if rs == nil || rs.prs[number] == nil {
+		return PullInfo{}, false
+	}
+	pr := rs.prs[number]
+	info := PullInfo{
+		Number: pr.number, Author: pr.author, State: pr.state, Draft: pr.draft, Locked: pr.locked,
+		Base: pr.base, Head: pr.head, Milestone: pr.milestone,
+		Labels: sortedKeys(pr.labels), Assignees: sortedKeys(pr.assignees), Requested: sortedKeys(pr.requested),
+	}
+	if head, mb, ok := d.span(rs, pr); ok {
+		info.HeadSHA = head
+		info.Commits = d.git(rs).Between(mb, head)
+		for _, f := range d.git(rs).DiffRange(mb, head) {
+			info.Files = append(info.Files, f.Path)
+		}
+	}
+	return info, true
+}
+
+// PullNumbers lists a repository's pull request numbers, ascending.
+func (d *Domain) PullNumbers(repo string) []int {
+	rs := d.repos[fold(repo)]
+	if rs == nil {
+		return nil
+	}
+	nums := make([]int, 0, len(rs.prs))
+	for n := range rs.prs {
+		nums = append(nums, n)
+	}
+	slices.Sort(nums)
+	return nums
+}
+
+// Git returns a repository's commits and branches as the index has them. The
+// store must not be changed.
+func (d *Domain) Git(repo string) *gitmodel.Store {
+	if _, ok := d.org.Repo(repo); !ok {
+		return gitmodel.NewStore()
+	}
+	return d.git(d.state(repo))
+}
+
+func sortedKeys(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// requireWholeSecond checks a time given in an event.
+func requireWholeSecond(t *time.Time, what string) error {
+	if t == nil {
+		return nil
+	}
+	return wholeSeconds(*t, what)
+}

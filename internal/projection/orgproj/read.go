@@ -63,6 +63,10 @@ type Repo struct {
 	CreatedAt, UpdatedAt time.Time
 	PushedAt             *time.Time
 
+	// OpenIssues is the number of open pull requests (REST's open_issues:
+	// GitHub counts them with issues, and the twin has no issues).
+	OpenIssues int
+
 	// Permission is the viewer's effective permission: never None, as a
 	// repository the viewer can't read is not returned. It is Read for a
 	// public repository the viewer has no other grant on, and for an
@@ -126,7 +130,7 @@ const (
 	repoColumns = `r.id, o.id, o.kind, o.login, r.name, r.visibility, r.description, r.homepage, r.default_branch,
 		r.is_empty, r.archived, r.disabled, r.fork, r.parent_id, r.is_template,
 		r.has_issues, r.has_wiki, r.has_projects, r.has_discussions, r.has_pull_requests,
-		r.created_at, r.updated_at, r.pushed_at,
+		r.created_at, r.updated_at, r.pushed_at, r.open_issues,
 		COALESCE(rp.permission, 'read')`
 	repoFrom = ` FROM repos r JOIN actors o ON o.id = r.owner_id
 		LEFT JOIN repo_permissions rp ON rp.repo_id = r.id
@@ -194,7 +198,7 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 	if err := scan(&r.ID, &r.Owner.ID, &r.Owner.Kind, &r.Owner.Login, &r.Name, &vis, &desc, &home, &r.DefaultBranch,
 		&empty, &archived, &disabled, &fork, &parent, &tmpl,
 		&issues, &wiki, &projects, &discussions, &pullRequests,
-		&created, &updated, &pushed, &perm); err != nil {
+		&created, &updated, &pushed, &r.OpenIssues, &perm); err != nil {
 		return Repo{}, scanErr(err)
 	}
 	r.Visibility, r.Permission = orgdomain.Visibility(vis), orgdomain.Permission(perm)

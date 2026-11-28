@@ -1,0 +1,335 @@
+package prproj_test
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/story"
+)
+
+// mini is alice (owner) and bob (writer) with an empty-history acme/api and one
+// branch "feature" with a commit, no pull request yet.
+func mini(step time.Duration) *story.World {
+	w := story.New(start(), story.WithStep(step))
+	w.User("alice")
+	w.User("bob")
+	w.User("erin")
+	acme := w.Org("acme", "alice")
+	acme.Member("bob")
+	acme.Repo("api").AutoInit().Collaborator("bob", orgdomain.Write)
+	w.Repo("acme/api").Branch("feature").From("main").By("bob").
+		Push(story.Commit("Add a").File("a.txt", "one\ntwo\nthree\n"))
+	return w
+}
+
+func load(t *testing.T, w *story.World) *twin {
+	t.Helper()
+	events, err := w.Events()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tw := newTwin(t)
+	tw.replay(events, nil)
+	return tw
+}
+
+func (w *twin) value(query string, args ...any) string {
+	w.t.Helper()
+	got := w.strings(query, args...)
+	if len(got) != 1 {
+		w.t.Fatalf("%s: %d rows", query, len(got))
+	}
+	return got[0]
+}
+
+const pullCol = `SELECT %s FROM pulls p JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = 'acme/api' AND p.number = 1`
+
+// pull reads a column of acme/api#1, the pull request these tests make.
+func (w *twin) pull(col string) string { return w.value(fmt.Sprintf(pullCol, col)) }
+
+func TestReactionsBumpNothing(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	api := w.Repo("acme/api").By("bob")
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	comment := pr.By("alice").Comment("hi")
+	review := pr.By("alice").Review(prdomain.Commented, "ok", story.Inline("a.txt", 1, "first"))
+	tw := load(t, w)
+	before := tw.pull(`p.updated_at`)
+	if before == tw.pull(`p.created_at`) {
+		t.Fatal("comment and review didn't bump the pull request")
+	}
+	// More events, after the first load: reactions on every kind of subject.
+	events, _ := w.Events()
+	last := events[len(events)-1].At
+	for i, p := range []prdomain.ReactionAdded{
+		{Repo: "acme/api", Number: 1, Subject: prdomain.OnPullRequest, Content: prdomain.Heart},
+		{Repo: "acme/api", Number: 1, Subject: prdomain.OnIssueComment, ID: comment.ID(), Content: prdomain.Heart},
+		{Repo: "acme/api", Number: 1, Subject: prdomain.OnReview, ID: review.ID(), Content: prdomain.Heart},
+		{Repo: "acme/api", Number: 1, Subject: prdomain.OnReviewComment, ID: review.Comment(0), Content: prdomain.Heart},
+	} {
+		if _, err := tw.log.Append(eventlog.Draft{Actor: "erin", At: last.Add(time.Duration(i+1) * time.Hour), Payload: p}); err != nil {
+			t.Fatal(err)
+		}
+		if got := tw.pull(`p.updated_at`); got != before {
+			t.Errorf("a reaction on a %s moved updated_at from %s to %s (observed: no reaction does)", p.Subject, before, got)
+		}
+		if got := tw.value(`SELECT updated_at FROM issue_comments WHERE id = ?`, comment.ID()); got != before && got != tw.value(`SELECT created_at FROM issue_comments WHERE id = ?`, comment.ID()) {
+			t.Errorf("a reaction moved the comment's updated_at to %s", got)
+		}
+	}
+	if got := tw.value(`SELECT count(*) FROM reactions`); got != "4" {
+		t.Errorf("%s reactions", got)
+	}
+	// And a comment after them does bump.
+	at := last.Add(10 * time.Hour)
+	if _, err := tw.log.Append(eventlog.Draft{Actor: "erin", At: at, Payload: prdomain.IssueCommentPosted{Repo: "acme/api", Number: 1, Body: "later"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := tw.pull(`p.updated_at`); got != projection.FormatTime(at) {
+		t.Errorf("a comment: updated_at %s, want %s", got, projection.FormatTime(at))
+	}
+}
+
+func TestChangedFilesFollowThePushesAndFreezeOnClose(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	api := w.Repo("acme/api").By("bob")
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	tw := load(t, w)
+	files := func() string {
+		return strings.Join(tw.strings(`SELECT f.path || ':' || f.status || ':+' || f.additions || '-' || f.deletions FROM pull_files f JOIN pulls p ON p.id = f.pull_id
+			JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = 'acme/api' AND p.number = 1 ORDER BY f.path`), " ")
+	}
+	if got := files(); got != "a.txt:added:+3-0" {
+		t.Fatalf("files = %q", got)
+	}
+	if got := tw.pull(`p.commit_count || ' ' || p.additions || ' ' || p.deletions || ' ' || p.changed_files`); got != "1 3 0 1" {
+		t.Errorf("counts = %q", got)
+	}
+	push := func(branch string, c *story.CommitSpec) {
+		t.Helper()
+		last := tw.log.Events()[tw.log.Len()-1].At
+		if _, err := tw.log.Append(eventlog.Draft{Actor: "bob", At: last, Payload: pushOf(branch, c)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	push("feature", story.Commit("Edit a").File("a.txt", "one\nTWO\nthree\n").File("b.txt", "b\n"))
+	if got := files(); got != "a.txt:added:+3-0 b.txt:added:+1-0" {
+		t.Errorf("after a push: %q", got)
+	}
+	if got := tw.pull(`p.commit_count`); got != "2" {
+		t.Errorf("commits after a push: %s", got)
+	}
+	// Closing freezes the pull request: later pushes, to the head or the base,
+	// change nothing about it.
+	if _, err := tw.log.Append(eventlog.Draft{Actor: "bob", At: tw.log.Events()[tw.log.Len()-1].At, Payload: prdomain.PRClosed{Repo: "acme/api", Number: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	frozen := files()
+	headAtClose := tw.pull(`p.head_sha`)
+	push("feature", story.Commit("More").File("c.txt", "c\n"))
+	push("main", story.Commit("Base moves").File("m.txt", "m\n"))
+	if got := files(); got != frozen {
+		t.Errorf("a closed pull request's files changed after a push: %q", got)
+	}
+	if got := tw.pull(`p.head_sha`); got != headAtClose {
+		t.Errorf("a closed pull request's head moved to %s", got)
+	}
+	// Reopening makes it follow the branches again.
+	if _, err := tw.log.Append(eventlog.Draft{Actor: "bob", At: tw.log.Events()[tw.log.Len()-1].At, Payload: prdomain.PRReopened{Repo: "acme/api", Number: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := files(); got != "a.txt:added:+3-0 b.txt:added:+1-0 c.txt:added:+1-0" {
+		t.Errorf("after reopening: %q", got)
+	}
+}
+
+func pushOf(branch string, c *story.CommitSpec) prdomain.CommitsPushed {
+	return prdomain.CommitsPushed{Repo: "acme/api", Branch: branch, Commits: []prdomain.PushedCommit{c.Pushed()}}
+}
+
+func TestMergeMovesTheBaseAndKeepsTheFiles(t *testing.T) {
+	t.Parallel()
+
+	for _, method := range []gitmodel.MergeMethod{gitmodel.MergeCommit, gitmodel.Squash, gitmodel.Rebase} {
+		w := mini(time.Second)
+		api := w.Repo("acme/api").By("bob")
+		pr := api.OpenPR("bob", "Add a").Head("feature").Body("the body")
+		pr.Number()
+		pr.By("alice").Merge(method)
+		tw := load(t, w)
+		tip := tw.value(`SELECT b.tip_sha FROM git_branches b JOIN repos r ON r.id = b.repo_id WHERE r.full_name_key = 'acme/api' AND b.name = 'main'`)
+		if got := tw.pull(`p.merge_commit_sha`); got != tip {
+			t.Errorf("%s: merge commit %s, main is at %s", method, got, tip)
+		}
+		if got := tw.pull(`p.state || ' ' || (p.merged_at = p.closed_at) || ' ' || p.merge_method || ' ' || (SELECT login FROM actors WHERE id = p.merged_by_id)`); got != fmt.Sprintf("merged 1 %s alice", method) {
+			t.Errorf("%s: %q", method, got)
+		}
+		if got := tw.value(`SELECT content FROM git_blobs b JOIN git_files f ON f.blob_sha = b.sha JOIN git_branches br ON br.tip_sha = f.sha AND br.repo_id = f.repo_id WHERE br.name = 'main' AND f.path = 'a.txt'`); got != "one\ntwo\nthree\n" {
+			t.Errorf("%s: a.txt on main is %q", method, got)
+		}
+		// The merged pull request still shows its file, though main now has it.
+		if got := tw.value(`SELECT count(*) FROM pull_files`); got != "1" {
+			t.Errorf("%s: a merged pull request's files: %s", method, got)
+		}
+		if got := tw.value(`SELECT pushed_at FROM repos WHERE full_name_key = 'acme/api'`); got != tw.pull(`p.merged_at`) {
+			t.Errorf("%s: pushed_at %s, want the merge's time", method, got)
+		}
+	}
+}
+
+func TestFirstPushToAnEmptyRepositoryEndsIsEmpty(t *testing.T) {
+	t.Parallel()
+
+	w := story.New(start())
+	w.User("bob").Repo("empty")
+	w.Repo("bob/empty").By("bob").Branch("main").Push(story.Commit("First").File("README.md", "hi\n"))
+	events, err := w.Events()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tw := newTwin(t)
+	tw.replay(events[:len(events)-1], nil)
+	if got := tw.value(`SELECT is_empty || ' ' || COALESCE(pushed_at, 'never') FROM repos`); got != "1 never" {
+		t.Fatalf("before the push: %q", got)
+	}
+	tw.replay(events[len(events)-1:], nil)
+	if got := tw.value(`SELECT is_empty FROM repos`); got != "0" {
+		t.Errorf("after the push is_empty = %s", got)
+	}
+	if got := tw.value(`SELECT pushed_at FROM repos`); got != projection.FormatTime(events[len(events)-1].At) {
+		t.Errorf("pushed_at = %s, want the push's time", got)
+	}
+}
+
+func TestApplyFailsWhenItHitsNoRow(t *testing.T) {
+	t.Parallel()
+
+	for _, p := range []eventlog.Payload{
+		prdomain.PRClosed{Repo: "acme/api", Number: 1},
+		prdomain.IssueCommentPosted{Repo: "acme/api", Number: 1, Body: "x"},
+		prdomain.LabelChanged{Repo: "acme/api", Label: "bug", Name: new("x")},
+		prdomain.ReviewCommentDeleted{Repo: "acme/api", Number: 1, Comment: 5},
+	} {
+		proj, err := projection.New(orgproj.New(), prproj.New())
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = proj.Observe(eventlog.Event{Seq: 1, At: start(), Actor: "alice", Payload: p})
+		if cerr := proj.Close(); cerr != nil {
+			t.Error(cerr)
+		}
+		if !errors.Is(err, projection.ErrApply) {
+			t.Errorf("%T on an empty projection: %v, want ErrApply", p, err)
+		}
+	}
+}
+
+// TestSameSecondEventsKeepTheirOrder: with the clock still, every event has the
+// same time, and what orders them is the ID.
+func TestSameSecondEventsKeepTheirOrder(t *testing.T) {
+	t.Parallel()
+
+	w := mini(0)
+	api := w.Repo("acme/api").By("bob")
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	pr.By("alice").Comment("one")
+	pr.By("alice").Comment("two")
+	pr.By("alice").Comment("three")
+	tw := load(t, w)
+	if got := tw.value(`SELECT count(DISTINCT created_at) FROM issue_comments`); got != "1" {
+		t.Fatalf("the comments should share one second, got %s", got)
+	}
+	if got := strings.Join(tw.strings(`SELECT body FROM issue_comments ORDER BY created_at, id`), ","); got != "one,two,three" {
+		t.Errorf("order by (time, id) = %s", got)
+	}
+	if got := tw.pull(`p.updated_at = p.created_at`); got != "1" {
+		t.Errorf("updated_at should tie with created_at: %s", got)
+	}
+}
+
+func TestDeletingTheLastCommentOfAThreadRemovesIt(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	api := w.Repo("acme/api").By("bob")
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	review := pr.By("alice").Review(prdomain.Commented, "", story.Inline("a.txt", 2, "hm"))
+	pr.By("alice").ReactToReviewComment(review.Comment(0), prdomain.Eyes)
+	tw := load(t, w)
+	if got := tw.value(`SELECT count(*) FROM review_threads`); got != "1" {
+		t.Fatalf("threads = %s", got)
+	}
+	del := prdomain.ReviewCommentDeleted{Repo: "acme/api", Number: 1, Comment: review.Comment(0)}
+	if _, err := tw.log.Append(eventlog.Draft{Actor: "alice", At: tw.log.Events()[tw.log.Len()-1].At, Payload: del}); err != nil {
+		t.Fatal(err)
+	}
+	if got := tw.value(`SELECT (SELECT count(*) FROM review_threads) || ' ' || (SELECT count(*) FROM review_comments) || ' ' || (SELECT count(*) FROM reactions)`); got != "0 0 0" {
+		t.Errorf("threads, comments and reactions left: %s", got)
+	}
+}
+
+func TestThreadsFollowTheCodeUnderThem(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	api := w.Repo("acme/api").By("bob")
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	review := pr.By("alice").Review(prdomain.Commented, "",
+		story.Inline("a.txt", 1, "first"), story.Inline("a.txt", 2, "second"), story.InlineRange("a.txt", 2, 3, "range"), story.Inline("a.txt", 3, "third"))
+	// The head gains a line at the top, changes the third line and keeps the rest.
+	api.Branch("feature").Push(story.Commit("Edit").File("a.txt", "zero\none\ntwo\nTHREE\n"))
+	tw := load(t, w)
+	got := tw.strings(`SELECT id || ':' || is_outdated || ':' || COALESCE(current_line, 'null') || ':' || COALESCE(current_start_line, 'null') FROM review_threads ORDER BY id`)
+	want := []string{
+		fmt.Sprintf("%d:0:2:null", review.Comment(0)), // moved down one line
+		fmt.Sprintf("%d:0:3:null", review.Comment(1)),
+		fmt.Sprintf("%d:1:null:null", review.Comment(2)), // the range touches the changed line
+		fmt.Sprintf("%d:1:null:null", review.Comment(3)), // the line changed
+	}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("threads\n got %v\nwant %v", got, want)
+	}
+	// A thread on a closed pull request is left as it was.
+	if _, err := tw.log.Append(eventlog.Draft{Actor: "bob", At: tw.log.Events()[tw.log.Len()-1].At, Payload: prdomain.PRClosed{Repo: "acme/api", Number: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	if got2 := tw.strings(`SELECT id || ':' || is_outdated || ':' || COALESCE(current_line, 'null') || ':' || COALESCE(current_start_line, 'null') FROM review_threads ORDER BY id`); strings.Join(got2, " ") != strings.Join(want, " ") {
+		t.Errorf("closing changed the threads: %v", got2)
+	}
+}
+
+func TestPushedAtAndTheRootCommit(t *testing.T) {
+	t.Parallel()
+
+	tw := load(t, mini(time.Second))
+	// acme/api was auto-initialised, so it has a root commit on main, made by its
+	// creator when it was created, with the README from its name.
+	if got := tw.value(`SELECT c.message || ' ' || c.author_name || ' ' || c.authored_at || ' ' || count(f.path)
+		FROM git_commits c JOIN git_files f ON f.sha = c.sha AND f.repo_id = c.repo_id JOIN repos r ON r.id = c.repo_id
+		WHERE r.full_name_key = 'acme/api' AND NOT EXISTS (SELECT 1 FROM git_parents p WHERE p.sha = c.sha AND p.repo_id = c.repo_id)`); !strings.HasPrefix(got, "Initial commit alice 2026-01-05T") || !strings.HasSuffix(got, " 1") {
+		t.Errorf("root commit: %q", got)
+	}
+	// The push set pushed_at to its own time, not the commit's date.
+	if got, want := tw.value(`SELECT pushed_at FROM repos WHERE full_name_key = 'acme/api'`), tw.value(`SELECT max(created_at) FROM (SELECT created_at FROM repos WHERE full_name_key = 'acme/api')`); got <= want {
+		t.Errorf("pushed_at %s should be after the repository's creation %s", got, want)
+	}
+}

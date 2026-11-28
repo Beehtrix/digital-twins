@@ -3,9 +3,11 @@ package orgproj
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
 const (
@@ -91,4 +93,14 @@ func applyCollaboratorPermissionChanged(ctx context.Context, tx *sql.Tx, _ event
 func applyCollaboratorRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.CollaboratorRemoved) error {
 	return execOne(ctx, tx, `DELETE FROM collaborations WHERE repo_id = `+repoID+` AND user_id = `+userID,
 		key(p.Repo), key(p.User))
+}
+
+// RecordPush is what a push does to a repository's own row: it is no longer
+// empty, and it was pushed at the given time. The pull request module calls it
+// from the apply of commits_pushed (and of a merge, which moves a branch), so
+// the rule stays beside the schema (docs/projection.md "Who owns
+// repos.pushed_at and is_empty"). Whether a push also bumps updated_at is open
+// (question 4 in docs/domain.md) and would be a row in bumpRules.
+func RecordPush(ctx context.Context, tx *sql.Tx, repoID int64, at time.Time) error {
+	return execOne(ctx, tx, `UPDATE repos SET is_empty = 0, pushed_at = ? WHERE id = ?`, projection.FormatTime(at), repoID)
 }

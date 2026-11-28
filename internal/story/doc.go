@@ -53,7 +53,26 @@
 // Do appends any event of any domain as any actor, which is how causes
 // without a method here, and a later domain's, are written.
 //
-// Card 017 adds the pull request domain: its handles follow the same pattern
-// (PR(42).By("alice").At(t0).Review(...)) and its domain is added to New's
-// default factory, with WithFactory for stories that need another.
+// # Pull requests
+//
+// World.Repo("acme/api") refers to an existing repository and works on its
+// pull requests, with the same validation (the pull request domain is in
+// domains.All, New's default factory):
+//
+//	api := w.Repo("acme/api").By("alice")
+//	api.Branch("feature").From("main").Push(story.Commit("Add a").File("a.txt", "one\n"))
+//	pr := api.OpenPR("alice", "Add a").Head("feature")
+//	review := pr.By("bob").RequestChanges("One thing.", story.Inline("a.txt", 1, "this line"))
+//	pr.By("alice").Reply(review.Comment(0), "Done.")
+//	pr.By("bob").Approve("")
+//	pr.By("bob").Merge(gitmodel.Squash)
+//
+// Commits carry the content of the files they change, because changed files,
+// patches and the place of review comments are derived from it. An opened pull
+// request, like a creation above, is described first (Head, Base, Body, AsDraft)
+// and opened at the next step; Number() opens it. The handles that come back
+// from a step (Review, IssueComment) know their database IDs, which later events
+// refer to. PR.By returns a handle acting as someone else, so a review handle
+// taken earlier keeps acting as its author. RepoRef and PR(n) have no default
+// actor: say By. A line is part of the diff or the story fails.
 package story

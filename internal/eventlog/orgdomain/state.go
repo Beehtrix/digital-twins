@@ -3,6 +3,7 @@ package orgdomain
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 )
@@ -21,6 +22,7 @@ type Domain struct {
 
 type user struct {
 	login string
+	id    int64
 }
 
 type member struct {
@@ -31,6 +33,7 @@ type member struct {
 
 type org struct {
 	login   string
+	id      int64
 	members map[string]*member
 
 	Settings
@@ -66,11 +69,26 @@ type repo struct {
 	archived      bool
 	collaborators map[string]Permission
 	parent        string // the source's full name, for a fork
+	defaultBranch string
+	origin        *Origin // the initial commit's facts, nil if the repository is empty
 }
 
 type app struct {
 	slug  string
 	owner string
+	id    int64
+}
+
+// Origin is what the initial commit of an auto-initialised repository is made
+// from: the creator and the time, the repository's first name and
+// description, and the branch it started on. A fork has the same initial
+// commit as its source, so it copies the source's.
+type Origin struct {
+	Name        string
+	Description string
+	Creator     string
+	CreatedAt   time.Time
+	Branch      string
 }
 
 type installation struct {
@@ -132,6 +150,45 @@ func (d *Domain) Apply(ev eventlog.Event) {
 	}
 }
 
+// AccountID is the database ID of a user, organisation or App's bot: the
+// sequence of the event that created it (internal/ids). The second result is
+// false for the harness actor and for logins that don't exist.
+func (d *Domain) AccountID(login string) (int64, bool) {
+	if slug, ok := strings.CutSuffix(login, BotSuffix); ok {
+		if a := d.apps[fold(slug)]; a != nil {
+			return a.id, true
+		}
+		return 0, false
+	}
+	if u := d.users[fold(login)]; u != nil {
+		return u.id, true
+	}
+	if o := d.orgs[fold(login)]; o != nil {
+		return o.id, true
+	}
+	return 0, false
+}
+
+// RepoInfo is what a later domain needs to know about a repository.
+type RepoInfo struct {
+	// DefaultBranch is the repository's current default branch.
+	DefaultBranch string
+	// Archived repositories are read-only.
+	Archived bool
+	// Origin is the facts of the initial commit, nil if the repository was
+	// created empty.
+	Origin *Origin
+}
+
+// Repo returns facts about a repository, and false if it doesn't exist.
+func (d *Domain) Repo(fullName string) (RepoInfo, bool) {
+	r, ok := d.repos[fold(fullName)]
+	if !ok {
+		return RepoInfo{}, false
+	}
+	return RepoInfo{DefaultBranch: r.defaultBranch, Archived: r.archived, Origin: r.origin}, true
+}
+
 // ActorExists reports whether login is something that can act: a user, an
 // App's bot, or the harness.
 func (d *Domain) ActorExists(login string) bool {
@@ -151,6 +208,9 @@ func (d *Domain) isBot(login string) bool {
 	slug, ok := strings.CutSuffix(login, BotSuffix)
 	return ok && d.apps[fold(slug)] != nil
 }
+
+// IsBot reports whether login is the bot of a registered App.
+func (d *Domain) IsBot(login string) bool { return d.isBot(login) }
 
 // RepoExists reports whether the repository "owner/name" exists.
 func (d *Domain) RepoExists(fullName string) bool {

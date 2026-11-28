@@ -29,7 +29,9 @@ Flags (each also an environment variable) choose the listen address, the seed fi
 | `internal/server/` | HTTP routing, the lock around API requests, `/_twin` |
 | `internal/twin/` | The twin: log, clock, projection and the one mutex |
 | `internal/github/` | The generated GraphQL and REST APIs, and authentication |
-| `internal/eventlog/`, `internal/projection/` | The event log and the SQLite projection |
+| `internal/eventlog/`, `internal/projection/` | The event log and the SQLite projection, one package per domain (organisations, pull requests) |
+| `internal/gitmodel/` | The git the pull request domain needs: commits with real SHAs, merge bases, diffs, merges |
+| `internal/story/`, `internal/world/` | The story builder, and the base world it tells |
 | `docs/` | Design notes; `initial-brief.md` |
 | `tasks/` | Task cards; see [tasks/README.md](tasks/README.md) |
 

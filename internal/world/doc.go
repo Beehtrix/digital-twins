@@ -5,9 +5,9 @@
 // who is who and which token is which viewer.
 //
 // The seed is generated from Base, never edited by hand: run `mise run gen`
-// (go generate), and TestBaseSeedIsCurrent fails when it is stale. Card 017
-// adds pull requests to Base, and card 015 layers boundary stories on top of
-// it in their own functions.
+// (go generate), and TestBaseSeedIsCurrent fails when it is stale. Base tells
+// the organisation first and then twenty pull requests (pulls.go); card 015
+// layers boundary stories on top of it in their own functions.
 package world
 
 //go:generate go run ./gen base.jsonl

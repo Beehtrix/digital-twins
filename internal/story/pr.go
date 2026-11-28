@@ -1,0 +1,626 @@
+package story
+
+import (
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+)
+
+// RepoRef is an existing repository, for the pull request work in it: pushing
+// commits, defining labels, milestones and review rules, and opening or
+// finding pull requests. Get one from World.Repo. Its actor is who acts for
+// its steps (By); a push or a label is by someone with the right permission,
+// so there is no default.
+type RepoRef struct {
+	w     *World
+	name  string
+	actor string
+}
+
+// Repo refers to an existing repository by "owner/name", to work on its pull
+// requests: w.Repo("acme/api").PR(42).By("alice").Review(...). Nothing is
+// checked until a step is taken, and then by the log, so a misspelt
+// repository fails the story with the log's own error.
+func (w *World) Repo(fullName string) *RepoRef { return &RepoRef{w: w, name: fullName} }
+
+// FullName is "owner/name".
+func (r *RepoRef) FullName() string { return r.name }
+
+// By sets who acts for the repository's later steps.
+func (r *RepoRef) By(actor string) *RepoRef {
+	r.actor = actor
+	return r
+}
+
+// At sets the time of the next event.
+func (r *RepoRef) At(t time.Time) *RepoRef {
+	r.w.settle()
+	r.w.setCursor(t)
+	return r
+}
+
+// Label defines a label (someone with triage). A colour of "" is GitHub's
+// grey. The twin creates no labels of its own, not even GitHub's defaults.
+func (r *RepoRef) Label(name, color, description string) *RepoRef {
+	r.w.settle()
+	r.w.emit(r.actor, prdomain.LabelCreated{Repo: r.name, Name: name, Color: color, Description: description})
+	return r
+}
+
+// RenameLabel changes a label's name.
+func (r *RepoRef) RenameLabel(label, name string) *RepoRef {
+	r.w.settle()
+	r.w.emit(r.actor, prdomain.LabelChanged{Repo: r.name, Label: label, Name: &name})
+	return r
+}
+
+// Milestone defines a milestone and returns it. Its number is the
+// repository's next.
+func (r *RepoRef) Milestone(title string) *Milestone {
+	r.w.settle()
+	number := 1
+	for _, ev := range r.w.log.Events() {
+		if p, ok := ev.Payload.(prdomain.MilestoneCreated); ok && sameRepo(p.Repo, r.name) {
+			number++
+		}
+	}
+	r.w.emit(r.actor, prdomain.MilestoneCreated{Repo: r.name, Title: title})
+	return &Milestone{repo: r, number: number}
+}
+
+// Milestone is a milestone of a repository.
+type Milestone struct {
+	repo   *RepoRef
+	number int
+}
+
+// Number is the milestone's number in its repository.
+func (m *Milestone) Number() int { return m.number }
+
+// Close closes the milestone.
+func (m *Milestone) Close() *Milestone {
+	m.repo.w.settle()
+	closed := prdomain.MilestoneClosed
+	m.repo.w.emit(m.repo.actor, prdomain.MilestoneChanged{Repo: m.repo.name, Number: m.number, State: &closed})
+	return m
+}
+
+// RequireReviews sets what a branch requires of reviews (a repository
+// admin): the number of approvals, and whether a push dismisses them.
+func (r *RepoRef) RequireReviews(branch string, approvals int, dismissStale bool) *RepoRef {
+	r.w.settle()
+	r.w.emit(r.actor, prdomain.ReviewRuleSet{Repo: r.name, Branch: branch, RequiredApprovals: approvals, DismissStale: dismissStale})
+	return r
+}
+
+func sameRepo(a, b string) bool { return orgdomain.Fold(a) == orgdomain.Fold(b) }
+
+// Branch is a branch of a repository, to push commits to.
+type Branch struct {
+	repo  *RepoRef
+	name  string
+	from  string
+	force bool
+	actor string
+}
+
+// Branch refers to a branch. A new branch starts at the tip of From; one that
+// exists is fast-forwarded by Push.
+func (r *RepoRef) Branch(name string) *Branch { return &Branch{repo: r, name: name, actor: r.actor} }
+
+// From says which branch a new branch starts from, or a forced push resets
+// onto.
+func (b *Branch) From(branch string) *Branch {
+	b.from = branch
+	return b
+}
+
+// Force makes the next push a forced one: the branch is reset onto the tip of
+// From and the commits pushed replace what it held.
+func (b *Branch) Force() *Branch {
+	b.force = true
+	return b
+}
+
+// By sets who pushes.
+func (b *Branch) By(actor string) *Branch {
+	b.actor = actor
+	return b
+}
+
+// At sets the time of the push.
+func (b *Branch) At(t time.Time) *Branch {
+	b.repo.w.settle()
+	b.repo.w.setCursor(t)
+	return b
+}
+
+// Push pushes commits to the branch, as one event. After it the branch exists,
+// so From and Force are spent.
+func (b *Branch) Push(commits ...*CommitSpec) *Branch {
+	b.repo.w.settle()
+	p := prdomain.CommitsPushed{Repo: b.repo.name, Branch: b.name, From: b.from, Force: b.force}
+	for _, c := range commits {
+		p.Commits = append(p.Commits, c.c)
+	}
+	b.repo.w.emit(b.actor, p)
+	b.from, b.force = "", false
+	return b
+}
+
+// CommitSpec describes one commit of a push.
+type CommitSpec struct{ c prdomain.PushedCommit }
+
+// Commit starts a commit with a message. Add its changes with File and
+// Delete. It is authored and committed by the pushing actor at the time of the
+// push unless it says otherwise.
+func Commit(message string) *CommitSpec {
+	return &CommitSpec{c: prdomain.PushedCommit{Message: message}}
+}
+
+// File writes a file in the commit.
+func (c *CommitSpec) File(path, content string) *CommitSpec {
+	c.c.Files = append(c.c.Files, prdomain.File{Path: path, Content: content})
+	return c
+}
+
+// Delete removes a file in the commit.
+func (c *CommitSpec) Delete(path string) *CommitSpec {
+	c.c.Files = append(c.c.Files, prdomain.File{Path: path, Delete: true})
+	return c
+}
+
+// Pushed is the commit as the event carries it, for a test that appends
+// commits_pushed itself.
+func (c *CommitSpec) Pushed() prdomain.PushedCommit { return c.c }
+
+func (c *CommitSpec) author() *prdomain.Person {
+	if c.c.Author == nil {
+		c.c.Author = &prdomain.Person{}
+	}
+	return c.c.Author
+}
+
+func (c *CommitSpec) committer() *prdomain.Person {
+	if c.c.Committer == nil {
+		c.c.Committer = &prdomain.Person{}
+	}
+	return c.c.Committer
+}
+
+// AuthoredBy sets the author's name and email, for someone who isn't the
+// pushing actor or an email that maps to no account.
+func (c *CommitSpec) AuthoredBy(name, email string) *CommitSpec {
+	a := c.author()
+	a.Name, a.Email = name, email
+	return c
+}
+
+// AuthoredAt sets the author date, which is the commit's own and may be
+// years before the push.
+func (c *CommitSpec) AuthoredAt(t time.Time) *CommitSpec {
+	c.author().Date = &t
+	return c
+}
+
+// CommittedBy sets the committer's name and email.
+func (c *CommitSpec) CommittedBy(name, email string) *CommitSpec {
+	a := c.committer()
+	a.Name, a.Email = name, email
+	return c
+}
+
+// CommittedAt sets the committer date.
+func (c *CommitSpec) CommittedAt(t time.Time) *CommitSpec {
+	c.committer().Date = &t
+	return c
+}
+
+// OpenPR opens a pull request in the repository, by author, from a branch
+// into another. Describe it straight away (Head, Base, Body, AsDraft); it
+// is opened at the next step, and the author acts for its later steps.
+func (r *RepoRef) OpenPR(author, title string) *PR {
+	pr := &PR{w: r.w, repo: r.name, actor: author, opened: prdomain.PROpened{Repo: r.name, Title: title, Base: "main"}}
+	r.w.stage(pr)
+	return pr
+}
+
+// PR refers to an existing pull request by number. It has no default actor:
+// say who acts with By.
+func (r *RepoRef) PR(number int) *PR {
+	r.w.settle()
+	return &PR{w: r.w, repo: r.name, number: number, actor: r.actor, created: true}
+}
+
+// PR is a pull request in the story. Until the next step an opened one is only
+// being described; after that it exists and steps are events.
+type PR struct {
+	w       *World
+	repo    string
+	number  int
+	actor   string
+	opened  prdomain.PROpened
+	created bool
+}
+
+func (p *PR) create() {
+	p.number = 1
+	for _, ev := range p.w.log.Events() {
+		if o, ok := ev.Payload.(prdomain.PROpened); ok && sameRepo(o.Repo, p.repo) {
+			p.number++
+		}
+	}
+	p.w.emit(p.actor, p.opened)
+	p.created = true
+}
+
+// Number is the pull request's number in its repository. For one just opened
+// it is the repository's next, and reading it opens the pull request.
+func (p *PR) Number() int {
+	p.w.settle()
+	return p.number
+}
+
+// Repo is the pull request's repository, "owner/name".
+func (p *PR) Repo() string { return p.repo }
+
+// Head sets the branch the pull request is opened from. It must come before
+// anything else happens after the opening.
+func (p *PR) Head(branch string) *PR {
+	if p.w.staged(p, "PR.Head") {
+		p.opened.Head = branch
+	}
+	return p
+}
+
+// Base sets the branch the pull request is opened into (main by default).
+func (p *PR) Base(branch string) *PR {
+	if p.w.staged(p, "PR.Base") {
+		p.opened.Base = branch
+	}
+	return p
+}
+
+// Body sets the description the pull request is opened with.
+func (p *PR) Body(body string) *PR {
+	if p.w.staged(p, "PR.Body") {
+		p.opened.Body = body
+	}
+	return p
+}
+
+// AsDraft opens the pull request as a draft. To convert an open one, use
+// ConvertToDraft.
+func (p *PR) AsDraft() *PR {
+	if p.w.staged(p, "PR.AsDraft") {
+		p.opened.Draft = true
+	}
+	return p
+}
+
+// By says who acts for the pull request's events from now on. For one that is
+// still being described it sets who opens it; for one that exists it returns
+// a handle acting as someone else and leaves this one as it was, so
+// pr.By("bob").Comment(...) doesn't change who a review handle taken earlier
+// acts as.
+func (p *PR) By(actor string) *PR {
+	if p.w.pending == creation(p) {
+		p.actor = actor
+		return p
+	}
+	cp := *p
+	cp.actor = actor
+	return &cp
+}
+
+// At sets the time of the next event, the opening if it is still waiting.
+func (p *PR) At(t time.Time) *PR {
+	p.w.setCursor(t)
+	return p
+}
+
+// Edit changes the title, body or base branch; each pointer that is set
+// changes.
+func (p *PR) Edit(title, body, base *string) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PREdited{Repo: p.repo, Number: p.number, Title: title, Body: body, Base: base})
+	return p
+}
+
+// Close closes the pull request without merging it.
+func (p *PR) Close() *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRClosed{Repo: p.repo, Number: p.number})
+	return p
+}
+
+// Reopen reopens a closed pull request.
+func (p *PR) Reopen() *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRReopened{Repo: p.repo, Number: p.number})
+	return p
+}
+
+// Merge merges the pull request by the method: gitmodel.MergeCommit,
+// Squash or Rebase.
+func (p *PR) Merge(method gitmodel.MergeMethod) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRMerged{Repo: p.repo, Number: p.number, Method: method})
+	return p
+}
+
+// Ready marks a draft ready for review.
+func (p *PR) Ready() *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRReadyForReview{Repo: p.repo, Number: p.number})
+	return p
+}
+
+// ConvertToDraft converts the pull request back to a draft.
+func (p *PR) ConvertToDraft() *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRConvertedToDraft{Repo: p.repo, Number: p.number})
+	return p
+}
+
+// Label adds a label that exists.
+func (p *PR) Label(name string) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRLabeled{Repo: p.repo, Number: p.number, Label: name})
+	return p
+}
+
+// Unlabel removes a label.
+func (p *PR) Unlabel(name string) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRUnlabeled{Repo: p.repo, Number: p.number, Label: name})
+	return p
+}
+
+// Milestone puts the pull request in a milestone, by number.
+func (p *PR) Milestone(number int) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRMilestoned{Repo: p.repo, Number: p.number, Milestone: number})
+	return p
+}
+
+// Demilestone takes the pull request out of its milestone.
+func (p *PR) Demilestone() *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRDemilestoned{Repo: p.repo, Number: p.number})
+	return p
+}
+
+// Assign assigns a user.
+func (p *PR) Assign(user string) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRAssigned{Repo: p.repo, Number: p.number, User: user})
+	return p
+}
+
+// Unassign removes an assignee.
+func (p *PR) Unassign(user string) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRUnassigned{Repo: p.repo, Number: p.number, User: user})
+	return p
+}
+
+// RequestReview asks a user to review.
+func (p *PR) RequestReview(user string) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRReviewRequested{Repo: p.repo, Number: p.number, Reviewer: user})
+	return p
+}
+
+// WithdrawReviewRequest removes a review request.
+func (p *PR) WithdrawReviewRequest(user string) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRReviewRequestRemoved{Repo: p.repo, Number: p.number, Reviewer: user})
+	return p
+}
+
+// Lock locks the conversation, with a reason or "".
+func (p *PR) Lock(reason prdomain.LockReason) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRLocked{Repo: p.repo, Number: p.number, Reason: reason})
+	return p
+}
+
+// Unlock unlocks the conversation.
+func (p *PR) Unlock() *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.PRUnlocked{Repo: p.repo, Number: p.number})
+	return p
+}
+
+// DeleteHeadBranch deletes the pull request's head branch.
+func (p *PR) DeleteHeadBranch() *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.HeadRefDeleted{Repo: p.repo, Number: p.number})
+	return p
+}
+
+// Mergeability has GitHub's background merge test report whether the pull
+// request conflicts with its base: the harness's doing, not the actor's.
+func (p *PR) Mergeability(conflicting bool) *PR {
+	p.w.settle()
+	p.w.emit(orgdomain.HarnessActor, prdomain.MergeabilityCalculated{Repo: p.repo, Number: p.number, Conflicting: conflicting})
+	return p
+}
+
+// IssueComment is a comment in a pull request's conversation.
+type IssueComment struct {
+	pr *PR
+	id int64
+}
+
+// ID is the comment's database ID: the sequence of the event that made it.
+func (c *IssueComment) ID() int64 { return c.id }
+
+// Comment posts a comment in the conversation.
+func (p *PR) Comment(body string) *IssueComment {
+	p.w.settle()
+	ev := p.w.emitEvent(p.actor, prdomain.IssueCommentPosted{Repo: p.repo, Number: p.number, Body: body})
+	return &IssueComment{pr: p, id: ev.Seq}
+}
+
+// By returns the comment as seen by someone else, who then acts on it.
+func (c *IssueComment) By(actor string) *IssueComment {
+	cp := *c
+	cp.pr = c.pr.By(actor)
+	return &cp
+}
+
+// Edit changes the comment's body, as the actor of the pull request handle.
+func (c *IssueComment) Edit(body string) *IssueComment {
+	c.pr.w.settle()
+	c.pr.w.emit(c.pr.actor, prdomain.IssueCommentEdited{Repo: c.pr.repo, Number: c.pr.number, Comment: c.id, Body: body})
+	return c
+}
+
+// Delete removes the comment.
+func (c *IssueComment) Delete() {
+	c.pr.w.settle()
+	c.pr.w.emit(c.pr.actor, prdomain.IssueCommentDeleted{Repo: c.pr.repo, Number: c.pr.number, Comment: c.id})
+}
+
+// React adds a reaction to the comment.
+func (c *IssueComment) React(content prdomain.Content) *IssueComment {
+	c.pr.react(prdomain.OnIssueComment, c.id, content)
+	return c
+}
+
+// Inline is a comment of a review on a new thread at a line of a file (on the
+// new side of the diff; use Left for the old).
+func Inline(path string, line int, body string) prdomain.InlineComment {
+	return prdomain.InlineComment{Path: path, Line: line, Body: body}
+}
+
+// InlineRange is Inline for a range of lines.
+func InlineRange(path string, startLine, line int, body string) prdomain.InlineComment {
+	return prdomain.InlineComment{Path: path, StartLine: startLine, Line: line, Body: body}
+}
+
+// InlineLeft is Inline on the old side of the diff.
+func InlineLeft(path string, line int, body string) prdomain.InlineComment {
+	return prdomain.InlineComment{Path: path, Line: line, Side: prdomain.Left, Body: body}
+}
+
+// Review is a submitted review.
+type Review struct {
+	pr       *PR
+	id       int64
+	comments int
+}
+
+// ID is the review's database ID: the sequence of the event that made it.
+func (r *Review) ID() int64 { return r.id }
+
+// Comment is the database ID of the i'th comment (from 0) of the review. The
+// first comment of a new thread is also the thread's ID.
+func (r *Review) Comment(i int) int64 { return ids.Child(r.id, i+1) }
+
+// Review submits a review with a verdict, a body and inline comments.
+func (p *PR) Review(state prdomain.ReviewState, body string, comments ...prdomain.InlineComment) *Review {
+	p.w.settle()
+	ev := p.w.emitEvent(p.actor, prdomain.ReviewSubmitted{Repo: p.repo, Number: p.number, State: state, Body: body, Comments: comments})
+	return &Review{pr: p, id: ev.Seq, comments: len(comments)}
+}
+
+// Approve submits an approving review.
+func (p *PR) Approve(body string, comments ...prdomain.InlineComment) *Review {
+	return p.Review(prdomain.Approved, body, comments...)
+}
+
+// RequestChanges submits a review that requests changes.
+func (p *PR) RequestChanges(body string, comments ...prdomain.InlineComment) *Review {
+	return p.Review(prdomain.ChangesRequested, body, comments...)
+}
+
+// ReviewComment submits a comment-only review.
+func (p *PR) ReviewComment(body string, comments ...prdomain.InlineComment) *Review {
+	return p.Review(prdomain.Commented, body, comments...)
+}
+
+// Reply answers in a thread, which GitHub makes a one-comment COMMENTED
+// review. thread is the ID of any comment in it.
+func (p *PR) Reply(thread int64, body string) *Review {
+	return p.Review(prdomain.Commented, "", prdomain.InlineComment{ReplyTo: thread, Body: body})
+}
+
+// By returns the review as seen by someone else, who then acts on it (a
+// dismissal is by someone with write, not by the reviewer).
+func (r *Review) By(actor string) *Review {
+	cp := *r
+	cp.pr = r.pr.By(actor)
+	return &cp
+}
+
+// Dismiss dismisses the review, with a message (someone with write).
+func (r *Review) Dismiss(message string) *Review {
+	r.pr.w.settle()
+	r.pr.w.emit(r.pr.actor, prdomain.ReviewDismissed{Repo: r.pr.repo, Number: r.pr.number, Review: r.id, Message: message})
+	return r
+}
+
+// React adds a reaction to the review.
+func (r *Review) React(content prdomain.Content) *Review {
+	r.pr.react(prdomain.OnReview, r.id, content)
+	return r
+}
+
+// Resolve resolves a thread (by its ID, its first comment's).
+func (p *PR) Resolve(thread int64) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.ReviewThreadResolved{Repo: p.repo, Number: p.number, Thread: thread})
+	return p
+}
+
+// Unresolve reopens a resolved thread.
+func (p *PR) Unresolve(thread int64) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.ReviewThreadUnresolved{Repo: p.repo, Number: p.number, Thread: thread})
+	return p
+}
+
+// EditReviewComment changes a review comment's body.
+func (p *PR) EditReviewComment(comment int64, body string) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.ReviewCommentEdited{Repo: p.repo, Number: p.number, Comment: comment, Body: body})
+	return p
+}
+
+// DeleteReviewComment removes a review comment.
+func (p *PR) DeleteReviewComment(comment int64) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.ReviewCommentDeleted{Repo: p.repo, Number: p.number, Comment: comment})
+	return p
+}
+
+// React adds a reaction to the pull request itself.
+func (p *PR) React(content prdomain.Content) *PR {
+	p.react(prdomain.OnPullRequest, 0, content)
+	return p
+}
+
+// ReactToReviewComment adds a reaction to a review comment.
+func (p *PR) ReactToReviewComment(comment int64, content prdomain.Content) *PR {
+	p.react(prdomain.OnReviewComment, comment, content)
+	return p
+}
+
+// Unreact takes the actor's reaction back from a subject (id is 0 for the
+// pull request).
+func (p *PR) Unreact(subject prdomain.Subject, id int64, content prdomain.Content) *PR {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.ReactionRemoved{Repo: p.repo, Number: p.number, Subject: subject, ID: id, Content: content})
+	return p
+}
+
+func (p *PR) react(subject prdomain.Subject, id int64, content prdomain.Content) {
+	p.w.settle()
+	p.w.emit(p.actor, prdomain.ReactionAdded{Repo: p.repo, Number: p.number, Subject: subject, ID: id, Content: content})
+}

@@ -49,6 +49,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
 )
 
@@ -114,7 +115,7 @@ func New(cfg Config) (*Twin, error) {
 		return nil, fmt.Errorf("event log: %w", err)
 	}
 
-	p, err := projection.New(orgproj.New())
+	p, err := projection.New(orgproj.New(), prproj.New())
 	if err != nil {
 		return nil, fmt.Errorf("projection: %w", err)
 	}

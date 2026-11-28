@@ -1,0 +1,104 @@
+package prproj
+
+import (
+	"context"
+	"database/sql"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+)
+
+func applyLabelCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.LabelCreated) error {
+	repoID, err := repoIDOf(ctx, tx, p.Repo)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `INSERT INTO labels (id, repo_id, name, name_key, color, description, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ev.Seq, repoID, p.Name, key(p.Name), p.ColorOrDefault(), null(p.Description), ts(ev), ts(ev))
+}
+
+func applyLabelChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.LabelChanged) error {
+	repoID, err := repoIDOf(ctx, tx, p.Repo)
+	if err != nil {
+		return err
+	}
+	var name, nameKey any
+	if p.Name != nil {
+		name, nameKey = *p.Name, key(*p.Name)
+	}
+	var color, desc any
+	if p.Color != nil {
+		color = key(*p.Color)
+	}
+	if p.Description != nil {
+		desc = null(*p.Description)
+	}
+	return execOne(ctx, tx, `UPDATE labels SET
+			name = COALESCE(?, name),
+			name_key = COALESCE(?, name_key),
+			color = COALESCE(?, color),
+			description = CASE WHEN ? THEN ? ELSE description END,
+			updated_at = ?
+		WHERE repo_id = ? AND name_key = ?`,
+		name, nameKey, color, p.Description != nil, desc, ts(ev), repoID, key(p.Label))
+}
+
+func dueText(t *time.Time) any {
+	if t == nil {
+		return nil
+	}
+	return projection.FormatTime(*t)
+}
+
+func applyMilestoneCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.MilestoneCreated) error {
+	repoID, err := repoIDOf(ctx, tx, p.Repo)
+	if err != nil {
+		return err
+	}
+	creator, err := actorIDOf(ctx, tx, ev.Actor)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `INSERT INTO milestones (id, repo_id, number, title, description, state, due_on, creator_id, created_at, updated_at)
+		VALUES (?, ?, (SELECT COALESCE(MAX(number), 0) + 1 FROM milestones WHERE repo_id = ?), ?, ?, 'open', ?, ?, ?, ?)`,
+		ev.Seq, repoID, repoID, p.Title, null(p.Description), dueText(p.DueOn), creator, ts(ev), ts(ev))
+}
+
+func applyMilestoneChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.MilestoneChanged) error {
+	repoID, err := repoIDOf(ctx, tx, p.Repo)
+	if err != nil {
+		return err
+	}
+	var title, state any
+	if p.Title != nil {
+		title = *p.Title
+	}
+	if p.State != nil {
+		state = string(*p.State)
+	}
+	var desc any
+	if p.Description != nil {
+		desc = null(*p.Description)
+	}
+	return execOne(ctx, tx, `UPDATE milestones SET
+			title = COALESCE(?, title),
+			description = CASE WHEN ? THEN ? ELSE description END,
+			due_on = COALESCE(?, due_on),
+			closed_at = CASE WHEN ? = 'closed' THEN ? WHEN ? = 'open' THEN NULL ELSE closed_at END,
+			state = COALESCE(?, state),
+			updated_at = ?
+		WHERE repo_id = ? AND number = ?`,
+		title, p.Description != nil, desc, dueText(p.DueOn), state, ts(ev), state, state, ts(ev), repoID, p.Number)
+}
+
+func applyReviewRuleSet(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.ReviewRuleSet) error {
+	repoID, err := repoIDOf(ctx, tx, p.Repo)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `INSERT INTO review_rules (repo_id, branch, required_approvals, dismiss_stale) VALUES (?, ?, ?, ?)
+		ON CONFLICT (repo_id, branch) DO UPDATE SET required_approvals = excluded.required_approvals, dismiss_stale = excluded.dismiss_stale`,
+		repoID, p.Branch, p.RequiredApprovals, b2i(p.DismissStale))
+}

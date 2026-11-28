@@ -135,6 +135,7 @@ Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and check
 - [Test org setup](docs/test-org-setup.md): the handover for setting up the GitHub test org, personas and App by hand.
 - [Test org](docs/test-org.md): what exists in the `ghtwin-lab` test org, how each actor authenticates, and what we learned setting it up.
 - [Organisation domain first](docs/organisation-domain-first.md): why the organisation domain comes before pull requests.
+- [Pull request events](docs/pull-request-events.md): the pull request domain in the engine: event types and who may cause them, identifiers, the git model (real SHAs), projection tables and systems, and decisions.
 - [Domain model](docs/domain.md): the GitHub domains the twin models (organisations first): entities, causes, derived state, GraphQL and REST mapping, the visibility matrix and open questions. The pinned specs it is written from are in `specs/github/` (`refresh.sh` fetches the REST description).
 - [Pull request domain](docs/domain-pull-requests.md): the second domain, in its own file: pull requests, changed files, issue comments, reviews, threads, reactions and commits, with the `updatedAt`, `reviewDecision`, `isOutdated`, `mergeable` and `authorAssociation` rules, REST against GraphQL, and its open questions.
 - [Event log](docs/event-log.md): the envelope, the one append function, the domain pattern later domains extend, JSONL, deterministic IDs, and what's not in the log yet.

@@ -1,0 +1,176 @@
+package prproj_test
+
+import (
+	"context"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/domains"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+)
+
+// twin is a log with both domains and a projection of both, subscribed as the
+// server does it, and the log's own domain instances for comparison.
+type twin struct {
+	t    *testing.T
+	log  *eventlog.Log
+	org  *orgdomain.Domain
+	pr   *prdomain.Domain
+	proj *projection.Projection
+}
+
+func newTwin(t *testing.T) *twin {
+	t.Helper()
+	var org *orgdomain.Domain
+	var pr *prdomain.Domain
+	l, err := eventlog.New(nil, func() []eventlog.Domain {
+		ds := domains.All()
+		if org == nil { // the log's own; later calls are dry runs
+			var ok1, ok2 bool
+			org, ok1 = ds[0].(*orgdomain.Domain)
+			pr, ok2 = ds[1].(*prdomain.Domain)
+			if !ok1 || !ok2 {
+				t.Fatal("domains.All is not the organisation domain and the pull request domain")
+			}
+		}
+		return ds
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := projection.New(orgproj.New(), prproj.New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := p.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	l.Subscribe(p)
+	p.Bind(func() error { _, err := l.Release(); return err }) //nolint:wrapcheck // a test
+	return &twin{t: t, log: l, org: org, pr: pr, proj: p}
+}
+
+// replay appends events (a story's) to the twin one by one, calling after for
+// each, with their own timestamps.
+func (w *twin) replay(events []eventlog.Event, after func(i int, ev eventlog.Event)) {
+	w.t.Helper()
+	for i, ev := range events {
+		got, err := w.log.Append(eventlog.Draft{Actor: ev.Actor, At: ev.At, Payload: ev.Payload})
+		if err != nil {
+			w.t.Fatalf("event %d (%s by %s): %v", i+1, ev.Type(), ev.Actor, err)
+		}
+		if got.Seq != ev.Seq {
+			w.t.Fatalf("event %d got sequence %d", ev.Seq, got.Seq)
+		}
+		if after != nil {
+			after(i, ev)
+		}
+	}
+}
+
+func (w *twin) dump() string {
+	w.t.Helper()
+	s, err := w.proj.Dump(context.Background())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return s
+}
+
+func (w *twin) db() projection.ReadDB {
+	w.t.Helper()
+	db, err := w.proj.Read(context.Background())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return db
+}
+
+// rebuilt is the dump of a fresh projection built from the log's events.
+func (w *twin) rebuilt() string {
+	w.t.Helper()
+	p, err := projection.New(orgproj.New(), prproj.New())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	defer func() {
+		if err := p.Close(); err != nil {
+			w.t.Error(err)
+		}
+	}()
+	if err := p.Rebuild(w.log.Events()); err != nil {
+		w.t.Fatal(err)
+	}
+	s, err := p.Dump(context.Background())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return s
+}
+
+func TestEveryPullRequestEventTypeIsHandled(t *testing.T) {
+	t.Parallel()
+
+	payloads := prdomain.New(orgdomain.New()).Payloads()
+	want := make([]eventlog.Type, 0, len(payloads))
+	for _, p := range payloads {
+		want = append(want, p.EventType())
+	}
+	slices.Sort(want)
+	if got := prproj.New().Types(); !slices.Equal(got, want) {
+		t.Errorf("the projection applies %v, prdomain owns %v", got, want)
+	}
+}
+
+func TestStoryCoversEveryEventType(t *testing.T) {
+	t.Parallel()
+
+	events, err := tellStory(time.Second).Events()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[eventlog.Type]bool{}
+	for _, ev := range events {
+		seen[ev.Type()] = true
+	}
+	for _, p := range prdomain.New(orgdomain.New()).Payloads() {
+		if !seen[p.EventType()] {
+			t.Errorf("no event of type %s in the story", p.EventType())
+		}
+	}
+}
+
+// TestIncrementalAndRebuildAgree is the key test: after every event of the
+// story the database built tick by tick is identical to one rebuilt from the
+// log, with the clock still (same-second ties) and stepping.
+func TestIncrementalAndRebuildAgree(t *testing.T) {
+	t.Parallel()
+
+	for _, step := range []time.Duration{0, time.Second} {
+		events, err := tellStory(step).Events()
+		if err != nil {
+			t.Fatal(err)
+		}
+		w := newTwin(t)
+		w.replay(events, func(i int, ev eventlog.Event) {
+			if got, want := w.dump(), w.rebuilt(); got != want {
+				t.Fatalf("event %d (%s, step %v): incremental and rebuilt databases differ\nincremental:\n%s\nrebuilt:\n%s", i+1, ev.Type(), step, got, want)
+			}
+		})
+		before := w.dump()
+		if err := w.proj.Rebuild(w.log.Events()); err != nil {
+			t.Fatal(err)
+		}
+		if after := w.dump(); after != before {
+			t.Error("Rebuild in place changed the database")
+		}
+	}
+}
