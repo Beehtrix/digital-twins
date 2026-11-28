@@ -49,6 +49,6 @@ Decisions (recorded in docs/base-world.md):
 - The builder has **no clock**, so a future-dated story is recorded rather than scheduled; scheduling happens at load.
 - Names are the twin's own; the stand-ins for the test org's personas are in the doc. Three org repos map the four test-org repos (no `sandbox-b`).
 
-For card 017: add the PR domain to `story.DefaultDomains` and to `twin.domains()` (new backlog idea [shared-domain-list](../backlog/shared-domain-list.md)), add PR handles in the `story` package, and put the PRs after the base world's last event (2025-04-15) in `world.Base`. No card needs correcting.
+For card 017: add the PR domain to `domains.All` in `internal/domains`, the one list the twin and the builder share (follow-up commit; card 008's note about `twin.domains()` is superseded), add PR handles in the `story` package, and put the PRs after the base world's last event (2025-04-15) in `world.Base`. No card needs correcting.
 
 Deferred: forks, profile and installation-change steps (use `Do`), and a second public repository.

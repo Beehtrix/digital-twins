@@ -7,8 +7,8 @@ import (
 	"io"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/domains"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
-	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 )
 
 // ErrStory means the story can't be told: a step was refused by the log's
@@ -31,16 +31,12 @@ type TB interface {
 type Option func(*World)
 
 // WithFactory sets the domains the story is validated against. The default is
-// the organisation domain; a story that uses another domain's events passes
+// the twin's (domains.All); a story that uses another domain's events passes
 // the factory that builds all of them, as the twin does.
 func WithFactory(f eventlog.Factory) Option { return func(w *World) { w.factory = f } }
 
 // WithStep sets the step, as World.Step does.
 func WithStep(d time.Duration) Option { return func(w *World) { w.step = d } }
-
-// DefaultDomains builds the domains a story is validated against unless
-// WithFactory says otherwise: the same set as the twin's.
-func DefaultDomains() []eventlog.Domain { return []eventlog.Domain{orgdomain.New()} }
 
 // World is a story being told. Create one with New. It isn't safe for
 // concurrent use.
@@ -61,7 +57,7 @@ type creation interface {
 // New starts a story whose first event is at start: whole seconds in UTC, or
 // the story fails (see Err).
 func New(start time.Time, opts ...Option) *World {
-	w := &World{factory: DefaultDomains, cursor: start, step: DefaultStep}
+	w := &World{factory: domains.All, cursor: start, step: DefaultStep}
 	for _, o := range opts {
 		o(w)
 	}

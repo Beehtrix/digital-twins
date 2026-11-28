@@ -45,8 +45,8 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
+	"github.com/jay-aye-see-kay/digital-twins/internal/domains"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
-	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
@@ -89,11 +89,6 @@ type Twin struct {
 	reportedBroken bool
 }
 
-// domains builds the log's domains, once for the log and once for each dry
-// run of its schedule. A new domain (pull requests, card 017) is added here
-// and its projection module in New.
-func domains() []eventlog.Domain { return []eventlog.Domain{orgdomain.New()} }
-
 // New builds a twin: it loads the seed (all or nothing, failing with the line
 // that is wrong), builds the projection from what was admitted, and wires it
 // to the log so every later event reaches it.
@@ -111,11 +106,11 @@ func New(cfg Config) (*Twin, error) {
 		err error
 	)
 	if cfg.Seed != nil {
-		l, err = eventlog.Load(cfg.Seed, cfg.Clock, domains)
+		l, err = eventlog.Load(cfg.Seed, cfg.Clock, domains.All)
 		if err != nil {
 			return nil, fmt.Errorf("seed: %w", err)
 		}
-	} else if l, err = eventlog.New(cfg.Clock, domains); err != nil {
+	} else if l, err = eventlog.New(cfg.Clock, domains.All); err != nil {
 		return nil, fmt.Errorf("event log: %w", err)
 	}
 

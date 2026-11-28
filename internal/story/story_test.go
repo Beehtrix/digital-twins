@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/domains"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/story"
@@ -334,7 +335,7 @@ func TestJSONLIsDeterministicAndLoads(t *testing.T) {
 	if !bytes.Equal(a, b) {
 		t.Error("the same story gave different bytes")
 	}
-	l, err := eventlog.Load(bytes.NewReader(a), nil, story.DefaultDomains)
+	l, err := eventlog.Load(bytes.NewReader(a), nil, domains.All)
 	if err != nil {
 		t.Fatalf("the seed does not load: %v", err)
 	}

@@ -71,7 +71,7 @@ seed, err := w.JSONL()
 - **Time is a cursor.** It starts at the time given to `New`, advances one second per event (`Step(0)` for same-second ties), and `At` and `Wait` move it. The log refuses a backwards move. There is no clock, so a story dated in the future is recorded: scheduling happens when a seed is loaded under a clock.
 - **Actors default to the right person**: a user as themselves, an organisation's steps as its owner (`By` changes it), an App's token as the harness. `Do(actor, payload)` appends any event as any actor, which is how causes without a method of their own are written.
 
-The pull request domain (card 017) adds handles the same way (`PR(42).By("alice").At(t0).Review(...)`) and its domain to `story.DefaultDomains`, which must match the twin's own list in `internal/twin` ([backlog](../tasks/backlog/shared-domain-list.md)).
+The pull request domain (card 017) adds handles the same way (`PR(42).By("alice").At(t0).Review(...)`) and its domain to `domains.All` (`internal/domains`), the one list the twin and the builder both use.
 
 ## Decisions
 
