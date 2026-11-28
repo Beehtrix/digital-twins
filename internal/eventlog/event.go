@@ -26,6 +26,8 @@ var (
 	ErrTimestamp = errors.New("invalid timestamp")
 	// ErrNoClock means an event needed stamping and the log has no clock.
 	ErrNoClock = errors.New("no clock")
+	// ErrObserver means an observer refused an otherwise valid event.
+	ErrObserver = errors.New("observer failed")
 	// ErrDuplicateType means two payloads claim the same event type.
 	ErrDuplicateType = errors.New("duplicate event type")
 )
@@ -70,14 +72,27 @@ type Draft struct {
 	Payload Payload
 }
 
-// Clock stamps events. Card 006 builds the real clocks.
+// Clock supplies event timestamps. Card 006 builds the real clocks.
+//
+// Timestamps are whole seconds in UTC. The log only advances the clock after
+// an append succeeds, so a rejected event never moves a stepping clock.
 type Clock interface {
-	// Stamp returns the timestamp for the next event, in whole seconds and UTC,
-	// and moves the clock on by its step (a fixed-step clock advances; a manual
-	// clock does not). It must never return a time earlier than a previous call.
-	// A rejected append has still called Stamp, so a stepping clock may advance
-	// on a failure.
-	Stamp() time.Time
+	// Now is the timestamp for the next event, in whole seconds and UTC. It
+	// must not change the clock, and never returns a time earlier than before.
+	Now() time.Time
+	// Advance moves the clock on by its step after an event stamped from Now
+	// was recorded: a fixed-step clock moves, a manual or wall clock does not.
+	Advance()
+}
+
+// Observer sees every admitted event, once, in sequence order. The projection
+// (card 007) is an observer, so the log and the projection can't diverge.
+type Observer interface {
+	// Observe applies ev to the observer's state. It is called after the event
+	// passed validation and before the log records it. If it returns an error
+	// the event is rejected and not recorded, so an observer should leave its
+	// state unchanged on error (a projection applies in a transaction).
+	Observe(ev Event) error
 }
 
 // Domain is one GitHub domain's contribution to the log: the payloads it owns

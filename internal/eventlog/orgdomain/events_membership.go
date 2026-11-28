@@ -101,7 +101,7 @@ func (p MemberRoleChanged) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if m.role == RoleAdmin && p.Role != RoleAdmin && o.ownerCount() == 1 {
+	if m.role == RoleAdmin && p.Role != RoleAdmin && o.ownerCount() == 1 { // believed: see ownerCount
 		return fmt.Errorf("%w: %q is the last owner of %s", eventlog.ErrNotAllowed, p.Member, o.login)
 	}
 	return nil
@@ -146,8 +146,9 @@ func (p MembershipConcealed) apply(d *Domain, _ eventlog.Event) {
 }
 
 // checkOwnMembership allows only an active member to change their own
-// membership's visibility (believed: GitHub lets owners conceal but not
-// publicise other people's).
+// membership's visibility. believed: GitHub lets owners conceal but not
+// publicise other people's, and the twin allows neither (domain.md, Membership
+// causes); the org docs on publicising membership.
 func checkOwnMembership(d *Domain, ev eventlog.Event, orgLogin, memberLogin string) error {
 	if err := d.requireActor(ev); err != nil {
 		return err
@@ -166,9 +167,11 @@ func checkOwnMembership(d *Domain, ev eventlog.Event, orgLogin, memberLogin stri
 }
 
 // MemberRemoved is an owner removing a member or cancelling an invitation, or
-// the member leaving or declining. The member's direct repository grants
-// survive, which makes them an outside collaborator; whether GitHub does the
-// same is an open question in docs/domain.md.
+// the member leaving or declining.
+//
+// believed (open in docs/domain.md): the member's direct repository grants
+// survive, which makes them an outside collaborator. GitHub may instead remove
+// them; a recording settles it. Their base-permission access ends either way.
 type MemberRemoved struct {
 	Org    string `json:"org"`
 	Member string `json:"member"`
@@ -192,7 +195,7 @@ func (p MemberRemoved) check(d *Domain, ev eventlog.Event) error {
 	if fold(ev.Actor) != fold(p.Member) && !o.isOwner(ev.Actor) {
 		return fmt.Errorf("%w: %q can't remove %q from %s", eventlog.ErrNotAllowed, ev.Actor, p.Member, o.login)
 	}
-	if !m.pending && m.role == RoleAdmin && o.ownerCount() == 1 {
+	if !m.pending && m.role == RoleAdmin && o.ownerCount() == 1 { // believed: see ownerCount
 		return fmt.Errorf("%w: %q is the last owner of %s", eventlog.ErrNotAllowed, p.Member, o.login)
 	}
 	return nil

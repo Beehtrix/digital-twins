@@ -32,11 +32,24 @@ type org struct {
 	login   string
 	members map[string]*member
 
-	// Settings that the rules read. The defaults are GitHub's for a new
-	// organisation.
+	orgSettings
+}
+
+// orgSettings are the settings that the rules read.
+type orgSettings struct {
 	basePermission                 Permission
 	membersCanCreateRepos          bool
 	membersCanChangeRepoVisibility bool
+}
+
+// defaultOrgSettings are a new organisation's settings.
+//
+// believed: the defaults GitHub gives a new organisation (base permission
+// read, members can create repositories, repository admins can't change
+// visibility), from GitHub's organisation settings docs; the test org turned
+// member repository creation off. Not recorded.
+func defaultOrgSettings() orgSettings {
+	return orgSettings{basePermission: Read, membersCanCreateRepos: true, membersCanChangeRepoVisibility: false}
 }
 
 type repo struct {
@@ -46,6 +59,7 @@ type repo struct {
 	visibility    Visibility
 	archived      bool
 	collaborators map[string]Permission
+	parent        string // the source's full name, for a fork
 }
 
 type app struct {
@@ -133,8 +147,10 @@ func (d *Domain) RepoExists(fullName string) bool {
 // Permission is the actor's effective permission on a repository, by the rule
 // in docs/domain.md: the highest of organisation ownership, base permission
 // for members, a direct collaboration, and read on a public repository. An
-// App's bot gets what its installation gives (a coarse approximation: write
-// if any permission is write or admin, else read). The result is None when the
+// App's bot gets what its installation gives (believed: a coarse
+// approximation of GitHub's per-resource permissions, invented for the twin:
+// write if any permission is write or admin, else read; see the backlog card
+// app-bot-permissions). The result is None when the
 // actor can't see the repository, and ok is false if there is no such
 // repository. Teams are not modelled.
 func (d *Domain) Permission(actor, fullName string) (p Permission, ok bool) {
@@ -143,6 +159,15 @@ func (d *Domain) Permission(actor, fullName string) (p Permission, ok bool) {
 		return None, false
 	}
 	return d.effective(actor, r), true
+}
+
+// Parent returns the full name of the repository this one was forked from.
+func (d *Domain) Parent(fullName string) (parent string, ok bool) {
+	r, found := d.repos[fold(fullName)]
+	if !found || r.parent == "" {
+		return "", false
+	}
+	return r.parent, true
 }
 
 // CanRead reports whether the actor can see the repository, which is the rule
@@ -200,6 +225,7 @@ func (o *org) mayCreateRepos(login string) bool {
 	return o.membersCanCreateRepos && m != nil && !m.pending
 }
 
+// believed: invented, as the doc on Permission says.
 func (d *Domain) botPermission(actor string, o *org, r *repo) Permission {
 	slug, ok := strings.CutSuffix(actor, BotSuffix)
 	if !ok {
@@ -300,6 +326,9 @@ func (o *org) isOwner(login string) bool {
 	return m != nil && !m.pending && m.role == RoleAdmin
 }
 
+// ownerCount counts active owners. believed: GitHub requires an organisation
+// to keep at least one owner (its docs on removing owners), so callers refuse
+// to remove or demote the last.
 func (o *org) ownerCount() int {
 	n := 0
 	for _, m := range o.members {

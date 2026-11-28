@@ -2,6 +2,7 @@ package orgdomain
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 )
@@ -136,7 +137,9 @@ func (RepoSettingsChanged) apply(*Domain, eventlog.Event) {}
 
 // RepoVisibilityChanged is the repository going public or private. The actor
 // is the organisation's owner, or a repository admin if the organisation
-// allows members to change visibility, or the owner of a user's repository.
+// allows members to change visibility (believed: the org setting
+// membersCanChangeRepoVisibility, domain.md "Visibility changed"), or the
+// owner of a user's repository.
 type RepoVisibilityChanged struct {
 	Repo       string     `json:"repo"`
 	Visibility Visibility `json:"visibility"`
@@ -215,8 +218,10 @@ func (p RepoUnarchived) check(d *Domain, ev eventlog.Event) error {
 func (p RepoUnarchived) apply(d *Domain, _ eventlog.Event) { d.repos[fold(p.Repo)].archived = false }
 
 // RepoForked is a user forking a repository they can read into an account
-// they can create repositories in. The fork has the source's visibility at
-// that moment. The projection sets `fork` and `parent`.
+// they can create repositories in, other than the source's own owner. The
+// fork has the source's visibility at that moment (believed: GitHub forks of
+// private repositories are private, and public ones public) and records its
+// parent. The projection sets `fork` and `parent`.
 type RepoForked struct {
 	Source string `json:"source"`
 	Owner  string `json:"owner"`
@@ -240,18 +245,26 @@ func (p RepoForked) check(d *Domain, ev eventlog.Event) error {
 		// Indistinguishable from a repository that doesn't exist.
 		return fmt.Errorf("%w: repository %q", eventlog.ErrReference, p.Source)
 	}
-	return d.checkCanCreateIn(p.Owner, p.Name, ev)
+	if err := d.checkCanCreateIn(p.Owner, p.Name, ev); err != nil {
+		return err
+	}
+	if sourceOwner, _, _ := strings.Cut(p.Source, "/"); fold(sourceOwner) == fold(p.Owner) {
+		return fmt.Errorf("%w: can't fork %s into its own owner", eventlog.ErrInvalid, p.Source)
+	}
+	return nil
 }
 
 func (p RepoForked) apply(d *Domain, _ eventlog.Event) {
-	d.addRepo(p.Owner, p.Name, d.repos[fold(p.Source)].visibility)
+	src := d.repos[fold(p.Source)]
+	d.addRepo(p.Owner, p.Name, src.visibility)
+	d.repos[fold(p.Owner+"/"+p.Name)].parent = src.fullName()
 }
 
 // CollaboratorAdded is a repository admin granting a user a direct
 // permission. For a user who isn't a member of the organisation this makes
 // them an outside collaborator. The twin seeds the grant directly, without a
-// pending invitation. A user's own repository only has write collaborators
-// (believed).
+// pending invitation. believed: a user's own repository only has write
+// collaborators (GitHub's docs on permission levels for a personal account).
 type CollaboratorAdded struct {
 	Repo       string     `json:"repo"`
 	User       string     `json:"user"`
@@ -340,7 +353,7 @@ func (d *Domain) checkCollaboration(repoName, login string, perm Permission, ev 
 	if !perm.validCollaborator() {
 		return nil, fmt.Errorf("%w: permission %q (want read, triage, write, maintain or admin)", eventlog.ErrInvalid, perm)
 	}
-	if !r.ownerIsOrg && perm != Write {
+	if !r.ownerIsOrg && perm != Write { // believed: see CollaboratorAdded
 		return nil, fmt.Errorf("%w: collaborators on a user's repository can only have write, not %q", eventlog.ErrNotAllowed, perm)
 	}
 	if !r.ownerIsOrg && fold(login) == fold(r.owner) {

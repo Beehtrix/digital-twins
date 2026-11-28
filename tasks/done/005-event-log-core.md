@@ -42,3 +42,9 @@ Decisions are in [docs/event-log.md](../../docs/event-log.md), linked from AGENT
 Deferred: commits pushed (needs commit content; `RepoCreated.AutoInit` stands in), repository delete, rename and transfer (not in v1), billing managers, `internal` visibility, teams. New backlog ideas: `collaborator-invitations`, `app-bot-permissions`.
 
 For later cards: 006 should implement `eventlog.Clock.Stamp` and may add its own read-only `Now`; 007 can consume `Log.After(seq)` and should mirror the same default settings (base permission `read`, members can create repositories) and `RepoCreated.Branch()`; 009's builder should call `Log.Append` with `Draft.At` set. No card needs correcting.
+
+### Review follow-up
+
+- `Clock` is now `Now()` plus `Advance()` (called only after a successful append), so rejected events don't move a stepping clock. `Log.Subscribe` adds observers for card 007, called before recording; an error rejects the event. `Load` is a constructor and returns no log on error. The single-writer rule is documented on `Log` (no mutex).
+- Believed rules are labelled `believed:` in code; org defaults are in `defaultOrgSettings`. A removed member keeps their direct grants (believed, tested). Forks record their parent (`Domain.Parent`) and can't go into the source's owner.
+- **Deferred to card 006:** future-dated events are to be held in a schedule and sequenced when the clock reaches them, not admitted early (reasoning in [docs/event-log.md](../../docs/event-log.md)). 005 does not implement the schedule; until 006, seeds must not contain events later than the clock. Card 006 should also load future-dated seed events into that schedule.

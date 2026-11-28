@@ -73,8 +73,7 @@ func (p UserProfileChanged) check(d *Domain, ev eventlog.Event) error {
 func (UserProfileChanged) apply(*Domain, eventlog.Event) {}
 
 // OrgCreated is a user creating an organisation, and becoming its first
-// owner. A new organisation has GitHub's defaults: base permission read,
-// members can create repositories, and members can't change visibility.
+// owner. A new organisation has defaultOrgSettings.
 type OrgCreated struct {
 	Login       string `json:"login"`
 	Name        string `json:"name,omitempty"`
@@ -101,10 +100,9 @@ func (p OrgCreated) check(d *Domain, ev eventlog.Event) error {
 
 func (p OrgCreated) apply(d *Domain, ev eventlog.Event) {
 	d.orgs[fold(p.Login)] = &org{
-		login:                 p.Login,
-		members:               map[string]*member{fold(ev.Actor): {role: RoleAdmin}},
-		basePermission:        Read,
-		membersCanCreateRepos: true,
+		login:       p.Login,
+		members:     map[string]*member{fold(ev.Actor): {role: RoleAdmin}},
+		orgSettings: defaultOrgSettings(),
 	}
 }
 

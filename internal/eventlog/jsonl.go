@@ -40,31 +40,38 @@ func (l *Log) Save(w io.Writer) error {
 	return nil
 }
 
-// Load reads JSONL events and admits each through the same validation as
-// Append, so a bad reference, a gap in the sequence, a decreasing timestamp or
-// an unknown field fails loudly with the line number. Events keep the
-// sequence number and timestamp in the file, which must continue the log. On
-// error the log holds the events before the bad line; discard it.
-func (l *Log) Load(r io.Reader) error {
+// Load builds a log from JSONL events, admitting each through the same
+// validation as Append, so a bad reference, a gap in the sequence, a
+// decreasing timestamp or an unknown field fails loudly with the line number.
+// Events keep the sequence number and timestamp in the file, which must start
+// at 1. The domains must be fresh (unused). On error no log is returned, so a
+// half-loaded log can't be used; the domains are spent too.
+//
+// The returned log has no observers; subscribe, then feed them Events.
+func Load(r io.Reader, clock Clock, domains ...Domain) (*Log, error) {
+	l, err := New(clock, domains...)
+	if err != nil {
+		return nil, err
+	}
 	br := bufio.NewReader(r)
 	for line := 1; ; line++ {
 		raw, err := br.ReadBytes('\n')
 		atEOF := errors.Is(err, io.EOF)
 		if err != nil && !atEOF {
-			return fmt.Errorf("read line %d: %w", line, err)
+			return nil, fmt.Errorf("read line %d: %w", line, err)
 		}
 		if len(raw) == 0 {
-			return nil // a clean end: the last line had its newline
+			return l, nil // a clean end: the last line had its newline
 		}
 		ev, derr := l.decode(raw)
 		if derr != nil {
-			return fmt.Errorf("line %d: %w", line, derr)
+			return nil, fmt.Errorf("line %d: %w", line, derr)
 		}
 		if aerr := l.admit(ev); aerr != nil {
-			return fmt.Errorf("line %d: %w", line, aerr)
+			return nil, fmt.Errorf("line %d: %w", line, aerr)
 		}
 		if atEOF {
-			return nil // the last line had no newline
+			return l, nil // the last line had no newline
 		}
 	}
 }

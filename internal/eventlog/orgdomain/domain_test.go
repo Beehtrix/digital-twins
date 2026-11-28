@@ -16,11 +16,8 @@ import (
 // secondClock stamps one second after the last event.
 type secondClock struct{ next time.Time }
 
-func (c *secondClock) Stamp() time.Time {
-	t := c.next
-	c.next = c.next.Add(time.Second)
-	return t
-}
+func (c *secondClock) Now() time.Time { return c.next }
+func (c *secondClock) Advance()       { c.next = c.next.Add(time.Second) }
 
 func start() time.Time { return time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC) }
 
@@ -134,10 +131,11 @@ func TestEveryEventTypeAppliesAndRoundTrips(t *testing.T) {
 	if err := w.log.Save(&saved); err != nil {
 		t.Fatal(err)
 	}
-	loaded := newWorld(t)
-	if err := loaded.log.Load(bytes.NewReader(saved.Bytes())); err != nil {
+	loadedLog, err := eventlog.Load(bytes.NewReader(saved.Bytes()), nil, orgdomain.New())
+	if err != nil {
 		t.Fatalf("load: %v\n%s", err, saved.String())
 	}
+	loaded := &world{t: t, log: loadedLog}
 	var again bytes.Buffer
 	if err := loaded.log.Save(&again); err != nil {
 		t.Fatal(err)
@@ -257,6 +255,7 @@ func repoRejections() []rejection {
 		{"unarchive an unarchived repo", "alice", orgdomain.RepoUnarchived{Repo: "acme/api"}, eventlog.ErrInvalid},
 		{"fork a private repo you can't see", "carol", orgdomain.RepoForked{Source: "acme/api", Owner: "carol", Name: "api"}, eventlog.ErrReference},
 		{"fork into a name in use", "carol", orgdomain.RepoForked{Source: "acme/web", Owner: "acme", Name: "api"}, eventlog.ErrNotAllowed},
+		{"fork into the source's own owner", "alice", orgdomain.RepoForked{Source: "acme/web", Owner: "acme", Name: "web2"}, eventlog.ErrInvalid},
 		{"fork into someone's account", "carol", orgdomain.RepoForked{Source: "acme/web", Owner: "dave", Name: "web"}, eventlog.ErrNotAllowed},
 	}
 }
@@ -434,6 +433,19 @@ func TestPermissionFollowsTheRulesInDomainMD(t *testing.T) {
 	w.do("alice", orgdomain.RepoVisibilityChanged{Repo: "acme/web", Visibility: orgdomain.Private})
 	if w.org.CanRead("dave", "acme/web") {
 		t.Error("a pending invitee can read a repo that went private")
+	}
+}
+
+func TestForkRecordsItsParent(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	w.do("bob", orgdomain.RepoForked{Source: "acme/api", Owner: "bob", Name: "api"})
+	if got, ok := w.org.Parent("bob/api"); !ok || got != "acme/api" {
+		t.Errorf("Parent(bob/api) = %q, %v; want acme/api", got, ok)
+	}
+	if _, ok := w.org.Parent("acme/api"); ok {
+		t.Error("a repository that isn't a fork has a parent")
 	}
 }
 

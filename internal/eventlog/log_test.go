@@ -61,11 +61,8 @@ type stepClock struct {
 	step time.Duration
 }
 
-func (c *stepClock) Stamp() time.Time {
-	t := c.next
-	c.next = c.next.Add(c.step)
-	return t
-}
+func (c *stepClock) Now() time.Time { return c.next }
+func (c *stepClock) Advance()       { c.next = c.next.Add(c.step) }
 
 func start() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) }
 
@@ -239,8 +236,9 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		t.Errorf("first line = %s, want %s", first, want)
 	}
 
-	loaded, d := newLog(t, time.Second)
-	if err := loaded.Load(bytes.NewReader(saved.Bytes())); err != nil {
+	d := &noteDomain{}
+	loaded, err := eventlog.Load(bytes.NewReader(saved.Bytes()), &stepClock{next: start(), step: time.Second}, d)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if len(d.applied) != 3 {
@@ -267,9 +265,9 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 func TestLoadAcceptsAMissingFinalNewline(t *testing.T) {
 	t.Parallel()
 
-	l, _ := newLog(t, time.Second)
 	line := `{"seq":1,"at":"2026-01-02T03:04:05Z","actor":"alice","type":"note","payload":{"text":"a"}}`
-	if err := l.Load(strings.NewReader(line)); err != nil {
+	l, err := eventlog.Load(strings.NewReader(line), nil, &noteDomain{})
+	if err != nil {
 		t.Fatal(err)
 	}
 	if l.Len() != 1 {
@@ -309,8 +307,10 @@ func TestLoadFailsLoudly(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			l, _ := newLog(t, time.Second)
-			err := l.Load(strings.NewReader(tt.input))
+			l, err := eventlog.Load(strings.NewReader(tt.input), nil, &noteDomain{})
+			if l != nil {
+				t.Error("a failed Load returned a log")
+			}
 			if !errors.Is(err, tt.want) {
 				t.Fatalf("error = %v, want %v", err, tt.want)
 			}
@@ -338,5 +338,62 @@ func TestIdenticalDraftsGiveIdenticalBytes(t *testing.T) {
 	first, second := build(), build()
 	if first != second {
 		t.Error("two runs from the same inputs differ")
+	}
+}
+
+func TestRejectedAppendDoesNotAdvanceTheClock(t *testing.T) {
+	t.Parallel()
+
+	l, _ := newLog(t, time.Second)
+	if _, err := l.Append(eventlog.Draft{Actor: "alice", Payload: note{Text: "banned"}}); !errors.Is(err, errBanned) {
+		t.Fatalf("error = %v, want errBanned", err)
+	}
+	if ev := appendNote(t, l, "ok"); !ev.At.Equal(start()) {
+		t.Errorf("first recorded event at %s, want %s: the rejection moved the clock", ev.At, start())
+	}
+	// An event with its own timestamp doesn't move the clock either.
+	if _, err := l.Append(eventlog.Draft{Actor: "alice", At: start().Add(time.Hour), Payload: note{}}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+type countObserver struct {
+	seen []int64
+	fail bool
+}
+
+var errRefused = errors.New("refused")
+
+func (o *countObserver) Observe(ev eventlog.Event) error {
+	if o.fail {
+		return errRefused
+	}
+	o.seen = append(o.seen, ev.Seq)
+	return nil
+}
+
+func TestObserversSeeEachAdmittedEventOnce(t *testing.T) {
+	t.Parallel()
+
+	l, d := newLog(t, time.Second)
+	obs := &countObserver{}
+	l.Subscribe(obs)
+	appendNote(t, l, "a")
+	if _, err := l.Append(eventlog.Draft{Actor: "alice", Payload: note{Text: "banned"}}); err == nil {
+		t.Fatal("want a rejection")
+	}
+	appendNote(t, l, "b")
+	if len(obs.seen) != 2 || obs.seen[0] != 1 || obs.seen[1] != 2 {
+		t.Errorf("observer saw %v, want [1 2]", obs.seen)
+	}
+
+	// An observer that fails rejects the event: nothing is recorded or applied.
+	obs.fail = true
+	_, err := l.Append(eventlog.Draft{Actor: "alice", Payload: note{Text: "c"}})
+	if !errors.Is(err, eventlog.ErrObserver) || !errors.Is(err, errRefused) {
+		t.Errorf("error = %v, want ErrObserver wrapping the observer's error", err)
+	}
+	if l.Len() != 2 || len(d.applied) != 2 {
+		t.Errorf("an event the observer refused was recorded: %d events", l.Len())
 	}
 }
