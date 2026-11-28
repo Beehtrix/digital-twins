@@ -32,24 +32,29 @@ type org struct {
 	login   string
 	members map[string]*member
 
-	orgSettings
+	Settings
 }
 
-// orgSettings are the settings that the rules read.
-type orgSettings struct {
-	basePermission                 Permission
-	membersCanCreateRepos          bool
-	membersCanChangeRepoVisibility bool
+// Settings are an organisation's settings that affect reads and the rules.
+// The projection stores the same set, starting from DefaultSettings, so the
+// two can't disagree about a new organisation.
+type Settings struct {
+	BasePermission                 Permission
+	TwoFactorRequired              bool
+	MembersCanCreateRepos          bool
+	MembersCanForkPrivateRepos     bool
+	MembersCanChangeRepoVisibility bool
 }
 
-// defaultOrgSettings are a new organisation's settings.
+// DefaultSettings are a new organisation's settings.
 //
 // believed: the defaults GitHub gives a new organisation (base permission
 // read, members can create repositories, repository admins can't change
-// visibility), from GitHub's organisation settings docs; the test org turned
-// member repository creation off. Not recorded.
-func defaultOrgSettings() orgSettings {
-	return orgSettings{basePermission: Read, membersCanCreateRepos: true, membersCanChangeRepoVisibility: false}
+// visibility, no 2FA requirement, members can't fork private repositories),
+// from GitHub's organisation settings docs; the test org turned member
+// repository creation off. Not recorded.
+func DefaultSettings() Settings {
+	return Settings{BasePermission: Read, MembersCanCreateRepos: true}
 }
 
 type repo struct {
@@ -178,42 +183,73 @@ func (d *Domain) CanRead(actor, fullName string) bool {
 }
 
 func (d *Domain) effective(actor string, r *repo) Permission {
+	a := Access{Public: r.visibility == Public}
+	if p, ok := r.collaborators[fold(actor)]; ok {
+		a.Direct = p
+	}
+	if !r.ownerIsOrg {
+		a.UserOwner = fold(actor) == fold(r.owner)
+		return a.Permission()
+	}
+	o := d.orgs[fold(r.owner)]
+	m := o.members[fold(actor)]
+	a.OrgMember = m != nil && !m.pending
+	a.OrgOwner = o.isOwner(actor)
+	a.Base = o.BasePermission
+	a.Bot = d.botPermission(actor, o, r)
+	return a.Permission()
+}
+
+// Access is everything the effective-permission rule reads about one actor and
+// one repository. Domain computes it from its index and the projection from
+// its tables, and both ask Permission, so the rule exists once.
+type Access struct {
+	// Public is true if the repository is public.
+	Public bool
+	// Direct is the actor's direct collaboration, or None.
+	Direct Permission
+	// UserOwner is true if the repository is a user's own and the actor is
+	// that user.
+	UserOwner bool
+	// OrgOwner is true if the repository belongs to an organisation the actor
+	// owns (an active owner).
+	OrgOwner bool
+	// OrgMember is true if the repository belongs to an organisation the actor
+	// is an active member of (owners included).
+	OrgMember bool
+	// Base is the organisation's base permission; it only counts for members.
+	Base Permission
+	// Bot is what the actor's App installation grants on this repository, or
+	// None (see BotLevel).
+	Bot Permission
+}
+
+// Permission is the highest of the grants in docs/domain.md "Effective
+// permission": read on a public repository, a direct collaboration, admin for
+// the owner, the organisation's base permission for a member, and an App
+// installation's grant. Teams are not modelled.
+func (a Access) Permission() Permission {
 	best := None
 	raise := func(p Permission) {
 		if p.Rank() > best.Rank() {
 			best = p
 		}
 	}
-	if r.visibility == Public {
+	if a.Public {
 		raise(Read)
 	}
-	if p, ok := r.collaborators[fold(actor)]; ok {
-		raise(p)
+	raise(a.Direct)
+	if a.UserOwner {
+		raise(Admin)
 	}
-	if !r.ownerIsOrg {
-		if fold(actor) == fold(r.owner) {
-			raise(Admin)
-		}
-		return best
+	if a.OrgOwner {
+		raise(Admin)
 	}
-	o := d.orgs[fold(r.owner)]
-	raise(o.memberPermission(actor))
-	raise(d.botPermission(actor, o, r))
+	if a.OrgMember {
+		raise(a.Base)
+	}
+	raise(a.Bot)
 	return best
-}
-
-// memberPermission is what an active member gets from the organisation
-// itself: admin for an owner, else the base permission.
-func (o *org) memberPermission(login string) Permission {
-	m := o.members[fold(login)]
-	switch {
-	case m == nil || m.pending:
-		return None
-	case m.role == RoleAdmin:
-		return Admin
-	default:
-		return o.basePermission
-	}
 }
 
 // mayCreateRepos reports whether login can create repositories in the org.
@@ -222,7 +258,7 @@ func (o *org) mayCreateRepos(login string) bool {
 		return true
 	}
 	m := o.members[fold(login)]
-	return o.membersCanCreateRepos && m != nil && !m.pending
+	return o.MembersCanCreateRepos && m != nil && !m.pending
 }
 
 // believed: invented, as the doc on Permission says.
@@ -235,7 +271,15 @@ func (d *Domain) botPermission(actor string, o *org, r *repo) Permission {
 	if inst == nil || (inst.selection == SelectionSelected && !inst.repos[fold(r.name)]) {
 		return None
 	}
-	for _, level := range inst.permissions {
+	return BotLevel(inst.permissions)
+}
+
+// BotLevel is what an installation's permissions give its bot on a repository
+// the installation covers (believed: invented, a coarse approximation of
+// GitHub's per-resource permissions; write if any permission is write or
+// admin, else read; see the backlog card app-bot-permissions).
+func BotLevel(permissions map[string]string) Permission {
+	for _, level := range permissions {
 		if level == string(Write) || level == string(Admin) {
 			return Write
 		}

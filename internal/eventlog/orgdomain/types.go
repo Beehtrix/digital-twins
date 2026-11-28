@@ -106,6 +106,10 @@ var (
 
 func fold(s string) string { return strings.ToLower(s) }
 
+// Fold is the form logins, repository names and slugs are compared in: GitHub
+// matches them case-insensitively, so the projection's lookup keys use it too.
+func Fold(s string) string { return fold(s) }
+
 func validLogin(login string) error {
 	if !loginPattern.MatchString(login) || strings.Contains(login, "--") {
 		return fmt.Errorf("%w: %q is not a valid login", eventlog.ErrInvalid, login)

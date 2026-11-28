@@ -13,7 +13,7 @@ flowchart LR
         admit[admit: sequence, actor, type,<br/>timestamp, then Domain.Check] --> events[(events in sequence order)]
         admit --> apply[Domain.Apply]
     end
-    events --> projection[Projection, card 007]
+    events --> projection[Projection, docs/projection.md]
 ```
 
 - **Envelope** (`internal/eventlog`): `Seq`, `At`, `Actor`, and a typed `Payload`. The payload holds only the cause. Derived fields never appear in it.
@@ -43,7 +43,7 @@ flowchart LR
 - **Payload decoding is strict.** Unknown fields, a missing or `null` payload, trailing data and a sub-second or non-UTC timestamp all fail with the line number. A fixture typo can't silently become a default.
 - **Settings default to GitHub's.** A new organisation has base permission `read`, members can create repositories, and members can't change visibility (believed). `OrgCreated` carries no settings; `OrgSettingChanged` changes them.
 - **One cause, one event type** (`membership_publicised` and `membership_concealed`, `repo_archived` and `repo_unarchived`), except where domain.md names one cause (`repo_visibility_changed`).
-- **Invented rules are labelled `believed:` in code**, with the source they come from: user-repository collaborators are write-only, the last owner can't leave or step down, `defaultOrgSettings`, the bot's coarse permission, forks inheriting visibility, `membersCanChangeRepoVisibility`, and a removed member keeping their direct grants (open in [domain.md](domain.md)). A recording replaces each.
+- **Invented rules are labelled `believed:` in code**, with the source they come from: user-repository collaborators are write-only, the last owner can't leave or step down, `DefaultSettings`, the bot's coarse permission, forks inheriting visibility, `MembersCanChangeRepoVisibility`, and a removed member keeping their direct grants (open in [domain.md](domain.md)). A recording replaces each.
 - **Bots get a coarse permission.** An App's bot on a repository in its installation has write if any installation permission is write or admin, else read. That is enough to ask "can this actor see the repository" and nothing finer; the PR domain refines it when it needs per-resource permissions ([backlog](../tasks/backlog/app-bot-permissions.md)).
 - **Seeding is direct.** Invitations are accepted and collaborators granted in one event each, with no pending state for collaborators ([backlog](../tasks/backlog/collaborator-invitations.md)).
 

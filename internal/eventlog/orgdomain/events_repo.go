@@ -138,7 +138,7 @@ func (RepoSettingsChanged) apply(*Domain, eventlog.Event) {}
 // RepoVisibilityChanged is the repository going public or private. The actor
 // is the organisation's owner, or a repository admin if the organisation
 // allows members to change visibility (believed: the org setting
-// membersCanChangeRepoVisibility, domain.md "Visibility changed"), or the
+// MembersCanChangeRepoVisibility, domain.md "Visibility changed"), or the
 // owner of a user's repository.
 type RepoVisibilityChanged struct {
 	Repo       string     `json:"repo"`
@@ -164,7 +164,7 @@ func (p RepoVisibilityChanged) check(d *Domain, ev eventlog.Event) error {
 	}
 	if r.ownerIsOrg {
 		o := d.orgs[fold(r.owner)]
-		if !o.isOwner(ev.Actor) && !o.membersCanChangeRepoVisibility {
+		if !o.isOwner(ev.Actor) && !o.MembersCanChangeRepoVisibility {
 			return fmt.Errorf("%w: %s doesn't let repository admins change visibility", eventlog.ErrNotAllowed, o.login)
 		}
 	}

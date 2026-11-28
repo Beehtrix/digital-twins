@@ -1,0 +1,238 @@
+package projection_test
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+)
+
+var (
+	errBoom      = errors.New("boom")
+	errSystemRan = errors.New("system failed")
+)
+
+// userModule is a minimal module: it records each user_created in a table and
+// runs a system that counts them. A login of "boom" fails Apply, and "sys"
+// fails the system, after Apply wrote its row.
+type userModule struct{ name string }
+
+func (m userModule) Name() string { return m.name }
+func (userModule) Types() []eventlog.Type {
+	return []eventlog.Type{orgdomain.TypeUserCreated}
+}
+
+func (m userModule) Schema() []string {
+	return []string{`CREATE TABLE ` + m.name + `_users (id INTEGER PRIMARY KEY, login TEXT NOT NULL) STRICT`,
+		`CREATE TABLE ` + m.name + `_count (n INTEGER NOT NULL) STRICT`,
+		`INSERT INTO ` + m.name + `_count (n) VALUES (0)`}
+}
+
+func (m userModule) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	login := ev.Payload.(orgdomain.UserCreated).Login //nolint:forcetypeassert // the test only feeds user_created
+	if login == "boom" {
+		return errBoom
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO `+m.name+`_users (id, login) VALUES (?, ?)`, ev.Seq, login) //nolint:gosec // the test names its own tables
+	return err                                                                                             //nolint:wrapcheck // a test double
+}
+
+func (m userModule) Systems() []projection.System {
+	return []projection.System{{Name: "count", Run: func(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+		if ev.Payload.(orgdomain.UserCreated).Login == "sys" { //nolint:forcetypeassert // as above
+			return errSystemRan
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE `+m.name+`_count SET n = (SELECT COUNT(*) FROM `+m.name+`_users)`) //nolint:gosec // as above
+		return err                                                                                               //nolint:wrapcheck // a test double
+	}}}
+}
+
+func userEvent(seq int64, login string) eventlog.Event {
+	return eventlog.Event{
+		Seq: seq, At: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), Actor: login,
+		Payload: orgdomain.UserCreated{Login: login},
+	}
+}
+
+func count(t *testing.T, p *projection.Projection, table string) int {
+	t.Helper()
+	var n int
+	if err := p.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM `+table).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestOneEventPerTick(t *testing.T) {
+	t.Parallel()
+
+	p, err := projection.New(userModule{name: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close() //nolint:errcheck // a test
+	for i, login := range []string{"alice", "bob"} {
+		if err := p.Observe(userEvent(int64(i+1), login)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if p.Applied() != 2 || count(t, p, "a_users") != 2 {
+		t.Errorf("applied %d, rows %d", p.Applied(), count(t, p, "a_users"))
+	}
+	var n int
+	if err := p.DB().QueryRowContext(context.Background(), `SELECT n FROM a_count`).Scan(&n); err != nil || n != 2 {
+		t.Errorf("the system saw %d users (%v), want 2: it runs in the same tick as the apply", n, err)
+	}
+	if err := p.Observe(userEvent(5, "carol")); !errors.Is(err, projection.ErrOutOfOrder) {
+		t.Errorf("skipping a sequence number: %v", err)
+	}
+	if err := p.Observe(userEvent(2, "carol")); !errors.Is(err, projection.ErrOutOfOrder) {
+		t.Errorf("repeating one: %v", err)
+	}
+}
+
+func TestFailedTickRollsBack(t *testing.T) {
+	t.Parallel()
+
+	p, err := projection.New(userModule{name: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close() //nolint:errcheck // a test
+	if err := p.Observe(userEvent(1, "alice")); err != nil {
+		t.Fatal(err)
+	}
+	before, err := p.Dump(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Observe(userEvent(2, "boom")); !errors.Is(err, projection.ErrApply) || !errors.Is(err, errBoom) {
+		t.Errorf("apply failure: %v", err)
+	}
+	// The system fails after Apply wrote its row: the row must go too.
+	if err := p.Observe(userEvent(2, "sys")); !errors.Is(err, projection.ErrSystem) || !errors.Is(err, errSystemRan) {
+		t.Errorf("system failure: %v", err)
+	}
+	after, err := p.Dump(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if before != after || p.Applied() != 1 {
+		t.Errorf("a failed tick left a trace (applied %d):\n%s\n%s", p.Applied(), before, after)
+	}
+	if err := p.Observe(userEvent(2, "bob")); err != nil {
+		t.Errorf("the projection should carry on after a rolled-back tick: %v", err)
+	}
+}
+
+func TestModuleRegistration(t *testing.T) {
+	t.Parallel()
+
+	if _, err := projection.New(userModule{name: "a"}, userModule{name: "b"}); !errors.Is(err, projection.ErrDuplicateType) {
+		t.Errorf("two modules for one type: %v", err)
+	}
+	p, err := projection.New(userModule{name: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close() //nolint:errcheck // a test
+	if got := p.EventTypes(); len(got) != 1 || got[0] != orgdomain.TypeUserCreated {
+		t.Errorf("event types %v", got)
+	}
+	other := eventlog.Event{Seq: 1, At: userEvent(1, "x").At, Actor: "x", Payload: orgdomain.UserProfileChanged{Login: "x"}}
+	if err := p.Observe(other); !errors.Is(err, projection.ErrNoModule) {
+		t.Errorf("an event type no module applies: %v", err)
+	}
+}
+
+func TestRebuildMatchesAndFailsAtomically(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	events := []eventlog.Event{userEvent(1, "alice"), userEvent(2, "bob"), userEvent(3, "carol")}
+	inc, err := projection.New(userModule{name: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer inc.Close() //nolint:errcheck // a test
+	for _, ev := range events {
+		if err := inc.Observe(ev); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := inc.Dump(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(want, `# a_users (id, login)`) || !strings.Contains(want, `2 | "bob"`) {
+		t.Errorf("unexpected dump:\n%s", want)
+	}
+
+	reb, err := projection.New(userModule{name: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reb.Close() //nolint:errcheck // a test
+	if err := reb.Observe(userEvent(1, "stale")); err != nil {
+		t.Fatal(err)
+	}
+	if err := reb.Rebuild(events); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := reb.Dump(ctx); err != nil || got != want || reb.Applied() != 3 {
+		t.Errorf("rebuild differs (%v, applied %d):\n%s", err, reb.Applied(), got)
+	}
+
+	bad := []eventlog.Event{userEvent(1, "alice"), userEvent(2, "boom")}
+	if err := reb.Rebuild(bad); !errors.Is(err, errBoom) {
+		t.Errorf("rebuild with a bad event: %v", err)
+	}
+	if got, err := reb.Dump(ctx); err != nil || got != want || reb.Applied() != 3 {
+		t.Error("a failed rebuild changed the projection")
+	}
+	if err := reb.Observe(userEvent(4, "dave")); err != nil {
+		t.Errorf("the projection should still work after a failed rebuild: %v", err)
+	}
+}
+
+// TestObserverFailureBreaksTheLog is the carry-over from card 005: the
+// projection is the one fallible observer, and its error makes the log fatally
+// broken.
+func TestObserverFailureBreaksTheLog(t *testing.T) {
+	t.Parallel()
+
+	clk, err := clock.NewStep(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, err := eventlog.New(clk, func() []eventlog.Domain { return []eventlog.Domain{orgdomain.New()} })
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := projection.New(userModule{name: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close() //nolint:errcheck // a test
+	l.Subscribe(p)
+	if _, err := l.Append(eventlog.Draft{Actor: "alice", Payload: orgdomain.UserCreated{Login: "alice"}}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = l.Append(eventlog.Draft{Actor: "boom", Payload: orgdomain.UserCreated{Login: "boom"}})
+	if !errors.Is(err, eventlog.ErrObserver) || !errors.Is(err, errBoom) {
+		t.Fatalf("append the failing event: %v", err)
+	}
+	if _, err := l.Append(eventlog.Draft{Actor: "bob", Payload: orgdomain.UserCreated{Login: "bob"}}); !errors.Is(err, eventlog.ErrBroken) {
+		t.Errorf("append after the failure: %v, want ErrBroken", err)
+	}
+	if l.Len() != 1 || p.Applied() != 1 || count(t, p, "a_users") != 1 {
+		t.Errorf("log has %d events, projection applied %d: they diverged", l.Len(), p.Applied())
+	}
+}

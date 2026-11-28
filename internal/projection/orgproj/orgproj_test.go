@@ -1,0 +1,458 @@
+package orgproj_test
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+)
+
+func start() time.Time { return time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC) }
+
+type world struct {
+	t     *testing.T
+	log   *eventlog.Log
+	org   *orgdomain.Domain
+	proj  *projection.Projection
+	clock *clock.Clock
+}
+
+// newWorld builds a log whose clock steps by step per event, with the
+// projection subscribed, as the server will.
+func newWorld(t *testing.T, step time.Duration) *world {
+	t.Helper()
+	clk, err := clock.NewStep(start(), step)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d *orgdomain.Domain
+	l, err := eventlog.New(clk, func() []eventlog.Domain {
+		dom := orgdomain.New()
+		if d == nil {
+			d = dom // the log's own domain; later calls are dry runs
+		}
+		return []eventlog.Domain{dom}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := projection.New(orgproj.New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := p.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	l.Subscribe(p)
+	return &world{t: t, log: l, org: d, proj: p, clock: clk}
+}
+
+func (w *world) do(actor string, p eventlog.Payload) eventlog.Event {
+	w.t.Helper()
+	ev, err := w.log.Append(eventlog.Draft{Actor: actor, Payload: p})
+	if err != nil {
+		w.t.Fatalf("%s %T: %v", actor, p, err)
+	}
+	return ev
+}
+
+// base is alice owning acme, with bob a member, carol and dave outside,
+// acme/api private, acme/web public, and the App "builder" on acme/api only.
+func (w *world) base() *world {
+	for _, s := range baseSteps() {
+		w.do(s.actor, s.p)
+	}
+	return w
+}
+
+type step struct {
+	actor string
+	p     eventlog.Payload
+}
+
+// story continues base with one event of every remaining type.
+func story() []step {
+	return []step{
+		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
+		{"alice", orgdomain.OrgProfileChanged{Org: "acme", Description: new("Acme Inc")}},
+		{"alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryPermission: new(orgdomain.Write), MembersCanCreateRepositories: new(false), TwoFactorRequired: new(true)}},
+		{orgdomain.HarnessActor, orgdomain.OrgPlanSet{Org: "acme", Name: "free", Space: 976562499, PrivateRepos: 10000, Seats: 5}},
+		{"alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleMember}},
+		{"carol", orgdomain.InvitationAccepted{Org: "acme", Invitee: "carol"}},
+		{"alice", orgdomain.MemberRoleChanged{Org: "acme", Member: "carol", Role: orgdomain.RoleAdmin}},
+		{"bob", orgdomain.MembershipPublicised{Org: "acme", Member: "bob"}},
+		{"bob", orgdomain.MembershipConcealed{Org: "acme", Member: "bob"}},
+		{"alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("the api"), HasWiki: new(false)}},
+		{"alice", orgdomain.RepoVisibilityChanged{Repo: "acme/web", Visibility: orgdomain.Private}},
+		{"alice", orgdomain.RepoArchived{Repo: "acme/web"}},
+		{"alice", orgdomain.RepoUnarchived{Repo: "acme/web"}},
+		{"dave", orgdomain.RepoCreated{Owner: "dave", Name: "tools", Visibility: orgdomain.Public, AutoInit: true}},
+		{"bob", orgdomain.RepoForked{Source: "dave/tools", Owner: "bob", Name: "tools"}},
+		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "dave", Permission: orgdomain.Triage}},
+		{"alice", orgdomain.CollaboratorPermissionChanged{Repo: "acme/api", User: "dave", Permission: orgdomain.Write}},
+		{"alice", orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "dave"}},
+		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/web", User: "dave", Permission: orgdomain.Maintain}},
+		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
+		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
+		{"alice", orgdomain.AppInstalled{
+			App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"web"},
+			Permissions: map[string]string{"contents": "write"},
+		}},
+		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
+	}
+}
+
+func (w *world) dump() string {
+	w.t.Helper()
+	s, err := w.proj.Dump(context.Background())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return s
+}
+
+// rebuilt returns the dump of a fresh projection built from the log's events.
+func (w *world) rebuilt() string {
+	w.t.Helper()
+	p, err := projection.New(orgproj.New())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	defer func() {
+		if err := p.Close(); err != nil {
+			w.t.Error(err)
+		}
+	}()
+	if err := p.Rebuild(w.log.Events()); err != nil {
+		w.t.Fatal(err)
+	}
+	s, err := p.Dump(context.Background())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return s
+}
+
+func TestEveryOrgEventTypeIsHandled(t *testing.T) {
+	t.Parallel()
+
+	payloads := orgdomain.New().Payloads()
+	want := make([]eventlog.Type, 0, len(payloads))
+	for _, p := range payloads {
+		want = append(want, p.EventType())
+	}
+	slices.Sort(want)
+	if got := orgproj.New().Types(); !slices.Equal(got, want) {
+		t.Errorf("the projection applies %v, orgdomain owns %v", got, want)
+	}
+}
+
+func TestStoryCoversEveryEventType(t *testing.T) {
+	t.Parallel()
+
+	w := newWorld(t, time.Second).base()
+	for _, s := range story() {
+		w.do(s.actor, s.p)
+	}
+	seen := map[eventlog.Type]bool{}
+	for _, ev := range w.log.Events() {
+		seen[ev.Type()] = true
+	}
+	for _, p := range w.org.Payloads() {
+		if !seen[p.EventType()] {
+			t.Errorf("no event of type %s in the story", p.EventType())
+		}
+	}
+	if got, want := w.proj.Applied(), int64(w.log.Len()); got != want {
+		t.Errorf("applied %d events, the log has %d", got, want)
+	}
+}
+
+// TestIncrementalAndRebuildAgree is the key test: after every event of the
+// story, the database built tick by tick is identical to one rebuilt from the
+// log, and Rebuild in place gives the same again.
+func TestIncrementalAndRebuildAgree(t *testing.T) {
+	t.Parallel()
+
+	for _, step := range []time.Duration{0, time.Second} {
+		w := newWorld(t, step)
+		steps := slices.Concat(baseSteps(), story())
+		for i, s := range steps {
+			w.do(s.actor, s.p)
+			if got, want := w.dump(), w.rebuilt(); got != want {
+				t.Fatalf("step %d (%T, clock step %v): incremental and rebuilt databases differ\nincremental:\n%s\nrebuilt:\n%s", i+1, s.p, step, got, want)
+			}
+		}
+		before := w.dump()
+		if err := w.proj.Rebuild(w.log.Events()); err != nil {
+			t.Fatal(err)
+		}
+		if after := w.dump(); after != before {
+			t.Errorf("Rebuild in place changed the database")
+		}
+	}
+}
+
+// baseSteps is base as steps, so the tests that need every intermediate state
+// can replay it.
+func baseSteps() []step {
+	var steps []step
+	for _, u := range []string{"alice", "bob", "carol", "dave"} {
+		steps = append(steps, step{u, orgdomain.UserCreated{Login: u}})
+	}
+	return append(steps,
+		step{"alice", orgdomain.OrgCreated{Login: "acme"}},
+		step{"alice", orgdomain.MemberInvited{Org: "acme", Invitee: "bob", Role: orgdomain.RoleMember}},
+		step{"bob", orgdomain.InvitationAccepted{Org: "acme", Invitee: "bob"}},
+		step{"alice", orgdomain.RepoCreated{Owner: "acme", Name: "api", Visibility: orgdomain.Private}},
+		step{"alice", orgdomain.RepoCreated{Owner: "acme", Name: "web", Visibility: orgdomain.Public}},
+		step{"alice", orgdomain.AppRegistered{Slug: "builder", Name: "Builder", Owner: "acme"}},
+		step{"alice", orgdomain.AppInstalled{
+			App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"api"},
+			Permissions: map[string]string{"metadata": "read", "pull_requests": "write"},
+		}},
+	)
+}
+
+// TestPermissionsAgreeWithOrgdomain checks, after every event, that the
+// projection's effective permission for every actor on every repository is
+// what orgdomain's index says, and that a viewer reads a repository exactly
+// when orgdomain says they can.
+func TestPermissionsAgreeWithOrgdomain(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second)
+	rd := orgproj.NewReader(w.proj)
+	actors := []string{"alice", "bob", "carol", "dave", "builder[bot]", "nobody"}
+	repos := []string{"acme/api", "acme/web", "dave/tools", "bob/tools"}
+	for i, s := range slices.Concat(baseSteps(), story()) {
+		w.do(s.actor, s.p)
+		for _, repo := range repos {
+			for _, actor := range actors {
+				want, exists := w.org.Permission(actor, repo)
+				got, err := rd.Permission(ctx, orgproj.Viewer(actor), repo)
+				switch {
+				case !exists:
+					if !errors.Is(err, orgproj.ErrNotFound) {
+						t.Fatalf("step %d: %s reading missing %s: %v", i+1, actor, repo, err)
+					}
+				case !want.AtLeast(orgdomain.Read):
+					if !errors.Is(err, orgproj.ErrNotFound) {
+						t.Fatalf("step %d (%T): %s can't read %s per orgdomain, but the projection gave %q, %v", i+1, s.p, actor, repo, got, err)
+					}
+				case err != nil || got != want:
+					t.Fatalf("step %d (%T): %s on %s: projection %q (%v), orgdomain %q", i+1, s.p, actor, repo, got, err, want)
+				}
+			}
+		}
+	}
+}
+
+func TestNewOrgStartsWithDefaultSettings(t *testing.T) {
+	t.Parallel()
+
+	w := newWorld(t, time.Second)
+	w.do("alice", orgdomain.UserCreated{Login: "alice"})
+	w.do("alice", orgdomain.OrgCreated{Login: "acme"})
+	s := orgdomain.DefaultSettings()
+	var base string
+	var twoFA, create, fork, vis int
+	err := w.proj.DB().QueryRowContext(context.Background(), `SELECT base_permission, two_factor_required, members_can_create_repos,
+		members_can_fork_private_repos, members_can_change_repo_visibility FROM orgs`).Scan(&base, &twoFA, &create, &fork, &vis)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := func(v bool) int {
+		if v {
+			return 1
+		}
+		return 0
+	}
+	if base != string(s.BasePermission) || twoFA != b(s.TwoFactorRequired) || create != b(s.MembersCanCreateRepos) ||
+		fork != b(s.MembersCanForkPrivateRepos) || vis != b(s.MembersCanChangeRepoVisibility) {
+		t.Errorf("a new org's row differs from orgdomain.DefaultSettings: %s %d %d %d %d", base, twoFA, create, fork, vis)
+	}
+}
+
+func TestDerivedOrgState(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	counts := func() (pub, priv, seats int) {
+		t.Helper()
+		err := w.proj.DB().QueryRowContext(ctx, `SELECT public_repos, private_repos, filled_seats FROM orgs`).Scan(&pub, &priv, &seats)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return pub, priv, seats
+	}
+	if pub, priv, seats := counts(); pub != 1 || priv != 1 || seats != 2 {
+		t.Errorf("counts after base: %d public, %d private, %d seats; want 1, 1, 2", pub, priv, seats)
+	}
+	w.do("alice", orgdomain.RepoVisibilityChanged{Repo: "acme/web", Visibility: orgdomain.Private})
+	w.do("alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleMember})
+	if pub, priv, seats := counts(); pub != 0 || priv != 2 || seats != 2 {
+		t.Errorf("counts after going private and inviting: %d, %d, %d; want 0, 2, 2 (a pending invitation takes no seat)", pub, priv, seats)
+	}
+	w.do("carol", orgdomain.InvitationAccepted{Org: "acme", Invitee: "carol"})
+	w.do("bob", orgdomain.RepoForked{Source: "acme/web", Owner: "bob", Name: "web"})
+	if pub, priv, seats := counts(); pub != 0 || priv != 2 || seats != 3 {
+		t.Errorf("counts after a fork into bob's account: %d, %d, %d; want 0, 2, 3 (the fork isn't acme's)", pub, priv, seats)
+	}
+}
+
+func TestUpdatedAtBumps(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	updated := func(table, where, val string) string {
+		t.Helper()
+		var s string
+		if err := w.proj.DB().QueryRowContext(ctx, `SELECT updated_at FROM `+table+` WHERE `+where+` = ?`, val).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	created := updated("actors", "login_key", "acme")
+	if created != "2026-01-01T00:00:04Z" {
+		t.Fatalf("acme created at %s", created)
+	}
+	// Membership and repository creation bump nothing (open, see bump.go).
+	if got := updated("actors", "login_key", "acme"); got != created {
+		t.Errorf("the org's updated_at moved to %s without a profile or setting change", got)
+	}
+	at := w.do("alice", orgdomain.OrgProfileChanged{Org: "acme", Description: new("x")}).At
+	if got := updated("actors", "login_key", "acme"); got != projection.FormatTime(at) {
+		t.Errorf("org profile change: updated_at %s, want %s", got, projection.FormatTime(at))
+	}
+	repoCreated := updated("repos", "full_name_key", "acme/api")
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "carol", Permission: orgdomain.Read})
+	if got := updated("repos", "full_name_key", "acme/api"); got != repoCreated {
+		t.Errorf("a collaborator bumped the repository to %s", got)
+	}
+	at = w.do("alice", orgdomain.RepoArchived{Repo: "acme/api"}).At
+	if got := updated("repos", "full_name_key", "acme/api"); got != projection.FormatTime(at) {
+		t.Errorf("archive: updated_at %s, want %s", got, projection.FormatTime(at))
+	}
+	if got := updated("repos", "full_name_key", "acme/web"); got == projection.FormatTime(at) {
+		t.Error("archiving acme/api bumped acme/web")
+	}
+}
+
+func TestRepoColumnsFromEvents(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	w.do("dave", orgdomain.UserProfileChanged{Login: "dave", Name: new("Dave")})
+	created := w.do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "tools", Visibility: orgdomain.Public, AutoInit: true, DefaultBranch: "trunk"})
+	fork := w.do("bob", orgdomain.RepoForked{Source: "dave/tools", Owner: "bob", Name: "tools"})
+	rd := orgproj.NewReader(w.proj)
+
+	tools, err := rd.Repo(ctx, "bob", "Dave/Tools")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tools.ID != created.Seq || tools.NodeID() == "" || tools.IsEmpty || tools.DefaultBranch != "trunk" ||
+		tools.PushedAt == nil || !tools.PushedAt.Equal(created.At) || tools.Owner.Login != "dave" || tools.Owner.Kind != "User" {
+		t.Errorf("dave/tools: %+v", tools)
+	}
+	forked, err := rd.Repo(ctx, "bob", "bob/tools")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !forked.Fork || forked.ParentID == nil || *forked.ParentID != tools.ID || forked.ID != fork.Seq ||
+		forked.IsEmpty || forked.Permission != orgdomain.Admin {
+		t.Errorf("bob/tools: %+v", forked)
+	}
+	api, err := rd.Repo(ctx, "alice", "acme/api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !api.IsEmpty || api.PushedAt != nil || api.Description != nil || api.Homepage != nil || api.DefaultBranch != "main" ||
+		!api.HasIssues || !api.HasWiki || api.HasDiscussions || !api.Private() || api.Permission != orgdomain.Admin ||
+		api.FullName() != "acme/api" {
+		t.Errorf("acme/api: %+v", api)
+	}
+}
+
+func TestViewersSeeWhatTheyMay(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "dave", Permission: orgdomain.Write})
+	rd := orgproj.NewReader(w.proj)
+
+	type seen struct {
+		viewer orgproj.Viewer
+		repo   string
+		want   orgdomain.Permission // None means not found
+	}
+	for _, c := range []seen{
+		{"alice", "acme/api", orgdomain.Admin},
+		{"ALICE", "ACME/API", orgdomain.Admin},
+		{"bob", "acme/api", orgdomain.Read},
+		{"dave", "acme/api", orgdomain.Write},
+		{"carol", "acme/api", orgdomain.None},
+		{"carol", "acme/web", orgdomain.Read},
+		{"", "acme/api", orgdomain.None},
+		{"", "acme/web", orgdomain.Read},
+		{"unknown", "acme/api", orgdomain.None},
+		{"builder[bot]", "acme/api", orgdomain.Write},
+		{"builder[bot]", "acme/web", orgdomain.Read},
+		{"alice", "acme/missing", orgdomain.None},
+	} {
+		got, err := rd.Permission(ctx, c.viewer, c.repo)
+		if c.want == orgdomain.None {
+			if !errors.Is(err, orgproj.ErrNotFound) {
+				t.Errorf("%q reading %s: %q, %v; want not found", c.viewer, c.repo, got, err)
+			}
+			continue
+		}
+		if err != nil || got != c.want {
+			t.Errorf("%q reading %s: %q, %v; want %q", c.viewer, c.repo, got, err, c.want)
+		}
+	}
+	// A private repository and a missing one give the same error.
+	_, hidden := rd.Repo(ctx, "carol", "acme/api")
+	_, missing := rd.Repo(ctx, "carol", "acme/missing")
+	if hidden == nil || missing == nil || strings.ReplaceAll(hidden.Error(), "acme/api", "X") != strings.ReplaceAll(missing.Error(), "acme/missing", "X") {
+		t.Errorf("hidden and missing differ: %v / %v", hidden, missing)
+	}
+}
+
+// TestRemovedMemberKeepsDirectGrant covers the believed rule that a removed
+// member's collaboration survives, and that base access goes.
+func TestRemovedMemberKeepsDirectGrant(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "bob", Permission: orgdomain.Write})
+	rd := orgproj.NewReader(w.proj)
+	if p, err := rd.Permission(ctx, "bob", "acme/api"); err != nil || p != orgdomain.Write {
+		t.Fatalf("bob before removal: %q, %v", p, err)
+	}
+	w.do("alice", orgdomain.MemberRemoved{Org: "acme", Member: "bob"})
+	if p, err := rd.Permission(ctx, "bob", "acme/api"); err != nil || p != orgdomain.Write {
+		t.Errorf("bob after removal: %q, %v; want the direct write grant", p, err)
+	}
+	w.do("alice", orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "bob"})
+	if _, err := rd.Permission(ctx, "bob", "acme/api"); !errors.Is(err, orgproj.ErrNotFound) {
+		t.Errorf("bob with no grant and no membership: %v; want not found", err)
+	}
+}

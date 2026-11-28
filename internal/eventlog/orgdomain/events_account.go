@@ -73,7 +73,7 @@ func (p UserProfileChanged) check(d *Domain, ev eventlog.Event) error {
 func (UserProfileChanged) apply(*Domain, eventlog.Event) {}
 
 // OrgCreated is a user creating an organisation, and becoming its first
-// owner. A new organisation has defaultOrgSettings.
+// owner. A new organisation has DefaultSettings.
 type OrgCreated struct {
 	Login       string `json:"login"`
 	Name        string `json:"name,omitempty"`
@@ -100,9 +100,9 @@ func (p OrgCreated) check(d *Domain, ev eventlog.Event) error {
 
 func (p OrgCreated) apply(d *Domain, ev eventlog.Event) {
 	d.orgs[fold(p.Login)] = &org{
-		login:       p.Login,
-		members:     map[string]*member{fold(ev.Actor): {role: RoleAdmin}},
-		orgSettings: defaultOrgSettings(),
+		login:    p.Login,
+		members:  map[string]*member{fold(ev.Actor): {role: RoleAdmin}},
+		Settings: DefaultSettings(),
 	}
 }
 
@@ -162,13 +162,19 @@ func (p OrgSettingChanged) check(d *Domain, ev eventlog.Event) error {
 func (p OrgSettingChanged) apply(d *Domain, _ eventlog.Event) {
 	o := d.orgs[fold(p.Org)]
 	if p.DefaultRepositoryPermission != nil {
-		o.basePermission = *p.DefaultRepositoryPermission
+		o.BasePermission = *p.DefaultRepositoryPermission
 	}
 	if p.MembersCanCreateRepositories != nil {
-		o.membersCanCreateRepos = *p.MembersCanCreateRepositories
+		o.MembersCanCreateRepos = *p.MembersCanCreateRepositories
 	}
 	if p.MembersCanChangeRepoVisibility != nil {
-		o.membersCanChangeRepoVisibility = *p.MembersCanChangeRepoVisibility
+		o.MembersCanChangeRepoVisibility = *p.MembersCanChangeRepoVisibility
+	}
+	if p.TwoFactorRequired != nil {
+		o.TwoFactorRequired = *p.TwoFactorRequired
+	}
+	if p.MembersCanForkPrivateRepos != nil {
+		o.MembersCanForkPrivateRepos = *p.MembersCanForkPrivateRepos
 	}
 }
 

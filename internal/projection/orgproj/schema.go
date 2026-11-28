@@ -1,0 +1,172 @@
+package orgproj
+
+import "slices"
+
+// schema is the organisation domain's tables, from docs/domain.md. Both APIs
+// read these rows: REST's snake_case and GraphQL's camelCase fields come from
+// the same columns.
+//
+// Conventions:
+//   - Database IDs are the sequence of the event that created the row
+//     (internal/ids). Node IDs are derived from a kind and the ID, never
+//     stored.
+//   - Timestamps are text in projection.TimeFormat, so they sort as text.
+//   - Logins, repository names and slugs keep the case they were created with;
+//     the *_key columns are lowercase and carry the lookups and uniqueness
+//     (GitHub matches case-insensitively).
+//   - NULL means "not set": the API decides how each side renders it.
+//   - Columns marked derived are written only by systems.
+//   - Tables are STRICT with foreign keys on, so a dangling reference fails
+//     loudly instead of reading as an empty result.
+func schema() []string {
+	return slices.Concat(accountTables(), repoTables(), appTables())
+}
+
+func accountTables() []string {
+	return []string{
+		// Users, organisations and Apps' bots: everything that can own a
+		// repository or act. Users and organisations share one ID space, and a
+		// bot takes its App's ID (they differ in kind, so in node ID).
+		`CREATE TABLE actors (
+		id INTEGER PRIMARY KEY,
+		kind TEXT NOT NULL CHECK (kind IN ('User', 'Organization', 'Bot')),
+		login TEXT NOT NULL,
+		login_key TEXT NOT NULL UNIQUE,
+		name TEXT,
+		description TEXT,
+		email TEXT,
+		location TEXT,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL
+	) STRICT`,
+
+		// Organisation-only columns.
+		`CREATE TABLE orgs (
+		actor_id INTEGER PRIMARY KEY REFERENCES actors (id),
+		base_permission TEXT NOT NULL CHECK (base_permission IN ('none', 'read', 'write', 'admin')),
+		two_factor_required INTEGER NOT NULL,
+		members_can_create_repos INTEGER NOT NULL,
+		members_can_fork_private_repos INTEGER NOT NULL,
+		members_can_change_repo_visibility INTEGER NOT NULL,
+		plan_name TEXT,
+		plan_space INTEGER,
+		plan_private_repos INTEGER,
+		plan_seats INTEGER,
+		-- derived by the org_counts system
+		public_repos INTEGER NOT NULL DEFAULT 0,
+		private_repos INTEGER NOT NULL DEFAULT 0,
+		filled_seats INTEGER NOT NULL DEFAULT 0
+	) STRICT`,
+
+		// An organisation's members, and invited users until they accept.
+		// Sorting members by user ID is creation order.
+		`CREATE TABLE memberships (
+		org_id INTEGER NOT NULL REFERENCES orgs (actor_id),
+		user_id INTEGER NOT NULL REFERENCES actors (id),
+		role TEXT NOT NULL CHECK (role IN ('member', 'admin')),
+		state TEXT NOT NULL CHECK (state IN ('active', 'pending')),
+		public INTEGER NOT NULL,
+		PRIMARY KEY (org_id, user_id)
+	) STRICT, WITHOUT ROWID`,
+	}
+}
+
+func repoTables() []string {
+	return []string{
+		// The feature defaults are believed (GitHub's defaults for a new
+		// repository): issues, wiki and projects on, discussions off, pull
+		// requests on.
+		`CREATE TABLE repos (
+		id INTEGER PRIMARY KEY,
+		owner_id INTEGER NOT NULL REFERENCES actors (id),
+		name TEXT NOT NULL,
+		full_name_key TEXT NOT NULL UNIQUE,
+		visibility TEXT NOT NULL CHECK (visibility IN ('public', 'private')),
+		description TEXT,
+		homepage TEXT,
+		default_branch TEXT NOT NULL,
+		is_empty INTEGER NOT NULL,
+		archived INTEGER NOT NULL DEFAULT 0,
+		disabled INTEGER NOT NULL DEFAULT 0,
+		fork INTEGER NOT NULL DEFAULT 0,
+		parent_id INTEGER REFERENCES repos (id),
+		is_template INTEGER NOT NULL DEFAULT 0,
+		has_issues INTEGER NOT NULL DEFAULT 1,
+		has_wiki INTEGER NOT NULL DEFAULT 1,
+		has_projects INTEGER NOT NULL DEFAULT 1,
+		has_discussions INTEGER NOT NULL DEFAULT 0,
+		has_pull_requests INTEGER NOT NULL DEFAULT 1,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
+		pushed_at TEXT
+	) STRICT`,
+		// The indexes serve the org and owner repository listings, one per sort
+		// (docs/domain.md "Ordering"), each ending in the ID tie-break. Full name
+		// is served by the unique index on full_name_key.
+		`CREATE INDEX repos_by_owner_created ON repos (owner_id, created_at, id)`,
+		`CREATE INDEX repos_by_owner_updated ON repos (owner_id, updated_at, id)`,
+		`CREATE INDEX repos_by_owner_pushed ON repos (owner_id, COALESCE(pushed_at, ''), id)`,
+
+		// Direct grants: a collaborator, who is an outside collaborator when not
+		// a member of the owning organisation.
+		`CREATE TABLE collaborations (
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		user_id INTEGER NOT NULL REFERENCES actors (id),
+		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
+		PRIMARY KEY (repo_id, user_id)
+	) STRICT, WITHOUT ROWID`,
+
+		// The viewer's effective permission on a repository, for every actor that
+		// can act (users and bots) who has at least read, computed by the
+		// permissions system with orgdomain's rule. A repository is visible to a
+		// viewer if it is public or the viewer has a row; an unknown or anonymous
+		// viewer has no rows and only sees public repositories. rank is
+		// orgdomain.Permission.Rank, so reads can compare. Derived.
+		`CREATE TABLE repo_permissions (
+		actor_id INTEGER NOT NULL REFERENCES actors (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
+		rank INTEGER NOT NULL,
+		PRIMARY KEY (actor_id, repo_id)
+	) STRICT, WITHOUT ROWID`,
+		`CREATE INDEX repo_permissions_by_repo ON repo_permissions (repo_id, actor_id)`,
+	}
+}
+
+func appTables() []string {
+	return []string{
+		// A GitHub App, owned by a user or organisation. Its bot is an actors row
+		// with the same ID.
+		`CREATE TABLE apps (
+		id INTEGER PRIMARY KEY REFERENCES actors (id),
+		slug TEXT NOT NULL,
+		slug_key TEXT NOT NULL UNIQUE,
+		name TEXT NOT NULL,
+		description TEXT,
+		owner_id INTEGER NOT NULL REFERENCES actors (id),
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL
+	) STRICT`,
+
+		`CREATE TABLE installations (
+		id INTEGER PRIMARY KEY,
+		app_id INTEGER NOT NULL REFERENCES apps (id),
+		org_id INTEGER NOT NULL REFERENCES orgs (actor_id),
+		selection TEXT NOT NULL CHECK (selection IN ('all', 'selected')),
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
+		UNIQUE (app_id, org_id)
+	) STRICT`,
+		`CREATE TABLE installation_repos (
+		installation_id INTEGER NOT NULL REFERENCES installations (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		PRIMARY KEY (installation_id, repo_id)
+	) STRICT, WITHOUT ROWID`,
+		`CREATE TABLE installation_permissions (
+		installation_id INTEGER NOT NULL REFERENCES installations (id),
+		name TEXT NOT NULL,
+		level TEXT NOT NULL CHECK (level IN ('read', 'write', 'admin')),
+		PRIMARY KEY (installation_id, name)
+	) STRICT, WITHOUT ROWID`,
+	}
+}
