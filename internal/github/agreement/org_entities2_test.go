@@ -1,0 +1,578 @@
+package agreement
+
+import (
+	"fmt"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/world"
+)
+
+// dropFor removes the named facts from both sides' rows where when says so:
+// a field one API doesn't have for this viewer.
+func dropFor(reason string, when func(v world.Viewer, subject string, rest, gql *result) bool, names ...string) difference {
+	return difference{reason: reason, reconcile: func(v world.Viewer, s string, rest, gql *result) bool {
+		if !when(v, s, rest, gql) {
+			return false
+		}
+		fired := false
+		for _, rows := range [][]fact{rest.rows, gql.rows} {
+			for _, f := range rows {
+				for _, n := range names {
+					if _, ok := f[n]; ok {
+						delete(f, n)
+						fired = true
+					}
+				}
+			}
+		}
+		return fired
+	}}
+}
+
+// restHidesBelowPush: listing collaborators needs push. GitHub answers a
+// reader of a private repository 404 (observed) where GraphQL says FORBIDDEN.
+var restHidesBelowPush = difference{
+	reason: "REST answers a member with only base read on a private repository 404 (observed 2026-11-29); GraphQL says FORBIDDEN, and the repository is still served.",
+	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+		if rest.outcome != notFound || gql.outcome != forbidden {
+			return false
+		}
+		rest.outcome = forbidden
+		return true
+	},
+}
+
+func orgSettings() entity {
+	cols := []column{
+		{name: "two_factor_required", rest: "two_factor_requirement_enabled", gql: "requiresTwoFactorAuthentication"},
+		{name: "members_can_fork_private_repositories", rest: "members_can_fork_private_repositories", gql: "membersCanForkPrivateRepositories"},
+	}
+	return entity{
+		name: "organization settings", ops: []string{"orgs/get"}, nodeType: "Organization", columns: cols,
+		restOnly: []reasoned{{"*", "everything else is compared by the organization entity"}},
+		subjects: orgs,
+		rest:     func(c *client, v world.Viewer, s string, _ variant) result { return restOne(c, v, "/orgs/"+s, cols) },
+		graphql:  func(c *client, v world.Viewer, s string, _ variant) result { return gqlOne(c, v, gqlOrg(s), cols) },
+		differences: []difference{{
+			reason: "GraphQL refuses the owner-only settings to everyone else (FORBIDDEN, which nulls the organisation, observed). REST gives a member `members_can_fork_private_repositories` and a null two-factor flag, and a non-member neither (observed); all of them read as FORBIDDEN here.",
+			reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+				if gql.outcome != forbidden || rest.outcome != answered || rest.rows[0]["two_factor_required"] != nil {
+					return false
+				}
+				*rest = result{outcome: forbidden, detail: rest.detail}
+				return true
+			},
+		}},
+	}
+}
+
+func orgPrivateRepos() entity {
+	cols := []column{{name: "total_private_repos", rest: "total_private_repos", gql: "privateRepos:repositories(privacy: PRIVATE).totalCount"}}
+	return entity{
+		name: "organization private repositories", ops: []string{"orgs/get"}, nodeType: "Organization", columns: cols,
+		restOnly: []reasoned{{"*", "everything else is compared by the organization entity"}}, subjects: orgs,
+		rest:    func(c *client, v world.Viewer, s string, _ variant) result { return restOne(c, v, "/orgs/"+s, cols) },
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result { return gqlOne(c, v, gqlOrg(s), cols) },
+		differences: []difference{dropFor(
+			"REST serves the count of private repositories to members only (observed); GraphQL always counts the ones the viewer can read. Compared where REST serves it.",
+			func(_ world.Viewer, _ string, rest, _ *result) bool {
+				return rest.outcome == answered && len(rest.rows) == 1 && rest.rows[0]["total_private_repos"] == nil
+			}, "total_private_repos"),
+			{
+				reason:   "REST's total_private_repos counts every private repository of the organisation (believed; GitHub's docs), including ones the viewer can't read once the base permission is below read; GraphQL counts what the viewer can read. Compared where they are equal, and not when the viewer can read fewer.",
+				optional: true,
+				reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+					if rest.outcome != answered || gql.outcome != answered || len(rest.rows) != 1 || len(gql.rows) != 1 {
+						return false
+					}
+					r, g := num(rest.rows[0]["total_private_repos"]), num(gql.rows[0]["total_private_repos"])
+					if r <= g {
+						return false
+					}
+					delete(rest.rows[0], "total_private_repos")
+					delete(gql.rows[0], "total_private_repos")
+					return true
+				},
+			}},
+	}
+}
+
+func viewerMembership() entity {
+	cols := []column{{name: "member", gql: "viewerIsAMember"}, {name: "admin", gql: "viewerCanAdminister"}}
+	return entity{
+		name: "viewer's membership", ops: []string{"orgs/get-membership-for-authenticated-user"}, nodeType: "Organization",
+		gqlCovers: []string{"Organization.viewerIsAMember", "Organization.viewerCanAdminister"}, columns: cols,
+		subjects: orgs, anonymous: mustAuthenticate,
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			r := c.get(v, "/user/memberships/orgs/"+s)
+			out := restOutcome(c.t, r)
+			if out != answered {
+				return result{outcome: out, detail: r.raw}
+			}
+			b := obj(r.body)
+			active := b["state"] == "active"
+			return result{outcome: answered, detail: r.raw, rows: []fact{{"member": active, "admin": active && b["role"] == "admin"}}}
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result { return gqlOne(c, v, gqlOrg(s), cols) },
+		differences: []difference{
+			{
+				reason: "REST answers 404 for a viewer with no active membership of an organisation that exists; GraphQL says viewerIsAMember is false. (A pending invitee has a `pending` membership over REST, read as not a member.)",
+				reconcile: func(_ world.Viewer, s string, rest, gql *result) bool {
+					if rest.outcome != notFound || gql.outcome != answered || gql.rows[0]["member"] != false {
+						return false
+					}
+					*rest = result{outcome: answered, rows: []fact{{"member": false, "admin": false}}, detail: rest.detail}
+					return true
+				},
+			},
+			{
+				reason: "An App's bot is no user: REST refuses it every /user route (403), GraphQL still reads the organisation as the bot.",
+				reconcile: func(v world.Viewer, _ string, rest, gql *result) bool {
+					if !isBot(v) || rest.outcome != forbidden || gql.outcome == forbidden {
+						return false
+					}
+					*gql = result{outcome: forbidden, detail: gql.detail}
+					return true
+				},
+			},
+		},
+	}
+}
+
+func repository() entity {
+	return entity{
+		name: "repository", ops: []string{"repos/get"}, nodeType: "Repository",
+		gqlCovers: []string{"Query.repository"},
+		columns:   repoDetailCols, restOnly: repoOnlyREST, subjects: repos,
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			return restOne(c, v, "/repos/"+s, repoDetailCols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			return gqlOne(c, v, gqlRepoRoot(s), repoDetailCols)
+		},
+		differences: viewerPermissionDifferences(),
+	}
+}
+
+// viewerPermissionDifferences are the two ways `permissions` and
+// viewerPermission differ for a viewer.
+func viewerPermissionDifferences() []difference {
+	return []difference{
+		dropFor("An App's bot has REST `permissions`, but GraphQL's viewerPermission is null for an App (the schema says so).",
+			func(v world.Viewer, _ string, _, _ *result) bool { return isBot(v) }, "permission", "can_administer"),
+		dropFor("An anonymous caller gets no `permissions` key over REST (observed); the non-member that stands in for it on GraphQL is READ.",
+			func(v world.Viewer, _ string, _, _ *result) bool { return v.Login == "" }, "permission", "can_administer"),
+	}
+}
+
+func orgRepositories() entity {
+	return entity{
+		name: "organization repositories", ops: []string{"repos/list-for-org"}, nodeType: "Repository",
+		gqlCovers: []string{"Organization.repositories"},
+		columns:   repoCols, restOnly: repoOnlyREST, subjects: orgs,
+		variants: []variant{
+			{name: "default order"},
+			{name: "created asc", rest: "sort=created&direction=asc", gql: "orderBy: {field: CREATED_AT, direction: ASC}"},
+			{name: "created desc", rest: "sort=created", gql: "orderBy: {field: CREATED_AT, direction: DESC}"},
+			{name: "updated desc", rest: "sort=updated", gql: "orderBy: {field: UPDATED_AT, direction: DESC}"},
+			{name: "pushed desc", rest: "sort=pushed", gql: "orderBy: {field: PUSHED_AT, direction: DESC}"},
+			{name: "name asc", rest: "sort=full_name", gql: "orderBy: {field: NAME, direction: ASC}"},
+			{name: "name desc", rest: "sort=full_name&direction=desc", gql: "orderBy: {field: NAME, direction: DESC}"},
+			{name: "public", rest: "type=public", gql: "privacy: PUBLIC"},
+			{name: "private", rest: "type=private", gql: "privacy: PRIVATE"},
+		},
+		rest: func(c *client, v world.Viewer, s string, vr variant) result {
+			return restMany(c, v, "/orgs/"+s+"/repos?"+vr.rest, repoCols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, vr variant) result {
+			return gqlMany(c, v, connection{gqlOrg(s), "repositories", vr.gql}, repoCols)
+		},
+		differences: viewerPermissionDifferences(),
+	}
+}
+
+func userRepositories() entity {
+	return entity{
+		name: "user repositories", ops: []string{"repos/list-for-user"}, nodeType: "Repository", gqlCovers: []string{"User.repositories"},
+		columns: repoCols, restOnly: repoOnlyREST, subjects: users,
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			return restMany(c, v, "/users/"+s+"/repos", repoCols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			return gqlMany(c, v, connection{fmt.Sprintf("user(login: %q)", s), "repositories", // REST lists public repositories only (the docs: "public repositories for the specified user"),
+				// the user's own, in full_name order.
+				"privacy: PUBLIC, ownerAffiliations: OWNER, orderBy: {field: NAME, direction: ASC}"}, repoCols)
+		},
+		differences: viewerPermissionDifferences(),
+	}
+}
+
+func members() entity {
+	cols := append(append([]column{}, simpleUserCols...), column{name: "_role", gql: "edge.role"})
+	isRole := func(r string) func(fact) bool { return func(f fact) bool { return f["_role"] == r } }
+	return entity{
+		name: "members", ops: []string{"orgs/list-members"}, nodeType: "User", gqlCovers: []string{"Organization.membersWithRole"},
+		columns: cols, restOnly: userOnlyREST, subjects: orgs,
+		variants: []variant{
+			{name: "all"},
+			{name: "owners", rest: "role=admin", gqlKeep: isRole("ADMIN")},
+			{name: "members", rest: "role=member", gqlKeep: isRole("MEMBER")},
+		},
+		rest: func(c *client, v world.Viewer, s string, vr variant) result {
+			return restMany(c, v, "/orgs/"+s+"/members?"+vr.rest, cols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			return gqlMany(c, v, connection{gqlOrg(s), "membersWithRole", ""}, cols)
+		},
+	}
+}
+
+func publicMembers() entity {
+	return entity{
+		name: "public members", ops: []string{"orgs/list-public-members"}, columns: simpleUserCols, restOnly: userOnlyREST, subjects: orgs, nodeType: "User",
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			return restMany(c, v, "/orgs/"+s+"/public_members", simpleUserCols)
+		},
+		// GraphQL has no public-only list. A non-member's membersWithRole is
+		// exactly that, whoever is asking.
+		graphql: func(c *client, _ world.Viewer, s string, _ variant) result {
+			return gqlMany(c, viewerNamed(world.Erin), connection{gqlOrg(s), "membersWithRole", ""}, simpleUserCols)
+		},
+	}
+}
+
+func memberCheck() entity {
+	cols := []column{{name: "login", rest: "login", gql: "login"}}
+	return entity{
+		name: "member check", ops: []string{"orgs/check-membership-for-user", "orgs/check-public-membership-for-user"}, nodeType: "User",
+		columns: cols, restOnly: []reasoned{{"*", "the check has no body"}}, subjects: orgUserPairs,
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			org, user, _ := strings.Cut(s, "/")
+			r := c.get(v, "/orgs/"+org+"/members/"+user)
+			if r.status == http.StatusFound {
+				// A viewer who can't see concealed members is sent to the
+				// public check.
+				r = c.get(v, "/orgs/"+org+"/public_members/"+user)
+			}
+			rows := []fact{}
+			switch r.status {
+			case http.StatusNoContent:
+				rows = append(rows, fact{"login": user})
+			case http.StatusNotFound:
+			default:
+				c.t.Fatalf("member check answered %d: %s", r.status, r.raw)
+			}
+			return result{outcome: answered, rows: rows, detail: strconv.Itoa(r.status)}
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			org, user, _ := strings.Cut(s, "/")
+			res := gqlMany(c, v, connection{gqlOrg(org), "membersWithRole", ""}, cols)
+			rows := []fact{}
+			for _, f := range res.rows {
+				if f["login"] == user {
+					rows = append(rows, f)
+				}
+			}
+			res.rows = rows
+			return res
+		},
+		differences: []difference{{
+			reason: "REST's membership check answers 404 whether the organisation is missing or the user isn't in it; GraphQL's organization(...) is NOT_FOUND for a missing one. Read as: not a member.",
+			reconcile: func(_ world.Viewer, _ string, _, gql *result) bool {
+				if gql.outcome != notFound {
+					return false
+				}
+				*gql = result{outcome: answered, rows: []fact{}, detail: gql.detail}
+				return true
+			},
+		}},
+	}
+}
+
+func pendingMembers() entity {
+	cols := []column{{name: "login", rest: "login", gql: "login"}}
+	return entity{
+		name: "pending members", ops: []string{"orgs/list-pending-invitations"}, nodeType: "User", gqlCovers: []string{"Organization.pendingMembers"},
+		columns: cols, subjects: orgs,
+		restOnly: []reasoned{
+			{"id", "the invitation's ID; GraphQL lists the invited users"}, {"email", "invitation"}, {"role", "invitation"},
+			{"created_at", "invitation"}, {"failed_at", "invitation"}, {"failed_reason", "invitation"}, {"inviter", "invitation"},
+			{"team_count", "invitation"}, {"node_id", "the invitation's node ID"}, {"invitation_teams_url", "invitation"}, {"invitation_source", "invitation"},
+		},
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			return restMany(c, v, "/orgs/"+s+"/invitations", cols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			return gqlMany(c, v, connection{gqlOrg(s), "pendingMembers", ""}, cols)
+		},
+	}
+}
+
+// collaboratorCols are a collaborator: an account and its level on the
+// repository, read both from REST's role_name and from its `permissions`
+// flags, which GraphQL's edge permission must match.
+var collaboratorCols = append(append([]column{}, simpleUserCols...),
+	column{name: "permission", rest: "role_name", gql: "edge.permission", restMap: upper},
+	column{name: "permission_flags", rest: "permissions", gql: "edge.permission", restMap: level},
+)
+
+func collaborators() entity {
+	return entity{
+		name: "collaborators", ops: []string{"repos/list-collaborators"}, nodeType: "User", gqlCovers: []string{"Repository.collaborators"},
+		columns: collaboratorCols, restOnly: userOnlyREST, subjects: repos,
+		variants: []variant{
+			{name: "all"},
+			{name: "direct", rest: "affiliation=direct", gql: "affiliation: DIRECT"},
+			{name: "outside", rest: "affiliation=outside", gql: "affiliation: OUTSIDE"},
+		},
+		rest: func(c *client, v world.Viewer, s string, vr variant) result {
+			return restMany(c, v, "/repos/"+s+"/collaborators?"+vr.rest, collaboratorCols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, vr variant) result {
+			return gqlMany(c, v, connection{gqlRepoRoot(s), "collaborators", vr.gql}, collaboratorCols)
+		},
+		differences: []difference{restHidesBelowPush},
+	}
+}
+
+func outsideCollaborators() entity {
+	return entity{
+		name: "outside collaborators", ops: []string{"orgs/list-outside-collaborators"}, nodeType: "User",
+		columns: simpleUserCols, restOnly: userOnlyREST, subjects: orgs,
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			return restMany(c, v, "/orgs/"+s+"/outside_collaborators", simpleUserCols)
+		},
+		// GraphQL has no such list: it is the union, over the organisation's
+		// repositories, of their OUTSIDE collaborators. Only an owner may ask.
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			admin := gqlOne(c, v, gqlOrg(s), []column{{name: "admin", gql: "viewerCanAdminister"}})
+			if admin.outcome != answered || admin.rows[0]["admin"] != true {
+				if admin.outcome == answered {
+					admin = result{outcome: forbidden, detail: admin.detail}
+				}
+				return admin
+			}
+			names := gqlMany(c, v, connection{gqlOrg(s), "repositories", ""}, []column{{name: "full_name", gql: "nameWithOwner"}})
+			seen := map[any]bool{}
+			out := result{outcome: answered, rows: []fact{}, detail: names.detail}
+			for _, n := range names.rows {
+				res := gqlMany(c, v, connection{gqlRepoRoot(str(n["full_name"])), "collaborators", "affiliation: OUTSIDE"}, simpleUserCols)
+				for _, f := range res.rows {
+					if !seen[f["id"]] {
+						seen[f["id"]] = true
+						out.rows = append(out.rows, f)
+					}
+				}
+			}
+			slices.SortFunc(out.rows, func(a, b fact) int { return int(num(a["id"]) - num(b["id"])) })
+			return out
+		},
+	}
+}
+
+func collaboratorPermission() entity {
+	cols := []column{{name: "permission", rest: "role_name", gql: "edge.permission", restMap: upper}}
+	return entity{
+		name: "collaborator permission", ops: []string{"repos/get-collaborator-permission-level"},
+		columns: cols,
+		restOnly: []reasoned{
+			{"permission", "the legacy level (read, write, admin): role_name is compared"}, {"user", "the account, compared by collaborators"},
+		},
+		subjects: func(c cast) []string {
+			out := make([]string, 0, len(c.repos)*len(c.users))
+			for _, r := range c.repos {
+				for _, u := range c.users {
+					out = append(out, r+"|"+u)
+				}
+			}
+			return out
+		},
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			repo, user, _ := strings.Cut(s, "|")
+			return restOne(c, v, "/repos/"+repo+"/collaborators/"+user+"/permission", cols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			repo, user, _ := strings.Cut(s, "|")
+			return gqlMany(c, v, connection{gqlRepoRoot(repo), "collaborators", fmt.Sprintf("login: %q", user)}, cols)
+		},
+		differences: []difference{
+			restHidesBelowPush,
+			{
+				reason: "REST answers for any account that exists with its effective permission: READ on a public repository, or an empty role_name for none. GraphQL's collaborators(login:) lists collaborators only (public read isn't collaboration), so it is empty.",
+				reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+					if rest.outcome != answered || gql.outcome != answered || len(gql.rows) != 0 || len(rest.rows) != 1 {
+						return false
+					}
+					if p := rest.rows[0]["permission"]; p != "" && p != "READ" {
+						return false
+					}
+					rest.rows = []fact{}
+					return true
+				},
+			},
+			{
+				reason: "REST 404s an account that doesn't exist; GraphQL's collaborators(login:) for it is simply empty.",
+				reconcile: func(_ world.Viewer, s string, rest, gql *result) bool {
+					if rest.outcome != notFound || gql.outcome != answered {
+						return false
+					}
+					*rest = result{outcome: answered, rows: []fact{}, detail: rest.detail}
+					return true
+				},
+			},
+		},
+	}
+}
+
+func viewerOrganisations() entity {
+	return entity{
+		name: "viewer's organisations", ops: []string{"orgs/list-for-authenticated-user"}, nodeType: "Organization", gqlCovers: []string{"User.organizations"},
+		columns: orgSimpleCols, restOnly: orgSimpleOnlyREST, subjects: none, anonymous: mustAuthenticate,
+		rest: func(c *client, v world.Viewer, _ string, _ variant) result {
+			return restMany(c, v, "/user/orgs", orgSimpleCols)
+		},
+		graphql: func(c *client, v world.Viewer, _ string, _ variant) result {
+			return gqlMany(c, v, connection{"viewer", "organizations", ""}, orgSimpleCols)
+		},
+	}
+}
+
+func viewerMemberships() entity {
+	cols := []column{
+		{name: "id", rest: "organization.id", gql: "databaseId"},
+		{name: "login", rest: "organization.login", gql: "login"},
+		{name: "_state", rest: "state"},
+	}
+	return entity{
+		name: "viewer's memberships", ops: []string{"orgs/list-memberships-for-authenticated-user"}, columns: cols, nodeType: "Organization",
+		restOnly: []reasoned{{"url", "API URL"}, {"state", "compared"}, {"role", "REST-only here (see members)"}, {"direct_membership", "REST-only"},
+			{"enterprise_teams_providing_indirect_membership", "REST-only"}, {"organization_url", "API URL"}, {"user", "the viewer"}},
+		subjects: none, anonymous: mustAuthenticate,
+		rest: func(c *client, v world.Viewer, _ string, _ variant) result {
+			return restMany(c, v, "/user/memberships/orgs", cols)
+		},
+		graphql: func(c *client, v world.Viewer, _ string, _ variant) result {
+			return gqlMany(c, v, connection{"viewer", "organizations", ""}, cols)
+		},
+		differences: []difference{{
+			reason: "REST lists a pending invitation as a `pending` membership (observed); GraphQL's viewer.organizations lists active memberships only.",
+			reconcile: func(_ world.Viewer, _ string, rest, _ *result) bool {
+				kept := []fact{}
+				for _, f := range rest.rows {
+					if f["_state"] != "pending" {
+						kept = append(kept, f)
+					}
+				}
+				fired := len(kept) != len(rest.rows)
+				rest.rows = kept
+				return fired
+			},
+		}},
+	}
+}
+
+func installationRepositories() entity {
+	return entity{
+		name: "installation repositories", ops: []string{"apps/list-repos-accessible-to-installation"}, nodeType: "Repository",
+		columns: repoCols, restOnly: repoOnlyREST, subjects: acmeOnly,
+		viewers: isBot,
+		// GraphQL has no installation endpoint. An installation on every
+		// repository of an organisation sees exactly what the bot sees there.
+		rest: func(c *client, v world.Viewer, _ string, _ variant) result {
+			return restList(c, v, "/installation/repositories", "repositories", "", repoCols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			return gqlMany(c, v, connection{gqlOrg(s), "repositories", ""}, repoCols)
+		},
+		differences: viewerPermissionDifferences()[:1],
+	}
+}
+
+func viewerRepositories() entity {
+	return entity{
+		// On /user/repos the listed user is the viewer, so REST's one
+		// `affiliation` is both of GraphQL's: how the viewer relates to the
+		// repositories and how the listed user does.
+		name: "viewer repositories", ops: []string{"repos/list-for-authenticated-user"}, nodeType: "Repository",
+		gqlCovers: []string{"User.repositories"}, columns: repoCols, restOnly: repoOnlyREST, subjects: none, anonymous: mustAuthenticate,
+		variants: []variant{
+			{name: "owned and collaborated", rest: "affiliation=owner,collaborator", gql: "affiliations: [OWNER, COLLABORATOR], ownerAffiliations: [OWNER, COLLABORATOR]"},
+			{name: "owned", rest: "affiliation=owner", gql: "affiliations: [OWNER], ownerAffiliations: [OWNER]"},
+			{name: "everything", rest: "affiliation=owner,collaborator,organization_member", gql: "affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]"},
+		},
+		rest: func(c *client, v world.Viewer, _ string, vr variant) result {
+			return restMany(c, v, "/user/repos?sort=full_name&"+vr.rest, repoCols)
+		},
+		graphql: func(c *client, v world.Viewer, _ string, vr variant) result {
+			return gqlMany(c, v, connection{"viewer", "repositories", vr.gql + ", orderBy: {field: NAME, direction: ASC}"}, repoCols)
+		},
+		differences: []difference{{
+			reason: "REST's full_name order is by owner/name; GraphQL's NAME order is by repository name alone, so across owners they differ. Compared in full_name order.",
+			reconcile: func(_ world.Viewer, _ string, _, gql *result) bool {
+				before := show(gql.rows)
+				slices.SortStableFunc(gql.rows, func(a, b fact) int { return strings.Compare(str(a["full_name"]), str(b["full_name"])) })
+				return show(gql.rows) != before
+			},
+		}},
+	}
+}
+
+func membershipRole() entity {
+	cols := []column{{name: "login", rest: "user.login", gql: "login"}, {name: "role", rest: "role", gql: "edge.role", restMap: upper}}
+	return entity{
+		name: "membership role", ops: []string{"orgs/get-membership-for-user"}, nodeType: "User", columns: cols,
+		restOnly: []reasoned{{"url", "API URL"}, {"state", "read below"}, {"direct_membership", "REST-only"},
+			{"enterprise_teams_providing_indirect_membership", "REST-only"}, {"organization_url", "API URL"}, {"organization", "the organisation"}, {"user", "mapped by login"}},
+		subjects: orgUserPairs, anonymous: mustAuthenticate,
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			org, user, _ := strings.Cut(s, "/")
+			res := restOne(c, v, "/orgs/"+org+"/memberships/"+user, cols)
+			if res.outcome == answered && obj(obj(c.get(v, "/orgs/"+org+"/memberships/"+user).body))["state"] != "active" {
+				res.rows = []fact{} // a pending invitation is not in membersWithRole
+			}
+			return res
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			org, user, _ := strings.Cut(s, "/")
+			res := gqlMany(c, v, connection{gqlOrg(org), "membersWithRole", ""}, cols)
+			rows := []fact{}
+			for _, f := range res.rows {
+				if f["login"] == user {
+					rows = append(rows, f)
+				}
+			}
+			res.rows = rows
+			return res
+		},
+		differences: []difference{
+			{
+				reason: "REST answers 404 whether the user isn't a member or doesn't exist, and for a missing organisation; GraphQL lists the members the viewer can see, so the user is just absent (and a missing organisation is NOT_FOUND).",
+				reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+					fired := false
+					if rest.outcome == notFound && gql.outcome == answered && len(gql.rows) == 0 {
+						*rest = result{outcome: answered, rows: []fact{}, detail: rest.detail}
+						fired = true
+					}
+					if rest.outcome == notFound && gql.outcome == notFound {
+						*rest, *gql = result{outcome: answered, rows: []fact{}}, result{outcome: answered, rows: []fact{}}
+						fired = true
+					}
+					return fired
+				},
+			},
+			{
+				reason: "REST refuses the membership of a user to a viewer who is no member of the organisation (403, observed); GraphQL still lists the public members to them.",
+				reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+					if rest.outcome != forbidden || gql.outcome != answered {
+						return false
+					}
+					*gql = result{outcome: forbidden, detail: gql.detail}
+					return true
+				},
+			},
+		},
+	}
+}

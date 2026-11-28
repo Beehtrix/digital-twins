@@ -1,0 +1,127 @@
+package agreement
+
+import (
+	"fmt"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/world"
+)
+
+// with returns the env reporting to t, for a subtest that appends events or
+// moves the clock.
+func (e *env) with(t *testing.T) *env {
+	t.Helper()
+	c := *e
+	c.t = t
+	return &c
+}
+
+// seen says whether each API shows a repository to a viewer.
+func seen(cl *client, v world.Viewer, repo string) (restSees, gqlSees bool) {
+	restSees = cl.get(v, "/repos/"+repo).status == http.StatusOK
+	r := cl.graphql(v, fmt.Sprintf(`{ %s { id } }`, gqlRepoRoot(repo)))
+	return restSees, obj(r.data["repository"]) != nil
+}
+
+// wantSeen asserts both APIs show (or hide) a repository from a viewer, so a
+// change that neither API shows can't pass as agreement.
+func wantSeen(t *testing.T, en *env, login, repo string, want bool) {
+	t.Helper()
+	v := viewerNamed(login)
+	if login == "" {
+		// Anonymous GraphQL is refused: ask as the non-member that stands in.
+		rest := en.client(t, "", 100).get(v, "/repos/"+repo).status == http.StatusOK
+		if rest != want {
+			t.Errorf("anonymous REST sees %s: %v, want %v", repo, rest, want)
+		}
+		return
+	}
+	rest, gql := seen(en.client(t, "", 100), v, repo)
+	if rest != want || gql != want {
+		t.Errorf("%s sees %s: REST %v, GraphQL %v, want both %v", login, repo, rest, gql, want)
+	}
+}
+
+// TestAgreementUnderChange appends events through the control plane and moves
+// the clock, and after each change both APIs must still agree on the whole
+// world and show the change. Each step is a cause the twin models.
+func TestAgreementUnderChange(t *testing.T) { //nolint:tparallel // the steps change one world in order; the entities within each step run in parallel
+	t.Parallel()
+	en := newEnv(t)
+	steps := []struct {
+		name   string
+		events string
+		then   func(en *env)
+	}{
+		{"a repository is created", `{"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"web","visibility":"public","auto_init":true,"description":"The website"}}`,
+			func(en *env) {
+				wantSeen(en.t, en, "erin", "acme/web", true)
+				wantSeen(en.t, en, "", "acme/web", true)
+			}},
+		{"a public repository becomes private", `{"actor":"owen","type":"repo_visibility_changed","payload":{"repo":"acme/api","visibility":"private"}}`,
+			func(en *env) {
+				wantSeen(en.t, en, "erin", "acme/api", false)
+				wantSeen(en.t, en, "", "acme/api", false)
+				wantSeen(en.t, en, "dana", "acme/api", true)
+			}},
+		{"a non-member is granted access", `{"actor":"owen","type":"collaborator_added","payload":{"repo":"acme/ops","user":"frank","permission":"write"}}`,
+			func(en *env) {
+				wantSeen(en.t, en, "frank", "acme/ops", true)
+				wantSeen(en.t, en, "erin", "acme/ops", false)
+			}},
+		{"a member leaves a repository's collaborators", `{"actor":"owen","type":"collaborator_removed","payload":{"repo":"acme/ops","user":"bob"}}`, nil},
+		{"the base permission drops to none", `{"actor":"owen","type":"org_setting_changed","payload":{"org":"acme","default_repository_permission":"none"}}`,
+			func(en *env) {
+				wantSeen(en.t, en, "dana", "acme/ops", false) // dana had only base read
+				wantSeen(en.t, en, "alice", "acme/ops", true) // alice has a direct grant
+			}},
+		{"someone joins", `{"actor":"zed","type":"user_created","payload":{"login":"zed","name":"Zed"}}
+{"actor":"owen","type":"member_invited","payload":{"org":"acme","invitee":"zed","role":"admin"}}
+{"actor":"zed","type":"invitation_accepted","payload":{"org":"acme","invitee":"zed"}}
+{"actor":"zed","type":"membership_publicised","payload":{"org":"acme","member":"zed"}}`, nil},
+		{"the organisation's profile changes", `{"actor":"owen","type":"org_profile_changed","payload":{"org":"acme","name":"Acme Inc","description":"Renamed","location":"Hobart"}}`, nil},
+		{"a repository is forked", `{"actor":"alice","type":"repo_forked","payload":{"source":"acme/api","owner":"alice","name":"api"}}`,
+			func(en *env) {
+				wantSeen(en.t, en, "alice", "alice/api", true)
+				wantSeen(en.t, en, "erin", "alice/api", false)
+			}},
+		{"a repository is archived", `{"actor":"owen","type":"repo_archived","payload":{"repo":"acme/billing"}}`, nil},
+	}
+	for _, s := range steps {
+		t.Run(s.name, func(t *testing.T) {
+			e := en.with(t)
+			e.appendEvents(s.events)
+			// Each change lands on its own second, so updated_at moves.
+			e.advance(time.Hour)
+			if s.then != nil {
+				s.then(e)
+			}
+			checkAll(t, e, false)
+		})
+	}
+}
+
+// TestAgreementAtTheSameClockTime: an event dated in the future is in neither
+// API until the clock reaches it, and in both the second it does.
+func TestAgreementAtTheSameClockTime(t *testing.T) { //nolint:tparallel // the clock moves in order; the entities within each moment run in parallel
+	t.Parallel()
+	en := newEnv(t)
+	at := epoch().Add(10 * time.Minute)
+	en.appendEvents(fmt.Sprintf(`{"at":%q,"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"later","visibility":"public","auto_init":true}}
+{"at":%q,"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"later-private","visibility":"private","auto_init":true}}`,
+		at.Format(time.RFC3339), at.Format(time.RFC3339)))
+	for _, tc := range []struct {
+		advance time.Duration
+		want    bool
+	}{{0, false}, {9*time.Minute + 59*time.Second, false}, {time.Second, true}} {
+		en.advance(tc.advance)
+		for _, login := range []string{"", "erin", "dana", "owen", world.AppBot} {
+			wantSeen(t, en, login, "acme/later", tc.want)
+		}
+		wantSeen(en.t, en, "erin", "acme/later-private", false)
+		wantSeen(en.t, en, "owen", "acme/later-private", tc.want)
+		checkAll(t, en, false)
+	}
+}

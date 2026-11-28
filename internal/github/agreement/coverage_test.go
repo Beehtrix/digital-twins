@@ -1,0 +1,120 @@
+package agreement
+
+import (
+	"bufio"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// The coverage checks make "every entity in domain.md is compared" a test:
+// every REST operation the twin serves, and every GraphQL field it serves on
+// the organisation domain's types, is compared by some entity or named here
+// with the reason it isn't. Adding an operation or a field without teaching
+// the agreement tests about it fails.
+
+// restUnmatched are served operations no entity compares, and why.
+var restUnmatched = []reasoned{}
+
+// gqlUnmatched are served GraphQL fields no entity compares, and why.
+var gqlUnmatched = []reasoned{
+	{"Query.node", "compared by TestNodeIDsResolveToTheSameEntity"},
+	{"Query.nodes", "compared by TestNodeIDsResolveToTheSameEntity"},
+	{"Query.repositoryOwner", "compared by TestNodeIDsResolveToTheSameEntity"},
+}
+
+// gqlChecked are the types whose served fields must all be accounted for.
+// Bot is left out: no REST route serves a bot account (backlog), so its
+// fields have nothing to be compared with.
+var gqlChecked = []string{"Query", "Organization", "User", "Repository"}
+
+func readList(t *testing.T, path string) []string {
+	t.Helper()
+	f, err := os.Open(path) //nolint:gosec // G304: a fixed path to the twin's own list, from the callers below
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := f.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	var out []string
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line != "" && !strings.HasPrefix(line, "#") {
+			out = append(out, line)
+		}
+	}
+	if err := sc.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestEveryServedOperationIsCompared(t *testing.T) {
+	t.Parallel()
+	compared := map[string]bool{}
+	for _, e := range allEntities() {
+		for _, op := range e.ops {
+			compared[op] = true
+		}
+	}
+	served := map[string]bool{}
+	for _, op := range readList(t, "../rest/operations.txt") {
+		served[op] = true
+		if !compared[op] && !declared(restUnmatched, op) {
+			t.Errorf("REST operation %s is served but no entity compares it: add one (docs/api-agreement.md)", op)
+		}
+	}
+	for op := range compared {
+		if !served[op] {
+			t.Errorf("an entity compares %s, which operations.txt doesn't serve", op)
+		}
+	}
+	for _, r := range restUnmatched {
+		if compared[r.name] {
+			t.Errorf("%s is compared, so it is no longer unmatched", r.name)
+		}
+	}
+}
+
+func declared(list []reasoned, name string) bool {
+	for _, r := range list {
+		if r.name == name {
+			return true
+		}
+	}
+	return false
+}
+
+func TestEveryServedGraphQLFieldIsCompared(t *testing.T) {
+	t.Parallel()
+	compared := map[string]bool{}
+	for _, e := range allEntities() {
+		for _, root := range gqlRoots(e.columns) {
+			compared[e.nodeType+"."+root] = true
+		}
+		for _, c := range e.gqlCovers {
+			compared[c] = true
+		}
+	}
+	served := map[string]bool{}
+	for _, coord := range readList(t, "../graphql/fields.txt") {
+		served[coord] = true
+		typ, _, _ := strings.Cut(coord, ".")
+		if !slices.Contains(gqlChecked, typ) {
+			continue
+		}
+		if !compared[coord] && !declared(gqlUnmatched, coord) {
+			t.Errorf("GraphQL field %s is served but no entity compares it: add a column or an entity (docs/api-agreement.md)", coord)
+		}
+	}
+	for coord := range compared {
+		if typ, _, _ := strings.Cut(coord, "."); slices.Contains(gqlChecked, typ) && !served[coord] {
+			t.Errorf("an entity compares %s, which fields.txt doesn't serve", coord)
+		}
+	}
+}

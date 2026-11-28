@@ -42,6 +42,7 @@ type Handler struct {
 	clock  Clock
 	authn  *auth.Authenticator
 	routes *router
+	reader *orgproj.Reader
 	api    *oas.Server
 	// apiURL overrides the origin of API URLs (urls.Origin).
 	apiURL string
@@ -52,7 +53,7 @@ type Handler struct {
 // through reader, which decides what each viewer may see. apiURL, if not
 // empty, is the origin API URLs are rooted at instead of the request's.
 func New(clock Clock, authn *auth.Authenticator, reader *orgproj.Reader, apiURL string) (*Handler, error) {
-	h := &Handler{clock: clock, authn: authn, routes: newRouter(operations), apiURL: apiURL}
+	h := &Handler{clock: clock, authn: authn, routes: newRouter(operations), reader: reader, apiURL: apiURL}
 	api, err := oas.NewServer(&service{reader: reader},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
@@ -69,7 +70,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// GitHub resolves the route before the version (observed 2026-11-29: an
 	// unknown path with a bad version is a 404), and a method a path doesn't
 	// have is a 404 too, not a 405.
-	op, ok := h.routes.match(r.Method, r.URL.EscapedPath())
+	path, done := h.aliased(w, r)
+	if done {
+		return
+	}
+	op, ok := h.routes.match(r.Method, path)
 	if !ok {
 		writeJSON(w, http.StatusNotFound, errorBody{Message: "Not Found", DocumentationURL: restDocs, Status: "404"})
 		return
@@ -108,7 +113,15 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	x := &exchange{op: op, version: version, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery}
 	w = &omittedWriter{ResponseWriter: w, fields: omittedFieldsTable[version][op.id]}
-	h.api.ServeHTTP(w, r.WithContext(context.WithValue(auth.WithViewer(r.Context(), viewer), exchangeKey{}, x)))
+	ctx := context.WithValue(auth.WithViewer(r.Context(), viewer), exchangeKey{}, x)
+	req := r.WithContext(ctx)
+	if path != r.URL.EscapedPath() {
+		// Served as the named route the by-ID URL stands for.
+		u := *r.URL
+		u.Path, u.RawPath = unescapedPath(path), path
+		req.URL = &u
+	}
+	h.api.ServeHTTP(w, req)
 }
 
 // omittedHeader lists, on a successful response, the top-level fields of its

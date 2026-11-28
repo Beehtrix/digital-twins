@@ -1,0 +1,228 @@
+package agreement
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/world"
+)
+
+// The columns of the organisation domain. Adding a field is one line; adding
+// a domain is a file like this one and a list like orgEntities (see
+// docs/api-agreement.md).
+
+const githubWeb = "https://github.com"
+
+// webPath is a github.com URL as a path: GraphQL's resourcePath.
+func webPath(v any, present bool) (any, bool) {
+	s, ok := v.(string)
+	if !present || !ok {
+		return nil, present
+	}
+	return strings.TrimPrefix(s, githubWeb), true
+}
+
+// level reads REST's cumulative `permissions` object as GraphQL's
+// RepositoryPermission. An absent object stays absent.
+func level(v any, present bool) (any, bool) {
+	p, ok := v.(map[string]any)
+	if !present || !ok {
+		return nil, false
+	}
+	for _, l := range []struct{ flag, name string }{
+		{"admin", "ADMIN"}, {"maintain", "MAINTAIN"}, {"push", "WRITE"}, {"triage", "TRIAGE"}, {"pull", "READ"},
+	} {
+		if p[l.flag] == true {
+			return l.name, true
+		}
+	}
+	return "NONE", true
+}
+
+// upper turns REST's role_name (`write`) into GraphQL's enum (`WRITE`).
+func upper(v any, present bool) (any, bool) {
+	s, ok := v.(string)
+	if !ok {
+		return v, present
+	}
+	return strings.ToUpper(s), present
+}
+
+// toNumber reads a GraphQL BigInt (a string) as REST's number.
+func toNumber(v any) any {
+	s, ok := v.(string)
+	if !ok {
+		return v
+	}
+	n, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return v
+	}
+	return n
+}
+
+func lower(v any) any {
+	if s, ok := v.(string); ok {
+		return strings.ToLower(s)
+	}
+	return v
+}
+
+// simpleUserCols are what both APIs say of an account in a list: REST's
+// simple-user and GraphQL's Actor fields.
+var simpleUserCols = []column{
+	{name: "id", rest: "id", gql: "databaseId"},
+	{name: "node_id", rest: "node_id", gql: "id"},
+	{name: "login", rest: "login", gql: "login"},
+	{name: "type", rest: "type", gql: "__typename"},
+	{name: "html_url", rest: "html_url", gql: "url"},
+	{name: "path", rest: "html_url", gql: "resourcePath", restMap: webPath},
+	{name: "avatar_url", rest: "avatar_url", gql: "avatarUrl"},
+	{name: "site_admin", rest: "site_admin", gql: "isSiteAdmin"},
+}
+
+// userCols are an account's profile: a simple user and the profile fields.
+var userCols = append(append([]column{}, simpleUserCols...),
+	column{name: "name", rest: "name", gql: "name"},
+	column{name: "email", rest: "email", gql: "email"},
+	column{name: "created_at", rest: "created_at", gql: "createdAt"},
+	column{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
+)
+
+var userOnlyREST = []reasoned{
+	{"url", "the API URL"},
+	{"*_url", "URL templates for routes the twin doesn't serve; GraphQL has no such fields"},
+	{"gravatar_id", "REST-only constant"},
+	{"user_view_type", "REST-only"},
+	{"company", "not a core field in GraphQL"},
+	{"blog", "not a core field in GraphQL"},
+	{"hireable", "not a core field in GraphQL"},
+	{"bio", "not a core field in GraphQL"},
+	{"twitter_username", "not a core field in GraphQL"},
+	{"location", "not a core field of User in GraphQL"},
+	{"public_repos", "REST counts; GraphQL gives the list, compared by the user repositories entity"},
+	{"public_gists", "documented constant"},
+	{"followers", "documented constant"},
+	{"following", "documented constant"},
+	{"notification_email", "REST-only"},
+}
+
+// orgCols are an organisation's profile, with its count of public repositories.
+var orgCols = []column{
+	{name: "id", rest: "id", gql: "databaseId"},
+	{name: "node_id", rest: "node_id", gql: "id"},
+	{name: "login", rest: "login", gql: "login"},
+	{name: "type", rest: "type", gql: "__typename"},
+	// An organisation with no name has no `name` key in REST (observed).
+	{name: "name", rest: "name", gql: "name", absentIsNull: true},
+	{name: "description", rest: "description", gql: "description"},
+	{name: "email", rest: "email", gql: "email"},
+	{name: "location", rest: "location", gql: "location"},
+	{name: "html_url", rest: "html_url", gql: "url"},
+	{name: "path", rest: "html_url", gql: "resourcePath", restMap: webPath},
+	{name: "avatar_url", rest: "avatar_url", gql: "avatarUrl"},
+	{name: "created_at", rest: "created_at", gql: "createdAt"},
+	{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
+	{name: "archived_at", rest: "archived_at", gql: "archivedAt"},
+	{name: "public_repos", rest: "public_repos", gql: "publicRepos:repositories(privacy: PUBLIC).totalCount"},
+}
+
+var orgOnlyREST = []reasoned{
+	{"url", "the API URL"},
+	{"*_url", "URL templates for routes the twin doesn't serve"},
+	{"company", "not a core field"},
+	{"blog", "not a core field"},
+	{"twitter_username", "not a core field"},
+	{"is_verified", "documented constant"},
+	{"public_gists", "documented constant"},
+	{"followers", "documented constant"},
+	{"following", "documented constant"},
+	{"total_private_repos", "compared by the organization private repositories entity"},
+	{"owned_private_repos", "REST-only"},
+	{"plan", "REST-only: not on GraphQL's Organization (domain.md)"},
+	{"default_repository_permission", "REST-only: not on GraphQL's Organization (domain.md)"},
+	{"members_can_create_repositories", "REST-only"},
+	{"members_can_change_repo_visibility", "REST-only"},
+	{"two_factor_requirement_enabled", "compared by the organization settings entity"},
+	{"members_can_fork_private_repositories", "compared by the organization settings entity"},
+}
+
+// orgSimpleCols are an organisation as REST's organization-simple lists it.
+var orgSimpleCols = []column{
+	{name: "id", rest: "id", gql: "databaseId"},
+	{name: "node_id", rest: "node_id", gql: "id"},
+	{name: "login", rest: "login", gql: "login"},
+	{name: "description", rest: "description", gql: "description"},
+	{name: "avatar_url", rest: "avatar_url", gql: "avatarUrl"},
+}
+
+var orgSimpleOnlyREST = []reasoned{{"url", "the API URL"}, {"*_url", "URL templates"}}
+
+// repoCols are a repository as both APIs describe it, in every listing and
+// on its own page. Per-viewer fields (`permissions` and viewerPermission) are
+// here too: they must agree for the same viewer.
+var repoCols = []column{
+	{name: "id", rest: "id", gql: "databaseId"},
+	{name: "node_id", rest: "node_id", gql: "id"},
+	{name: "full_id", rest: "id", gql: "fullDatabaseId", gqlMap: toNumber},
+	{name: "name", rest: "name", gql: "name"},
+	{name: "full_name", rest: "full_name", gql: "nameWithOwner"},
+	{name: "owner", rest: "owner.login", gql: "owner.login"},
+	{name: "owner_type", rest: "owner.type", gql: "owner.__typename"},
+	{name: "owner_node_id", rest: "owner.node_id", gql: "owner.id"},
+	{name: "visibility", rest: "visibility", gql: "visibility", gqlMap: lower},
+	{name: "private", rest: "private", gql: "isPrivate"},
+	{name: "description", rest: "description", gql: "description"},
+	{name: "homepage", rest: "homepage", gql: "homepageUrl"},
+	{name: "fork", rest: "fork", gql: "isFork"},
+	{name: "archived", rest: "archived", gql: "isArchived"},
+	{name: "disabled", rest: "disabled", gql: "isDisabled"},
+	{name: "is_template", rest: "is_template", gql: "isTemplate"},
+	// pushed_at is null until the first push, which is when isEmpty ends.
+	{name: "empty", rest: "pushed_at", gql: "isEmpty", restMap: func(v any, p bool) (any, bool) { return v == nil, p }},
+	{name: "has_issues", rest: "has_issues", gql: "hasIssuesEnabled"},
+	{name: "has_wiki", rest: "has_wiki", gql: "hasWikiEnabled"},
+	{name: "has_projects", rest: "has_projects", gql: "hasProjectsEnabled"},
+	{name: "has_discussions", rest: "has_discussions", gql: "hasDiscussionsEnabled"},
+	{name: "has_pull_requests", rest: "has_pull_requests", gql: "hasPullRequestsEnabled"},
+	{name: "created_at", rest: "created_at", gql: "createdAt"},
+	{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
+	{name: "pushed_at", rest: "pushed_at", gql: "pushedAt"},
+	{name: "html_url", rest: "html_url", gql: "url"},
+	{name: "path", rest: "html_url", gql: "resourcePath", restMap: webPath},
+	{name: "ssh_url", rest: "ssh_url", gql: "sshUrl"},
+	{name: "permission", rest: "permissions", gql: "viewerPermission", restMap: level},
+	{name: "can_administer", rest: "permissions", gql: "viewerCanAdminister",
+		restMap: func(v any, p bool) (any, bool) { return obj(v)["admin"] == true, p }},
+}
+
+// repoDetailCols are repoCols plus what only a repository's own page has.
+var repoDetailCols = append(append([]column{}, repoCols...),
+	column{name: "default_branch", rest: "default_branch", gql: "defaultBranchRef.name"},
+	// `parent` is absent from REST for a repository that isn't a fork.
+	column{name: "parent", rest: "parent.full_name", gql: "parent.nameWithOwner", absentIsNull: true},
+)
+
+var repoOnlyREST = []reasoned{
+	{"url", "the API URL"},
+	{"default_branch", "on every REST repository; GraphQL's defaultBranchRef is compared by the repository entity"},
+	{"*_url", "URL templates for routes the twin doesn't serve"},
+	{"language", "documented empty constant"},
+	{"forks_count", "REST-only: not in GraphQL's core fields"},
+	{"stargazers_count", "documented constant"},
+	{"watchers_count", "documented constant"},
+	{"open_issues_count", "documented constant"},
+	{"open_issues", "documented constant"},
+	{"forks", "REST-only"},
+	{"watchers", "documented constant"},
+	{"topics", "documented empty constant"},
+	{"has_pages", "documented constant"},
+	{"has_downloads", "removed by REST 2026-03-10"},
+	{"organization", "REST-only: the owner again, as an organization"},
+	{"source", "REST-only"},
+	{"mirror_url", "documented constant"},
+	{"svn_url", "REST-only"},
+	{"git_url", "REST-only"},
+}
+
+var _ = world.Org

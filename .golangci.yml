@@ -82,6 +82,10 @@ linters:
       # so a failure reads like the recording it checks; constants would hide them.
       - path: _test\.go$
         linters: [goconst]
+      # The agreement tests' columns and declared differences are tables, one
+      # per entity, shared by many tests; globals are how a table is written.
+      - path: internal/github/agreement/
+        linters: [gochecknoglobals]
       # Tests use fixture tokens such as "alice-token" for the twin's
       # token_issued events. They are not credentials.
       - path: _test\.go$

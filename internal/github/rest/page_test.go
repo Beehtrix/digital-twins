@@ -142,3 +142,32 @@ func TestPagesWalkTheListing(t *testing.T) {
 		t.Errorf("a huge page: %d", r.Status)
 	}
 }
+
+// A consumer follows rel="next" verbatim (octokit does), so every URL a Link
+// header gives must answer, with the page the named route gives, and only to
+// a viewer who could ask for the named route. Found by the agreement tests
+// (card 012): the twin wrote GitHub's by-ID URLs and then 404ed them.
+func TestLinkTargetsAnswer(t *testing.T) {
+	f := newBase(t)
+	for _, tc := range []struct{ viewer, named, byID string }{
+		{owen, "/orgs/acme/members?per_page=1&page=2", "/organizations/12/members?per_page=1&page=2"},
+		{owen, "/orgs/acme/repos?per_page=1&page=2", "/organizations/12/repos?per_page=1&page=2"},
+		{owen, "/repos/acme/api/collaborators?per_page=2&page=2", "/repositories/23/collaborators?per_page=2&page=2"},
+		{owen, "/users/frank/repos?per_page=1&page=2", "/user/1/repos?per_page=1&page=2"},
+		{owen, "/orgs/acme/outside_collaborators?per_page=1", "/organizations/12/outside_collaborators?per_page=1"},
+	} {
+		want, got := f.get(tc.viewer, tc.named), f.get(tc.viewer, tc.byID)
+		if got.Status != want.Status || got.Raw != want.Raw {
+			t.Errorf("%s: %d %.80s\n want what %s gives: %d %.80s", tc.byID, got.Status, got.Raw, tc.named, want.Status, want.Raw)
+		}
+	}
+	// What the viewer can't see isn't revealed by its ID: a private repository
+	// and an unknown one are the same 404, and a bad credential is a 401 first.
+	hidden, missing := f.get(anon, "/repositories/26/collaborators"), f.get(anon, "/repositories/9999/collaborators")
+	if hidden.Status != 404 || missing.Status != 404 || hidden.Raw != missing.Raw {
+		t.Errorf("a hidden repository by ID: %d %s, a missing one: %d %s", hidden.Status, hidden.Raw, missing.Status, missing.Raw)
+	}
+	if r := f.get("nobody-such", "/organizations/12/members"); r.Status != 401 {
+		t.Errorf("a bad credential on a by-ID path: %d", r.Status)
+	}
+}
