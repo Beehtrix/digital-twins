@@ -4,7 +4,7 @@ Depends on: 001, 002
 
 ## Goal
 
-The event log: event types for the pull request domain, the one append function, and loading and saving the log as JSONL.
+The event log: event types for the organisation domain, the one append function, and loading and saving the log as JSONL. Later domains add their own event types (pull requests in card 017).
 
 ## Context
 
@@ -13,9 +13,9 @@ See "Architecture rules" in [AGENTS.md](../../AGENTS.md): events record causes, 
 ## In scope
 
 - An event envelope: sequence, timestamp, actor, type, payload.
-- Event types for the causes in domain.md (repo created, PR opened, comment posted, review submitted, reaction added, and so on).
+- Event types for the causes in domain.md's organisation domain (user created, org created, member invited, invitation accepted, member role changed, membership made public, repo created, visibility changed, collaborator added, App installed, and so on), and a pattern that later domains follow.
 - The append function: assigns the sequence, stamps the timestamp from a clock passed in, validates, records. For now the clock can be a minimal interface; card 006 builds the real one.
-- Validation against the log so far: references exist, the actor exists, the cause is allowed (e.g. no review on a closed PR, if GitHub forbids it), timestamps never decrease as the sequence rises.
+- Validation against the log so far: references exist, the actor exists, the cause is allowed (e.g. no collaborator with a permission the repo's owner can't grant, if GitHub forbids it), timestamps never decrease as the sequence rises.
 - JSONL round trip, with load failing loudly on invalid events.
 - Deterministic IDs derived from the sequence (database IDs, and node IDs in GitHub's format per domain.md).
 

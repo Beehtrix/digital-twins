@@ -1,6 +1,6 @@
 # 015: Boundary story set
 
-Depends on: 009, 012, 013
+Depends on: 012, 013, 017
 
 ## Goal
 

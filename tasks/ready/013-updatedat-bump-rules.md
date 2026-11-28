@@ -1,6 +1,6 @@
 # 013: updatedAt bump rules
 
-Depends on: 010, 011
+Depends on: 018, 019
 
 ## Goal
 

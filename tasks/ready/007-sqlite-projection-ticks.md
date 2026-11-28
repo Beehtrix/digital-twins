@@ -4,7 +4,7 @@ Depends on: 005, 006
 
 ## Goal
 
-The SQLite projection of the pull request domain, updated one event per tick, with derived state computed by systems in the same tick.
+The SQLite projection of the organisation domain, updated one event per tick, with derived state computed by systems in the same tick. Later domains add their own tables and systems (pull requests in card 017).
 
 ## Context
 
@@ -13,13 +13,13 @@ See "Events and projection" and "Ticks, sequence and clock" in [AGENTS.md](../..
 ## In scope
 
 - Schema for the entities in domain.md.
-- Applying each event type, then running the tick's systems. Start with the simplest derived state (counts, `updatedAt` from the event's own entity); the full bump rules and `reviewDecision` are cards 013 and 014, so leave clear places for them.
+- Applying each event type, then running the tick's systems. Start with the organisation domain's derived state: each viewer's effective permission on each repo, counts, and timestamps. Leave clear places for later systems: the `updatedAt` bump rules (013) and `reviewDecision` (014).
 - Full rebuild from the log, and a test that applying events one by one and rebuilding give identical databases.
 - Reads see only what's visible at the clock's now.
 
 ## Out of scope
 
-- The full `updatedAt` bump rules (013) and `reviewDecision` (014).
+- The pull request domain (card 017), the full `updatedAt` bump rules (013) and `reviewDecision` (014).
 - HTTP.
 
 ## Done when

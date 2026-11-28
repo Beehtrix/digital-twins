@@ -11,7 +11,7 @@ A single hermetic binary that consumers can point at instead of `api.github.com`
 The twin is scoped by **GitHub domains**, not by any consumer's calls. A domain in scope is modelled from GitHub's own specs and docs and served over **both GraphQL and REST** from the one projection, because consumers can and will switch between them. No single consumer is the spec.
 
 - Within a domain, v1 models the **core fields**. Every other field, operation and endpoint returns an explicit "not implemented" error. Never a plausible-looking `null`, empty list or default: a silent default is how a twin turns into a fake.
-- v1 is read-only. The first domain is pull requests: organisations and repositories, actors, pull requests, changed files, issue comments, reviews, review threads and comments, reactions, and commits. [domain.md](docs/domain.md), once written, is the model.
+- v1 is read-only. The first domain is organisations: organisations, repositories, actors, membership and repository permissions, including what each kind of viewer can see. The second is pull requests: pull requests, changed files, issue comments, reviews, review threads and comments, reactions, and commits. [domain.md](docs/domain.md), once written, is the model; see [the decision](docs/organisation-domain-first.md).
 - Later: git clones, Copilot data, writes and webhooks, and a Buildkite twin on the same engine. See `tasks/backlog/`.
 
 Keep the door open: no decision should block a read-write twin (e.g. an agent posting PR comments for another team) or an open-source release.
@@ -130,5 +130,6 @@ Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`). T
 - [Initial brief](docs/initial-brief.md): the original design brief, from a conversation before any code. It records the original intent and reasoning (options considered, open questions), but some details are already superseded: it describes holdout scenarios, and a v1 scoped to what one pipeline reads rather than to GitHub domains. Where it disagrees with this file or later decisions, they win.
 - [Test org setup](docs/test-org-setup.md): the handover for setting up the GitHub test org, personas and App by hand.
 - [Test org](docs/test-org.md): what exists in the `ghtwin-lab` test org, how each actor authenticates, and what we learned setting it up.
+- [Organisation domain first](docs/organisation-domain-first.md): why the organisation domain comes before pull requests.
 - Put new docs in `docs/` and link them here. Be concise, describe how things work now, use mermaid for diagrams, and start each doc with a `#` heading and a one-line `>` summary.
 - Record decisions that change direction as short notes in `docs/`, so the brief isn't the only record of intent.

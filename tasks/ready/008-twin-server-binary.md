@@ -16,8 +16,8 @@ Brings together the GraphQL skeleton (003), the REST skeleton (004) and the proj
 - Routing: `/graphql`, REST paths, and `/_twin/...`.
 - Control endpoints: `POST /_twin/events` (append JSONL events), `GET`/`POST /_twin/clock` (read, set or advance), and something to read the current sequence.
 - Loading a seed JSONL at startup.
-- Authentication: accept any token for now, but record who the caller is if it's cheap; real auth is a backlog idea.
-- An end-to-end test: start the server in-process, seed events, advance the clock, and get "not implemented" from both APIs.
+- Callers: the organisation domain answers differently depending on who's asking, so the server must know the viewer. Map each bearer token to an actor declared in the event log: a user, or an App installation. No token means an anonymous caller. An unknown token gets GitHub's 401. Real App JWTs and installation token minting are a backlog idea (`github-app-auth`).
+- An end-to-end test: start the server in-process, seed events, advance the clock, call as two different viewers, and get "not implemented" from both APIs.
 
 ## Out of scope
 
