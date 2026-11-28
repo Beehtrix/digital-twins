@@ -15,12 +15,14 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	ht "github.com/ogen-go/ogen/http"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
@@ -41,13 +43,16 @@ type Handler struct {
 	authn  *auth.Authenticator
 	routes *router
 	api    *oas.Server
+	// apiURL overrides the origin of API URLs (urls.Origin).
+	apiURL string
 }
 
 // New returns the REST handler. authn resolves the viewer of every request to
 // a known route; an operation reads it with auth.ViewerFrom. Every read goes
-// through reader, which decides what each viewer may see.
-func New(clock Clock, authn *auth.Authenticator, reader *orgproj.Reader) (*Handler, error) {
-	h := &Handler{clock: clock, authn: authn, routes: newRouter(operations)}
+// through reader, which decides what each viewer may see. apiURL, if not
+// empty, is the origin API URLs are rooted at instead of the request's.
+func New(clock Clock, authn *auth.Authenticator, reader *orgproj.Reader, apiURL string) (*Handler, error) {
+	h := &Handler{clock: clock, authn: authn, routes: newRouter(operations), apiURL: apiURL}
 	api, err := oas.NewServer(&service{reader: reader},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
@@ -101,8 +106,30 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeNotImplemented(w, op)
 		return
 	}
-	x := &exchange{op: op, version: version, api: apiBase(r), rawQuery: r.URL.RawQuery}
+	x := &exchange{op: op, version: version, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery}
+	w = &omittedWriter{ResponseWriter: w, fields: omittedFieldsTable[version][op.id]}
 	h.api.ServeHTTP(w, r.WithContext(context.WithValue(auth.WithViewer(r.Context(), viewer), exchangeKey{}, x)))
+}
+
+// omittedHeader lists, on a successful response, the top-level fields of its
+// representation that the twin doesn't serve, so a consumer that finds a key
+// missing can tell a gap in the model from a bug. The fields are absent from
+// the body, never null. The list is generated from fields.txt and GitHub's
+// description (omitted_gen.go); it doesn't name fields that are served but
+// absent for some viewers (permissions for an anonymous caller).
+const omittedHeader = "X-Twin-Omitted-Fields"
+
+// omittedWriter adds omittedHeader to a response with a 2xx status.
+type omittedWriter struct {
+	http.ResponseWriter
+	fields []string
+}
+
+func (w *omittedWriter) WriteHeader(code int) {
+	if code >= 200 && code < 300 && len(w.fields) > 0 {
+		w.Header().Set(omittedHeader, strings.Join(w.fields, ","))
+	}
+	w.ResponseWriter.WriteHeader(code)
 }
 
 // apiError handles errors from the generated server.

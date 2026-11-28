@@ -79,6 +79,9 @@ func applyFields(src *object, later []*object, fields []fieldSet) error {
 		return err
 	}
 	for _, f := range fields {
+		if f.schema == unservedKey {
+			continue
+		}
 		schema, err := schemas.child(f.schema)
 		if err != nil {
 			return fmt.Errorf("%s: %w", f.schema, err)

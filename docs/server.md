@@ -14,6 +14,7 @@
 | `-clock` | `GITHUB_TWIN_CLOCK` | `step` | `step` (moves on per recorded event), `manual` (the harness moves it), or `wall` (real time, for an agent using the twin interactively) |
 | `-clock-start` | `GITHUB_TWIN_CLOCK_START` | the last event in the seed, else `2026-01-01T00:00:00Z` | Start of a step or manual clock. A wall clock ignores it. Start earlier than the seed's end to have its later events scheduled |
 | `-clock-step` | `GITHUB_TWIN_CLOCK_STEP` | `1s` | Step per recorded event, `0s` for same-second ties |
+| `-api-url` | `GITHUB_TWIN_API_URL` | the origin each request reached | Origin API URLs in REST bodies and `Link` headers are rooted at, such as `http://twin:8080`, for a twin behind a proxy that rewrites the host ([REST organisation domain](rest-organisation.md#decisions)) |
 | `-random-seed` | `GITHUB_TWIN_RANDOM_SEED` | `1` | Seed of the random source, printed at startup |
 
 A flag beats the environment, which beats the default. Nothing reads the wall clock except `-clock wall`: the default start is derived from the seed, never from the machine, so a run replays exactly from its seed file, flags and the requests it receives. The binary is `github-twin` (`cmd/github-twin`), named for the service so a Buildkite twin on the same engine is `buildkite-twin` ([backlog](../tasks/backlog/buildkite-twin.md)).

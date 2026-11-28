@@ -1,10 +1,10 @@
 package rest
 
 import (
-	"strconv"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
@@ -17,7 +17,7 @@ import (
 
 func timestamp(t time.Time) string { return projection.FormatTime(t) }
 
-func avatar(id int64) string { return avatarURL + strconv.FormatInt(id, 10) + "?v=4" }
+func avatar(id int64) string { return urls.Avatar(id, nil) }
 
 func optString(s *string) any {
 	if s == nil {

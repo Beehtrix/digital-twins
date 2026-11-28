@@ -66,7 +66,7 @@ Decisions (docs/rest-organisation.md):
 
 Believed, not observed (labelled in the code and the doc): the App's bot on every route, the `/installation/repositories` body, a read-only member's 404 below push on a private repository (public 403 and private 404 are each one data point), `type=member` for a user, `source` of a fork, `total_private_repos` counting unreadable repositories, and ordering with more than one row.
 
-Deferred, in `tasks/backlog/` (`rest-organisation-extras`, `record-rest-organisation`): the organisation and repository fields above, bot users, `type=member` for users, `since` and `before`, 2FA filters, invitation timestamp format, an `-api-url` flag, and recording what was observed. Rate-limit headers, ETags and conditional requests stay out, as the card says; no `X-RateLimit-*`, `X-OAuth-Scopes` or `ETag` header is sent.
+Deferred, in `tasks/backlog/` (`rest-organisation-extras`, `record-rest-organisation`): the organisation and repository fields above, bot users, `type=member` for users, `since` and `before`, 2FA filters, invitation timestamp format, and recording what was observed. Rate-limit headers, ETags and conditional requests stay out, as the card says; no `X-RateLimit-*`, `X-OAuth-Scopes` or `ETag` header is sent.
 
 For later cards:
 

@@ -11,42 +11,49 @@ import "github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 // read the projection. Every other field is modelled, derived from identity
 // (a URL), or not served at all: see fields.txt.
 
-// accountLimits are the words of an event type (its underscore-separated
-// tokens) that could change the account constants: an event type with one of
-// them makes TestConstantsNameTheirLimit fail. Nothing sets a company, blog,
-// Twitter name, bio, hireable flag or notification email (a profile has a
-// name, an email and, for an organisation, a description and location),
-// nothing follows or makes a gist, and nothing verifies an organisation or
-// makes anyone a site administrator.
-func accountLimits() []string {
+// The guard on the constants is a list of the event types reviewed and known
+// not to change them, and TestConstantsNameTheirLimit fails on any event type
+// that isn't on it: a new cause (commits pushed, a pull request opened, a
+// comment posted, a review submitted, a file written) could silently make
+// language, size, open_issues or a count wrong, and an unknown name can't be
+// judged by a keyword. Whoever adds an event type reads this file, decides
+// whether it changes a constant (then the field must read the projection) and
+// adds it to the group it is safe for.
+
+// accountSafe are the event types known not to change the account constants.
+// A user's profile is a name and an email, an organisation's adds a description
+// and location, so nothing here sets a company, blog, Twitter name, bio,
+// hireable flag or notification email, follows, makes a gist, verifies an
+// organisation or makes a site administrator.
+func accountSafe() []string {
 	return []string{
-		"company", "blog", "twitter", "bio", "hireable", "notification", "follow", "followed", "gist", "gists",
-		"verified", "site_admin", "org_archived", "org_unarchived",
+		"user_created", "user_profile_changed", "org_created", "org_profile_changed", "org_setting_changed", "org_plan_set",
+		"member_invited", "invitation_accepted", "member_role_changed", "membership_publicised", "membership_concealed", "member_removed",
+		"repo_created", "repo_settings_changed", "repo_visibility_changed", "repo_archived", "repo_unarchived", "repo_forked",
+		"collaborator_added", "collaborator_permission_changed", "collaborator_removed",
+		"app_registered", "app_installed", "app_installation_changed", "app_uninstalled", "token_issued",
 	}
 }
 
-// repoLimits are the same for the repository constants: no issues, pull
-// requests, stars, watches, topics, pages, languages, licences or mirrors
-// exist yet, so their counts are zero and their values empty. The pull request
-// domain (card 016) breaks the issue and pull request rows; whoever adds it
-// makes them count.
-func repoLimits() []string {
-	return []string{
-		"issue", "issues", "pull", "pulls", "star", "starred", "watch", "watched", "topic", "topics", "pages",
-		"language", "license", "licence", "mirror", "mirrored", "download", "downloads",
-	}
-}
+// repoSafe are the event types known not to change the repository constants
+// (stars, watchers and issue counts, language, topics, pages, mirror): none
+// of them stars, watches, opens an issue or pull request, sets a topic or
+// pushes content. repo_forked changes forks_count, which is modelled, not a
+// constant. An auto-initialised repository stands in for a push without
+// content, so language stays null.
+func repoSafe() []string { return accountSafe() }
 
 const (
 	// gravatarID is "" on every account (observed 2026-11-29 on the
-	// personas, the organisation and octocat): GitHub stopped setting it.
+	// personas and the test organisation): GitHub stopped setting it.
 	gravatarID = ""
 	// userViewType is "public", as observed for every account, the viewer's
 	// own included (a token without the user scope, which is every token
 	// the twin has: it models no scopes).
 	userViewType = "public"
-	// blog is "" for a user or an organisation read as a user, and null for
-	// an organisation read as one (observed 2026-11-29).
+	// userBlog is the blog of a user, and of an organisation read through
+	// /users/{user}: "" (observed 2026-11-29). An organisation read through
+	// /orgs/{org} has a null blog, which orgFull sets itself.
 	userBlog = ""
 )
 

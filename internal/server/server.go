@@ -30,14 +30,27 @@ import (
 // POST /_twin/events). Far above anything a consumer sends.
 const maxBody = 32 << 20
 
+// Option configures New.
+type Option func(*config)
+
+type config struct{ apiURL string }
+
+// WithAPIURL roots API URLs (REST's url fields and Link headers) at origin
+// instead of the one each request reached (internal/github/urls).
+func WithAPIURL(origin string) Option { return func(c *config) { c.apiURL = origin } }
+
 // New returns the twin's HTTP handler.
-func New(t *twin.Twin) (http.Handler, error) {
+func New(t *twin.Twin, opts ...Option) (http.Handler, error) {
+	var cfg config
+	for _, o := range opts {
+		o(&cfg)
+	}
 	authn := auth.New(t.Reader(), t.Clock())
 	gql, err := graphql.New(authn, t.Reader())
 	if err != nil {
 		return nil, fmt.Errorf("graphql: %w", err)
 	}
-	api, err := rest.New(t.Clock(), authn, t.Reader())
+	api, err := rest.New(t.Clock(), authn, t.Reader(), cfg.apiURL)
 	if err != nil {
 		return nil, fmt.Errorf("rest: %w", err)
 	}

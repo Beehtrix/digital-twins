@@ -64,6 +64,7 @@ func run() error {
 	specOut := flag.String("spec", "openapi.json", "trimmed description to write")
 	routesOut := flag.String("routes", "routes_gen.go", "route table to write")
 	fieldsFile := flag.String("fields", "fields.txt", "schemas and the fields the twin serves")
+	omittedOut := flag.String("omitted", "omitted_gen.go", "table of the fields the twin omits, to write")
 	flag.Parse()
 
 	docs, err := loadAll(*specs)
@@ -75,14 +76,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	for i, doc := range docs[1:] {
-		other, err := routesOf(doc)
-		if err != nil {
-			return err
-		}
-		if !sameOperations(routes, other) {
-			return fmt.Errorf("%w: %s and %s; route versions separately", ErrVersionsDiffer, versions()[0], versions()[i+1])
-		}
+	if err := checkSameOperationsAcross(docs, routes); err != nil {
+		return err
 	}
 
 	ids, err := readOperations(*opsFile)
@@ -91,6 +86,9 @@ func run() error {
 	}
 	fields, err := readFields(*fieldsFile)
 	if err != nil {
+		return err
+	}
+	if err := writeOmitted(*omittedOut, docs, routes, ids, fields); err != nil {
 		return err
 	}
 	trimmed, err := trim(docs[0], docs[1:], routes, ids, fields)
@@ -125,6 +123,38 @@ func loadAll(specs string) ([]*object, error) {
 		docs[i] = doc
 	}
 	return docs, nil
+}
+
+// checkSameOperationsAcross fails if a later version has other operations than
+// the first, whose routes are given.
+func checkSameOperationsAcross(docs []*object, routes []route) error {
+	for i, doc := range docs[1:] {
+		other, err := routesOf(doc)
+		if err != nil {
+			return err
+		}
+		if !sameOperations(routes, other) {
+			return fmt.Errorf("%w: %s and %s; route versions separately", ErrVersionsDiffer, versions()[0], versions()[i+1])
+		}
+	}
+	return nil
+}
+
+// writeOmitted writes the table of omitted fields. It reads the descriptions
+// before trim cuts the first one down.
+func writeOmitted(path string, docs []*object, routes []route, ids []string, fields []fieldSet) error {
+	omit, err := omitted(docs, routes, ids, fields)
+	if err != nil {
+		return err
+	}
+	table, err := omittedTable(omit)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(path, table, 0o600); err != nil {
+		return fmt.Errorf("write: %w", err)
+	}
+	return nil
 }
 
 func load(path string) (*object, error) {

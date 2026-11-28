@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/url"
-	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 )
@@ -86,13 +84,4 @@ func (x *exchange) requireAuth(v auth.Viewer, docs string) error {
 // ignoring it would hand back a plausible wrong list.
 func (x *exchange) notImplemented(what string) error {
 	return x.fail(http.StatusNotImplemented, "not implemented: "+what)
-}
-
-// apiBase is the origin a request reached the twin on.
-func apiBase(r *http.Request) string {
-	scheme := "http"
-	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
-		scheme = "https"
-	}
-	return (&url.URL{Scheme: scheme, Host: r.Host}).String()
 }

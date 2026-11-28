@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
@@ -338,5 +339,30 @@ func TestOrgDetailAndCounts(t *testing.T) {
 	web, _ := rd.Repo(ctx, "alice", "acme/web")
 	if n, err := rd.ForkCount(ctx, web.ID); err != nil || n != 1 {
 		t.Errorf("ForkCount = %d, %v", n, err)
+	}
+}
+
+// A removed member can be invited again: the row is deleted, so the primary
+// key (org, user) is free, and the new invitation has its own ID, time and
+// inviter. The inviter is always an owner: MemberInvited requires one.
+func TestReinvitingARemovedMember(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	first := w.do("alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleMember})
+	w.do("carol", orgdomain.InvitationAccepted{Org: "acme", Invitee: "carol"})
+	w.do("alice", orgdomain.MemberRemoved{Org: "acme", Member: "carol"})
+	second := w.do("alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleAdmin})
+	rd := orgproj.NewReader(w.proj)
+	inv, err := rd.Invitations(ctx, "alice", "acme", "", tenRows())
+	if err != nil || len(inv.Items) != 1 {
+		t.Fatalf("Invitations = %+v, %v", inv.Items, err)
+	}
+	if i := inv.Items[0]; i.ID != second.Seq || i.ID == first.Seq || i.Role != orgdomain.RoleAdmin || !i.CreatedAt.Equal(second.At) || i.Inviter.Login != "alice" {
+		t.Errorf("invitation %+v, want id %d (not %d)", i, second.Seq, first.Seq)
+	}
+	// Not an owner: refused by the log, so no invitation can have a non-owner inviter.
+	if _, err := w.log.Append(eventlog.Draft{Actor: "bob", Payload: orgdomain.MemberInvited{Org: "acme", Invitee: "dave", Role: orgdomain.RoleMember}}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("a member inviting: %v", err)
 	}
 }

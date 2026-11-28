@@ -1,17 +1,17 @@
 package rest
 
-import "github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+import (
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+)
 
-// The URLs in a body. API URLs (url, repos_url, every template) are rooted at
-// the origin the twin was reached on, so a consumer that follows one comes
-// back to the twin. Web, avatar and git URLs are GitHub's, as GraphQL's are:
-// the twin serves no website or avatars, and git clones come with the git
-// cards. Each is a function of identity, so none is stored.
+// The URLs in a body follow the rule in internal/github/urls: API URLs are
+// rooted at the twin's origin, web, avatar and git URLs are GitHub's. Each is
+// a function of identity, so none is stored.
 const (
-	webURL    = "https://github.com/"
-	avatarURL = "https://avatars.githubusercontent.com/u/"
-	gitURL    = "git://github.com/"
-	sshURL    = "git@github.com:"
+	webURL = urls.Web
+	gitURL = urls.Git
+	sshURL = urls.SSH
 )
 
 // templates are a repository's URL templates, as GitHub writes them

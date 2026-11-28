@@ -7,6 +7,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
@@ -16,12 +17,11 @@ import (
 // converter sets exactly those (the gate answers "not implemented" for the
 // rest, before the struct is looked at).
 
-// The URLs are GitHub's: the twin doesn't serve a website or avatars, and
-// consumers that follow a link would go to the real one.
+// The URLs follow the rule shared with REST (internal/github/urls): web,
+// avatar and git URLs are GitHub's.
 const (
-	webURL    = "https://github.com/"
-	avatarURL = "https://avatars.githubusercontent.com/u/"
-	sshHost   = "git@github.com:"
+	webURL  = urls.Web
+	sshHost = urls.SSH
 )
 
 func timestamp(t time.Time) string { return projection.FormatTime(t) }
@@ -31,15 +31,7 @@ func intp(n int64) *int {
 	return &i
 }
 
-// avatar is GitHub's avatar URL, with the requested size when there is one
-// (observed 2026-11-29: "?v=4", and "?s=64&v=4" for size 64).
-func avatar(id int64, size *int) string {
-	u := avatarURL + strconv.FormatInt(id, 10) + "?"
-	if size != nil {
-		u += "s=" + strconv.Itoa(*size) + "&"
-	}
-	return u + "v=4"
-}
+func avatar(id int64, size *int) string { return urls.Avatar(id, size) }
 
 // isSiteAdmin is GitHub's site-admin flag, which only a GitHub Enterprise Server
 // administrator has. The twin has no site-admin cause (TestNoSiteAdminOrArchiveCause),

@@ -10,21 +10,29 @@ import (
 	"testing"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/domains"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 )
 
-// TestConstantsNameTheirLimit fails when a cause that could change one of the
-// documented constants (constants.go) is added to a domain: every event type
-// is checked against the words each group is a constant because of. Whoever
-// adds the cause makes the field read the projection instead.
+// TestConstantsNameTheirLimit fails on any event type that isn't on the lists
+// of reviewed ones (constants.go), so a cause added to a domain (commits
+// pushed, a pull request opened, a comment posted, a review submitted) can't
+// silently invalidate a constant: whoever adds it decides, and lists it.
 func TestConstantsNameTheirLimit(t *testing.T) {
 	t.Parallel()
-	for _, d := range domains.All() {
-		for _, p := range d.Payloads() {
-			typ := string(p.EventType())
-			for _, word := range slices.Concat(accountLimits(), repoLimits()) {
-				if strings.Contains("_"+typ+"_", "_"+word+"_") {
-					t.Errorf("event %q could change a constant representation field (it contains %q): make it read the projection (constants.go)", typ, word)
+	for group, safe := range map[string][]string{"account": accountSafe(), "repository": repoSafe()} {
+		seen := map[string]bool{}
+		for _, d := range domains.All() {
+			for _, p := range d.Payloads() {
+				typ := string(p.EventType())
+				seen[typ] = true
+				if !slices.Contains(safe, typ) {
+					t.Errorf("event %q is not on the list of events reviewed against the %s constants (constants.go): decide whether it changes one, and list it", typ, group)
 				}
+			}
+		}
+		for _, typ := range safe {
+			if !seen[typ] {
+				t.Errorf("the %s list names %q, which no domain has", group, typ)
 			}
 		}
 	}
@@ -238,5 +246,83 @@ func TestIDsAreDerivedFromTheProjection(t *testing.T) {
 	u := f.get(owen, "/users/alice").object(t)
 	if u["id"] != 4.0 || u["node_id"] != "U_kgAE" {
 		t.Errorf("user ids: %v %v", u["id"], u["node_id"])
+	}
+}
+
+// X-Twin-Omitted-Fields names the representation's top-level fields the twin
+// doesn't serve, from fields.txt and the pinned description.
+func TestOmittedFieldsHeader(t *testing.T) {
+	f := newBase(t)
+	fields := func(r reply) []string {
+		t.Helper()
+		if r.Status != 200 {
+			t.Fatalf("status %d", r.Status)
+		}
+		v := r.Header.Get("X-Twin-Omitted-Fields")
+		if v == "" {
+			return nil
+		}
+		return strings.Split(v, ",")
+	}
+	got := fields(f.get(owen, "/repos/acme/api"))
+	for _, want := range []string{"size", "license", "allow_forking", "web_commit_signoff_required", "subscribers_count"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("repos/get omitted %v, missing %q", got, want)
+		}
+	}
+	for _, served := range []string{"id", "permissions", "has_downloads", "forks"} {
+		if slices.Contains(got, served) {
+			t.Errorf("a served field %q is listed as omitted", served)
+		}
+	}
+	if !slices.IsSorted(got) {
+		t.Errorf("not sorted: %v", got)
+	}
+	// Absent, never null.
+	body := f.get(owen, "/repos/acme/api").object(t)
+	for _, k := range got {
+		if _, ok := body[k]; ok {
+			t.Errorf("omitted %q is in the body", k)
+		}
+	}
+	// 2026-03-10 has no has_downloads to omit or serve; the list follows the version.
+	if v := fields(f.get(owen, "/repos/acme/api", "X-GitHub-Api-Version", "2026-03-10")); slices.Contains(v, "has_downloads") || len(v) == 0 {
+		t.Errorf("2026-03-10: %v", v)
+	}
+	// An organisation, a list (the item schema), a user (not private-user's extras), and nothing
+	// where the whole representation is served.
+	if !slices.Contains(fields(f.get(owen, "/orgs/acme")), "billing_email") {
+		t.Error("orgs/get omits billing_email")
+	}
+	if !slices.Contains(fields(f.get(owen, "/orgs/acme/repos")), "license") {
+		t.Error("repos/list-for-org omits license")
+	}
+	if u := fields(f.get(anon, "/users/alice")); !slices.Contains(u, "plan") || slices.Contains(u, "two_factor_authentication") {
+		t.Errorf("users/get-by-username: %v", u)
+	}
+	for _, p := range []string{"/user/orgs", "/orgs/acme/invitations", "/repos/acme/api/collaborators/alice/permission"} {
+		if r := f.get(owen, p); r.Header.Get("X-Twin-Omitted-Fields") != "" {
+			t.Errorf("%s: %q", p, r.Header.Get("X-Twin-Omitted-Fields"))
+		}
+	}
+	// Not on an error.
+	if r := f.get(owen, "/repos/acme/nosuch"); r.Header.Get("X-Twin-Omitted-Fields") != "" {
+		t.Error("header on a 404")
+	}
+}
+
+func TestAPIURLOverride(t *testing.T) {
+	f := newBase(t)
+	h, err := New(f.tw.Clock(), auth.New(f.tw.Reader(), f.tw.Clock()), f.tw.Reader(), "https://twin.example/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.h = h
+	r := f.get(owen, "/orgs/acme/members?per_page=1")
+	if want := `<https://twin.example/organizations/12/members?per_page=1&page=2>; rel="next", <https://twin.example/organizations/12/members?per_page=1&page=4>; rel="last"`; r.Header.Get("Link") != want {
+		t.Errorf("Link = %q", r.Header.Get("Link"))
+	}
+	if u := r.list(t)[0]["url"]; u != "https://twin.example/users/owen" {
+		t.Errorf("url = %v", u)
 	}
 }
