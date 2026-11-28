@@ -1,0 +1,132 @@
+# AGENTS.md
+
+This repo builds **digital twins** of the services that dev-tooling pipelines read, starting with GitHub. It is a single Go module, `github.com/jay-aye-see-kay/digital-twins`.
+
+A digital twin is an ambitious, high-fidelity behavioural clone of a service, very accurate for the surface its consumers use and honest ("not implemented") about everything else. It is never a "mock", "fake" or "stub": shallow canned responses are the failure mode this project exists to avoid. There is little prior art and little training data for this, so reason from first principles and from real GitHub's behaviour, not from what a typical test double looks like.
+
+## Goal
+
+A single hermetic binary that consumers can point at instead of `api.github.com`, and can't tell the difference for what's in scope, with time, data and faults under the test's control. We judge the twin by its **fidelity score against real GitHub**, not by reading its code.
+
+The twin is scoped by **GitHub domains**, not by any consumer's calls. A domain in scope is modelled from GitHub's own specs and docs and served over **both GraphQL and REST** from the one projection, because consumers can and will switch between them. No single consumer is the spec.
+
+- Within a domain, v1 models the **core fields**. Every other field, operation and endpoint returns an explicit "not implemented" error. Never a plausible-looking `null`, empty list or default: a silent default is how a twin turns into a fake.
+- v1 is read-only. The first domain is pull requests: organisations and repositories, actors, pull requests, changed files, issue comments, reviews, review threads and comments, reactions, and commits. [domain.md](docs/domain.md), once written, is the model.
+- Later: git clones, Copilot data, writes and webhooks, and a Buildkite twin on the same engine. See `tasks/backlog/`.
+
+Keep the door open: no decision should block a read-write twin (e.g. an agent posting PR comments for another team) or an open-source release.
+
+## Architecture rules
+
+The twin is an **event log plus a SQLite projection**, run as a **deterministic simulation**: a single writer and a simulated clock.
+
+**Events and projection**
+
+- Events record causes, never effects: "comment posted", "review submitted", "commits pushed", "reaction added". Derived fields (`updatedAt`, counts, `reviewDecision`, `mergeable`) are computed by the projection, never stored in events. Otherwise the fixture author is modelling GitHub's rules, not the twin.
+- One append function. Every source of events goes through it: the seed file, the `/_twin` control endpoints, and later API writes and git push hooks. Nothing writes to SQLite directly.
+- The projection is SQLite via `modernc.org/sqlite` (pure Go, no cgo). It applies one event at a time; a full rebuild is fine in tests.
+- Not full event sourcing: no aggregates, CQRS framework or snapshots. Events are test fixtures, so a schema change means regenerating fixtures, not migrating them.
+- Validate references when loading events: a comment on a PR that doesn't exist fails loudly.
+- Every event records its actor.
+
+**Ticks, sequence and clock**
+
+- One tick per event: apply the event, then run the systems (`updatedAt` bumps, `reviewDecision`, mergeability) in the same tick. No concurrency. Brute-force recalculation is fine at test scale.
+- Every event gets a monotonically increasing **sequence number**. Order and causality always use the sequence, never timestamps. IDs come from the sequence, so ordering by ID matches GitHub's tie-break.
+- Timestamps come from the clock and may repeat, so same-second ties (common on GitHub) can be tested. Assert that timestamps never decrease as the sequence rises.
+- Clock modes: manual (the harness advances it), fixed step per write (0 for tie tests, 1 s by default), or wall clock (for agents using the twin interactively). The clock only moves forward.
+- Visibility: the state is every event applied up to the clock's now. Seeded future events appear as the clock reaches them.
+- GitHub's "async" behaviour is a visibility rule, not a background job. For example, `mergeable` is computed in the tick but reads `null` until N seconds later; tests can set N to 0.
+
+**Determinism**
+
+- No `time.Now()`, no global `rand`, no map-order or goroutine-order dependence in the twin. The clock and a seeded random source are passed in. Any run replays exactly from its seed and event log.
+- IDs are deterministic: database IDs, node IDs, and commit SHAs (via fixed commit dates) are stable across runs.
+
+**Writes, later.** A write endpoint is a command handler: validate against the projection, append an event stamped with the clock's now, apply it. Seeded and API-created events are the same event. Webhooks come from the event stream.
+
+## API layer
+
+Generate the API's shape from GitHub's published specs; write behaviour by hand only where consumers depend on it.
+
+- **Shape:** GraphQL server from GitHub's [public schema](https://docs.github.com/en/graphql/overview/public-schema) via `gqlgen`; REST from the [OpenAPI description](https://github.com/github/rest-api-description) via `ogen`. Field names, nullability, enums and connection shapes come from the specs. Unimplemented operations return "not implemented".
+- **Risk:** both specs are huge (the GraphQL schema is about 70k lines) and may not go through these generators cleanly or produce manageable code. If they don't, the likely fallback is to trim each spec to what's implemented and generate from that. Decide when we get there, and record the decision.
+- **Behaviour by hand:** `updatedAt` bump rules, ordering and tie-breaks, `Link` header pagination, page-size caps (100), rate-limit headers, search caps, `mergeable` timing.
+- **Cursors** are opaque keyset cursors (sort key + ID), not offsets or frozen snapshots, so pagination under change behaves like GitHub's and exercises the consumer's duplicate and gap handling.
+- **Consistent by default, inconsistent on request:** real GitHub's inconsistencies (`mergeable` starting `null`, search lagging writes, REST issues including PRs) are toggles tests can turn on.
+- **Derived state computed properly:** `reviewDecision` (the latest substantive review per reviewer, dismissals, stale approvals). Mergeability can be a seeded "mergeability calculated" event until real merges are needed.
+
+## Git
+
+Don't emulate git: write real repos and serve them with real git.
+
+- `go-git` writes bare repos from events, with exact author and committer dates.
+- `git http-backend` (shelling out is not cgo) serves clones, so protocol details (v2, shallow and partial clones) are faithful. sshd only if SSH clones are needed.
+- Later, pushes come in through a `post-receive` hook that turns ref updates into events.
+- Fidelity check: the clone and the API agree on SHAs and dates.
+
+## Seeding
+
+- A JSONL seed file loaded at startup, and control endpoints (`/_twin/events`, `/_twin/clock`, `/_twin/faults`), all through the one append function.
+- Stories are written with a Go fluent builder, e.g. `w.Repo("acme/api").PR(42).By("alice").At(t0).Review(...)`, serialised to JSONL. A seeded random generator for volume comes later.
+- A small, curated base world you can talk about (2–3 repos, about 20 PRs, a few named users, fixed dates), plus small targeted stories layered on top for boundaries: 100 vs 101 items at page edges and in nested connections, sync window edges, same-second updates, empty backfill windows, items updated during pagination, and commits with old author or committer dates.
+
+## Fidelity
+
+No fidelity test enters the suite until it has passed against real GitHub.
+
+1. Features first: the human says which behaviours the twin must cover; each becomes scenarios, and that list is the coverage map.
+2. Record once: run each scenario against a dedicated GitHub test org and store a normalised recording (in the spirit of [octokit/fixtures](https://github.com/octokit/fixtures)).
+3. Replay often: check the twin against recordings with no GitHub calls, so building needs no token.
+4. Group divergences by likely root cause and fix them.
+5. A consumer's own end-to-end assertions pass against both the twin and the test org.
+
+Don't edit a recording to make the twin pass. If a recording looks wrong, re-record it against GitHub or raise it with the human. Recording needs the test org, which doesn't exist yet; until then, rules taken from GitHub's docs and specs are "believed", not "known".
+
+Comparing responses: normalise IDs, node IDs, ETags and timestamps. For timestamps compare format (ISO 8601, `Z`, whole seconds), relations (`created_at` ≤ `updated_at`, "this action bumped `updatedAt`") and order, not exact values.
+
+Facts to pin down first: every change to a PR or its children bumps the PR's `updatedAt` **except reactions on comments** (believed, not yet recorded); whole-second ties and their sort order; `mergeable` reading `null` until computed; 404 vs 403 on private repos; rate-limit headers; page-size and search caps.
+
+## Fault injection
+
+Faults are explicit and scripted through `/_twin/faults` only: no random faults, no special request headers, and the consumer is unmodified.
+
+- Match on HTTP method and path or GraphQL operation name, plus the nth call, the next N calls, or from a point onward.
+- Effects: primary and secondary rate limits with GitHub's headers, GraphQL `errors` inside a 200 (with partial `data`, including `RATE_LIMITED`), 502/503, timeouts returned instantly in GitHub's real shape, and git clones failing or cut off.
+- A size rule: time out any query whose result exceeds N nodes, computed from the data returned.
+- Error shapes are recorded from real GitHub, like everything else.
+- Tests assert outcomes (the sync finishes, nothing lost or duplicated, it resumes from the right point), not retry counts.
+
+## Vocabulary
+
+Use deterministic simulation testing (DST) language; the reference points are FoundationDB, TigerBeetle's VOPR and Antithesis. They simulate the world to test their own system; we build the world to test a consumer.
+
+| Term | Meaning here |
+| --- | --- |
+| Digital twin | The high-fidelity behavioural clone; never "mock" or "fake" |
+| Deterministic simulation | Single writer, ticks, all nondeterminism injected |
+| Simulated clock, time compression | Twin time is controlled by the harness, not the wall clock |
+| Seed and replay | Any run reproduces exactly from seed + event log |
+| Fault injection (BUGGIFY-style) | Scripted faults via the control plane |
+| Invariants, test oracle | Properties that must always hold; how we know it's right |
+| Fidelity test | A scenario verified against real GitHub, replayed against the twin |
+| Differential testing | Twin vs real GitHub on the same scenario |
+| Metamorphic testing | Relations like "REST and GraphQL agree on the same data" |
+| Shrinking | Reducing a failing case to the smallest one |
+
+## Tasks
+
+Work is tracked as cards in `tasks/`: `ready/` (numbered, in order), `done/`, and `backlog/` (unnumbered ideas). When asked to grab the next task, follow [the tasks README](tasks/README.md): take the lowest-numbered card in `ready/` whose dependencies are all in `done/`, do it, add an Outcome, and move it to `done/` in the same commit.
+
+## Feedback loop
+
+    devbox run check    # while working, report-only: go test, golangci-lint, gofmt -l
+    devbox run verify   # before handing off, may auto-fix: gofmt, go mod tidy, lint --fix, tests, oxfmt on the docs
+
+`devbox.json` doesn't exist yet; card 002 adds it with these two scripts. For a narrow loop: `devbox run -- go test ./...`. There is no CI yet.
+
+## Docs
+
+- [Initial brief](docs/initial-brief.md): the original design brief, from a conversation before any code. It records the original intent and reasoning (options considered, open questions), but some details are already superseded: it describes holdout scenarios, and a v1 scoped to what one pipeline reads rather than to GitHub domains. Where it disagrees with this file or later decisions, they win.
+- Put new docs in `docs/` and link them here. Be concise, describe how things work now, use mermaid for diagrams, and start each doc with a `#` heading and a one-line `>` summary.
+- Record decisions that change direction as short notes in `docs/`, so the brief isn't the only record of intent.
