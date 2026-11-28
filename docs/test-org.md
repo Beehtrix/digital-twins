@@ -13,7 +13,7 @@ The org exists to record fidelity tests against real GitHub. It was set up by ha
 | 2. Org, settings, repos | Done 2026-11-28; `alpha` is a member with write; `bravo`, `charlie` to invite |
 | 3. GitHub App (reader) | Done 2026-11-28 |
 | 4. Persona gh logins | `ghtwin-admin`, `ghtwin-alpha` done 2026-11-28; the rest after their signups |
-| License | MIT, to add |
+| License | MIT, added 2026-11-28 |
 
 ## Org
 
