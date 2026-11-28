@@ -4,7 +4,6 @@ package oas
 
 import (
 	"math/bits"
-	"net/url"
 	"strconv"
 	"time"
 
@@ -218,10 +217,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 		e.Str(s.FullName)
 	}
 	{
-		e.FieldStart("license")
-		s.License.Encode(e)
-	}
-	{
 		e.FieldStart("forks")
 		e.Int(s.Forks)
 	}
@@ -241,7 +236,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("description")
@@ -253,7 +248,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("archive_url")
@@ -293,23 +288,23 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 	}
 	{
 		e.FieldStart("contributors_url")
-		json.EncodeURI(e, s.ContributorsURL)
+		e.Str(s.ContributorsURL)
 	}
 	{
 		e.FieldStart("deployments_url")
-		json.EncodeURI(e, s.DeploymentsURL)
+		e.Str(s.DeploymentsURL)
 	}
 	{
 		e.FieldStart("downloads_url")
-		json.EncodeURI(e, s.DownloadsURL)
+		e.Str(s.DownloadsURL)
 	}
 	{
 		e.FieldStart("events_url")
-		json.EncodeURI(e, s.EventsURL)
+		e.Str(s.EventsURL)
 	}
 	{
 		e.FieldStart("forks_url")
-		json.EncodeURI(e, s.ForksURL)
+		e.Str(s.ForksURL)
 	}
 	{
 		e.FieldStart("git_commits_url")
@@ -349,11 +344,11 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 	}
 	{
 		e.FieldStart("languages_url")
-		json.EncodeURI(e, s.LanguagesURL)
+		e.Str(s.LanguagesURL)
 	}
 	{
 		e.FieldStart("merges_url")
-		json.EncodeURI(e, s.MergesURL)
+		e.Str(s.MergesURL)
 	}
 	{
 		e.FieldStart("milestones_url")
@@ -377,7 +372,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 	}
 	{
 		e.FieldStart("stargazers_url")
-		json.EncodeURI(e, s.StargazersURL)
+		e.Str(s.StargazersURL)
 	}
 	{
 		e.FieldStart("statuses_url")
@@ -385,19 +380,19 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 	}
 	{
 		e.FieldStart("subscribers_url")
-		json.EncodeURI(e, s.SubscribersURL)
+		e.Str(s.SubscribersURL)
 	}
 	{
 		e.FieldStart("subscription_url")
-		json.EncodeURI(e, s.SubscriptionURL)
+		e.Str(s.SubscriptionURL)
 	}
 	{
 		e.FieldStart("tags_url")
-		json.EncodeURI(e, s.TagsURL)
+		e.Str(s.TagsURL)
 	}
 	{
 		e.FieldStart("teams_url")
-		json.EncodeURI(e, s.TeamsURL)
+		e.Str(s.TeamsURL)
 	}
 	{
 		e.FieldStart("trees_url")
@@ -413,11 +408,11 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 	}
 	{
 		e.FieldStart("hooks_url")
-		json.EncodeURI(e, s.HooksURL)
+		e.Str(s.HooksURL)
 	}
 	{
 		e.FieldStart("svn_url")
-		json.EncodeURI(e, s.SvnURL)
+		e.Str(s.SvnURL)
 	}
 	{
 		e.FieldStart("homepage")
@@ -438,10 +433,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 	{
 		e.FieldStart("watchers_count")
 		e.Int(s.WatchersCount)
-	}
-	{
-		e.FieldStart("size")
-		e.Int(s.Size)
 	}
 	{
 		e.FieldStart("default_branch")
@@ -484,8 +475,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 		e.Bool(s.HasPages)
 	}
 	{
-		e.FieldStart("has_downloads")
-		e.Bool(s.HasDownloads)
+		if s.HasDownloads.Set {
+			e.FieldStart("has_downloads")
+			s.HasDownloads.Encode(e)
+		}
 	}
 	{
 		if s.HasDiscussions.Set {
@@ -497,12 +490,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 		if s.HasPullRequests.Set {
 			e.FieldStart("has_pull_requests")
 			s.HasPullRequests.Encode(e)
-		}
-	}
-	{
-		if s.PullRequestCreationPolicy.Set {
-			e.FieldStart("pull_request_creation_policy")
-			s.PullRequestCreationPolicy.Encode(e)
 		}
 	}
 	{
@@ -532,120 +519,12 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 		s.UpdatedAt.Encode(e, json.EncodeDateTime)
 	}
 	{
-		if s.AllowRebaseMerge.Set {
-			e.FieldStart("allow_rebase_merge")
-			s.AllowRebaseMerge.Encode(e)
-		}
-	}
-	{
-		if s.TempCloneToken.Set {
-			e.FieldStart("temp_clone_token")
-			s.TempCloneToken.Encode(e)
-		}
-	}
-	{
-		if s.AllowSquashMerge.Set {
-			e.FieldStart("allow_squash_merge")
-			s.AllowSquashMerge.Encode(e)
-		}
-	}
-	{
-		if s.AllowAutoMerge.Set {
-			e.FieldStart("allow_auto_merge")
-			s.AllowAutoMerge.Encode(e)
-		}
-	}
-	{
-		if s.DeleteBranchOnMerge.Set {
-			e.FieldStart("delete_branch_on_merge")
-			s.DeleteBranchOnMerge.Encode(e)
-		}
-	}
-	{
-		if s.AllowUpdateBranch.Set {
-			e.FieldStart("allow_update_branch")
-			s.AllowUpdateBranch.Encode(e)
-		}
-	}
-	{
-		if s.UseSquashPrTitleAsDefault.Set {
-			e.FieldStart("use_squash_pr_title_as_default")
-			s.UseSquashPrTitleAsDefault.Encode(e)
-		}
-	}
-	{
-		if s.SquashMergeCommitTitle.Set {
-			e.FieldStart("squash_merge_commit_title")
-			s.SquashMergeCommitTitle.Encode(e)
-		}
-	}
-	{
-		if s.SquashMergeCommitMessage.Set {
-			e.FieldStart("squash_merge_commit_message")
-			s.SquashMergeCommitMessage.Encode(e)
-		}
-	}
-	{
-		if s.MergeCommitTitle.Set {
-			e.FieldStart("merge_commit_title")
-			s.MergeCommitTitle.Encode(e)
-		}
-	}
-	{
-		if s.MergeCommitMessage.Set {
-			e.FieldStart("merge_commit_message")
-			s.MergeCommitMessage.Encode(e)
-		}
-	}
-	{
-		if s.AllowMergeCommit.Set {
-			e.FieldStart("allow_merge_commit")
-			s.AllowMergeCommit.Encode(e)
-		}
-	}
-	{
-		if s.AllowForking.Set {
-			e.FieldStart("allow_forking")
-			s.AllowForking.Encode(e)
-		}
-	}
-	{
-		if s.WebCommitSignoffRequired.Set {
-			e.FieldStart("web_commit_signoff_required")
-			s.WebCommitSignoffRequired.Encode(e)
-		}
-	}
-	{
 		e.FieldStart("open_issues")
 		e.Int(s.OpenIssues)
 	}
 	{
 		e.FieldStart("watchers")
 		e.Int(s.Watchers)
-	}
-	{
-		if s.MasterBranch.Set {
-			e.FieldStart("master_branch")
-			s.MasterBranch.Encode(e)
-		}
-	}
-	{
-		if s.StarredAt.Set {
-			e.FieldStart("starred_at")
-			s.StarredAt.Encode(e)
-		}
-	}
-	{
-		if s.AnonymousAccessEnabled.Set {
-			e.FieldStart("anonymous_access_enabled")
-			s.AnonymousAccessEnabled.Encode(e)
-		}
-	}
-	{
-		if s.CodeSearchIndexStatus.Set {
-			e.FieldStart("code_search_index_status")
-			s.CodeSearchIndexStatus.Encode(e)
-		}
 	}
 	{
 		if s.CustomProperties.Set {
@@ -655,106 +534,85 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) encodeFields(e
 	}
 }
 
-var jsonFieldsNameOfAppsListReposAccessibleToInstallationOKRepositoriesItem = [99]string{
+var jsonFieldsNameOfAppsListReposAccessibleToInstallationOKRepositoriesItem = [78]string{
 	0:  "id",
 	1:  "node_id",
 	2:  "name",
 	3:  "full_name",
-	4:  "license",
-	5:  "forks",
-	6:  "permissions",
-	7:  "owner",
-	8:  "private",
-	9:  "html_url",
-	10: "description",
-	11: "fork",
-	12: "url",
-	13: "archive_url",
-	14: "assignees_url",
-	15: "blobs_url",
-	16: "branches_url",
-	17: "collaborators_url",
-	18: "comments_url",
-	19: "commits_url",
-	20: "compare_url",
-	21: "contents_url",
-	22: "contributors_url",
-	23: "deployments_url",
-	24: "downloads_url",
-	25: "events_url",
-	26: "forks_url",
-	27: "git_commits_url",
-	28: "git_refs_url",
-	29: "git_tags_url",
-	30: "git_url",
-	31: "issue_comment_url",
-	32: "issue_events_url",
-	33: "issues_url",
-	34: "keys_url",
-	35: "labels_url",
-	36: "languages_url",
-	37: "merges_url",
-	38: "milestones_url",
-	39: "notifications_url",
-	40: "pulls_url",
-	41: "releases_url",
-	42: "ssh_url",
-	43: "stargazers_url",
-	44: "statuses_url",
-	45: "subscribers_url",
-	46: "subscription_url",
-	47: "tags_url",
-	48: "teams_url",
-	49: "trees_url",
-	50: "clone_url",
-	51: "mirror_url",
-	52: "hooks_url",
-	53: "svn_url",
-	54: "homepage",
-	55: "language",
-	56: "forks_count",
-	57: "stargazers_count",
-	58: "watchers_count",
-	59: "size",
-	60: "default_branch",
-	61: "open_issues_count",
-	62: "is_template",
-	63: "topics",
-	64: "has_issues",
-	65: "has_projects",
-	66: "has_wiki",
-	67: "has_pages",
-	68: "has_downloads",
-	69: "has_discussions",
-	70: "has_pull_requests",
-	71: "pull_request_creation_policy",
-	72: "archived",
-	73: "disabled",
-	74: "visibility",
-	75: "pushed_at",
-	76: "created_at",
-	77: "updated_at",
-	78: "allow_rebase_merge",
-	79: "temp_clone_token",
-	80: "allow_squash_merge",
-	81: "allow_auto_merge",
-	82: "delete_branch_on_merge",
-	83: "allow_update_branch",
-	84: "use_squash_pr_title_as_default",
-	85: "squash_merge_commit_title",
-	86: "squash_merge_commit_message",
-	87: "merge_commit_title",
-	88: "merge_commit_message",
-	89: "allow_merge_commit",
-	90: "allow_forking",
-	91: "web_commit_signoff_required",
-	92: "open_issues",
-	93: "watchers",
-	94: "master_branch",
-	95: "starred_at",
-	96: "anonymous_access_enabled",
-	97: "code_search_index_status",
-	98: "custom_properties",
+	4:  "forks",
+	5:  "permissions",
+	6:  "owner",
+	7:  "private",
+	8:  "html_url",
+	9:  "description",
+	10: "fork",
+	11: "url",
+	12: "archive_url",
+	13: "assignees_url",
+	14: "blobs_url",
+	15: "branches_url",
+	16: "collaborators_url",
+	17: "comments_url",
+	18: "commits_url",
+	19: "compare_url",
+	20: "contents_url",
+	21: "contributors_url",
+	22: "deployments_url",
+	23: "downloads_url",
+	24: "events_url",
+	25: "forks_url",
+	26: "git_commits_url",
+	27: "git_refs_url",
+	28: "git_tags_url",
+	29: "git_url",
+	30: "issue_comment_url",
+	31: "issue_events_url",
+	32: "issues_url",
+	33: "keys_url",
+	34: "labels_url",
+	35: "languages_url",
+	36: "merges_url",
+	37: "milestones_url",
+	38: "notifications_url",
+	39: "pulls_url",
+	40: "releases_url",
+	41: "ssh_url",
+	42: "stargazers_url",
+	43: "statuses_url",
+	44: "subscribers_url",
+	45: "subscription_url",
+	46: "tags_url",
+	47: "teams_url",
+	48: "trees_url",
+	49: "clone_url",
+	50: "mirror_url",
+	51: "hooks_url",
+	52: "svn_url",
+	53: "homepage",
+	54: "language",
+	55: "forks_count",
+	56: "stargazers_count",
+	57: "watchers_count",
+	58: "default_branch",
+	59: "open_issues_count",
+	60: "is_template",
+	61: "topics",
+	62: "has_issues",
+	63: "has_projects",
+	64: "has_wiki",
+	65: "has_pages",
+	66: "has_downloads",
+	67: "has_discussions",
+	68: "has_pull_requests",
+	69: "archived",
+	70: "disabled",
+	71: "visibility",
+	72: "pushed_at",
+	73: "created_at",
+	74: "updated_at",
+	75: "open_issues",
+	76: "watchers",
+	77: "custom_properties",
 }
 
 // Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItem from json.
@@ -762,8 +620,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 	if s == nil {
 		return errors.New("invalid: unable to decode AppsListReposAccessibleToInstallationOKRepositoriesItem to nil")
 	}
-	var requiredBitSet [13]uint8
-	s.setDefaults()
+	var requiredBitSet [10]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -815,18 +672,8 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"full_name\"")
 			}
-		case "license":
-			requiredBitSet[0] |= 1 << 4
-			if err := func() error {
-				if err := s.License.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"license\"")
-			}
 		case "forks":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Int()
 				s.Forks = int(v)
@@ -848,7 +695,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"permissions\"")
 			}
 		case "owner":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				if err := s.Owner.Decode(d); err != nil {
 					return err
@@ -858,7 +705,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"owner\"")
 			}
 		case "private":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Bool()
 				s.Private = bool(v)
@@ -870,10 +717,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"private\"")
 			}
 		case "html_url":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -882,7 +729,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"html_url\"")
 			}
 		case "description":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				if err := s.Description.Decode(d); err != nil {
 					return err
@@ -892,7 +739,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"description\"")
 			}
 		case "fork":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Bool()
 				s.Fork = bool(v)
@@ -904,10 +751,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"fork\"")
 			}
 		case "url":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -916,7 +763,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"url\"")
 			}
 		case "archive_url":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.ArchiveURL = string(v)
@@ -928,7 +775,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"archive_url\"")
 			}
 		case "assignees_url":
-			requiredBitSet[1] |= 1 << 6
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.AssigneesURL = string(v)
@@ -940,7 +787,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"assignees_url\"")
 			}
 		case "blobs_url":
-			requiredBitSet[1] |= 1 << 7
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.BlobsURL = string(v)
@@ -952,7 +799,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"blobs_url\"")
 			}
 		case "branches_url":
-			requiredBitSet[2] |= 1 << 0
+			requiredBitSet[1] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.BranchesURL = string(v)
@@ -964,7 +811,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"branches_url\"")
 			}
 		case "collaborators_url":
-			requiredBitSet[2] |= 1 << 1
+			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.CollaboratorsURL = string(v)
@@ -976,7 +823,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"collaborators_url\"")
 			}
 		case "comments_url":
-			requiredBitSet[2] |= 1 << 2
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.CommentsURL = string(v)
@@ -988,7 +835,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"comments_url\"")
 			}
 		case "commits_url":
-			requiredBitSet[2] |= 1 << 3
+			requiredBitSet[2] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.CommitsURL = string(v)
@@ -1000,7 +847,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"commits_url\"")
 			}
 		case "compare_url":
-			requiredBitSet[2] |= 1 << 4
+			requiredBitSet[2] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.CompareURL = string(v)
@@ -1012,7 +859,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"compare_url\"")
 			}
 		case "contents_url":
-			requiredBitSet[2] |= 1 << 5
+			requiredBitSet[2] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.ContentsURL = string(v)
@@ -1024,10 +871,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"contents_url\"")
 			}
 		case "contributors_url":
-			requiredBitSet[2] |= 1 << 6
+			requiredBitSet[2] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ContributorsURL = v
+				v, err := d.Str()
+				s.ContributorsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1036,10 +883,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"contributors_url\"")
 			}
 		case "deployments_url":
-			requiredBitSet[2] |= 1 << 7
+			requiredBitSet[2] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DeploymentsURL = v
+				v, err := d.Str()
+				s.DeploymentsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1048,10 +895,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"deployments_url\"")
 			}
 		case "downloads_url":
-			requiredBitSet[3] |= 1 << 0
+			requiredBitSet[2] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DownloadsURL = v
+				v, err := d.Str()
+				s.DownloadsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1060,10 +907,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"downloads_url\"")
 			}
 		case "events_url":
-			requiredBitSet[3] |= 1 << 1
+			requiredBitSet[3] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.EventsURL = v
+				v, err := d.Str()
+				s.EventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1072,10 +919,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"events_url\"")
 			}
 		case "forks_url":
-			requiredBitSet[3] |= 1 << 2
+			requiredBitSet[3] |= 1 << 1
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ForksURL = v
+				v, err := d.Str()
+				s.ForksURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1084,7 +931,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"forks_url\"")
 			}
 		case "git_commits_url":
-			requiredBitSet[3] |= 1 << 3
+			requiredBitSet[3] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.GitCommitsURL = string(v)
@@ -1096,7 +943,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"git_commits_url\"")
 			}
 		case "git_refs_url":
-			requiredBitSet[3] |= 1 << 4
+			requiredBitSet[3] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.GitRefsURL = string(v)
@@ -1108,7 +955,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"git_refs_url\"")
 			}
 		case "git_tags_url":
-			requiredBitSet[3] |= 1 << 5
+			requiredBitSet[3] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.GitTagsURL = string(v)
@@ -1120,7 +967,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"git_tags_url\"")
 			}
 		case "git_url":
-			requiredBitSet[3] |= 1 << 6
+			requiredBitSet[3] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.GitURL = string(v)
@@ -1132,7 +979,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"git_url\"")
 			}
 		case "issue_comment_url":
-			requiredBitSet[3] |= 1 << 7
+			requiredBitSet[3] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.IssueCommentURL = string(v)
@@ -1144,7 +991,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"issue_comment_url\"")
 			}
 		case "issue_events_url":
-			requiredBitSet[4] |= 1 << 0
+			requiredBitSet[3] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.IssueEventsURL = string(v)
@@ -1156,7 +1003,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"issue_events_url\"")
 			}
 		case "issues_url":
-			requiredBitSet[4] |= 1 << 1
+			requiredBitSet[4] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.IssuesURL = string(v)
@@ -1168,7 +1015,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"issues_url\"")
 			}
 		case "keys_url":
-			requiredBitSet[4] |= 1 << 2
+			requiredBitSet[4] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.KeysURL = string(v)
@@ -1180,7 +1027,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"keys_url\"")
 			}
 		case "labels_url":
-			requiredBitSet[4] |= 1 << 3
+			requiredBitSet[4] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.LabelsURL = string(v)
@@ -1192,10 +1039,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"labels_url\"")
 			}
 		case "languages_url":
-			requiredBitSet[4] |= 1 << 4
+			requiredBitSet[4] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.LanguagesURL = v
+				v, err := d.Str()
+				s.LanguagesURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1204,10 +1051,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"languages_url\"")
 			}
 		case "merges_url":
-			requiredBitSet[4] |= 1 << 5
+			requiredBitSet[4] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.MergesURL = v
+				v, err := d.Str()
+				s.MergesURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1216,7 +1063,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"merges_url\"")
 			}
 		case "milestones_url":
-			requiredBitSet[4] |= 1 << 6
+			requiredBitSet[4] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.MilestonesURL = string(v)
@@ -1228,7 +1075,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"milestones_url\"")
 			}
 		case "notifications_url":
-			requiredBitSet[4] |= 1 << 7
+			requiredBitSet[4] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.NotificationsURL = string(v)
@@ -1240,7 +1087,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"notifications_url\"")
 			}
 		case "pulls_url":
-			requiredBitSet[5] |= 1 << 0
+			requiredBitSet[4] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.PullsURL = string(v)
@@ -1252,7 +1099,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"pulls_url\"")
 			}
 		case "releases_url":
-			requiredBitSet[5] |= 1 << 1
+			requiredBitSet[5] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.ReleasesURL = string(v)
@@ -1264,7 +1111,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"releases_url\"")
 			}
 		case "ssh_url":
-			requiredBitSet[5] |= 1 << 2
+			requiredBitSet[5] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.SSHURL = string(v)
@@ -1276,10 +1123,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"ssh_url\"")
 			}
 		case "stargazers_url":
-			requiredBitSet[5] |= 1 << 3
+			requiredBitSet[5] |= 1 << 2
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.StargazersURL = v
+				v, err := d.Str()
+				s.StargazersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1288,7 +1135,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"stargazers_url\"")
 			}
 		case "statuses_url":
-			requiredBitSet[5] |= 1 << 4
+			requiredBitSet[5] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.StatusesURL = string(v)
@@ -1300,10 +1147,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"statuses_url\"")
 			}
 		case "subscribers_url":
-			requiredBitSet[5] |= 1 << 5
+			requiredBitSet[5] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscribersURL = v
+				v, err := d.Str()
+				s.SubscribersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1312,10 +1159,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"subscribers_url\"")
 			}
 		case "subscription_url":
-			requiredBitSet[5] |= 1 << 6
+			requiredBitSet[5] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionURL = v
+				v, err := d.Str()
+				s.SubscriptionURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1324,10 +1171,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"subscription_url\"")
 			}
 		case "tags_url":
-			requiredBitSet[5] |= 1 << 7
+			requiredBitSet[5] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TagsURL = v
+				v, err := d.Str()
+				s.TagsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1336,10 +1183,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"tags_url\"")
 			}
 		case "teams_url":
-			requiredBitSet[6] |= 1 << 0
+			requiredBitSet[5] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TeamsURL = v
+				v, err := d.Str()
+				s.TeamsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1348,7 +1195,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"teams_url\"")
 			}
 		case "trees_url":
-			requiredBitSet[6] |= 1 << 1
+			requiredBitSet[6] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.TreesURL = string(v)
@@ -1360,7 +1207,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"trees_url\"")
 			}
 		case "clone_url":
-			requiredBitSet[6] |= 1 << 2
+			requiredBitSet[6] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.CloneURL = string(v)
@@ -1372,7 +1219,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"clone_url\"")
 			}
 		case "mirror_url":
-			requiredBitSet[6] |= 1 << 3
+			requiredBitSet[6] |= 1 << 2
 			if err := func() error {
 				if err := s.MirrorURL.Decode(d); err != nil {
 					return err
@@ -1382,10 +1229,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"mirror_url\"")
 			}
 		case "hooks_url":
-			requiredBitSet[6] |= 1 << 4
+			requiredBitSet[6] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HooksURL = v
+				v, err := d.Str()
+				s.HooksURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1394,10 +1241,10 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"hooks_url\"")
 			}
 		case "svn_url":
-			requiredBitSet[6] |= 1 << 5
+			requiredBitSet[6] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SvnURL = v
+				v, err := d.Str()
+				s.SvnURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -1406,7 +1253,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"svn_url\"")
 			}
 		case "homepage":
-			requiredBitSet[6] |= 1 << 6
+			requiredBitSet[6] |= 1 << 5
 			if err := func() error {
 				if err := s.Homepage.Decode(d); err != nil {
 					return err
@@ -1416,7 +1263,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"homepage\"")
 			}
 		case "language":
-			requiredBitSet[6] |= 1 << 7
+			requiredBitSet[6] |= 1 << 6
 			if err := func() error {
 				if err := s.Language.Decode(d); err != nil {
 					return err
@@ -1426,7 +1273,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"language\"")
 			}
 		case "forks_count":
-			requiredBitSet[7] |= 1 << 0
+			requiredBitSet[6] |= 1 << 7
 			if err := func() error {
 				v, err := d.Int()
 				s.ForksCount = int(v)
@@ -1438,7 +1285,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"forks_count\"")
 			}
 		case "stargazers_count":
-			requiredBitSet[7] |= 1 << 1
+			requiredBitSet[7] |= 1 << 0
 			if err := func() error {
 				v, err := d.Int()
 				s.StargazersCount = int(v)
@@ -1450,7 +1297,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"stargazers_count\"")
 			}
 		case "watchers_count":
-			requiredBitSet[7] |= 1 << 2
+			requiredBitSet[7] |= 1 << 1
 			if err := func() error {
 				v, err := d.Int()
 				s.WatchersCount = int(v)
@@ -1461,20 +1308,8 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"watchers_count\"")
 			}
-		case "size":
-			requiredBitSet[7] |= 1 << 3
-			if err := func() error {
-				v, err := d.Int()
-				s.Size = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"size\"")
-			}
 		case "default_branch":
-			requiredBitSet[7] |= 1 << 4
+			requiredBitSet[7] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.DefaultBranch = string(v)
@@ -1486,7 +1321,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"default_branch\"")
 			}
 		case "open_issues_count":
-			requiredBitSet[7] |= 1 << 5
+			requiredBitSet[7] |= 1 << 3
 			if err := func() error {
 				v, err := d.Int()
 				s.OpenIssuesCount = int(v)
@@ -1527,7 +1362,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"topics\"")
 			}
 		case "has_issues":
-			requiredBitSet[8] |= 1 << 0
+			requiredBitSet[7] |= 1 << 6
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasIssues = bool(v)
@@ -1539,7 +1374,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"has_issues\"")
 			}
 		case "has_projects":
-			requiredBitSet[8] |= 1 << 1
+			requiredBitSet[7] |= 1 << 7
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasProjects = bool(v)
@@ -1551,7 +1386,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"has_projects\"")
 			}
 		case "has_wiki":
-			requiredBitSet[8] |= 1 << 2
+			requiredBitSet[8] |= 1 << 0
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasWiki = bool(v)
@@ -1563,7 +1398,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"has_wiki\"")
 			}
 		case "has_pages":
-			requiredBitSet[8] |= 1 << 3
+			requiredBitSet[8] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasPages = bool(v)
@@ -1575,11 +1410,9 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"has_pages\"")
 			}
 		case "has_downloads":
-			requiredBitSet[8] |= 1 << 4
 			if err := func() error {
-				v, err := d.Bool()
-				s.HasDownloads = bool(v)
-				if err != nil {
+				s.HasDownloads.Reset()
+				if err := s.HasDownloads.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -1606,18 +1439,8 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_pull_requests\"")
 			}
-		case "pull_request_creation_policy":
-			if err := func() error {
-				s.PullRequestCreationPolicy.Reset()
-				if err := s.PullRequestCreationPolicy.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"pull_request_creation_policy\"")
-			}
 		case "archived":
-			requiredBitSet[9] |= 1 << 0
+			requiredBitSet[8] |= 1 << 5
 			if err := func() error {
 				v, err := d.Bool()
 				s.Archived = bool(v)
@@ -1629,7 +1452,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"archived\"")
 			}
 		case "disabled":
-			requiredBitSet[9] |= 1 << 1
+			requiredBitSet[8] |= 1 << 6
 			if err := func() error {
 				v, err := d.Bool()
 				s.Disabled = bool(v)
@@ -1651,7 +1474,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"visibility\"")
 			}
 		case "pushed_at":
-			requiredBitSet[9] |= 1 << 3
+			requiredBitSet[9] |= 1 << 0
 			if err := func() error {
 				if err := s.PushedAt.Decode(d, json.DecodeDateTime); err != nil {
 					return err
@@ -1661,7 +1484,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"pushed_at\"")
 			}
 		case "created_at":
-			requiredBitSet[9] |= 1 << 4
+			requiredBitSet[9] |= 1 << 1
 			if err := func() error {
 				if err := s.CreatedAt.Decode(d, json.DecodeDateTime); err != nil {
 					return err
@@ -1671,7 +1494,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"created_at\"")
 			}
 		case "updated_at":
-			requiredBitSet[9] |= 1 << 5
+			requiredBitSet[9] |= 1 << 2
 			if err := func() error {
 				if err := s.UpdatedAt.Decode(d, json.DecodeDateTime); err != nil {
 					return err
@@ -1680,148 +1503,8 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"updated_at\"")
 			}
-		case "allow_rebase_merge":
-			if err := func() error {
-				s.AllowRebaseMerge.Reset()
-				if err := s.AllowRebaseMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_rebase_merge\"")
-			}
-		case "temp_clone_token":
-			if err := func() error {
-				s.TempCloneToken.Reset()
-				if err := s.TempCloneToken.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"temp_clone_token\"")
-			}
-		case "allow_squash_merge":
-			if err := func() error {
-				s.AllowSquashMerge.Reset()
-				if err := s.AllowSquashMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_squash_merge\"")
-			}
-		case "allow_auto_merge":
-			if err := func() error {
-				s.AllowAutoMerge.Reset()
-				if err := s.AllowAutoMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_auto_merge\"")
-			}
-		case "delete_branch_on_merge":
-			if err := func() error {
-				s.DeleteBranchOnMerge.Reset()
-				if err := s.DeleteBranchOnMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"delete_branch_on_merge\"")
-			}
-		case "allow_update_branch":
-			if err := func() error {
-				s.AllowUpdateBranch.Reset()
-				if err := s.AllowUpdateBranch.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_update_branch\"")
-			}
-		case "use_squash_pr_title_as_default":
-			if err := func() error {
-				s.UseSquashPrTitleAsDefault.Reset()
-				if err := s.UseSquashPrTitleAsDefault.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"use_squash_pr_title_as_default\"")
-			}
-		case "squash_merge_commit_title":
-			if err := func() error {
-				s.SquashMergeCommitTitle.Reset()
-				if err := s.SquashMergeCommitTitle.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"squash_merge_commit_title\"")
-			}
-		case "squash_merge_commit_message":
-			if err := func() error {
-				s.SquashMergeCommitMessage.Reset()
-				if err := s.SquashMergeCommitMessage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"squash_merge_commit_message\"")
-			}
-		case "merge_commit_title":
-			if err := func() error {
-				s.MergeCommitTitle.Reset()
-				if err := s.MergeCommitTitle.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"merge_commit_title\"")
-			}
-		case "merge_commit_message":
-			if err := func() error {
-				s.MergeCommitMessage.Reset()
-				if err := s.MergeCommitMessage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"merge_commit_message\"")
-			}
-		case "allow_merge_commit":
-			if err := func() error {
-				s.AllowMergeCommit.Reset()
-				if err := s.AllowMergeCommit.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_merge_commit\"")
-			}
-		case "allow_forking":
-			if err := func() error {
-				s.AllowForking.Reset()
-				if err := s.AllowForking.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_forking\"")
-			}
-		case "web_commit_signoff_required":
-			if err := func() error {
-				s.WebCommitSignoffRequired.Reset()
-				if err := s.WebCommitSignoffRequired.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"web_commit_signoff_required\"")
-			}
 		case "open_issues":
-			requiredBitSet[11] |= 1 << 4
+			requiredBitSet[9] |= 1 << 3
 			if err := func() error {
 				v, err := d.Int()
 				s.OpenIssues = int(v)
@@ -1833,7 +1516,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return errors.Wrap(err, "decode field \"open_issues\"")
 			}
 		case "watchers":
-			requiredBitSet[11] |= 1 << 5
+			requiredBitSet[9] |= 1 << 4
 			if err := func() error {
 				v, err := d.Int()
 				s.Watchers = int(v)
@@ -1843,46 +1526,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"watchers\"")
-			}
-		case "master_branch":
-			if err := func() error {
-				s.MasterBranch.Reset()
-				if err := s.MasterBranch.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"master_branch\"")
-			}
-		case "starred_at":
-			if err := func() error {
-				s.StarredAt.Reset()
-				if err := s.StarredAt.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"starred_at\"")
-			}
-		case "anonymous_access_enabled":
-			if err := func() error {
-				s.AnonymousAccessEnabled.Reset()
-				if err := s.AnonymousAccessEnabled.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"anonymous_access_enabled\"")
-			}
-		case "code_search_index_status":
-			if err := func() error {
-				s.CodeSearchIndexStatus.Reset()
-				if err := s.CodeSearchIndexStatus.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"code_search_index_status\"")
 			}
 		case "custom_properties":
 			if err := func() error {
@@ -1903,20 +1546,17 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) Decode(d *jx.D
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [13]uint8{
-		0b10111111,
+	for i, mask := range [10]uint8{
+		0b11011111,
 		0b11111111,
 		0b11111111,
 		0b11111111,
 		0b11111111,
 		0b11111111,
 		0b11111111,
-		0b00111111,
+		0b11001111,
+		0b01100011,
 		0b00011111,
-		0b00111011,
-		0b00000000,
-		0b00110000,
-		0b00000000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -1958,86 +1598,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) MarshalJSON() 
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) encodeFields(e *jx.Encoder) {
-	{
-		if s.LexicalSearchOk.Set {
-			e.FieldStart("lexical_search_ok")
-			s.LexicalSearchOk.Encode(e)
-		}
-	}
-	{
-		if s.LexicalCommitSha.Set {
-			e.FieldStart("lexical_commit_sha")
-			s.LexicalCommitSha.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus = [2]string{
-	0: "lexical_search_ok",
-	1: "lexical_commit_sha",
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus from json.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "lexical_search_ok":
-			if err := func() error {
-				s.LexicalSearchOk.Reset()
-				if err := s.LexicalSearchOk.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"lexical_search_ok\"")
-			}
-		case "lexical_commit_sha":
-			if err := func() error {
-				s.LexicalCommitSha.Reset()
-				if err := s.LexicalCommitSha.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"lexical_commit_sha\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -2096,88 +1656,6 @@ func (s AppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties)
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage as json.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage from json.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage(v) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRBODY:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRBODY
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRTITLE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRTITLE
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessageBLANK:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessageBLANK
-	default:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle as json.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle from json.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle(v) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitlePRTITLE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitlePRTITLE
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitleMERGEMESSAGE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitleMERGEMESSAGE
-	default:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -2346,128 +1824,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) Unm
 	return s.Decode(d)
 }
 
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy as json.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy from json.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy(v) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly
-	default:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage as json.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage from json.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage(v) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessagePRBODY:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessagePRBODY
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageCOMMITMESSAGES:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageCOMMITMESSAGES
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageBLANK:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageBLANK
-	default:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle as json.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle from json.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle(v) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitlePRTITLE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitlePRTITLE
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitleCOMMITORPRTITLE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitleCOMMITORPRTITLE
-	default:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes AppsListReposAccessibleToInstallationUnauthorized as json.
 func (s *AppsListReposAccessibleToInstallationUnauthorized) Encode(e *jx.Encoder) {
 	unwrapped := (*BasicError)(s)
@@ -2621,313 +1977,6 @@ func (s *BasicError) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
-func (s *CodeOfConduct) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *CodeOfConduct) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("key")
-		e.Str(s.Key)
-	}
-	{
-		e.FieldStart("name")
-		e.Str(s.Name)
-	}
-	{
-		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
-	}
-	{
-		if s.Body.Set {
-			e.FieldStart("body")
-			s.Body.Encode(e)
-		}
-	}
-	{
-		e.FieldStart("html_url")
-		s.HTMLURL.Encode(e)
-	}
-}
-
-var jsonFieldsNameOfCodeOfConduct = [5]string{
-	0: "key",
-	1: "name",
-	2: "url",
-	3: "body",
-	4: "html_url",
-}
-
-// Decode decodes CodeOfConduct from json.
-func (s *CodeOfConduct) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode CodeOfConduct to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "key":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.Key = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"key\"")
-			}
-		case "name":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "url":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"url\"")
-			}
-		case "body":
-			if err := func() error {
-				s.Body.Reset()
-				if err := s.Body.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"body\"")
-			}
-		case "html_url":
-			requiredBitSet[0] |= 1 << 4
-			if err := func() error {
-				if err := s.HTMLURL.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"html_url\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode CodeOfConduct")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00010111,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfCodeOfConduct) {
-					name = jsonFieldsNameOfCodeOfConduct[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *CodeOfConduct) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *CodeOfConduct) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *CodeOfConductSimple) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *CodeOfConductSimple) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
-	}
-	{
-		e.FieldStart("key")
-		e.Str(s.Key)
-	}
-	{
-		e.FieldStart("name")
-		e.Str(s.Name)
-	}
-	{
-		e.FieldStart("html_url")
-		s.HTMLURL.Encode(e)
-	}
-}
-
-var jsonFieldsNameOfCodeOfConductSimple = [4]string{
-	0: "url",
-	1: "key",
-	2: "name",
-	3: "html_url",
-}
-
-// Decode decodes CodeOfConductSimple from json.
-func (s *CodeOfConductSimple) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode CodeOfConductSimple to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "url":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"url\"")
-			}
-		case "key":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.Key = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"key\"")
-			}
-		case "name":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "html_url":
-			requiredBitSet[0] |= 1 << 3
-			if err := func() error {
-				if err := s.HTMLURL.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"html_url\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode CodeOfConductSimple")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00001111,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfCodeOfConductSimple) {
-					name = jsonFieldsNameOfCodeOfConductSimple[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *CodeOfConductSimple) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *CodeOfConductSimple) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
 func (s *Collaborator) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -2945,24 +1994,12 @@ func (s *Collaborator) encodeFields(e *jx.Encoder) {
 		e.Int64(s.ID)
 	}
 	{
-		if s.Email.Set {
-			e.FieldStart("email")
-			s.Email.Encode(e)
-		}
-	}
-	{
-		if s.Name.Set {
-			e.FieldStart("name")
-			s.Name.Encode(e)
-		}
-	}
-	{
 		e.FieldStart("node_id")
 		e.Str(s.NodeID)
 	}
 	{
 		e.FieldStart("avatar_url")
-		json.EncodeURI(e, s.AvatarURL)
+		e.Str(s.AvatarURL)
 	}
 	{
 		e.FieldStart("gravatar_id")
@@ -2970,15 +2007,15 @@ func (s *Collaborator) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("followers_url")
-		json.EncodeURI(e, s.FollowersURL)
+		e.Str(s.FollowersURL)
 	}
 	{
 		e.FieldStart("following_url")
@@ -2994,15 +2031,15 @@ func (s *Collaborator) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("subscriptions_url")
-		json.EncodeURI(e, s.SubscriptionsURL)
+		e.Str(s.SubscriptionsURL)
 	}
 	{
 		e.FieldStart("organizations_url")
-		json.EncodeURI(e, s.OrganizationsURL)
+		e.Str(s.OrganizationsURL)
 	}
 	{
 		e.FieldStart("repos_url")
-		json.EncodeURI(e, s.ReposURL)
+		e.Str(s.ReposURL)
 	}
 	{
 		e.FieldStart("events_url")
@@ -3010,7 +2047,7 @@ func (s *Collaborator) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("received_events_url")
-		json.EncodeURI(e, s.ReceivedEventsURL)
+		e.Str(s.ReceivedEventsURL)
 	}
 	{
 		e.FieldStart("type")
@@ -3038,30 +2075,28 @@ func (s *Collaborator) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfCollaborator = [23]string{
+var jsonFieldsNameOfCollaborator = [21]string{
 	0:  "login",
 	1:  "id",
-	2:  "email",
-	3:  "name",
-	4:  "node_id",
-	5:  "avatar_url",
-	6:  "gravatar_id",
-	7:  "url",
-	8:  "html_url",
-	9:  "followers_url",
-	10: "following_url",
-	11: "gists_url",
-	12: "starred_url",
-	13: "subscriptions_url",
-	14: "organizations_url",
-	15: "repos_url",
-	16: "events_url",
-	17: "received_events_url",
-	18: "type",
-	19: "site_admin",
-	20: "permissions",
-	21: "role_name",
-	22: "user_view_type",
+	2:  "node_id",
+	3:  "avatar_url",
+	4:  "gravatar_id",
+	5:  "url",
+	6:  "html_url",
+	7:  "followers_url",
+	8:  "following_url",
+	9:  "gists_url",
+	10: "starred_url",
+	11: "subscriptions_url",
+	12: "organizations_url",
+	13: "repos_url",
+	14: "events_url",
+	15: "received_events_url",
+	16: "type",
+	17: "site_admin",
+	18: "permissions",
+	19: "role_name",
+	20: "user_view_type",
 }
 
 // Decode decodes Collaborator from json.
@@ -3097,28 +2132,8 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
-		case "email":
-			if err := func() error {
-				s.Email.Reset()
-				if err := s.Email.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"email\"")
-			}
-		case "name":
-			if err := func() error {
-				s.Name.Reset()
-				if err := s.Name.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
 		case "node_id":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.NodeID = string(v)
@@ -3130,10 +2145,10 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"node_id\"")
 			}
 		case "avatar_url":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.AvatarURL = v
+				v, err := d.Str()
+				s.AvatarURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -3142,7 +2157,7 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"avatar_url\"")
 			}
 		case "gravatar_id":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				if err := s.GravatarID.Decode(d); err != nil {
 					return err
@@ -3152,10 +2167,10 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"gravatar_id\"")
 			}
 		case "url":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -3164,10 +2179,10 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"url\"")
 			}
 		case "html_url":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -3176,10 +2191,10 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"html_url\"")
 			}
 		case "followers_url":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.FollowersURL = v
+				v, err := d.Str()
+				s.FollowersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -3188,7 +2203,7 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"followers_url\"")
 			}
 		case "following_url":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.FollowingURL = string(v)
@@ -3200,7 +2215,7 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"following_url\"")
 			}
 		case "gists_url":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.GistsURL = string(v)
@@ -3212,7 +2227,7 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"gists_url\"")
 			}
 		case "starred_url":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.StarredURL = string(v)
@@ -3224,10 +2239,10 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"starred_url\"")
 			}
 		case "subscriptions_url":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionsURL = v
+				v, err := d.Str()
+				s.SubscriptionsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -3236,10 +2251,10 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"subscriptions_url\"")
 			}
 		case "organizations_url":
-			requiredBitSet[1] |= 1 << 6
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.OrganizationsURL = v
+				v, err := d.Str()
+				s.OrganizationsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -3248,10 +2263,10 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"organizations_url\"")
 			}
 		case "repos_url":
-			requiredBitSet[1] |= 1 << 7
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReposURL = v
+				v, err := d.Str()
+				s.ReposURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -3260,7 +2275,7 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"repos_url\"")
 			}
 		case "events_url":
-			requiredBitSet[2] |= 1 << 0
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.EventsURL = string(v)
@@ -3272,10 +2287,10 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"events_url\"")
 			}
 		case "received_events_url":
-			requiredBitSet[2] |= 1 << 1
+			requiredBitSet[1] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReceivedEventsURL = v
+				v, err := d.Str()
+				s.ReceivedEventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -3284,7 +2299,7 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"received_events_url\"")
 			}
 		case "type":
-			requiredBitSet[2] |= 1 << 2
+			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -3296,7 +2311,7 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "site_admin":
-			requiredBitSet[2] |= 1 << 3
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.SiteAdmin = bool(v)
@@ -3318,7 +2333,7 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"permissions\"")
 			}
 		case "role_name":
-			requiredBitSet[2] |= 1 << 5
+			requiredBitSet[2] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.RoleName = string(v)
@@ -3349,9 +2364,9 @@ func (s *Collaborator) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [3]uint8{
-		0b11110011,
 		0b11111111,
-		0b00101111,
+		0b11111111,
+		0b00001011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -3596,7 +2611,7 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("description")
@@ -3608,7 +2623,7 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("archive_url")
@@ -3648,23 +2663,23 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("contributors_url")
-		json.EncodeURI(e, s.ContributorsURL)
+		e.Str(s.ContributorsURL)
 	}
 	{
 		e.FieldStart("deployments_url")
-		json.EncodeURI(e, s.DeploymentsURL)
+		e.Str(s.DeploymentsURL)
 	}
 	{
 		e.FieldStart("downloads_url")
-		json.EncodeURI(e, s.DownloadsURL)
+		e.Str(s.DownloadsURL)
 	}
 	{
 		e.FieldStart("events_url")
-		json.EncodeURI(e, s.EventsURL)
+		e.Str(s.EventsURL)
 	}
 	{
 		e.FieldStart("forks_url")
-		json.EncodeURI(e, s.ForksURL)
+		e.Str(s.ForksURL)
 	}
 	{
 		e.FieldStart("git_commits_url")
@@ -3704,11 +2719,11 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("languages_url")
-		json.EncodeURI(e, s.LanguagesURL)
+		e.Str(s.LanguagesURL)
 	}
 	{
 		e.FieldStart("merges_url")
-		json.EncodeURI(e, s.MergesURL)
+		e.Str(s.MergesURL)
 	}
 	{
 		e.FieldStart("milestones_url")
@@ -3732,7 +2747,7 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("stargazers_url")
-		json.EncodeURI(e, s.StargazersURL)
+		e.Str(s.StargazersURL)
 	}
 	{
 		e.FieldStart("statuses_url")
@@ -3740,19 +2755,19 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("subscribers_url")
-		json.EncodeURI(e, s.SubscribersURL)
+		e.Str(s.SubscribersURL)
 	}
 	{
 		e.FieldStart("subscription_url")
-		json.EncodeURI(e, s.SubscriptionURL)
+		e.Str(s.SubscriptionURL)
 	}
 	{
 		e.FieldStart("tags_url")
-		json.EncodeURI(e, s.TagsURL)
+		e.Str(s.TagsURL)
 	}
 	{
 		e.FieldStart("teams_url")
-		json.EncodeURI(e, s.TeamsURL)
+		e.Str(s.TeamsURL)
 	}
 	{
 		e.FieldStart("trees_url")
@@ -3768,11 +2783,11 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("hooks_url")
-		json.EncodeURI(e, s.HooksURL)
+		e.Str(s.HooksURL)
 	}
 	{
 		e.FieldStart("svn_url")
-		json.EncodeURI(e, s.SvnURL)
+		e.Str(s.SvnURL)
 	}
 	{
 		e.FieldStart("homepage")
@@ -3793,10 +2808,6 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("watchers_count")
 		e.Int(s.WatchersCount)
-	}
-	{
-		e.FieldStart("size")
-		e.Int(s.Size)
 	}
 	{
 		e.FieldStart("default_branch")
@@ -3855,12 +2866,6 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.PullRequestCreationPolicy.Set {
-			e.FieldStart("pull_request_creation_policy")
-			s.PullRequestCreationPolicy.Encode(e)
-		}
-	}
-	{
 		e.FieldStart("archived")
 		e.Bool(s.Archived)
 	}
@@ -3893,108 +2898,6 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.AllowRebaseMerge.Set {
-			e.FieldStart("allow_rebase_merge")
-			s.AllowRebaseMerge.Encode(e)
-		}
-	}
-	{
-		if s.TemplateRepository.Set {
-			e.FieldStart("template_repository")
-			s.TemplateRepository.Encode(e)
-		}
-	}
-	{
-		if s.TempCloneToken.Set {
-			e.FieldStart("temp_clone_token")
-			s.TempCloneToken.Encode(e)
-		}
-	}
-	{
-		if s.AllowSquashMerge.Set {
-			e.FieldStart("allow_squash_merge")
-			s.AllowSquashMerge.Encode(e)
-		}
-	}
-	{
-		if s.AllowAutoMerge.Set {
-			e.FieldStart("allow_auto_merge")
-			s.AllowAutoMerge.Encode(e)
-		}
-	}
-	{
-		if s.DeleteBranchOnMerge.Set {
-			e.FieldStart("delete_branch_on_merge")
-			s.DeleteBranchOnMerge.Encode(e)
-		}
-	}
-	{
-		if s.AllowMergeCommit.Set {
-			e.FieldStart("allow_merge_commit")
-			s.AllowMergeCommit.Encode(e)
-		}
-	}
-	{
-		if s.AllowUpdateBranch.Set {
-			e.FieldStart("allow_update_branch")
-			s.AllowUpdateBranch.Encode(e)
-		}
-	}
-	{
-		if s.UseSquashPrTitleAsDefault.Set {
-			e.FieldStart("use_squash_pr_title_as_default")
-			s.UseSquashPrTitleAsDefault.Encode(e)
-		}
-	}
-	{
-		if s.SquashMergeCommitTitle.Set {
-			e.FieldStart("squash_merge_commit_title")
-			s.SquashMergeCommitTitle.Encode(e)
-		}
-	}
-	{
-		if s.SquashMergeCommitMessage.Set {
-			e.FieldStart("squash_merge_commit_message")
-			s.SquashMergeCommitMessage.Encode(e)
-		}
-	}
-	{
-		if s.MergeCommitTitle.Set {
-			e.FieldStart("merge_commit_title")
-			s.MergeCommitTitle.Encode(e)
-		}
-	}
-	{
-		if s.MergeCommitMessage.Set {
-			e.FieldStart("merge_commit_message")
-			s.MergeCommitMessage.Encode(e)
-		}
-	}
-	{
-		if s.AllowForking.Set {
-			e.FieldStart("allow_forking")
-			s.AllowForking.Encode(e)
-		}
-	}
-	{
-		if s.WebCommitSignoffRequired.Set {
-			e.FieldStart("web_commit_signoff_required")
-			s.WebCommitSignoffRequired.Encode(e)
-		}
-	}
-	{
-		e.FieldStart("subscribers_count")
-		e.Int(s.SubscribersCount)
-	}
-	{
-		e.FieldStart("network_count")
-		e.Int(s.NetworkCount)
-	}
-	{
-		e.FieldStart("license")
-		s.License.Encode(e)
-	}
-	{
 		if s.Organization.Set {
 			e.FieldStart("organization")
 			s.Organization.Encode(e)
@@ -4017,12 +2920,6 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 		e.Int(s.Forks)
 	}
 	{
-		if s.MasterBranch.Set {
-			e.FieldStart("master_branch")
-			s.MasterBranch.Encode(e)
-		}
-	}
-	{
 		e.FieldStart("open_issues")
 		e.Int(s.OpenIssues)
 	}
@@ -4030,138 +2927,89 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 		e.FieldStart("watchers")
 		e.Int(s.Watchers)
 	}
-	{
-		if s.AnonymousAccessEnabled.Set {
-			e.FieldStart("anonymous_access_enabled")
-			s.AnonymousAccessEnabled.Encode(e)
-		}
-	}
-	{
-		if s.CodeOfConduct.Set {
-			e.FieldStart("code_of_conduct")
-			s.CodeOfConduct.Encode(e)
-		}
-	}
-	{
-		if s.SecurityAndAnalysis.Set {
-			e.FieldStart("security_and_analysis")
-			s.SecurityAndAnalysis.Encode(e)
-		}
-	}
-	{
-		if s.CustomProperties.Set {
-			e.FieldStart("custom_properties")
-			s.CustomProperties.Encode(e)
-		}
-	}
 }
 
-var jsonFieldsNameOfFullRepository = [105]string{
-	0:   "id",
-	1:   "node_id",
-	2:   "name",
-	3:   "full_name",
-	4:   "owner",
-	5:   "private",
-	6:   "html_url",
-	7:   "description",
-	8:   "fork",
-	9:   "url",
-	10:  "archive_url",
-	11:  "assignees_url",
-	12:  "blobs_url",
-	13:  "branches_url",
-	14:  "collaborators_url",
-	15:  "comments_url",
-	16:  "commits_url",
-	17:  "compare_url",
-	18:  "contents_url",
-	19:  "contributors_url",
-	20:  "deployments_url",
-	21:  "downloads_url",
-	22:  "events_url",
-	23:  "forks_url",
-	24:  "git_commits_url",
-	25:  "git_refs_url",
-	26:  "git_tags_url",
-	27:  "git_url",
-	28:  "issue_comment_url",
-	29:  "issue_events_url",
-	30:  "issues_url",
-	31:  "keys_url",
-	32:  "labels_url",
-	33:  "languages_url",
-	34:  "merges_url",
-	35:  "milestones_url",
-	36:  "notifications_url",
-	37:  "pulls_url",
-	38:  "releases_url",
-	39:  "ssh_url",
-	40:  "stargazers_url",
-	41:  "statuses_url",
-	42:  "subscribers_url",
-	43:  "subscription_url",
-	44:  "tags_url",
-	45:  "teams_url",
-	46:  "trees_url",
-	47:  "clone_url",
-	48:  "mirror_url",
-	49:  "hooks_url",
-	50:  "svn_url",
-	51:  "homepage",
-	52:  "language",
-	53:  "forks_count",
-	54:  "stargazers_count",
-	55:  "watchers_count",
-	56:  "size",
-	57:  "default_branch",
-	58:  "open_issues_count",
-	59:  "is_template",
-	60:  "topics",
-	61:  "has_issues",
-	62:  "has_projects",
-	63:  "has_wiki",
-	64:  "has_pages",
-	65:  "has_downloads",
-	66:  "has_discussions",
-	67:  "has_pull_requests",
-	68:  "pull_request_creation_policy",
-	69:  "archived",
-	70:  "disabled",
-	71:  "visibility",
-	72:  "pushed_at",
-	73:  "created_at",
-	74:  "updated_at",
-	75:  "permissions",
-	76:  "allow_rebase_merge",
-	77:  "template_repository",
-	78:  "temp_clone_token",
-	79:  "allow_squash_merge",
-	80:  "allow_auto_merge",
-	81:  "delete_branch_on_merge",
-	82:  "allow_merge_commit",
-	83:  "allow_update_branch",
-	84:  "use_squash_pr_title_as_default",
-	85:  "squash_merge_commit_title",
-	86:  "squash_merge_commit_message",
-	87:  "merge_commit_title",
-	88:  "merge_commit_message",
-	89:  "allow_forking",
-	90:  "web_commit_signoff_required",
-	91:  "subscribers_count",
-	92:  "network_count",
-	93:  "license",
-	94:  "organization",
-	95:  "parent",
-	96:  "source",
-	97:  "forks",
-	98:  "master_branch",
-	99:  "open_issues",
-	100: "watchers",
-	101: "anonymous_access_enabled",
-	102: "code_of_conduct",
-	103: "security_and_analysis",
-	104: "custom_properties",
+var jsonFieldsNameOfFullRepository = [80]string{
+	0:  "id",
+	1:  "node_id",
+	2:  "name",
+	3:  "full_name",
+	4:  "owner",
+	5:  "private",
+	6:  "html_url",
+	7:  "description",
+	8:  "fork",
+	9:  "url",
+	10: "archive_url",
+	11: "assignees_url",
+	12: "blobs_url",
+	13: "branches_url",
+	14: "collaborators_url",
+	15: "comments_url",
+	16: "commits_url",
+	17: "compare_url",
+	18: "contents_url",
+	19: "contributors_url",
+	20: "deployments_url",
+	21: "downloads_url",
+	22: "events_url",
+	23: "forks_url",
+	24: "git_commits_url",
+	25: "git_refs_url",
+	26: "git_tags_url",
+	27: "git_url",
+	28: "issue_comment_url",
+	29: "issue_events_url",
+	30: "issues_url",
+	31: "keys_url",
+	32: "labels_url",
+	33: "languages_url",
+	34: "merges_url",
+	35: "milestones_url",
+	36: "notifications_url",
+	37: "pulls_url",
+	38: "releases_url",
+	39: "ssh_url",
+	40: "stargazers_url",
+	41: "statuses_url",
+	42: "subscribers_url",
+	43: "subscription_url",
+	44: "tags_url",
+	45: "teams_url",
+	46: "trees_url",
+	47: "clone_url",
+	48: "mirror_url",
+	49: "hooks_url",
+	50: "svn_url",
+	51: "homepage",
+	52: "language",
+	53: "forks_count",
+	54: "stargazers_count",
+	55: "watchers_count",
+	56: "default_branch",
+	57: "open_issues_count",
+	58: "is_template",
+	59: "topics",
+	60: "has_issues",
+	61: "has_projects",
+	62: "has_wiki",
+	63: "has_pages",
+	64: "has_downloads",
+	65: "has_discussions",
+	66: "has_pull_requests",
+	67: "archived",
+	68: "disabled",
+	69: "visibility",
+	70: "pushed_at",
+	71: "created_at",
+	72: "updated_at",
+	73: "permissions",
+	74: "organization",
+	75: "parent",
+	76: "source",
+	77: "forks",
+	78: "open_issues",
+	79: "watchers",
 }
 
 // Decode decodes FullRepository from json.
@@ -4169,8 +3017,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode FullRepository to nil")
 	}
-	var requiredBitSet [14]uint8
-	s.setDefaults()
+	var requiredBitSet [10]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -4247,8 +3094,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "html_url":
 			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4281,8 +3128,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "url":
 			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4401,8 +3248,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "contributors_url":
 			requiredBitSet[2] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ContributorsURL = v
+				v, err := d.Str()
+				s.ContributorsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4413,8 +3260,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "deployments_url":
 			requiredBitSet[2] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DeploymentsURL = v
+				v, err := d.Str()
+				s.DeploymentsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4425,8 +3272,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "downloads_url":
 			requiredBitSet[2] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DownloadsURL = v
+				v, err := d.Str()
+				s.DownloadsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4437,8 +3284,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "events_url":
 			requiredBitSet[2] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.EventsURL = v
+				v, err := d.Str()
+				s.EventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4449,8 +3296,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "forks_url":
 			requiredBitSet[2] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ForksURL = v
+				v, err := d.Str()
+				s.ForksURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4569,8 +3416,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "languages_url":
 			requiredBitSet[4] |= 1 << 1
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.LanguagesURL = v
+				v, err := d.Str()
+				s.LanguagesURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4581,8 +3428,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "merges_url":
 			requiredBitSet[4] |= 1 << 2
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.MergesURL = v
+				v, err := d.Str()
+				s.MergesURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4653,8 +3500,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "stargazers_url":
 			requiredBitSet[5] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.StargazersURL = v
+				v, err := d.Str()
+				s.StargazersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4677,8 +3524,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "subscribers_url":
 			requiredBitSet[5] |= 1 << 2
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscribersURL = v
+				v, err := d.Str()
+				s.SubscribersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4689,8 +3536,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "subscription_url":
 			requiredBitSet[5] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionURL = v
+				v, err := d.Str()
+				s.SubscriptionURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4701,8 +3548,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "tags_url":
 			requiredBitSet[5] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TagsURL = v
+				v, err := d.Str()
+				s.TagsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4713,8 +3560,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "teams_url":
 			requiredBitSet[5] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TeamsURL = v
+				v, err := d.Str()
+				s.TeamsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4759,8 +3606,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "hooks_url":
 			requiredBitSet[6] |= 1 << 1
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HooksURL = v
+				v, err := d.Str()
+				s.HooksURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4771,8 +3618,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		case "svn_url":
 			requiredBitSet[6] |= 1 << 2
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SvnURL = v
+				v, err := d.Str()
+				s.SvnURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -4836,20 +3683,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"watchers_count\"")
 			}
-		case "size":
-			requiredBitSet[7] |= 1 << 0
-			if err := func() error {
-				v, err := d.Int()
-				s.Size = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"size\"")
-			}
 		case "default_branch":
-			requiredBitSet[7] |= 1 << 1
+			requiredBitSet[7] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.DefaultBranch = string(v)
@@ -4861,7 +3696,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"default_branch\"")
 			}
 		case "open_issues_count":
-			requiredBitSet[7] |= 1 << 2
+			requiredBitSet[7] |= 1 << 1
 			if err := func() error {
 				v, err := d.Int()
 				s.OpenIssuesCount = int(v)
@@ -4902,7 +3737,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"topics\"")
 			}
 		case "has_issues":
-			requiredBitSet[7] |= 1 << 5
+			requiredBitSet[7] |= 1 << 4
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasIssues = bool(v)
@@ -4914,7 +3749,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"has_issues\"")
 			}
 		case "has_projects":
-			requiredBitSet[7] |= 1 << 6
+			requiredBitSet[7] |= 1 << 5
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasProjects = bool(v)
@@ -4926,7 +3761,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"has_projects\"")
 			}
 		case "has_wiki":
-			requiredBitSet[7] |= 1 << 7
+			requiredBitSet[7] |= 1 << 6
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasWiki = bool(v)
@@ -4938,7 +3773,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"has_wiki\"")
 			}
 		case "has_pages":
-			requiredBitSet[8] |= 1 << 0
+			requiredBitSet[7] |= 1 << 7
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasPages = bool(v)
@@ -4960,7 +3795,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"has_downloads\"")
 			}
 		case "has_discussions":
-			requiredBitSet[8] |= 1 << 2
+			requiredBitSet[8] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasDiscussions = bool(v)
@@ -4981,18 +3816,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_pull_requests\"")
 			}
-		case "pull_request_creation_policy":
-			if err := func() error {
-				s.PullRequestCreationPolicy.Reset()
-				if err := s.PullRequestCreationPolicy.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"pull_request_creation_policy\"")
-			}
 		case "archived":
-			requiredBitSet[8] |= 1 << 5
+			requiredBitSet[8] |= 1 << 3
 			if err := func() error {
 				v, err := d.Bool()
 				s.Archived = bool(v)
@@ -5004,7 +3829,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"archived\"")
 			}
 		case "disabled":
-			requiredBitSet[8] |= 1 << 6
+			requiredBitSet[8] |= 1 << 4
 			if err := func() error {
 				v, err := d.Bool()
 				s.Disabled = bool(v)
@@ -5026,7 +3851,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"visibility\"")
 			}
 		case "pushed_at":
-			requiredBitSet[9] |= 1 << 0
+			requiredBitSet[8] |= 1 << 6
 			if err := func() error {
 				v, err := json.DecodeDateTime(d)
 				s.PushedAt = v
@@ -5038,7 +3863,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"pushed_at\"")
 			}
 		case "created_at":
-			requiredBitSet[9] |= 1 << 1
+			requiredBitSet[8] |= 1 << 7
 			if err := func() error {
 				v, err := json.DecodeDateTime(d)
 				s.CreatedAt = v
@@ -5050,7 +3875,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"created_at\"")
 			}
 		case "updated_at":
-			requiredBitSet[9] |= 1 << 2
+			requiredBitSet[9] |= 1 << 0
 			if err := func() error {
 				v, err := json.DecodeDateTime(d)
 				s.UpdatedAt = v
@@ -5070,190 +3895,6 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"permissions\"")
-			}
-		case "allow_rebase_merge":
-			if err := func() error {
-				s.AllowRebaseMerge.Reset()
-				if err := s.AllowRebaseMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_rebase_merge\"")
-			}
-		case "template_repository":
-			if err := func() error {
-				s.TemplateRepository.Reset()
-				if err := s.TemplateRepository.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"template_repository\"")
-			}
-		case "temp_clone_token":
-			if err := func() error {
-				s.TempCloneToken.Reset()
-				if err := s.TempCloneToken.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"temp_clone_token\"")
-			}
-		case "allow_squash_merge":
-			if err := func() error {
-				s.AllowSquashMerge.Reset()
-				if err := s.AllowSquashMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_squash_merge\"")
-			}
-		case "allow_auto_merge":
-			if err := func() error {
-				s.AllowAutoMerge.Reset()
-				if err := s.AllowAutoMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_auto_merge\"")
-			}
-		case "delete_branch_on_merge":
-			if err := func() error {
-				s.DeleteBranchOnMerge.Reset()
-				if err := s.DeleteBranchOnMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"delete_branch_on_merge\"")
-			}
-		case "allow_merge_commit":
-			if err := func() error {
-				s.AllowMergeCommit.Reset()
-				if err := s.AllowMergeCommit.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_merge_commit\"")
-			}
-		case "allow_update_branch":
-			if err := func() error {
-				s.AllowUpdateBranch.Reset()
-				if err := s.AllowUpdateBranch.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_update_branch\"")
-			}
-		case "use_squash_pr_title_as_default":
-			if err := func() error {
-				s.UseSquashPrTitleAsDefault.Reset()
-				if err := s.UseSquashPrTitleAsDefault.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"use_squash_pr_title_as_default\"")
-			}
-		case "squash_merge_commit_title":
-			if err := func() error {
-				s.SquashMergeCommitTitle.Reset()
-				if err := s.SquashMergeCommitTitle.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"squash_merge_commit_title\"")
-			}
-		case "squash_merge_commit_message":
-			if err := func() error {
-				s.SquashMergeCommitMessage.Reset()
-				if err := s.SquashMergeCommitMessage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"squash_merge_commit_message\"")
-			}
-		case "merge_commit_title":
-			if err := func() error {
-				s.MergeCommitTitle.Reset()
-				if err := s.MergeCommitTitle.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"merge_commit_title\"")
-			}
-		case "merge_commit_message":
-			if err := func() error {
-				s.MergeCommitMessage.Reset()
-				if err := s.MergeCommitMessage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"merge_commit_message\"")
-			}
-		case "allow_forking":
-			if err := func() error {
-				s.AllowForking.Reset()
-				if err := s.AllowForking.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_forking\"")
-			}
-		case "web_commit_signoff_required":
-			if err := func() error {
-				s.WebCommitSignoffRequired.Reset()
-				if err := s.WebCommitSignoffRequired.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"web_commit_signoff_required\"")
-			}
-		case "subscribers_count":
-			requiredBitSet[11] |= 1 << 3
-			if err := func() error {
-				v, err := d.Int()
-				s.SubscribersCount = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"subscribers_count\"")
-			}
-		case "network_count":
-			requiredBitSet[11] |= 1 << 4
-			if err := func() error {
-				v, err := d.Int()
-				s.NetworkCount = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"network_count\"")
-			}
-		case "license":
-			requiredBitSet[11] |= 1 << 5
-			if err := func() error {
-				if err := s.License.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"license\"")
 			}
 		case "organization":
 			if err := func() error {
@@ -5286,7 +3927,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"source\"")
 			}
 		case "forks":
-			requiredBitSet[12] |= 1 << 1
+			requiredBitSet[9] |= 1 << 5
 			if err := func() error {
 				v, err := d.Int()
 				s.Forks = int(v)
@@ -5297,18 +3938,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"forks\"")
 			}
-		case "master_branch":
-			if err := func() error {
-				s.MasterBranch.Reset()
-				if err := s.MasterBranch.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"master_branch\"")
-			}
 		case "open_issues":
-			requiredBitSet[12] |= 1 << 3
+			requiredBitSet[9] |= 1 << 6
 			if err := func() error {
 				v, err := d.Int()
 				s.OpenIssues = int(v)
@@ -5320,7 +3951,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"open_issues\"")
 			}
 		case "watchers":
-			requiredBitSet[12] |= 1 << 4
+			requiredBitSet[9] |= 1 << 7
 			if err := func() error {
 				v, err := d.Int()
 				s.Watchers = int(v)
@@ -5331,46 +3962,6 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"watchers\"")
 			}
-		case "anonymous_access_enabled":
-			if err := func() error {
-				s.AnonymousAccessEnabled.Reset()
-				if err := s.AnonymousAccessEnabled.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"anonymous_access_enabled\"")
-			}
-		case "code_of_conduct":
-			if err := func() error {
-				s.CodeOfConduct.Reset()
-				if err := s.CodeOfConduct.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"code_of_conduct\"")
-			}
-		case "security_and_analysis":
-			if err := func() error {
-				s.SecurityAndAnalysis.Reset()
-				if err := s.SecurityAndAnalysis.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"security_and_analysis\"")
-			}
-		case "custom_properties":
-			if err := func() error {
-				s.CustomProperties.Reset()
-				if err := s.CustomProperties.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"custom_properties\"")
-			}
 		default:
 			return d.Skip()
 		}
@@ -5380,7 +3971,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [14]uint8{
+	for i, mask := range [10]uint8{
 		0b11111111,
 		0b11111111,
 		0b11111111,
@@ -5388,13 +3979,9 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		0b11111111,
 		0b11111111,
 		0b11111111,
-		0b11100111,
-		0b01100101,
-		0b00000111,
-		0b00000000,
-		0b00111000,
-		0b00011010,
-		0b00000000,
+		0b11110011,
+		0b11011010,
+		0b11100001,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -5436,146 +4023,6 @@ func (s *FullRepository) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *FullRepository) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s FullRepositoryCustomProperties) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields implements json.Marshaler.
-func (s FullRepositoryCustomProperties) encodeFields(e *jx.Encoder) {
-	for k, elem := range s {
-		e.FieldStart(k)
-
-		if len(elem) != 0 {
-			e.Raw(elem)
-		}
-	}
-}
-
-// Decode decodes FullRepositoryCustomProperties from json.
-func (s *FullRepositoryCustomProperties) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode FullRepositoryCustomProperties to nil")
-	}
-	m := s.init()
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		var elem jx.Raw
-		if err := func() error {
-			v, err := d.RawAppend(nil)
-			elem = jx.Raw(v)
-			if err != nil {
-				return err
-			}
-			return nil
-		}(); err != nil {
-			return errors.Wrapf(err, "decode field %q", k)
-		}
-		m[string(k)] = elem
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode FullRepositoryCustomProperties")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s FullRepositoryCustomProperties) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *FullRepositoryCustomProperties) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes FullRepositoryMergeCommitMessage as json.
-func (s FullRepositoryMergeCommitMessage) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes FullRepositoryMergeCommitMessage from json.
-func (s *FullRepositoryMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode FullRepositoryMergeCommitMessage to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch FullRepositoryMergeCommitMessage(v) {
-	case FullRepositoryMergeCommitMessagePRBODY:
-		*s = FullRepositoryMergeCommitMessagePRBODY
-	case FullRepositoryMergeCommitMessagePRTITLE:
-		*s = FullRepositoryMergeCommitMessagePRTITLE
-	case FullRepositoryMergeCommitMessageBLANK:
-		*s = FullRepositoryMergeCommitMessageBLANK
-	default:
-		*s = FullRepositoryMergeCommitMessage(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s FullRepositoryMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *FullRepositoryMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes FullRepositoryMergeCommitTitle as json.
-func (s FullRepositoryMergeCommitTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes FullRepositoryMergeCommitTitle from json.
-func (s *FullRepositoryMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode FullRepositoryMergeCommitTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch FullRepositoryMergeCommitTitle(v) {
-	case FullRepositoryMergeCommitTitlePRTITLE:
-		*s = FullRepositoryMergeCommitTitlePRTITLE
-	case FullRepositoryMergeCommitTitleMERGEMESSAGE:
-		*s = FullRepositoryMergeCommitTitleMERGEMESSAGE
-	default:
-		*s = FullRepositoryMergeCommitTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s FullRepositoryMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *FullRepositoryMergeCommitTitle) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -5744,128 +4191,6 @@ func (s *FullRepositoryPermissions) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes FullRepositoryPullRequestCreationPolicy as json.
-func (s FullRepositoryPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes FullRepositoryPullRequestCreationPolicy from json.
-func (s *FullRepositoryPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode FullRepositoryPullRequestCreationPolicy to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch FullRepositoryPullRequestCreationPolicy(v) {
-	case FullRepositoryPullRequestCreationPolicyAll:
-		*s = FullRepositoryPullRequestCreationPolicyAll
-	case FullRepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		*s = FullRepositoryPullRequestCreationPolicyCollaboratorsOnly
-	default:
-		*s = FullRepositoryPullRequestCreationPolicy(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s FullRepositoryPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *FullRepositoryPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes FullRepositorySquashMergeCommitMessage as json.
-func (s FullRepositorySquashMergeCommitMessage) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes FullRepositorySquashMergeCommitMessage from json.
-func (s *FullRepositorySquashMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode FullRepositorySquashMergeCommitMessage to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch FullRepositorySquashMergeCommitMessage(v) {
-	case FullRepositorySquashMergeCommitMessagePRBODY:
-		*s = FullRepositorySquashMergeCommitMessagePRBODY
-	case FullRepositorySquashMergeCommitMessageCOMMITMESSAGES:
-		*s = FullRepositorySquashMergeCommitMessageCOMMITMESSAGES
-	case FullRepositorySquashMergeCommitMessageBLANK:
-		*s = FullRepositorySquashMergeCommitMessageBLANK
-	default:
-		*s = FullRepositorySquashMergeCommitMessage(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s FullRepositorySquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *FullRepositorySquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes FullRepositorySquashMergeCommitTitle as json.
-func (s FullRepositorySquashMergeCommitTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes FullRepositorySquashMergeCommitTitle from json.
-func (s *FullRepositorySquashMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode FullRepositorySquashMergeCommitTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch FullRepositorySquashMergeCommitTitle(v) {
-	case FullRepositorySquashMergeCommitTitlePRTITLE:
-		*s = FullRepositorySquashMergeCommitTitlePRTITLE
-	case FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE:
-		*s = FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE
-	default:
-		*s = FullRepositorySquashMergeCommitTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s FullRepositorySquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *FullRepositorySquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode implements json.Marshaler.
 func (s *MinimalRepository) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -5901,7 +4226,7 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("description")
@@ -5913,7 +4238,7 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("archive_url")
@@ -5953,23 +4278,23 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("contributors_url")
-		json.EncodeURI(e, s.ContributorsURL)
+		e.Str(s.ContributorsURL)
 	}
 	{
 		e.FieldStart("deployments_url")
-		json.EncodeURI(e, s.DeploymentsURL)
+		e.Str(s.DeploymentsURL)
 	}
 	{
 		e.FieldStart("downloads_url")
-		json.EncodeURI(e, s.DownloadsURL)
+		e.Str(s.DownloadsURL)
 	}
 	{
 		e.FieldStart("events_url")
-		json.EncodeURI(e, s.EventsURL)
+		e.Str(s.EventsURL)
 	}
 	{
 		e.FieldStart("forks_url")
-		json.EncodeURI(e, s.ForksURL)
+		e.Str(s.ForksURL)
 	}
 	{
 		e.FieldStart("git_commits_url")
@@ -6011,11 +4336,11 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("languages_url")
-		json.EncodeURI(e, s.LanguagesURL)
+		e.Str(s.LanguagesURL)
 	}
 	{
 		e.FieldStart("merges_url")
-		json.EncodeURI(e, s.MergesURL)
+		e.Str(s.MergesURL)
 	}
 	{
 		e.FieldStart("milestones_url")
@@ -6041,7 +4366,7 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("stargazers_url")
-		json.EncodeURI(e, s.StargazersURL)
+		e.Str(s.StargazersURL)
 	}
 	{
 		e.FieldStart("statuses_url")
@@ -6049,19 +4374,19 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("subscribers_url")
-		json.EncodeURI(e, s.SubscribersURL)
+		e.Str(s.SubscribersURL)
 	}
 	{
 		e.FieldStart("subscription_url")
-		json.EncodeURI(e, s.SubscriptionURL)
+		e.Str(s.SubscriptionURL)
 	}
 	{
 		e.FieldStart("tags_url")
-		json.EncodeURI(e, s.TagsURL)
+		e.Str(s.TagsURL)
 	}
 	{
 		e.FieldStart("teams_url")
-		json.EncodeURI(e, s.TeamsURL)
+		e.Str(s.TeamsURL)
 	}
 	{
 		e.FieldStart("trees_url")
@@ -6081,7 +4406,7 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("hooks_url")
-		json.EncodeURI(e, s.HooksURL)
+		e.Str(s.HooksURL)
 	}
 	{
 		if s.SvnURL.Set {
@@ -6117,12 +4442,6 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 		if s.WatchersCount.Set {
 			e.FieldStart("watchers_count")
 			s.WatchersCount.Encode(e)
-		}
-	}
-	{
-		if s.Size.Set {
-			e.FieldStart("size")
-			s.Size.Encode(e)
 		}
 	}
 	{
@@ -6196,12 +4515,6 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.PullRequestCreationPolicy.Set {
-			e.FieldStart("pull_request_creation_policy")
-			s.PullRequestCreationPolicy.Encode(e)
-		}
-	}
-	{
 		if s.Archived.Set {
 			e.FieldStart("archived")
 			s.Archived.Encode(e)
@@ -6244,48 +4557,6 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.RoleName.Set {
-			e.FieldStart("role_name")
-			s.RoleName.Encode(e)
-		}
-	}
-	{
-		if s.TempCloneToken.Set {
-			e.FieldStart("temp_clone_token")
-			s.TempCloneToken.Encode(e)
-		}
-	}
-	{
-		if s.DeleteBranchOnMerge.Set {
-			e.FieldStart("delete_branch_on_merge")
-			s.DeleteBranchOnMerge.Encode(e)
-		}
-	}
-	{
-		if s.SubscribersCount.Set {
-			e.FieldStart("subscribers_count")
-			s.SubscribersCount.Encode(e)
-		}
-	}
-	{
-		if s.NetworkCount.Set {
-			e.FieldStart("network_count")
-			s.NetworkCount.Encode(e)
-		}
-	}
-	{
-		if s.CodeOfConduct.Set {
-			e.FieldStart("code_of_conduct")
-			s.CodeOfConduct.Encode(e)
-		}
-	}
-	{
-		if s.License.Set {
-			e.FieldStart("license")
-			s.License.Encode(e)
-		}
-	}
-	{
 		if s.Forks.Set {
 			e.FieldStart("forks")
 			s.Forks.Encode(e)
@@ -6303,33 +4574,9 @@ func (s *MinimalRepository) encodeFields(e *jx.Encoder) {
 			s.Watchers.Encode(e)
 		}
 	}
-	{
-		if s.AllowForking.Set {
-			e.FieldStart("allow_forking")
-			s.AllowForking.Encode(e)
-		}
-	}
-	{
-		if s.WebCommitSignoffRequired.Set {
-			e.FieldStart("web_commit_signoff_required")
-			s.WebCommitSignoffRequired.Encode(e)
-		}
-	}
-	{
-		if s.SecurityAndAnalysis.Set {
-			e.FieldStart("security_and_analysis")
-			s.SecurityAndAnalysis.Encode(e)
-		}
-	}
-	{
-		if s.CustomProperties.Set {
-			e.FieldStart("custom_properties")
-			s.CustomProperties.Encode(e)
-		}
-	}
 }
 
-var jsonFieldsNameOfMinimalRepository = [90]string{
+var jsonFieldsNameOfMinimalRepository = [77]string{
 	0:  "id",
 	1:  "node_id",
 	2:  "name",
@@ -6386,40 +4633,27 @@ var jsonFieldsNameOfMinimalRepository = [90]string{
 	53: "forks_count",
 	54: "stargazers_count",
 	55: "watchers_count",
-	56: "size",
-	57: "default_branch",
-	58: "open_issues_count",
-	59: "is_template",
-	60: "topics",
-	61: "has_issues",
-	62: "has_projects",
-	63: "has_wiki",
-	64: "has_pages",
-	65: "has_downloads",
-	66: "has_discussions",
-	67: "has_pull_requests",
-	68: "pull_request_creation_policy",
-	69: "archived",
-	70: "disabled",
-	71: "visibility",
-	72: "pushed_at",
-	73: "created_at",
-	74: "updated_at",
-	75: "permissions",
-	76: "role_name",
-	77: "temp_clone_token",
-	78: "delete_branch_on_merge",
-	79: "subscribers_count",
-	80: "network_count",
-	81: "code_of_conduct",
-	82: "license",
-	83: "forks",
-	84: "open_issues",
-	85: "watchers",
-	86: "allow_forking",
-	87: "web_commit_signoff_required",
-	88: "security_and_analysis",
-	89: "custom_properties",
+	56: "default_branch",
+	57: "open_issues_count",
+	58: "is_template",
+	59: "topics",
+	60: "has_issues",
+	61: "has_projects",
+	62: "has_wiki",
+	63: "has_pages",
+	64: "has_downloads",
+	65: "has_discussions",
+	66: "has_pull_requests",
+	67: "archived",
+	68: "disabled",
+	69: "visibility",
+	70: "pushed_at",
+	71: "created_at",
+	72: "updated_at",
+	73: "permissions",
+	74: "forks",
+	75: "open_issues",
+	76: "watchers",
 }
 
 // Decode decodes MinimalRepository from json.
@@ -6427,7 +4661,7 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode MinimalRepository to nil")
 	}
-	var requiredBitSet [12]uint8
+	var requiredBitSet [10]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -6504,8 +4738,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "html_url":
 			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6538,8 +4772,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "url":
 			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6658,8 +4892,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "contributors_url":
 			requiredBitSet[2] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ContributorsURL = v
+				v, err := d.Str()
+				s.ContributorsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6670,8 +4904,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "deployments_url":
 			requiredBitSet[2] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DeploymentsURL = v
+				v, err := d.Str()
+				s.DeploymentsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6682,8 +4916,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "downloads_url":
 			requiredBitSet[2] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DownloadsURL = v
+				v, err := d.Str()
+				s.DownloadsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6694,8 +4928,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "events_url":
 			requiredBitSet[2] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.EventsURL = v
+				v, err := d.Str()
+				s.EventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6706,8 +4940,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "forks_url":
 			requiredBitSet[2] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ForksURL = v
+				v, err := d.Str()
+				s.ForksURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6824,8 +5058,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "languages_url":
 			requiredBitSet[4] |= 1 << 1
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.LanguagesURL = v
+				v, err := d.Str()
+				s.LanguagesURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6836,8 +5070,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "merges_url":
 			requiredBitSet[4] |= 1 << 2
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.MergesURL = v
+				v, err := d.Str()
+				s.MergesURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6906,8 +5140,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "stargazers_url":
 			requiredBitSet[5] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.StargazersURL = v
+				v, err := d.Str()
+				s.StargazersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6930,8 +5164,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "subscribers_url":
 			requiredBitSet[5] |= 1 << 2
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscribersURL = v
+				v, err := d.Str()
+				s.SubscribersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6942,8 +5176,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "subscription_url":
 			requiredBitSet[5] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionURL = v
+				v, err := d.Str()
+				s.SubscriptionURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6954,8 +5188,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "tags_url":
 			requiredBitSet[5] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TagsURL = v
+				v, err := d.Str()
+				s.TagsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -6966,8 +5200,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "teams_url":
 			requiredBitSet[5] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TeamsURL = v
+				v, err := d.Str()
+				s.TeamsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -7010,8 +5244,8 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		case "hooks_url":
 			requiredBitSet[6] |= 1 << 1
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HooksURL = v
+				v, err := d.Str()
+				s.HooksURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -7078,16 +5312,6 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"watchers_count\"")
-			}
-		case "size":
-			if err := func() error {
-				s.Size.Reset()
-				if err := s.Size.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"size\"")
 			}
 		case "default_branch":
 			if err := func() error {
@@ -7208,16 +5432,6 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_pull_requests\"")
 			}
-		case "pull_request_creation_policy":
-			if err := func() error {
-				s.PullRequestCreationPolicy.Reset()
-				if err := s.PullRequestCreationPolicy.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"pull_request_creation_policy\"")
-			}
 		case "archived":
 			if err := func() error {
 				s.Archived.Reset()
@@ -7288,76 +5502,6 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"permissions\"")
 			}
-		case "role_name":
-			if err := func() error {
-				s.RoleName.Reset()
-				if err := s.RoleName.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"role_name\"")
-			}
-		case "temp_clone_token":
-			if err := func() error {
-				s.TempCloneToken.Reset()
-				if err := s.TempCloneToken.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"temp_clone_token\"")
-			}
-		case "delete_branch_on_merge":
-			if err := func() error {
-				s.DeleteBranchOnMerge.Reset()
-				if err := s.DeleteBranchOnMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"delete_branch_on_merge\"")
-			}
-		case "subscribers_count":
-			if err := func() error {
-				s.SubscribersCount.Reset()
-				if err := s.SubscribersCount.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"subscribers_count\"")
-			}
-		case "network_count":
-			if err := func() error {
-				s.NetworkCount.Reset()
-				if err := s.NetworkCount.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"network_count\"")
-			}
-		case "code_of_conduct":
-			if err := func() error {
-				s.CodeOfConduct.Reset()
-				if err := s.CodeOfConduct.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"code_of_conduct\"")
-			}
-		case "license":
-			if err := func() error {
-				s.License.Reset()
-				if err := s.License.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"license\"")
-			}
 		case "forks":
 			if err := func() error {
 				s.Forks.Reset()
@@ -7388,46 +5532,6 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"watchers\"")
 			}
-		case "allow_forking":
-			if err := func() error {
-				s.AllowForking.Reset()
-				if err := s.AllowForking.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_forking\"")
-			}
-		case "web_commit_signoff_required":
-			if err := func() error {
-				s.WebCommitSignoffRequired.Reset()
-				if err := s.WebCommitSignoffRequired.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"web_commit_signoff_required\"")
-			}
-		case "security_and_analysis":
-			if err := func() error {
-				s.SecurityAndAnalysis.Reset()
-				if err := s.SecurityAndAnalysis.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"security_and_analysis\"")
-			}
-		case "custom_properties":
-			if err := func() error {
-				s.CustomProperties.Reset()
-				if err := s.CustomProperties.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"custom_properties\"")
-			}
 		default:
 			return d.Skip()
 		}
@@ -7437,7 +5541,7 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [12]uint8{
+	for i, mask := range [10]uint8{
 		0b11111111,
 		0b11111111,
 		0b11111111,
@@ -7445,8 +5549,6 @@ func (s *MinimalRepository) Decode(d *jx.Decoder) error {
 		0b01111111,
 		0b01111111,
 		0b00000010,
-		0b00000000,
-		0b00000000,
 		0b00000000,
 		0b00000000,
 		0b00000000,
@@ -7491,195 +5593,6 @@ func (s *MinimalRepository) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *MinimalRepository) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s MinimalRepositoryCustomProperties) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields implements json.Marshaler.
-func (s MinimalRepositoryCustomProperties) encodeFields(e *jx.Encoder) {
-	for k, elem := range s {
-		e.FieldStart(k)
-
-		if len(elem) != 0 {
-			e.Raw(elem)
-		}
-	}
-}
-
-// Decode decodes MinimalRepositoryCustomProperties from json.
-func (s *MinimalRepositoryCustomProperties) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode MinimalRepositoryCustomProperties to nil")
-	}
-	m := s.init()
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		var elem jx.Raw
-		if err := func() error {
-			v, err := d.RawAppend(nil)
-			elem = jx.Raw(v)
-			if err != nil {
-				return err
-			}
-			return nil
-		}(); err != nil {
-			return errors.Wrapf(err, "decode field %q", k)
-		}
-		m[string(k)] = elem
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode MinimalRepositoryCustomProperties")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s MinimalRepositoryCustomProperties) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *MinimalRepositoryCustomProperties) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *MinimalRepositoryLicense) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *MinimalRepositoryLicense) encodeFields(e *jx.Encoder) {
-	{
-		if s.Key.Set {
-			e.FieldStart("key")
-			s.Key.Encode(e)
-		}
-	}
-	{
-		if s.Name.Set {
-			e.FieldStart("name")
-			s.Name.Encode(e)
-		}
-	}
-	{
-		if s.SpdxID.Set {
-			e.FieldStart("spdx_id")
-			s.SpdxID.Encode(e)
-		}
-	}
-	{
-		if s.URL.Set {
-			e.FieldStart("url")
-			s.URL.Encode(e)
-		}
-	}
-	{
-		if s.NodeID.Set {
-			e.FieldStart("node_id")
-			s.NodeID.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfMinimalRepositoryLicense = [5]string{
-	0: "key",
-	1: "name",
-	2: "spdx_id",
-	3: "url",
-	4: "node_id",
-}
-
-// Decode decodes MinimalRepositoryLicense from json.
-func (s *MinimalRepositoryLicense) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode MinimalRepositoryLicense to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "key":
-			if err := func() error {
-				s.Key.Reset()
-				if err := s.Key.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"key\"")
-			}
-		case "name":
-			if err := func() error {
-				s.Name.Reset()
-				if err := s.Name.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "spdx_id":
-			if err := func() error {
-				s.SpdxID.Reset()
-				if err := s.SpdxID.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"spdx_id\"")
-			}
-		case "url":
-			if err := func() error {
-				s.URL.Reset()
-				if err := s.URL.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"url\"")
-			}
-		case "node_id":
-			if err := func() error {
-				s.NodeID.Reset()
-				if err := s.NodeID.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"node_id\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode MinimalRepositoryLicense")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *MinimalRepositoryLicense) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *MinimalRepositoryLicense) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -7811,46 +5724,6 @@ func (s *MinimalRepositoryPermissions) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *MinimalRepositoryPermissions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes MinimalRepositoryPullRequestCreationPolicy as json.
-func (s MinimalRepositoryPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes MinimalRepositoryPullRequestCreationPolicy from json.
-func (s *MinimalRepositoryPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode MinimalRepositoryPullRequestCreationPolicy to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch MinimalRepositoryPullRequestCreationPolicy(v) {
-	case MinimalRepositoryPullRequestCreationPolicyAll:
-		*s = MinimalRepositoryPullRequestCreationPolicyAll
-	case MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		*s = MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly
-	default:
-		*s = MinimalRepositoryPullRequestCreationPolicy(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s MinimalRepositoryPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *MinimalRepositoryPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -7991,50 +5864,6 @@ func (s *NilNullableCollaborator) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes NullableLicenseSimple as json.
-func (o NilNullableLicenseSimple) Encode(e *jx.Encoder) {
-	if o.Null {
-		e.Null()
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes NullableLicenseSimple from json.
-func (o *NilNullableLicenseSimple) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode NilNullableLicenseSimple to nil")
-	}
-	if d.Next() == jx.Null {
-		if err := d.Null(); err != nil {
-			return err
-		}
-
-		var v NullableLicenseSimple
-		o.Value = v
-		o.Null = true
-		return nil
-	}
-	o.Null = false
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s NilNullableLicenseSimple) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NilNullableLicenseSimple) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes NullableSimpleUser as json.
 func (o NilNullableSimpleUser) Encode(e *jx.Encoder) {
 	if o.Null {
@@ -8125,52 +5954,6 @@ func (s *NilString) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes url.URL as json.
-func (o NilURI) Encode(e *jx.Encoder) {
-	if o.Null {
-		e.Null()
-		return
-	}
-	json.EncodeURI(e, o.Value)
-}
-
-// Decode decodes url.URL from json.
-func (o *NilURI) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode NilURI to nil")
-	}
-	if d.Next() == jx.Null {
-		if err := d.Null(); err != nil {
-			return err
-		}
-
-		var v url.URL
-		o.Value = v
-		o.Null = true
-		return nil
-	}
-	o.Null = false
-	v, err := json.DecodeURI(d)
-	if err != nil {
-		return err
-	}
-	o.Value = v
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s NilURI) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NilURI) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode implements json.Marshaler.
 func (s *NullableCollaborator) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -8189,24 +5972,12 @@ func (s *NullableCollaborator) encodeFields(e *jx.Encoder) {
 		e.Int64(s.ID)
 	}
 	{
-		if s.Email.Set {
-			e.FieldStart("email")
-			s.Email.Encode(e)
-		}
-	}
-	{
-		if s.Name.Set {
-			e.FieldStart("name")
-			s.Name.Encode(e)
-		}
-	}
-	{
 		e.FieldStart("node_id")
 		e.Str(s.NodeID)
 	}
 	{
 		e.FieldStart("avatar_url")
-		json.EncodeURI(e, s.AvatarURL)
+		e.Str(s.AvatarURL)
 	}
 	{
 		e.FieldStart("gravatar_id")
@@ -8214,15 +5985,15 @@ func (s *NullableCollaborator) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("followers_url")
-		json.EncodeURI(e, s.FollowersURL)
+		e.Str(s.FollowersURL)
 	}
 	{
 		e.FieldStart("following_url")
@@ -8238,15 +6009,15 @@ func (s *NullableCollaborator) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("subscriptions_url")
-		json.EncodeURI(e, s.SubscriptionsURL)
+		e.Str(s.SubscriptionsURL)
 	}
 	{
 		e.FieldStart("organizations_url")
-		json.EncodeURI(e, s.OrganizationsURL)
+		e.Str(s.OrganizationsURL)
 	}
 	{
 		e.FieldStart("repos_url")
-		json.EncodeURI(e, s.ReposURL)
+		e.Str(s.ReposURL)
 	}
 	{
 		e.FieldStart("events_url")
@@ -8254,7 +6025,7 @@ func (s *NullableCollaborator) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("received_events_url")
-		json.EncodeURI(e, s.ReceivedEventsURL)
+		e.Str(s.ReceivedEventsURL)
 	}
 	{
 		e.FieldStart("type")
@@ -8282,30 +6053,28 @@ func (s *NullableCollaborator) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfNullableCollaborator = [23]string{
+var jsonFieldsNameOfNullableCollaborator = [21]string{
 	0:  "login",
 	1:  "id",
-	2:  "email",
-	3:  "name",
-	4:  "node_id",
-	5:  "avatar_url",
-	6:  "gravatar_id",
-	7:  "url",
-	8:  "html_url",
-	9:  "followers_url",
-	10: "following_url",
-	11: "gists_url",
-	12: "starred_url",
-	13: "subscriptions_url",
-	14: "organizations_url",
-	15: "repos_url",
-	16: "events_url",
-	17: "received_events_url",
-	18: "type",
-	19: "site_admin",
-	20: "permissions",
-	21: "role_name",
-	22: "user_view_type",
+	2:  "node_id",
+	3:  "avatar_url",
+	4:  "gravatar_id",
+	5:  "url",
+	6:  "html_url",
+	7:  "followers_url",
+	8:  "following_url",
+	9:  "gists_url",
+	10: "starred_url",
+	11: "subscriptions_url",
+	12: "organizations_url",
+	13: "repos_url",
+	14: "events_url",
+	15: "received_events_url",
+	16: "type",
+	17: "site_admin",
+	18: "permissions",
+	19: "role_name",
+	20: "user_view_type",
 }
 
 // Decode decodes NullableCollaborator from json.
@@ -8341,28 +6110,8 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
-		case "email":
-			if err := func() error {
-				s.Email.Reset()
-				if err := s.Email.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"email\"")
-			}
-		case "name":
-			if err := func() error {
-				s.Name.Reset()
-				if err := s.Name.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
 		case "node_id":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.NodeID = string(v)
@@ -8374,10 +6123,10 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"node_id\"")
 			}
 		case "avatar_url":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.AvatarURL = v
+				v, err := d.Str()
+				s.AvatarURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -8386,7 +6135,7 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"avatar_url\"")
 			}
 		case "gravatar_id":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				if err := s.GravatarID.Decode(d); err != nil {
 					return err
@@ -8396,10 +6145,10 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"gravatar_id\"")
 			}
 		case "url":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -8408,10 +6157,10 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"url\"")
 			}
 		case "html_url":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -8420,10 +6169,10 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"html_url\"")
 			}
 		case "followers_url":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.FollowersURL = v
+				v, err := d.Str()
+				s.FollowersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -8432,7 +6181,7 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"followers_url\"")
 			}
 		case "following_url":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.FollowingURL = string(v)
@@ -8444,7 +6193,7 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"following_url\"")
 			}
 		case "gists_url":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.GistsURL = string(v)
@@ -8456,7 +6205,7 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"gists_url\"")
 			}
 		case "starred_url":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.StarredURL = string(v)
@@ -8468,10 +6217,10 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"starred_url\"")
 			}
 		case "subscriptions_url":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionsURL = v
+				v, err := d.Str()
+				s.SubscriptionsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -8480,10 +6229,10 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"subscriptions_url\"")
 			}
 		case "organizations_url":
-			requiredBitSet[1] |= 1 << 6
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.OrganizationsURL = v
+				v, err := d.Str()
+				s.OrganizationsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -8492,10 +6241,10 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"organizations_url\"")
 			}
 		case "repos_url":
-			requiredBitSet[1] |= 1 << 7
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReposURL = v
+				v, err := d.Str()
+				s.ReposURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -8504,7 +6253,7 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"repos_url\"")
 			}
 		case "events_url":
-			requiredBitSet[2] |= 1 << 0
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.EventsURL = string(v)
@@ -8516,10 +6265,10 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"events_url\"")
 			}
 		case "received_events_url":
-			requiredBitSet[2] |= 1 << 1
+			requiredBitSet[1] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReceivedEventsURL = v
+				v, err := d.Str()
+				s.ReceivedEventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -8528,7 +6277,7 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"received_events_url\"")
 			}
 		case "type":
-			requiredBitSet[2] |= 1 << 2
+			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -8540,7 +6289,7 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "site_admin":
-			requiredBitSet[2] |= 1 << 3
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.SiteAdmin = bool(v)
@@ -8562,7 +6311,7 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"permissions\"")
 			}
 		case "role_name":
-			requiredBitSet[2] |= 1 << 5
+			requiredBitSet[2] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.RoleName = string(v)
@@ -8593,9 +6342,9 @@ func (s *NullableCollaborator) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [3]uint8{
-		0b11110011,
 		0b11111111,
-		0b00101111,
+		0b11111111,
+		0b00001011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -8806,2384 +6555,6 @@ func (s *NullableCollaboratorPermissions) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
-func (s *NullableLicenseSimple) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *NullableLicenseSimple) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("key")
-		e.Str(s.Key)
-	}
-	{
-		e.FieldStart("name")
-		e.Str(s.Name)
-	}
-	{
-		e.FieldStart("url")
-		s.URL.Encode(e)
-	}
-	{
-		e.FieldStart("spdx_id")
-		s.SpdxID.Encode(e)
-	}
-	{
-		e.FieldStart("node_id")
-		e.Str(s.NodeID)
-	}
-	{
-		if s.HTMLURL.Set {
-			e.FieldStart("html_url")
-			s.HTMLURL.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfNullableLicenseSimple = [6]string{
-	0: "key",
-	1: "name",
-	2: "url",
-	3: "spdx_id",
-	4: "node_id",
-	5: "html_url",
-}
-
-// Decode decodes NullableLicenseSimple from json.
-func (s *NullableLicenseSimple) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NullableLicenseSimple to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "key":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.Key = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"key\"")
-			}
-		case "name":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "url":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				if err := s.URL.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"url\"")
-			}
-		case "spdx_id":
-			requiredBitSet[0] |= 1 << 3
-			if err := func() error {
-				if err := s.SpdxID.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"spdx_id\"")
-			}
-		case "node_id":
-			requiredBitSet[0] |= 1 << 4
-			if err := func() error {
-				v, err := d.Str()
-				s.NodeID = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"node_id\"")
-			}
-		case "html_url":
-			if err := func() error {
-				s.HTMLURL.Reset()
-				if err := s.HTMLURL.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"html_url\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode NullableLicenseSimple")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00011111,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfNullableLicenseSimple) {
-					name = jsonFieldsNameOfNullableLicenseSimple[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *NullableLicenseSimple) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NullableLicenseSimple) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *NullableRepository) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *NullableRepository) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("id")
-		e.Int64(s.ID)
-	}
-	{
-		e.FieldStart("node_id")
-		e.Str(s.NodeID)
-	}
-	{
-		e.FieldStart("name")
-		e.Str(s.Name)
-	}
-	{
-		e.FieldStart("full_name")
-		e.Str(s.FullName)
-	}
-	{
-		e.FieldStart("license")
-		s.License.Encode(e)
-	}
-	{
-		e.FieldStart("forks")
-		e.Int(s.Forks)
-	}
-	{
-		if s.Permissions.Set {
-			e.FieldStart("permissions")
-			s.Permissions.Encode(e)
-		}
-	}
-	{
-		e.FieldStart("owner")
-		s.Owner.Encode(e)
-	}
-	{
-		e.FieldStart("private")
-		e.Bool(s.Private)
-	}
-	{
-		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
-	}
-	{
-		e.FieldStart("description")
-		s.Description.Encode(e)
-	}
-	{
-		e.FieldStart("fork")
-		e.Bool(s.Fork)
-	}
-	{
-		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
-	}
-	{
-		e.FieldStart("archive_url")
-		e.Str(s.ArchiveURL)
-	}
-	{
-		e.FieldStart("assignees_url")
-		e.Str(s.AssigneesURL)
-	}
-	{
-		e.FieldStart("blobs_url")
-		e.Str(s.BlobsURL)
-	}
-	{
-		e.FieldStart("branches_url")
-		e.Str(s.BranchesURL)
-	}
-	{
-		e.FieldStart("collaborators_url")
-		e.Str(s.CollaboratorsURL)
-	}
-	{
-		e.FieldStart("comments_url")
-		e.Str(s.CommentsURL)
-	}
-	{
-		e.FieldStart("commits_url")
-		e.Str(s.CommitsURL)
-	}
-	{
-		e.FieldStart("compare_url")
-		e.Str(s.CompareURL)
-	}
-	{
-		e.FieldStart("contents_url")
-		e.Str(s.ContentsURL)
-	}
-	{
-		e.FieldStart("contributors_url")
-		json.EncodeURI(e, s.ContributorsURL)
-	}
-	{
-		e.FieldStart("deployments_url")
-		json.EncodeURI(e, s.DeploymentsURL)
-	}
-	{
-		e.FieldStart("downloads_url")
-		json.EncodeURI(e, s.DownloadsURL)
-	}
-	{
-		e.FieldStart("events_url")
-		json.EncodeURI(e, s.EventsURL)
-	}
-	{
-		e.FieldStart("forks_url")
-		json.EncodeURI(e, s.ForksURL)
-	}
-	{
-		e.FieldStart("git_commits_url")
-		e.Str(s.GitCommitsURL)
-	}
-	{
-		e.FieldStart("git_refs_url")
-		e.Str(s.GitRefsURL)
-	}
-	{
-		e.FieldStart("git_tags_url")
-		e.Str(s.GitTagsURL)
-	}
-	{
-		e.FieldStart("git_url")
-		e.Str(s.GitURL)
-	}
-	{
-		e.FieldStart("issue_comment_url")
-		e.Str(s.IssueCommentURL)
-	}
-	{
-		e.FieldStart("issue_events_url")
-		e.Str(s.IssueEventsURL)
-	}
-	{
-		e.FieldStart("issues_url")
-		e.Str(s.IssuesURL)
-	}
-	{
-		e.FieldStart("keys_url")
-		e.Str(s.KeysURL)
-	}
-	{
-		e.FieldStart("labels_url")
-		e.Str(s.LabelsURL)
-	}
-	{
-		e.FieldStart("languages_url")
-		json.EncodeURI(e, s.LanguagesURL)
-	}
-	{
-		e.FieldStart("merges_url")
-		json.EncodeURI(e, s.MergesURL)
-	}
-	{
-		e.FieldStart("milestones_url")
-		e.Str(s.MilestonesURL)
-	}
-	{
-		e.FieldStart("notifications_url")
-		e.Str(s.NotificationsURL)
-	}
-	{
-		e.FieldStart("pulls_url")
-		e.Str(s.PullsURL)
-	}
-	{
-		e.FieldStart("releases_url")
-		e.Str(s.ReleasesURL)
-	}
-	{
-		e.FieldStart("ssh_url")
-		e.Str(s.SSHURL)
-	}
-	{
-		e.FieldStart("stargazers_url")
-		json.EncodeURI(e, s.StargazersURL)
-	}
-	{
-		e.FieldStart("statuses_url")
-		e.Str(s.StatusesURL)
-	}
-	{
-		e.FieldStart("subscribers_url")
-		json.EncodeURI(e, s.SubscribersURL)
-	}
-	{
-		e.FieldStart("subscription_url")
-		json.EncodeURI(e, s.SubscriptionURL)
-	}
-	{
-		e.FieldStart("tags_url")
-		json.EncodeURI(e, s.TagsURL)
-	}
-	{
-		e.FieldStart("teams_url")
-		json.EncodeURI(e, s.TeamsURL)
-	}
-	{
-		e.FieldStart("trees_url")
-		e.Str(s.TreesURL)
-	}
-	{
-		e.FieldStart("clone_url")
-		e.Str(s.CloneURL)
-	}
-	{
-		e.FieldStart("mirror_url")
-		s.MirrorURL.Encode(e)
-	}
-	{
-		e.FieldStart("hooks_url")
-		json.EncodeURI(e, s.HooksURL)
-	}
-	{
-		e.FieldStart("svn_url")
-		json.EncodeURI(e, s.SvnURL)
-	}
-	{
-		e.FieldStart("homepage")
-		s.Homepage.Encode(e)
-	}
-	{
-		e.FieldStart("language")
-		s.Language.Encode(e)
-	}
-	{
-		e.FieldStart("forks_count")
-		e.Int(s.ForksCount)
-	}
-	{
-		e.FieldStart("stargazers_count")
-		e.Int(s.StargazersCount)
-	}
-	{
-		e.FieldStart("watchers_count")
-		e.Int(s.WatchersCount)
-	}
-	{
-		e.FieldStart("size")
-		e.Int(s.Size)
-	}
-	{
-		e.FieldStart("default_branch")
-		e.Str(s.DefaultBranch)
-	}
-	{
-		e.FieldStart("open_issues_count")
-		e.Int(s.OpenIssuesCount)
-	}
-	{
-		if s.IsTemplate.Set {
-			e.FieldStart("is_template")
-			s.IsTemplate.Encode(e)
-		}
-	}
-	{
-		if s.Topics != nil {
-			e.FieldStart("topics")
-			e.ArrStart()
-			for _, elem := range s.Topics {
-				e.Str(elem)
-			}
-			e.ArrEnd()
-		}
-	}
-	{
-		e.FieldStart("has_issues")
-		e.Bool(s.HasIssues)
-	}
-	{
-		e.FieldStart("has_projects")
-		e.Bool(s.HasProjects)
-	}
-	{
-		e.FieldStart("has_wiki")
-		e.Bool(s.HasWiki)
-	}
-	{
-		e.FieldStart("has_pages")
-		e.Bool(s.HasPages)
-	}
-	{
-		e.FieldStart("has_downloads")
-		e.Bool(s.HasDownloads)
-	}
-	{
-		if s.HasDiscussions.Set {
-			e.FieldStart("has_discussions")
-			s.HasDiscussions.Encode(e)
-		}
-	}
-	{
-		if s.HasPullRequests.Set {
-			e.FieldStart("has_pull_requests")
-			s.HasPullRequests.Encode(e)
-		}
-	}
-	{
-		if s.PullRequestCreationPolicy.Set {
-			e.FieldStart("pull_request_creation_policy")
-			s.PullRequestCreationPolicy.Encode(e)
-		}
-	}
-	{
-		e.FieldStart("archived")
-		e.Bool(s.Archived)
-	}
-	{
-		e.FieldStart("disabled")
-		e.Bool(s.Disabled)
-	}
-	{
-		if s.Visibility.Set {
-			e.FieldStart("visibility")
-			s.Visibility.Encode(e)
-		}
-	}
-	{
-		e.FieldStart("pushed_at")
-		s.PushedAt.Encode(e, json.EncodeDateTime)
-	}
-	{
-		e.FieldStart("created_at")
-		s.CreatedAt.Encode(e, json.EncodeDateTime)
-	}
-	{
-		e.FieldStart("updated_at")
-		s.UpdatedAt.Encode(e, json.EncodeDateTime)
-	}
-	{
-		if s.AllowRebaseMerge.Set {
-			e.FieldStart("allow_rebase_merge")
-			s.AllowRebaseMerge.Encode(e)
-		}
-	}
-	{
-		if s.TempCloneToken.Set {
-			e.FieldStart("temp_clone_token")
-			s.TempCloneToken.Encode(e)
-		}
-	}
-	{
-		if s.AllowSquashMerge.Set {
-			e.FieldStart("allow_squash_merge")
-			s.AllowSquashMerge.Encode(e)
-		}
-	}
-	{
-		if s.AllowAutoMerge.Set {
-			e.FieldStart("allow_auto_merge")
-			s.AllowAutoMerge.Encode(e)
-		}
-	}
-	{
-		if s.DeleteBranchOnMerge.Set {
-			e.FieldStart("delete_branch_on_merge")
-			s.DeleteBranchOnMerge.Encode(e)
-		}
-	}
-	{
-		if s.AllowUpdateBranch.Set {
-			e.FieldStart("allow_update_branch")
-			s.AllowUpdateBranch.Encode(e)
-		}
-	}
-	{
-		if s.UseSquashPrTitleAsDefault.Set {
-			e.FieldStart("use_squash_pr_title_as_default")
-			s.UseSquashPrTitleAsDefault.Encode(e)
-		}
-	}
-	{
-		if s.SquashMergeCommitTitle.Set {
-			e.FieldStart("squash_merge_commit_title")
-			s.SquashMergeCommitTitle.Encode(e)
-		}
-	}
-	{
-		if s.SquashMergeCommitMessage.Set {
-			e.FieldStart("squash_merge_commit_message")
-			s.SquashMergeCommitMessage.Encode(e)
-		}
-	}
-	{
-		if s.MergeCommitTitle.Set {
-			e.FieldStart("merge_commit_title")
-			s.MergeCommitTitle.Encode(e)
-		}
-	}
-	{
-		if s.MergeCommitMessage.Set {
-			e.FieldStart("merge_commit_message")
-			s.MergeCommitMessage.Encode(e)
-		}
-	}
-	{
-		if s.AllowMergeCommit.Set {
-			e.FieldStart("allow_merge_commit")
-			s.AllowMergeCommit.Encode(e)
-		}
-	}
-	{
-		if s.AllowForking.Set {
-			e.FieldStart("allow_forking")
-			s.AllowForking.Encode(e)
-		}
-	}
-	{
-		if s.WebCommitSignoffRequired.Set {
-			e.FieldStart("web_commit_signoff_required")
-			s.WebCommitSignoffRequired.Encode(e)
-		}
-	}
-	{
-		e.FieldStart("open_issues")
-		e.Int(s.OpenIssues)
-	}
-	{
-		e.FieldStart("watchers")
-		e.Int(s.Watchers)
-	}
-	{
-		if s.MasterBranch.Set {
-			e.FieldStart("master_branch")
-			s.MasterBranch.Encode(e)
-		}
-	}
-	{
-		if s.StarredAt.Set {
-			e.FieldStart("starred_at")
-			s.StarredAt.Encode(e)
-		}
-	}
-	{
-		if s.AnonymousAccessEnabled.Set {
-			e.FieldStart("anonymous_access_enabled")
-			s.AnonymousAccessEnabled.Encode(e)
-		}
-	}
-	{
-		if s.CodeSearchIndexStatus.Set {
-			e.FieldStart("code_search_index_status")
-			s.CodeSearchIndexStatus.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfNullableRepository = [98]string{
-	0:  "id",
-	1:  "node_id",
-	2:  "name",
-	3:  "full_name",
-	4:  "license",
-	5:  "forks",
-	6:  "permissions",
-	7:  "owner",
-	8:  "private",
-	9:  "html_url",
-	10: "description",
-	11: "fork",
-	12: "url",
-	13: "archive_url",
-	14: "assignees_url",
-	15: "blobs_url",
-	16: "branches_url",
-	17: "collaborators_url",
-	18: "comments_url",
-	19: "commits_url",
-	20: "compare_url",
-	21: "contents_url",
-	22: "contributors_url",
-	23: "deployments_url",
-	24: "downloads_url",
-	25: "events_url",
-	26: "forks_url",
-	27: "git_commits_url",
-	28: "git_refs_url",
-	29: "git_tags_url",
-	30: "git_url",
-	31: "issue_comment_url",
-	32: "issue_events_url",
-	33: "issues_url",
-	34: "keys_url",
-	35: "labels_url",
-	36: "languages_url",
-	37: "merges_url",
-	38: "milestones_url",
-	39: "notifications_url",
-	40: "pulls_url",
-	41: "releases_url",
-	42: "ssh_url",
-	43: "stargazers_url",
-	44: "statuses_url",
-	45: "subscribers_url",
-	46: "subscription_url",
-	47: "tags_url",
-	48: "teams_url",
-	49: "trees_url",
-	50: "clone_url",
-	51: "mirror_url",
-	52: "hooks_url",
-	53: "svn_url",
-	54: "homepage",
-	55: "language",
-	56: "forks_count",
-	57: "stargazers_count",
-	58: "watchers_count",
-	59: "size",
-	60: "default_branch",
-	61: "open_issues_count",
-	62: "is_template",
-	63: "topics",
-	64: "has_issues",
-	65: "has_projects",
-	66: "has_wiki",
-	67: "has_pages",
-	68: "has_downloads",
-	69: "has_discussions",
-	70: "has_pull_requests",
-	71: "pull_request_creation_policy",
-	72: "archived",
-	73: "disabled",
-	74: "visibility",
-	75: "pushed_at",
-	76: "created_at",
-	77: "updated_at",
-	78: "allow_rebase_merge",
-	79: "temp_clone_token",
-	80: "allow_squash_merge",
-	81: "allow_auto_merge",
-	82: "delete_branch_on_merge",
-	83: "allow_update_branch",
-	84: "use_squash_pr_title_as_default",
-	85: "squash_merge_commit_title",
-	86: "squash_merge_commit_message",
-	87: "merge_commit_title",
-	88: "merge_commit_message",
-	89: "allow_merge_commit",
-	90: "allow_forking",
-	91: "web_commit_signoff_required",
-	92: "open_issues",
-	93: "watchers",
-	94: "master_branch",
-	95: "starred_at",
-	96: "anonymous_access_enabled",
-	97: "code_search_index_status",
-}
-
-// Decode decodes NullableRepository from json.
-func (s *NullableRepository) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NullableRepository to nil")
-	}
-	var requiredBitSet [13]uint8
-	s.setDefaults()
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "id":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Int64()
-				s.ID = int64(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"id\"")
-			}
-		case "node_id":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.NodeID = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"node_id\"")
-			}
-		case "name":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "full_name":
-			requiredBitSet[0] |= 1 << 3
-			if err := func() error {
-				v, err := d.Str()
-				s.FullName = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"full_name\"")
-			}
-		case "license":
-			requiredBitSet[0] |= 1 << 4
-			if err := func() error {
-				if err := s.License.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"license\"")
-			}
-		case "forks":
-			requiredBitSet[0] |= 1 << 5
-			if err := func() error {
-				v, err := d.Int()
-				s.Forks = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"forks\"")
-			}
-		case "permissions":
-			if err := func() error {
-				s.Permissions.Reset()
-				if err := s.Permissions.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"permissions\"")
-			}
-		case "owner":
-			requiredBitSet[0] |= 1 << 7
-			if err := func() error {
-				if err := s.Owner.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"owner\"")
-			}
-		case "private":
-			requiredBitSet[1] |= 1 << 0
-			if err := func() error {
-				v, err := d.Bool()
-				s.Private = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"private\"")
-			}
-		case "html_url":
-			requiredBitSet[1] |= 1 << 1
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"html_url\"")
-			}
-		case "description":
-			requiredBitSet[1] |= 1 << 2
-			if err := func() error {
-				if err := s.Description.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"description\"")
-			}
-		case "fork":
-			requiredBitSet[1] |= 1 << 3
-			if err := func() error {
-				v, err := d.Bool()
-				s.Fork = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"fork\"")
-			}
-		case "url":
-			requiredBitSet[1] |= 1 << 4
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"url\"")
-			}
-		case "archive_url":
-			requiredBitSet[1] |= 1 << 5
-			if err := func() error {
-				v, err := d.Str()
-				s.ArchiveURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"archive_url\"")
-			}
-		case "assignees_url":
-			requiredBitSet[1] |= 1 << 6
-			if err := func() error {
-				v, err := d.Str()
-				s.AssigneesURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"assignees_url\"")
-			}
-		case "blobs_url":
-			requiredBitSet[1] |= 1 << 7
-			if err := func() error {
-				v, err := d.Str()
-				s.BlobsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"blobs_url\"")
-			}
-		case "branches_url":
-			requiredBitSet[2] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.BranchesURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"branches_url\"")
-			}
-		case "collaborators_url":
-			requiredBitSet[2] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.CollaboratorsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"collaborators_url\"")
-			}
-		case "comments_url":
-			requiredBitSet[2] |= 1 << 2
-			if err := func() error {
-				v, err := d.Str()
-				s.CommentsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"comments_url\"")
-			}
-		case "commits_url":
-			requiredBitSet[2] |= 1 << 3
-			if err := func() error {
-				v, err := d.Str()
-				s.CommitsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"commits_url\"")
-			}
-		case "compare_url":
-			requiredBitSet[2] |= 1 << 4
-			if err := func() error {
-				v, err := d.Str()
-				s.CompareURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"compare_url\"")
-			}
-		case "contents_url":
-			requiredBitSet[2] |= 1 << 5
-			if err := func() error {
-				v, err := d.Str()
-				s.ContentsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"contents_url\"")
-			}
-		case "contributors_url":
-			requiredBitSet[2] |= 1 << 6
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ContributorsURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"contributors_url\"")
-			}
-		case "deployments_url":
-			requiredBitSet[2] |= 1 << 7
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DeploymentsURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"deployments_url\"")
-			}
-		case "downloads_url":
-			requiredBitSet[3] |= 1 << 0
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DownloadsURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"downloads_url\"")
-			}
-		case "events_url":
-			requiredBitSet[3] |= 1 << 1
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.EventsURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"events_url\"")
-			}
-		case "forks_url":
-			requiredBitSet[3] |= 1 << 2
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ForksURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"forks_url\"")
-			}
-		case "git_commits_url":
-			requiredBitSet[3] |= 1 << 3
-			if err := func() error {
-				v, err := d.Str()
-				s.GitCommitsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"git_commits_url\"")
-			}
-		case "git_refs_url":
-			requiredBitSet[3] |= 1 << 4
-			if err := func() error {
-				v, err := d.Str()
-				s.GitRefsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"git_refs_url\"")
-			}
-		case "git_tags_url":
-			requiredBitSet[3] |= 1 << 5
-			if err := func() error {
-				v, err := d.Str()
-				s.GitTagsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"git_tags_url\"")
-			}
-		case "git_url":
-			requiredBitSet[3] |= 1 << 6
-			if err := func() error {
-				v, err := d.Str()
-				s.GitURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"git_url\"")
-			}
-		case "issue_comment_url":
-			requiredBitSet[3] |= 1 << 7
-			if err := func() error {
-				v, err := d.Str()
-				s.IssueCommentURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"issue_comment_url\"")
-			}
-		case "issue_events_url":
-			requiredBitSet[4] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.IssueEventsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"issue_events_url\"")
-			}
-		case "issues_url":
-			requiredBitSet[4] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.IssuesURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"issues_url\"")
-			}
-		case "keys_url":
-			requiredBitSet[4] |= 1 << 2
-			if err := func() error {
-				v, err := d.Str()
-				s.KeysURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"keys_url\"")
-			}
-		case "labels_url":
-			requiredBitSet[4] |= 1 << 3
-			if err := func() error {
-				v, err := d.Str()
-				s.LabelsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"labels_url\"")
-			}
-		case "languages_url":
-			requiredBitSet[4] |= 1 << 4
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.LanguagesURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"languages_url\"")
-			}
-		case "merges_url":
-			requiredBitSet[4] |= 1 << 5
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.MergesURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"merges_url\"")
-			}
-		case "milestones_url":
-			requiredBitSet[4] |= 1 << 6
-			if err := func() error {
-				v, err := d.Str()
-				s.MilestonesURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"milestones_url\"")
-			}
-		case "notifications_url":
-			requiredBitSet[4] |= 1 << 7
-			if err := func() error {
-				v, err := d.Str()
-				s.NotificationsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"notifications_url\"")
-			}
-		case "pulls_url":
-			requiredBitSet[5] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.PullsURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"pulls_url\"")
-			}
-		case "releases_url":
-			requiredBitSet[5] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.ReleasesURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"releases_url\"")
-			}
-		case "ssh_url":
-			requiredBitSet[5] |= 1 << 2
-			if err := func() error {
-				v, err := d.Str()
-				s.SSHURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"ssh_url\"")
-			}
-		case "stargazers_url":
-			requiredBitSet[5] |= 1 << 3
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.StargazersURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"stargazers_url\"")
-			}
-		case "statuses_url":
-			requiredBitSet[5] |= 1 << 4
-			if err := func() error {
-				v, err := d.Str()
-				s.StatusesURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"statuses_url\"")
-			}
-		case "subscribers_url":
-			requiredBitSet[5] |= 1 << 5
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscribersURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"subscribers_url\"")
-			}
-		case "subscription_url":
-			requiredBitSet[5] |= 1 << 6
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"subscription_url\"")
-			}
-		case "tags_url":
-			requiredBitSet[5] |= 1 << 7
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TagsURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"tags_url\"")
-			}
-		case "teams_url":
-			requiredBitSet[6] |= 1 << 0
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TeamsURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"teams_url\"")
-			}
-		case "trees_url":
-			requiredBitSet[6] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.TreesURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"trees_url\"")
-			}
-		case "clone_url":
-			requiredBitSet[6] |= 1 << 2
-			if err := func() error {
-				v, err := d.Str()
-				s.CloneURL = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"clone_url\"")
-			}
-		case "mirror_url":
-			requiredBitSet[6] |= 1 << 3
-			if err := func() error {
-				if err := s.MirrorURL.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"mirror_url\"")
-			}
-		case "hooks_url":
-			requiredBitSet[6] |= 1 << 4
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HooksURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"hooks_url\"")
-			}
-		case "svn_url":
-			requiredBitSet[6] |= 1 << 5
-			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SvnURL = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"svn_url\"")
-			}
-		case "homepage":
-			requiredBitSet[6] |= 1 << 6
-			if err := func() error {
-				if err := s.Homepage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"homepage\"")
-			}
-		case "language":
-			requiredBitSet[6] |= 1 << 7
-			if err := func() error {
-				if err := s.Language.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"language\"")
-			}
-		case "forks_count":
-			requiredBitSet[7] |= 1 << 0
-			if err := func() error {
-				v, err := d.Int()
-				s.ForksCount = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"forks_count\"")
-			}
-		case "stargazers_count":
-			requiredBitSet[7] |= 1 << 1
-			if err := func() error {
-				v, err := d.Int()
-				s.StargazersCount = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"stargazers_count\"")
-			}
-		case "watchers_count":
-			requiredBitSet[7] |= 1 << 2
-			if err := func() error {
-				v, err := d.Int()
-				s.WatchersCount = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"watchers_count\"")
-			}
-		case "size":
-			requiredBitSet[7] |= 1 << 3
-			if err := func() error {
-				v, err := d.Int()
-				s.Size = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"size\"")
-			}
-		case "default_branch":
-			requiredBitSet[7] |= 1 << 4
-			if err := func() error {
-				v, err := d.Str()
-				s.DefaultBranch = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"default_branch\"")
-			}
-		case "open_issues_count":
-			requiredBitSet[7] |= 1 << 5
-			if err := func() error {
-				v, err := d.Int()
-				s.OpenIssuesCount = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"open_issues_count\"")
-			}
-		case "is_template":
-			if err := func() error {
-				s.IsTemplate.Reset()
-				if err := s.IsTemplate.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"is_template\"")
-			}
-		case "topics":
-			if err := func() error {
-				s.Topics = make([]string, 0)
-				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem string
-					v, err := d.Str()
-					elem = string(v)
-					if err != nil {
-						return err
-					}
-					s.Topics = append(s.Topics, elem)
-					return nil
-				}); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"topics\"")
-			}
-		case "has_issues":
-			requiredBitSet[8] |= 1 << 0
-			if err := func() error {
-				v, err := d.Bool()
-				s.HasIssues = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"has_issues\"")
-			}
-		case "has_projects":
-			requiredBitSet[8] |= 1 << 1
-			if err := func() error {
-				v, err := d.Bool()
-				s.HasProjects = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"has_projects\"")
-			}
-		case "has_wiki":
-			requiredBitSet[8] |= 1 << 2
-			if err := func() error {
-				v, err := d.Bool()
-				s.HasWiki = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"has_wiki\"")
-			}
-		case "has_pages":
-			requiredBitSet[8] |= 1 << 3
-			if err := func() error {
-				v, err := d.Bool()
-				s.HasPages = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"has_pages\"")
-			}
-		case "has_downloads":
-			requiredBitSet[8] |= 1 << 4
-			if err := func() error {
-				v, err := d.Bool()
-				s.HasDownloads = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"has_downloads\"")
-			}
-		case "has_discussions":
-			if err := func() error {
-				s.HasDiscussions.Reset()
-				if err := s.HasDiscussions.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"has_discussions\"")
-			}
-		case "has_pull_requests":
-			if err := func() error {
-				s.HasPullRequests.Reset()
-				if err := s.HasPullRequests.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"has_pull_requests\"")
-			}
-		case "pull_request_creation_policy":
-			if err := func() error {
-				s.PullRequestCreationPolicy.Reset()
-				if err := s.PullRequestCreationPolicy.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"pull_request_creation_policy\"")
-			}
-		case "archived":
-			requiredBitSet[9] |= 1 << 0
-			if err := func() error {
-				v, err := d.Bool()
-				s.Archived = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"archived\"")
-			}
-		case "disabled":
-			requiredBitSet[9] |= 1 << 1
-			if err := func() error {
-				v, err := d.Bool()
-				s.Disabled = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"disabled\"")
-			}
-		case "visibility":
-			if err := func() error {
-				s.Visibility.Reset()
-				if err := s.Visibility.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"visibility\"")
-			}
-		case "pushed_at":
-			requiredBitSet[9] |= 1 << 3
-			if err := func() error {
-				if err := s.PushedAt.Decode(d, json.DecodeDateTime); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"pushed_at\"")
-			}
-		case "created_at":
-			requiredBitSet[9] |= 1 << 4
-			if err := func() error {
-				if err := s.CreatedAt.Decode(d, json.DecodeDateTime); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"created_at\"")
-			}
-		case "updated_at":
-			requiredBitSet[9] |= 1 << 5
-			if err := func() error {
-				if err := s.UpdatedAt.Decode(d, json.DecodeDateTime); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"updated_at\"")
-			}
-		case "allow_rebase_merge":
-			if err := func() error {
-				s.AllowRebaseMerge.Reset()
-				if err := s.AllowRebaseMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_rebase_merge\"")
-			}
-		case "temp_clone_token":
-			if err := func() error {
-				s.TempCloneToken.Reset()
-				if err := s.TempCloneToken.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"temp_clone_token\"")
-			}
-		case "allow_squash_merge":
-			if err := func() error {
-				s.AllowSquashMerge.Reset()
-				if err := s.AllowSquashMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_squash_merge\"")
-			}
-		case "allow_auto_merge":
-			if err := func() error {
-				s.AllowAutoMerge.Reset()
-				if err := s.AllowAutoMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_auto_merge\"")
-			}
-		case "delete_branch_on_merge":
-			if err := func() error {
-				s.DeleteBranchOnMerge.Reset()
-				if err := s.DeleteBranchOnMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"delete_branch_on_merge\"")
-			}
-		case "allow_update_branch":
-			if err := func() error {
-				s.AllowUpdateBranch.Reset()
-				if err := s.AllowUpdateBranch.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_update_branch\"")
-			}
-		case "use_squash_pr_title_as_default":
-			if err := func() error {
-				s.UseSquashPrTitleAsDefault.Reset()
-				if err := s.UseSquashPrTitleAsDefault.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"use_squash_pr_title_as_default\"")
-			}
-		case "squash_merge_commit_title":
-			if err := func() error {
-				s.SquashMergeCommitTitle.Reset()
-				if err := s.SquashMergeCommitTitle.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"squash_merge_commit_title\"")
-			}
-		case "squash_merge_commit_message":
-			if err := func() error {
-				s.SquashMergeCommitMessage.Reset()
-				if err := s.SquashMergeCommitMessage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"squash_merge_commit_message\"")
-			}
-		case "merge_commit_title":
-			if err := func() error {
-				s.MergeCommitTitle.Reset()
-				if err := s.MergeCommitTitle.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"merge_commit_title\"")
-			}
-		case "merge_commit_message":
-			if err := func() error {
-				s.MergeCommitMessage.Reset()
-				if err := s.MergeCommitMessage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"merge_commit_message\"")
-			}
-		case "allow_merge_commit":
-			if err := func() error {
-				s.AllowMergeCommit.Reset()
-				if err := s.AllowMergeCommit.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_merge_commit\"")
-			}
-		case "allow_forking":
-			if err := func() error {
-				s.AllowForking.Reset()
-				if err := s.AllowForking.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_forking\"")
-			}
-		case "web_commit_signoff_required":
-			if err := func() error {
-				s.WebCommitSignoffRequired.Reset()
-				if err := s.WebCommitSignoffRequired.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"web_commit_signoff_required\"")
-			}
-		case "open_issues":
-			requiredBitSet[11] |= 1 << 4
-			if err := func() error {
-				v, err := d.Int()
-				s.OpenIssues = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"open_issues\"")
-			}
-		case "watchers":
-			requiredBitSet[11] |= 1 << 5
-			if err := func() error {
-				v, err := d.Int()
-				s.Watchers = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"watchers\"")
-			}
-		case "master_branch":
-			if err := func() error {
-				s.MasterBranch.Reset()
-				if err := s.MasterBranch.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"master_branch\"")
-			}
-		case "starred_at":
-			if err := func() error {
-				s.StarredAt.Reset()
-				if err := s.StarredAt.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"starred_at\"")
-			}
-		case "anonymous_access_enabled":
-			if err := func() error {
-				s.AnonymousAccessEnabled.Reset()
-				if err := s.AnonymousAccessEnabled.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"anonymous_access_enabled\"")
-			}
-		case "code_search_index_status":
-			if err := func() error {
-				s.CodeSearchIndexStatus.Reset()
-				if err := s.CodeSearchIndexStatus.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"code_search_index_status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode NullableRepository")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [13]uint8{
-		0b10111111,
-		0b11111111,
-		0b11111111,
-		0b11111111,
-		0b11111111,
-		0b11111111,
-		0b11111111,
-		0b00111111,
-		0b00011111,
-		0b00111011,
-		0b00000000,
-		0b00110000,
-		0b00000000,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfNullableRepository) {
-					name = jsonFieldsNameOfNullableRepository[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *NullableRepository) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NullableRepository) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *NullableRepositoryCodeSearchIndexStatus) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *NullableRepositoryCodeSearchIndexStatus) encodeFields(e *jx.Encoder) {
-	{
-		if s.LexicalSearchOk.Set {
-			e.FieldStart("lexical_search_ok")
-			s.LexicalSearchOk.Encode(e)
-		}
-	}
-	{
-		if s.LexicalCommitSha.Set {
-			e.FieldStart("lexical_commit_sha")
-			s.LexicalCommitSha.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfNullableRepositoryCodeSearchIndexStatus = [2]string{
-	0: "lexical_search_ok",
-	1: "lexical_commit_sha",
-}
-
-// Decode decodes NullableRepositoryCodeSearchIndexStatus from json.
-func (s *NullableRepositoryCodeSearchIndexStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NullableRepositoryCodeSearchIndexStatus to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "lexical_search_ok":
-			if err := func() error {
-				s.LexicalSearchOk.Reset()
-				if err := s.LexicalSearchOk.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"lexical_search_ok\"")
-			}
-		case "lexical_commit_sha":
-			if err := func() error {
-				s.LexicalCommitSha.Reset()
-				if err := s.LexicalCommitSha.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"lexical_commit_sha\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode NullableRepositoryCodeSearchIndexStatus")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *NullableRepositoryCodeSearchIndexStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NullableRepositoryCodeSearchIndexStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositoryMergeCommitMessage as json.
-func (s NullableRepositoryMergeCommitMessage) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes NullableRepositoryMergeCommitMessage from json.
-func (s *NullableRepositoryMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NullableRepositoryMergeCommitMessage to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch NullableRepositoryMergeCommitMessage(v) {
-	case NullableRepositoryMergeCommitMessagePRBODY:
-		*s = NullableRepositoryMergeCommitMessagePRBODY
-	case NullableRepositoryMergeCommitMessagePRTITLE:
-		*s = NullableRepositoryMergeCommitMessagePRTITLE
-	case NullableRepositoryMergeCommitMessageBLANK:
-		*s = NullableRepositoryMergeCommitMessageBLANK
-	default:
-		*s = NullableRepositoryMergeCommitMessage(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s NullableRepositoryMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NullableRepositoryMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositoryMergeCommitTitle as json.
-func (s NullableRepositoryMergeCommitTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes NullableRepositoryMergeCommitTitle from json.
-func (s *NullableRepositoryMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NullableRepositoryMergeCommitTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch NullableRepositoryMergeCommitTitle(v) {
-	case NullableRepositoryMergeCommitTitlePRTITLE:
-		*s = NullableRepositoryMergeCommitTitlePRTITLE
-	case NullableRepositoryMergeCommitTitleMERGEMESSAGE:
-		*s = NullableRepositoryMergeCommitTitleMERGEMESSAGE
-	default:
-		*s = NullableRepositoryMergeCommitTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s NullableRepositoryMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NullableRepositoryMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *NullableRepositoryPermissions) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *NullableRepositoryPermissions) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("admin")
-		e.Bool(s.Admin)
-	}
-	{
-		e.FieldStart("pull")
-		e.Bool(s.Pull)
-	}
-	{
-		if s.Triage.Set {
-			e.FieldStart("triage")
-			s.Triage.Encode(e)
-		}
-	}
-	{
-		e.FieldStart("push")
-		e.Bool(s.Push)
-	}
-	{
-		if s.Maintain.Set {
-			e.FieldStart("maintain")
-			s.Maintain.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfNullableRepositoryPermissions = [5]string{
-	0: "admin",
-	1: "pull",
-	2: "triage",
-	3: "push",
-	4: "maintain",
-}
-
-// Decode decodes NullableRepositoryPermissions from json.
-func (s *NullableRepositoryPermissions) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NullableRepositoryPermissions to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "admin":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Bool()
-				s.Admin = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"admin\"")
-			}
-		case "pull":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Bool()
-				s.Pull = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"pull\"")
-			}
-		case "triage":
-			if err := func() error {
-				s.Triage.Reset()
-				if err := s.Triage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"triage\"")
-			}
-		case "push":
-			requiredBitSet[0] |= 1 << 3
-			if err := func() error {
-				v, err := d.Bool()
-				s.Push = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"push\"")
-			}
-		case "maintain":
-			if err := func() error {
-				s.Maintain.Reset()
-				if err := s.Maintain.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"maintain\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode NullableRepositoryPermissions")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00001011,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfNullableRepositoryPermissions) {
-					name = jsonFieldsNameOfNullableRepositoryPermissions[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *NullableRepositoryPermissions) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NullableRepositoryPermissions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositoryPullRequestCreationPolicy as json.
-func (s NullableRepositoryPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes NullableRepositoryPullRequestCreationPolicy from json.
-func (s *NullableRepositoryPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NullableRepositoryPullRequestCreationPolicy to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch NullableRepositoryPullRequestCreationPolicy(v) {
-	case NullableRepositoryPullRequestCreationPolicyAll:
-		*s = NullableRepositoryPullRequestCreationPolicyAll
-	case NullableRepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		*s = NullableRepositoryPullRequestCreationPolicyCollaboratorsOnly
-	default:
-		*s = NullableRepositoryPullRequestCreationPolicy(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s NullableRepositoryPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NullableRepositoryPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositorySquashMergeCommitMessage as json.
-func (s NullableRepositorySquashMergeCommitMessage) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes NullableRepositorySquashMergeCommitMessage from json.
-func (s *NullableRepositorySquashMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NullableRepositorySquashMergeCommitMessage to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch NullableRepositorySquashMergeCommitMessage(v) {
-	case NullableRepositorySquashMergeCommitMessagePRBODY:
-		*s = NullableRepositorySquashMergeCommitMessagePRBODY
-	case NullableRepositorySquashMergeCommitMessageCOMMITMESSAGES:
-		*s = NullableRepositorySquashMergeCommitMessageCOMMITMESSAGES
-	case NullableRepositorySquashMergeCommitMessageBLANK:
-		*s = NullableRepositorySquashMergeCommitMessageBLANK
-	default:
-		*s = NullableRepositorySquashMergeCommitMessage(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s NullableRepositorySquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NullableRepositorySquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositorySquashMergeCommitTitle as json.
-func (s NullableRepositorySquashMergeCommitTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes NullableRepositorySquashMergeCommitTitle from json.
-func (s *NullableRepositorySquashMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NullableRepositorySquashMergeCommitTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch NullableRepositorySquashMergeCommitTitle(v) {
-	case NullableRepositorySquashMergeCommitTitlePRTITLE:
-		*s = NullableRepositorySquashMergeCommitTitlePRTITLE
-	case NullableRepositorySquashMergeCommitTitleCOMMITORPRTITLE:
-		*s = NullableRepositorySquashMergeCommitTitleCOMMITORPRTITLE
-	default:
-		*s = NullableRepositorySquashMergeCommitTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s NullableRepositorySquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NullableRepositorySquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
 func (s *NullableSimpleUser) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -11192,18 +6563,6 @@ func (s *NullableSimpleUser) Encode(e *jx.Encoder) {
 
 // encodeFields encodes fields.
 func (s *NullableSimpleUser) encodeFields(e *jx.Encoder) {
-	{
-		if s.Name.Set {
-			e.FieldStart("name")
-			s.Name.Encode(e)
-		}
-	}
-	{
-		if s.Email.Set {
-			e.FieldStart("email")
-			s.Email.Encode(e)
-		}
-	}
 	{
 		e.FieldStart("login")
 		e.Str(s.Login)
@@ -11218,7 +6577,7 @@ func (s *NullableSimpleUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("avatar_url")
-		json.EncodeURI(e, s.AvatarURL)
+		e.Str(s.AvatarURL)
 	}
 	{
 		e.FieldStart("gravatar_id")
@@ -11226,15 +6585,15 @@ func (s *NullableSimpleUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("followers_url")
-		json.EncodeURI(e, s.FollowersURL)
+		e.Str(s.FollowersURL)
 	}
 	{
 		e.FieldStart("following_url")
@@ -11250,15 +6609,15 @@ func (s *NullableSimpleUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("subscriptions_url")
-		json.EncodeURI(e, s.SubscriptionsURL)
+		e.Str(s.SubscriptionsURL)
 	}
 	{
 		e.FieldStart("organizations_url")
-		json.EncodeURI(e, s.OrganizationsURL)
+		e.Str(s.OrganizationsURL)
 	}
 	{
 		e.FieldStart("repos_url")
-		json.EncodeURI(e, s.ReposURL)
+		e.Str(s.ReposURL)
 	}
 	{
 		e.FieldStart("events_url")
@@ -11266,7 +6625,7 @@ func (s *NullableSimpleUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("received_events_url")
-		json.EncodeURI(e, s.ReceivedEventsURL)
+		e.Str(s.ReceivedEventsURL)
 	}
 	{
 		e.FieldStart("type")
@@ -11277,12 +6636,6 @@ func (s *NullableSimpleUser) encodeFields(e *jx.Encoder) {
 		e.Bool(s.SiteAdmin)
 	}
 	{
-		if s.StarredAt.Set {
-			e.FieldStart("starred_at")
-			s.StarredAt.Encode(e)
-		}
-	}
-	{
 		if s.UserViewType.Set {
 			e.FieldStart("user_view_type")
 			s.UserViewType.Encode(e)
@@ -11290,29 +6643,26 @@ func (s *NullableSimpleUser) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfNullableSimpleUser = [22]string{
-	0:  "name",
-	1:  "email",
-	2:  "login",
-	3:  "id",
-	4:  "node_id",
-	5:  "avatar_url",
-	6:  "gravatar_id",
-	7:  "url",
-	8:  "html_url",
-	9:  "followers_url",
-	10: "following_url",
-	11: "gists_url",
-	12: "starred_url",
-	13: "subscriptions_url",
-	14: "organizations_url",
-	15: "repos_url",
-	16: "events_url",
-	17: "received_events_url",
-	18: "type",
-	19: "site_admin",
-	20: "starred_at",
-	21: "user_view_type",
+var jsonFieldsNameOfNullableSimpleUser = [19]string{
+	0:  "login",
+	1:  "id",
+	2:  "node_id",
+	3:  "avatar_url",
+	4:  "gravatar_id",
+	5:  "url",
+	6:  "html_url",
+	7:  "followers_url",
+	8:  "following_url",
+	9:  "gists_url",
+	10: "starred_url",
+	11: "subscriptions_url",
+	12: "organizations_url",
+	13: "repos_url",
+	14: "events_url",
+	15: "received_events_url",
+	16: "type",
+	17: "site_admin",
+	18: "user_view_type",
 }
 
 // Decode decodes NullableSimpleUser from json.
@@ -11324,28 +6674,8 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
-		case "name":
-			if err := func() error {
-				s.Name.Reset()
-				if err := s.Name.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "email":
-			if err := func() error {
-				s.Email.Reset()
-				if err := s.Email.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"email\"")
-			}
 		case "login":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.Login = string(v)
@@ -11357,7 +6687,7 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"login\"")
 			}
 		case "id":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Int64()
 				s.ID = int64(v)
@@ -11369,7 +6699,7 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
 		case "node_id":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.NodeID = string(v)
@@ -11381,10 +6711,10 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"node_id\"")
 			}
 		case "avatar_url":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.AvatarURL = v
+				v, err := d.Str()
+				s.AvatarURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -11393,7 +6723,7 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"avatar_url\"")
 			}
 		case "gravatar_id":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				if err := s.GravatarID.Decode(d); err != nil {
 					return err
@@ -11403,10 +6733,10 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"gravatar_id\"")
 			}
 		case "url":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -11415,10 +6745,10 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"url\"")
 			}
 		case "html_url":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -11427,10 +6757,10 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"html_url\"")
 			}
 		case "followers_url":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.FollowersURL = v
+				v, err := d.Str()
+				s.FollowersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -11439,7 +6769,7 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"followers_url\"")
 			}
 		case "following_url":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.FollowingURL = string(v)
@@ -11451,7 +6781,7 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"following_url\"")
 			}
 		case "gists_url":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.GistsURL = string(v)
@@ -11463,7 +6793,7 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"gists_url\"")
 			}
 		case "starred_url":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.StarredURL = string(v)
@@ -11475,10 +6805,10 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"starred_url\"")
 			}
 		case "subscriptions_url":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionsURL = v
+				v, err := d.Str()
+				s.SubscriptionsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -11487,10 +6817,10 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"subscriptions_url\"")
 			}
 		case "organizations_url":
-			requiredBitSet[1] |= 1 << 6
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.OrganizationsURL = v
+				v, err := d.Str()
+				s.OrganizationsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -11499,10 +6829,10 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"organizations_url\"")
 			}
 		case "repos_url":
-			requiredBitSet[1] |= 1 << 7
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReposURL = v
+				v, err := d.Str()
+				s.ReposURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -11511,7 +6841,7 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"repos_url\"")
 			}
 		case "events_url":
-			requiredBitSet[2] |= 1 << 0
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.EventsURL = string(v)
@@ -11523,10 +6853,10 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"events_url\"")
 			}
 		case "received_events_url":
-			requiredBitSet[2] |= 1 << 1
+			requiredBitSet[1] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReceivedEventsURL = v
+				v, err := d.Str()
+				s.ReceivedEventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -11535,7 +6865,7 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"received_events_url\"")
 			}
 		case "type":
-			requiredBitSet[2] |= 1 << 2
+			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -11547,7 +6877,7 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "site_admin":
-			requiredBitSet[2] |= 1 << 3
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.SiteAdmin = bool(v)
@@ -11557,16 +6887,6 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"site_admin\"")
-			}
-		case "starred_at":
-			if err := func() error {
-				s.StarredAt.Reset()
-				if err := s.StarredAt.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"starred_at\"")
 			}
 		case "user_view_type":
 			if err := func() error {
@@ -11588,9 +6908,9 @@ func (s *NullableSimpleUser) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [3]uint8{
-		0b11111100,
 		0b11111111,
-		0b00001111,
+		0b11111111,
+		0b00000011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -11636,39 +6956,6 @@ func (s *NullableSimpleUser) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus as json.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus from json.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties as json.
 func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -11703,72 +6990,6 @@ func (s *OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomPropert
 	return s.Decode(d)
 }
 
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage as json.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage from json.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle as json.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle from json.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemPermissions as json.
 func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -11798,105 +7019,6 @@ func (s OptAppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) M
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptAppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy as json.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy from json.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage as json.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage from json.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle as json.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle from json.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -11936,72 +7058,6 @@ func (s *OptBool) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes CodeOfConduct as json.
-func (o OptCodeOfConduct) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes CodeOfConduct from json.
-func (o *OptCodeOfConduct) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptCodeOfConduct to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptCodeOfConduct) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptCodeOfConduct) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes CodeOfConductSimple as json.
-func (o OptCodeOfConductSimple) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes CodeOfConductSimple from json.
-func (o *OptCodeOfConductSimple) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptCodeOfConductSimple to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptCodeOfConductSimple) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptCodeOfConductSimple) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes CollaboratorPermissions as json.
 func (o OptCollaboratorPermissions) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -12035,106 +7091,6 @@ func (s *OptCollaboratorPermissions) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes FullRepositoryCustomProperties as json.
-func (o OptFullRepositoryCustomProperties) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes FullRepositoryCustomProperties from json.
-func (o *OptFullRepositoryCustomProperties) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptFullRepositoryCustomProperties to nil")
-	}
-	o.Set = true
-	o.Value = make(FullRepositoryCustomProperties)
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptFullRepositoryCustomProperties) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptFullRepositoryCustomProperties) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes FullRepositoryMergeCommitMessage as json.
-func (o OptFullRepositoryMergeCommitMessage) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes FullRepositoryMergeCommitMessage from json.
-func (o *OptFullRepositoryMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptFullRepositoryMergeCommitMessage to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptFullRepositoryMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptFullRepositoryMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes FullRepositoryMergeCommitTitle as json.
-func (o OptFullRepositoryMergeCommitTitle) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes FullRepositoryMergeCommitTitle from json.
-func (o *OptFullRepositoryMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptFullRepositoryMergeCommitTitle to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptFullRepositoryMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptFullRepositoryMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes FullRepositoryPermissions as json.
 func (o OptFullRepositoryPermissions) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -12164,105 +7120,6 @@ func (s OptFullRepositoryPermissions) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptFullRepositoryPermissions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes FullRepositoryPullRequestCreationPolicy as json.
-func (o OptFullRepositoryPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes FullRepositoryPullRequestCreationPolicy from json.
-func (o *OptFullRepositoryPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptFullRepositoryPullRequestCreationPolicy to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptFullRepositoryPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptFullRepositoryPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes FullRepositorySquashMergeCommitMessage as json.
-func (o OptFullRepositorySquashMergeCommitMessage) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes FullRepositorySquashMergeCommitMessage from json.
-func (o *OptFullRepositorySquashMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptFullRepositorySquashMergeCommitMessage to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptFullRepositorySquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptFullRepositorySquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes FullRepositorySquashMergeCommitTitle as json.
-func (o OptFullRepositorySquashMergeCommitTitle) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes FullRepositorySquashMergeCommitTitle from json.
-func (o *OptFullRepositorySquashMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptFullRepositorySquashMergeCommitTitle to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptFullRepositorySquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptFullRepositorySquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -12302,40 +7159,6 @@ func (s *OptInt) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes MinimalRepositoryCustomProperties as json.
-func (o OptMinimalRepositoryCustomProperties) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes MinimalRepositoryCustomProperties from json.
-func (o *OptMinimalRepositoryCustomProperties) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptMinimalRepositoryCustomProperties to nil")
-	}
-	o.Set = true
-	o.Value = make(MinimalRepositoryCustomProperties)
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptMinimalRepositoryCustomProperties) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptMinimalRepositoryCustomProperties) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes MinimalRepositoryPermissions as json.
 func (o OptMinimalRepositoryPermissions) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -12365,39 +7188,6 @@ func (s OptMinimalRepositoryPermissions) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptMinimalRepositoryPermissions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes MinimalRepositoryPullRequestCreationPolicy as json.
-func (o OptMinimalRepositoryPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes MinimalRepositoryPullRequestCreationPolicy from json.
-func (o *OptMinimalRepositoryPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptMinimalRepositoryPullRequestCreationPolicy to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptMinimalRepositoryPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptMinimalRepositoryPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -12504,155 +7294,6 @@ func (s *OptNilDateTime) UnmarshalJSON(data []byte) error {
 	return s.Decode(d, json.DecodeDateTime)
 }
 
-// Encode encodes int as json.
-func (o OptNilInt) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	if o.Null {
-		e.Null()
-		return
-	}
-	e.Int(int(o.Value))
-}
-
-// Decode decodes int from json.
-func (o *OptNilInt) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNilInt to nil")
-	}
-	if d.Next() == jx.Null {
-		if err := d.Null(); err != nil {
-			return err
-		}
-
-		var v int
-		o.Value = v
-		o.Set = true
-		o.Null = true
-		return nil
-	}
-	o.Set = true
-	o.Null = false
-	v, err := d.Int()
-	if err != nil {
-		return err
-	}
-	o.Value = int(v)
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNilInt) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNilInt) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes MinimalRepositoryLicense as json.
-func (o OptNilMinimalRepositoryLicense) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	if o.Null {
-		e.Null()
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes MinimalRepositoryLicense from json.
-func (o *OptNilMinimalRepositoryLicense) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNilMinimalRepositoryLicense to nil")
-	}
-	if d.Next() == jx.Null {
-		if err := d.Null(); err != nil {
-			return err
-		}
-
-		var v MinimalRepositoryLicense
-		o.Value = v
-		o.Set = true
-		o.Null = true
-		return nil
-	}
-	o.Set = true
-	o.Null = false
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNilMinimalRepositoryLicense) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNilMinimalRepositoryLicense) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepository as json.
-func (o OptNilNullableRepository) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	if o.Null {
-		e.Null()
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes NullableRepository from json.
-func (o *OptNilNullableRepository) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNilNullableRepository to nil")
-	}
-	if d.Next() == jx.Null {
-		if err := d.Null(); err != nil {
-			return err
-		}
-
-		var v NullableRepository
-		o.Value = v
-		o.Set = true
-		o.Null = true
-		return nil
-	}
-	o.Set = true
-	o.Null = false
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNilNullableRepository) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNilNullableRepository) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes NullableSimpleUser as json.
 func (o OptNilNullableSimpleUser) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -12698,55 +7339,6 @@ func (s OptNilNullableSimpleUser) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptNilNullableSimpleUser) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysis as json.
-func (o OptNilSecurityAndAnalysis) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	if o.Null {
-		e.Null()
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysis from json.
-func (o *OptNilSecurityAndAnalysis) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNilSecurityAndAnalysis to nil")
-	}
-	if d.Next() == jx.Null {
-		if err := d.Null(); err != nil {
-			return err
-		}
-
-		var v SecurityAndAnalysis
-		o.Value = v
-		o.Set = true
-		o.Null = true
-		return nil
-	}
-	o.Set = true
-	o.Null = false
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNilSecurityAndAnalysis) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNilSecurityAndAnalysis) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -12802,57 +7394,6 @@ func (s *OptNilString) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes url.URL as json.
-func (o OptNilURI) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	if o.Null {
-		e.Null()
-		return
-	}
-	json.EncodeURI(e, o.Value)
-}
-
-// Decode decodes url.URL from json.
-func (o *OptNilURI) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNilURI to nil")
-	}
-	if d.Next() == jx.Null {
-		if err := d.Null(); err != nil {
-			return err
-		}
-
-		var v url.URL
-		o.Value = v
-		o.Set = true
-		o.Null = true
-		return nil
-	}
-	o.Set = true
-	o.Null = false
-	v, err := json.DecodeURI(d)
-	if err != nil {
-		return err
-	}
-	o.Value = v
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNilURI) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNilURI) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes NullableCollaboratorPermissions as json.
 func (o OptNullableCollaboratorPermissions) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -12882,270 +7423,6 @@ func (s OptNullableCollaboratorPermissions) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptNullableCollaboratorPermissions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositoryCodeSearchIndexStatus as json.
-func (o OptNullableRepositoryCodeSearchIndexStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes NullableRepositoryCodeSearchIndexStatus from json.
-func (o *OptNullableRepositoryCodeSearchIndexStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNullableRepositoryCodeSearchIndexStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNullableRepositoryCodeSearchIndexStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNullableRepositoryCodeSearchIndexStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositoryMergeCommitMessage as json.
-func (o OptNullableRepositoryMergeCommitMessage) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes NullableRepositoryMergeCommitMessage from json.
-func (o *OptNullableRepositoryMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNullableRepositoryMergeCommitMessage to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNullableRepositoryMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNullableRepositoryMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositoryMergeCommitTitle as json.
-func (o OptNullableRepositoryMergeCommitTitle) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes NullableRepositoryMergeCommitTitle from json.
-func (o *OptNullableRepositoryMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNullableRepositoryMergeCommitTitle to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNullableRepositoryMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNullableRepositoryMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositoryPermissions as json.
-func (o OptNullableRepositoryPermissions) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes NullableRepositoryPermissions from json.
-func (o *OptNullableRepositoryPermissions) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNullableRepositoryPermissions to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNullableRepositoryPermissions) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNullableRepositoryPermissions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositoryPullRequestCreationPolicy as json.
-func (o OptNullableRepositoryPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes NullableRepositoryPullRequestCreationPolicy from json.
-func (o *OptNullableRepositoryPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNullableRepositoryPullRequestCreationPolicy to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNullableRepositoryPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNullableRepositoryPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositorySquashMergeCommitMessage as json.
-func (o OptNullableRepositorySquashMergeCommitMessage) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes NullableRepositorySquashMergeCommitMessage from json.
-func (o *OptNullableRepositorySquashMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNullableRepositorySquashMergeCommitMessage to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNullableRepositorySquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNullableRepositorySquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes NullableRepositorySquashMergeCommitTitle as json.
-func (o OptNullableRepositorySquashMergeCommitTitle) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes NullableRepositorySquashMergeCommitTitle from json.
-func (o *OptNullableRepositorySquashMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptNullableRepositorySquashMergeCommitTitle to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptNullableRepositorySquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNullableRepositorySquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes OrgMembershipPermissions as json.
-func (o OptOrgMembershipPermissions) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes OrgMembershipPermissions from json.
-func (o *OptOrgMembershipPermissions) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptOrgMembershipPermissions to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptOrgMembershipPermissions) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptOrgMembershipPermissions) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -13183,72 +7460,6 @@ func (s *OptOrganizationFullPlan) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes PrivateUserPlan as json.
-func (o OptPrivateUserPlan) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes PrivateUserPlan from json.
-func (o *OptPrivateUserPlan) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptPrivateUserPlan to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptPrivateUserPlan) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptPrivateUserPlan) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes PublicUserPlan as json.
-func (o OptPublicUserPlan) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes PublicUserPlan from json.
-func (o *OptPublicUserPlan) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptPublicUserPlan to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptPublicUserPlan) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptPublicUserPlan) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes Repository as json.
 func (o OptRepository) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -13278,105 +7489,6 @@ func (s OptRepository) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptRepository) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RepositoryCodeSearchIndexStatus as json.
-func (o OptRepositoryCodeSearchIndexStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes RepositoryCodeSearchIndexStatus from json.
-func (o *OptRepositoryCodeSearchIndexStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptRepositoryCodeSearchIndexStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptRepositoryCodeSearchIndexStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptRepositoryCodeSearchIndexStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RepositoryMergeCommitMessage as json.
-func (o OptRepositoryMergeCommitMessage) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes RepositoryMergeCommitMessage from json.
-func (o *OptRepositoryMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptRepositoryMergeCommitMessage to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptRepositoryMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptRepositoryMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RepositoryMergeCommitTitle as json.
-func (o OptRepositoryMergeCommitTitle) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes RepositoryMergeCommitTitle from json.
-func (o *OptRepositoryMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptRepositoryMergeCommitTitle to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptRepositoryMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptRepositoryMergeCommitTitle) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -13414,765 +7526,6 @@ func (s *OptRepositoryPermissions) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes RepositoryPullRequestCreationPolicy as json.
-func (o OptRepositoryPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes RepositoryPullRequestCreationPolicy from json.
-func (o *OptRepositoryPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptRepositoryPullRequestCreationPolicy to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptRepositoryPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptRepositoryPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RepositorySquashMergeCommitMessage as json.
-func (o OptRepositorySquashMergeCommitMessage) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes RepositorySquashMergeCommitMessage from json.
-func (o *OptRepositorySquashMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptRepositorySquashMergeCommitMessage to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptRepositorySquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptRepositorySquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RepositorySquashMergeCommitTitle as json.
-func (o OptRepositorySquashMergeCommitTitle) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes RepositorySquashMergeCommitTitle from json.
-func (o *OptRepositorySquashMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptRepositorySquashMergeCommitTitle to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptRepositorySquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptRepositorySquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisAdvancedSecurity as json.
-func (o OptSecurityAndAnalysisAdvancedSecurity) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisAdvancedSecurity from json.
-func (o *OptSecurityAndAnalysisAdvancedSecurity) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisAdvancedSecurity to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisAdvancedSecurity) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisAdvancedSecurity) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisAdvancedSecurityStatus as json.
-func (o OptSecurityAndAnalysisAdvancedSecurityStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisAdvancedSecurityStatus from json.
-func (o *OptSecurityAndAnalysisAdvancedSecurityStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisAdvancedSecurityStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisAdvancedSecurityStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisAdvancedSecurityStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisCodeSecurity as json.
-func (o OptSecurityAndAnalysisCodeSecurity) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisCodeSecurity from json.
-func (o *OptSecurityAndAnalysisCodeSecurity) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisCodeSecurity to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisCodeSecurity) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisCodeSecurity) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisCodeSecurityStatus as json.
-func (o OptSecurityAndAnalysisCodeSecurityStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisCodeSecurityStatus from json.
-func (o *OptSecurityAndAnalysisCodeSecurityStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisCodeSecurityStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisCodeSecurityStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisCodeSecurityStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisDependabotSecurityUpdates as json.
-func (o OptSecurityAndAnalysisDependabotSecurityUpdates) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisDependabotSecurityUpdates from json.
-func (o *OptSecurityAndAnalysisDependabotSecurityUpdates) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisDependabotSecurityUpdates to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisDependabotSecurityUpdates) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisDependabotSecurityUpdates) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisDependabotSecurityUpdatesStatus as json.
-func (o OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisDependabotSecurityUpdatesStatus from json.
-func (o *OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisDependabotSecurityUpdatesStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanning as json.
-func (o OptSecurityAndAnalysisSecretScanning) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanning from json.
-func (o *OptSecurityAndAnalysisSecretScanning) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanning to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanning) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanning) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningAiDetection as json.
-func (o OptSecurityAndAnalysisSecretScanningAiDetection) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningAiDetection from json.
-func (o *OptSecurityAndAnalysisSecretScanningAiDetection) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningAiDetection to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningAiDetection) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningAiDetection) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningAiDetectionStatus as json.
-func (o OptSecurityAndAnalysisSecretScanningAiDetectionStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningAiDetectionStatus from json.
-func (o *OptSecurityAndAnalysisSecretScanningAiDetectionStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningAiDetectionStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningAiDetectionStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningAiDetectionStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedAlertDismissal as json.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedAlertDismissal from json.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus as json.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus from json.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedBypass as json.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypass) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypass from json.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypass) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningDelegatedBypass to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningDelegatedBypass) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningDelegatedBypass) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedBypassOptions as json.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypassOptions from json.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode as json.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode from json.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedBypassStatus as json.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypassStatus from json.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningNonProviderPatterns as json.
-func (o OptSecurityAndAnalysisSecretScanningNonProviderPatterns) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningNonProviderPatterns from json.
-func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatterns) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningNonProviderPatterns to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningNonProviderPatterns) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningNonProviderPatterns) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningNonProviderPatternsStatus as json.
-func (o OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningNonProviderPatternsStatus from json.
-func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningPushProtection as json.
-func (o OptSecurityAndAnalysisSecretScanningPushProtection) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningPushProtection from json.
-func (o *OptSecurityAndAnalysisSecretScanningPushProtection) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningPushProtection to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningPushProtection) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningPushProtection) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningPushProtectionStatus as json.
-func (o OptSecurityAndAnalysisSecretScanningPushProtectionStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningPushProtectionStatus from json.
-func (o *OptSecurityAndAnalysisSecretScanningPushProtectionStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningPushProtectionStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningPushProtectionStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningPushProtectionStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningStatus as json.
-func (o OptSecurityAndAnalysisSecretScanningStatus) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningStatus from json.
-func (o *OptSecurityAndAnalysisSecretScanningStatus) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptSecurityAndAnalysisSecretScanningStatus to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptSecurityAndAnalysisSecretScanningStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptSecurityAndAnalysisSecretScanningStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes string as json.
 func (o OptString) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -14204,41 +7557,6 @@ func (s OptString) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptString) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes url.URL as json.
-func (o OptURI) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	json.EncodeURI(e, o.Value)
-}
-
-// Decode decodes url.URL from json.
-func (o *OptURI) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptURI to nil")
-	}
-	o.Set = true
-	v, err := json.DecodeURI(d)
-	if err != nil {
-		return err
-	}
-	o.Value = v
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptURI) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptURI) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -14287,7 +7605,7 @@ func (s *OrgMembership) Encode(e *jx.Encoder) {
 func (s *OrgMembership) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("state")
@@ -14315,7 +7633,7 @@ func (s *OrgMembership) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("organization_url")
-		json.EncodeURI(e, s.OrganizationURL)
+		e.Str(s.OrganizationURL)
 	}
 	{
 		e.FieldStart("organization")
@@ -14325,15 +7643,9 @@ func (s *OrgMembership) encodeFields(e *jx.Encoder) {
 		e.FieldStart("user")
 		s.User.Encode(e)
 	}
-	{
-		if s.Permissions.Set {
-			e.FieldStart("permissions")
-			s.Permissions.Encode(e)
-		}
-	}
 }
 
-var jsonFieldsNameOfOrgMembership = [9]string{
+var jsonFieldsNameOfOrgMembership = [8]string{
 	0: "url",
 	1: "state",
 	2: "role",
@@ -14342,7 +7654,6 @@ var jsonFieldsNameOfOrgMembership = [9]string{
 	5: "organization_url",
 	6: "organization",
 	7: "user",
-	8: "permissions",
 }
 
 // Decode decodes OrgMembership from json.
@@ -14350,15 +7661,15 @@ func (s *OrgMembership) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode OrgMembership to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
 		case "url":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -14418,8 +7729,8 @@ func (s *OrgMembership) Decode(d *jx.Decoder) error {
 		case "organization_url":
 			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.OrganizationURL = v
+				v, err := d.Str()
+				s.OrganizationURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -14447,16 +7758,6 @@ func (s *OrgMembership) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"user\"")
 			}
-		case "permissions":
-			if err := func() error {
-				s.Permissions.Reset()
-				if err := s.Permissions.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"permissions\"")
-			}
 		default:
 			return d.Skip()
 		}
@@ -14466,9 +7767,8 @@ func (s *OrgMembership) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [1]uint8{
 		0b11100111,
-		0b00000000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -14510,102 +7810,6 @@ func (s *OrgMembership) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OrgMembership) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *OrgMembershipPermissions) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *OrgMembershipPermissions) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("can_create_repository")
-		e.Bool(s.CanCreateRepository)
-	}
-}
-
-var jsonFieldsNameOfOrgMembershipPermissions = [1]string{
-	0: "can_create_repository",
-}
-
-// Decode decodes OrgMembershipPermissions from json.
-func (s *OrgMembershipPermissions) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode OrgMembershipPermissions to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "can_create_repository":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Bool()
-				s.CanCreateRepository = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"can_create_repository\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode OrgMembershipPermissions")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000001,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfOrgMembershipPermissions) {
-					name = jsonFieldsNameOfOrgMembershipPermissions[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *OrgMembershipPermissions) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OrgMembershipPermissions) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -14715,15 +7919,15 @@ func (s *OrganizationFull) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("repos_url")
-		json.EncodeURI(e, s.ReposURL)
+		e.Str(s.ReposURL)
 	}
 	{
 		e.FieldStart("events_url")
-		json.EncodeURI(e, s.EventsURL)
+		e.Str(s.EventsURL)
 	}
 	{
 		e.FieldStart("hooks_url")
@@ -14792,14 +7996,6 @@ func (s *OrganizationFull) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		e.FieldStart("has_organization_projects")
-		e.Bool(s.HasOrganizationProjects)
-	}
-	{
-		e.FieldStart("has_repository_projects")
-		e.Bool(s.HasRepositoryProjects)
-	}
-	{
 		e.FieldStart("public_repos")
 		e.Int(s.PublicRepos)
 	}
@@ -14817,7 +8013,7 @@ func (s *OrganizationFull) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("type")
@@ -14836,30 +8032,6 @@ func (s *OrganizationFull) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.PrivateGists.Set {
-			e.FieldStart("private_gists")
-			s.PrivateGists.Encode(e)
-		}
-	}
-	{
-		if s.DiskUsage.Set {
-			e.FieldStart("disk_usage")
-			s.DiskUsage.Encode(e)
-		}
-	}
-	{
-		if s.Collaborators.Set {
-			e.FieldStart("collaborators")
-			s.Collaborators.Encode(e)
-		}
-	}
-	{
-		if s.BillingEmail.Set {
-			e.FieldStart("billing_email")
-			s.BillingEmail.Encode(e)
-		}
-	}
-	{
 		if s.Plan.Set {
 			e.FieldStart("plan")
 			s.Plan.Encode(e)
@@ -14869,12 +8041,6 @@ func (s *OrganizationFull) encodeFields(e *jx.Encoder) {
 		if s.DefaultRepositoryPermission.Set {
 			e.FieldStart("default_repository_permission")
 			s.DefaultRepositoryPermission.Encode(e)
-		}
-	}
-	{
-		if s.DefaultRepositoryBranch.Set {
-			e.FieldStart("default_repository_branch")
-			s.DefaultRepositoryBranch.Encode(e)
 		}
 	}
 	{
@@ -14890,153 +8056,15 @@ func (s *OrganizationFull) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.MembersAllowedRepositoryCreationType.Set {
-			e.FieldStart("members_allowed_repository_creation_type")
-			s.MembersAllowedRepositoryCreationType.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanCreatePublicRepositories.Set {
-			e.FieldStart("members_can_create_public_repositories")
-			s.MembersCanCreatePublicRepositories.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanCreatePrivateRepositories.Set {
-			e.FieldStart("members_can_create_private_repositories")
-			s.MembersCanCreatePrivateRepositories.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanCreateInternalRepositories.Set {
-			e.FieldStart("members_can_create_internal_repositories")
-			s.MembersCanCreateInternalRepositories.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanCreatePages.Set {
-			e.FieldStart("members_can_create_pages")
-			s.MembersCanCreatePages.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanCreatePublicPages.Set {
-			e.FieldStart("members_can_create_public_pages")
-			s.MembersCanCreatePublicPages.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanCreatePrivatePages.Set {
-			e.FieldStart("members_can_create_private_pages")
-			s.MembersCanCreatePrivatePages.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanDeleteRepositories.Set {
-			e.FieldStart("members_can_delete_repositories")
-			s.MembersCanDeleteRepositories.Encode(e)
-		}
-	}
-	{
 		if s.MembersCanChangeRepoVisibility.Set {
 			e.FieldStart("members_can_change_repo_visibility")
 			s.MembersCanChangeRepoVisibility.Encode(e)
 		}
 	}
 	{
-		if s.MembersCanInviteOutsideCollaborators.Set {
-			e.FieldStart("members_can_invite_outside_collaborators")
-			s.MembersCanInviteOutsideCollaborators.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanDeleteIssues.Set {
-			e.FieldStart("members_can_delete_issues")
-			s.MembersCanDeleteIssues.Encode(e)
-		}
-	}
-	{
-		if s.DisplayCommenterFullNameSettingEnabled.Set {
-			e.FieldStart("display_commenter_full_name_setting_enabled")
-			s.DisplayCommenterFullNameSettingEnabled.Encode(e)
-		}
-	}
-	{
-		if s.ReadersCanCreateDiscussions.Set {
-			e.FieldStart("readers_can_create_discussions")
-			s.ReadersCanCreateDiscussions.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanCreateTeams.Set {
-			e.FieldStart("members_can_create_teams")
-			s.MembersCanCreateTeams.Encode(e)
-		}
-	}
-	{
-		if s.MembersCanViewDependencyInsights.Set {
-			e.FieldStart("members_can_view_dependency_insights")
-			s.MembersCanViewDependencyInsights.Encode(e)
-		}
-	}
-	{
 		if s.MembersCanForkPrivateRepositories.Set {
 			e.FieldStart("members_can_fork_private_repositories")
 			s.MembersCanForkPrivateRepositories.Encode(e)
-		}
-	}
-	{
-		if s.WebCommitSignoffRequired.Set {
-			e.FieldStart("web_commit_signoff_required")
-			s.WebCommitSignoffRequired.Encode(e)
-		}
-	}
-	{
-		if s.AdvancedSecurityEnabledForNewRepositories.Set {
-			e.FieldStart("advanced_security_enabled_for_new_repositories")
-			s.AdvancedSecurityEnabledForNewRepositories.Encode(e)
-		}
-	}
-	{
-		if s.DependabotAlertsEnabledForNewRepositories.Set {
-			e.FieldStart("dependabot_alerts_enabled_for_new_repositories")
-			s.DependabotAlertsEnabledForNewRepositories.Encode(e)
-		}
-	}
-	{
-		if s.DependabotSecurityUpdatesEnabledForNewRepositories.Set {
-			e.FieldStart("dependabot_security_updates_enabled_for_new_repositories")
-			s.DependabotSecurityUpdatesEnabledForNewRepositories.Encode(e)
-		}
-	}
-	{
-		if s.DependencyGraphEnabledForNewRepositories.Set {
-			e.FieldStart("dependency_graph_enabled_for_new_repositories")
-			s.DependencyGraphEnabledForNewRepositories.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningEnabledForNewRepositories.Set {
-			e.FieldStart("secret_scanning_enabled_for_new_repositories")
-			s.SecretScanningEnabledForNewRepositories.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningPushProtectionEnabledForNewRepositories.Set {
-			e.FieldStart("secret_scanning_push_protection_enabled_for_new_repositories")
-			s.SecretScanningPushProtectionEnabledForNewRepositories.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningPushProtectionCustomLinkEnabled.Set {
-			e.FieldStart("secret_scanning_push_protection_custom_link_enabled")
-			s.SecretScanningPushProtectionCustomLinkEnabled.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningPushProtectionCustomLink.Set {
-			e.FieldStart("secret_scanning_push_protection_custom_link")
-			s.SecretScanningPushProtectionCustomLink.Encode(e)
 		}
 	}
 	{
@@ -15051,15 +8079,9 @@ func (s *OrganizationFull) encodeFields(e *jx.Encoder) {
 		e.FieldStart("archived_at")
 		s.ArchivedAt.Encode(e, json.EncodeDateTime)
 	}
-	{
-		if s.DeployKeysEnabledForRepositories.Set {
-			e.FieldStart("deploy_keys_enabled_for_repositories")
-			s.DeployKeysEnabledForRepositories.Encode(e)
-		}
-	}
 }
 
-var jsonFieldsNameOfOrganizationFull = [67]string{
+var jsonFieldsNameOfOrganizationFull = [36]string{
 	0:  "login",
 	1:  "id",
 	2:  "node_id",
@@ -15079,54 +8101,23 @@ var jsonFieldsNameOfOrganizationFull = [67]string{
 	16: "email",
 	17: "twitter_username",
 	18: "is_verified",
-	19: "has_organization_projects",
-	20: "has_repository_projects",
-	21: "public_repos",
-	22: "public_gists",
-	23: "followers",
-	24: "following",
-	25: "html_url",
-	26: "type",
-	27: "total_private_repos",
-	28: "owned_private_repos",
-	29: "private_gists",
-	30: "disk_usage",
-	31: "collaborators",
-	32: "billing_email",
-	33: "plan",
-	34: "default_repository_permission",
-	35: "default_repository_branch",
-	36: "members_can_create_repositories",
-	37: "two_factor_requirement_enabled",
-	38: "members_allowed_repository_creation_type",
-	39: "members_can_create_public_repositories",
-	40: "members_can_create_private_repositories",
-	41: "members_can_create_internal_repositories",
-	42: "members_can_create_pages",
-	43: "members_can_create_public_pages",
-	44: "members_can_create_private_pages",
-	45: "members_can_delete_repositories",
-	46: "members_can_change_repo_visibility",
-	47: "members_can_invite_outside_collaborators",
-	48: "members_can_delete_issues",
-	49: "display_commenter_full_name_setting_enabled",
-	50: "readers_can_create_discussions",
-	51: "members_can_create_teams",
-	52: "members_can_view_dependency_insights",
-	53: "members_can_fork_private_repositories",
-	54: "web_commit_signoff_required",
-	55: "advanced_security_enabled_for_new_repositories",
-	56: "dependabot_alerts_enabled_for_new_repositories",
-	57: "dependabot_security_updates_enabled_for_new_repositories",
-	58: "dependency_graph_enabled_for_new_repositories",
-	59: "secret_scanning_enabled_for_new_repositories",
-	60: "secret_scanning_push_protection_enabled_for_new_repositories",
-	61: "secret_scanning_push_protection_custom_link_enabled",
-	62: "secret_scanning_push_protection_custom_link",
-	63: "created_at",
-	64: "updated_at",
-	65: "archived_at",
-	66: "deploy_keys_enabled_for_repositories",
+	19: "public_repos",
+	20: "public_gists",
+	21: "followers",
+	22: "following",
+	23: "html_url",
+	24: "type",
+	25: "total_private_repos",
+	26: "owned_private_repos",
+	27: "plan",
+	28: "default_repository_permission",
+	29: "members_can_create_repositories",
+	30: "two_factor_requirement_enabled",
+	31: "members_can_change_repo_visibility",
+	32: "members_can_fork_private_repositories",
+	33: "created_at",
+	34: "updated_at",
+	35: "archived_at",
 }
 
 // Decode decodes OrganizationFull from json.
@@ -15134,7 +8125,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode OrganizationFull to nil")
 	}
-	var requiredBitSet [9]uint8
+	var requiredBitSet [5]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -15177,8 +8168,8 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 		case "url":
 			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -15189,8 +8180,8 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 		case "repos_url":
 			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReposURL = v
+				v, err := d.Str()
+				s.ReposURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -15201,8 +8192,8 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 		case "events_url":
 			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.EventsURL = v
+				v, err := d.Str()
+				s.EventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -15350,32 +8341,8 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"is_verified\"")
 			}
-		case "has_organization_projects":
-			requiredBitSet[2] |= 1 << 3
-			if err := func() error {
-				v, err := d.Bool()
-				s.HasOrganizationProjects = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"has_organization_projects\"")
-			}
-		case "has_repository_projects":
-			requiredBitSet[2] |= 1 << 4
-			if err := func() error {
-				v, err := d.Bool()
-				s.HasRepositoryProjects = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"has_repository_projects\"")
-			}
 		case "public_repos":
-			requiredBitSet[2] |= 1 << 5
+			requiredBitSet[2] |= 1 << 3
 			if err := func() error {
 				v, err := d.Int()
 				s.PublicRepos = int(v)
@@ -15387,7 +8354,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"public_repos\"")
 			}
 		case "public_gists":
-			requiredBitSet[2] |= 1 << 6
+			requiredBitSet[2] |= 1 << 4
 			if err := func() error {
 				v, err := d.Int()
 				s.PublicGists = int(v)
@@ -15399,7 +8366,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"public_gists\"")
 			}
 		case "followers":
-			requiredBitSet[2] |= 1 << 7
+			requiredBitSet[2] |= 1 << 5
 			if err := func() error {
 				v, err := d.Int()
 				s.Followers = int(v)
@@ -15411,7 +8378,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"followers\"")
 			}
 		case "following":
-			requiredBitSet[3] |= 1 << 0
+			requiredBitSet[2] |= 1 << 6
 			if err := func() error {
 				v, err := d.Int()
 				s.Following = int(v)
@@ -15423,10 +8390,10 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"following\"")
 			}
 		case "html_url":
-			requiredBitSet[3] |= 1 << 1
+			requiredBitSet[2] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -15435,7 +8402,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"html_url\"")
 			}
 		case "type":
-			requiredBitSet[3] |= 1 << 2
+			requiredBitSet[3] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -15466,46 +8433,6 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"owned_private_repos\"")
 			}
-		case "private_gists":
-			if err := func() error {
-				s.PrivateGists.Reset()
-				if err := s.PrivateGists.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"private_gists\"")
-			}
-		case "disk_usage":
-			if err := func() error {
-				s.DiskUsage.Reset()
-				if err := s.DiskUsage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"disk_usage\"")
-			}
-		case "collaborators":
-			if err := func() error {
-				s.Collaborators.Reset()
-				if err := s.Collaborators.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"collaborators\"")
-			}
-		case "billing_email":
-			if err := func() error {
-				s.BillingEmail.Reset()
-				if err := s.BillingEmail.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"billing_email\"")
-			}
 		case "plan":
 			if err := func() error {
 				s.Plan.Reset()
@@ -15525,16 +8452,6 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"default_repository_permission\"")
-			}
-		case "default_repository_branch":
-			if err := func() error {
-				s.DefaultRepositoryBranch.Reset()
-				if err := s.DefaultRepositoryBranch.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"default_repository_branch\"")
 			}
 		case "members_can_create_repositories":
 			if err := func() error {
@@ -15556,86 +8473,6 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"two_factor_requirement_enabled\"")
 			}
-		case "members_allowed_repository_creation_type":
-			if err := func() error {
-				s.MembersAllowedRepositoryCreationType.Reset()
-				if err := s.MembersAllowedRepositoryCreationType.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_allowed_repository_creation_type\"")
-			}
-		case "members_can_create_public_repositories":
-			if err := func() error {
-				s.MembersCanCreatePublicRepositories.Reset()
-				if err := s.MembersCanCreatePublicRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_create_public_repositories\"")
-			}
-		case "members_can_create_private_repositories":
-			if err := func() error {
-				s.MembersCanCreatePrivateRepositories.Reset()
-				if err := s.MembersCanCreatePrivateRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_create_private_repositories\"")
-			}
-		case "members_can_create_internal_repositories":
-			if err := func() error {
-				s.MembersCanCreateInternalRepositories.Reset()
-				if err := s.MembersCanCreateInternalRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_create_internal_repositories\"")
-			}
-		case "members_can_create_pages":
-			if err := func() error {
-				s.MembersCanCreatePages.Reset()
-				if err := s.MembersCanCreatePages.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_create_pages\"")
-			}
-		case "members_can_create_public_pages":
-			if err := func() error {
-				s.MembersCanCreatePublicPages.Reset()
-				if err := s.MembersCanCreatePublicPages.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_create_public_pages\"")
-			}
-		case "members_can_create_private_pages":
-			if err := func() error {
-				s.MembersCanCreatePrivatePages.Reset()
-				if err := s.MembersCanCreatePrivatePages.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_create_private_pages\"")
-			}
-		case "members_can_delete_repositories":
-			if err := func() error {
-				s.MembersCanDeleteRepositories.Reset()
-				if err := s.MembersCanDeleteRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_delete_repositories\"")
-			}
 		case "members_can_change_repo_visibility":
 			if err := func() error {
 				s.MembersCanChangeRepoVisibility.Reset()
@@ -15645,66 +8482,6 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"members_can_change_repo_visibility\"")
-			}
-		case "members_can_invite_outside_collaborators":
-			if err := func() error {
-				s.MembersCanInviteOutsideCollaborators.Reset()
-				if err := s.MembersCanInviteOutsideCollaborators.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_invite_outside_collaborators\"")
-			}
-		case "members_can_delete_issues":
-			if err := func() error {
-				s.MembersCanDeleteIssues.Reset()
-				if err := s.MembersCanDeleteIssues.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_delete_issues\"")
-			}
-		case "display_commenter_full_name_setting_enabled":
-			if err := func() error {
-				s.DisplayCommenterFullNameSettingEnabled.Reset()
-				if err := s.DisplayCommenterFullNameSettingEnabled.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"display_commenter_full_name_setting_enabled\"")
-			}
-		case "readers_can_create_discussions":
-			if err := func() error {
-				s.ReadersCanCreateDiscussions.Reset()
-				if err := s.ReadersCanCreateDiscussions.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"readers_can_create_discussions\"")
-			}
-		case "members_can_create_teams":
-			if err := func() error {
-				s.MembersCanCreateTeams.Reset()
-				if err := s.MembersCanCreateTeams.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_create_teams\"")
-			}
-		case "members_can_view_dependency_insights":
-			if err := func() error {
-				s.MembersCanViewDependencyInsights.Reset()
-				if err := s.MembersCanViewDependencyInsights.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"members_can_view_dependency_insights\"")
 			}
 		case "members_can_fork_private_repositories":
 			if err := func() error {
@@ -15716,98 +8493,8 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"members_can_fork_private_repositories\"")
 			}
-		case "web_commit_signoff_required":
-			if err := func() error {
-				s.WebCommitSignoffRequired.Reset()
-				if err := s.WebCommitSignoffRequired.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"web_commit_signoff_required\"")
-			}
-		case "advanced_security_enabled_for_new_repositories":
-			if err := func() error {
-				s.AdvancedSecurityEnabledForNewRepositories.Reset()
-				if err := s.AdvancedSecurityEnabledForNewRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"advanced_security_enabled_for_new_repositories\"")
-			}
-		case "dependabot_alerts_enabled_for_new_repositories":
-			if err := func() error {
-				s.DependabotAlertsEnabledForNewRepositories.Reset()
-				if err := s.DependabotAlertsEnabledForNewRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"dependabot_alerts_enabled_for_new_repositories\"")
-			}
-		case "dependabot_security_updates_enabled_for_new_repositories":
-			if err := func() error {
-				s.DependabotSecurityUpdatesEnabledForNewRepositories.Reset()
-				if err := s.DependabotSecurityUpdatesEnabledForNewRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"dependabot_security_updates_enabled_for_new_repositories\"")
-			}
-		case "dependency_graph_enabled_for_new_repositories":
-			if err := func() error {
-				s.DependencyGraphEnabledForNewRepositories.Reset()
-				if err := s.DependencyGraphEnabledForNewRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"dependency_graph_enabled_for_new_repositories\"")
-			}
-		case "secret_scanning_enabled_for_new_repositories":
-			if err := func() error {
-				s.SecretScanningEnabledForNewRepositories.Reset()
-				if err := s.SecretScanningEnabledForNewRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_enabled_for_new_repositories\"")
-			}
-		case "secret_scanning_push_protection_enabled_for_new_repositories":
-			if err := func() error {
-				s.SecretScanningPushProtectionEnabledForNewRepositories.Reset()
-				if err := s.SecretScanningPushProtectionEnabledForNewRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_push_protection_enabled_for_new_repositories\"")
-			}
-		case "secret_scanning_push_protection_custom_link_enabled":
-			if err := func() error {
-				s.SecretScanningPushProtectionCustomLinkEnabled.Reset()
-				if err := s.SecretScanningPushProtectionCustomLinkEnabled.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_push_protection_custom_link_enabled\"")
-			}
-		case "secret_scanning_push_protection_custom_link":
-			if err := func() error {
-				s.SecretScanningPushProtectionCustomLink.Reset()
-				if err := s.SecretScanningPushProtectionCustomLink.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_push_protection_custom_link\"")
-			}
 		case "created_at":
-			requiredBitSet[7] |= 1 << 7
+			requiredBitSet[4] |= 1 << 1
 			if err := func() error {
 				v, err := json.DecodeDateTime(d)
 				s.CreatedAt = v
@@ -15819,7 +8506,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"created_at\"")
 			}
 		case "updated_at":
-			requiredBitSet[8] |= 1 << 0
+			requiredBitSet[4] |= 1 << 2
 			if err := func() error {
 				v, err := json.DecodeDateTime(d)
 				s.UpdatedAt = v
@@ -15831,7 +8518,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"updated_at\"")
 			}
 		case "archived_at":
-			requiredBitSet[8] |= 1 << 1
+			requiredBitSet[4] |= 1 << 3
 			if err := func() error {
 				if err := s.ArchivedAt.Decode(d, json.DecodeDateTime); err != nil {
 					return err
@@ -15839,16 +8526,6 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"archived_at\"")
-			}
-		case "deploy_keys_enabled_for_repositories":
-			if err := func() error {
-				s.DeployKeysEnabledForRepositories.Reset()
-				if err := s.DeployKeysEnabledForRepositories.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"deploy_keys_enabled_for_repositories\"")
 			}
 		default:
 			return d.Skip()
@@ -15859,16 +8536,12 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [9]uint8{
+	for i, mask := range [5]uint8{
 		0b11111111,
 		0b00001111,
 		0b11111000,
-		0b00000111,
-		0b00000000,
-		0b00000000,
-		0b00000000,
-		0b10000000,
-		0b00000011,
+		0b00000001,
+		0b00001110,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -16379,15 +9052,15 @@ func (s *OrganizationSimple) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("repos_url")
-		json.EncodeURI(e, s.ReposURL)
+		e.Str(s.ReposURL)
 	}
 	{
 		e.FieldStart("events_url")
-		json.EncodeURI(e, s.EventsURL)
+		e.Str(s.EventsURL)
 	}
 	{
 		e.FieldStart("hooks_url")
@@ -16478,8 +9151,8 @@ func (s *OrganizationSimple) Decode(d *jx.Decoder) error {
 		case "url":
 			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -16490,8 +9163,8 @@ func (s *OrganizationSimple) Decode(d *jx.Decoder) error {
 		case "repos_url":
 			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReposURL = v
+				v, err := d.Str()
+				s.ReposURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -16502,8 +9175,8 @@ func (s *OrganizationSimple) Decode(d *jx.Decoder) error {
 		case "events_url":
 			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.EventsURL = v
+				v, err := d.Str()
+				s.EventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -16971,7 +9644,7 @@ func (s *PrivateUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("avatar_url")
-		json.EncodeURI(e, s.AvatarURL)
+		e.Str(s.AvatarURL)
 	}
 	{
 		e.FieldStart("gravatar_id")
@@ -16979,15 +9652,15 @@ func (s *PrivateUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("followers_url")
-		json.EncodeURI(e, s.FollowersURL)
+		e.Str(s.FollowersURL)
 	}
 	{
 		e.FieldStart("following_url")
@@ -17003,15 +9676,15 @@ func (s *PrivateUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("subscriptions_url")
-		json.EncodeURI(e, s.SubscriptionsURL)
+		e.Str(s.SubscriptionsURL)
 	}
 	{
 		e.FieldStart("organizations_url")
-		json.EncodeURI(e, s.OrganizationsURL)
+		e.Str(s.OrganizationsURL)
 	}
 	{
 		e.FieldStart("repos_url")
-		json.EncodeURI(e, s.ReposURL)
+		e.Str(s.ReposURL)
 	}
 	{
 		e.FieldStart("events_url")
@@ -17019,7 +9692,7 @@ func (s *PrivateUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("received_events_url")
-		json.EncodeURI(e, s.ReceivedEventsURL)
+		e.Str(s.ReceivedEventsURL)
 	}
 	{
 		e.FieldStart("type")
@@ -17093,51 +9766,9 @@ func (s *PrivateUser) encodeFields(e *jx.Encoder) {
 		e.FieldStart("updated_at")
 		json.EncodeDateTime(e, s.UpdatedAt)
 	}
-	{
-		e.FieldStart("private_gists")
-		e.Int(s.PrivateGists)
-	}
-	{
-		e.FieldStart("total_private_repos")
-		e.Int(s.TotalPrivateRepos)
-	}
-	{
-		e.FieldStart("owned_private_repos")
-		e.Int(s.OwnedPrivateRepos)
-	}
-	{
-		e.FieldStart("disk_usage")
-		e.Int(s.DiskUsage)
-	}
-	{
-		e.FieldStart("collaborators")
-		e.Int(s.Collaborators)
-	}
-	{
-		e.FieldStart("two_factor_authentication")
-		e.Bool(s.TwoFactorAuthentication)
-	}
-	{
-		if s.Plan.Set {
-			e.FieldStart("plan")
-			s.Plan.Encode(e)
-		}
-	}
-	{
-		if s.BusinessPlus.Set {
-			e.FieldStart("business_plus")
-			s.BusinessPlus.Encode(e)
-		}
-	}
-	{
-		if s.LdapDn.Set {
-			e.FieldStart("ldap_dn")
-			s.LdapDn.Encode(e)
-		}
-	}
 }
 
-var jsonFieldsNameOfPrivateUser = [43]string{
+var jsonFieldsNameOfPrivateUser = [34]string{
 	0:  "login",
 	1:  "id",
 	2:  "user_view_type",
@@ -17172,15 +9803,6 @@ var jsonFieldsNameOfPrivateUser = [43]string{
 	31: "following",
 	32: "created_at",
 	33: "updated_at",
-	34: "private_gists",
-	35: "total_private_repos",
-	36: "owned_private_repos",
-	37: "disk_usage",
-	38: "collaborators",
-	39: "two_factor_authentication",
-	40: "plan",
-	41: "business_plus",
-	42: "ldap_dn",
 }
 
 // Decode decodes PrivateUser from json.
@@ -17188,7 +9810,7 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode PrivateUser to nil")
 	}
-	var requiredBitSet [6]uint8
+	var requiredBitSet [5]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -17241,8 +9863,8 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 		case "avatar_url":
 			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.AvatarURL = v
+				v, err := d.Str()
+				s.AvatarURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -17263,8 +9885,8 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 		case "url":
 			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -17275,8 +9897,8 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 		case "html_url":
 			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -17287,8 +9909,8 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 		case "followers_url":
 			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.FollowersURL = v
+				v, err := d.Str()
+				s.FollowersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -17335,8 +9957,8 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 		case "subscriptions_url":
 			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionsURL = v
+				v, err := d.Str()
+				s.SubscriptionsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -17347,8 +9969,8 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 		case "organizations_url":
 			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.OrganizationsURL = v
+				v, err := d.Str()
+				s.OrganizationsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -17359,8 +9981,8 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 		case "repos_url":
 			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReposURL = v
+				v, err := d.Str()
+				s.ReposURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -17383,8 +10005,8 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 		case "received_events_url":
 			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReceivedEventsURL = v
+				v, err := d.Str()
+				s.ReceivedEventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -17578,108 +10200,6 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"updated_at\"")
 			}
-		case "private_gists":
-			requiredBitSet[4] |= 1 << 2
-			if err := func() error {
-				v, err := d.Int()
-				s.PrivateGists = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"private_gists\"")
-			}
-		case "total_private_repos":
-			requiredBitSet[4] |= 1 << 3
-			if err := func() error {
-				v, err := d.Int()
-				s.TotalPrivateRepos = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"total_private_repos\"")
-			}
-		case "owned_private_repos":
-			requiredBitSet[4] |= 1 << 4
-			if err := func() error {
-				v, err := d.Int()
-				s.OwnedPrivateRepos = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"owned_private_repos\"")
-			}
-		case "disk_usage":
-			requiredBitSet[4] |= 1 << 5
-			if err := func() error {
-				v, err := d.Int()
-				s.DiskUsage = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"disk_usage\"")
-			}
-		case "collaborators":
-			requiredBitSet[4] |= 1 << 6
-			if err := func() error {
-				v, err := d.Int()
-				s.Collaborators = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"collaborators\"")
-			}
-		case "two_factor_authentication":
-			requiredBitSet[4] |= 1 << 7
-			if err := func() error {
-				v, err := d.Bool()
-				s.TwoFactorAuthentication = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"two_factor_authentication\"")
-			}
-		case "plan":
-			if err := func() error {
-				s.Plan.Reset()
-				if err := s.Plan.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"plan\"")
-			}
-		case "business_plus":
-			if err := func() error {
-				s.BusinessPlus.Reset()
-				if err := s.BusinessPlus.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"business_plus\"")
-			}
-		case "ldap_dn":
-			if err := func() error {
-				s.LdapDn.Reset()
-				if err := s.LdapDn.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"ldap_dn\"")
-			}
 		default:
 			return d.Skip()
 		}
@@ -17689,13 +10209,12 @@ func (s *PrivateUser) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [6]uint8{
+	for i, mask := range [5]uint8{
 		0b11111011,
 		0b11111111,
 		0b11111111,
 		0b11110110,
-		0b11111111,
-		0b00000000,
+		0b00000011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -17742,153 +10261,6 @@ func (s *PrivateUser) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
-func (s *PrivateUserPlan) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *PrivateUserPlan) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("collaborators")
-		e.Int(s.Collaborators)
-	}
-	{
-		e.FieldStart("name")
-		e.Str(s.Name)
-	}
-	{
-		e.FieldStart("space")
-		e.Int(s.Space)
-	}
-	{
-		e.FieldStart("private_repos")
-		e.Int(s.PrivateRepos)
-	}
-}
-
-var jsonFieldsNameOfPrivateUserPlan = [4]string{
-	0: "collaborators",
-	1: "name",
-	2: "space",
-	3: "private_repos",
-}
-
-// Decode decodes PrivateUserPlan from json.
-func (s *PrivateUserPlan) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode PrivateUserPlan to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "collaborators":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Int()
-				s.Collaborators = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"collaborators\"")
-			}
-		case "name":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "space":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				v, err := d.Int()
-				s.Space = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"space\"")
-			}
-		case "private_repos":
-			requiredBitSet[0] |= 1 << 3
-			if err := func() error {
-				v, err := d.Int()
-				s.PrivateRepos = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"private_repos\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode PrivateUserPlan")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00001111,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfPrivateUserPlan) {
-					name = jsonFieldsNameOfPrivateUserPlan[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *PrivateUserPlan) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *PrivateUserPlan) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
 func (s *PublicUser) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -17917,7 +10289,7 @@ func (s *PublicUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("avatar_url")
-		json.EncodeURI(e, s.AvatarURL)
+		e.Str(s.AvatarURL)
 	}
 	{
 		e.FieldStart("gravatar_id")
@@ -17925,15 +10297,15 @@ func (s *PublicUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("followers_url")
-		json.EncodeURI(e, s.FollowersURL)
+		e.Str(s.FollowersURL)
 	}
 	{
 		e.FieldStart("following_url")
@@ -17949,15 +10321,15 @@ func (s *PublicUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("subscriptions_url")
-		json.EncodeURI(e, s.SubscriptionsURL)
+		e.Str(s.SubscriptionsURL)
 	}
 	{
 		e.FieldStart("organizations_url")
-		json.EncodeURI(e, s.OrganizationsURL)
+		e.Str(s.OrganizationsURL)
 	}
 	{
 		e.FieldStart("repos_url")
-		json.EncodeURI(e, s.ReposURL)
+		e.Str(s.ReposURL)
 	}
 	{
 		e.FieldStart("events_url")
@@ -17965,7 +10337,7 @@ func (s *PublicUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("received_events_url")
-		json.EncodeURI(e, s.ReceivedEventsURL)
+		e.Str(s.ReceivedEventsURL)
 	}
 	{
 		e.FieldStart("type")
@@ -18039,45 +10411,9 @@ func (s *PublicUser) encodeFields(e *jx.Encoder) {
 		e.FieldStart("updated_at")
 		json.EncodeDateTime(e, s.UpdatedAt)
 	}
-	{
-		if s.Plan.Set {
-			e.FieldStart("plan")
-			s.Plan.Encode(e)
-		}
-	}
-	{
-		if s.PrivateGists.Set {
-			e.FieldStart("private_gists")
-			s.PrivateGists.Encode(e)
-		}
-	}
-	{
-		if s.TotalPrivateRepos.Set {
-			e.FieldStart("total_private_repos")
-			s.TotalPrivateRepos.Encode(e)
-		}
-	}
-	{
-		if s.OwnedPrivateRepos.Set {
-			e.FieldStart("owned_private_repos")
-			s.OwnedPrivateRepos.Encode(e)
-		}
-	}
-	{
-		if s.DiskUsage.Set {
-			e.FieldStart("disk_usage")
-			s.DiskUsage.Encode(e)
-		}
-	}
-	{
-		if s.Collaborators.Set {
-			e.FieldStart("collaborators")
-			s.Collaborators.Encode(e)
-		}
-	}
 }
 
-var jsonFieldsNameOfPublicUser = [40]string{
+var jsonFieldsNameOfPublicUser = [34]string{
 	0:  "login",
 	1:  "id",
 	2:  "user_view_type",
@@ -18112,12 +10448,6 @@ var jsonFieldsNameOfPublicUser = [40]string{
 	31: "following",
 	32: "created_at",
 	33: "updated_at",
-	34: "plan",
-	35: "private_gists",
-	36: "total_private_repos",
-	37: "owned_private_repos",
-	38: "disk_usage",
-	39: "collaborators",
 }
 
 // Decode decodes PublicUser from json.
@@ -18178,8 +10508,8 @@ func (s *PublicUser) Decode(d *jx.Decoder) error {
 		case "avatar_url":
 			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.AvatarURL = v
+				v, err := d.Str()
+				s.AvatarURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -18200,8 +10530,8 @@ func (s *PublicUser) Decode(d *jx.Decoder) error {
 		case "url":
 			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -18212,8 +10542,8 @@ func (s *PublicUser) Decode(d *jx.Decoder) error {
 		case "html_url":
 			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -18224,8 +10554,8 @@ func (s *PublicUser) Decode(d *jx.Decoder) error {
 		case "followers_url":
 			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.FollowersURL = v
+				v, err := d.Str()
+				s.FollowersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -18272,8 +10602,8 @@ func (s *PublicUser) Decode(d *jx.Decoder) error {
 		case "subscriptions_url":
 			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionsURL = v
+				v, err := d.Str()
+				s.SubscriptionsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -18284,8 +10614,8 @@ func (s *PublicUser) Decode(d *jx.Decoder) error {
 		case "organizations_url":
 			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.OrganizationsURL = v
+				v, err := d.Str()
+				s.OrganizationsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -18296,8 +10626,8 @@ func (s *PublicUser) Decode(d *jx.Decoder) error {
 		case "repos_url":
 			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReposURL = v
+				v, err := d.Str()
+				s.ReposURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -18320,8 +10650,8 @@ func (s *PublicUser) Decode(d *jx.Decoder) error {
 		case "received_events_url":
 			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReceivedEventsURL = v
+				v, err := d.Str()
+				s.ReceivedEventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -18515,66 +10845,6 @@ func (s *PublicUser) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"updated_at\"")
 			}
-		case "plan":
-			if err := func() error {
-				s.Plan.Reset()
-				if err := s.Plan.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"plan\"")
-			}
-		case "private_gists":
-			if err := func() error {
-				s.PrivateGists.Reset()
-				if err := s.PrivateGists.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"private_gists\"")
-			}
-		case "total_private_repos":
-			if err := func() error {
-				s.TotalPrivateRepos.Reset()
-				if err := s.TotalPrivateRepos.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"total_private_repos\"")
-			}
-		case "owned_private_repos":
-			if err := func() error {
-				s.OwnedPrivateRepos.Reset()
-				if err := s.OwnedPrivateRepos.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"owned_private_repos\"")
-			}
-		case "disk_usage":
-			if err := func() error {
-				s.DiskUsage.Reset()
-				if err := s.DiskUsage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"disk_usage\"")
-			}
-		case "collaborators":
-			if err := func() error {
-				s.Collaborators.Reset()
-				if err := s.Collaborators.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"collaborators\"")
-			}
 		default:
 			return errors.Errorf("unexpected field %q", k)
 		}
@@ -18631,153 +10901,6 @@ func (s *PublicUser) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *PublicUser) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *PublicUserPlan) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *PublicUserPlan) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("collaborators")
-		e.Int(s.Collaborators)
-	}
-	{
-		e.FieldStart("name")
-		e.Str(s.Name)
-	}
-	{
-		e.FieldStart("space")
-		e.Int(s.Space)
-	}
-	{
-		e.FieldStart("private_repos")
-		e.Int(s.PrivateRepos)
-	}
-}
-
-var jsonFieldsNameOfPublicUserPlan = [4]string{
-	0: "collaborators",
-	1: "name",
-	2: "space",
-	3: "private_repos",
-}
-
-// Decode decodes PublicUserPlan from json.
-func (s *PublicUserPlan) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode PublicUserPlan to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "collaborators":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Int()
-				s.Collaborators = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"collaborators\"")
-			}
-		case "name":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "space":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				v, err := d.Int()
-				s.Space = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"space\"")
-			}
-		case "private_repos":
-			requiredBitSet[0] |= 1 << 3
-			if err := func() error {
-				v, err := d.Int()
-				s.PrivateRepos = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"private_repos\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode PublicUserPlan")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00001111,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfPublicUserPlan) {
-					name = jsonFieldsNameOfPublicUserPlan[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *PublicUserPlan) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *PublicUserPlan) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -18998,10 +11121,6 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 		e.Str(s.FullName)
 	}
 	{
-		e.FieldStart("license")
-		s.License.Encode(e)
-	}
-	{
 		e.FieldStart("forks")
 		e.Int(s.Forks)
 	}
@@ -19021,7 +11140,7 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("description")
@@ -19033,7 +11152,7 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("archive_url")
@@ -19073,23 +11192,23 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("contributors_url")
-		json.EncodeURI(e, s.ContributorsURL)
+		e.Str(s.ContributorsURL)
 	}
 	{
 		e.FieldStart("deployments_url")
-		json.EncodeURI(e, s.DeploymentsURL)
+		e.Str(s.DeploymentsURL)
 	}
 	{
 		e.FieldStart("downloads_url")
-		json.EncodeURI(e, s.DownloadsURL)
+		e.Str(s.DownloadsURL)
 	}
 	{
 		e.FieldStart("events_url")
-		json.EncodeURI(e, s.EventsURL)
+		e.Str(s.EventsURL)
 	}
 	{
 		e.FieldStart("forks_url")
-		json.EncodeURI(e, s.ForksURL)
+		e.Str(s.ForksURL)
 	}
 	{
 		e.FieldStart("git_commits_url")
@@ -19129,11 +11248,11 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("languages_url")
-		json.EncodeURI(e, s.LanguagesURL)
+		e.Str(s.LanguagesURL)
 	}
 	{
 		e.FieldStart("merges_url")
-		json.EncodeURI(e, s.MergesURL)
+		e.Str(s.MergesURL)
 	}
 	{
 		e.FieldStart("milestones_url")
@@ -19157,7 +11276,7 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("stargazers_url")
-		json.EncodeURI(e, s.StargazersURL)
+		e.Str(s.StargazersURL)
 	}
 	{
 		e.FieldStart("statuses_url")
@@ -19165,19 +11284,19 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("subscribers_url")
-		json.EncodeURI(e, s.SubscribersURL)
+		e.Str(s.SubscribersURL)
 	}
 	{
 		e.FieldStart("subscription_url")
-		json.EncodeURI(e, s.SubscriptionURL)
+		e.Str(s.SubscriptionURL)
 	}
 	{
 		e.FieldStart("tags_url")
-		json.EncodeURI(e, s.TagsURL)
+		e.Str(s.TagsURL)
 	}
 	{
 		e.FieldStart("teams_url")
-		json.EncodeURI(e, s.TeamsURL)
+		e.Str(s.TeamsURL)
 	}
 	{
 		e.FieldStart("trees_url")
@@ -19193,11 +11312,11 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("hooks_url")
-		json.EncodeURI(e, s.HooksURL)
+		e.Str(s.HooksURL)
 	}
 	{
 		e.FieldStart("svn_url")
-		json.EncodeURI(e, s.SvnURL)
+		e.Str(s.SvnURL)
 	}
 	{
 		e.FieldStart("homepage")
@@ -19218,10 +11337,6 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("watchers_count")
 		e.Int(s.WatchersCount)
-	}
-	{
-		e.FieldStart("size")
-		e.Int(s.Size)
 	}
 	{
 		e.FieldStart("default_branch")
@@ -19264,8 +11379,10 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 		e.Bool(s.HasPages)
 	}
 	{
-		e.FieldStart("has_downloads")
-		e.Bool(s.HasDownloads)
+		if s.HasDownloads.Set {
+			e.FieldStart("has_downloads")
+			s.HasDownloads.Encode(e)
+		}
 	}
 	{
 		if s.HasDiscussions.Set {
@@ -19277,12 +11394,6 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 		if s.HasPullRequests.Set {
 			e.FieldStart("has_pull_requests")
 			s.HasPullRequests.Encode(e)
-		}
-	}
-	{
-		if s.PullRequestCreationPolicy.Set {
-			e.FieldStart("pull_request_creation_policy")
-			s.PullRequestCreationPolicy.Encode(e)
 		}
 	}
 	{
@@ -19312,90 +11423,6 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 		s.UpdatedAt.Encode(e, json.EncodeDateTime)
 	}
 	{
-		if s.AllowRebaseMerge.Set {
-			e.FieldStart("allow_rebase_merge")
-			s.AllowRebaseMerge.Encode(e)
-		}
-	}
-	{
-		if s.TempCloneToken.Set {
-			e.FieldStart("temp_clone_token")
-			s.TempCloneToken.Encode(e)
-		}
-	}
-	{
-		if s.AllowSquashMerge.Set {
-			e.FieldStart("allow_squash_merge")
-			s.AllowSquashMerge.Encode(e)
-		}
-	}
-	{
-		if s.AllowAutoMerge.Set {
-			e.FieldStart("allow_auto_merge")
-			s.AllowAutoMerge.Encode(e)
-		}
-	}
-	{
-		if s.DeleteBranchOnMerge.Set {
-			e.FieldStart("delete_branch_on_merge")
-			s.DeleteBranchOnMerge.Encode(e)
-		}
-	}
-	{
-		if s.AllowUpdateBranch.Set {
-			e.FieldStart("allow_update_branch")
-			s.AllowUpdateBranch.Encode(e)
-		}
-	}
-	{
-		if s.UseSquashPrTitleAsDefault.Set {
-			e.FieldStart("use_squash_pr_title_as_default")
-			s.UseSquashPrTitleAsDefault.Encode(e)
-		}
-	}
-	{
-		if s.SquashMergeCommitTitle.Set {
-			e.FieldStart("squash_merge_commit_title")
-			s.SquashMergeCommitTitle.Encode(e)
-		}
-	}
-	{
-		if s.SquashMergeCommitMessage.Set {
-			e.FieldStart("squash_merge_commit_message")
-			s.SquashMergeCommitMessage.Encode(e)
-		}
-	}
-	{
-		if s.MergeCommitTitle.Set {
-			e.FieldStart("merge_commit_title")
-			s.MergeCommitTitle.Encode(e)
-		}
-	}
-	{
-		if s.MergeCommitMessage.Set {
-			e.FieldStart("merge_commit_message")
-			s.MergeCommitMessage.Encode(e)
-		}
-	}
-	{
-		if s.AllowMergeCommit.Set {
-			e.FieldStart("allow_merge_commit")
-			s.AllowMergeCommit.Encode(e)
-		}
-	}
-	{
-		if s.AllowForking.Set {
-			e.FieldStart("allow_forking")
-			s.AllowForking.Encode(e)
-		}
-	}
-	{
-		if s.WebCommitSignoffRequired.Set {
-			e.FieldStart("web_commit_signoff_required")
-			s.WebCommitSignoffRequired.Encode(e)
-		}
-	}
-	{
 		e.FieldStart("open_issues")
 		e.Int(s.OpenIssues)
 	}
@@ -19403,131 +11430,86 @@ func (s *Repository) encodeFields(e *jx.Encoder) {
 		e.FieldStart("watchers")
 		e.Int(s.Watchers)
 	}
-	{
-		if s.MasterBranch.Set {
-			e.FieldStart("master_branch")
-			s.MasterBranch.Encode(e)
-		}
-	}
-	{
-		if s.StarredAt.Set {
-			e.FieldStart("starred_at")
-			s.StarredAt.Encode(e)
-		}
-	}
-	{
-		if s.AnonymousAccessEnabled.Set {
-			e.FieldStart("anonymous_access_enabled")
-			s.AnonymousAccessEnabled.Encode(e)
-		}
-	}
-	{
-		if s.CodeSearchIndexStatus.Set {
-			e.FieldStart("code_search_index_status")
-			s.CodeSearchIndexStatus.Encode(e)
-		}
-	}
 }
 
-var jsonFieldsNameOfRepository = [98]string{
+var jsonFieldsNameOfRepository = [77]string{
 	0:  "id",
 	1:  "node_id",
 	2:  "name",
 	3:  "full_name",
-	4:  "license",
-	5:  "forks",
-	6:  "permissions",
-	7:  "owner",
-	8:  "private",
-	9:  "html_url",
-	10: "description",
-	11: "fork",
-	12: "url",
-	13: "archive_url",
-	14: "assignees_url",
-	15: "blobs_url",
-	16: "branches_url",
-	17: "collaborators_url",
-	18: "comments_url",
-	19: "commits_url",
-	20: "compare_url",
-	21: "contents_url",
-	22: "contributors_url",
-	23: "deployments_url",
-	24: "downloads_url",
-	25: "events_url",
-	26: "forks_url",
-	27: "git_commits_url",
-	28: "git_refs_url",
-	29: "git_tags_url",
-	30: "git_url",
-	31: "issue_comment_url",
-	32: "issue_events_url",
-	33: "issues_url",
-	34: "keys_url",
-	35: "labels_url",
-	36: "languages_url",
-	37: "merges_url",
-	38: "milestones_url",
-	39: "notifications_url",
-	40: "pulls_url",
-	41: "releases_url",
-	42: "ssh_url",
-	43: "stargazers_url",
-	44: "statuses_url",
-	45: "subscribers_url",
-	46: "subscription_url",
-	47: "tags_url",
-	48: "teams_url",
-	49: "trees_url",
-	50: "clone_url",
-	51: "mirror_url",
-	52: "hooks_url",
-	53: "svn_url",
-	54: "homepage",
-	55: "language",
-	56: "forks_count",
-	57: "stargazers_count",
-	58: "watchers_count",
-	59: "size",
-	60: "default_branch",
-	61: "open_issues_count",
-	62: "is_template",
-	63: "topics",
-	64: "has_issues",
-	65: "has_projects",
-	66: "has_wiki",
-	67: "has_pages",
-	68: "has_downloads",
-	69: "has_discussions",
-	70: "has_pull_requests",
-	71: "pull_request_creation_policy",
-	72: "archived",
-	73: "disabled",
-	74: "visibility",
-	75: "pushed_at",
-	76: "created_at",
-	77: "updated_at",
-	78: "allow_rebase_merge",
-	79: "temp_clone_token",
-	80: "allow_squash_merge",
-	81: "allow_auto_merge",
-	82: "delete_branch_on_merge",
-	83: "allow_update_branch",
-	84: "use_squash_pr_title_as_default",
-	85: "squash_merge_commit_title",
-	86: "squash_merge_commit_message",
-	87: "merge_commit_title",
-	88: "merge_commit_message",
-	89: "allow_merge_commit",
-	90: "allow_forking",
-	91: "web_commit_signoff_required",
-	92: "open_issues",
-	93: "watchers",
-	94: "master_branch",
-	95: "starred_at",
-	96: "anonymous_access_enabled",
-	97: "code_search_index_status",
+	4:  "forks",
+	5:  "permissions",
+	6:  "owner",
+	7:  "private",
+	8:  "html_url",
+	9:  "description",
+	10: "fork",
+	11: "url",
+	12: "archive_url",
+	13: "assignees_url",
+	14: "blobs_url",
+	15: "branches_url",
+	16: "collaborators_url",
+	17: "comments_url",
+	18: "commits_url",
+	19: "compare_url",
+	20: "contents_url",
+	21: "contributors_url",
+	22: "deployments_url",
+	23: "downloads_url",
+	24: "events_url",
+	25: "forks_url",
+	26: "git_commits_url",
+	27: "git_refs_url",
+	28: "git_tags_url",
+	29: "git_url",
+	30: "issue_comment_url",
+	31: "issue_events_url",
+	32: "issues_url",
+	33: "keys_url",
+	34: "labels_url",
+	35: "languages_url",
+	36: "merges_url",
+	37: "milestones_url",
+	38: "notifications_url",
+	39: "pulls_url",
+	40: "releases_url",
+	41: "ssh_url",
+	42: "stargazers_url",
+	43: "statuses_url",
+	44: "subscribers_url",
+	45: "subscription_url",
+	46: "tags_url",
+	47: "teams_url",
+	48: "trees_url",
+	49: "clone_url",
+	50: "mirror_url",
+	51: "hooks_url",
+	52: "svn_url",
+	53: "homepage",
+	54: "language",
+	55: "forks_count",
+	56: "stargazers_count",
+	57: "watchers_count",
+	58: "default_branch",
+	59: "open_issues_count",
+	60: "is_template",
+	61: "topics",
+	62: "has_issues",
+	63: "has_projects",
+	64: "has_wiki",
+	65: "has_pages",
+	66: "has_downloads",
+	67: "has_discussions",
+	68: "has_pull_requests",
+	69: "archived",
+	70: "disabled",
+	71: "visibility",
+	72: "pushed_at",
+	73: "created_at",
+	74: "updated_at",
+	75: "open_issues",
+	76: "watchers",
 }
 
 // Decode decodes Repository from json.
@@ -19535,8 +11517,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode Repository to nil")
 	}
-	var requiredBitSet [13]uint8
-	s.setDefaults()
+	var requiredBitSet [10]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -19588,18 +11569,8 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"full_name\"")
 			}
-		case "license":
-			requiredBitSet[0] |= 1 << 4
-			if err := func() error {
-				if err := s.License.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"license\"")
-			}
 		case "forks":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Int()
 				s.Forks = int(v)
@@ -19621,7 +11592,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"permissions\"")
 			}
 		case "owner":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				if err := s.Owner.Decode(d); err != nil {
 					return err
@@ -19631,7 +11602,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"owner\"")
 			}
 		case "private":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Bool()
 				s.Private = bool(v)
@@ -19643,10 +11614,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"private\"")
 			}
 		case "html_url":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -19655,7 +11626,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"html_url\"")
 			}
 		case "description":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				if err := s.Description.Decode(d); err != nil {
 					return err
@@ -19665,7 +11636,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"description\"")
 			}
 		case "fork":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Bool()
 				s.Fork = bool(v)
@@ -19677,10 +11648,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"fork\"")
 			}
 		case "url":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -19689,7 +11660,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"url\"")
 			}
 		case "archive_url":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.ArchiveURL = string(v)
@@ -19701,7 +11672,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"archive_url\"")
 			}
 		case "assignees_url":
-			requiredBitSet[1] |= 1 << 6
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.AssigneesURL = string(v)
@@ -19713,7 +11684,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"assignees_url\"")
 			}
 		case "blobs_url":
-			requiredBitSet[1] |= 1 << 7
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.BlobsURL = string(v)
@@ -19725,7 +11696,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"blobs_url\"")
 			}
 		case "branches_url":
-			requiredBitSet[2] |= 1 << 0
+			requiredBitSet[1] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.BranchesURL = string(v)
@@ -19737,7 +11708,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"branches_url\"")
 			}
 		case "collaborators_url":
-			requiredBitSet[2] |= 1 << 1
+			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.CollaboratorsURL = string(v)
@@ -19749,7 +11720,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"collaborators_url\"")
 			}
 		case "comments_url":
-			requiredBitSet[2] |= 1 << 2
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.CommentsURL = string(v)
@@ -19761,7 +11732,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"comments_url\"")
 			}
 		case "commits_url":
-			requiredBitSet[2] |= 1 << 3
+			requiredBitSet[2] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.CommitsURL = string(v)
@@ -19773,7 +11744,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"commits_url\"")
 			}
 		case "compare_url":
-			requiredBitSet[2] |= 1 << 4
+			requiredBitSet[2] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.CompareURL = string(v)
@@ -19785,7 +11756,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"compare_url\"")
 			}
 		case "contents_url":
-			requiredBitSet[2] |= 1 << 5
+			requiredBitSet[2] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.ContentsURL = string(v)
@@ -19797,10 +11768,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"contents_url\"")
 			}
 		case "contributors_url":
-			requiredBitSet[2] |= 1 << 6
+			requiredBitSet[2] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ContributorsURL = v
+				v, err := d.Str()
+				s.ContributorsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -19809,10 +11780,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"contributors_url\"")
 			}
 		case "deployments_url":
-			requiredBitSet[2] |= 1 << 7
+			requiredBitSet[2] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DeploymentsURL = v
+				v, err := d.Str()
+				s.DeploymentsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -19821,10 +11792,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"deployments_url\"")
 			}
 		case "downloads_url":
-			requiredBitSet[3] |= 1 << 0
+			requiredBitSet[2] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.DownloadsURL = v
+				v, err := d.Str()
+				s.DownloadsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -19833,10 +11804,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"downloads_url\"")
 			}
 		case "events_url":
-			requiredBitSet[3] |= 1 << 1
+			requiredBitSet[3] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.EventsURL = v
+				v, err := d.Str()
+				s.EventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -19845,10 +11816,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"events_url\"")
 			}
 		case "forks_url":
-			requiredBitSet[3] |= 1 << 2
+			requiredBitSet[3] |= 1 << 1
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ForksURL = v
+				v, err := d.Str()
+				s.ForksURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -19857,7 +11828,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"forks_url\"")
 			}
 		case "git_commits_url":
-			requiredBitSet[3] |= 1 << 3
+			requiredBitSet[3] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.GitCommitsURL = string(v)
@@ -19869,7 +11840,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"git_commits_url\"")
 			}
 		case "git_refs_url":
-			requiredBitSet[3] |= 1 << 4
+			requiredBitSet[3] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.GitRefsURL = string(v)
@@ -19881,7 +11852,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"git_refs_url\"")
 			}
 		case "git_tags_url":
-			requiredBitSet[3] |= 1 << 5
+			requiredBitSet[3] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.GitTagsURL = string(v)
@@ -19893,7 +11864,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"git_tags_url\"")
 			}
 		case "git_url":
-			requiredBitSet[3] |= 1 << 6
+			requiredBitSet[3] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.GitURL = string(v)
@@ -19905,7 +11876,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"git_url\"")
 			}
 		case "issue_comment_url":
-			requiredBitSet[3] |= 1 << 7
+			requiredBitSet[3] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.IssueCommentURL = string(v)
@@ -19917,7 +11888,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"issue_comment_url\"")
 			}
 		case "issue_events_url":
-			requiredBitSet[4] |= 1 << 0
+			requiredBitSet[3] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.IssueEventsURL = string(v)
@@ -19929,7 +11900,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"issue_events_url\"")
 			}
 		case "issues_url":
-			requiredBitSet[4] |= 1 << 1
+			requiredBitSet[4] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.IssuesURL = string(v)
@@ -19941,7 +11912,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"issues_url\"")
 			}
 		case "keys_url":
-			requiredBitSet[4] |= 1 << 2
+			requiredBitSet[4] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.KeysURL = string(v)
@@ -19953,7 +11924,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"keys_url\"")
 			}
 		case "labels_url":
-			requiredBitSet[4] |= 1 << 3
+			requiredBitSet[4] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.LabelsURL = string(v)
@@ -19965,10 +11936,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"labels_url\"")
 			}
 		case "languages_url":
-			requiredBitSet[4] |= 1 << 4
+			requiredBitSet[4] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.LanguagesURL = v
+				v, err := d.Str()
+				s.LanguagesURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -19977,10 +11948,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"languages_url\"")
 			}
 		case "merges_url":
-			requiredBitSet[4] |= 1 << 5
+			requiredBitSet[4] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.MergesURL = v
+				v, err := d.Str()
+				s.MergesURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -19989,7 +11960,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"merges_url\"")
 			}
 		case "milestones_url":
-			requiredBitSet[4] |= 1 << 6
+			requiredBitSet[4] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.MilestonesURL = string(v)
@@ -20001,7 +11972,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"milestones_url\"")
 			}
 		case "notifications_url":
-			requiredBitSet[4] |= 1 << 7
+			requiredBitSet[4] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.NotificationsURL = string(v)
@@ -20013,7 +11984,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"notifications_url\"")
 			}
 		case "pulls_url":
-			requiredBitSet[5] |= 1 << 0
+			requiredBitSet[4] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.PullsURL = string(v)
@@ -20025,7 +11996,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"pulls_url\"")
 			}
 		case "releases_url":
-			requiredBitSet[5] |= 1 << 1
+			requiredBitSet[5] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.ReleasesURL = string(v)
@@ -20037,7 +12008,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"releases_url\"")
 			}
 		case "ssh_url":
-			requiredBitSet[5] |= 1 << 2
+			requiredBitSet[5] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.SSHURL = string(v)
@@ -20049,10 +12020,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"ssh_url\"")
 			}
 		case "stargazers_url":
-			requiredBitSet[5] |= 1 << 3
+			requiredBitSet[5] |= 1 << 2
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.StargazersURL = v
+				v, err := d.Str()
+				s.StargazersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -20061,7 +12032,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"stargazers_url\"")
 			}
 		case "statuses_url":
-			requiredBitSet[5] |= 1 << 4
+			requiredBitSet[5] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.StatusesURL = string(v)
@@ -20073,10 +12044,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"statuses_url\"")
 			}
 		case "subscribers_url":
-			requiredBitSet[5] |= 1 << 5
+			requiredBitSet[5] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscribersURL = v
+				v, err := d.Str()
+				s.SubscribersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -20085,10 +12056,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"subscribers_url\"")
 			}
 		case "subscription_url":
-			requiredBitSet[5] |= 1 << 6
+			requiredBitSet[5] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionURL = v
+				v, err := d.Str()
+				s.SubscriptionURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -20097,10 +12068,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"subscription_url\"")
 			}
 		case "tags_url":
-			requiredBitSet[5] |= 1 << 7
+			requiredBitSet[5] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TagsURL = v
+				v, err := d.Str()
+				s.TagsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -20109,10 +12080,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tags_url\"")
 			}
 		case "teams_url":
-			requiredBitSet[6] |= 1 << 0
+			requiredBitSet[5] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.TeamsURL = v
+				v, err := d.Str()
+				s.TeamsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -20121,7 +12092,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"teams_url\"")
 			}
 		case "trees_url":
-			requiredBitSet[6] |= 1 << 1
+			requiredBitSet[6] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.TreesURL = string(v)
@@ -20133,7 +12104,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"trees_url\"")
 			}
 		case "clone_url":
-			requiredBitSet[6] |= 1 << 2
+			requiredBitSet[6] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.CloneURL = string(v)
@@ -20145,7 +12116,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"clone_url\"")
 			}
 		case "mirror_url":
-			requiredBitSet[6] |= 1 << 3
+			requiredBitSet[6] |= 1 << 2
 			if err := func() error {
 				if err := s.MirrorURL.Decode(d); err != nil {
 					return err
@@ -20155,10 +12126,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"mirror_url\"")
 			}
 		case "hooks_url":
-			requiredBitSet[6] |= 1 << 4
+			requiredBitSet[6] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HooksURL = v
+				v, err := d.Str()
+				s.HooksURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -20167,10 +12138,10 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"hooks_url\"")
 			}
 		case "svn_url":
-			requiredBitSet[6] |= 1 << 5
+			requiredBitSet[6] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SvnURL = v
+				v, err := d.Str()
+				s.SvnURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -20179,7 +12150,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"svn_url\"")
 			}
 		case "homepage":
-			requiredBitSet[6] |= 1 << 6
+			requiredBitSet[6] |= 1 << 5
 			if err := func() error {
 				if err := s.Homepage.Decode(d); err != nil {
 					return err
@@ -20189,7 +12160,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"homepage\"")
 			}
 		case "language":
-			requiredBitSet[6] |= 1 << 7
+			requiredBitSet[6] |= 1 << 6
 			if err := func() error {
 				if err := s.Language.Decode(d); err != nil {
 					return err
@@ -20199,7 +12170,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"language\"")
 			}
 		case "forks_count":
-			requiredBitSet[7] |= 1 << 0
+			requiredBitSet[6] |= 1 << 7
 			if err := func() error {
 				v, err := d.Int()
 				s.ForksCount = int(v)
@@ -20211,7 +12182,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"forks_count\"")
 			}
 		case "stargazers_count":
-			requiredBitSet[7] |= 1 << 1
+			requiredBitSet[7] |= 1 << 0
 			if err := func() error {
 				v, err := d.Int()
 				s.StargazersCount = int(v)
@@ -20223,7 +12194,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"stargazers_count\"")
 			}
 		case "watchers_count":
-			requiredBitSet[7] |= 1 << 2
+			requiredBitSet[7] |= 1 << 1
 			if err := func() error {
 				v, err := d.Int()
 				s.WatchersCount = int(v)
@@ -20234,20 +12205,8 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"watchers_count\"")
 			}
-		case "size":
-			requiredBitSet[7] |= 1 << 3
-			if err := func() error {
-				v, err := d.Int()
-				s.Size = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"size\"")
-			}
 		case "default_branch":
-			requiredBitSet[7] |= 1 << 4
+			requiredBitSet[7] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.DefaultBranch = string(v)
@@ -20259,7 +12218,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"default_branch\"")
 			}
 		case "open_issues_count":
-			requiredBitSet[7] |= 1 << 5
+			requiredBitSet[7] |= 1 << 3
 			if err := func() error {
 				v, err := d.Int()
 				s.OpenIssuesCount = int(v)
@@ -20300,7 +12259,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"topics\"")
 			}
 		case "has_issues":
-			requiredBitSet[8] |= 1 << 0
+			requiredBitSet[7] |= 1 << 6
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasIssues = bool(v)
@@ -20312,7 +12271,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"has_issues\"")
 			}
 		case "has_projects":
-			requiredBitSet[8] |= 1 << 1
+			requiredBitSet[7] |= 1 << 7
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasProjects = bool(v)
@@ -20324,7 +12283,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"has_projects\"")
 			}
 		case "has_wiki":
-			requiredBitSet[8] |= 1 << 2
+			requiredBitSet[8] |= 1 << 0
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasWiki = bool(v)
@@ -20336,7 +12295,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"has_wiki\"")
 			}
 		case "has_pages":
-			requiredBitSet[8] |= 1 << 3
+			requiredBitSet[8] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasPages = bool(v)
@@ -20348,11 +12307,9 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"has_pages\"")
 			}
 		case "has_downloads":
-			requiredBitSet[8] |= 1 << 4
 			if err := func() error {
-				v, err := d.Bool()
-				s.HasDownloads = bool(v)
-				if err != nil {
+				s.HasDownloads.Reset()
+				if err := s.HasDownloads.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -20379,18 +12336,8 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_pull_requests\"")
 			}
-		case "pull_request_creation_policy":
-			if err := func() error {
-				s.PullRequestCreationPolicy.Reset()
-				if err := s.PullRequestCreationPolicy.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"pull_request_creation_policy\"")
-			}
 		case "archived":
-			requiredBitSet[9] |= 1 << 0
+			requiredBitSet[8] |= 1 << 5
 			if err := func() error {
 				v, err := d.Bool()
 				s.Archived = bool(v)
@@ -20402,7 +12349,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"archived\"")
 			}
 		case "disabled":
-			requiredBitSet[9] |= 1 << 1
+			requiredBitSet[8] |= 1 << 6
 			if err := func() error {
 				v, err := d.Bool()
 				s.Disabled = bool(v)
@@ -20424,7 +12371,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"visibility\"")
 			}
 		case "pushed_at":
-			requiredBitSet[9] |= 1 << 3
+			requiredBitSet[9] |= 1 << 0
 			if err := func() error {
 				if err := s.PushedAt.Decode(d, json.DecodeDateTime); err != nil {
 					return err
@@ -20434,7 +12381,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"pushed_at\"")
 			}
 		case "created_at":
-			requiredBitSet[9] |= 1 << 4
+			requiredBitSet[9] |= 1 << 1
 			if err := func() error {
 				if err := s.CreatedAt.Decode(d, json.DecodeDateTime); err != nil {
 					return err
@@ -20444,7 +12391,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"created_at\"")
 			}
 		case "updated_at":
-			requiredBitSet[9] |= 1 << 5
+			requiredBitSet[9] |= 1 << 2
 			if err := func() error {
 				if err := s.UpdatedAt.Decode(d, json.DecodeDateTime); err != nil {
 					return err
@@ -20453,148 +12400,8 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"updated_at\"")
 			}
-		case "allow_rebase_merge":
-			if err := func() error {
-				s.AllowRebaseMerge.Reset()
-				if err := s.AllowRebaseMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_rebase_merge\"")
-			}
-		case "temp_clone_token":
-			if err := func() error {
-				s.TempCloneToken.Reset()
-				if err := s.TempCloneToken.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"temp_clone_token\"")
-			}
-		case "allow_squash_merge":
-			if err := func() error {
-				s.AllowSquashMerge.Reset()
-				if err := s.AllowSquashMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_squash_merge\"")
-			}
-		case "allow_auto_merge":
-			if err := func() error {
-				s.AllowAutoMerge.Reset()
-				if err := s.AllowAutoMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_auto_merge\"")
-			}
-		case "delete_branch_on_merge":
-			if err := func() error {
-				s.DeleteBranchOnMerge.Reset()
-				if err := s.DeleteBranchOnMerge.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"delete_branch_on_merge\"")
-			}
-		case "allow_update_branch":
-			if err := func() error {
-				s.AllowUpdateBranch.Reset()
-				if err := s.AllowUpdateBranch.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_update_branch\"")
-			}
-		case "use_squash_pr_title_as_default":
-			if err := func() error {
-				s.UseSquashPrTitleAsDefault.Reset()
-				if err := s.UseSquashPrTitleAsDefault.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"use_squash_pr_title_as_default\"")
-			}
-		case "squash_merge_commit_title":
-			if err := func() error {
-				s.SquashMergeCommitTitle.Reset()
-				if err := s.SquashMergeCommitTitle.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"squash_merge_commit_title\"")
-			}
-		case "squash_merge_commit_message":
-			if err := func() error {
-				s.SquashMergeCommitMessage.Reset()
-				if err := s.SquashMergeCommitMessage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"squash_merge_commit_message\"")
-			}
-		case "merge_commit_title":
-			if err := func() error {
-				s.MergeCommitTitle.Reset()
-				if err := s.MergeCommitTitle.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"merge_commit_title\"")
-			}
-		case "merge_commit_message":
-			if err := func() error {
-				s.MergeCommitMessage.Reset()
-				if err := s.MergeCommitMessage.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"merge_commit_message\"")
-			}
-		case "allow_merge_commit":
-			if err := func() error {
-				s.AllowMergeCommit.Reset()
-				if err := s.AllowMergeCommit.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_merge_commit\"")
-			}
-		case "allow_forking":
-			if err := func() error {
-				s.AllowForking.Reset()
-				if err := s.AllowForking.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"allow_forking\"")
-			}
-		case "web_commit_signoff_required":
-			if err := func() error {
-				s.WebCommitSignoffRequired.Reset()
-				if err := s.WebCommitSignoffRequired.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"web_commit_signoff_required\"")
-			}
 		case "open_issues":
-			requiredBitSet[11] |= 1 << 4
+			requiredBitSet[9] |= 1 << 3
 			if err := func() error {
 				v, err := d.Int()
 				s.OpenIssues = int(v)
@@ -20606,7 +12413,7 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"open_issues\"")
 			}
 		case "watchers":
-			requiredBitSet[11] |= 1 << 5
+			requiredBitSet[9] |= 1 << 4
 			if err := func() error {
 				v, err := d.Int()
 				s.Watchers = int(v)
@@ -20617,46 +12424,6 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"watchers\"")
 			}
-		case "master_branch":
-			if err := func() error {
-				s.MasterBranch.Reset()
-				if err := s.MasterBranch.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"master_branch\"")
-			}
-		case "starred_at":
-			if err := func() error {
-				s.StarredAt.Reset()
-				if err := s.StarredAt.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"starred_at\"")
-			}
-		case "anonymous_access_enabled":
-			if err := func() error {
-				s.AnonymousAccessEnabled.Reset()
-				if err := s.AnonymousAccessEnabled.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"anonymous_access_enabled\"")
-			}
-		case "code_search_index_status":
-			if err := func() error {
-				s.CodeSearchIndexStatus.Reset()
-				if err := s.CodeSearchIndexStatus.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"code_search_index_status\"")
-			}
 		default:
 			return d.Skip()
 		}
@@ -20666,20 +12433,17 @@ func (s *Repository) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [13]uint8{
-		0b10111111,
+	for i, mask := range [10]uint8{
+		0b11011111,
 		0b11111111,
 		0b11111111,
 		0b11111111,
 		0b11111111,
 		0b11111111,
 		0b11111111,
-		0b00111111,
+		0b11001111,
+		0b01100011,
 		0b00011111,
-		0b00111011,
-		0b00000000,
-		0b00110000,
-		0b00000000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -20721,86 +12485,6 @@ func (s *Repository) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *Repository) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *RepositoryCodeSearchIndexStatus) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *RepositoryCodeSearchIndexStatus) encodeFields(e *jx.Encoder) {
-	{
-		if s.LexicalSearchOk.Set {
-			e.FieldStart("lexical_search_ok")
-			s.LexicalSearchOk.Encode(e)
-		}
-	}
-	{
-		if s.LexicalCommitSha.Set {
-			e.FieldStart("lexical_commit_sha")
-			s.LexicalCommitSha.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfRepositoryCodeSearchIndexStatus = [2]string{
-	0: "lexical_search_ok",
-	1: "lexical_commit_sha",
-}
-
-// Decode decodes RepositoryCodeSearchIndexStatus from json.
-func (s *RepositoryCodeSearchIndexStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RepositoryCodeSearchIndexStatus to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "lexical_search_ok":
-			if err := func() error {
-				s.LexicalSearchOk.Reset()
-				if err := s.LexicalSearchOk.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"lexical_search_ok\"")
-			}
-		case "lexical_commit_sha":
-			if err := func() error {
-				s.LexicalCommitSha.Reset()
-				if err := s.LexicalCommitSha.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"lexical_commit_sha\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode RepositoryCodeSearchIndexStatus")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *RepositoryCodeSearchIndexStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RepositoryCodeSearchIndexStatus) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -20929,88 +12613,6 @@ func (s *RepositoryCollaboratorPermission) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *RepositoryCollaboratorPermission) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RepositoryMergeCommitMessage as json.
-func (s RepositoryMergeCommitMessage) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes RepositoryMergeCommitMessage from json.
-func (s *RepositoryMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RepositoryMergeCommitMessage to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch RepositoryMergeCommitMessage(v) {
-	case RepositoryMergeCommitMessagePRBODY:
-		*s = RepositoryMergeCommitMessagePRBODY
-	case RepositoryMergeCommitMessagePRTITLE:
-		*s = RepositoryMergeCommitMessagePRTITLE
-	case RepositoryMergeCommitMessageBLANK:
-		*s = RepositoryMergeCommitMessageBLANK
-	default:
-		*s = RepositoryMergeCommitMessage(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RepositoryMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RepositoryMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RepositoryMergeCommitTitle as json.
-func (s RepositoryMergeCommitTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes RepositoryMergeCommitTitle from json.
-func (s *RepositoryMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RepositoryMergeCommitTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch RepositoryMergeCommitTitle(v) {
-	case RepositoryMergeCommitTitlePRTITLE:
-		*s = RepositoryMergeCommitTitlePRTITLE
-	case RepositoryMergeCommitTitleMERGEMESSAGE:
-		*s = RepositoryMergeCommitTitleMERGEMESSAGE
-	default:
-		*s = RepositoryMergeCommitTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RepositoryMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RepositoryMergeCommitTitle) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -21179,1554 +12781,6 @@ func (s *RepositoryPermissions) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes RepositoryPullRequestCreationPolicy as json.
-func (s RepositoryPullRequestCreationPolicy) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes RepositoryPullRequestCreationPolicy from json.
-func (s *RepositoryPullRequestCreationPolicy) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RepositoryPullRequestCreationPolicy to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch RepositoryPullRequestCreationPolicy(v) {
-	case RepositoryPullRequestCreationPolicyAll:
-		*s = RepositoryPullRequestCreationPolicyAll
-	case RepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		*s = RepositoryPullRequestCreationPolicyCollaboratorsOnly
-	default:
-		*s = RepositoryPullRequestCreationPolicy(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RepositoryPullRequestCreationPolicy) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RepositoryPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RepositorySquashMergeCommitMessage as json.
-func (s RepositorySquashMergeCommitMessage) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes RepositorySquashMergeCommitMessage from json.
-func (s *RepositorySquashMergeCommitMessage) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RepositorySquashMergeCommitMessage to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch RepositorySquashMergeCommitMessage(v) {
-	case RepositorySquashMergeCommitMessagePRBODY:
-		*s = RepositorySquashMergeCommitMessagePRBODY
-	case RepositorySquashMergeCommitMessageCOMMITMESSAGES:
-		*s = RepositorySquashMergeCommitMessageCOMMITMESSAGES
-	case RepositorySquashMergeCommitMessageBLANK:
-		*s = RepositorySquashMergeCommitMessageBLANK
-	default:
-		*s = RepositorySquashMergeCommitMessage(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RepositorySquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RepositorySquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes RepositorySquashMergeCommitTitle as json.
-func (s RepositorySquashMergeCommitTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes RepositorySquashMergeCommitTitle from json.
-func (s *RepositorySquashMergeCommitTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RepositorySquashMergeCommitTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch RepositorySquashMergeCommitTitle(v) {
-	case RepositorySquashMergeCommitTitlePRTITLE:
-		*s = RepositorySquashMergeCommitTitlePRTITLE
-	case RepositorySquashMergeCommitTitleCOMMITORPRTITLE:
-		*s = RepositorySquashMergeCommitTitleCOMMITORPRTITLE
-	default:
-		*s = RepositorySquashMergeCommitTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RepositorySquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RepositorySquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysis) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysis) encodeFields(e *jx.Encoder) {
-	{
-		if s.AdvancedSecurity.Set {
-			e.FieldStart("advanced_security")
-			s.AdvancedSecurity.Encode(e)
-		}
-	}
-	{
-		if s.CodeSecurity.Set {
-			e.FieldStart("code_security")
-			s.CodeSecurity.Encode(e)
-		}
-	}
-	{
-		if s.DependabotSecurityUpdates.Set {
-			e.FieldStart("dependabot_security_updates")
-			s.DependabotSecurityUpdates.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanning.Set {
-			e.FieldStart("secret_scanning")
-			s.SecretScanning.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningPushProtection.Set {
-			e.FieldStart("secret_scanning_push_protection")
-			s.SecretScanningPushProtection.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningNonProviderPatterns.Set {
-			e.FieldStart("secret_scanning_non_provider_patterns")
-			s.SecretScanningNonProviderPatterns.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningAiDetection.Set {
-			e.FieldStart("secret_scanning_ai_detection")
-			s.SecretScanningAiDetection.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningDelegatedAlertDismissal.Set {
-			e.FieldStart("secret_scanning_delegated_alert_dismissal")
-			s.SecretScanningDelegatedAlertDismissal.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningDelegatedBypass.Set {
-			e.FieldStart("secret_scanning_delegated_bypass")
-			s.SecretScanningDelegatedBypass.Encode(e)
-		}
-	}
-	{
-		if s.SecretScanningDelegatedBypassOptions.Set {
-			e.FieldStart("secret_scanning_delegated_bypass_options")
-			s.SecretScanningDelegatedBypassOptions.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysis = [10]string{
-	0: "advanced_security",
-	1: "code_security",
-	2: "dependabot_security_updates",
-	3: "secret_scanning",
-	4: "secret_scanning_push_protection",
-	5: "secret_scanning_non_provider_patterns",
-	6: "secret_scanning_ai_detection",
-	7: "secret_scanning_delegated_alert_dismissal",
-	8: "secret_scanning_delegated_bypass",
-	9: "secret_scanning_delegated_bypass_options",
-}
-
-// Decode decodes SecurityAndAnalysis from json.
-func (s *SecurityAndAnalysis) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysis to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "advanced_security":
-			if err := func() error {
-				s.AdvancedSecurity.Reset()
-				if err := s.AdvancedSecurity.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"advanced_security\"")
-			}
-		case "code_security":
-			if err := func() error {
-				s.CodeSecurity.Reset()
-				if err := s.CodeSecurity.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"code_security\"")
-			}
-		case "dependabot_security_updates":
-			if err := func() error {
-				s.DependabotSecurityUpdates.Reset()
-				if err := s.DependabotSecurityUpdates.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"dependabot_security_updates\"")
-			}
-		case "secret_scanning":
-			if err := func() error {
-				s.SecretScanning.Reset()
-				if err := s.SecretScanning.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning\"")
-			}
-		case "secret_scanning_push_protection":
-			if err := func() error {
-				s.SecretScanningPushProtection.Reset()
-				if err := s.SecretScanningPushProtection.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_push_protection\"")
-			}
-		case "secret_scanning_non_provider_patterns":
-			if err := func() error {
-				s.SecretScanningNonProviderPatterns.Reset()
-				if err := s.SecretScanningNonProviderPatterns.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_non_provider_patterns\"")
-			}
-		case "secret_scanning_ai_detection":
-			if err := func() error {
-				s.SecretScanningAiDetection.Reset()
-				if err := s.SecretScanningAiDetection.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_ai_detection\"")
-			}
-		case "secret_scanning_delegated_alert_dismissal":
-			if err := func() error {
-				s.SecretScanningDelegatedAlertDismissal.Reset()
-				if err := s.SecretScanningDelegatedAlertDismissal.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_delegated_alert_dismissal\"")
-			}
-		case "secret_scanning_delegated_bypass":
-			if err := func() error {
-				s.SecretScanningDelegatedBypass.Reset()
-				if err := s.SecretScanningDelegatedBypass.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_delegated_bypass\"")
-			}
-		case "secret_scanning_delegated_bypass_options":
-			if err := func() error {
-				s.SecretScanningDelegatedBypassOptions.Reset()
-				if err := s.SecretScanningDelegatedBypassOptions.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"secret_scanning_delegated_bypass_options\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysis")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysis) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysis) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisAdvancedSecurity) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisAdvancedSecurity) encodeFields(e *jx.Encoder) {
-	{
-		if s.Status.Set {
-			e.FieldStart("status")
-			s.Status.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisAdvancedSecurity = [1]string{
-	0: "status",
-}
-
-// Decode decodes SecurityAndAnalysisAdvancedSecurity from json.
-func (s *SecurityAndAnalysisAdvancedSecurity) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisAdvancedSecurity to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "status":
-			if err := func() error {
-				s.Status.Reset()
-				if err := s.Status.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisAdvancedSecurity")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisAdvancedSecurity) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisAdvancedSecurity) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisAdvancedSecurityStatus as json.
-func (s SecurityAndAnalysisAdvancedSecurityStatus) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisAdvancedSecurityStatus from json.
-func (s *SecurityAndAnalysisAdvancedSecurityStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisAdvancedSecurityStatus to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisAdvancedSecurityStatus(v) {
-	case SecurityAndAnalysisAdvancedSecurityStatusEnabled:
-		*s = SecurityAndAnalysisAdvancedSecurityStatusEnabled
-	case SecurityAndAnalysisAdvancedSecurityStatusDisabled:
-		*s = SecurityAndAnalysisAdvancedSecurityStatusDisabled
-	default:
-		*s = SecurityAndAnalysisAdvancedSecurityStatus(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisAdvancedSecurityStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisAdvancedSecurityStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisCodeSecurity) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisCodeSecurity) encodeFields(e *jx.Encoder) {
-	{
-		if s.Status.Set {
-			e.FieldStart("status")
-			s.Status.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisCodeSecurity = [1]string{
-	0: "status",
-}
-
-// Decode decodes SecurityAndAnalysisCodeSecurity from json.
-func (s *SecurityAndAnalysisCodeSecurity) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisCodeSecurity to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "status":
-			if err := func() error {
-				s.Status.Reset()
-				if err := s.Status.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisCodeSecurity")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisCodeSecurity) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisCodeSecurity) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisCodeSecurityStatus as json.
-func (s SecurityAndAnalysisCodeSecurityStatus) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisCodeSecurityStatus from json.
-func (s *SecurityAndAnalysisCodeSecurityStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisCodeSecurityStatus to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisCodeSecurityStatus(v) {
-	case SecurityAndAnalysisCodeSecurityStatusEnabled:
-		*s = SecurityAndAnalysisCodeSecurityStatusEnabled
-	case SecurityAndAnalysisCodeSecurityStatusDisabled:
-		*s = SecurityAndAnalysisCodeSecurityStatusDisabled
-	default:
-		*s = SecurityAndAnalysisCodeSecurityStatus(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisCodeSecurityStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisCodeSecurityStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisDependabotSecurityUpdates) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisDependabotSecurityUpdates) encodeFields(e *jx.Encoder) {
-	{
-		if s.Status.Set {
-			e.FieldStart("status")
-			s.Status.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisDependabotSecurityUpdates = [1]string{
-	0: "status",
-}
-
-// Decode decodes SecurityAndAnalysisDependabotSecurityUpdates from json.
-func (s *SecurityAndAnalysisDependabotSecurityUpdates) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisDependabotSecurityUpdates to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "status":
-			if err := func() error {
-				s.Status.Reset()
-				if err := s.Status.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisDependabotSecurityUpdates")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisDependabotSecurityUpdates) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisDependabotSecurityUpdates) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisDependabotSecurityUpdatesStatus as json.
-func (s SecurityAndAnalysisDependabotSecurityUpdatesStatus) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisDependabotSecurityUpdatesStatus from json.
-func (s *SecurityAndAnalysisDependabotSecurityUpdatesStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisDependabotSecurityUpdatesStatus to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisDependabotSecurityUpdatesStatus(v) {
-	case SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled:
-		*s = SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled
-	case SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled:
-		*s = SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled
-	default:
-		*s = SecurityAndAnalysisDependabotSecurityUpdatesStatus(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisDependabotSecurityUpdatesStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisDependabotSecurityUpdatesStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisSecretScanning) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisSecretScanning) encodeFields(e *jx.Encoder) {
-	{
-		if s.Status.Set {
-			e.FieldStart("status")
-			s.Status.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisSecretScanning = [1]string{
-	0: "status",
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanning from json.
-func (s *SecurityAndAnalysisSecretScanning) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanning to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "status":
-			if err := func() error {
-				s.Status.Reset()
-				if err := s.Status.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisSecretScanning")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisSecretScanning) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanning) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningAiDetection) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisSecretScanningAiDetection) encodeFields(e *jx.Encoder) {
-	{
-		if s.Status.Set {
-			e.FieldStart("status")
-			s.Status.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisSecretScanningAiDetection = [1]string{
-	0: "status",
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningAiDetection from json.
-func (s *SecurityAndAnalysisSecretScanningAiDetection) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningAiDetection to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "status":
-			if err := func() error {
-				s.Status.Reset()
-				if err := s.Status.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisSecretScanningAiDetection")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningAiDetection) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningAiDetection) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningAiDetectionStatus as json.
-func (s SecurityAndAnalysisSecretScanningAiDetectionStatus) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningAiDetectionStatus from json.
-func (s *SecurityAndAnalysisSecretScanningAiDetectionStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningAiDetectionStatus to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisSecretScanningAiDetectionStatus(v) {
-	case SecurityAndAnalysisSecretScanningAiDetectionStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningAiDetectionStatusEnabled
-	case SecurityAndAnalysisSecretScanningAiDetectionStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningAiDetectionStatusDisabled
-	default:
-		*s = SecurityAndAnalysisSecretScanningAiDetectionStatus(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisSecretScanningAiDetectionStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningAiDetectionStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) encodeFields(e *jx.Encoder) {
-	{
-		if s.Status.Set {
-			e.FieldStart("status")
-			s.Status.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisSecretScanningDelegatedAlertDismissal = [1]string{
-	0: "status",
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedAlertDismissal from json.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningDelegatedAlertDismissal to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "status":
-			if err := func() error {
-				s.Status.Reset()
-				if err := s.Status.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisSecretScanningDelegatedAlertDismissal")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus as json.
-func (s SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus from json.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus(v) {
-	case SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusEnabled
-	case SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusDisabled
-	default:
-		*s = SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypass) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypass) encodeFields(e *jx.Encoder) {
-	{
-		if s.Status.Set {
-			e.FieldStart("status")
-			s.Status.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisSecretScanningDelegatedBypass = [1]string{
-	0: "status",
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypass from json.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypass) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningDelegatedBypass to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "status":
-			if err := func() error {
-				s.Status.Reset()
-				if err := s.Status.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisSecretScanningDelegatedBypass")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypass) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypass) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptions) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptions) encodeFields(e *jx.Encoder) {
-	{
-		if s.Reviewers != nil {
-			e.FieldStart("reviewers")
-			e.ArrStart()
-			for _, elem := range s.Reviewers {
-				elem.Encode(e)
-			}
-			e.ArrEnd()
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisSecretScanningDelegatedBypassOptions = [1]string{
-	0: "reviewers",
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypassOptions from json.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptions) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningDelegatedBypassOptions to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "reviewers":
-			if err := func() error {
-				s.Reviewers = make([]SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem, 0)
-				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem
-					if err := elem.Decode(d); err != nil {
-						return err
-					}
-					s.Reviewers = append(s.Reviewers, elem)
-					return nil
-				}); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"reviewers\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisSecretScanningDelegatedBypassOptions")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptions) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptions) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("reviewer_id")
-		e.Int(s.ReviewerID)
-	}
-	{
-		e.FieldStart("reviewer_type")
-		s.ReviewerType.Encode(e)
-	}
-	{
-		if s.Mode.Set {
-			e.FieldStart("mode")
-			s.Mode.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem = [3]string{
-	0: "reviewer_id",
-	1: "reviewer_type",
-	2: "mode",
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem from json.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem to nil")
-	}
-	var requiredBitSet [1]uint8
-	s.setDefaults()
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "reviewer_id":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Int()
-				s.ReviewerID = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"reviewer_id\"")
-			}
-		case "reviewer_type":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				if err := s.ReviewerType.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"reviewer_type\"")
-			}
-		case "mode":
-			if err := func() error {
-				s.Mode.Reset()
-				if err := s.Mode.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"mode\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000011,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) {
-					name = jsonFieldsNameOfSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode as json.
-func (s SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode from json.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode(v) {
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT
-	default:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType as json.
-func (s SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType from json.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType(v) {
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE
-	default:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningDelegatedBypassStatus as json.
-func (s SecurityAndAnalysisSecretScanningDelegatedBypassStatus) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningDelegatedBypassStatus from json.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningDelegatedBypassStatus to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisSecretScanningDelegatedBypassStatus(v) {
-	case SecurityAndAnalysisSecretScanningDelegatedBypassStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassStatusEnabled
-	case SecurityAndAnalysisSecretScanningDelegatedBypassStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassStatusDisabled
-	default:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassStatus(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisSecretScanningDelegatedBypassStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatterns) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatterns) encodeFields(e *jx.Encoder) {
-	{
-		if s.Status.Set {
-			e.FieldStart("status")
-			s.Status.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisSecretScanningNonProviderPatterns = [1]string{
-	0: "status",
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningNonProviderPatterns from json.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatterns) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningNonProviderPatterns to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "status":
-			if err := func() error {
-				s.Status.Reset()
-				if err := s.Status.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisSecretScanningNonProviderPatterns")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatterns) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatterns) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningNonProviderPatternsStatus as json.
-func (s SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningNonProviderPatternsStatus from json.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningNonProviderPatternsStatus to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisSecretScanningNonProviderPatternsStatus(v) {
-	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled
-	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled
-	default:
-		*s = SecurityAndAnalysisSecretScanningNonProviderPatternsStatus(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningPushProtection) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SecurityAndAnalysisSecretScanningPushProtection) encodeFields(e *jx.Encoder) {
-	{
-		if s.Status.Set {
-			e.FieldStart("status")
-			s.Status.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfSecurityAndAnalysisSecretScanningPushProtection = [1]string{
-	0: "status",
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningPushProtection from json.
-func (s *SecurityAndAnalysisSecretScanningPushProtection) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningPushProtection to nil")
-	}
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "status":
-			if err := func() error {
-				s.Status.Reset()
-				if err := s.Status.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"status\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SecurityAndAnalysisSecretScanningPushProtection")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SecurityAndAnalysisSecretScanningPushProtection) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningPushProtection) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningPushProtectionStatus as json.
-func (s SecurityAndAnalysisSecretScanningPushProtectionStatus) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningPushProtectionStatus from json.
-func (s *SecurityAndAnalysisSecretScanningPushProtectionStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningPushProtectionStatus to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisSecretScanningPushProtectionStatus(v) {
-	case SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled
-	case SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled
-	default:
-		*s = SecurityAndAnalysisSecretScanningPushProtectionStatus(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisSecretScanningPushProtectionStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningPushProtectionStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SecurityAndAnalysisSecretScanningStatus as json.
-func (s SecurityAndAnalysisSecretScanningStatus) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SecurityAndAnalysisSecretScanningStatus from json.
-func (s *SecurityAndAnalysisSecretScanningStatus) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SecurityAndAnalysisSecretScanningStatus to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SecurityAndAnalysisSecretScanningStatus(v) {
-	case SecurityAndAnalysisSecretScanningStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningStatusEnabled
-	case SecurityAndAnalysisSecretScanningStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningStatusDisabled
-	default:
-		*s = SecurityAndAnalysisSecretScanningStatus(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SecurityAndAnalysisSecretScanningStatus) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SecurityAndAnalysisSecretScanningStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode implements json.Marshaler.
 func (s *SimpleUser) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -22736,18 +12790,6 @@ func (s *SimpleUser) Encode(e *jx.Encoder) {
 
 // encodeFields encodes fields.
 func (s *SimpleUser) encodeFields(e *jx.Encoder) {
-	{
-		if s.Name.Set {
-			e.FieldStart("name")
-			s.Name.Encode(e)
-		}
-	}
-	{
-		if s.Email.Set {
-			e.FieldStart("email")
-			s.Email.Encode(e)
-		}
-	}
 	{
 		e.FieldStart("login")
 		e.Str(s.Login)
@@ -22762,7 +12804,7 @@ func (s *SimpleUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("avatar_url")
-		json.EncodeURI(e, s.AvatarURL)
+		e.Str(s.AvatarURL)
 	}
 	{
 		e.FieldStart("gravatar_id")
@@ -22770,15 +12812,15 @@ func (s *SimpleUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("url")
-		json.EncodeURI(e, s.URL)
+		e.Str(s.URL)
 	}
 	{
 		e.FieldStart("html_url")
-		json.EncodeURI(e, s.HTMLURL)
+		e.Str(s.HTMLURL)
 	}
 	{
 		e.FieldStart("followers_url")
-		json.EncodeURI(e, s.FollowersURL)
+		e.Str(s.FollowersURL)
 	}
 	{
 		e.FieldStart("following_url")
@@ -22794,15 +12836,15 @@ func (s *SimpleUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("subscriptions_url")
-		json.EncodeURI(e, s.SubscriptionsURL)
+		e.Str(s.SubscriptionsURL)
 	}
 	{
 		e.FieldStart("organizations_url")
-		json.EncodeURI(e, s.OrganizationsURL)
+		e.Str(s.OrganizationsURL)
 	}
 	{
 		e.FieldStart("repos_url")
-		json.EncodeURI(e, s.ReposURL)
+		e.Str(s.ReposURL)
 	}
 	{
 		e.FieldStart("events_url")
@@ -22810,7 +12852,7 @@ func (s *SimpleUser) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("received_events_url")
-		json.EncodeURI(e, s.ReceivedEventsURL)
+		e.Str(s.ReceivedEventsURL)
 	}
 	{
 		e.FieldStart("type")
@@ -22821,12 +12863,6 @@ func (s *SimpleUser) encodeFields(e *jx.Encoder) {
 		e.Bool(s.SiteAdmin)
 	}
 	{
-		if s.StarredAt.Set {
-			e.FieldStart("starred_at")
-			s.StarredAt.Encode(e)
-		}
-	}
-	{
 		if s.UserViewType.Set {
 			e.FieldStart("user_view_type")
 			s.UserViewType.Encode(e)
@@ -22834,29 +12870,26 @@ func (s *SimpleUser) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfSimpleUser = [22]string{
-	0:  "name",
-	1:  "email",
-	2:  "login",
-	3:  "id",
-	4:  "node_id",
-	5:  "avatar_url",
-	6:  "gravatar_id",
-	7:  "url",
-	8:  "html_url",
-	9:  "followers_url",
-	10: "following_url",
-	11: "gists_url",
-	12: "starred_url",
-	13: "subscriptions_url",
-	14: "organizations_url",
-	15: "repos_url",
-	16: "events_url",
-	17: "received_events_url",
-	18: "type",
-	19: "site_admin",
-	20: "starred_at",
-	21: "user_view_type",
+var jsonFieldsNameOfSimpleUser = [19]string{
+	0:  "login",
+	1:  "id",
+	2:  "node_id",
+	3:  "avatar_url",
+	4:  "gravatar_id",
+	5:  "url",
+	6:  "html_url",
+	7:  "followers_url",
+	8:  "following_url",
+	9:  "gists_url",
+	10: "starred_url",
+	11: "subscriptions_url",
+	12: "organizations_url",
+	13: "repos_url",
+	14: "events_url",
+	15: "received_events_url",
+	16: "type",
+	17: "site_admin",
+	18: "user_view_type",
 }
 
 // Decode decodes SimpleUser from json.
@@ -22868,28 +12901,8 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
-		case "name":
-			if err := func() error {
-				s.Name.Reset()
-				if err := s.Name.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "email":
-			if err := func() error {
-				s.Email.Reset()
-				if err := s.Email.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"email\"")
-			}
 		case "login":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.Login = string(v)
@@ -22901,7 +12914,7 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"login\"")
 			}
 		case "id":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Int64()
 				s.ID = int64(v)
@@ -22913,7 +12926,7 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
 		case "node_id":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.NodeID = string(v)
@@ -22925,10 +12938,10 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"node_id\"")
 			}
 		case "avatar_url":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.AvatarURL = v
+				v, err := d.Str()
+				s.AvatarURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -22937,7 +12950,7 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"avatar_url\"")
 			}
 		case "gravatar_id":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				if err := s.GravatarID.Decode(d); err != nil {
 					return err
@@ -22947,10 +12960,10 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"gravatar_id\"")
 			}
 		case "url":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.URL = v
+				v, err := d.Str()
+				s.URL = string(v)
 				if err != nil {
 					return err
 				}
@@ -22959,10 +12972,10 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"url\"")
 			}
 		case "html_url":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.HTMLURL = v
+				v, err := d.Str()
+				s.HTMLURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -22971,10 +12984,10 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"html_url\"")
 			}
 		case "followers_url":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.FollowersURL = v
+				v, err := d.Str()
+				s.FollowersURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -22983,7 +12996,7 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"followers_url\"")
 			}
 		case "following_url":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.FollowingURL = string(v)
@@ -22995,7 +13008,7 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"following_url\"")
 			}
 		case "gists_url":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.GistsURL = string(v)
@@ -23007,7 +13020,7 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"gists_url\"")
 			}
 		case "starred_url":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.StarredURL = string(v)
@@ -23019,10 +13032,10 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"starred_url\"")
 			}
 		case "subscriptions_url":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.SubscriptionsURL = v
+				v, err := d.Str()
+				s.SubscriptionsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -23031,10 +13044,10 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"subscriptions_url\"")
 			}
 		case "organizations_url":
-			requiredBitSet[1] |= 1 << 6
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.OrganizationsURL = v
+				v, err := d.Str()
+				s.OrganizationsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -23043,10 +13056,10 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"organizations_url\"")
 			}
 		case "repos_url":
-			requiredBitSet[1] |= 1 << 7
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReposURL = v
+				v, err := d.Str()
+				s.ReposURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -23055,7 +13068,7 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"repos_url\"")
 			}
 		case "events_url":
-			requiredBitSet[2] |= 1 << 0
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.EventsURL = string(v)
@@ -23067,10 +13080,10 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"events_url\"")
 			}
 		case "received_events_url":
-			requiredBitSet[2] |= 1 << 1
+			requiredBitSet[1] |= 1 << 7
 			if err := func() error {
-				v, err := json.DecodeURI(d)
-				s.ReceivedEventsURL = v
+				v, err := d.Str()
+				s.ReceivedEventsURL = string(v)
 				if err != nil {
 					return err
 				}
@@ -23079,7 +13092,7 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"received_events_url\"")
 			}
 		case "type":
-			requiredBitSet[2] |= 1 << 2
+			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -23091,7 +13104,7 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "site_admin":
-			requiredBitSet[2] |= 1 << 3
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.SiteAdmin = bool(v)
@@ -23101,16 +13114,6 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"site_admin\"")
-			}
-		case "starred_at":
-			if err := func() error {
-				s.StarredAt.Reset()
-				if err := s.StarredAt.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"starred_at\"")
 			}
 		case "user_view_type":
 			if err := func() error {
@@ -23132,9 +13135,9 @@ func (s *SimpleUser) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [3]uint8{
-		0b11111100,
 		0b11111111,
-		0b00001111,
+		0b11111111,
+		0b00000011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -23246,7 +13249,7 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("avatar_url")
-				json.EncodeURI(e, s.AvatarURL)
+				e.Str(s.AvatarURL)
 			}
 			{
 				e.FieldStart("gravatar_id")
@@ -23254,15 +13257,15 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("url")
-				json.EncodeURI(e, s.URL)
+				e.Str(s.URL)
 			}
 			{
 				e.FieldStart("html_url")
-				json.EncodeURI(e, s.HTMLURL)
+				e.Str(s.HTMLURL)
 			}
 			{
 				e.FieldStart("followers_url")
-				json.EncodeURI(e, s.FollowersURL)
+				e.Str(s.FollowersURL)
 			}
 			{
 				e.FieldStart("following_url")
@@ -23278,15 +13281,15 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("subscriptions_url")
-				json.EncodeURI(e, s.SubscriptionsURL)
+				e.Str(s.SubscriptionsURL)
 			}
 			{
 				e.FieldStart("organizations_url")
-				json.EncodeURI(e, s.OrganizationsURL)
+				e.Str(s.OrganizationsURL)
 			}
 			{
 				e.FieldStart("repos_url")
-				json.EncodeURI(e, s.ReposURL)
+				e.Str(s.ReposURL)
 			}
 			{
 				e.FieldStart("events_url")
@@ -23294,7 +13297,7 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("received_events_url")
-				json.EncodeURI(e, s.ReceivedEventsURL)
+				e.Str(s.ReceivedEventsURL)
 			}
 			{
 				e.FieldStart("type")
@@ -23367,48 +13370,6 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			{
 				e.FieldStart("updated_at")
 				json.EncodeDateTime(e, s.UpdatedAt)
-			}
-			{
-				e.FieldStart("private_gists")
-				e.Int(s.PrivateGists)
-			}
-			{
-				e.FieldStart("total_private_repos")
-				e.Int(s.TotalPrivateRepos)
-			}
-			{
-				e.FieldStart("owned_private_repos")
-				e.Int(s.OwnedPrivateRepos)
-			}
-			{
-				e.FieldStart("disk_usage")
-				e.Int(s.DiskUsage)
-			}
-			{
-				e.FieldStart("collaborators")
-				e.Int(s.Collaborators)
-			}
-			{
-				e.FieldStart("two_factor_authentication")
-				e.Bool(s.TwoFactorAuthentication)
-			}
-			{
-				if s.Plan.Set {
-					e.FieldStart("plan")
-					s.Plan.Encode(e)
-				}
-			}
-			{
-				if s.BusinessPlus.Set {
-					e.FieldStart("business_plus")
-					s.BusinessPlus.Encode(e)
-				}
-			}
-			{
-				if s.LdapDn.Set {
-					e.FieldStart("ldap_dn")
-					s.LdapDn.Encode(e)
-				}
 			}
 		}
 	case PublicUserUsersGetAuthenticatedOK:
@@ -23430,7 +13391,7 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("avatar_url")
-				json.EncodeURI(e, s.AvatarURL)
+				e.Str(s.AvatarURL)
 			}
 			{
 				e.FieldStart("gravatar_id")
@@ -23438,15 +13399,15 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("url")
-				json.EncodeURI(e, s.URL)
+				e.Str(s.URL)
 			}
 			{
 				e.FieldStart("html_url")
-				json.EncodeURI(e, s.HTMLURL)
+				e.Str(s.HTMLURL)
 			}
 			{
 				e.FieldStart("followers_url")
-				json.EncodeURI(e, s.FollowersURL)
+				e.Str(s.FollowersURL)
 			}
 			{
 				e.FieldStart("following_url")
@@ -23462,15 +13423,15 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("subscriptions_url")
-				json.EncodeURI(e, s.SubscriptionsURL)
+				e.Str(s.SubscriptionsURL)
 			}
 			{
 				e.FieldStart("organizations_url")
-				json.EncodeURI(e, s.OrganizationsURL)
+				e.Str(s.OrganizationsURL)
 			}
 			{
 				e.FieldStart("repos_url")
-				json.EncodeURI(e, s.ReposURL)
+				e.Str(s.ReposURL)
 			}
 			{
 				e.FieldStart("events_url")
@@ -23478,7 +13439,7 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("received_events_url")
-				json.EncodeURI(e, s.ReceivedEventsURL)
+				e.Str(s.ReceivedEventsURL)
 			}
 			{
 				e.FieldStart("type")
@@ -23551,42 +13512,6 @@ func (s UsersGetAuthenticatedOK) encodeFields(e *jx.Encoder) {
 			{
 				e.FieldStart("updated_at")
 				json.EncodeDateTime(e, s.UpdatedAt)
-			}
-			{
-				if s.Plan.Set {
-					e.FieldStart("plan")
-					s.Plan.Encode(e)
-				}
-			}
-			{
-				if s.PrivateGists.Set {
-					e.FieldStart("private_gists")
-					s.PrivateGists.Encode(e)
-				}
-			}
-			{
-				if s.TotalPrivateRepos.Set {
-					e.FieldStart("total_private_repos")
-					s.TotalPrivateRepos.Encode(e)
-				}
-			}
-			{
-				if s.OwnedPrivateRepos.Set {
-					e.FieldStart("owned_private_repos")
-					s.OwnedPrivateRepos.Encode(e)
-				}
-			}
-			{
-				if s.DiskUsage.Set {
-					e.FieldStart("disk_usage")
-					s.DiskUsage.Encode(e)
-				}
-			}
-			{
-				if s.Collaborators.Set {
-					e.FieldStart("collaborators")
-					s.Collaborators.Encode(e)
-				}
 			}
 		}
 	}
@@ -23728,7 +13653,7 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("avatar_url")
-				json.EncodeURI(e, s.AvatarURL)
+				e.Str(s.AvatarURL)
 			}
 			{
 				e.FieldStart("gravatar_id")
@@ -23736,15 +13661,15 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("url")
-				json.EncodeURI(e, s.URL)
+				e.Str(s.URL)
 			}
 			{
 				e.FieldStart("html_url")
-				json.EncodeURI(e, s.HTMLURL)
+				e.Str(s.HTMLURL)
 			}
 			{
 				e.FieldStart("followers_url")
-				json.EncodeURI(e, s.FollowersURL)
+				e.Str(s.FollowersURL)
 			}
 			{
 				e.FieldStart("following_url")
@@ -23760,15 +13685,15 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("subscriptions_url")
-				json.EncodeURI(e, s.SubscriptionsURL)
+				e.Str(s.SubscriptionsURL)
 			}
 			{
 				e.FieldStart("organizations_url")
-				json.EncodeURI(e, s.OrganizationsURL)
+				e.Str(s.OrganizationsURL)
 			}
 			{
 				e.FieldStart("repos_url")
-				json.EncodeURI(e, s.ReposURL)
+				e.Str(s.ReposURL)
 			}
 			{
 				e.FieldStart("events_url")
@@ -23776,7 +13701,7 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("received_events_url")
-				json.EncodeURI(e, s.ReceivedEventsURL)
+				e.Str(s.ReceivedEventsURL)
 			}
 			{
 				e.FieldStart("type")
@@ -23849,48 +13774,6 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			{
 				e.FieldStart("updated_at")
 				json.EncodeDateTime(e, s.UpdatedAt)
-			}
-			{
-				e.FieldStart("private_gists")
-				e.Int(s.PrivateGists)
-			}
-			{
-				e.FieldStart("total_private_repos")
-				e.Int(s.TotalPrivateRepos)
-			}
-			{
-				e.FieldStart("owned_private_repos")
-				e.Int(s.OwnedPrivateRepos)
-			}
-			{
-				e.FieldStart("disk_usage")
-				e.Int(s.DiskUsage)
-			}
-			{
-				e.FieldStart("collaborators")
-				e.Int(s.Collaborators)
-			}
-			{
-				e.FieldStart("two_factor_authentication")
-				e.Bool(s.TwoFactorAuthentication)
-			}
-			{
-				if s.Plan.Set {
-					e.FieldStart("plan")
-					s.Plan.Encode(e)
-				}
-			}
-			{
-				if s.BusinessPlus.Set {
-					e.FieldStart("business_plus")
-					s.BusinessPlus.Encode(e)
-				}
-			}
-			{
-				if s.LdapDn.Set {
-					e.FieldStart("ldap_dn")
-					s.LdapDn.Encode(e)
-				}
 			}
 		}
 	case PublicUserUsersGetByUsernameOK:
@@ -23912,7 +13795,7 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("avatar_url")
-				json.EncodeURI(e, s.AvatarURL)
+				e.Str(s.AvatarURL)
 			}
 			{
 				e.FieldStart("gravatar_id")
@@ -23920,15 +13803,15 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("url")
-				json.EncodeURI(e, s.URL)
+				e.Str(s.URL)
 			}
 			{
 				e.FieldStart("html_url")
-				json.EncodeURI(e, s.HTMLURL)
+				e.Str(s.HTMLURL)
 			}
 			{
 				e.FieldStart("followers_url")
-				json.EncodeURI(e, s.FollowersURL)
+				e.Str(s.FollowersURL)
 			}
 			{
 				e.FieldStart("following_url")
@@ -23944,15 +13827,15 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("subscriptions_url")
-				json.EncodeURI(e, s.SubscriptionsURL)
+				e.Str(s.SubscriptionsURL)
 			}
 			{
 				e.FieldStart("organizations_url")
-				json.EncodeURI(e, s.OrganizationsURL)
+				e.Str(s.OrganizationsURL)
 			}
 			{
 				e.FieldStart("repos_url")
-				json.EncodeURI(e, s.ReposURL)
+				e.Str(s.ReposURL)
 			}
 			{
 				e.FieldStart("events_url")
@@ -23960,7 +13843,7 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("received_events_url")
-				json.EncodeURI(e, s.ReceivedEventsURL)
+				e.Str(s.ReceivedEventsURL)
 			}
 			{
 				e.FieldStart("type")
@@ -24033,42 +13916,6 @@ func (s UsersGetByUsernameOK) encodeFields(e *jx.Encoder) {
 			{
 				e.FieldStart("updated_at")
 				json.EncodeDateTime(e, s.UpdatedAt)
-			}
-			{
-				if s.Plan.Set {
-					e.FieldStart("plan")
-					s.Plan.Encode(e)
-				}
-			}
-			{
-				if s.PrivateGists.Set {
-					e.FieldStart("private_gists")
-					s.PrivateGists.Encode(e)
-				}
-			}
-			{
-				if s.TotalPrivateRepos.Set {
-					e.FieldStart("total_private_repos")
-					s.TotalPrivateRepos.Encode(e)
-				}
-			}
-			{
-				if s.OwnedPrivateRepos.Set {
-					e.FieldStart("owned_private_repos")
-					s.OwnedPrivateRepos.Encode(e)
-				}
-			}
-			{
-				if s.DiskUsage.Set {
-					e.FieldStart("disk_usage")
-					s.DiskUsage.Encode(e)
-				}
-			}
-			{
-				if s.Collaborators.Set {
-					e.FieldStart("collaborators")
-					s.Collaborators.Encode(e)
-				}
 			}
 		}
 	}

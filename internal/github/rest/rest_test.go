@@ -1,9 +1,7 @@
 package rest
 
 import (
-	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -11,30 +9,23 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
-	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
 type fixedClock time.Time
 
 func (c fixedClock) Now() time.Time { return time.Time(c) }
 
-// tokens knows one token, "alice-token".
-type tokens struct{}
-
-func (tokens) ViewerForToken(_ context.Context, token string) (auth.Viewer, error) {
-	if token == "alice-token" {
-		return "alice", nil
-	}
-	return "", fmt.Errorf("%w: token", orgproj.ErrNotFound)
-}
-
-func newHandler(t *testing.T, now time.Time) *Handler {
+// newHandler is the REST handler over the base world, with the simulated
+// time the REST API versions follow set to now (the twin's own clock, which
+// dates events, is the fixture's).
+func newHandler(t *testing.T, now time.Time) (*Handler, *fixture) {
 	t.Helper()
-	h, err := New(fixedClock(now), auth.New(tokens{}, fixedClock(now)))
+	f := newBase(t)
+	h, err := New(fixedClock(now), auth.New(f.tw.Reader(), fixedClock(now)), f.tw.Reader())
 	if err != nil {
 		t.Fatal(err)
 	}
-	return h
+	return h, f
 }
 
 // today is when the version behaviour was observed against real GitHub.
@@ -48,13 +39,22 @@ type response struct {
 
 func call(t *testing.T, now time.Time, method, path string, header map[string]string) response {
 	t.Helper()
-	h := newHandler(t, now)
+	h, f := newHandler(t, now)
+	return serve(t, h, f, method, path, header)
+}
+
+// serve is call against a handler that was already built, for tests that
+// make many requests.
+func serve(t *testing.T, h *Handler, f *fixture, method, path string, header map[string]string) response {
+	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), method, path, nil)
 	for k, v := range header {
 		req.Header.Set(k, v)
 	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
+	if err := f.tw.Exclusive(func() error { h.ServeHTTP(rec, req); return nil }); err != nil {
+		t.Fatal(err)
+	}
 	if ct := rec.Header().Get("Content-Type"); ct != "application/json; charset=utf-8" {
 		t.Errorf("%s %s: Content-Type %q", method, path, ct)
 	}
@@ -65,35 +65,41 @@ func call(t *testing.T, now time.Time, method, path string, header map[string]st
 	return response{status: rec.Code, selected: rec.Header().Get(versionSelectedHeader), body: body}
 }
 
-func TestGeneratedOperationIsNotImplemented(t *testing.T) {
-	got := call(t, today(), http.MethodGet, "/orgs/acme", nil)
+func TestUnservedOperationIsNotImplemented(t *testing.T) {
+	got := call(t, today(), http.MethodGet, "/orgs/acme/teams", nil)
 	if got.status != http.StatusNotImplemented || got.selected != "2022-11-28" {
 		t.Fatalf("status %d, selected %q", got.status, got.selected)
 	}
 	want := map[string]string{
 		"message":           "not implemented",
-		"documentation_url": "https://docs.github.com/rest/orgs/orgs#get-an-organization",
-		"operation":         "orgs/get",
+		"documentation_url": "https://docs.github.com/rest/teams/teams#list-teams",
+		"operation":         "teams/list",
 		"status":            "501",
 	}
 	assertBody(t, got.body, want)
 }
 
 // TestEveryOperationRoutes calls every operation in GitHub's REST API, with
-// each path parameter filled in, and expects the twin's "not implemented"
-// naming that operation: from ogen for the generated ones (so ogen's router
-// agrees with the route table), and from the route table for the rest.
+// each path parameter filled in. The ones the twin serves must reach their
+// handler (the response isn't "not implemented" naming another operation, or a
+// routing bug), so ogen's router agrees with the route table; the rest
+// answer the twin's "not implemented" naming the operation.
 func TestEveryOperationRoutes(t *testing.T) {
 	param := regexp.MustCompile(`\{[^}]+\}`)
 	generated := 0
+	h, f := newHandler(t, today())
 	for _, op := range operations {
 		path := param.ReplaceAllString(op.path, "1")
-		got := call(t, today(), op.method, path, nil)
-		if got.status != http.StatusNotImplemented || got.body["operation"] != op.id {
-			t.Errorf("%s %s (%s): status %d, operation %q, message %q", op.method, path, op.id, got.status, got.body["operation"], got.body["message"])
-		}
+		got := serve(t, h, f, op.method, path, nil)
 		if op.generated {
 			generated++
+			if got.status >= 500 {
+				t.Errorf("%s %s (%s): status %d, body %v", op.method, path, op.id, got.status, got.body)
+			}
+			continue
+		}
+		if got.status != http.StatusNotImplemented || got.body["operation"] != op.id {
+			t.Errorf("%s %s (%s): status %d, operation %q, message %q", op.method, path, op.id, got.status, got.body["operation"], got.body["message"])
 		}
 	}
 	if len(operations) < 1000 || generated == 0 {
@@ -103,9 +109,10 @@ func TestEveryOperationRoutes(t *testing.T) {
 
 func TestMalformedQueryValuesAreAccepted(t *testing.T) {
 	// GitHub ignores these (observed 2026-11-29), so ogen mustn't reject them.
-	got := call(t, today(), http.MethodGet, "/orgs/acme/repos?per_page=abc&page=abc&type=bogus&sort=nope", nil)
-	if got.status != http.StatusNotImplemented || got.body["operation"] != "repos/list-for-org" {
-		t.Fatalf("status %d, body %v", got.status, got.body)
+	f := newBase(t)
+	got := f.get("owen", "/orgs/acme/repos?per_page=abc&page=abc&type=bogus&sort=nope")
+	if got.Status != http.StatusOK {
+		t.Fatalf("status %d, body %s", got.Status, got.Raw)
 	}
 }
 
@@ -165,7 +172,7 @@ func TestVersionSelection(t *testing.T) {
 		{"2026-03-10 after 2022-11-28 retires", retire2022, "2026-03-10", 501, "2026-03-10", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := call(t, tc.now, http.MethodGet, "/orgs/acme", map[string]string{"X-GitHub-Api-Version": tc.header})
+			got := call(t, tc.now, http.MethodGet, "/orgs/acme/teams", map[string]string{"X-GitHub-Api-Version": tc.header})
 			if got.status != tc.status || got.selected != tc.selected {
 				t.Fatalf("status %d, selected %q; want %d, %q", got.status, got.selected, tc.status, tc.selected)
 			}
@@ -235,26 +242,26 @@ func TestCredentialsComeAfterTheRouteAndBeforeTheVersion(t *testing.T) {
 		t.Errorf("a bad token on an unknown route: status %d, want 404", got.status)
 	}
 
-	got = call(t, today(), http.MethodGet, "/orgs/acme", bad)
+	got = call(t, today(), http.MethodGet, "/orgs/acme/teams", bad)
 	if got.status != http.StatusUnauthorized || got.selected != "" {
 		t.Errorf("a bad token: status %d, selected %q; want 401 and no version header", got.status, got.selected)
 	}
 	assertBody(t, got.body, map[string]string{"message": "Bad credentials", "documentation_url": "https://docs.github.com/rest", "status": "401"})
 
-	got = call(t, today(), http.MethodGet, "/orgs/acme", map[string]string{"Authorization": "Bearer bogus", versionHeader: "1999-01-01"})
+	got = call(t, today(), http.MethodGet, "/orgs/acme/teams", map[string]string{"Authorization": "Bearer bogus", versionHeader: "1999-01-01"})
 	if got.status != http.StatusUnauthorized {
 		t.Errorf("a bad token and a bad version: status %d, want 401", got.status)
 	}
 
-	got = call(t, today(), http.MethodGet, "/orgs/acme", map[string]string{"Authorization": "Bearer alice-token", versionHeader: "1999-01-01"})
+	got = call(t, today(), http.MethodGet, "/orgs/acme/teams", map[string]string{"Authorization": "Bearer fake-token-alice", versionHeader: "1999-01-01"})
 	if got.status != http.StatusBadRequest {
 		t.Errorf("a good token and a bad version: status %d, want 400", got.status)
 	}
 }
 
 func TestIssuedTokenAndAnonymousReachTheOperation(t *testing.T) {
-	for _, header := range []map[string]string{nil, {"Authorization": "Bearer alice-token"}, {"Authorization": "token alice-token"}} {
-		got := call(t, today(), http.MethodGet, "/orgs/acme", header)
+	for _, header := range []map[string]string{nil, {"Authorization": "Bearer fake-token-alice"}, {"Authorization": "token fake-token-alice"}} {
+		got := call(t, today(), http.MethodGet, "/orgs/acme/teams", header)
 		if got.status != http.StatusNotImplemented || got.selected != "2022-11-28" {
 			t.Errorf("headers %v: status %d, selected %q; want 501 from the operation", header, got.status, got.selected)
 		}

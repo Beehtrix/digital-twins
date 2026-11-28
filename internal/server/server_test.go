@@ -123,7 +123,7 @@ func (f *fixture) query(token, query string) reply {
 
 const (
 	unimplementedQuery    = `{ codeOfConduct(key: "x") { name } }`
-	notImplementedREST    = `{"message":"not implemented","documentation_url":"https://docs.github.com/rest/orgs/orgs#get-an-organization","operation":"orgs/get","status":"501"}`
+	notImplementedREST    = `{"message":"not implemented","documentation_url":"https://docs.github.com/rest/teams/teams#list-teams","operation":"teams/list","status":"501"}`
 	notImplementedGraphQL = `{"data":{"codeOfConduct":null},"errors":[{"type":"NOT_IMPLEMENTED","path":["codeOfConduct"],"locations":[{"line":1,"column":3}],"message":"not implemented: Query.codeOfConduct"}]}`
 	unauthorizedBody      = `{"message":"Bad credentials","documentation_url":"https://docs.github.com/rest","status":"401"}`
 )
@@ -136,7 +136,7 @@ func TestEndToEnd(t *testing.T) {
 	f := newManual(t)
 
 	for _, token := range []string{"alice-token", "bob-token", ""} {
-		r := f.do(http.MethodGet, "/orgs/acme", token, "")
+		r := f.do(http.MethodGet, "/orgs/acme/teams", token, "")
 		if r.status != http.StatusNotImplemented || r.body != notImplementedREST || r.header.Get("X-Github-Api-Version-Selected") != "2022-11-28" {
 			t.Errorf("REST as %q: %d %s", token, r.status, r.body)
 		}
@@ -161,20 +161,20 @@ func TestEndToEnd(t *testing.T) {
 	if r := f.graphql(""); r.status != http.StatusForbidden || r.header.Get("X-Ratelimit-Resource") != "graphql" {
 		t.Errorf("anonymous GraphQL: %d %s", r.status, r.body)
 	}
-	for _, r := range []reply{f.do(http.MethodGet, "/orgs/acme", "bogus", ""), f.graphql("bogus")} {
+	for _, r := range []reply{f.do(http.MethodGet, "/orgs/acme/teams", "bogus", ""), f.graphql("bogus")} {
 		if r.status != http.StatusUnauthorized || r.body != unauthorizedBody {
 			t.Errorf("unknown token: %d %s", r.status, r.body)
 		}
 	}
 
 	// Carol and her token exist only once the clock reaches them.
-	if r := f.do(http.MethodGet, "/orgs/acme", "carol-token", ""); r.status != http.StatusUnauthorized {
+	if r := f.do(http.MethodGet, "/orgs/acme/teams", "carol-token", ""); r.status != http.StatusUnauthorized {
 		t.Errorf("carol before her time: %d %s, want 401", r.status, r.body)
 	}
 	if r := f.do(http.MethodPost, "/_twin/clock", "", `{"advance":"1h2m"}`); r.status != http.StatusOK {
 		t.Fatalf("advance: %d %s", r.status, r.body)
 	}
-	if r := f.do(http.MethodGet, "/orgs/acme", "carol-token", ""); r.status != http.StatusNotImplemented || r.body != notImplementedREST {
+	if r := f.do(http.MethodGet, "/orgs/acme/teams", "carol-token", ""); r.status != http.StatusNotImplemented || r.body != notImplementedREST {
 		t.Errorf("carol after her time: %d %s, want 501", r.status, r.body)
 	}
 	if r := f.query("carol-token", orgQ); r.body != `{"data":{"viewer":{"login":"carol"},"organization":{"login":"acme","viewerIsAMember":false,"repositories":{"nodes":[{"name":"web"}]}}}}` {
@@ -186,7 +186,7 @@ func TestEndToEnd(t *testing.T) {
 	if r.status != http.StatusOK {
 		t.Fatalf("issue a token: %d %s", r.status, r.body)
 	}
-	if r := f.do(http.MethodGet, "/orgs/acme", "bob-new", ""); r.status != http.StatusNotImplemented {
+	if r := f.do(http.MethodGet, "/orgs/acme/teams", "bob-new", ""); r.status != http.StatusNotImplemented {
 		t.Errorf("a token issued over the control plane: %d %s", r.status, r.body)
 	}
 }
@@ -198,8 +198,8 @@ func TestRoutesAreGitHubsOwn(t *testing.T) {
 	if r := f.do(http.MethodGet, "/no/such/path", "alice-token", ""); r.status != http.StatusNotFound {
 		t.Errorf("unknown REST path: %d %s", r.status, r.body)
 	}
-	if r := f.do(http.MethodGet, "/orgs/acme/members", "alice-token", ""); r.status != http.StatusNotImplemented {
-		t.Errorf("an implemented-later route: %d %s", r.status, r.body)
+	if r := f.do(http.MethodGet, "/orgs/acme/teams", "alice-token", ""); r.status != http.StatusNotImplemented {
+		t.Errorf("a route the twin does not serve: %d %s", r.status, r.body)
 	}
 	// A GET on /graphql isn't a transport the twin serves.
 	if r := f.do(http.MethodGet, "/graphql", "alice-token", ""); r.status == http.StatusOK {
@@ -283,13 +283,13 @@ func TestWallClockDueEventsAppearOnRequest(t *testing.T) {
 	var mu sync.Mutex
 	clk := clock.NewWallFrom(func() time.Time { mu.Lock(); defer mu.Unlock(); return now })
 	f := newFixture(t, clk)
-	if r := f.do(http.MethodGet, "/orgs/acme", "carol-token", ""); r.status != http.StatusUnauthorized {
+	if r := f.do(http.MethodGet, "/orgs/acme/teams", "carol-token", ""); r.status != http.StatusUnauthorized {
 		t.Fatalf("before: %d %s", r.status, r.body)
 	}
 	mu.Lock()
 	now = start().Add(2 * time.Hour)
 	mu.Unlock()
-	if r := f.do(http.MethodGet, "/orgs/acme", "carol-token", ""); r.status != http.StatusNotImplemented {
+	if r := f.do(http.MethodGet, "/orgs/acme/teams", "carol-token", ""); r.status != http.StatusNotImplemented {
 		t.Errorf("after the wall clock passed carol's time: %d %s", r.status, r.body)
 	}
 }
@@ -330,7 +330,7 @@ func TestConcurrentRequests(t *testing.T) {
 				if r := f.do(http.MethodPost, "/_twin/events", "", line); r.status != http.StatusOK {
 					t.Errorf("append: %d %s", r.status, r.body)
 				}
-				if r := f.do(http.MethodGet, "/orgs/acme", "alice-token", ""); r.status != http.StatusNotImplemented {
+				if r := f.do(http.MethodGet, "/orgs/acme/teams", "alice-token", ""); r.status != http.StatusNotImplemented {
 					t.Errorf("REST: %d %s", r.status, r.body)
 				}
 				if r := f.graphql("bob-token"); r.body != notImplementedGraphQL {
@@ -350,7 +350,7 @@ func TestConcurrentRequests(t *testing.T) {
 	if got, want := f.twin.Status().Seq, int64(9+clients*rounds); got < want {
 		t.Errorf("seq = %d, want at least %d", got, want)
 	}
-	if r := f.do(http.MethodGet, "/orgs/acme", fmt.Sprintf("bob-%d-%d", clients-1, rounds-1), ""); r.status != http.StatusNotImplemented {
+	if r := f.do(http.MethodGet, "/orgs/acme/teams", fmt.Sprintf("bob-%d-%d", clients-1, rounds-1), ""); r.status != http.StatusNotImplemented {
 		t.Errorf("the last token issued: %d %s", r.status, r.body)
 	}
 }

@@ -3,7 +3,6 @@
 package oas
 
 import (
-	"net/url"
 	"time"
 
 	"github.com/go-faster/errors"
@@ -86,16 +85,15 @@ type AppsListReposAccessibleToInstallationOKRepositoriesItem struct {
 	// The name of the repository.
 	Name        string                                                                `json:"name"`
 	FullName    string                                                                `json:"full_name"`
-	License     NilNullableLicenseSimple                                              `json:"license"`
 	Forks       int                                                                   `json:"forks"`
 	Permissions OptAppsListReposAccessibleToInstallationOKRepositoriesItemPermissions `json:"permissions"`
 	Owner       SimpleUser                                                            `json:"owner"`
 	// Whether the repository is private or public.
 	Private          bool      `json:"private"`
-	HTMLURL          url.URL   `json:"html_url"`
+	HTMLURL          string    `json:"html_url"`
 	Description      NilString `json:"description"`
 	Fork             bool      `json:"fork"`
-	URL              url.URL   `json:"url"`
+	URL              string    `json:"url"`
 	ArchiveURL       string    `json:"archive_url"`
 	AssigneesURL     string    `json:"assignees_url"`
 	BlobsURL         string    `json:"blobs_url"`
@@ -105,11 +103,11 @@ type AppsListReposAccessibleToInstallationOKRepositoriesItem struct {
 	CommitsURL       string    `json:"commits_url"`
 	CompareURL       string    `json:"compare_url"`
 	ContentsURL      string    `json:"contents_url"`
-	ContributorsURL  url.URL   `json:"contributors_url"`
-	DeploymentsURL   url.URL   `json:"deployments_url"`
-	DownloadsURL     url.URL   `json:"downloads_url"`
-	EventsURL        url.URL   `json:"events_url"`
-	ForksURL         url.URL   `json:"forks_url"`
+	ContributorsURL  string    `json:"contributors_url"`
+	DeploymentsURL   string    `json:"deployments_url"`
+	DownloadsURL     string    `json:"downloads_url"`
+	EventsURL        string    `json:"events_url"`
+	ForksURL         string    `json:"forks_url"`
 	GitCommitsURL    string    `json:"git_commits_url"`
 	GitRefsURL       string    `json:"git_refs_url"`
 	GitTagsURL       string    `json:"git_tags_url"`
@@ -119,32 +117,29 @@ type AppsListReposAccessibleToInstallationOKRepositoriesItem struct {
 	IssuesURL        string    `json:"issues_url"`
 	KeysURL          string    `json:"keys_url"`
 	LabelsURL        string    `json:"labels_url"`
-	LanguagesURL     url.URL   `json:"languages_url"`
-	MergesURL        url.URL   `json:"merges_url"`
+	LanguagesURL     string    `json:"languages_url"`
+	MergesURL        string    `json:"merges_url"`
 	MilestonesURL    string    `json:"milestones_url"`
 	NotificationsURL string    `json:"notifications_url"`
 	PullsURL         string    `json:"pulls_url"`
 	ReleasesURL      string    `json:"releases_url"`
 	SSHURL           string    `json:"ssh_url"`
-	StargazersURL    url.URL   `json:"stargazers_url"`
+	StargazersURL    string    `json:"stargazers_url"`
 	StatusesURL      string    `json:"statuses_url"`
-	SubscribersURL   url.URL   `json:"subscribers_url"`
-	SubscriptionURL  url.URL   `json:"subscription_url"`
-	TagsURL          url.URL   `json:"tags_url"`
-	TeamsURL         url.URL   `json:"teams_url"`
+	SubscribersURL   string    `json:"subscribers_url"`
+	SubscriptionURL  string    `json:"subscription_url"`
+	TagsURL          string    `json:"tags_url"`
+	TeamsURL         string    `json:"teams_url"`
 	TreesURL         string    `json:"trees_url"`
 	CloneURL         string    `json:"clone_url"`
-	MirrorURL        NilURI    `json:"mirror_url"`
-	HooksURL         url.URL   `json:"hooks_url"`
-	SvnURL           url.URL   `json:"svn_url"`
-	Homepage         NilURI    `json:"homepage"`
+	MirrorURL        NilString `json:"mirror_url"`
+	HooksURL         string    `json:"hooks_url"`
+	SvnURL           string    `json:"svn_url"`
+	Homepage         NilString `json:"homepage"`
 	Language         NilString `json:"language"`
 	ForksCount       int       `json:"forks_count"`
 	StargazersCount  int       `json:"stargazers_count"`
 	WatchersCount    int       `json:"watchers_count"`
-	// The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially
-	// created, the size is 0.
-	Size int `json:"size"`
 	// The default branch of the repository.
 	DefaultBranch   string `json:"default_branch"`
 	OpenIssuesCount int    `json:"open_issues_count"`
@@ -161,13 +156,11 @@ type AppsListReposAccessibleToInstallationOKRepositoriesItem struct {
 	// Whether downloads are enabled.
 	//
 	// Deprecated: schema marks this property as deprecated.
-	HasDownloads bool `json:"has_downloads"`
+	HasDownloads OptBool `json:"has_downloads"`
 	// Whether discussions are enabled.
 	HasDiscussions OptBool `json:"has_discussions"`
 	// Whether pull requests are enabled.
 	HasPullRequests OptBool `json:"has_pull_requests"`
-	// The policy controlling who can create pull requests: all or collaborators_only.
-	PullRequestCreationPolicy OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy `json:"pull_request_creation_policy"`
 	// Whether the repository is archived.
 	Archived bool `json:"archived"`
 	// Returns whether or not this repository disabled.
@@ -177,64 +170,8 @@ type AppsListReposAccessibleToInstallationOKRepositoriesItem struct {
 	PushedAt   NilDateTime `json:"pushed_at"`
 	CreatedAt  NilDateTime `json:"created_at"`
 	UpdatedAt  NilDateTime `json:"updated_at"`
-	// Whether to allow rebase merges for pull requests.
-	AllowRebaseMerge OptBool `json:"allow_rebase_merge"`
-	// When present and non-empty, a temporary credential for read-only Git access to this repository. It
-	// expires five minutes after generation and cannot be used to push changes. Treat this value as
-	// sensitive and avoid recording it in logs.
-	TempCloneToken OptString `json:"temp_clone_token"`
-	// Whether to allow squash merges for pull requests.
-	AllowSquashMerge OptBool `json:"allow_squash_merge"`
-	// Whether to allow Auto-merge to be used on pull requests.
-	AllowAutoMerge OptBool `json:"allow_auto_merge"`
-	// Whether to delete head branches when pull requests are merged.
-	DeleteBranchOnMerge OptBool `json:"delete_branch_on_merge"`
-	// Whether or not a pull request head branch that is behind its base branch can always be updated even
-	// if it is not required to be up to date before merging.
-	AllowUpdateBranch OptBool `json:"allow_update_branch"`
-	// Whether a squash merge commit can use the pull request title as default. **This property is closing
-	// down. Please use `squash_merge_commit_title` instead.
-	//
-	// Deprecated: schema marks this property as deprecated.
-	UseSquashPrTitleAsDefault OptBool `json:"use_squash_pr_title_as_default"`
-	// The default value for a squash merge commit title:
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
-	//    title (when more than one commit).
-	SquashMergeCommitTitle OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle `json:"squash_merge_commit_title"`
-	// The default value for a squash merge commit message:
-	//
-	//  - `PR_BODY` - default to the pull request's body.
-	//  - `COMMIT_MESSAGES` - default to the branch's commit messages.
-	//  - `BLANK` - default to a blank commit message.
-	SquashMergeCommitMessage OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage `json:"squash_merge_commit_message"`
-	// The default value for a merge commit title.
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
-	//    from branch-name).
-	MergeCommitTitle OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle `json:"merge_commit_title"`
-	// The default value for a merge commit message.
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `PR_BODY` - default to the pull request's body.
-	//  - `BLANK` - default to a blank commit message.
-	MergeCommitMessage OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage `json:"merge_commit_message"`
-	// Whether to allow merge commits for pull requests.
-	AllowMergeCommit OptBool `json:"allow_merge_commit"`
-	// Whether to allow forking this repo.
-	AllowForking OptBool `json:"allow_forking"`
-	// Whether to require contributors to sign off on web-based commits.
-	WebCommitSignoffRequired OptBool   `json:"web_commit_signoff_required"`
-	OpenIssues               int       `json:"open_issues"`
-	Watchers                 int       `json:"watchers"`
-	MasterBranch             OptString `json:"master_branch"`
-	StarredAt                OptString `json:"starred_at"`
-	// Whether anonymous git access is enabled for this repository.
-	AnonymousAccessEnabled OptBool `json:"anonymous_access_enabled"`
-	// The status of the code search index for this repository.
-	CodeSearchIndexStatus OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus `json:"code_search_index_status"`
+	OpenIssues int         `json:"open_issues"`
+	Watchers   int         `json:"watchers"`
 	// The custom properties that were defined for the repository. The keys are the custom property names,
 	// and the values are the corresponding custom property values. Present for org repos only.
 	CustomProperties OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties `json:"custom_properties"`
@@ -260,11 +197,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetFullName() 
 	return s.FullName
 }
 
-// GetLicense returns the value of License.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetLicense() NilNullableLicenseSimple {
-	return s.License
-}
-
 // GetForks returns the value of Forks.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetForks() int {
 	return s.Forks
@@ -286,7 +218,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetPrivate() b
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHTMLURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
@@ -301,7 +233,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetFork() bool
 }
 
 // GetURL returns the value of URL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetURL() string {
 	return s.URL
 }
 
@@ -351,27 +283,27 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetContentsURL
 }
 
 // GetContributorsURL returns the value of ContributorsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetContributorsURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetContributorsURL() string {
 	return s.ContributorsURL
 }
 
 // GetDeploymentsURL returns the value of DeploymentsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetDeploymentsURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetDeploymentsURL() string {
 	return s.DeploymentsURL
 }
 
 // GetDownloadsURL returns the value of DownloadsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetDownloadsURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetDownloadsURL() string {
 	return s.DownloadsURL
 }
 
 // GetEventsURL returns the value of EventsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetEventsURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetEventsURL() string {
 	return s.EventsURL
 }
 
 // GetForksURL returns the value of ForksURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetForksURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetForksURL() string {
 	return s.ForksURL
 }
 
@@ -421,12 +353,12 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetLabelsURL()
 }
 
 // GetLanguagesURL returns the value of LanguagesURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetLanguagesURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetLanguagesURL() string {
 	return s.LanguagesURL
 }
 
 // GetMergesURL returns the value of MergesURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetMergesURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetMergesURL() string {
 	return s.MergesURL
 }
 
@@ -456,7 +388,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSSHURL() st
 }
 
 // GetStargazersURL returns the value of StargazersURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetStargazersURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetStargazersURL() string {
 	return s.StargazersURL
 }
 
@@ -466,22 +398,22 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetStatusesURL
 }
 
 // GetSubscribersURL returns the value of SubscribersURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSubscribersURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSubscribersURL() string {
 	return s.SubscribersURL
 }
 
 // GetSubscriptionURL returns the value of SubscriptionURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSubscriptionURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSubscriptionURL() string {
 	return s.SubscriptionURL
 }
 
 // GetTagsURL returns the value of TagsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetTagsURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetTagsURL() string {
 	return s.TagsURL
 }
 
 // GetTeamsURL returns the value of TeamsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetTeamsURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetTeamsURL() string {
 	return s.TeamsURL
 }
 
@@ -496,22 +428,22 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetCloneURL() 
 }
 
 // GetMirrorURL returns the value of MirrorURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetMirrorURL() NilURI {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetMirrorURL() NilString {
 	return s.MirrorURL
 }
 
 // GetHooksURL returns the value of HooksURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHooksURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHooksURL() string {
 	return s.HooksURL
 }
 
 // GetSvnURL returns the value of SvnURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSvnURL() url.URL {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSvnURL() string {
 	return s.SvnURL
 }
 
 // GetHomepage returns the value of Homepage.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHomepage() NilURI {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHomepage() NilString {
 	return s.Homepage
 }
 
@@ -533,11 +465,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetStargazersC
 // GetWatchersCount returns the value of WatchersCount.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetWatchersCount() int {
 	return s.WatchersCount
-}
-
-// GetSize returns the value of Size.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSize() int {
-	return s.Size
 }
 
 // GetDefaultBranch returns the value of DefaultBranch.
@@ -581,7 +508,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHasPages() 
 }
 
 // GetHasDownloads returns the value of HasDownloads.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHasDownloads() bool {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHasDownloads() OptBool {
 	return s.HasDownloads
 }
 
@@ -593,11 +520,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHasDiscussi
 // GetHasPullRequests returns the value of HasPullRequests.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHasPullRequests() OptBool {
 	return s.HasPullRequests
-}
-
-// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetPullRequestCreationPolicy() OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy {
-	return s.PullRequestCreationPolicy
 }
 
 // GetArchived returns the value of Archived.
@@ -630,76 +552,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetUpdatedAt()
 	return s.UpdatedAt
 }
 
-// GetAllowRebaseMerge returns the value of AllowRebaseMerge.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetAllowRebaseMerge() OptBool {
-	return s.AllowRebaseMerge
-}
-
-// GetTempCloneToken returns the value of TempCloneToken.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetTempCloneToken() OptString {
-	return s.TempCloneToken
-}
-
-// GetAllowSquashMerge returns the value of AllowSquashMerge.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetAllowSquashMerge() OptBool {
-	return s.AllowSquashMerge
-}
-
-// GetAllowAutoMerge returns the value of AllowAutoMerge.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetAllowAutoMerge() OptBool {
-	return s.AllowAutoMerge
-}
-
-// GetDeleteBranchOnMerge returns the value of DeleteBranchOnMerge.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetDeleteBranchOnMerge() OptBool {
-	return s.DeleteBranchOnMerge
-}
-
-// GetAllowUpdateBranch returns the value of AllowUpdateBranch.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetAllowUpdateBranch() OptBool {
-	return s.AllowUpdateBranch
-}
-
-// GetUseSquashPrTitleAsDefault returns the value of UseSquashPrTitleAsDefault.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetUseSquashPrTitleAsDefault() OptBool {
-	return s.UseSquashPrTitleAsDefault
-}
-
-// GetSquashMergeCommitTitle returns the value of SquashMergeCommitTitle.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSquashMergeCommitTitle() OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle {
-	return s.SquashMergeCommitTitle
-}
-
-// GetSquashMergeCommitMessage returns the value of SquashMergeCommitMessage.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSquashMergeCommitMessage() OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage {
-	return s.SquashMergeCommitMessage
-}
-
-// GetMergeCommitTitle returns the value of MergeCommitTitle.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetMergeCommitTitle() OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle {
-	return s.MergeCommitTitle
-}
-
-// GetMergeCommitMessage returns the value of MergeCommitMessage.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetMergeCommitMessage() OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage {
-	return s.MergeCommitMessage
-}
-
-// GetAllowMergeCommit returns the value of AllowMergeCommit.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetAllowMergeCommit() OptBool {
-	return s.AllowMergeCommit
-}
-
-// GetAllowForking returns the value of AllowForking.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetAllowForking() OptBool {
-	return s.AllowForking
-}
-
-// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetWebCommitSignoffRequired() OptBool {
-	return s.WebCommitSignoffRequired
-}
-
 // GetOpenIssues returns the value of OpenIssues.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetOpenIssues() int {
 	return s.OpenIssues
@@ -708,26 +560,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetOpenIssues(
 // GetWatchers returns the value of Watchers.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetWatchers() int {
 	return s.Watchers
-}
-
-// GetMasterBranch returns the value of MasterBranch.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetMasterBranch() OptString {
-	return s.MasterBranch
-}
-
-// GetStarredAt returns the value of StarredAt.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetStarredAt() OptString {
-	return s.StarredAt
-}
-
-// GetAnonymousAccessEnabled returns the value of AnonymousAccessEnabled.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetAnonymousAccessEnabled() OptBool {
-	return s.AnonymousAccessEnabled
-}
-
-// GetCodeSearchIndexStatus returns the value of CodeSearchIndexStatus.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetCodeSearchIndexStatus() OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus {
-	return s.CodeSearchIndexStatus
 }
 
 // GetCustomProperties returns the value of CustomProperties.
@@ -755,11 +587,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetFullName(va
 	s.FullName = val
 }
 
-// SetLicense sets the value of License.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetLicense(val NilNullableLicenseSimple) {
-	s.License = val
-}
-
 // SetForks sets the value of Forks.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetForks(val int) {
 	s.Forks = val
@@ -781,7 +608,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetPrivate(val
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHTMLURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
@@ -796,7 +623,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetFork(val bo
 }
 
 // SetURL sets the value of URL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetURL(val string) {
 	s.URL = val
 }
 
@@ -846,27 +673,27 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetContentsURL
 }
 
 // SetContributorsURL sets the value of ContributorsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetContributorsURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetContributorsURL(val string) {
 	s.ContributorsURL = val
 }
 
 // SetDeploymentsURL sets the value of DeploymentsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetDeploymentsURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetDeploymentsURL(val string) {
 	s.DeploymentsURL = val
 }
 
 // SetDownloadsURL sets the value of DownloadsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetDownloadsURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetDownloadsURL(val string) {
 	s.DownloadsURL = val
 }
 
 // SetEventsURL sets the value of EventsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetEventsURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetEventsURL(val string) {
 	s.EventsURL = val
 }
 
 // SetForksURL sets the value of ForksURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetForksURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetForksURL(val string) {
 	s.ForksURL = val
 }
 
@@ -916,12 +743,12 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetLabelsURL(v
 }
 
 // SetLanguagesURL sets the value of LanguagesURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetLanguagesURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetLanguagesURL(val string) {
 	s.LanguagesURL = val
 }
 
 // SetMergesURL sets the value of MergesURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetMergesURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetMergesURL(val string) {
 	s.MergesURL = val
 }
 
@@ -951,7 +778,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSSHURL(val 
 }
 
 // SetStargazersURL sets the value of StargazersURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetStargazersURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetStargazersURL(val string) {
 	s.StargazersURL = val
 }
 
@@ -961,22 +788,22 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetStatusesURL
 }
 
 // SetSubscribersURL sets the value of SubscribersURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSubscribersURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSubscribersURL(val string) {
 	s.SubscribersURL = val
 }
 
 // SetSubscriptionURL sets the value of SubscriptionURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSubscriptionURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSubscriptionURL(val string) {
 	s.SubscriptionURL = val
 }
 
 // SetTagsURL sets the value of TagsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetTagsURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetTagsURL(val string) {
 	s.TagsURL = val
 }
 
 // SetTeamsURL sets the value of TeamsURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetTeamsURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetTeamsURL(val string) {
 	s.TeamsURL = val
 }
 
@@ -991,22 +818,22 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetCloneURL(va
 }
 
 // SetMirrorURL sets the value of MirrorURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetMirrorURL(val NilURI) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetMirrorURL(val NilString) {
 	s.MirrorURL = val
 }
 
 // SetHooksURL sets the value of HooksURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHooksURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHooksURL(val string) {
 	s.HooksURL = val
 }
 
 // SetSvnURL sets the value of SvnURL.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSvnURL(val url.URL) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSvnURL(val string) {
 	s.SvnURL = val
 }
 
 // SetHomepage sets the value of Homepage.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHomepage(val NilURI) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHomepage(val NilString) {
 	s.Homepage = val
 }
 
@@ -1028,11 +855,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetStargazersC
 // SetWatchersCount sets the value of WatchersCount.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetWatchersCount(val int) {
 	s.WatchersCount = val
-}
-
-// SetSize sets the value of Size.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSize(val int) {
-	s.Size = val
 }
 
 // SetDefaultBranch sets the value of DefaultBranch.
@@ -1076,7 +898,7 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHasPages(va
 }
 
 // SetHasDownloads sets the value of HasDownloads.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHasDownloads(val bool) {
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHasDownloads(val OptBool) {
 	s.HasDownloads = val
 }
 
@@ -1088,11 +910,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHasDiscussi
 // SetHasPullRequests sets the value of HasPullRequests.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHasPullRequests(val OptBool) {
 	s.HasPullRequests = val
-}
-
-// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetPullRequestCreationPolicy(val OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) {
-	s.PullRequestCreationPolicy = val
 }
 
 // SetArchived sets the value of Archived.
@@ -1125,76 +942,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetUpdatedAt(v
 	s.UpdatedAt = val
 }
 
-// SetAllowRebaseMerge sets the value of AllowRebaseMerge.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetAllowRebaseMerge(val OptBool) {
-	s.AllowRebaseMerge = val
-}
-
-// SetTempCloneToken sets the value of TempCloneToken.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetTempCloneToken(val OptString) {
-	s.TempCloneToken = val
-}
-
-// SetAllowSquashMerge sets the value of AllowSquashMerge.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetAllowSquashMerge(val OptBool) {
-	s.AllowSquashMerge = val
-}
-
-// SetAllowAutoMerge sets the value of AllowAutoMerge.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetAllowAutoMerge(val OptBool) {
-	s.AllowAutoMerge = val
-}
-
-// SetDeleteBranchOnMerge sets the value of DeleteBranchOnMerge.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetDeleteBranchOnMerge(val OptBool) {
-	s.DeleteBranchOnMerge = val
-}
-
-// SetAllowUpdateBranch sets the value of AllowUpdateBranch.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetAllowUpdateBranch(val OptBool) {
-	s.AllowUpdateBranch = val
-}
-
-// SetUseSquashPrTitleAsDefault sets the value of UseSquashPrTitleAsDefault.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetUseSquashPrTitleAsDefault(val OptBool) {
-	s.UseSquashPrTitleAsDefault = val
-}
-
-// SetSquashMergeCommitTitle sets the value of SquashMergeCommitTitle.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSquashMergeCommitTitle(val OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) {
-	s.SquashMergeCommitTitle = val
-}
-
-// SetSquashMergeCommitMessage sets the value of SquashMergeCommitMessage.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSquashMergeCommitMessage(val OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) {
-	s.SquashMergeCommitMessage = val
-}
-
-// SetMergeCommitTitle sets the value of MergeCommitTitle.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetMergeCommitTitle(val OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) {
-	s.MergeCommitTitle = val
-}
-
-// SetMergeCommitMessage sets the value of MergeCommitMessage.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetMergeCommitMessage(val OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) {
-	s.MergeCommitMessage = val
-}
-
-// SetAllowMergeCommit sets the value of AllowMergeCommit.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetAllowMergeCommit(val OptBool) {
-	s.AllowMergeCommit = val
-}
-
-// SetAllowForking sets the value of AllowForking.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetAllowForking(val OptBool) {
-	s.AllowForking = val
-}
-
-// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetWebCommitSignoffRequired(val OptBool) {
-	s.WebCommitSignoffRequired = val
-}
-
 // SetOpenIssues sets the value of OpenIssues.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetOpenIssues(val int) {
 	s.OpenIssues = val
@@ -1205,55 +952,9 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetWatchers(va
 	s.Watchers = val
 }
 
-// SetMasterBranch sets the value of MasterBranch.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetMasterBranch(val OptString) {
-	s.MasterBranch = val
-}
-
-// SetStarredAt sets the value of StarredAt.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetStarredAt(val OptString) {
-	s.StarredAt = val
-}
-
-// SetAnonymousAccessEnabled sets the value of AnonymousAccessEnabled.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetAnonymousAccessEnabled(val OptBool) {
-	s.AnonymousAccessEnabled = val
-}
-
-// SetCodeSearchIndexStatus sets the value of CodeSearchIndexStatus.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetCodeSearchIndexStatus(val OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) {
-	s.CodeSearchIndexStatus = val
-}
-
 // SetCustomProperties sets the value of CustomProperties.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetCustomProperties(val OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties) {
 	s.CustomProperties = val
-}
-
-// The status of the code search index for this repository.
-type AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus struct {
-	LexicalSearchOk  OptBool   `json:"lexical_search_ok"`
-	LexicalCommitSha OptString `json:"lexical_commit_sha"`
-}
-
-// GetLexicalSearchOk returns the value of LexicalSearchOk.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) GetLexicalSearchOk() OptBool {
-	return s.LexicalSearchOk
-}
-
-// GetLexicalCommitSha returns the value of LexicalCommitSha.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) GetLexicalCommitSha() OptString {
-	return s.LexicalCommitSha
-}
-
-// SetLexicalSearchOk sets the value of LexicalSearchOk.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) SetLexicalSearchOk(val OptBool) {
-	s.LexicalSearchOk = val
-}
-
-// SetLexicalCommitSha sets the value of LexicalCommitSha.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) SetLexicalCommitSha(val OptString) {
-	s.LexicalCommitSha = val
 }
 
 // The custom properties that were defined for the repository. The keys are the custom property names,
@@ -1267,105 +968,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties
 		*s = m
 	}
 	return m
-}
-
-// The default value for a merge commit message.
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `PR_BODY` - default to the pull request's body.
-//   - `BLANK` - default to a blank commit message.
-type AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage string
-
-const (
-	AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRBODY  AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage = "PR_BODY"
-	AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRTITLE AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage = "PR_TITLE"
-	AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessageBLANK   AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage = "BLANK"
-)
-
-// AllValues returns all AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage values.
-func (AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) AllValues() []AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage {
-	return []AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage{
-		AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRBODY,
-		AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRTITLE,
-		AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessageBLANK,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) MarshalText() ([]byte, error) {
-	switch s {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRBODY:
-		return []byte(s), nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRTITLE:
-		return []byte(s), nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessageBLANK:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) UnmarshalText(data []byte) error {
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage(data) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRBODY:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRBODY
-		return nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRTITLE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessagePRTITLE
-		return nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessageBLANK:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessageBLANK
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a merge commit title.
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
-//     from branch-name).
-type AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle string
-
-const (
-	AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitlePRTITLE      AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle = "PR_TITLE"
-	AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitleMERGEMESSAGE AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle = "MERGE_MESSAGE"
-)
-
-// AllValues returns all AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle values.
-func (AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) AllValues() []AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle {
-	return []AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle{
-		AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitlePRTITLE,
-		AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitleMERGEMESSAGE,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) MarshalText() ([]byte, error) {
-	switch s {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitlePRTITLE:
-		return []byte(s), nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitleMERGEMESSAGE:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) UnmarshalText(data []byte) error {
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle(data) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitlePRTITLE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitlePRTITLE
-		return nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitleMERGEMESSAGE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitleMERGEMESSAGE
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
 }
 
 type AppsListReposAccessibleToInstallationOKRepositoriesItemPermissions struct {
@@ -1424,147 +1026,6 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) Set
 // SetMaintain sets the value of Maintain.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) SetMaintain(val OptBool) {
 	s.Maintain = val
-}
-
-// The policy controlling who can create pull requests: all or collaborators_only.
-type AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy string
-
-const (
-	AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll               AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy = "all"
-	AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy = "collaborators_only"
-)
-
-// AllValues returns all AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy values.
-func (AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) AllValues() []AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy {
-	return []AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy{
-		AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll,
-		AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) MarshalText() ([]byte, error) {
-	switch s {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll:
-		return []byte(s), nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) UnmarshalText(data []byte) error {
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy(data) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll
-		return nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a squash merge commit message:
-//
-//   - `PR_BODY` - default to the pull request's body.
-//   - `COMMIT_MESSAGES` - default to the branch's commit messages.
-//   - `BLANK` - default to a blank commit message.
-type AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage string
-
-const (
-	AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessagePRBODY         AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage = "PR_BODY"
-	AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageCOMMITMESSAGES AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage = "COMMIT_MESSAGES"
-	AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageBLANK          AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage = "BLANK"
-)
-
-// AllValues returns all AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage values.
-func (AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) AllValues() []AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage {
-	return []AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage{
-		AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessagePRBODY,
-		AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageCOMMITMESSAGES,
-		AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageBLANK,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) MarshalText() ([]byte, error) {
-	switch s {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessagePRBODY:
-		return []byte(s), nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageCOMMITMESSAGES:
-		return []byte(s), nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageBLANK:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) UnmarshalText(data []byte) error {
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage(data) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessagePRBODY:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessagePRBODY
-		return nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageCOMMITMESSAGES:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageCOMMITMESSAGES
-		return nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageBLANK:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessageBLANK
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a squash merge commit title:
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
-//     title (when more than one commit).
-type AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle string
-
-const (
-	AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitlePRTITLE         AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle = "PR_TITLE"
-	AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitleCOMMITORPRTITLE AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle = "COMMIT_OR_PR_TITLE"
-)
-
-// AllValues returns all AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle values.
-func (AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) AllValues() []AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle {
-	return []AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle{
-		AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitlePRTITLE,
-		AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitleCOMMITORPRTITLE,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) MarshalText() ([]byte, error) {
-	switch s {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitlePRTITLE:
-		return []byte(s), nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitleCOMMITORPRTITLE:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) UnmarshalText(data []byte) error {
-	switch AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle(data) {
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitlePRTITLE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitlePRTITLE
-		return nil
-	case AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitleCOMMITORPRTITLE:
-		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitleCOMMITORPRTITLE
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
 }
 
 type AppsListReposAccessibleToInstallationUnauthorized BasicError
@@ -1627,136 +1088,25 @@ func (*BasicError) reposGetCollaboratorPermissionLevelRes() {}
 func (*BasicError) reposListCollaboratorsRes()              {}
 func (*BasicError) usersGetByUsernameRes()                  {}
 
-// Code Of Conduct.
-// Ref: #/components/schemas/code-of-conduct
-type CodeOfConduct struct {
-	Key     string    `json:"key"`
-	Name    string    `json:"name"`
-	URL     url.URL   `json:"url"`
-	Body    OptString `json:"body"`
-	HTMLURL NilURI    `json:"html_url"`
-}
-
-// GetKey returns the value of Key.
-func (s *CodeOfConduct) GetKey() string {
-	return s.Key
-}
-
-// GetName returns the value of Name.
-func (s *CodeOfConduct) GetName() string {
-	return s.Name
-}
-
-// GetURL returns the value of URL.
-func (s *CodeOfConduct) GetURL() url.URL {
-	return s.URL
-}
-
-// GetBody returns the value of Body.
-func (s *CodeOfConduct) GetBody() OptString {
-	return s.Body
-}
-
-// GetHTMLURL returns the value of HTMLURL.
-func (s *CodeOfConduct) GetHTMLURL() NilURI {
-	return s.HTMLURL
-}
-
-// SetKey sets the value of Key.
-func (s *CodeOfConduct) SetKey(val string) {
-	s.Key = val
-}
-
-// SetName sets the value of Name.
-func (s *CodeOfConduct) SetName(val string) {
-	s.Name = val
-}
-
-// SetURL sets the value of URL.
-func (s *CodeOfConduct) SetURL(val url.URL) {
-	s.URL = val
-}
-
-// SetBody sets the value of Body.
-func (s *CodeOfConduct) SetBody(val OptString) {
-	s.Body = val
-}
-
-// SetHTMLURL sets the value of HTMLURL.
-func (s *CodeOfConduct) SetHTMLURL(val NilURI) {
-	s.HTMLURL = val
-}
-
-// Code of Conduct Simple.
-// Ref: #/components/schemas/code-of-conduct-simple
-type CodeOfConductSimple struct {
-	URL     url.URL `json:"url"`
-	Key     string  `json:"key"`
-	Name    string  `json:"name"`
-	HTMLURL NilURI  `json:"html_url"`
-}
-
-// GetURL returns the value of URL.
-func (s *CodeOfConductSimple) GetURL() url.URL {
-	return s.URL
-}
-
-// GetKey returns the value of Key.
-func (s *CodeOfConductSimple) GetKey() string {
-	return s.Key
-}
-
-// GetName returns the value of Name.
-func (s *CodeOfConductSimple) GetName() string {
-	return s.Name
-}
-
-// GetHTMLURL returns the value of HTMLURL.
-func (s *CodeOfConductSimple) GetHTMLURL() NilURI {
-	return s.HTMLURL
-}
-
-// SetURL sets the value of URL.
-func (s *CodeOfConductSimple) SetURL(val url.URL) {
-	s.URL = val
-}
-
-// SetKey sets the value of Key.
-func (s *CodeOfConductSimple) SetKey(val string) {
-	s.Key = val
-}
-
-// SetName sets the value of Name.
-func (s *CodeOfConductSimple) SetName(val string) {
-	s.Name = val
-}
-
-// SetHTMLURL sets the value of HTMLURL.
-func (s *CodeOfConductSimple) SetHTMLURL(val NilURI) {
-	s.HTMLURL = val
-}
-
 // Collaborator.
 // Ref: #/components/schemas/collaborator
 type Collaborator struct {
 	Login             string                     `json:"login"`
 	ID                int64                      `json:"id"`
-	Email             OptNilString               `json:"email"`
-	Name              OptNilString               `json:"name"`
 	NodeID            string                     `json:"node_id"`
-	AvatarURL         url.URL                    `json:"avatar_url"`
+	AvatarURL         string                     `json:"avatar_url"`
 	GravatarID        NilString                  `json:"gravatar_id"`
-	URL               url.URL                    `json:"url"`
-	HTMLURL           url.URL                    `json:"html_url"`
-	FollowersURL      url.URL                    `json:"followers_url"`
+	URL               string                     `json:"url"`
+	HTMLURL           string                     `json:"html_url"`
+	FollowersURL      string                     `json:"followers_url"`
 	FollowingURL      string                     `json:"following_url"`
 	GistsURL          string                     `json:"gists_url"`
 	StarredURL        string                     `json:"starred_url"`
-	SubscriptionsURL  url.URL                    `json:"subscriptions_url"`
-	OrganizationsURL  url.URL                    `json:"organizations_url"`
-	ReposURL          url.URL                    `json:"repos_url"`
+	SubscriptionsURL  string                     `json:"subscriptions_url"`
+	OrganizationsURL  string                     `json:"organizations_url"`
+	ReposURL          string                     `json:"repos_url"`
 	EventsURL         string                     `json:"events_url"`
-	ReceivedEventsURL url.URL                    `json:"received_events_url"`
+	ReceivedEventsURL string                     `json:"received_events_url"`
 	Type              string                     `json:"type"`
 	SiteAdmin         bool                       `json:"site_admin"`
 	Permissions       OptCollaboratorPermissions `json:"permissions"`
@@ -1774,23 +1124,13 @@ func (s *Collaborator) GetID() int64 {
 	return s.ID
 }
 
-// GetEmail returns the value of Email.
-func (s *Collaborator) GetEmail() OptNilString {
-	return s.Email
-}
-
-// GetName returns the value of Name.
-func (s *Collaborator) GetName() OptNilString {
-	return s.Name
-}
-
 // GetNodeID returns the value of NodeID.
 func (s *Collaborator) GetNodeID() string {
 	return s.NodeID
 }
 
 // GetAvatarURL returns the value of AvatarURL.
-func (s *Collaborator) GetAvatarURL() url.URL {
+func (s *Collaborator) GetAvatarURL() string {
 	return s.AvatarURL
 }
 
@@ -1800,17 +1140,17 @@ func (s *Collaborator) GetGravatarID() NilString {
 }
 
 // GetURL returns the value of URL.
-func (s *Collaborator) GetURL() url.URL {
+func (s *Collaborator) GetURL() string {
 	return s.URL
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *Collaborator) GetHTMLURL() url.URL {
+func (s *Collaborator) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
 // GetFollowersURL returns the value of FollowersURL.
-func (s *Collaborator) GetFollowersURL() url.URL {
+func (s *Collaborator) GetFollowersURL() string {
 	return s.FollowersURL
 }
 
@@ -1830,17 +1170,17 @@ func (s *Collaborator) GetStarredURL() string {
 }
 
 // GetSubscriptionsURL returns the value of SubscriptionsURL.
-func (s *Collaborator) GetSubscriptionsURL() url.URL {
+func (s *Collaborator) GetSubscriptionsURL() string {
 	return s.SubscriptionsURL
 }
 
 // GetOrganizationsURL returns the value of OrganizationsURL.
-func (s *Collaborator) GetOrganizationsURL() url.URL {
+func (s *Collaborator) GetOrganizationsURL() string {
 	return s.OrganizationsURL
 }
 
 // GetReposURL returns the value of ReposURL.
-func (s *Collaborator) GetReposURL() url.URL {
+func (s *Collaborator) GetReposURL() string {
 	return s.ReposURL
 }
 
@@ -1850,7 +1190,7 @@ func (s *Collaborator) GetEventsURL() string {
 }
 
 // GetReceivedEventsURL returns the value of ReceivedEventsURL.
-func (s *Collaborator) GetReceivedEventsURL() url.URL {
+func (s *Collaborator) GetReceivedEventsURL() string {
 	return s.ReceivedEventsURL
 }
 
@@ -1889,23 +1229,13 @@ func (s *Collaborator) SetID(val int64) {
 	s.ID = val
 }
 
-// SetEmail sets the value of Email.
-func (s *Collaborator) SetEmail(val OptNilString) {
-	s.Email = val
-}
-
-// SetName sets the value of Name.
-func (s *Collaborator) SetName(val OptNilString) {
-	s.Name = val
-}
-
 // SetNodeID sets the value of NodeID.
 func (s *Collaborator) SetNodeID(val string) {
 	s.NodeID = val
 }
 
 // SetAvatarURL sets the value of AvatarURL.
-func (s *Collaborator) SetAvatarURL(val url.URL) {
+func (s *Collaborator) SetAvatarURL(val string) {
 	s.AvatarURL = val
 }
 
@@ -1915,17 +1245,17 @@ func (s *Collaborator) SetGravatarID(val NilString) {
 }
 
 // SetURL sets the value of URL.
-func (s *Collaborator) SetURL(val url.URL) {
+func (s *Collaborator) SetURL(val string) {
 	s.URL = val
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *Collaborator) SetHTMLURL(val url.URL) {
+func (s *Collaborator) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
 // SetFollowersURL sets the value of FollowersURL.
-func (s *Collaborator) SetFollowersURL(val url.URL) {
+func (s *Collaborator) SetFollowersURL(val string) {
 	s.FollowersURL = val
 }
 
@@ -1945,17 +1275,17 @@ func (s *Collaborator) SetStarredURL(val string) {
 }
 
 // SetSubscriptionsURL sets the value of SubscriptionsURL.
-func (s *Collaborator) SetSubscriptionsURL(val url.URL) {
+func (s *Collaborator) SetSubscriptionsURL(val string) {
 	s.SubscriptionsURL = val
 }
 
 // SetOrganizationsURL sets the value of OrganizationsURL.
-func (s *Collaborator) SetOrganizationsURL(val url.URL) {
+func (s *Collaborator) SetOrganizationsURL(val string) {
 	s.OrganizationsURL = val
 }
 
 // SetReposURL sets the value of ReposURL.
-func (s *Collaborator) SetReposURL(val url.URL) {
+func (s *Collaborator) SetReposURL(val string) {
 	s.ReposURL = val
 }
 
@@ -1965,7 +1295,7 @@ func (s *Collaborator) SetEventsURL(val string) {
 }
 
 // SetReceivedEventsURL sets the value of ReceivedEventsURL.
-func (s *Collaborator) SetReceivedEventsURL(val url.URL) {
+func (s *Collaborator) SetReceivedEventsURL(val string) {
 	s.ReceivedEventsURL = val
 }
 
@@ -2061,10 +1391,10 @@ type FullRepository struct {
 	FullName         string     `json:"full_name"`
 	Owner            SimpleUser `json:"owner"`
 	Private          bool       `json:"private"`
-	HTMLURL          url.URL    `json:"html_url"`
+	HTMLURL          string     `json:"html_url"`
 	Description      NilString  `json:"description"`
 	Fork             bool       `json:"fork"`
-	URL              url.URL    `json:"url"`
+	URL              string     `json:"url"`
 	ArchiveURL       string     `json:"archive_url"`
 	AssigneesURL     string     `json:"assignees_url"`
 	BlobsURL         string     `json:"blobs_url"`
@@ -2074,11 +1404,11 @@ type FullRepository struct {
 	CommitsURL       string     `json:"commits_url"`
 	CompareURL       string     `json:"compare_url"`
 	ContentsURL      string     `json:"contents_url"`
-	ContributorsURL  url.URL    `json:"contributors_url"`
-	DeploymentsURL   url.URL    `json:"deployments_url"`
-	DownloadsURL     url.URL    `json:"downloads_url"`
-	EventsURL        url.URL    `json:"events_url"`
-	ForksURL         url.URL    `json:"forks_url"`
+	ContributorsURL  string     `json:"contributors_url"`
+	DeploymentsURL   string     `json:"deployments_url"`
+	DownloadsURL     string     `json:"downloads_url"`
+	EventsURL        string     `json:"events_url"`
+	ForksURL         string     `json:"forks_url"`
 	GitCommitsURL    string     `json:"git_commits_url"`
 	GitRefsURL       string     `json:"git_refs_url"`
 	GitTagsURL       string     `json:"git_tags_url"`
@@ -2088,109 +1418,55 @@ type FullRepository struct {
 	IssuesURL        string     `json:"issues_url"`
 	KeysURL          string     `json:"keys_url"`
 	LabelsURL        string     `json:"labels_url"`
-	LanguagesURL     url.URL    `json:"languages_url"`
-	MergesURL        url.URL    `json:"merges_url"`
+	LanguagesURL     string     `json:"languages_url"`
+	MergesURL        string     `json:"merges_url"`
 	MilestonesURL    string     `json:"milestones_url"`
 	NotificationsURL string     `json:"notifications_url"`
 	PullsURL         string     `json:"pulls_url"`
 	ReleasesURL      string     `json:"releases_url"`
 	SSHURL           string     `json:"ssh_url"`
-	StargazersURL    url.URL    `json:"stargazers_url"`
+	StargazersURL    string     `json:"stargazers_url"`
 	StatusesURL      string     `json:"statuses_url"`
-	SubscribersURL   url.URL    `json:"subscribers_url"`
-	SubscriptionURL  url.URL    `json:"subscription_url"`
-	TagsURL          url.URL    `json:"tags_url"`
-	TeamsURL         url.URL    `json:"teams_url"`
+	SubscribersURL   string     `json:"subscribers_url"`
+	SubscriptionURL  string     `json:"subscription_url"`
+	TagsURL          string     `json:"tags_url"`
+	TeamsURL         string     `json:"teams_url"`
 	TreesURL         string     `json:"trees_url"`
 	CloneURL         string     `json:"clone_url"`
-	MirrorURL        NilURI     `json:"mirror_url"`
-	HooksURL         url.URL    `json:"hooks_url"`
-	SvnURL           url.URL    `json:"svn_url"`
-	Homepage         NilURI     `json:"homepage"`
+	MirrorURL        NilString  `json:"mirror_url"`
+	HooksURL         string     `json:"hooks_url"`
+	SvnURL           string     `json:"svn_url"`
+	Homepage         NilString  `json:"homepage"`
 	Language         NilString  `json:"language"`
 	ForksCount       int        `json:"forks_count"`
 	StargazersCount  int        `json:"stargazers_count"`
 	WatchersCount    int        `json:"watchers_count"`
-	// The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially
-	// created, the size is 0.
-	Size            int      `json:"size"`
-	DefaultBranch   string   `json:"default_branch"`
-	OpenIssuesCount int      `json:"open_issues_count"`
-	IsTemplate      OptBool  `json:"is_template"`
-	Topics          []string `json:"topics"`
-	HasIssues       bool     `json:"has_issues"`
-	HasProjects     bool     `json:"has_projects"`
-	HasWiki         bool     `json:"has_wiki"`
-	HasPages        bool     `json:"has_pages"`
-	HasDownloads    OptBool  `json:"has_downloads"`
-	HasDiscussions  bool     `json:"has_discussions"`
-	HasPullRequests OptBool  `json:"has_pull_requests"`
-	// The policy controlling who can create pull requests: all or collaborators_only.
-	PullRequestCreationPolicy OptFullRepositoryPullRequestCreationPolicy `json:"pull_request_creation_policy"`
-	Archived                  bool                                       `json:"archived"`
+	DefaultBranch    string     `json:"default_branch"`
+	OpenIssuesCount  int        `json:"open_issues_count"`
+	IsTemplate       OptBool    `json:"is_template"`
+	Topics           []string   `json:"topics"`
+	HasIssues        bool       `json:"has_issues"`
+	HasProjects      bool       `json:"has_projects"`
+	HasWiki          bool       `json:"has_wiki"`
+	HasPages         bool       `json:"has_pages"`
+	HasDownloads     OptBool    `json:"has_downloads"`
+	HasDiscussions   bool       `json:"has_discussions"`
+	HasPullRequests  OptBool    `json:"has_pull_requests"`
+	Archived         bool       `json:"archived"`
 	// Returns whether or not this repository disabled.
 	Disabled bool `json:"disabled"`
 	// The repository visibility: public, private, or internal.
-	Visibility         OptString                    `json:"visibility"`
-	PushedAt           time.Time                    `json:"pushed_at"`
-	CreatedAt          time.Time                    `json:"created_at"`
-	UpdatedAt          time.Time                    `json:"updated_at"`
-	Permissions        OptFullRepositoryPermissions `json:"permissions"`
-	AllowRebaseMerge   OptBool                      `json:"allow_rebase_merge"`
-	TemplateRepository OptNilNullableRepository     `json:"template_repository"`
-	// When present and non-empty, a temporary credential for read-only Git access to this repository. It
-	// expires five minutes after generation and cannot be used to push changes. Treat this value as
-	// sensitive and avoid recording it in logs.
-	TempCloneToken            OptNilString `json:"temp_clone_token"`
-	AllowSquashMerge          OptBool      `json:"allow_squash_merge"`
-	AllowAutoMerge            OptBool      `json:"allow_auto_merge"`
-	DeleteBranchOnMerge       OptBool      `json:"delete_branch_on_merge"`
-	AllowMergeCommit          OptBool      `json:"allow_merge_commit"`
-	AllowUpdateBranch         OptBool      `json:"allow_update_branch"`
-	UseSquashPrTitleAsDefault OptBool      `json:"use_squash_pr_title_as_default"`
-	// The default value for a squash merge commit title:
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
-	//    title (when more than one commit).
-	SquashMergeCommitTitle OptFullRepositorySquashMergeCommitTitle `json:"squash_merge_commit_title"`
-	// The default value for a squash merge commit message:
-	//
-	//  - `PR_BODY` - default to the pull request's body.
-	//  - `COMMIT_MESSAGES` - default to the branch's commit messages.
-	//  - `BLANK` - default to a blank commit message.
-	SquashMergeCommitMessage OptFullRepositorySquashMergeCommitMessage `json:"squash_merge_commit_message"`
-	// The default value for a merge commit title.
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
-	//    from branch-name).
-	MergeCommitTitle OptFullRepositoryMergeCommitTitle `json:"merge_commit_title"`
-	// The default value for a merge commit message.
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `PR_BODY` - default to the pull request's body.
-	//  - `BLANK` - default to a blank commit message.
-	MergeCommitMessage       OptFullRepositoryMergeCommitMessage `json:"merge_commit_message"`
-	AllowForking             OptBool                             `json:"allow_forking"`
-	WebCommitSignoffRequired OptBool                             `json:"web_commit_signoff_required"`
-	SubscribersCount         int                                 `json:"subscribers_count"`
-	NetworkCount             int                                 `json:"network_count"`
-	License                  NilNullableLicenseSimple            `json:"license"`
-	Organization             OptNilNullableSimpleUser            `json:"organization"`
-	Parent                   OptRepository                       `json:"parent"`
-	Source                   OptRepository                       `json:"source"`
-	Forks                    int                                 `json:"forks"`
-	MasterBranch             OptString                           `json:"master_branch"`
-	OpenIssues               int                                 `json:"open_issues"`
-	Watchers                 int                                 `json:"watchers"`
-	// Whether anonymous git access is allowed.
-	AnonymousAccessEnabled OptBool                   `json:"anonymous_access_enabled"`
-	CodeOfConduct          OptCodeOfConductSimple    `json:"code_of_conduct"`
-	SecurityAndAnalysis    OptNilSecurityAndAnalysis `json:"security_and_analysis"`
-	// The custom properties that were defined for the repository. The keys are the custom property names,
-	// and the values are the corresponding custom property values.
-	CustomProperties OptFullRepositoryCustomProperties `json:"custom_properties"`
+	Visibility   OptString                    `json:"visibility"`
+	PushedAt     time.Time                    `json:"pushed_at"`
+	CreatedAt    time.Time                    `json:"created_at"`
+	UpdatedAt    time.Time                    `json:"updated_at"`
+	Permissions  OptFullRepositoryPermissions `json:"permissions"`
+	Organization OptNilNullableSimpleUser     `json:"organization"`
+	Parent       OptRepository                `json:"parent"`
+	Source       OptRepository                `json:"source"`
+	Forks        int                          `json:"forks"`
+	OpenIssues   int                          `json:"open_issues"`
+	Watchers     int                          `json:"watchers"`
 }
 
 // GetID returns the value of ID.
@@ -2224,7 +1500,7 @@ func (s *FullRepository) GetPrivate() bool {
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *FullRepository) GetHTMLURL() url.URL {
+func (s *FullRepository) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
@@ -2239,7 +1515,7 @@ func (s *FullRepository) GetFork() bool {
 }
 
 // GetURL returns the value of URL.
-func (s *FullRepository) GetURL() url.URL {
+func (s *FullRepository) GetURL() string {
 	return s.URL
 }
 
@@ -2289,27 +1565,27 @@ func (s *FullRepository) GetContentsURL() string {
 }
 
 // GetContributorsURL returns the value of ContributorsURL.
-func (s *FullRepository) GetContributorsURL() url.URL {
+func (s *FullRepository) GetContributorsURL() string {
 	return s.ContributorsURL
 }
 
 // GetDeploymentsURL returns the value of DeploymentsURL.
-func (s *FullRepository) GetDeploymentsURL() url.URL {
+func (s *FullRepository) GetDeploymentsURL() string {
 	return s.DeploymentsURL
 }
 
 // GetDownloadsURL returns the value of DownloadsURL.
-func (s *FullRepository) GetDownloadsURL() url.URL {
+func (s *FullRepository) GetDownloadsURL() string {
 	return s.DownloadsURL
 }
 
 // GetEventsURL returns the value of EventsURL.
-func (s *FullRepository) GetEventsURL() url.URL {
+func (s *FullRepository) GetEventsURL() string {
 	return s.EventsURL
 }
 
 // GetForksURL returns the value of ForksURL.
-func (s *FullRepository) GetForksURL() url.URL {
+func (s *FullRepository) GetForksURL() string {
 	return s.ForksURL
 }
 
@@ -2359,12 +1635,12 @@ func (s *FullRepository) GetLabelsURL() string {
 }
 
 // GetLanguagesURL returns the value of LanguagesURL.
-func (s *FullRepository) GetLanguagesURL() url.URL {
+func (s *FullRepository) GetLanguagesURL() string {
 	return s.LanguagesURL
 }
 
 // GetMergesURL returns the value of MergesURL.
-func (s *FullRepository) GetMergesURL() url.URL {
+func (s *FullRepository) GetMergesURL() string {
 	return s.MergesURL
 }
 
@@ -2394,7 +1670,7 @@ func (s *FullRepository) GetSSHURL() string {
 }
 
 // GetStargazersURL returns the value of StargazersURL.
-func (s *FullRepository) GetStargazersURL() url.URL {
+func (s *FullRepository) GetStargazersURL() string {
 	return s.StargazersURL
 }
 
@@ -2404,22 +1680,22 @@ func (s *FullRepository) GetStatusesURL() string {
 }
 
 // GetSubscribersURL returns the value of SubscribersURL.
-func (s *FullRepository) GetSubscribersURL() url.URL {
+func (s *FullRepository) GetSubscribersURL() string {
 	return s.SubscribersURL
 }
 
 // GetSubscriptionURL returns the value of SubscriptionURL.
-func (s *FullRepository) GetSubscriptionURL() url.URL {
+func (s *FullRepository) GetSubscriptionURL() string {
 	return s.SubscriptionURL
 }
 
 // GetTagsURL returns the value of TagsURL.
-func (s *FullRepository) GetTagsURL() url.URL {
+func (s *FullRepository) GetTagsURL() string {
 	return s.TagsURL
 }
 
 // GetTeamsURL returns the value of TeamsURL.
-func (s *FullRepository) GetTeamsURL() url.URL {
+func (s *FullRepository) GetTeamsURL() string {
 	return s.TeamsURL
 }
 
@@ -2434,22 +1710,22 @@ func (s *FullRepository) GetCloneURL() string {
 }
 
 // GetMirrorURL returns the value of MirrorURL.
-func (s *FullRepository) GetMirrorURL() NilURI {
+func (s *FullRepository) GetMirrorURL() NilString {
 	return s.MirrorURL
 }
 
 // GetHooksURL returns the value of HooksURL.
-func (s *FullRepository) GetHooksURL() url.URL {
+func (s *FullRepository) GetHooksURL() string {
 	return s.HooksURL
 }
 
 // GetSvnURL returns the value of SvnURL.
-func (s *FullRepository) GetSvnURL() url.URL {
+func (s *FullRepository) GetSvnURL() string {
 	return s.SvnURL
 }
 
 // GetHomepage returns the value of Homepage.
-func (s *FullRepository) GetHomepage() NilURI {
+func (s *FullRepository) GetHomepage() NilString {
 	return s.Homepage
 }
 
@@ -2471,11 +1747,6 @@ func (s *FullRepository) GetStargazersCount() int {
 // GetWatchersCount returns the value of WatchersCount.
 func (s *FullRepository) GetWatchersCount() int {
 	return s.WatchersCount
-}
-
-// GetSize returns the value of Size.
-func (s *FullRepository) GetSize() int {
-	return s.Size
 }
 
 // GetDefaultBranch returns the value of DefaultBranch.
@@ -2533,11 +1804,6 @@ func (s *FullRepository) GetHasPullRequests() OptBool {
 	return s.HasPullRequests
 }
 
-// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
-func (s *FullRepository) GetPullRequestCreationPolicy() OptFullRepositoryPullRequestCreationPolicy {
-	return s.PullRequestCreationPolicy
-}
-
 // GetArchived returns the value of Archived.
 func (s *FullRepository) GetArchived() bool {
 	return s.Archived
@@ -2573,96 +1839,6 @@ func (s *FullRepository) GetPermissions() OptFullRepositoryPermissions {
 	return s.Permissions
 }
 
-// GetAllowRebaseMerge returns the value of AllowRebaseMerge.
-func (s *FullRepository) GetAllowRebaseMerge() OptBool {
-	return s.AllowRebaseMerge
-}
-
-// GetTemplateRepository returns the value of TemplateRepository.
-func (s *FullRepository) GetTemplateRepository() OptNilNullableRepository {
-	return s.TemplateRepository
-}
-
-// GetTempCloneToken returns the value of TempCloneToken.
-func (s *FullRepository) GetTempCloneToken() OptNilString {
-	return s.TempCloneToken
-}
-
-// GetAllowSquashMerge returns the value of AllowSquashMerge.
-func (s *FullRepository) GetAllowSquashMerge() OptBool {
-	return s.AllowSquashMerge
-}
-
-// GetAllowAutoMerge returns the value of AllowAutoMerge.
-func (s *FullRepository) GetAllowAutoMerge() OptBool {
-	return s.AllowAutoMerge
-}
-
-// GetDeleteBranchOnMerge returns the value of DeleteBranchOnMerge.
-func (s *FullRepository) GetDeleteBranchOnMerge() OptBool {
-	return s.DeleteBranchOnMerge
-}
-
-// GetAllowMergeCommit returns the value of AllowMergeCommit.
-func (s *FullRepository) GetAllowMergeCommit() OptBool {
-	return s.AllowMergeCommit
-}
-
-// GetAllowUpdateBranch returns the value of AllowUpdateBranch.
-func (s *FullRepository) GetAllowUpdateBranch() OptBool {
-	return s.AllowUpdateBranch
-}
-
-// GetUseSquashPrTitleAsDefault returns the value of UseSquashPrTitleAsDefault.
-func (s *FullRepository) GetUseSquashPrTitleAsDefault() OptBool {
-	return s.UseSquashPrTitleAsDefault
-}
-
-// GetSquashMergeCommitTitle returns the value of SquashMergeCommitTitle.
-func (s *FullRepository) GetSquashMergeCommitTitle() OptFullRepositorySquashMergeCommitTitle {
-	return s.SquashMergeCommitTitle
-}
-
-// GetSquashMergeCommitMessage returns the value of SquashMergeCommitMessage.
-func (s *FullRepository) GetSquashMergeCommitMessage() OptFullRepositorySquashMergeCommitMessage {
-	return s.SquashMergeCommitMessage
-}
-
-// GetMergeCommitTitle returns the value of MergeCommitTitle.
-func (s *FullRepository) GetMergeCommitTitle() OptFullRepositoryMergeCommitTitle {
-	return s.MergeCommitTitle
-}
-
-// GetMergeCommitMessage returns the value of MergeCommitMessage.
-func (s *FullRepository) GetMergeCommitMessage() OptFullRepositoryMergeCommitMessage {
-	return s.MergeCommitMessage
-}
-
-// GetAllowForking returns the value of AllowForking.
-func (s *FullRepository) GetAllowForking() OptBool {
-	return s.AllowForking
-}
-
-// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
-func (s *FullRepository) GetWebCommitSignoffRequired() OptBool {
-	return s.WebCommitSignoffRequired
-}
-
-// GetSubscribersCount returns the value of SubscribersCount.
-func (s *FullRepository) GetSubscribersCount() int {
-	return s.SubscribersCount
-}
-
-// GetNetworkCount returns the value of NetworkCount.
-func (s *FullRepository) GetNetworkCount() int {
-	return s.NetworkCount
-}
-
-// GetLicense returns the value of License.
-func (s *FullRepository) GetLicense() NilNullableLicenseSimple {
-	return s.License
-}
-
 // GetOrganization returns the value of Organization.
 func (s *FullRepository) GetOrganization() OptNilNullableSimpleUser {
 	return s.Organization
@@ -2683,11 +1859,6 @@ func (s *FullRepository) GetForks() int {
 	return s.Forks
 }
 
-// GetMasterBranch returns the value of MasterBranch.
-func (s *FullRepository) GetMasterBranch() OptString {
-	return s.MasterBranch
-}
-
 // GetOpenIssues returns the value of OpenIssues.
 func (s *FullRepository) GetOpenIssues() int {
 	return s.OpenIssues
@@ -2696,26 +1867,6 @@ func (s *FullRepository) GetOpenIssues() int {
 // GetWatchers returns the value of Watchers.
 func (s *FullRepository) GetWatchers() int {
 	return s.Watchers
-}
-
-// GetAnonymousAccessEnabled returns the value of AnonymousAccessEnabled.
-func (s *FullRepository) GetAnonymousAccessEnabled() OptBool {
-	return s.AnonymousAccessEnabled
-}
-
-// GetCodeOfConduct returns the value of CodeOfConduct.
-func (s *FullRepository) GetCodeOfConduct() OptCodeOfConductSimple {
-	return s.CodeOfConduct
-}
-
-// GetSecurityAndAnalysis returns the value of SecurityAndAnalysis.
-func (s *FullRepository) GetSecurityAndAnalysis() OptNilSecurityAndAnalysis {
-	return s.SecurityAndAnalysis
-}
-
-// GetCustomProperties returns the value of CustomProperties.
-func (s *FullRepository) GetCustomProperties() OptFullRepositoryCustomProperties {
-	return s.CustomProperties
 }
 
 // SetID sets the value of ID.
@@ -2749,7 +1900,7 @@ func (s *FullRepository) SetPrivate(val bool) {
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *FullRepository) SetHTMLURL(val url.URL) {
+func (s *FullRepository) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
@@ -2764,7 +1915,7 @@ func (s *FullRepository) SetFork(val bool) {
 }
 
 // SetURL sets the value of URL.
-func (s *FullRepository) SetURL(val url.URL) {
+func (s *FullRepository) SetURL(val string) {
 	s.URL = val
 }
 
@@ -2814,27 +1965,27 @@ func (s *FullRepository) SetContentsURL(val string) {
 }
 
 // SetContributorsURL sets the value of ContributorsURL.
-func (s *FullRepository) SetContributorsURL(val url.URL) {
+func (s *FullRepository) SetContributorsURL(val string) {
 	s.ContributorsURL = val
 }
 
 // SetDeploymentsURL sets the value of DeploymentsURL.
-func (s *FullRepository) SetDeploymentsURL(val url.URL) {
+func (s *FullRepository) SetDeploymentsURL(val string) {
 	s.DeploymentsURL = val
 }
 
 // SetDownloadsURL sets the value of DownloadsURL.
-func (s *FullRepository) SetDownloadsURL(val url.URL) {
+func (s *FullRepository) SetDownloadsURL(val string) {
 	s.DownloadsURL = val
 }
 
 // SetEventsURL sets the value of EventsURL.
-func (s *FullRepository) SetEventsURL(val url.URL) {
+func (s *FullRepository) SetEventsURL(val string) {
 	s.EventsURL = val
 }
 
 // SetForksURL sets the value of ForksURL.
-func (s *FullRepository) SetForksURL(val url.URL) {
+func (s *FullRepository) SetForksURL(val string) {
 	s.ForksURL = val
 }
 
@@ -2884,12 +2035,12 @@ func (s *FullRepository) SetLabelsURL(val string) {
 }
 
 // SetLanguagesURL sets the value of LanguagesURL.
-func (s *FullRepository) SetLanguagesURL(val url.URL) {
+func (s *FullRepository) SetLanguagesURL(val string) {
 	s.LanguagesURL = val
 }
 
 // SetMergesURL sets the value of MergesURL.
-func (s *FullRepository) SetMergesURL(val url.URL) {
+func (s *FullRepository) SetMergesURL(val string) {
 	s.MergesURL = val
 }
 
@@ -2919,7 +2070,7 @@ func (s *FullRepository) SetSSHURL(val string) {
 }
 
 // SetStargazersURL sets the value of StargazersURL.
-func (s *FullRepository) SetStargazersURL(val url.URL) {
+func (s *FullRepository) SetStargazersURL(val string) {
 	s.StargazersURL = val
 }
 
@@ -2929,22 +2080,22 @@ func (s *FullRepository) SetStatusesURL(val string) {
 }
 
 // SetSubscribersURL sets the value of SubscribersURL.
-func (s *FullRepository) SetSubscribersURL(val url.URL) {
+func (s *FullRepository) SetSubscribersURL(val string) {
 	s.SubscribersURL = val
 }
 
 // SetSubscriptionURL sets the value of SubscriptionURL.
-func (s *FullRepository) SetSubscriptionURL(val url.URL) {
+func (s *FullRepository) SetSubscriptionURL(val string) {
 	s.SubscriptionURL = val
 }
 
 // SetTagsURL sets the value of TagsURL.
-func (s *FullRepository) SetTagsURL(val url.URL) {
+func (s *FullRepository) SetTagsURL(val string) {
 	s.TagsURL = val
 }
 
 // SetTeamsURL sets the value of TeamsURL.
-func (s *FullRepository) SetTeamsURL(val url.URL) {
+func (s *FullRepository) SetTeamsURL(val string) {
 	s.TeamsURL = val
 }
 
@@ -2959,22 +2110,22 @@ func (s *FullRepository) SetCloneURL(val string) {
 }
 
 // SetMirrorURL sets the value of MirrorURL.
-func (s *FullRepository) SetMirrorURL(val NilURI) {
+func (s *FullRepository) SetMirrorURL(val NilString) {
 	s.MirrorURL = val
 }
 
 // SetHooksURL sets the value of HooksURL.
-func (s *FullRepository) SetHooksURL(val url.URL) {
+func (s *FullRepository) SetHooksURL(val string) {
 	s.HooksURL = val
 }
 
 // SetSvnURL sets the value of SvnURL.
-func (s *FullRepository) SetSvnURL(val url.URL) {
+func (s *FullRepository) SetSvnURL(val string) {
 	s.SvnURL = val
 }
 
 // SetHomepage sets the value of Homepage.
-func (s *FullRepository) SetHomepage(val NilURI) {
+func (s *FullRepository) SetHomepage(val NilString) {
 	s.Homepage = val
 }
 
@@ -2996,11 +2147,6 @@ func (s *FullRepository) SetStargazersCount(val int) {
 // SetWatchersCount sets the value of WatchersCount.
 func (s *FullRepository) SetWatchersCount(val int) {
 	s.WatchersCount = val
-}
-
-// SetSize sets the value of Size.
-func (s *FullRepository) SetSize(val int) {
-	s.Size = val
 }
 
 // SetDefaultBranch sets the value of DefaultBranch.
@@ -3058,11 +2204,6 @@ func (s *FullRepository) SetHasPullRequests(val OptBool) {
 	s.HasPullRequests = val
 }
 
-// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
-func (s *FullRepository) SetPullRequestCreationPolicy(val OptFullRepositoryPullRequestCreationPolicy) {
-	s.PullRequestCreationPolicy = val
-}
-
 // SetArchived sets the value of Archived.
 func (s *FullRepository) SetArchived(val bool) {
 	s.Archived = val
@@ -3098,96 +2239,6 @@ func (s *FullRepository) SetPermissions(val OptFullRepositoryPermissions) {
 	s.Permissions = val
 }
 
-// SetAllowRebaseMerge sets the value of AllowRebaseMerge.
-func (s *FullRepository) SetAllowRebaseMerge(val OptBool) {
-	s.AllowRebaseMerge = val
-}
-
-// SetTemplateRepository sets the value of TemplateRepository.
-func (s *FullRepository) SetTemplateRepository(val OptNilNullableRepository) {
-	s.TemplateRepository = val
-}
-
-// SetTempCloneToken sets the value of TempCloneToken.
-func (s *FullRepository) SetTempCloneToken(val OptNilString) {
-	s.TempCloneToken = val
-}
-
-// SetAllowSquashMerge sets the value of AllowSquashMerge.
-func (s *FullRepository) SetAllowSquashMerge(val OptBool) {
-	s.AllowSquashMerge = val
-}
-
-// SetAllowAutoMerge sets the value of AllowAutoMerge.
-func (s *FullRepository) SetAllowAutoMerge(val OptBool) {
-	s.AllowAutoMerge = val
-}
-
-// SetDeleteBranchOnMerge sets the value of DeleteBranchOnMerge.
-func (s *FullRepository) SetDeleteBranchOnMerge(val OptBool) {
-	s.DeleteBranchOnMerge = val
-}
-
-// SetAllowMergeCommit sets the value of AllowMergeCommit.
-func (s *FullRepository) SetAllowMergeCommit(val OptBool) {
-	s.AllowMergeCommit = val
-}
-
-// SetAllowUpdateBranch sets the value of AllowUpdateBranch.
-func (s *FullRepository) SetAllowUpdateBranch(val OptBool) {
-	s.AllowUpdateBranch = val
-}
-
-// SetUseSquashPrTitleAsDefault sets the value of UseSquashPrTitleAsDefault.
-func (s *FullRepository) SetUseSquashPrTitleAsDefault(val OptBool) {
-	s.UseSquashPrTitleAsDefault = val
-}
-
-// SetSquashMergeCommitTitle sets the value of SquashMergeCommitTitle.
-func (s *FullRepository) SetSquashMergeCommitTitle(val OptFullRepositorySquashMergeCommitTitle) {
-	s.SquashMergeCommitTitle = val
-}
-
-// SetSquashMergeCommitMessage sets the value of SquashMergeCommitMessage.
-func (s *FullRepository) SetSquashMergeCommitMessage(val OptFullRepositorySquashMergeCommitMessage) {
-	s.SquashMergeCommitMessage = val
-}
-
-// SetMergeCommitTitle sets the value of MergeCommitTitle.
-func (s *FullRepository) SetMergeCommitTitle(val OptFullRepositoryMergeCommitTitle) {
-	s.MergeCommitTitle = val
-}
-
-// SetMergeCommitMessage sets the value of MergeCommitMessage.
-func (s *FullRepository) SetMergeCommitMessage(val OptFullRepositoryMergeCommitMessage) {
-	s.MergeCommitMessage = val
-}
-
-// SetAllowForking sets the value of AllowForking.
-func (s *FullRepository) SetAllowForking(val OptBool) {
-	s.AllowForking = val
-}
-
-// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
-func (s *FullRepository) SetWebCommitSignoffRequired(val OptBool) {
-	s.WebCommitSignoffRequired = val
-}
-
-// SetSubscribersCount sets the value of SubscribersCount.
-func (s *FullRepository) SetSubscribersCount(val int) {
-	s.SubscribersCount = val
-}
-
-// SetNetworkCount sets the value of NetworkCount.
-func (s *FullRepository) SetNetworkCount(val int) {
-	s.NetworkCount = val
-}
-
-// SetLicense sets the value of License.
-func (s *FullRepository) SetLicense(val NilNullableLicenseSimple) {
-	s.License = val
-}
-
 // SetOrganization sets the value of Organization.
 func (s *FullRepository) SetOrganization(val OptNilNullableSimpleUser) {
 	s.Organization = val
@@ -3208,11 +2259,6 @@ func (s *FullRepository) SetForks(val int) {
 	s.Forks = val
 }
 
-// SetMasterBranch sets the value of MasterBranch.
-func (s *FullRepository) SetMasterBranch(val OptString) {
-	s.MasterBranch = val
-}
-
 // SetOpenIssues sets the value of OpenIssues.
 func (s *FullRepository) SetOpenIssues(val int) {
 	s.OpenIssues = val
@@ -3223,139 +2269,7 @@ func (s *FullRepository) SetWatchers(val int) {
 	s.Watchers = val
 }
 
-// SetAnonymousAccessEnabled sets the value of AnonymousAccessEnabled.
-func (s *FullRepository) SetAnonymousAccessEnabled(val OptBool) {
-	s.AnonymousAccessEnabled = val
-}
-
-// SetCodeOfConduct sets the value of CodeOfConduct.
-func (s *FullRepository) SetCodeOfConduct(val OptCodeOfConductSimple) {
-	s.CodeOfConduct = val
-}
-
-// SetSecurityAndAnalysis sets the value of SecurityAndAnalysis.
-func (s *FullRepository) SetSecurityAndAnalysis(val OptNilSecurityAndAnalysis) {
-	s.SecurityAndAnalysis = val
-}
-
-// SetCustomProperties sets the value of CustomProperties.
-func (s *FullRepository) SetCustomProperties(val OptFullRepositoryCustomProperties) {
-	s.CustomProperties = val
-}
-
 func (*FullRepository) reposGetRes() {}
-
-// The custom properties that were defined for the repository. The keys are the custom property names,
-// and the values are the corresponding custom property values.
-type FullRepositoryCustomProperties map[string]jx.Raw
-
-func (s *FullRepositoryCustomProperties) init() FullRepositoryCustomProperties {
-	m := *s
-	if m == nil {
-		m = map[string]jx.Raw{}
-		*s = m
-	}
-	return m
-}
-
-// The default value for a merge commit message.
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `PR_BODY` - default to the pull request's body.
-//   - `BLANK` - default to a blank commit message.
-type FullRepositoryMergeCommitMessage string
-
-const (
-	FullRepositoryMergeCommitMessagePRBODY  FullRepositoryMergeCommitMessage = "PR_BODY"
-	FullRepositoryMergeCommitMessagePRTITLE FullRepositoryMergeCommitMessage = "PR_TITLE"
-	FullRepositoryMergeCommitMessageBLANK   FullRepositoryMergeCommitMessage = "BLANK"
-)
-
-// AllValues returns all FullRepositoryMergeCommitMessage values.
-func (FullRepositoryMergeCommitMessage) AllValues() []FullRepositoryMergeCommitMessage {
-	return []FullRepositoryMergeCommitMessage{
-		FullRepositoryMergeCommitMessagePRBODY,
-		FullRepositoryMergeCommitMessagePRTITLE,
-		FullRepositoryMergeCommitMessageBLANK,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s FullRepositoryMergeCommitMessage) MarshalText() ([]byte, error) {
-	switch s {
-	case FullRepositoryMergeCommitMessagePRBODY:
-		return []byte(s), nil
-	case FullRepositoryMergeCommitMessagePRTITLE:
-		return []byte(s), nil
-	case FullRepositoryMergeCommitMessageBLANK:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *FullRepositoryMergeCommitMessage) UnmarshalText(data []byte) error {
-	switch FullRepositoryMergeCommitMessage(data) {
-	case FullRepositoryMergeCommitMessagePRBODY:
-		*s = FullRepositoryMergeCommitMessagePRBODY
-		return nil
-	case FullRepositoryMergeCommitMessagePRTITLE:
-		*s = FullRepositoryMergeCommitMessagePRTITLE
-		return nil
-	case FullRepositoryMergeCommitMessageBLANK:
-		*s = FullRepositoryMergeCommitMessageBLANK
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a merge commit title.
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
-//     from branch-name).
-type FullRepositoryMergeCommitTitle string
-
-const (
-	FullRepositoryMergeCommitTitlePRTITLE      FullRepositoryMergeCommitTitle = "PR_TITLE"
-	FullRepositoryMergeCommitTitleMERGEMESSAGE FullRepositoryMergeCommitTitle = "MERGE_MESSAGE"
-)
-
-// AllValues returns all FullRepositoryMergeCommitTitle values.
-func (FullRepositoryMergeCommitTitle) AllValues() []FullRepositoryMergeCommitTitle {
-	return []FullRepositoryMergeCommitTitle{
-		FullRepositoryMergeCommitTitlePRTITLE,
-		FullRepositoryMergeCommitTitleMERGEMESSAGE,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s FullRepositoryMergeCommitTitle) MarshalText() ([]byte, error) {
-	switch s {
-	case FullRepositoryMergeCommitTitlePRTITLE:
-		return []byte(s), nil
-	case FullRepositoryMergeCommitTitleMERGEMESSAGE:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *FullRepositoryMergeCommitTitle) UnmarshalText(data []byte) error {
-	switch FullRepositoryMergeCommitTitle(data) {
-	case FullRepositoryMergeCommitTitlePRTITLE:
-		*s = FullRepositoryMergeCommitTitlePRTITLE
-		return nil
-	case FullRepositoryMergeCommitTitleMERGEMESSAGE:
-		*s = FullRepositoryMergeCommitTitleMERGEMESSAGE
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 type FullRepositoryPermissions struct {
 	Admin    bool    `json:"admin"`
@@ -3415,248 +2329,86 @@ func (s *FullRepositoryPermissions) SetPull(val bool) {
 	s.Pull = val
 }
 
-// The policy controlling who can create pull requests: all or collaborators_only.
-type FullRepositoryPullRequestCreationPolicy string
-
-const (
-	FullRepositoryPullRequestCreationPolicyAll               FullRepositoryPullRequestCreationPolicy = "all"
-	FullRepositoryPullRequestCreationPolicyCollaboratorsOnly FullRepositoryPullRequestCreationPolicy = "collaborators_only"
-)
-
-// AllValues returns all FullRepositoryPullRequestCreationPolicy values.
-func (FullRepositoryPullRequestCreationPolicy) AllValues() []FullRepositoryPullRequestCreationPolicy {
-	return []FullRepositoryPullRequestCreationPolicy{
-		FullRepositoryPullRequestCreationPolicyAll,
-		FullRepositoryPullRequestCreationPolicyCollaboratorsOnly,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s FullRepositoryPullRequestCreationPolicy) MarshalText() ([]byte, error) {
-	switch s {
-	case FullRepositoryPullRequestCreationPolicyAll:
-		return []byte(s), nil
-	case FullRepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *FullRepositoryPullRequestCreationPolicy) UnmarshalText(data []byte) error {
-	switch FullRepositoryPullRequestCreationPolicy(data) {
-	case FullRepositoryPullRequestCreationPolicyAll:
-		*s = FullRepositoryPullRequestCreationPolicyAll
-		return nil
-	case FullRepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		*s = FullRepositoryPullRequestCreationPolicyCollaboratorsOnly
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a squash merge commit message:
-//
-//   - `PR_BODY` - default to the pull request's body.
-//   - `COMMIT_MESSAGES` - default to the branch's commit messages.
-//   - `BLANK` - default to a blank commit message.
-type FullRepositorySquashMergeCommitMessage string
-
-const (
-	FullRepositorySquashMergeCommitMessagePRBODY         FullRepositorySquashMergeCommitMessage = "PR_BODY"
-	FullRepositorySquashMergeCommitMessageCOMMITMESSAGES FullRepositorySquashMergeCommitMessage = "COMMIT_MESSAGES"
-	FullRepositorySquashMergeCommitMessageBLANK          FullRepositorySquashMergeCommitMessage = "BLANK"
-)
-
-// AllValues returns all FullRepositorySquashMergeCommitMessage values.
-func (FullRepositorySquashMergeCommitMessage) AllValues() []FullRepositorySquashMergeCommitMessage {
-	return []FullRepositorySquashMergeCommitMessage{
-		FullRepositorySquashMergeCommitMessagePRBODY,
-		FullRepositorySquashMergeCommitMessageCOMMITMESSAGES,
-		FullRepositorySquashMergeCommitMessageBLANK,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s FullRepositorySquashMergeCommitMessage) MarshalText() ([]byte, error) {
-	switch s {
-	case FullRepositorySquashMergeCommitMessagePRBODY:
-		return []byte(s), nil
-	case FullRepositorySquashMergeCommitMessageCOMMITMESSAGES:
-		return []byte(s), nil
-	case FullRepositorySquashMergeCommitMessageBLANK:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *FullRepositorySquashMergeCommitMessage) UnmarshalText(data []byte) error {
-	switch FullRepositorySquashMergeCommitMessage(data) {
-	case FullRepositorySquashMergeCommitMessagePRBODY:
-		*s = FullRepositorySquashMergeCommitMessagePRBODY
-		return nil
-	case FullRepositorySquashMergeCommitMessageCOMMITMESSAGES:
-		*s = FullRepositorySquashMergeCommitMessageCOMMITMESSAGES
-		return nil
-	case FullRepositorySquashMergeCommitMessageBLANK:
-		*s = FullRepositorySquashMergeCommitMessageBLANK
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a squash merge commit title:
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
-//     title (when more than one commit).
-type FullRepositorySquashMergeCommitTitle string
-
-const (
-	FullRepositorySquashMergeCommitTitlePRTITLE         FullRepositorySquashMergeCommitTitle = "PR_TITLE"
-	FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE FullRepositorySquashMergeCommitTitle = "COMMIT_OR_PR_TITLE"
-)
-
-// AllValues returns all FullRepositorySquashMergeCommitTitle values.
-func (FullRepositorySquashMergeCommitTitle) AllValues() []FullRepositorySquashMergeCommitTitle {
-	return []FullRepositorySquashMergeCommitTitle{
-		FullRepositorySquashMergeCommitTitlePRTITLE,
-		FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s FullRepositorySquashMergeCommitTitle) MarshalText() ([]byte, error) {
-	switch s {
-	case FullRepositorySquashMergeCommitTitlePRTITLE:
-		return []byte(s), nil
-	case FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *FullRepositorySquashMergeCommitTitle) UnmarshalText(data []byte) error {
-	switch FullRepositorySquashMergeCommitTitle(data) {
-	case FullRepositorySquashMergeCommitTitlePRTITLE:
-		*s = FullRepositorySquashMergeCommitTitlePRTITLE
-		return nil
-	case FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE:
-		*s = FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
 // Minimal Repository.
 // Ref: #/components/schemas/minimal-repository
 type MinimalRepository struct {
-	ID               int64        `json:"id"`
-	NodeID           string       `json:"node_id"`
-	Name             string       `json:"name"`
-	FullName         string       `json:"full_name"`
-	Owner            SimpleUser   `json:"owner"`
-	Private          bool         `json:"private"`
-	HTMLURL          url.URL      `json:"html_url"`
-	Description      NilString    `json:"description"`
-	Fork             bool         `json:"fork"`
-	URL              url.URL      `json:"url"`
-	ArchiveURL       string       `json:"archive_url"`
-	AssigneesURL     string       `json:"assignees_url"`
-	BlobsURL         string       `json:"blobs_url"`
-	BranchesURL      string       `json:"branches_url"`
-	CollaboratorsURL string       `json:"collaborators_url"`
-	CommentsURL      string       `json:"comments_url"`
-	CommitsURL       string       `json:"commits_url"`
-	CompareURL       string       `json:"compare_url"`
-	ContentsURL      string       `json:"contents_url"`
-	ContributorsURL  url.URL      `json:"contributors_url"`
-	DeploymentsURL   url.URL      `json:"deployments_url"`
-	DownloadsURL     url.URL      `json:"downloads_url"`
-	EventsURL        url.URL      `json:"events_url"`
-	ForksURL         url.URL      `json:"forks_url"`
-	GitCommitsURL    string       `json:"git_commits_url"`
-	GitRefsURL       string       `json:"git_refs_url"`
-	GitTagsURL       string       `json:"git_tags_url"`
-	GitURL           OptString    `json:"git_url"`
-	IssueCommentURL  string       `json:"issue_comment_url"`
-	IssueEventsURL   string       `json:"issue_events_url"`
-	IssuesURL        string       `json:"issues_url"`
-	KeysURL          string       `json:"keys_url"`
-	LabelsURL        string       `json:"labels_url"`
-	LanguagesURL     url.URL      `json:"languages_url"`
-	MergesURL        url.URL      `json:"merges_url"`
-	MilestonesURL    string       `json:"milestones_url"`
-	NotificationsURL string       `json:"notifications_url"`
-	PullsURL         string       `json:"pulls_url"`
-	ReleasesURL      string       `json:"releases_url"`
-	SSHURL           OptString    `json:"ssh_url"`
-	StargazersURL    url.URL      `json:"stargazers_url"`
-	StatusesURL      string       `json:"statuses_url"`
-	SubscribersURL   url.URL      `json:"subscribers_url"`
-	SubscriptionURL  url.URL      `json:"subscription_url"`
-	TagsURL          url.URL      `json:"tags_url"`
-	TeamsURL         url.URL      `json:"teams_url"`
-	TreesURL         string       `json:"trees_url"`
-	CloneURL         OptString    `json:"clone_url"`
-	MirrorURL        OptNilString `json:"mirror_url"`
-	HooksURL         url.URL      `json:"hooks_url"`
-	SvnURL           OptString    `json:"svn_url"`
-	Homepage         OptNilString `json:"homepage"`
-	Language         OptNilString `json:"language"`
-	ForksCount       OptInt       `json:"forks_count"`
-	StargazersCount  OptInt       `json:"stargazers_count"`
-	WatchersCount    OptInt       `json:"watchers_count"`
-	// The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially
-	// created, the size is 0.
-	Size            OptInt    `json:"size"`
-	DefaultBranch   OptString `json:"default_branch"`
-	OpenIssuesCount OptInt    `json:"open_issues_count"`
-	IsTemplate      OptBool   `json:"is_template"`
-	Topics          []string  `json:"topics"`
-	HasIssues       OptBool   `json:"has_issues"`
-	HasProjects     OptBool   `json:"has_projects"`
-	HasWiki         OptBool   `json:"has_wiki"`
-	HasPages        OptBool   `json:"has_pages"`
-	HasDownloads    OptBool   `json:"has_downloads"`
-	HasDiscussions  OptBool   `json:"has_discussions"`
-	HasPullRequests OptBool   `json:"has_pull_requests"`
-	// The policy controlling who can create pull requests: all or collaborators_only.
-	PullRequestCreationPolicy OptMinimalRepositoryPullRequestCreationPolicy `json:"pull_request_creation_policy"`
-	Archived                  OptBool                                       `json:"archived"`
-	Disabled                  OptBool                                       `json:"disabled"`
-	Visibility                OptString                                     `json:"visibility"`
-	PushedAt                  OptNilDateTime                                `json:"pushed_at"`
-	CreatedAt                 OptNilDateTime                                `json:"created_at"`
-	UpdatedAt                 OptNilDateTime                                `json:"updated_at"`
-	Permissions               OptMinimalRepositoryPermissions               `json:"permissions"`
-	RoleName                  OptString                                     `json:"role_name"`
-	// When present and non-empty, a temporary credential for read-only Git access to this repository. It
-	// expires five minutes after generation and cannot be used to push changes. Treat this value as
-	// sensitive and avoid recording it in logs.
-	TempCloneToken           OptString                      `json:"temp_clone_token"`
-	DeleteBranchOnMerge      OptBool                        `json:"delete_branch_on_merge"`
-	SubscribersCount         OptInt                         `json:"subscribers_count"`
-	NetworkCount             OptInt                         `json:"network_count"`
-	CodeOfConduct            OptCodeOfConduct               `json:"code_of_conduct"`
-	License                  OptNilMinimalRepositoryLicense `json:"license"`
-	Forks                    OptInt                         `json:"forks"`
-	OpenIssues               OptInt                         `json:"open_issues"`
-	Watchers                 OptInt                         `json:"watchers"`
-	AllowForking             OptBool                        `json:"allow_forking"`
-	WebCommitSignoffRequired OptBool                        `json:"web_commit_signoff_required"`
-	SecurityAndAnalysis      OptNilSecurityAndAnalysis      `json:"security_and_analysis"`
-	// The custom properties that were defined for the repository. The keys are the custom property names,
-	// and the values are the corresponding custom property values.
-	CustomProperties OptMinimalRepositoryCustomProperties `json:"custom_properties"`
+	ID               int64                           `json:"id"`
+	NodeID           string                          `json:"node_id"`
+	Name             string                          `json:"name"`
+	FullName         string                          `json:"full_name"`
+	Owner            SimpleUser                      `json:"owner"`
+	Private          bool                            `json:"private"`
+	HTMLURL          string                          `json:"html_url"`
+	Description      NilString                       `json:"description"`
+	Fork             bool                            `json:"fork"`
+	URL              string                          `json:"url"`
+	ArchiveURL       string                          `json:"archive_url"`
+	AssigneesURL     string                          `json:"assignees_url"`
+	BlobsURL         string                          `json:"blobs_url"`
+	BranchesURL      string                          `json:"branches_url"`
+	CollaboratorsURL string                          `json:"collaborators_url"`
+	CommentsURL      string                          `json:"comments_url"`
+	CommitsURL       string                          `json:"commits_url"`
+	CompareURL       string                          `json:"compare_url"`
+	ContentsURL      string                          `json:"contents_url"`
+	ContributorsURL  string                          `json:"contributors_url"`
+	DeploymentsURL   string                          `json:"deployments_url"`
+	DownloadsURL     string                          `json:"downloads_url"`
+	EventsURL        string                          `json:"events_url"`
+	ForksURL         string                          `json:"forks_url"`
+	GitCommitsURL    string                          `json:"git_commits_url"`
+	GitRefsURL       string                          `json:"git_refs_url"`
+	GitTagsURL       string                          `json:"git_tags_url"`
+	GitURL           OptString                       `json:"git_url"`
+	IssueCommentURL  string                          `json:"issue_comment_url"`
+	IssueEventsURL   string                          `json:"issue_events_url"`
+	IssuesURL        string                          `json:"issues_url"`
+	KeysURL          string                          `json:"keys_url"`
+	LabelsURL        string                          `json:"labels_url"`
+	LanguagesURL     string                          `json:"languages_url"`
+	MergesURL        string                          `json:"merges_url"`
+	MilestonesURL    string                          `json:"milestones_url"`
+	NotificationsURL string                          `json:"notifications_url"`
+	PullsURL         string                          `json:"pulls_url"`
+	ReleasesURL      string                          `json:"releases_url"`
+	SSHURL           OptString                       `json:"ssh_url"`
+	StargazersURL    string                          `json:"stargazers_url"`
+	StatusesURL      string                          `json:"statuses_url"`
+	SubscribersURL   string                          `json:"subscribers_url"`
+	SubscriptionURL  string                          `json:"subscription_url"`
+	TagsURL          string                          `json:"tags_url"`
+	TeamsURL         string                          `json:"teams_url"`
+	TreesURL         string                          `json:"trees_url"`
+	CloneURL         OptString                       `json:"clone_url"`
+	MirrorURL        OptNilString                    `json:"mirror_url"`
+	HooksURL         string                          `json:"hooks_url"`
+	SvnURL           OptString                       `json:"svn_url"`
+	Homepage         OptNilString                    `json:"homepage"`
+	Language         OptNilString                    `json:"language"`
+	ForksCount       OptInt                          `json:"forks_count"`
+	StargazersCount  OptInt                          `json:"stargazers_count"`
+	WatchersCount    OptInt                          `json:"watchers_count"`
+	DefaultBranch    OptString                       `json:"default_branch"`
+	OpenIssuesCount  OptInt                          `json:"open_issues_count"`
+	IsTemplate       OptBool                         `json:"is_template"`
+	Topics           []string                        `json:"topics"`
+	HasIssues        OptBool                         `json:"has_issues"`
+	HasProjects      OptBool                         `json:"has_projects"`
+	HasWiki          OptBool                         `json:"has_wiki"`
+	HasPages         OptBool                         `json:"has_pages"`
+	HasDownloads     OptBool                         `json:"has_downloads"`
+	HasDiscussions   OptBool                         `json:"has_discussions"`
+	HasPullRequests  OptBool                         `json:"has_pull_requests"`
+	Archived         OptBool                         `json:"archived"`
+	Disabled         OptBool                         `json:"disabled"`
+	Visibility       OptString                       `json:"visibility"`
+	PushedAt         OptNilDateTime                  `json:"pushed_at"`
+	CreatedAt        OptNilDateTime                  `json:"created_at"`
+	UpdatedAt        OptNilDateTime                  `json:"updated_at"`
+	Permissions      OptMinimalRepositoryPermissions `json:"permissions"`
+	Forks            OptInt                          `json:"forks"`
+	OpenIssues       OptInt                          `json:"open_issues"`
+	Watchers         OptInt                          `json:"watchers"`
 }
 
 // GetID returns the value of ID.
@@ -3690,7 +2442,7 @@ func (s *MinimalRepository) GetPrivate() bool {
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *MinimalRepository) GetHTMLURL() url.URL {
+func (s *MinimalRepository) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
@@ -3705,7 +2457,7 @@ func (s *MinimalRepository) GetFork() bool {
 }
 
 // GetURL returns the value of URL.
-func (s *MinimalRepository) GetURL() url.URL {
+func (s *MinimalRepository) GetURL() string {
 	return s.URL
 }
 
@@ -3755,27 +2507,27 @@ func (s *MinimalRepository) GetContentsURL() string {
 }
 
 // GetContributorsURL returns the value of ContributorsURL.
-func (s *MinimalRepository) GetContributorsURL() url.URL {
+func (s *MinimalRepository) GetContributorsURL() string {
 	return s.ContributorsURL
 }
 
 // GetDeploymentsURL returns the value of DeploymentsURL.
-func (s *MinimalRepository) GetDeploymentsURL() url.URL {
+func (s *MinimalRepository) GetDeploymentsURL() string {
 	return s.DeploymentsURL
 }
 
 // GetDownloadsURL returns the value of DownloadsURL.
-func (s *MinimalRepository) GetDownloadsURL() url.URL {
+func (s *MinimalRepository) GetDownloadsURL() string {
 	return s.DownloadsURL
 }
 
 // GetEventsURL returns the value of EventsURL.
-func (s *MinimalRepository) GetEventsURL() url.URL {
+func (s *MinimalRepository) GetEventsURL() string {
 	return s.EventsURL
 }
 
 // GetForksURL returns the value of ForksURL.
-func (s *MinimalRepository) GetForksURL() url.URL {
+func (s *MinimalRepository) GetForksURL() string {
 	return s.ForksURL
 }
 
@@ -3825,12 +2577,12 @@ func (s *MinimalRepository) GetLabelsURL() string {
 }
 
 // GetLanguagesURL returns the value of LanguagesURL.
-func (s *MinimalRepository) GetLanguagesURL() url.URL {
+func (s *MinimalRepository) GetLanguagesURL() string {
 	return s.LanguagesURL
 }
 
 // GetMergesURL returns the value of MergesURL.
-func (s *MinimalRepository) GetMergesURL() url.URL {
+func (s *MinimalRepository) GetMergesURL() string {
 	return s.MergesURL
 }
 
@@ -3860,7 +2612,7 @@ func (s *MinimalRepository) GetSSHURL() OptString {
 }
 
 // GetStargazersURL returns the value of StargazersURL.
-func (s *MinimalRepository) GetStargazersURL() url.URL {
+func (s *MinimalRepository) GetStargazersURL() string {
 	return s.StargazersURL
 }
 
@@ -3870,22 +2622,22 @@ func (s *MinimalRepository) GetStatusesURL() string {
 }
 
 // GetSubscribersURL returns the value of SubscribersURL.
-func (s *MinimalRepository) GetSubscribersURL() url.URL {
+func (s *MinimalRepository) GetSubscribersURL() string {
 	return s.SubscribersURL
 }
 
 // GetSubscriptionURL returns the value of SubscriptionURL.
-func (s *MinimalRepository) GetSubscriptionURL() url.URL {
+func (s *MinimalRepository) GetSubscriptionURL() string {
 	return s.SubscriptionURL
 }
 
 // GetTagsURL returns the value of TagsURL.
-func (s *MinimalRepository) GetTagsURL() url.URL {
+func (s *MinimalRepository) GetTagsURL() string {
 	return s.TagsURL
 }
 
 // GetTeamsURL returns the value of TeamsURL.
-func (s *MinimalRepository) GetTeamsURL() url.URL {
+func (s *MinimalRepository) GetTeamsURL() string {
 	return s.TeamsURL
 }
 
@@ -3905,7 +2657,7 @@ func (s *MinimalRepository) GetMirrorURL() OptNilString {
 }
 
 // GetHooksURL returns the value of HooksURL.
-func (s *MinimalRepository) GetHooksURL() url.URL {
+func (s *MinimalRepository) GetHooksURL() string {
 	return s.HooksURL
 }
 
@@ -3937,11 +2689,6 @@ func (s *MinimalRepository) GetStargazersCount() OptInt {
 // GetWatchersCount returns the value of WatchersCount.
 func (s *MinimalRepository) GetWatchersCount() OptInt {
 	return s.WatchersCount
-}
-
-// GetSize returns the value of Size.
-func (s *MinimalRepository) GetSize() OptInt {
-	return s.Size
 }
 
 // GetDefaultBranch returns the value of DefaultBranch.
@@ -3999,11 +2746,6 @@ func (s *MinimalRepository) GetHasPullRequests() OptBool {
 	return s.HasPullRequests
 }
 
-// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
-func (s *MinimalRepository) GetPullRequestCreationPolicy() OptMinimalRepositoryPullRequestCreationPolicy {
-	return s.PullRequestCreationPolicy
-}
-
 // GetArchived returns the value of Archived.
 func (s *MinimalRepository) GetArchived() OptBool {
 	return s.Archived
@@ -4039,41 +2781,6 @@ func (s *MinimalRepository) GetPermissions() OptMinimalRepositoryPermissions {
 	return s.Permissions
 }
 
-// GetRoleName returns the value of RoleName.
-func (s *MinimalRepository) GetRoleName() OptString {
-	return s.RoleName
-}
-
-// GetTempCloneToken returns the value of TempCloneToken.
-func (s *MinimalRepository) GetTempCloneToken() OptString {
-	return s.TempCloneToken
-}
-
-// GetDeleteBranchOnMerge returns the value of DeleteBranchOnMerge.
-func (s *MinimalRepository) GetDeleteBranchOnMerge() OptBool {
-	return s.DeleteBranchOnMerge
-}
-
-// GetSubscribersCount returns the value of SubscribersCount.
-func (s *MinimalRepository) GetSubscribersCount() OptInt {
-	return s.SubscribersCount
-}
-
-// GetNetworkCount returns the value of NetworkCount.
-func (s *MinimalRepository) GetNetworkCount() OptInt {
-	return s.NetworkCount
-}
-
-// GetCodeOfConduct returns the value of CodeOfConduct.
-func (s *MinimalRepository) GetCodeOfConduct() OptCodeOfConduct {
-	return s.CodeOfConduct
-}
-
-// GetLicense returns the value of License.
-func (s *MinimalRepository) GetLicense() OptNilMinimalRepositoryLicense {
-	return s.License
-}
-
 // GetForks returns the value of Forks.
 func (s *MinimalRepository) GetForks() OptInt {
 	return s.Forks
@@ -4087,26 +2794,6 @@ func (s *MinimalRepository) GetOpenIssues() OptInt {
 // GetWatchers returns the value of Watchers.
 func (s *MinimalRepository) GetWatchers() OptInt {
 	return s.Watchers
-}
-
-// GetAllowForking returns the value of AllowForking.
-func (s *MinimalRepository) GetAllowForking() OptBool {
-	return s.AllowForking
-}
-
-// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
-func (s *MinimalRepository) GetWebCommitSignoffRequired() OptBool {
-	return s.WebCommitSignoffRequired
-}
-
-// GetSecurityAndAnalysis returns the value of SecurityAndAnalysis.
-func (s *MinimalRepository) GetSecurityAndAnalysis() OptNilSecurityAndAnalysis {
-	return s.SecurityAndAnalysis
-}
-
-// GetCustomProperties returns the value of CustomProperties.
-func (s *MinimalRepository) GetCustomProperties() OptMinimalRepositoryCustomProperties {
-	return s.CustomProperties
 }
 
 // SetID sets the value of ID.
@@ -4140,7 +2827,7 @@ func (s *MinimalRepository) SetPrivate(val bool) {
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *MinimalRepository) SetHTMLURL(val url.URL) {
+func (s *MinimalRepository) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
@@ -4155,7 +2842,7 @@ func (s *MinimalRepository) SetFork(val bool) {
 }
 
 // SetURL sets the value of URL.
-func (s *MinimalRepository) SetURL(val url.URL) {
+func (s *MinimalRepository) SetURL(val string) {
 	s.URL = val
 }
 
@@ -4205,27 +2892,27 @@ func (s *MinimalRepository) SetContentsURL(val string) {
 }
 
 // SetContributorsURL sets the value of ContributorsURL.
-func (s *MinimalRepository) SetContributorsURL(val url.URL) {
+func (s *MinimalRepository) SetContributorsURL(val string) {
 	s.ContributorsURL = val
 }
 
 // SetDeploymentsURL sets the value of DeploymentsURL.
-func (s *MinimalRepository) SetDeploymentsURL(val url.URL) {
+func (s *MinimalRepository) SetDeploymentsURL(val string) {
 	s.DeploymentsURL = val
 }
 
 // SetDownloadsURL sets the value of DownloadsURL.
-func (s *MinimalRepository) SetDownloadsURL(val url.URL) {
+func (s *MinimalRepository) SetDownloadsURL(val string) {
 	s.DownloadsURL = val
 }
 
 // SetEventsURL sets the value of EventsURL.
-func (s *MinimalRepository) SetEventsURL(val url.URL) {
+func (s *MinimalRepository) SetEventsURL(val string) {
 	s.EventsURL = val
 }
 
 // SetForksURL sets the value of ForksURL.
-func (s *MinimalRepository) SetForksURL(val url.URL) {
+func (s *MinimalRepository) SetForksURL(val string) {
 	s.ForksURL = val
 }
 
@@ -4275,12 +2962,12 @@ func (s *MinimalRepository) SetLabelsURL(val string) {
 }
 
 // SetLanguagesURL sets the value of LanguagesURL.
-func (s *MinimalRepository) SetLanguagesURL(val url.URL) {
+func (s *MinimalRepository) SetLanguagesURL(val string) {
 	s.LanguagesURL = val
 }
 
 // SetMergesURL sets the value of MergesURL.
-func (s *MinimalRepository) SetMergesURL(val url.URL) {
+func (s *MinimalRepository) SetMergesURL(val string) {
 	s.MergesURL = val
 }
 
@@ -4310,7 +2997,7 @@ func (s *MinimalRepository) SetSSHURL(val OptString) {
 }
 
 // SetStargazersURL sets the value of StargazersURL.
-func (s *MinimalRepository) SetStargazersURL(val url.URL) {
+func (s *MinimalRepository) SetStargazersURL(val string) {
 	s.StargazersURL = val
 }
 
@@ -4320,22 +3007,22 @@ func (s *MinimalRepository) SetStatusesURL(val string) {
 }
 
 // SetSubscribersURL sets the value of SubscribersURL.
-func (s *MinimalRepository) SetSubscribersURL(val url.URL) {
+func (s *MinimalRepository) SetSubscribersURL(val string) {
 	s.SubscribersURL = val
 }
 
 // SetSubscriptionURL sets the value of SubscriptionURL.
-func (s *MinimalRepository) SetSubscriptionURL(val url.URL) {
+func (s *MinimalRepository) SetSubscriptionURL(val string) {
 	s.SubscriptionURL = val
 }
 
 // SetTagsURL sets the value of TagsURL.
-func (s *MinimalRepository) SetTagsURL(val url.URL) {
+func (s *MinimalRepository) SetTagsURL(val string) {
 	s.TagsURL = val
 }
 
 // SetTeamsURL sets the value of TeamsURL.
-func (s *MinimalRepository) SetTeamsURL(val url.URL) {
+func (s *MinimalRepository) SetTeamsURL(val string) {
 	s.TeamsURL = val
 }
 
@@ -4355,7 +3042,7 @@ func (s *MinimalRepository) SetMirrorURL(val OptNilString) {
 }
 
 // SetHooksURL sets the value of HooksURL.
-func (s *MinimalRepository) SetHooksURL(val url.URL) {
+func (s *MinimalRepository) SetHooksURL(val string) {
 	s.HooksURL = val
 }
 
@@ -4387,11 +3074,6 @@ func (s *MinimalRepository) SetStargazersCount(val OptInt) {
 // SetWatchersCount sets the value of WatchersCount.
 func (s *MinimalRepository) SetWatchersCount(val OptInt) {
 	s.WatchersCount = val
-}
-
-// SetSize sets the value of Size.
-func (s *MinimalRepository) SetSize(val OptInt) {
-	s.Size = val
 }
 
 // SetDefaultBranch sets the value of DefaultBranch.
@@ -4449,11 +3131,6 @@ func (s *MinimalRepository) SetHasPullRequests(val OptBool) {
 	s.HasPullRequests = val
 }
 
-// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
-func (s *MinimalRepository) SetPullRequestCreationPolicy(val OptMinimalRepositoryPullRequestCreationPolicy) {
-	s.PullRequestCreationPolicy = val
-}
-
 // SetArchived sets the value of Archived.
 func (s *MinimalRepository) SetArchived(val OptBool) {
 	s.Archived = val
@@ -4489,41 +3166,6 @@ func (s *MinimalRepository) SetPermissions(val OptMinimalRepositoryPermissions) 
 	s.Permissions = val
 }
 
-// SetRoleName sets the value of RoleName.
-func (s *MinimalRepository) SetRoleName(val OptString) {
-	s.RoleName = val
-}
-
-// SetTempCloneToken sets the value of TempCloneToken.
-func (s *MinimalRepository) SetTempCloneToken(val OptString) {
-	s.TempCloneToken = val
-}
-
-// SetDeleteBranchOnMerge sets the value of DeleteBranchOnMerge.
-func (s *MinimalRepository) SetDeleteBranchOnMerge(val OptBool) {
-	s.DeleteBranchOnMerge = val
-}
-
-// SetSubscribersCount sets the value of SubscribersCount.
-func (s *MinimalRepository) SetSubscribersCount(val OptInt) {
-	s.SubscribersCount = val
-}
-
-// SetNetworkCount sets the value of NetworkCount.
-func (s *MinimalRepository) SetNetworkCount(val OptInt) {
-	s.NetworkCount = val
-}
-
-// SetCodeOfConduct sets the value of CodeOfConduct.
-func (s *MinimalRepository) SetCodeOfConduct(val OptCodeOfConduct) {
-	s.CodeOfConduct = val
-}
-
-// SetLicense sets the value of License.
-func (s *MinimalRepository) SetLicense(val OptNilMinimalRepositoryLicense) {
-	s.License = val
-}
-
 // SetForks sets the value of Forks.
 func (s *MinimalRepository) SetForks(val OptInt) {
 	s.Forks = val
@@ -4537,97 +3179,6 @@ func (s *MinimalRepository) SetOpenIssues(val OptInt) {
 // SetWatchers sets the value of Watchers.
 func (s *MinimalRepository) SetWatchers(val OptInt) {
 	s.Watchers = val
-}
-
-// SetAllowForking sets the value of AllowForking.
-func (s *MinimalRepository) SetAllowForking(val OptBool) {
-	s.AllowForking = val
-}
-
-// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
-func (s *MinimalRepository) SetWebCommitSignoffRequired(val OptBool) {
-	s.WebCommitSignoffRequired = val
-}
-
-// SetSecurityAndAnalysis sets the value of SecurityAndAnalysis.
-func (s *MinimalRepository) SetSecurityAndAnalysis(val OptNilSecurityAndAnalysis) {
-	s.SecurityAndAnalysis = val
-}
-
-// SetCustomProperties sets the value of CustomProperties.
-func (s *MinimalRepository) SetCustomProperties(val OptMinimalRepositoryCustomProperties) {
-	s.CustomProperties = val
-}
-
-// The custom properties that were defined for the repository. The keys are the custom property names,
-// and the values are the corresponding custom property values.
-type MinimalRepositoryCustomProperties map[string]jx.Raw
-
-func (s *MinimalRepositoryCustomProperties) init() MinimalRepositoryCustomProperties {
-	m := *s
-	if m == nil {
-		m = map[string]jx.Raw{}
-		*s = m
-	}
-	return m
-}
-
-type MinimalRepositoryLicense struct {
-	Key    OptString    `json:"key"`
-	Name   OptString    `json:"name"`
-	SpdxID OptString    `json:"spdx_id"`
-	URL    OptNilString `json:"url"`
-	NodeID OptString    `json:"node_id"`
-}
-
-// GetKey returns the value of Key.
-func (s *MinimalRepositoryLicense) GetKey() OptString {
-	return s.Key
-}
-
-// GetName returns the value of Name.
-func (s *MinimalRepositoryLicense) GetName() OptString {
-	return s.Name
-}
-
-// GetSpdxID returns the value of SpdxID.
-func (s *MinimalRepositoryLicense) GetSpdxID() OptString {
-	return s.SpdxID
-}
-
-// GetURL returns the value of URL.
-func (s *MinimalRepositoryLicense) GetURL() OptNilString {
-	return s.URL
-}
-
-// GetNodeID returns the value of NodeID.
-func (s *MinimalRepositoryLicense) GetNodeID() OptString {
-	return s.NodeID
-}
-
-// SetKey sets the value of Key.
-func (s *MinimalRepositoryLicense) SetKey(val OptString) {
-	s.Key = val
-}
-
-// SetName sets the value of Name.
-func (s *MinimalRepositoryLicense) SetName(val OptString) {
-	s.Name = val
-}
-
-// SetSpdxID sets the value of SpdxID.
-func (s *MinimalRepositoryLicense) SetSpdxID(val OptString) {
-	s.SpdxID = val
-}
-
-// SetURL sets the value of URL.
-func (s *MinimalRepositoryLicense) SetURL(val OptNilString) {
-	s.URL = val
-}
-
-// SetNodeID sets the value of NodeID.
-func (s *MinimalRepositoryLicense) SetNodeID(val OptString) {
-	s.NodeID = val
 }
 
 type MinimalRepositoryPermissions struct {
@@ -4686,48 +3237,6 @@ func (s *MinimalRepositoryPermissions) SetTriage(val OptBool) {
 // SetPull sets the value of Pull.
 func (s *MinimalRepositoryPermissions) SetPull(val OptBool) {
 	s.Pull = val
-}
-
-// The policy controlling who can create pull requests: all or collaborators_only.
-type MinimalRepositoryPullRequestCreationPolicy string
-
-const (
-	MinimalRepositoryPullRequestCreationPolicyAll               MinimalRepositoryPullRequestCreationPolicy = "all"
-	MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly MinimalRepositoryPullRequestCreationPolicy = "collaborators_only"
-)
-
-// AllValues returns all MinimalRepositoryPullRequestCreationPolicy values.
-func (MinimalRepositoryPullRequestCreationPolicy) AllValues() []MinimalRepositoryPullRequestCreationPolicy {
-	return []MinimalRepositoryPullRequestCreationPolicy{
-		MinimalRepositoryPullRequestCreationPolicyAll,
-		MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s MinimalRepositoryPullRequestCreationPolicy) MarshalText() ([]byte, error) {
-	switch s {
-	case MinimalRepositoryPullRequestCreationPolicyAll:
-		return []byte(s), nil
-	case MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *MinimalRepositoryPullRequestCreationPolicy) UnmarshalText(data []byte) error {
-	switch MinimalRepositoryPullRequestCreationPolicy(data) {
-	case MinimalRepositoryPullRequestCreationPolicyAll:
-		*s = MinimalRepositoryPullRequestCreationPolicyAll
-		return nil
-	case MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		*s = MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
 }
 
 // NewNilBool returns new NilBool with value set to v.
@@ -4865,51 +3374,6 @@ func (o NilNullableCollaborator) Or(d NullableCollaborator) NullableCollaborator
 	return d
 }
 
-// NewNilNullableLicenseSimple returns new NilNullableLicenseSimple with value set to v.
-func NewNilNullableLicenseSimple(v NullableLicenseSimple) NilNullableLicenseSimple {
-	return NilNullableLicenseSimple{
-		Value: v,
-	}
-}
-
-// NilNullableLicenseSimple is nullable NullableLicenseSimple.
-type NilNullableLicenseSimple struct {
-	Value NullableLicenseSimple
-	Null  bool
-}
-
-// SetTo sets value to v.
-func (o *NilNullableLicenseSimple) SetTo(v NullableLicenseSimple) {
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o NilNullableLicenseSimple) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *NilNullableLicenseSimple) SetToNull() {
-	o.Null = true
-	var v NullableLicenseSimple
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o NilNullableLicenseSimple) Get() (v NullableLicenseSimple, ok bool) {
-	if o.Null {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o NilNullableLicenseSimple) Or(d NullableLicenseSimple) NullableLicenseSimple {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // NewNilNullableSimpleUser returns new NilNullableSimpleUser with value set to v.
 func NewNilNullableSimpleUser(v NullableSimpleUser) NilNullableSimpleUser {
 	return NilNullableSimpleUser{
@@ -5000,51 +3464,6 @@ func (o NilString) Or(d string) string {
 	return d
 }
 
-// NewNilURI returns new NilURI with value set to v.
-func NewNilURI(v url.URL) NilURI {
-	return NilURI{
-		Value: v,
-	}
-}
-
-// NilURI is nullable url.URL.
-type NilURI struct {
-	Value url.URL
-	Null  bool
-}
-
-// SetTo sets value to v.
-func (o *NilURI) SetTo(v url.URL) {
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o NilURI) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *NilURI) SetToNull() {
-	o.Null = true
-	var v url.URL
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o NilURI) Get() (v url.URL, ok bool) {
-	if o.Null {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o NilURI) Or(d url.URL) url.URL {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // Ref: #/components/responses/not_modified
 type NotModified struct{}
 
@@ -5059,22 +3478,20 @@ func (*NotModified) usersGetAuthenticatedRes()                   {}
 type NullableCollaborator struct {
 	Login             string                             `json:"login"`
 	ID                int64                              `json:"id"`
-	Email             OptNilString                       `json:"email"`
-	Name              OptNilString                       `json:"name"`
 	NodeID            string                             `json:"node_id"`
-	AvatarURL         url.URL                            `json:"avatar_url"`
+	AvatarURL         string                             `json:"avatar_url"`
 	GravatarID        NilString                          `json:"gravatar_id"`
-	URL               url.URL                            `json:"url"`
-	HTMLURL           url.URL                            `json:"html_url"`
-	FollowersURL      url.URL                            `json:"followers_url"`
+	URL               string                             `json:"url"`
+	HTMLURL           string                             `json:"html_url"`
+	FollowersURL      string                             `json:"followers_url"`
 	FollowingURL      string                             `json:"following_url"`
 	GistsURL          string                             `json:"gists_url"`
 	StarredURL        string                             `json:"starred_url"`
-	SubscriptionsURL  url.URL                            `json:"subscriptions_url"`
-	OrganizationsURL  url.URL                            `json:"organizations_url"`
-	ReposURL          url.URL                            `json:"repos_url"`
+	SubscriptionsURL  string                             `json:"subscriptions_url"`
+	OrganizationsURL  string                             `json:"organizations_url"`
+	ReposURL          string                             `json:"repos_url"`
 	EventsURL         string                             `json:"events_url"`
-	ReceivedEventsURL url.URL                            `json:"received_events_url"`
+	ReceivedEventsURL string                             `json:"received_events_url"`
 	Type              string                             `json:"type"`
 	SiteAdmin         bool                               `json:"site_admin"`
 	Permissions       OptNullableCollaboratorPermissions `json:"permissions"`
@@ -5092,23 +3509,13 @@ func (s *NullableCollaborator) GetID() int64 {
 	return s.ID
 }
 
-// GetEmail returns the value of Email.
-func (s *NullableCollaborator) GetEmail() OptNilString {
-	return s.Email
-}
-
-// GetName returns the value of Name.
-func (s *NullableCollaborator) GetName() OptNilString {
-	return s.Name
-}
-
 // GetNodeID returns the value of NodeID.
 func (s *NullableCollaborator) GetNodeID() string {
 	return s.NodeID
 }
 
 // GetAvatarURL returns the value of AvatarURL.
-func (s *NullableCollaborator) GetAvatarURL() url.URL {
+func (s *NullableCollaborator) GetAvatarURL() string {
 	return s.AvatarURL
 }
 
@@ -5118,17 +3525,17 @@ func (s *NullableCollaborator) GetGravatarID() NilString {
 }
 
 // GetURL returns the value of URL.
-func (s *NullableCollaborator) GetURL() url.URL {
+func (s *NullableCollaborator) GetURL() string {
 	return s.URL
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *NullableCollaborator) GetHTMLURL() url.URL {
+func (s *NullableCollaborator) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
 // GetFollowersURL returns the value of FollowersURL.
-func (s *NullableCollaborator) GetFollowersURL() url.URL {
+func (s *NullableCollaborator) GetFollowersURL() string {
 	return s.FollowersURL
 }
 
@@ -5148,17 +3555,17 @@ func (s *NullableCollaborator) GetStarredURL() string {
 }
 
 // GetSubscriptionsURL returns the value of SubscriptionsURL.
-func (s *NullableCollaborator) GetSubscriptionsURL() url.URL {
+func (s *NullableCollaborator) GetSubscriptionsURL() string {
 	return s.SubscriptionsURL
 }
 
 // GetOrganizationsURL returns the value of OrganizationsURL.
-func (s *NullableCollaborator) GetOrganizationsURL() url.URL {
+func (s *NullableCollaborator) GetOrganizationsURL() string {
 	return s.OrganizationsURL
 }
 
 // GetReposURL returns the value of ReposURL.
-func (s *NullableCollaborator) GetReposURL() url.URL {
+func (s *NullableCollaborator) GetReposURL() string {
 	return s.ReposURL
 }
 
@@ -5168,7 +3575,7 @@ func (s *NullableCollaborator) GetEventsURL() string {
 }
 
 // GetReceivedEventsURL returns the value of ReceivedEventsURL.
-func (s *NullableCollaborator) GetReceivedEventsURL() url.URL {
+func (s *NullableCollaborator) GetReceivedEventsURL() string {
 	return s.ReceivedEventsURL
 }
 
@@ -5207,23 +3614,13 @@ func (s *NullableCollaborator) SetID(val int64) {
 	s.ID = val
 }
 
-// SetEmail sets the value of Email.
-func (s *NullableCollaborator) SetEmail(val OptNilString) {
-	s.Email = val
-}
-
-// SetName sets the value of Name.
-func (s *NullableCollaborator) SetName(val OptNilString) {
-	s.Name = val
-}
-
 // SetNodeID sets the value of NodeID.
 func (s *NullableCollaborator) SetNodeID(val string) {
 	s.NodeID = val
 }
 
 // SetAvatarURL sets the value of AvatarURL.
-func (s *NullableCollaborator) SetAvatarURL(val url.URL) {
+func (s *NullableCollaborator) SetAvatarURL(val string) {
 	s.AvatarURL = val
 }
 
@@ -5233,17 +3630,17 @@ func (s *NullableCollaborator) SetGravatarID(val NilString) {
 }
 
 // SetURL sets the value of URL.
-func (s *NullableCollaborator) SetURL(val url.URL) {
+func (s *NullableCollaborator) SetURL(val string) {
 	s.URL = val
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *NullableCollaborator) SetHTMLURL(val url.URL) {
+func (s *NullableCollaborator) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
 // SetFollowersURL sets the value of FollowersURL.
-func (s *NullableCollaborator) SetFollowersURL(val url.URL) {
+func (s *NullableCollaborator) SetFollowersURL(val string) {
 	s.FollowersURL = val
 }
 
@@ -5263,17 +3660,17 @@ func (s *NullableCollaborator) SetStarredURL(val string) {
 }
 
 // SetSubscriptionsURL sets the value of SubscriptionsURL.
-func (s *NullableCollaborator) SetSubscriptionsURL(val url.URL) {
+func (s *NullableCollaborator) SetSubscriptionsURL(val string) {
 	s.SubscriptionsURL = val
 }
 
 // SetOrganizationsURL sets the value of OrganizationsURL.
-func (s *NullableCollaborator) SetOrganizationsURL(val url.URL) {
+func (s *NullableCollaborator) SetOrganizationsURL(val string) {
 	s.OrganizationsURL = val
 }
 
 // SetReposURL sets the value of ReposURL.
-func (s *NullableCollaborator) SetReposURL(val url.URL) {
+func (s *NullableCollaborator) SetReposURL(val string) {
 	s.ReposURL = val
 }
 
@@ -5283,7 +3680,7 @@ func (s *NullableCollaborator) SetEventsURL(val string) {
 }
 
 // SetReceivedEventsURL sets the value of ReceivedEventsURL.
-func (s *NullableCollaborator) SetReceivedEventsURL(val url.URL) {
+func (s *NullableCollaborator) SetReceivedEventsURL(val string) {
 	s.ReceivedEventsURL = val
 }
 
@@ -5370,1576 +3767,28 @@ func (s *NullableCollaboratorPermissions) SetAdmin(val bool) {
 	s.Admin = val
 }
 
-// License Simple.
-// Ref: #/components/schemas/nullable-license-simple
-type NullableLicenseSimple struct {
-	Key     string    `json:"key"`
-	Name    string    `json:"name"`
-	URL     NilURI    `json:"url"`
-	SpdxID  NilString `json:"spdx_id"`
-	NodeID  string    `json:"node_id"`
-	HTMLURL OptURI    `json:"html_url"`
-}
-
-// GetKey returns the value of Key.
-func (s *NullableLicenseSimple) GetKey() string {
-	return s.Key
-}
-
-// GetName returns the value of Name.
-func (s *NullableLicenseSimple) GetName() string {
-	return s.Name
-}
-
-// GetURL returns the value of URL.
-func (s *NullableLicenseSimple) GetURL() NilURI {
-	return s.URL
-}
-
-// GetSpdxID returns the value of SpdxID.
-func (s *NullableLicenseSimple) GetSpdxID() NilString {
-	return s.SpdxID
-}
-
-// GetNodeID returns the value of NodeID.
-func (s *NullableLicenseSimple) GetNodeID() string {
-	return s.NodeID
-}
-
-// GetHTMLURL returns the value of HTMLURL.
-func (s *NullableLicenseSimple) GetHTMLURL() OptURI {
-	return s.HTMLURL
-}
-
-// SetKey sets the value of Key.
-func (s *NullableLicenseSimple) SetKey(val string) {
-	s.Key = val
-}
-
-// SetName sets the value of Name.
-func (s *NullableLicenseSimple) SetName(val string) {
-	s.Name = val
-}
-
-// SetURL sets the value of URL.
-func (s *NullableLicenseSimple) SetURL(val NilURI) {
-	s.URL = val
-}
-
-// SetSpdxID sets the value of SpdxID.
-func (s *NullableLicenseSimple) SetSpdxID(val NilString) {
-	s.SpdxID = val
-}
-
-// SetNodeID sets the value of NodeID.
-func (s *NullableLicenseSimple) SetNodeID(val string) {
-	s.NodeID = val
-}
-
-// SetHTMLURL sets the value of HTMLURL.
-func (s *NullableLicenseSimple) SetHTMLURL(val OptURI) {
-	s.HTMLURL = val
-}
-
-// A repository on GitHub.
-// Ref: #/components/schemas/nullable-repository
-type NullableRepository struct {
-	// Unique identifier of the repository.
-	ID     int64  `json:"id"`
-	NodeID string `json:"node_id"`
-	// The name of the repository.
-	Name        string                           `json:"name"`
-	FullName    string                           `json:"full_name"`
-	License     NilNullableLicenseSimple         `json:"license"`
-	Forks       int                              `json:"forks"`
-	Permissions OptNullableRepositoryPermissions `json:"permissions"`
-	Owner       SimpleUser                       `json:"owner"`
-	// Whether the repository is private or public.
-	Private          bool      `json:"private"`
-	HTMLURL          url.URL   `json:"html_url"`
-	Description      NilString `json:"description"`
-	Fork             bool      `json:"fork"`
-	URL              url.URL   `json:"url"`
-	ArchiveURL       string    `json:"archive_url"`
-	AssigneesURL     string    `json:"assignees_url"`
-	BlobsURL         string    `json:"blobs_url"`
-	BranchesURL      string    `json:"branches_url"`
-	CollaboratorsURL string    `json:"collaborators_url"`
-	CommentsURL      string    `json:"comments_url"`
-	CommitsURL       string    `json:"commits_url"`
-	CompareURL       string    `json:"compare_url"`
-	ContentsURL      string    `json:"contents_url"`
-	ContributorsURL  url.URL   `json:"contributors_url"`
-	DeploymentsURL   url.URL   `json:"deployments_url"`
-	DownloadsURL     url.URL   `json:"downloads_url"`
-	EventsURL        url.URL   `json:"events_url"`
-	ForksURL         url.URL   `json:"forks_url"`
-	GitCommitsURL    string    `json:"git_commits_url"`
-	GitRefsURL       string    `json:"git_refs_url"`
-	GitTagsURL       string    `json:"git_tags_url"`
-	GitURL           string    `json:"git_url"`
-	IssueCommentURL  string    `json:"issue_comment_url"`
-	IssueEventsURL   string    `json:"issue_events_url"`
-	IssuesURL        string    `json:"issues_url"`
-	KeysURL          string    `json:"keys_url"`
-	LabelsURL        string    `json:"labels_url"`
-	LanguagesURL     url.URL   `json:"languages_url"`
-	MergesURL        url.URL   `json:"merges_url"`
-	MilestonesURL    string    `json:"milestones_url"`
-	NotificationsURL string    `json:"notifications_url"`
-	PullsURL         string    `json:"pulls_url"`
-	ReleasesURL      string    `json:"releases_url"`
-	SSHURL           string    `json:"ssh_url"`
-	StargazersURL    url.URL   `json:"stargazers_url"`
-	StatusesURL      string    `json:"statuses_url"`
-	SubscribersURL   url.URL   `json:"subscribers_url"`
-	SubscriptionURL  url.URL   `json:"subscription_url"`
-	TagsURL          url.URL   `json:"tags_url"`
-	TeamsURL         url.URL   `json:"teams_url"`
-	TreesURL         string    `json:"trees_url"`
-	CloneURL         string    `json:"clone_url"`
-	MirrorURL        NilURI    `json:"mirror_url"`
-	HooksURL         url.URL   `json:"hooks_url"`
-	SvnURL           url.URL   `json:"svn_url"`
-	Homepage         NilURI    `json:"homepage"`
-	Language         NilString `json:"language"`
-	ForksCount       int       `json:"forks_count"`
-	StargazersCount  int       `json:"stargazers_count"`
-	WatchersCount    int       `json:"watchers_count"`
-	// The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially
-	// created, the size is 0.
-	Size int `json:"size"`
-	// The default branch of the repository.
-	DefaultBranch   string `json:"default_branch"`
-	OpenIssuesCount int    `json:"open_issues_count"`
-	// Whether this repository acts as a template that can be used to generate new repositories.
-	IsTemplate OptBool  `json:"is_template"`
-	Topics     []string `json:"topics"`
-	// Whether issues are enabled.
-	HasIssues bool `json:"has_issues"`
-	// Whether projects are enabled.
-	HasProjects bool `json:"has_projects"`
-	// Whether the wiki is enabled.
-	HasWiki  bool `json:"has_wiki"`
-	HasPages bool `json:"has_pages"`
-	// Whether downloads are enabled.
-	//
-	// Deprecated: schema marks this property as deprecated.
-	HasDownloads bool `json:"has_downloads"`
-	// Whether discussions are enabled.
-	HasDiscussions OptBool `json:"has_discussions"`
-	// Whether pull requests are enabled.
-	HasPullRequests OptBool `json:"has_pull_requests"`
-	// The policy controlling who can create pull requests: all or collaborators_only.
-	PullRequestCreationPolicy OptNullableRepositoryPullRequestCreationPolicy `json:"pull_request_creation_policy"`
-	// Whether the repository is archived.
-	Archived bool `json:"archived"`
-	// Returns whether or not this repository disabled.
-	Disabled bool `json:"disabled"`
-	// The repository visibility: public, private, or internal.
-	Visibility OptString   `json:"visibility"`
-	PushedAt   NilDateTime `json:"pushed_at"`
-	CreatedAt  NilDateTime `json:"created_at"`
-	UpdatedAt  NilDateTime `json:"updated_at"`
-	// Whether to allow rebase merges for pull requests.
-	AllowRebaseMerge OptBool `json:"allow_rebase_merge"`
-	// When present and non-empty, a temporary credential for read-only Git access to this repository. It
-	// expires five minutes after generation and cannot be used to push changes. Treat this value as
-	// sensitive and avoid recording it in logs.
-	TempCloneToken OptString `json:"temp_clone_token"`
-	// Whether to allow squash merges for pull requests.
-	AllowSquashMerge OptBool `json:"allow_squash_merge"`
-	// Whether to allow Auto-merge to be used on pull requests.
-	AllowAutoMerge OptBool `json:"allow_auto_merge"`
-	// Whether to delete head branches when pull requests are merged.
-	DeleteBranchOnMerge OptBool `json:"delete_branch_on_merge"`
-	// Whether or not a pull request head branch that is behind its base branch can always be updated even
-	// if it is not required to be up to date before merging.
-	AllowUpdateBranch OptBool `json:"allow_update_branch"`
-	// Whether a squash merge commit can use the pull request title as default. **This property is closing
-	// down. Please use `squash_merge_commit_title` instead.
-	//
-	// Deprecated: schema marks this property as deprecated.
-	UseSquashPrTitleAsDefault OptBool `json:"use_squash_pr_title_as_default"`
-	// The default value for a squash merge commit title:
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
-	//    title (when more than one commit).
-	SquashMergeCommitTitle OptNullableRepositorySquashMergeCommitTitle `json:"squash_merge_commit_title"`
-	// The default value for a squash merge commit message:
-	//
-	//  - `PR_BODY` - default to the pull request's body.
-	//  - `COMMIT_MESSAGES` - default to the branch's commit messages.
-	//  - `BLANK` - default to a blank commit message.
-	SquashMergeCommitMessage OptNullableRepositorySquashMergeCommitMessage `json:"squash_merge_commit_message"`
-	// The default value for a merge commit title.
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
-	//    from branch-name).
-	MergeCommitTitle OptNullableRepositoryMergeCommitTitle `json:"merge_commit_title"`
-	// The default value for a merge commit message.
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `PR_BODY` - default to the pull request's body.
-	//  - `BLANK` - default to a blank commit message.
-	MergeCommitMessage OptNullableRepositoryMergeCommitMessage `json:"merge_commit_message"`
-	// Whether to allow merge commits for pull requests.
-	AllowMergeCommit OptBool `json:"allow_merge_commit"`
-	// Whether to allow forking this repo.
-	AllowForking OptBool `json:"allow_forking"`
-	// Whether to require contributors to sign off on web-based commits.
-	WebCommitSignoffRequired OptBool   `json:"web_commit_signoff_required"`
-	OpenIssues               int       `json:"open_issues"`
-	Watchers                 int       `json:"watchers"`
-	MasterBranch             OptString `json:"master_branch"`
-	StarredAt                OptString `json:"starred_at"`
-	// Whether anonymous git access is enabled for this repository.
-	AnonymousAccessEnabled OptBool `json:"anonymous_access_enabled"`
-	// The status of the code search index for this repository.
-	CodeSearchIndexStatus OptNullableRepositoryCodeSearchIndexStatus `json:"code_search_index_status"`
-}
-
-// GetID returns the value of ID.
-func (s *NullableRepository) GetID() int64 {
-	return s.ID
-}
-
-// GetNodeID returns the value of NodeID.
-func (s *NullableRepository) GetNodeID() string {
-	return s.NodeID
-}
-
-// GetName returns the value of Name.
-func (s *NullableRepository) GetName() string {
-	return s.Name
-}
-
-// GetFullName returns the value of FullName.
-func (s *NullableRepository) GetFullName() string {
-	return s.FullName
-}
-
-// GetLicense returns the value of License.
-func (s *NullableRepository) GetLicense() NilNullableLicenseSimple {
-	return s.License
-}
-
-// GetForks returns the value of Forks.
-func (s *NullableRepository) GetForks() int {
-	return s.Forks
-}
-
-// GetPermissions returns the value of Permissions.
-func (s *NullableRepository) GetPermissions() OptNullableRepositoryPermissions {
-	return s.Permissions
-}
-
-// GetOwner returns the value of Owner.
-func (s *NullableRepository) GetOwner() SimpleUser {
-	return s.Owner
-}
-
-// GetPrivate returns the value of Private.
-func (s *NullableRepository) GetPrivate() bool {
-	return s.Private
-}
-
-// GetHTMLURL returns the value of HTMLURL.
-func (s *NullableRepository) GetHTMLURL() url.URL {
-	return s.HTMLURL
-}
-
-// GetDescription returns the value of Description.
-func (s *NullableRepository) GetDescription() NilString {
-	return s.Description
-}
-
-// GetFork returns the value of Fork.
-func (s *NullableRepository) GetFork() bool {
-	return s.Fork
-}
-
-// GetURL returns the value of URL.
-func (s *NullableRepository) GetURL() url.URL {
-	return s.URL
-}
-
-// GetArchiveURL returns the value of ArchiveURL.
-func (s *NullableRepository) GetArchiveURL() string {
-	return s.ArchiveURL
-}
-
-// GetAssigneesURL returns the value of AssigneesURL.
-func (s *NullableRepository) GetAssigneesURL() string {
-	return s.AssigneesURL
-}
-
-// GetBlobsURL returns the value of BlobsURL.
-func (s *NullableRepository) GetBlobsURL() string {
-	return s.BlobsURL
-}
-
-// GetBranchesURL returns the value of BranchesURL.
-func (s *NullableRepository) GetBranchesURL() string {
-	return s.BranchesURL
-}
-
-// GetCollaboratorsURL returns the value of CollaboratorsURL.
-func (s *NullableRepository) GetCollaboratorsURL() string {
-	return s.CollaboratorsURL
-}
-
-// GetCommentsURL returns the value of CommentsURL.
-func (s *NullableRepository) GetCommentsURL() string {
-	return s.CommentsURL
-}
-
-// GetCommitsURL returns the value of CommitsURL.
-func (s *NullableRepository) GetCommitsURL() string {
-	return s.CommitsURL
-}
-
-// GetCompareURL returns the value of CompareURL.
-func (s *NullableRepository) GetCompareURL() string {
-	return s.CompareURL
-}
-
-// GetContentsURL returns the value of ContentsURL.
-func (s *NullableRepository) GetContentsURL() string {
-	return s.ContentsURL
-}
-
-// GetContributorsURL returns the value of ContributorsURL.
-func (s *NullableRepository) GetContributorsURL() url.URL {
-	return s.ContributorsURL
-}
-
-// GetDeploymentsURL returns the value of DeploymentsURL.
-func (s *NullableRepository) GetDeploymentsURL() url.URL {
-	return s.DeploymentsURL
-}
-
-// GetDownloadsURL returns the value of DownloadsURL.
-func (s *NullableRepository) GetDownloadsURL() url.URL {
-	return s.DownloadsURL
-}
-
-// GetEventsURL returns the value of EventsURL.
-func (s *NullableRepository) GetEventsURL() url.URL {
-	return s.EventsURL
-}
-
-// GetForksURL returns the value of ForksURL.
-func (s *NullableRepository) GetForksURL() url.URL {
-	return s.ForksURL
-}
-
-// GetGitCommitsURL returns the value of GitCommitsURL.
-func (s *NullableRepository) GetGitCommitsURL() string {
-	return s.GitCommitsURL
-}
-
-// GetGitRefsURL returns the value of GitRefsURL.
-func (s *NullableRepository) GetGitRefsURL() string {
-	return s.GitRefsURL
-}
-
-// GetGitTagsURL returns the value of GitTagsURL.
-func (s *NullableRepository) GetGitTagsURL() string {
-	return s.GitTagsURL
-}
-
-// GetGitURL returns the value of GitURL.
-func (s *NullableRepository) GetGitURL() string {
-	return s.GitURL
-}
-
-// GetIssueCommentURL returns the value of IssueCommentURL.
-func (s *NullableRepository) GetIssueCommentURL() string {
-	return s.IssueCommentURL
-}
-
-// GetIssueEventsURL returns the value of IssueEventsURL.
-func (s *NullableRepository) GetIssueEventsURL() string {
-	return s.IssueEventsURL
-}
-
-// GetIssuesURL returns the value of IssuesURL.
-func (s *NullableRepository) GetIssuesURL() string {
-	return s.IssuesURL
-}
-
-// GetKeysURL returns the value of KeysURL.
-func (s *NullableRepository) GetKeysURL() string {
-	return s.KeysURL
-}
-
-// GetLabelsURL returns the value of LabelsURL.
-func (s *NullableRepository) GetLabelsURL() string {
-	return s.LabelsURL
-}
-
-// GetLanguagesURL returns the value of LanguagesURL.
-func (s *NullableRepository) GetLanguagesURL() url.URL {
-	return s.LanguagesURL
-}
-
-// GetMergesURL returns the value of MergesURL.
-func (s *NullableRepository) GetMergesURL() url.URL {
-	return s.MergesURL
-}
-
-// GetMilestonesURL returns the value of MilestonesURL.
-func (s *NullableRepository) GetMilestonesURL() string {
-	return s.MilestonesURL
-}
-
-// GetNotificationsURL returns the value of NotificationsURL.
-func (s *NullableRepository) GetNotificationsURL() string {
-	return s.NotificationsURL
-}
-
-// GetPullsURL returns the value of PullsURL.
-func (s *NullableRepository) GetPullsURL() string {
-	return s.PullsURL
-}
-
-// GetReleasesURL returns the value of ReleasesURL.
-func (s *NullableRepository) GetReleasesURL() string {
-	return s.ReleasesURL
-}
-
-// GetSSHURL returns the value of SSHURL.
-func (s *NullableRepository) GetSSHURL() string {
-	return s.SSHURL
-}
-
-// GetStargazersURL returns the value of StargazersURL.
-func (s *NullableRepository) GetStargazersURL() url.URL {
-	return s.StargazersURL
-}
-
-// GetStatusesURL returns the value of StatusesURL.
-func (s *NullableRepository) GetStatusesURL() string {
-	return s.StatusesURL
-}
-
-// GetSubscribersURL returns the value of SubscribersURL.
-func (s *NullableRepository) GetSubscribersURL() url.URL {
-	return s.SubscribersURL
-}
-
-// GetSubscriptionURL returns the value of SubscriptionURL.
-func (s *NullableRepository) GetSubscriptionURL() url.URL {
-	return s.SubscriptionURL
-}
-
-// GetTagsURL returns the value of TagsURL.
-func (s *NullableRepository) GetTagsURL() url.URL {
-	return s.TagsURL
-}
-
-// GetTeamsURL returns the value of TeamsURL.
-func (s *NullableRepository) GetTeamsURL() url.URL {
-	return s.TeamsURL
-}
-
-// GetTreesURL returns the value of TreesURL.
-func (s *NullableRepository) GetTreesURL() string {
-	return s.TreesURL
-}
-
-// GetCloneURL returns the value of CloneURL.
-func (s *NullableRepository) GetCloneURL() string {
-	return s.CloneURL
-}
-
-// GetMirrorURL returns the value of MirrorURL.
-func (s *NullableRepository) GetMirrorURL() NilURI {
-	return s.MirrorURL
-}
-
-// GetHooksURL returns the value of HooksURL.
-func (s *NullableRepository) GetHooksURL() url.URL {
-	return s.HooksURL
-}
-
-// GetSvnURL returns the value of SvnURL.
-func (s *NullableRepository) GetSvnURL() url.URL {
-	return s.SvnURL
-}
-
-// GetHomepage returns the value of Homepage.
-func (s *NullableRepository) GetHomepage() NilURI {
-	return s.Homepage
-}
-
-// GetLanguage returns the value of Language.
-func (s *NullableRepository) GetLanguage() NilString {
-	return s.Language
-}
-
-// GetForksCount returns the value of ForksCount.
-func (s *NullableRepository) GetForksCount() int {
-	return s.ForksCount
-}
-
-// GetStargazersCount returns the value of StargazersCount.
-func (s *NullableRepository) GetStargazersCount() int {
-	return s.StargazersCount
-}
-
-// GetWatchersCount returns the value of WatchersCount.
-func (s *NullableRepository) GetWatchersCount() int {
-	return s.WatchersCount
-}
-
-// GetSize returns the value of Size.
-func (s *NullableRepository) GetSize() int {
-	return s.Size
-}
-
-// GetDefaultBranch returns the value of DefaultBranch.
-func (s *NullableRepository) GetDefaultBranch() string {
-	return s.DefaultBranch
-}
-
-// GetOpenIssuesCount returns the value of OpenIssuesCount.
-func (s *NullableRepository) GetOpenIssuesCount() int {
-	return s.OpenIssuesCount
-}
-
-// GetIsTemplate returns the value of IsTemplate.
-func (s *NullableRepository) GetIsTemplate() OptBool {
-	return s.IsTemplate
-}
-
-// GetTopics returns the value of Topics.
-func (s *NullableRepository) GetTopics() []string {
-	return s.Topics
-}
-
-// GetHasIssues returns the value of HasIssues.
-func (s *NullableRepository) GetHasIssues() bool {
-	return s.HasIssues
-}
-
-// GetHasProjects returns the value of HasProjects.
-func (s *NullableRepository) GetHasProjects() bool {
-	return s.HasProjects
-}
-
-// GetHasWiki returns the value of HasWiki.
-func (s *NullableRepository) GetHasWiki() bool {
-	return s.HasWiki
-}
-
-// GetHasPages returns the value of HasPages.
-func (s *NullableRepository) GetHasPages() bool {
-	return s.HasPages
-}
-
-// GetHasDownloads returns the value of HasDownloads.
-func (s *NullableRepository) GetHasDownloads() bool {
-	return s.HasDownloads
-}
-
-// GetHasDiscussions returns the value of HasDiscussions.
-func (s *NullableRepository) GetHasDiscussions() OptBool {
-	return s.HasDiscussions
-}
-
-// GetHasPullRequests returns the value of HasPullRequests.
-func (s *NullableRepository) GetHasPullRequests() OptBool {
-	return s.HasPullRequests
-}
-
-// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
-func (s *NullableRepository) GetPullRequestCreationPolicy() OptNullableRepositoryPullRequestCreationPolicy {
-	return s.PullRequestCreationPolicy
-}
-
-// GetArchived returns the value of Archived.
-func (s *NullableRepository) GetArchived() bool {
-	return s.Archived
-}
-
-// GetDisabled returns the value of Disabled.
-func (s *NullableRepository) GetDisabled() bool {
-	return s.Disabled
-}
-
-// GetVisibility returns the value of Visibility.
-func (s *NullableRepository) GetVisibility() OptString {
-	return s.Visibility
-}
-
-// GetPushedAt returns the value of PushedAt.
-func (s *NullableRepository) GetPushedAt() NilDateTime {
-	return s.PushedAt
-}
-
-// GetCreatedAt returns the value of CreatedAt.
-func (s *NullableRepository) GetCreatedAt() NilDateTime {
-	return s.CreatedAt
-}
-
-// GetUpdatedAt returns the value of UpdatedAt.
-func (s *NullableRepository) GetUpdatedAt() NilDateTime {
-	return s.UpdatedAt
-}
-
-// GetAllowRebaseMerge returns the value of AllowRebaseMerge.
-func (s *NullableRepository) GetAllowRebaseMerge() OptBool {
-	return s.AllowRebaseMerge
-}
-
-// GetTempCloneToken returns the value of TempCloneToken.
-func (s *NullableRepository) GetTempCloneToken() OptString {
-	return s.TempCloneToken
-}
-
-// GetAllowSquashMerge returns the value of AllowSquashMerge.
-func (s *NullableRepository) GetAllowSquashMerge() OptBool {
-	return s.AllowSquashMerge
-}
-
-// GetAllowAutoMerge returns the value of AllowAutoMerge.
-func (s *NullableRepository) GetAllowAutoMerge() OptBool {
-	return s.AllowAutoMerge
-}
-
-// GetDeleteBranchOnMerge returns the value of DeleteBranchOnMerge.
-func (s *NullableRepository) GetDeleteBranchOnMerge() OptBool {
-	return s.DeleteBranchOnMerge
-}
-
-// GetAllowUpdateBranch returns the value of AllowUpdateBranch.
-func (s *NullableRepository) GetAllowUpdateBranch() OptBool {
-	return s.AllowUpdateBranch
-}
-
-// GetUseSquashPrTitleAsDefault returns the value of UseSquashPrTitleAsDefault.
-func (s *NullableRepository) GetUseSquashPrTitleAsDefault() OptBool {
-	return s.UseSquashPrTitleAsDefault
-}
-
-// GetSquashMergeCommitTitle returns the value of SquashMergeCommitTitle.
-func (s *NullableRepository) GetSquashMergeCommitTitle() OptNullableRepositorySquashMergeCommitTitle {
-	return s.SquashMergeCommitTitle
-}
-
-// GetSquashMergeCommitMessage returns the value of SquashMergeCommitMessage.
-func (s *NullableRepository) GetSquashMergeCommitMessage() OptNullableRepositorySquashMergeCommitMessage {
-	return s.SquashMergeCommitMessage
-}
-
-// GetMergeCommitTitle returns the value of MergeCommitTitle.
-func (s *NullableRepository) GetMergeCommitTitle() OptNullableRepositoryMergeCommitTitle {
-	return s.MergeCommitTitle
-}
-
-// GetMergeCommitMessage returns the value of MergeCommitMessage.
-func (s *NullableRepository) GetMergeCommitMessage() OptNullableRepositoryMergeCommitMessage {
-	return s.MergeCommitMessage
-}
-
-// GetAllowMergeCommit returns the value of AllowMergeCommit.
-func (s *NullableRepository) GetAllowMergeCommit() OptBool {
-	return s.AllowMergeCommit
-}
-
-// GetAllowForking returns the value of AllowForking.
-func (s *NullableRepository) GetAllowForking() OptBool {
-	return s.AllowForking
-}
-
-// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
-func (s *NullableRepository) GetWebCommitSignoffRequired() OptBool {
-	return s.WebCommitSignoffRequired
-}
-
-// GetOpenIssues returns the value of OpenIssues.
-func (s *NullableRepository) GetOpenIssues() int {
-	return s.OpenIssues
-}
-
-// GetWatchers returns the value of Watchers.
-func (s *NullableRepository) GetWatchers() int {
-	return s.Watchers
-}
-
-// GetMasterBranch returns the value of MasterBranch.
-func (s *NullableRepository) GetMasterBranch() OptString {
-	return s.MasterBranch
-}
-
-// GetStarredAt returns the value of StarredAt.
-func (s *NullableRepository) GetStarredAt() OptString {
-	return s.StarredAt
-}
-
-// GetAnonymousAccessEnabled returns the value of AnonymousAccessEnabled.
-func (s *NullableRepository) GetAnonymousAccessEnabled() OptBool {
-	return s.AnonymousAccessEnabled
-}
-
-// GetCodeSearchIndexStatus returns the value of CodeSearchIndexStatus.
-func (s *NullableRepository) GetCodeSearchIndexStatus() OptNullableRepositoryCodeSearchIndexStatus {
-	return s.CodeSearchIndexStatus
-}
-
-// SetID sets the value of ID.
-func (s *NullableRepository) SetID(val int64) {
-	s.ID = val
-}
-
-// SetNodeID sets the value of NodeID.
-func (s *NullableRepository) SetNodeID(val string) {
-	s.NodeID = val
-}
-
-// SetName sets the value of Name.
-func (s *NullableRepository) SetName(val string) {
-	s.Name = val
-}
-
-// SetFullName sets the value of FullName.
-func (s *NullableRepository) SetFullName(val string) {
-	s.FullName = val
-}
-
-// SetLicense sets the value of License.
-func (s *NullableRepository) SetLicense(val NilNullableLicenseSimple) {
-	s.License = val
-}
-
-// SetForks sets the value of Forks.
-func (s *NullableRepository) SetForks(val int) {
-	s.Forks = val
-}
-
-// SetPermissions sets the value of Permissions.
-func (s *NullableRepository) SetPermissions(val OptNullableRepositoryPermissions) {
-	s.Permissions = val
-}
-
-// SetOwner sets the value of Owner.
-func (s *NullableRepository) SetOwner(val SimpleUser) {
-	s.Owner = val
-}
-
-// SetPrivate sets the value of Private.
-func (s *NullableRepository) SetPrivate(val bool) {
-	s.Private = val
-}
-
-// SetHTMLURL sets the value of HTMLURL.
-func (s *NullableRepository) SetHTMLURL(val url.URL) {
-	s.HTMLURL = val
-}
-
-// SetDescription sets the value of Description.
-func (s *NullableRepository) SetDescription(val NilString) {
-	s.Description = val
-}
-
-// SetFork sets the value of Fork.
-func (s *NullableRepository) SetFork(val bool) {
-	s.Fork = val
-}
-
-// SetURL sets the value of URL.
-func (s *NullableRepository) SetURL(val url.URL) {
-	s.URL = val
-}
-
-// SetArchiveURL sets the value of ArchiveURL.
-func (s *NullableRepository) SetArchiveURL(val string) {
-	s.ArchiveURL = val
-}
-
-// SetAssigneesURL sets the value of AssigneesURL.
-func (s *NullableRepository) SetAssigneesURL(val string) {
-	s.AssigneesURL = val
-}
-
-// SetBlobsURL sets the value of BlobsURL.
-func (s *NullableRepository) SetBlobsURL(val string) {
-	s.BlobsURL = val
-}
-
-// SetBranchesURL sets the value of BranchesURL.
-func (s *NullableRepository) SetBranchesURL(val string) {
-	s.BranchesURL = val
-}
-
-// SetCollaboratorsURL sets the value of CollaboratorsURL.
-func (s *NullableRepository) SetCollaboratorsURL(val string) {
-	s.CollaboratorsURL = val
-}
-
-// SetCommentsURL sets the value of CommentsURL.
-func (s *NullableRepository) SetCommentsURL(val string) {
-	s.CommentsURL = val
-}
-
-// SetCommitsURL sets the value of CommitsURL.
-func (s *NullableRepository) SetCommitsURL(val string) {
-	s.CommitsURL = val
-}
-
-// SetCompareURL sets the value of CompareURL.
-func (s *NullableRepository) SetCompareURL(val string) {
-	s.CompareURL = val
-}
-
-// SetContentsURL sets the value of ContentsURL.
-func (s *NullableRepository) SetContentsURL(val string) {
-	s.ContentsURL = val
-}
-
-// SetContributorsURL sets the value of ContributorsURL.
-func (s *NullableRepository) SetContributorsURL(val url.URL) {
-	s.ContributorsURL = val
-}
-
-// SetDeploymentsURL sets the value of DeploymentsURL.
-func (s *NullableRepository) SetDeploymentsURL(val url.URL) {
-	s.DeploymentsURL = val
-}
-
-// SetDownloadsURL sets the value of DownloadsURL.
-func (s *NullableRepository) SetDownloadsURL(val url.URL) {
-	s.DownloadsURL = val
-}
-
-// SetEventsURL sets the value of EventsURL.
-func (s *NullableRepository) SetEventsURL(val url.URL) {
-	s.EventsURL = val
-}
-
-// SetForksURL sets the value of ForksURL.
-func (s *NullableRepository) SetForksURL(val url.URL) {
-	s.ForksURL = val
-}
-
-// SetGitCommitsURL sets the value of GitCommitsURL.
-func (s *NullableRepository) SetGitCommitsURL(val string) {
-	s.GitCommitsURL = val
-}
-
-// SetGitRefsURL sets the value of GitRefsURL.
-func (s *NullableRepository) SetGitRefsURL(val string) {
-	s.GitRefsURL = val
-}
-
-// SetGitTagsURL sets the value of GitTagsURL.
-func (s *NullableRepository) SetGitTagsURL(val string) {
-	s.GitTagsURL = val
-}
-
-// SetGitURL sets the value of GitURL.
-func (s *NullableRepository) SetGitURL(val string) {
-	s.GitURL = val
-}
-
-// SetIssueCommentURL sets the value of IssueCommentURL.
-func (s *NullableRepository) SetIssueCommentURL(val string) {
-	s.IssueCommentURL = val
-}
-
-// SetIssueEventsURL sets the value of IssueEventsURL.
-func (s *NullableRepository) SetIssueEventsURL(val string) {
-	s.IssueEventsURL = val
-}
-
-// SetIssuesURL sets the value of IssuesURL.
-func (s *NullableRepository) SetIssuesURL(val string) {
-	s.IssuesURL = val
-}
-
-// SetKeysURL sets the value of KeysURL.
-func (s *NullableRepository) SetKeysURL(val string) {
-	s.KeysURL = val
-}
-
-// SetLabelsURL sets the value of LabelsURL.
-func (s *NullableRepository) SetLabelsURL(val string) {
-	s.LabelsURL = val
-}
-
-// SetLanguagesURL sets the value of LanguagesURL.
-func (s *NullableRepository) SetLanguagesURL(val url.URL) {
-	s.LanguagesURL = val
-}
-
-// SetMergesURL sets the value of MergesURL.
-func (s *NullableRepository) SetMergesURL(val url.URL) {
-	s.MergesURL = val
-}
-
-// SetMilestonesURL sets the value of MilestonesURL.
-func (s *NullableRepository) SetMilestonesURL(val string) {
-	s.MilestonesURL = val
-}
-
-// SetNotificationsURL sets the value of NotificationsURL.
-func (s *NullableRepository) SetNotificationsURL(val string) {
-	s.NotificationsURL = val
-}
-
-// SetPullsURL sets the value of PullsURL.
-func (s *NullableRepository) SetPullsURL(val string) {
-	s.PullsURL = val
-}
-
-// SetReleasesURL sets the value of ReleasesURL.
-func (s *NullableRepository) SetReleasesURL(val string) {
-	s.ReleasesURL = val
-}
-
-// SetSSHURL sets the value of SSHURL.
-func (s *NullableRepository) SetSSHURL(val string) {
-	s.SSHURL = val
-}
-
-// SetStargazersURL sets the value of StargazersURL.
-func (s *NullableRepository) SetStargazersURL(val url.URL) {
-	s.StargazersURL = val
-}
-
-// SetStatusesURL sets the value of StatusesURL.
-func (s *NullableRepository) SetStatusesURL(val string) {
-	s.StatusesURL = val
-}
-
-// SetSubscribersURL sets the value of SubscribersURL.
-func (s *NullableRepository) SetSubscribersURL(val url.URL) {
-	s.SubscribersURL = val
-}
-
-// SetSubscriptionURL sets the value of SubscriptionURL.
-func (s *NullableRepository) SetSubscriptionURL(val url.URL) {
-	s.SubscriptionURL = val
-}
-
-// SetTagsURL sets the value of TagsURL.
-func (s *NullableRepository) SetTagsURL(val url.URL) {
-	s.TagsURL = val
-}
-
-// SetTeamsURL sets the value of TeamsURL.
-func (s *NullableRepository) SetTeamsURL(val url.URL) {
-	s.TeamsURL = val
-}
-
-// SetTreesURL sets the value of TreesURL.
-func (s *NullableRepository) SetTreesURL(val string) {
-	s.TreesURL = val
-}
-
-// SetCloneURL sets the value of CloneURL.
-func (s *NullableRepository) SetCloneURL(val string) {
-	s.CloneURL = val
-}
-
-// SetMirrorURL sets the value of MirrorURL.
-func (s *NullableRepository) SetMirrorURL(val NilURI) {
-	s.MirrorURL = val
-}
-
-// SetHooksURL sets the value of HooksURL.
-func (s *NullableRepository) SetHooksURL(val url.URL) {
-	s.HooksURL = val
-}
-
-// SetSvnURL sets the value of SvnURL.
-func (s *NullableRepository) SetSvnURL(val url.URL) {
-	s.SvnURL = val
-}
-
-// SetHomepage sets the value of Homepage.
-func (s *NullableRepository) SetHomepage(val NilURI) {
-	s.Homepage = val
-}
-
-// SetLanguage sets the value of Language.
-func (s *NullableRepository) SetLanguage(val NilString) {
-	s.Language = val
-}
-
-// SetForksCount sets the value of ForksCount.
-func (s *NullableRepository) SetForksCount(val int) {
-	s.ForksCount = val
-}
-
-// SetStargazersCount sets the value of StargazersCount.
-func (s *NullableRepository) SetStargazersCount(val int) {
-	s.StargazersCount = val
-}
-
-// SetWatchersCount sets the value of WatchersCount.
-func (s *NullableRepository) SetWatchersCount(val int) {
-	s.WatchersCount = val
-}
-
-// SetSize sets the value of Size.
-func (s *NullableRepository) SetSize(val int) {
-	s.Size = val
-}
-
-// SetDefaultBranch sets the value of DefaultBranch.
-func (s *NullableRepository) SetDefaultBranch(val string) {
-	s.DefaultBranch = val
-}
-
-// SetOpenIssuesCount sets the value of OpenIssuesCount.
-func (s *NullableRepository) SetOpenIssuesCount(val int) {
-	s.OpenIssuesCount = val
-}
-
-// SetIsTemplate sets the value of IsTemplate.
-func (s *NullableRepository) SetIsTemplate(val OptBool) {
-	s.IsTemplate = val
-}
-
-// SetTopics sets the value of Topics.
-func (s *NullableRepository) SetTopics(val []string) {
-	s.Topics = val
-}
-
-// SetHasIssues sets the value of HasIssues.
-func (s *NullableRepository) SetHasIssues(val bool) {
-	s.HasIssues = val
-}
-
-// SetHasProjects sets the value of HasProjects.
-func (s *NullableRepository) SetHasProjects(val bool) {
-	s.HasProjects = val
-}
-
-// SetHasWiki sets the value of HasWiki.
-func (s *NullableRepository) SetHasWiki(val bool) {
-	s.HasWiki = val
-}
-
-// SetHasPages sets the value of HasPages.
-func (s *NullableRepository) SetHasPages(val bool) {
-	s.HasPages = val
-}
-
-// SetHasDownloads sets the value of HasDownloads.
-func (s *NullableRepository) SetHasDownloads(val bool) {
-	s.HasDownloads = val
-}
-
-// SetHasDiscussions sets the value of HasDiscussions.
-func (s *NullableRepository) SetHasDiscussions(val OptBool) {
-	s.HasDiscussions = val
-}
-
-// SetHasPullRequests sets the value of HasPullRequests.
-func (s *NullableRepository) SetHasPullRequests(val OptBool) {
-	s.HasPullRequests = val
-}
-
-// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
-func (s *NullableRepository) SetPullRequestCreationPolicy(val OptNullableRepositoryPullRequestCreationPolicy) {
-	s.PullRequestCreationPolicy = val
-}
-
-// SetArchived sets the value of Archived.
-func (s *NullableRepository) SetArchived(val bool) {
-	s.Archived = val
-}
-
-// SetDisabled sets the value of Disabled.
-func (s *NullableRepository) SetDisabled(val bool) {
-	s.Disabled = val
-}
-
-// SetVisibility sets the value of Visibility.
-func (s *NullableRepository) SetVisibility(val OptString) {
-	s.Visibility = val
-}
-
-// SetPushedAt sets the value of PushedAt.
-func (s *NullableRepository) SetPushedAt(val NilDateTime) {
-	s.PushedAt = val
-}
-
-// SetCreatedAt sets the value of CreatedAt.
-func (s *NullableRepository) SetCreatedAt(val NilDateTime) {
-	s.CreatedAt = val
-}
-
-// SetUpdatedAt sets the value of UpdatedAt.
-func (s *NullableRepository) SetUpdatedAt(val NilDateTime) {
-	s.UpdatedAt = val
-}
-
-// SetAllowRebaseMerge sets the value of AllowRebaseMerge.
-func (s *NullableRepository) SetAllowRebaseMerge(val OptBool) {
-	s.AllowRebaseMerge = val
-}
-
-// SetTempCloneToken sets the value of TempCloneToken.
-func (s *NullableRepository) SetTempCloneToken(val OptString) {
-	s.TempCloneToken = val
-}
-
-// SetAllowSquashMerge sets the value of AllowSquashMerge.
-func (s *NullableRepository) SetAllowSquashMerge(val OptBool) {
-	s.AllowSquashMerge = val
-}
-
-// SetAllowAutoMerge sets the value of AllowAutoMerge.
-func (s *NullableRepository) SetAllowAutoMerge(val OptBool) {
-	s.AllowAutoMerge = val
-}
-
-// SetDeleteBranchOnMerge sets the value of DeleteBranchOnMerge.
-func (s *NullableRepository) SetDeleteBranchOnMerge(val OptBool) {
-	s.DeleteBranchOnMerge = val
-}
-
-// SetAllowUpdateBranch sets the value of AllowUpdateBranch.
-func (s *NullableRepository) SetAllowUpdateBranch(val OptBool) {
-	s.AllowUpdateBranch = val
-}
-
-// SetUseSquashPrTitleAsDefault sets the value of UseSquashPrTitleAsDefault.
-func (s *NullableRepository) SetUseSquashPrTitleAsDefault(val OptBool) {
-	s.UseSquashPrTitleAsDefault = val
-}
-
-// SetSquashMergeCommitTitle sets the value of SquashMergeCommitTitle.
-func (s *NullableRepository) SetSquashMergeCommitTitle(val OptNullableRepositorySquashMergeCommitTitle) {
-	s.SquashMergeCommitTitle = val
-}
-
-// SetSquashMergeCommitMessage sets the value of SquashMergeCommitMessage.
-func (s *NullableRepository) SetSquashMergeCommitMessage(val OptNullableRepositorySquashMergeCommitMessage) {
-	s.SquashMergeCommitMessage = val
-}
-
-// SetMergeCommitTitle sets the value of MergeCommitTitle.
-func (s *NullableRepository) SetMergeCommitTitle(val OptNullableRepositoryMergeCommitTitle) {
-	s.MergeCommitTitle = val
-}
-
-// SetMergeCommitMessage sets the value of MergeCommitMessage.
-func (s *NullableRepository) SetMergeCommitMessage(val OptNullableRepositoryMergeCommitMessage) {
-	s.MergeCommitMessage = val
-}
-
-// SetAllowMergeCommit sets the value of AllowMergeCommit.
-func (s *NullableRepository) SetAllowMergeCommit(val OptBool) {
-	s.AllowMergeCommit = val
-}
-
-// SetAllowForking sets the value of AllowForking.
-func (s *NullableRepository) SetAllowForking(val OptBool) {
-	s.AllowForking = val
-}
-
-// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
-func (s *NullableRepository) SetWebCommitSignoffRequired(val OptBool) {
-	s.WebCommitSignoffRequired = val
-}
-
-// SetOpenIssues sets the value of OpenIssues.
-func (s *NullableRepository) SetOpenIssues(val int) {
-	s.OpenIssues = val
-}
-
-// SetWatchers sets the value of Watchers.
-func (s *NullableRepository) SetWatchers(val int) {
-	s.Watchers = val
-}
-
-// SetMasterBranch sets the value of MasterBranch.
-func (s *NullableRepository) SetMasterBranch(val OptString) {
-	s.MasterBranch = val
-}
-
-// SetStarredAt sets the value of StarredAt.
-func (s *NullableRepository) SetStarredAt(val OptString) {
-	s.StarredAt = val
-}
-
-// SetAnonymousAccessEnabled sets the value of AnonymousAccessEnabled.
-func (s *NullableRepository) SetAnonymousAccessEnabled(val OptBool) {
-	s.AnonymousAccessEnabled = val
-}
-
-// SetCodeSearchIndexStatus sets the value of CodeSearchIndexStatus.
-func (s *NullableRepository) SetCodeSearchIndexStatus(val OptNullableRepositoryCodeSearchIndexStatus) {
-	s.CodeSearchIndexStatus = val
-}
-
-// The status of the code search index for this repository.
-type NullableRepositoryCodeSearchIndexStatus struct {
-	LexicalSearchOk  OptBool   `json:"lexical_search_ok"`
-	LexicalCommitSha OptString `json:"lexical_commit_sha"`
-}
-
-// GetLexicalSearchOk returns the value of LexicalSearchOk.
-func (s *NullableRepositoryCodeSearchIndexStatus) GetLexicalSearchOk() OptBool {
-	return s.LexicalSearchOk
-}
-
-// GetLexicalCommitSha returns the value of LexicalCommitSha.
-func (s *NullableRepositoryCodeSearchIndexStatus) GetLexicalCommitSha() OptString {
-	return s.LexicalCommitSha
-}
-
-// SetLexicalSearchOk sets the value of LexicalSearchOk.
-func (s *NullableRepositoryCodeSearchIndexStatus) SetLexicalSearchOk(val OptBool) {
-	s.LexicalSearchOk = val
-}
-
-// SetLexicalCommitSha sets the value of LexicalCommitSha.
-func (s *NullableRepositoryCodeSearchIndexStatus) SetLexicalCommitSha(val OptString) {
-	s.LexicalCommitSha = val
-}
-
-// The default value for a merge commit message.
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `PR_BODY` - default to the pull request's body.
-//   - `BLANK` - default to a blank commit message.
-type NullableRepositoryMergeCommitMessage string
-
-const (
-	NullableRepositoryMergeCommitMessagePRBODY  NullableRepositoryMergeCommitMessage = "PR_BODY"
-	NullableRepositoryMergeCommitMessagePRTITLE NullableRepositoryMergeCommitMessage = "PR_TITLE"
-	NullableRepositoryMergeCommitMessageBLANK   NullableRepositoryMergeCommitMessage = "BLANK"
-)
-
-// AllValues returns all NullableRepositoryMergeCommitMessage values.
-func (NullableRepositoryMergeCommitMessage) AllValues() []NullableRepositoryMergeCommitMessage {
-	return []NullableRepositoryMergeCommitMessage{
-		NullableRepositoryMergeCommitMessagePRBODY,
-		NullableRepositoryMergeCommitMessagePRTITLE,
-		NullableRepositoryMergeCommitMessageBLANK,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s NullableRepositoryMergeCommitMessage) MarshalText() ([]byte, error) {
-	switch s {
-	case NullableRepositoryMergeCommitMessagePRBODY:
-		return []byte(s), nil
-	case NullableRepositoryMergeCommitMessagePRTITLE:
-		return []byte(s), nil
-	case NullableRepositoryMergeCommitMessageBLANK:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *NullableRepositoryMergeCommitMessage) UnmarshalText(data []byte) error {
-	switch NullableRepositoryMergeCommitMessage(data) {
-	case NullableRepositoryMergeCommitMessagePRBODY:
-		*s = NullableRepositoryMergeCommitMessagePRBODY
-		return nil
-	case NullableRepositoryMergeCommitMessagePRTITLE:
-		*s = NullableRepositoryMergeCommitMessagePRTITLE
-		return nil
-	case NullableRepositoryMergeCommitMessageBLANK:
-		*s = NullableRepositoryMergeCommitMessageBLANK
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a merge commit title.
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
-//     from branch-name).
-type NullableRepositoryMergeCommitTitle string
-
-const (
-	NullableRepositoryMergeCommitTitlePRTITLE      NullableRepositoryMergeCommitTitle = "PR_TITLE"
-	NullableRepositoryMergeCommitTitleMERGEMESSAGE NullableRepositoryMergeCommitTitle = "MERGE_MESSAGE"
-)
-
-// AllValues returns all NullableRepositoryMergeCommitTitle values.
-func (NullableRepositoryMergeCommitTitle) AllValues() []NullableRepositoryMergeCommitTitle {
-	return []NullableRepositoryMergeCommitTitle{
-		NullableRepositoryMergeCommitTitlePRTITLE,
-		NullableRepositoryMergeCommitTitleMERGEMESSAGE,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s NullableRepositoryMergeCommitTitle) MarshalText() ([]byte, error) {
-	switch s {
-	case NullableRepositoryMergeCommitTitlePRTITLE:
-		return []byte(s), nil
-	case NullableRepositoryMergeCommitTitleMERGEMESSAGE:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *NullableRepositoryMergeCommitTitle) UnmarshalText(data []byte) error {
-	switch NullableRepositoryMergeCommitTitle(data) {
-	case NullableRepositoryMergeCommitTitlePRTITLE:
-		*s = NullableRepositoryMergeCommitTitlePRTITLE
-		return nil
-	case NullableRepositoryMergeCommitTitleMERGEMESSAGE:
-		*s = NullableRepositoryMergeCommitTitleMERGEMESSAGE
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-type NullableRepositoryPermissions struct {
-	Admin    bool    `json:"admin"`
-	Pull     bool    `json:"pull"`
-	Triage   OptBool `json:"triage"`
-	Push     bool    `json:"push"`
-	Maintain OptBool `json:"maintain"`
-}
-
-// GetAdmin returns the value of Admin.
-func (s *NullableRepositoryPermissions) GetAdmin() bool {
-	return s.Admin
-}
-
-// GetPull returns the value of Pull.
-func (s *NullableRepositoryPermissions) GetPull() bool {
-	return s.Pull
-}
-
-// GetTriage returns the value of Triage.
-func (s *NullableRepositoryPermissions) GetTriage() OptBool {
-	return s.Triage
-}
-
-// GetPush returns the value of Push.
-func (s *NullableRepositoryPermissions) GetPush() bool {
-	return s.Push
-}
-
-// GetMaintain returns the value of Maintain.
-func (s *NullableRepositoryPermissions) GetMaintain() OptBool {
-	return s.Maintain
-}
-
-// SetAdmin sets the value of Admin.
-func (s *NullableRepositoryPermissions) SetAdmin(val bool) {
-	s.Admin = val
-}
-
-// SetPull sets the value of Pull.
-func (s *NullableRepositoryPermissions) SetPull(val bool) {
-	s.Pull = val
-}
-
-// SetTriage sets the value of Triage.
-func (s *NullableRepositoryPermissions) SetTriage(val OptBool) {
-	s.Triage = val
-}
-
-// SetPush sets the value of Push.
-func (s *NullableRepositoryPermissions) SetPush(val bool) {
-	s.Push = val
-}
-
-// SetMaintain sets the value of Maintain.
-func (s *NullableRepositoryPermissions) SetMaintain(val OptBool) {
-	s.Maintain = val
-}
-
-// The policy controlling who can create pull requests: all or collaborators_only.
-type NullableRepositoryPullRequestCreationPolicy string
-
-const (
-	NullableRepositoryPullRequestCreationPolicyAll               NullableRepositoryPullRequestCreationPolicy = "all"
-	NullableRepositoryPullRequestCreationPolicyCollaboratorsOnly NullableRepositoryPullRequestCreationPolicy = "collaborators_only"
-)
-
-// AllValues returns all NullableRepositoryPullRequestCreationPolicy values.
-func (NullableRepositoryPullRequestCreationPolicy) AllValues() []NullableRepositoryPullRequestCreationPolicy {
-	return []NullableRepositoryPullRequestCreationPolicy{
-		NullableRepositoryPullRequestCreationPolicyAll,
-		NullableRepositoryPullRequestCreationPolicyCollaboratorsOnly,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s NullableRepositoryPullRequestCreationPolicy) MarshalText() ([]byte, error) {
-	switch s {
-	case NullableRepositoryPullRequestCreationPolicyAll:
-		return []byte(s), nil
-	case NullableRepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *NullableRepositoryPullRequestCreationPolicy) UnmarshalText(data []byte) error {
-	switch NullableRepositoryPullRequestCreationPolicy(data) {
-	case NullableRepositoryPullRequestCreationPolicyAll:
-		*s = NullableRepositoryPullRequestCreationPolicyAll
-		return nil
-	case NullableRepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		*s = NullableRepositoryPullRequestCreationPolicyCollaboratorsOnly
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a squash merge commit message:
-//
-//   - `PR_BODY` - default to the pull request's body.
-//   - `COMMIT_MESSAGES` - default to the branch's commit messages.
-//   - `BLANK` - default to a blank commit message.
-type NullableRepositorySquashMergeCommitMessage string
-
-const (
-	NullableRepositorySquashMergeCommitMessagePRBODY         NullableRepositorySquashMergeCommitMessage = "PR_BODY"
-	NullableRepositorySquashMergeCommitMessageCOMMITMESSAGES NullableRepositorySquashMergeCommitMessage = "COMMIT_MESSAGES"
-	NullableRepositorySquashMergeCommitMessageBLANK          NullableRepositorySquashMergeCommitMessage = "BLANK"
-)
-
-// AllValues returns all NullableRepositorySquashMergeCommitMessage values.
-func (NullableRepositorySquashMergeCommitMessage) AllValues() []NullableRepositorySquashMergeCommitMessage {
-	return []NullableRepositorySquashMergeCommitMessage{
-		NullableRepositorySquashMergeCommitMessagePRBODY,
-		NullableRepositorySquashMergeCommitMessageCOMMITMESSAGES,
-		NullableRepositorySquashMergeCommitMessageBLANK,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s NullableRepositorySquashMergeCommitMessage) MarshalText() ([]byte, error) {
-	switch s {
-	case NullableRepositorySquashMergeCommitMessagePRBODY:
-		return []byte(s), nil
-	case NullableRepositorySquashMergeCommitMessageCOMMITMESSAGES:
-		return []byte(s), nil
-	case NullableRepositorySquashMergeCommitMessageBLANK:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *NullableRepositorySquashMergeCommitMessage) UnmarshalText(data []byte) error {
-	switch NullableRepositorySquashMergeCommitMessage(data) {
-	case NullableRepositorySquashMergeCommitMessagePRBODY:
-		*s = NullableRepositorySquashMergeCommitMessagePRBODY
-		return nil
-	case NullableRepositorySquashMergeCommitMessageCOMMITMESSAGES:
-		*s = NullableRepositorySquashMergeCommitMessageCOMMITMESSAGES
-		return nil
-	case NullableRepositorySquashMergeCommitMessageBLANK:
-		*s = NullableRepositorySquashMergeCommitMessageBLANK
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a squash merge commit title:
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
-//     title (when more than one commit).
-type NullableRepositorySquashMergeCommitTitle string
-
-const (
-	NullableRepositorySquashMergeCommitTitlePRTITLE         NullableRepositorySquashMergeCommitTitle = "PR_TITLE"
-	NullableRepositorySquashMergeCommitTitleCOMMITORPRTITLE NullableRepositorySquashMergeCommitTitle = "COMMIT_OR_PR_TITLE"
-)
-
-// AllValues returns all NullableRepositorySquashMergeCommitTitle values.
-func (NullableRepositorySquashMergeCommitTitle) AllValues() []NullableRepositorySquashMergeCommitTitle {
-	return []NullableRepositorySquashMergeCommitTitle{
-		NullableRepositorySquashMergeCommitTitlePRTITLE,
-		NullableRepositorySquashMergeCommitTitleCOMMITORPRTITLE,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s NullableRepositorySquashMergeCommitTitle) MarshalText() ([]byte, error) {
-	switch s {
-	case NullableRepositorySquashMergeCommitTitlePRTITLE:
-		return []byte(s), nil
-	case NullableRepositorySquashMergeCommitTitleCOMMITORPRTITLE:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *NullableRepositorySquashMergeCommitTitle) UnmarshalText(data []byte) error {
-	switch NullableRepositorySquashMergeCommitTitle(data) {
-	case NullableRepositorySquashMergeCommitTitlePRTITLE:
-		*s = NullableRepositorySquashMergeCommitTitlePRTITLE
-		return nil
-	case NullableRepositorySquashMergeCommitTitleCOMMITORPRTITLE:
-		*s = NullableRepositorySquashMergeCommitTitleCOMMITORPRTITLE
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
 // A GitHub user.
 // Ref: #/components/schemas/nullable-simple-user
 type NullableSimpleUser struct {
-	Name              OptNilString `json:"name"`
-	Email             OptNilString `json:"email"`
-	Login             string       `json:"login"`
-	ID                int64        `json:"id"`
-	NodeID            string       `json:"node_id"`
-	AvatarURL         url.URL      `json:"avatar_url"`
-	GravatarID        NilString    `json:"gravatar_id"`
-	URL               url.URL      `json:"url"`
-	HTMLURL           url.URL      `json:"html_url"`
-	FollowersURL      url.URL      `json:"followers_url"`
-	FollowingURL      string       `json:"following_url"`
-	GistsURL          string       `json:"gists_url"`
-	StarredURL        string       `json:"starred_url"`
-	SubscriptionsURL  url.URL      `json:"subscriptions_url"`
-	OrganizationsURL  url.URL      `json:"organizations_url"`
-	ReposURL          url.URL      `json:"repos_url"`
-	EventsURL         string       `json:"events_url"`
-	ReceivedEventsURL url.URL      `json:"received_events_url"`
-	Type              string       `json:"type"`
-	SiteAdmin         bool         `json:"site_admin"`
-	StarredAt         OptString    `json:"starred_at"`
-	UserViewType      OptString    `json:"user_view_type"`
-}
-
-// GetName returns the value of Name.
-func (s *NullableSimpleUser) GetName() OptNilString {
-	return s.Name
-}
-
-// GetEmail returns the value of Email.
-func (s *NullableSimpleUser) GetEmail() OptNilString {
-	return s.Email
+	Login             string    `json:"login"`
+	ID                int64     `json:"id"`
+	NodeID            string    `json:"node_id"`
+	AvatarURL         string    `json:"avatar_url"`
+	GravatarID        NilString `json:"gravatar_id"`
+	URL               string    `json:"url"`
+	HTMLURL           string    `json:"html_url"`
+	FollowersURL      string    `json:"followers_url"`
+	FollowingURL      string    `json:"following_url"`
+	GistsURL          string    `json:"gists_url"`
+	StarredURL        string    `json:"starred_url"`
+	SubscriptionsURL  string    `json:"subscriptions_url"`
+	OrganizationsURL  string    `json:"organizations_url"`
+	ReposURL          string    `json:"repos_url"`
+	EventsURL         string    `json:"events_url"`
+	ReceivedEventsURL string    `json:"received_events_url"`
+	Type              string    `json:"type"`
+	SiteAdmin         bool      `json:"site_admin"`
+	UserViewType      OptString `json:"user_view_type"`
 }
 
 // GetLogin returns the value of Login.
@@ -6958,7 +3807,7 @@ func (s *NullableSimpleUser) GetNodeID() string {
 }
 
 // GetAvatarURL returns the value of AvatarURL.
-func (s *NullableSimpleUser) GetAvatarURL() url.URL {
+func (s *NullableSimpleUser) GetAvatarURL() string {
 	return s.AvatarURL
 }
 
@@ -6968,17 +3817,17 @@ func (s *NullableSimpleUser) GetGravatarID() NilString {
 }
 
 // GetURL returns the value of URL.
-func (s *NullableSimpleUser) GetURL() url.URL {
+func (s *NullableSimpleUser) GetURL() string {
 	return s.URL
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *NullableSimpleUser) GetHTMLURL() url.URL {
+func (s *NullableSimpleUser) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
 // GetFollowersURL returns the value of FollowersURL.
-func (s *NullableSimpleUser) GetFollowersURL() url.URL {
+func (s *NullableSimpleUser) GetFollowersURL() string {
 	return s.FollowersURL
 }
 
@@ -6998,17 +3847,17 @@ func (s *NullableSimpleUser) GetStarredURL() string {
 }
 
 // GetSubscriptionsURL returns the value of SubscriptionsURL.
-func (s *NullableSimpleUser) GetSubscriptionsURL() url.URL {
+func (s *NullableSimpleUser) GetSubscriptionsURL() string {
 	return s.SubscriptionsURL
 }
 
 // GetOrganizationsURL returns the value of OrganizationsURL.
-func (s *NullableSimpleUser) GetOrganizationsURL() url.URL {
+func (s *NullableSimpleUser) GetOrganizationsURL() string {
 	return s.OrganizationsURL
 }
 
 // GetReposURL returns the value of ReposURL.
-func (s *NullableSimpleUser) GetReposURL() url.URL {
+func (s *NullableSimpleUser) GetReposURL() string {
 	return s.ReposURL
 }
 
@@ -7018,7 +3867,7 @@ func (s *NullableSimpleUser) GetEventsURL() string {
 }
 
 // GetReceivedEventsURL returns the value of ReceivedEventsURL.
-func (s *NullableSimpleUser) GetReceivedEventsURL() url.URL {
+func (s *NullableSimpleUser) GetReceivedEventsURL() string {
 	return s.ReceivedEventsURL
 }
 
@@ -7032,24 +3881,9 @@ func (s *NullableSimpleUser) GetSiteAdmin() bool {
 	return s.SiteAdmin
 }
 
-// GetStarredAt returns the value of StarredAt.
-func (s *NullableSimpleUser) GetStarredAt() OptString {
-	return s.StarredAt
-}
-
 // GetUserViewType returns the value of UserViewType.
 func (s *NullableSimpleUser) GetUserViewType() OptString {
 	return s.UserViewType
-}
-
-// SetName sets the value of Name.
-func (s *NullableSimpleUser) SetName(val OptNilString) {
-	s.Name = val
-}
-
-// SetEmail sets the value of Email.
-func (s *NullableSimpleUser) SetEmail(val OptNilString) {
-	s.Email = val
 }
 
 // SetLogin sets the value of Login.
@@ -7068,7 +3902,7 @@ func (s *NullableSimpleUser) SetNodeID(val string) {
 }
 
 // SetAvatarURL sets the value of AvatarURL.
-func (s *NullableSimpleUser) SetAvatarURL(val url.URL) {
+func (s *NullableSimpleUser) SetAvatarURL(val string) {
 	s.AvatarURL = val
 }
 
@@ -7078,17 +3912,17 @@ func (s *NullableSimpleUser) SetGravatarID(val NilString) {
 }
 
 // SetURL sets the value of URL.
-func (s *NullableSimpleUser) SetURL(val url.URL) {
+func (s *NullableSimpleUser) SetURL(val string) {
 	s.URL = val
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *NullableSimpleUser) SetHTMLURL(val url.URL) {
+func (s *NullableSimpleUser) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
 // SetFollowersURL sets the value of FollowersURL.
-func (s *NullableSimpleUser) SetFollowersURL(val url.URL) {
+func (s *NullableSimpleUser) SetFollowersURL(val string) {
 	s.FollowersURL = val
 }
 
@@ -7108,17 +3942,17 @@ func (s *NullableSimpleUser) SetStarredURL(val string) {
 }
 
 // SetSubscriptionsURL sets the value of SubscriptionsURL.
-func (s *NullableSimpleUser) SetSubscriptionsURL(val url.URL) {
+func (s *NullableSimpleUser) SetSubscriptionsURL(val string) {
 	s.SubscriptionsURL = val
 }
 
 // SetOrganizationsURL sets the value of OrganizationsURL.
-func (s *NullableSimpleUser) SetOrganizationsURL(val url.URL) {
+func (s *NullableSimpleUser) SetOrganizationsURL(val string) {
 	s.OrganizationsURL = val
 }
 
 // SetReposURL sets the value of ReposURL.
-func (s *NullableSimpleUser) SetReposURL(val url.URL) {
+func (s *NullableSimpleUser) SetReposURL(val string) {
 	s.ReposURL = val
 }
 
@@ -7128,7 +3962,7 @@ func (s *NullableSimpleUser) SetEventsURL(val string) {
 }
 
 // SetReceivedEventsURL sets the value of ReceivedEventsURL.
-func (s *NullableSimpleUser) SetReceivedEventsURL(val url.URL) {
+func (s *NullableSimpleUser) SetReceivedEventsURL(val string) {
 	s.ReceivedEventsURL = val
 }
 
@@ -7142,62 +3976,9 @@ func (s *NullableSimpleUser) SetSiteAdmin(val bool) {
 	s.SiteAdmin = val
 }
 
-// SetStarredAt sets the value of StarredAt.
-func (s *NullableSimpleUser) SetStarredAt(val OptString) {
-	s.StarredAt = val
-}
-
 // SetUserViewType sets the value of UserViewType.
 func (s *NullableSimpleUser) SetUserViewType(val OptString) {
 	s.UserViewType = val
-}
-
-// NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus with value set to v.
-func NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus(v AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus {
-	return OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus is optional AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus.
-type OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus struct {
-	Value AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus
-	Set   bool
-}
-
-// IsSet returns true if OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) IsSet() bool {
-	return o.Set
-}
-
-// Reset unsets value.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) Reset() {
-	var v AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) SetTo(v AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) Get() (v AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) Or(d AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus) AppsListReposAccessibleToInstallationOKRepositoriesItemCodeSearchIndexStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
 }
 
 // NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties with value set to v.
@@ -7242,102 +4023,6 @@ func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperti
 
 // Or returns value if set, or given parameter if does not.
 func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties) Or(d AppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties) AppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage with value set to v.
-func NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage(v AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage {
-	return OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage is optional AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage.
-type OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage struct {
-	Value AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage
-	Set   bool
-}
-
-// IsSet returns true if OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) IsSet() bool {
-	return o.Set
-}
-
-// Reset unsets value.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) Reset() {
-	var v AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) SetTo(v AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) Get() (v AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) Or(d AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage) AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitMessage {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle with value set to v.
-func NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle(v AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle {
-	return OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle is optional AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle.
-type OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle struct {
-	Value AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle
-	Set   bool
-}
-
-// IsSet returns true if OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) IsSet() bool {
-	return o.Set
-}
-
-// Reset unsets value.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) Reset() {
-	var v AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) SetTo(v AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) Get() (v AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) Or(d AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle) AppsListReposAccessibleToInstallationOKRepositoriesItemMergeCommitTitle {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -7392,150 +4077,6 @@ func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) O
 	return d
 }
 
-// NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy with value set to v.
-func NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy(v AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy {
-	return OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy is optional AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy.
-type OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy struct {
-	Value AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy
-	Set   bool
-}
-
-// IsSet returns true if OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) IsSet() bool {
-	return o.Set
-}
-
-// Reset unsets value.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Reset() {
-	var v AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) SetTo(v AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Get() (v AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Or(d AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage with value set to v.
-func NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage(v AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage {
-	return OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage is optional AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage.
-type OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage struct {
-	Value AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage
-	Set   bool
-}
-
-// IsSet returns true if OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) IsSet() bool {
-	return o.Set
-}
-
-// Reset unsets value.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) Reset() {
-	var v AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) SetTo(v AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) Get() (v AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) Or(d AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage) AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitMessage {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle with value set to v.
-func NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle(v AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle {
-	return OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle is optional AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle.
-type OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle struct {
-	Value AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle
-	Set   bool
-}
-
-// IsSet returns true if OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) IsSet() bool {
-	return o.Set
-}
-
-// Reset unsets value.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) Reset() {
-	var v AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) SetTo(v AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) Get() (v AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) Or(d AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle) AppsListReposAccessibleToInstallationOKRepositoriesItemSquashMergeCommitTitle {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // NewOptBool returns new OptBool with value set to v.
 func NewOptBool(v bool) OptBool {
 	return OptBool{
@@ -7576,98 +4117,6 @@ func (o OptBool) Get() (v bool, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptBool) Or(d bool) bool {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptCodeOfConduct returns new OptCodeOfConduct with value set to v.
-func NewOptCodeOfConduct(v CodeOfConduct) OptCodeOfConduct {
-	return OptCodeOfConduct{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptCodeOfConduct is optional CodeOfConduct.
-type OptCodeOfConduct struct {
-	Value CodeOfConduct
-	Set   bool
-}
-
-// IsSet returns true if OptCodeOfConduct was set.
-func (o OptCodeOfConduct) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptCodeOfConduct) Reset() {
-	var v CodeOfConduct
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptCodeOfConduct) SetTo(v CodeOfConduct) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptCodeOfConduct) Get() (v CodeOfConduct, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptCodeOfConduct) Or(d CodeOfConduct) CodeOfConduct {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptCodeOfConductSimple returns new OptCodeOfConductSimple with value set to v.
-func NewOptCodeOfConductSimple(v CodeOfConductSimple) OptCodeOfConductSimple {
-	return OptCodeOfConductSimple{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptCodeOfConductSimple is optional CodeOfConductSimple.
-type OptCodeOfConductSimple struct {
-	Value CodeOfConductSimple
-	Set   bool
-}
-
-// IsSet returns true if OptCodeOfConductSimple was set.
-func (o OptCodeOfConductSimple) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptCodeOfConductSimple) Reset() {
-	var v CodeOfConductSimple
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptCodeOfConductSimple) SetTo(v CodeOfConductSimple) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptCodeOfConductSimple) Get() (v CodeOfConductSimple, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptCodeOfConductSimple) Or(d CodeOfConductSimple) CodeOfConductSimple {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -7720,144 +4169,6 @@ func (o OptCollaboratorPermissions) Or(d CollaboratorPermissions) CollaboratorPe
 	return d
 }
 
-// NewOptFullRepositoryCustomProperties returns new OptFullRepositoryCustomProperties with value set to v.
-func NewOptFullRepositoryCustomProperties(v FullRepositoryCustomProperties) OptFullRepositoryCustomProperties {
-	return OptFullRepositoryCustomProperties{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptFullRepositoryCustomProperties is optional FullRepositoryCustomProperties.
-type OptFullRepositoryCustomProperties struct {
-	Value FullRepositoryCustomProperties
-	Set   bool
-}
-
-// IsSet returns true if OptFullRepositoryCustomProperties was set.
-func (o OptFullRepositoryCustomProperties) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptFullRepositoryCustomProperties) Reset() {
-	var v FullRepositoryCustomProperties
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptFullRepositoryCustomProperties) SetTo(v FullRepositoryCustomProperties) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptFullRepositoryCustomProperties) Get() (v FullRepositoryCustomProperties, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptFullRepositoryCustomProperties) Or(d FullRepositoryCustomProperties) FullRepositoryCustomProperties {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptFullRepositoryMergeCommitMessage returns new OptFullRepositoryMergeCommitMessage with value set to v.
-func NewOptFullRepositoryMergeCommitMessage(v FullRepositoryMergeCommitMessage) OptFullRepositoryMergeCommitMessage {
-	return OptFullRepositoryMergeCommitMessage{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptFullRepositoryMergeCommitMessage is optional FullRepositoryMergeCommitMessage.
-type OptFullRepositoryMergeCommitMessage struct {
-	Value FullRepositoryMergeCommitMessage
-	Set   bool
-}
-
-// IsSet returns true if OptFullRepositoryMergeCommitMessage was set.
-func (o OptFullRepositoryMergeCommitMessage) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptFullRepositoryMergeCommitMessage) Reset() {
-	var v FullRepositoryMergeCommitMessage
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptFullRepositoryMergeCommitMessage) SetTo(v FullRepositoryMergeCommitMessage) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptFullRepositoryMergeCommitMessage) Get() (v FullRepositoryMergeCommitMessage, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptFullRepositoryMergeCommitMessage) Or(d FullRepositoryMergeCommitMessage) FullRepositoryMergeCommitMessage {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptFullRepositoryMergeCommitTitle returns new OptFullRepositoryMergeCommitTitle with value set to v.
-func NewOptFullRepositoryMergeCommitTitle(v FullRepositoryMergeCommitTitle) OptFullRepositoryMergeCommitTitle {
-	return OptFullRepositoryMergeCommitTitle{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptFullRepositoryMergeCommitTitle is optional FullRepositoryMergeCommitTitle.
-type OptFullRepositoryMergeCommitTitle struct {
-	Value FullRepositoryMergeCommitTitle
-	Set   bool
-}
-
-// IsSet returns true if OptFullRepositoryMergeCommitTitle was set.
-func (o OptFullRepositoryMergeCommitTitle) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptFullRepositoryMergeCommitTitle) Reset() {
-	var v FullRepositoryMergeCommitTitle
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptFullRepositoryMergeCommitTitle) SetTo(v FullRepositoryMergeCommitTitle) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptFullRepositoryMergeCommitTitle) Get() (v FullRepositoryMergeCommitTitle, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptFullRepositoryMergeCommitTitle) Or(d FullRepositoryMergeCommitTitle) FullRepositoryMergeCommitTitle {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // NewOptFullRepositoryPermissions returns new OptFullRepositoryPermissions with value set to v.
 func NewOptFullRepositoryPermissions(v FullRepositoryPermissions) OptFullRepositoryPermissions {
 	return OptFullRepositoryPermissions{
@@ -7898,144 +4209,6 @@ func (o OptFullRepositoryPermissions) Get() (v FullRepositoryPermissions, ok boo
 
 // Or returns value if set, or given parameter if does not.
 func (o OptFullRepositoryPermissions) Or(d FullRepositoryPermissions) FullRepositoryPermissions {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptFullRepositoryPullRequestCreationPolicy returns new OptFullRepositoryPullRequestCreationPolicy with value set to v.
-func NewOptFullRepositoryPullRequestCreationPolicy(v FullRepositoryPullRequestCreationPolicy) OptFullRepositoryPullRequestCreationPolicy {
-	return OptFullRepositoryPullRequestCreationPolicy{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptFullRepositoryPullRequestCreationPolicy is optional FullRepositoryPullRequestCreationPolicy.
-type OptFullRepositoryPullRequestCreationPolicy struct {
-	Value FullRepositoryPullRequestCreationPolicy
-	Set   bool
-}
-
-// IsSet returns true if OptFullRepositoryPullRequestCreationPolicy was set.
-func (o OptFullRepositoryPullRequestCreationPolicy) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptFullRepositoryPullRequestCreationPolicy) Reset() {
-	var v FullRepositoryPullRequestCreationPolicy
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptFullRepositoryPullRequestCreationPolicy) SetTo(v FullRepositoryPullRequestCreationPolicy) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptFullRepositoryPullRequestCreationPolicy) Get() (v FullRepositoryPullRequestCreationPolicy, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptFullRepositoryPullRequestCreationPolicy) Or(d FullRepositoryPullRequestCreationPolicy) FullRepositoryPullRequestCreationPolicy {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptFullRepositorySquashMergeCommitMessage returns new OptFullRepositorySquashMergeCommitMessage with value set to v.
-func NewOptFullRepositorySquashMergeCommitMessage(v FullRepositorySquashMergeCommitMessage) OptFullRepositorySquashMergeCommitMessage {
-	return OptFullRepositorySquashMergeCommitMessage{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptFullRepositorySquashMergeCommitMessage is optional FullRepositorySquashMergeCommitMessage.
-type OptFullRepositorySquashMergeCommitMessage struct {
-	Value FullRepositorySquashMergeCommitMessage
-	Set   bool
-}
-
-// IsSet returns true if OptFullRepositorySquashMergeCommitMessage was set.
-func (o OptFullRepositorySquashMergeCommitMessage) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptFullRepositorySquashMergeCommitMessage) Reset() {
-	var v FullRepositorySquashMergeCommitMessage
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptFullRepositorySquashMergeCommitMessage) SetTo(v FullRepositorySquashMergeCommitMessage) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptFullRepositorySquashMergeCommitMessage) Get() (v FullRepositorySquashMergeCommitMessage, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptFullRepositorySquashMergeCommitMessage) Or(d FullRepositorySquashMergeCommitMessage) FullRepositorySquashMergeCommitMessage {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptFullRepositorySquashMergeCommitTitle returns new OptFullRepositorySquashMergeCommitTitle with value set to v.
-func NewOptFullRepositorySquashMergeCommitTitle(v FullRepositorySquashMergeCommitTitle) OptFullRepositorySquashMergeCommitTitle {
-	return OptFullRepositorySquashMergeCommitTitle{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptFullRepositorySquashMergeCommitTitle is optional FullRepositorySquashMergeCommitTitle.
-type OptFullRepositorySquashMergeCommitTitle struct {
-	Value FullRepositorySquashMergeCommitTitle
-	Set   bool
-}
-
-// IsSet returns true if OptFullRepositorySquashMergeCommitTitle was set.
-func (o OptFullRepositorySquashMergeCommitTitle) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptFullRepositorySquashMergeCommitTitle) Reset() {
-	var v FullRepositorySquashMergeCommitTitle
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptFullRepositorySquashMergeCommitTitle) SetTo(v FullRepositorySquashMergeCommitTitle) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptFullRepositorySquashMergeCommitTitle) Get() (v FullRepositorySquashMergeCommitTitle, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptFullRepositorySquashMergeCommitTitle) Or(d FullRepositorySquashMergeCommitTitle) FullRepositorySquashMergeCommitTitle {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -8088,52 +4261,6 @@ func (o OptInt) Or(d int) int {
 	return d
 }
 
-// NewOptMinimalRepositoryCustomProperties returns new OptMinimalRepositoryCustomProperties with value set to v.
-func NewOptMinimalRepositoryCustomProperties(v MinimalRepositoryCustomProperties) OptMinimalRepositoryCustomProperties {
-	return OptMinimalRepositoryCustomProperties{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptMinimalRepositoryCustomProperties is optional MinimalRepositoryCustomProperties.
-type OptMinimalRepositoryCustomProperties struct {
-	Value MinimalRepositoryCustomProperties
-	Set   bool
-}
-
-// IsSet returns true if OptMinimalRepositoryCustomProperties was set.
-func (o OptMinimalRepositoryCustomProperties) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptMinimalRepositoryCustomProperties) Reset() {
-	var v MinimalRepositoryCustomProperties
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptMinimalRepositoryCustomProperties) SetTo(v MinimalRepositoryCustomProperties) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptMinimalRepositoryCustomProperties) Get() (v MinimalRepositoryCustomProperties, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptMinimalRepositoryCustomProperties) Or(d MinimalRepositoryCustomProperties) MinimalRepositoryCustomProperties {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // NewOptMinimalRepositoryPermissions returns new OptMinimalRepositoryPermissions with value set to v.
 func NewOptMinimalRepositoryPermissions(v MinimalRepositoryPermissions) OptMinimalRepositoryPermissions {
 	return OptMinimalRepositoryPermissions{
@@ -8174,52 +4301,6 @@ func (o OptMinimalRepositoryPermissions) Get() (v MinimalRepositoryPermissions, 
 
 // Or returns value if set, or given parameter if does not.
 func (o OptMinimalRepositoryPermissions) Or(d MinimalRepositoryPermissions) MinimalRepositoryPermissions {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptMinimalRepositoryPullRequestCreationPolicy returns new OptMinimalRepositoryPullRequestCreationPolicy with value set to v.
-func NewOptMinimalRepositoryPullRequestCreationPolicy(v MinimalRepositoryPullRequestCreationPolicy) OptMinimalRepositoryPullRequestCreationPolicy {
-	return OptMinimalRepositoryPullRequestCreationPolicy{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptMinimalRepositoryPullRequestCreationPolicy is optional MinimalRepositoryPullRequestCreationPolicy.
-type OptMinimalRepositoryPullRequestCreationPolicy struct {
-	Value MinimalRepositoryPullRequestCreationPolicy
-	Set   bool
-}
-
-// IsSet returns true if OptMinimalRepositoryPullRequestCreationPolicy was set.
-func (o OptMinimalRepositoryPullRequestCreationPolicy) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptMinimalRepositoryPullRequestCreationPolicy) Reset() {
-	var v MinimalRepositoryPullRequestCreationPolicy
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptMinimalRepositoryPullRequestCreationPolicy) SetTo(v MinimalRepositoryPullRequestCreationPolicy) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptMinimalRepositoryPullRequestCreationPolicy) Get() (v MinimalRepositoryPullRequestCreationPolicy, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptMinimalRepositoryPullRequestCreationPolicy) Or(d MinimalRepositoryPullRequestCreationPolicy) MinimalRepositoryPullRequestCreationPolicy {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -8362,210 +4443,6 @@ func (o OptNilDateTime) Or(d time.Time) time.Time {
 	return d
 }
 
-// NewOptNilInt returns new OptNilInt with value set to v.
-func NewOptNilInt(v int) OptNilInt {
-	return OptNilInt{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNilInt is optional nullable int.
-type OptNilInt struct {
-	Value int
-	Set   bool
-	Null  bool
-}
-
-// IsSet returns true if OptNilInt was set.
-func (o OptNilInt) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNilInt) Reset() {
-	var v int
-	o.Value = v
-	o.Set = false
-	o.Null = false
-}
-
-// SetTo sets value to v.
-func (o *OptNilInt) SetTo(v int) {
-	o.Set = true
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o OptNilInt) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *OptNilInt) SetToNull() {
-	o.Set = true
-	o.Null = true
-	var v int
-	o.Value = v
-}
-
-// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
-func (o OptNilInt) IsEmpty() bool {
-	return !o.Set && !o.Null
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNilInt) Get() (v int, ok bool) {
-	if o.Null {
-		return v, false
-	}
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNilInt) Or(d int) int {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNilMinimalRepositoryLicense returns new OptNilMinimalRepositoryLicense with value set to v.
-func NewOptNilMinimalRepositoryLicense(v MinimalRepositoryLicense) OptNilMinimalRepositoryLicense {
-	return OptNilMinimalRepositoryLicense{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNilMinimalRepositoryLicense is optional nullable MinimalRepositoryLicense.
-type OptNilMinimalRepositoryLicense struct {
-	Value MinimalRepositoryLicense
-	Set   bool
-	Null  bool
-}
-
-// IsSet returns true if OptNilMinimalRepositoryLicense was set.
-func (o OptNilMinimalRepositoryLicense) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNilMinimalRepositoryLicense) Reset() {
-	var v MinimalRepositoryLicense
-	o.Value = v
-	o.Set = false
-	o.Null = false
-}
-
-// SetTo sets value to v.
-func (o *OptNilMinimalRepositoryLicense) SetTo(v MinimalRepositoryLicense) {
-	o.Set = true
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o OptNilMinimalRepositoryLicense) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *OptNilMinimalRepositoryLicense) SetToNull() {
-	o.Set = true
-	o.Null = true
-	var v MinimalRepositoryLicense
-	o.Value = v
-}
-
-// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
-func (o OptNilMinimalRepositoryLicense) IsEmpty() bool {
-	return !o.Set && !o.Null
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNilMinimalRepositoryLicense) Get() (v MinimalRepositoryLicense, ok bool) {
-	if o.Null {
-		return v, false
-	}
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNilMinimalRepositoryLicense) Or(d MinimalRepositoryLicense) MinimalRepositoryLicense {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNilNullableRepository returns new OptNilNullableRepository with value set to v.
-func NewOptNilNullableRepository(v NullableRepository) OptNilNullableRepository {
-	return OptNilNullableRepository{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNilNullableRepository is optional nullable NullableRepository.
-type OptNilNullableRepository struct {
-	Value NullableRepository
-	Set   bool
-	Null  bool
-}
-
-// IsSet returns true if OptNilNullableRepository was set.
-func (o OptNilNullableRepository) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNilNullableRepository) Reset() {
-	var v NullableRepository
-	o.Value = v
-	o.Set = false
-	o.Null = false
-}
-
-// SetTo sets value to v.
-func (o *OptNilNullableRepository) SetTo(v NullableRepository) {
-	o.Set = true
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o OptNilNullableRepository) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *OptNilNullableRepository) SetToNull() {
-	o.Set = true
-	o.Null = true
-	var v NullableRepository
-	o.Value = v
-}
-
-// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
-func (o OptNilNullableRepository) IsEmpty() bool {
-	return !o.Set && !o.Null
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNilNullableRepository) Get() (v NullableRepository, ok bool) {
-	if o.Null {
-		return v, false
-	}
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNilNullableRepository) Or(d NullableRepository) NullableRepository {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // NewOptNilNullableSimpleUser returns new OptNilNullableSimpleUser with value set to v.
 func NewOptNilNullableSimpleUser(v NullableSimpleUser) OptNilNullableSimpleUser {
 	return OptNilNullableSimpleUser{
@@ -8628,74 +4505,6 @@ func (o OptNilNullableSimpleUser) Get() (v NullableSimpleUser, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilNullableSimpleUser) Or(d NullableSimpleUser) NullableSimpleUser {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNilSecurityAndAnalysis returns new OptNilSecurityAndAnalysis with value set to v.
-func NewOptNilSecurityAndAnalysis(v SecurityAndAnalysis) OptNilSecurityAndAnalysis {
-	return OptNilSecurityAndAnalysis{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNilSecurityAndAnalysis is optional nullable SecurityAndAnalysis.
-type OptNilSecurityAndAnalysis struct {
-	Value SecurityAndAnalysis
-	Set   bool
-	Null  bool
-}
-
-// IsSet returns true if OptNilSecurityAndAnalysis was set.
-func (o OptNilSecurityAndAnalysis) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNilSecurityAndAnalysis) Reset() {
-	var v SecurityAndAnalysis
-	o.Value = v
-	o.Set = false
-	o.Null = false
-}
-
-// SetTo sets value to v.
-func (o *OptNilSecurityAndAnalysis) SetTo(v SecurityAndAnalysis) {
-	o.Set = true
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o OptNilSecurityAndAnalysis) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *OptNilSecurityAndAnalysis) SetToNull() {
-	o.Set = true
-	o.Null = true
-	var v SecurityAndAnalysis
-	o.Value = v
-}
-
-// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
-func (o OptNilSecurityAndAnalysis) IsEmpty() bool {
-	return !o.Set && !o.Null
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNilSecurityAndAnalysis) Get() (v SecurityAndAnalysis, ok bool) {
-	if o.Null {
-		return v, false
-	}
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNilSecurityAndAnalysis) Or(d SecurityAndAnalysis) SecurityAndAnalysis {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -8770,74 +4579,6 @@ func (o OptNilString) Or(d string) string {
 	return d
 }
 
-// NewOptNilURI returns new OptNilURI with value set to v.
-func NewOptNilURI(v url.URL) OptNilURI {
-	return OptNilURI{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNilURI is optional nullable url.URL.
-type OptNilURI struct {
-	Value url.URL
-	Set   bool
-	Null  bool
-}
-
-// IsSet returns true if OptNilURI was set.
-func (o OptNilURI) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNilURI) Reset() {
-	var v url.URL
-	o.Value = v
-	o.Set = false
-	o.Null = false
-}
-
-// SetTo sets value to v.
-func (o *OptNilURI) SetTo(v url.URL) {
-	o.Set = true
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o OptNilURI) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *OptNilURI) SetToNull() {
-	o.Set = true
-	o.Null = true
-	var v url.URL
-	o.Value = v
-}
-
-// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
-func (o OptNilURI) IsEmpty() bool {
-	return !o.Set && !o.Null
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNilURI) Get() (v url.URL, ok bool) {
-	if o.Null {
-		return v, false
-	}
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNilURI) Or(d url.URL) url.URL {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // NewOptNullableCollaboratorPermissions returns new OptNullableCollaboratorPermissions with value set to v.
 func NewOptNullableCollaboratorPermissions(v NullableCollaboratorPermissions) OptNullableCollaboratorPermissions {
 	return OptNullableCollaboratorPermissions{
@@ -8878,374 +4619,6 @@ func (o OptNullableCollaboratorPermissions) Get() (v NullableCollaboratorPermiss
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNullableCollaboratorPermissions) Or(d NullableCollaboratorPermissions) NullableCollaboratorPermissions {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNullableRepositoryCodeSearchIndexStatus returns new OptNullableRepositoryCodeSearchIndexStatus with value set to v.
-func NewOptNullableRepositoryCodeSearchIndexStatus(v NullableRepositoryCodeSearchIndexStatus) OptNullableRepositoryCodeSearchIndexStatus {
-	return OptNullableRepositoryCodeSearchIndexStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNullableRepositoryCodeSearchIndexStatus is optional NullableRepositoryCodeSearchIndexStatus.
-type OptNullableRepositoryCodeSearchIndexStatus struct {
-	Value NullableRepositoryCodeSearchIndexStatus
-	Set   bool
-}
-
-// IsSet returns true if OptNullableRepositoryCodeSearchIndexStatus was set.
-func (o OptNullableRepositoryCodeSearchIndexStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNullableRepositoryCodeSearchIndexStatus) Reset() {
-	var v NullableRepositoryCodeSearchIndexStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptNullableRepositoryCodeSearchIndexStatus) SetTo(v NullableRepositoryCodeSearchIndexStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNullableRepositoryCodeSearchIndexStatus) Get() (v NullableRepositoryCodeSearchIndexStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNullableRepositoryCodeSearchIndexStatus) Or(d NullableRepositoryCodeSearchIndexStatus) NullableRepositoryCodeSearchIndexStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNullableRepositoryMergeCommitMessage returns new OptNullableRepositoryMergeCommitMessage with value set to v.
-func NewOptNullableRepositoryMergeCommitMessage(v NullableRepositoryMergeCommitMessage) OptNullableRepositoryMergeCommitMessage {
-	return OptNullableRepositoryMergeCommitMessage{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNullableRepositoryMergeCommitMessage is optional NullableRepositoryMergeCommitMessage.
-type OptNullableRepositoryMergeCommitMessage struct {
-	Value NullableRepositoryMergeCommitMessage
-	Set   bool
-}
-
-// IsSet returns true if OptNullableRepositoryMergeCommitMessage was set.
-func (o OptNullableRepositoryMergeCommitMessage) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNullableRepositoryMergeCommitMessage) Reset() {
-	var v NullableRepositoryMergeCommitMessage
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptNullableRepositoryMergeCommitMessage) SetTo(v NullableRepositoryMergeCommitMessage) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNullableRepositoryMergeCommitMessage) Get() (v NullableRepositoryMergeCommitMessage, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNullableRepositoryMergeCommitMessage) Or(d NullableRepositoryMergeCommitMessage) NullableRepositoryMergeCommitMessage {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNullableRepositoryMergeCommitTitle returns new OptNullableRepositoryMergeCommitTitle with value set to v.
-func NewOptNullableRepositoryMergeCommitTitle(v NullableRepositoryMergeCommitTitle) OptNullableRepositoryMergeCommitTitle {
-	return OptNullableRepositoryMergeCommitTitle{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNullableRepositoryMergeCommitTitle is optional NullableRepositoryMergeCommitTitle.
-type OptNullableRepositoryMergeCommitTitle struct {
-	Value NullableRepositoryMergeCommitTitle
-	Set   bool
-}
-
-// IsSet returns true if OptNullableRepositoryMergeCommitTitle was set.
-func (o OptNullableRepositoryMergeCommitTitle) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNullableRepositoryMergeCommitTitle) Reset() {
-	var v NullableRepositoryMergeCommitTitle
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptNullableRepositoryMergeCommitTitle) SetTo(v NullableRepositoryMergeCommitTitle) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNullableRepositoryMergeCommitTitle) Get() (v NullableRepositoryMergeCommitTitle, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNullableRepositoryMergeCommitTitle) Or(d NullableRepositoryMergeCommitTitle) NullableRepositoryMergeCommitTitle {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNullableRepositoryPermissions returns new OptNullableRepositoryPermissions with value set to v.
-func NewOptNullableRepositoryPermissions(v NullableRepositoryPermissions) OptNullableRepositoryPermissions {
-	return OptNullableRepositoryPermissions{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNullableRepositoryPermissions is optional NullableRepositoryPermissions.
-type OptNullableRepositoryPermissions struct {
-	Value NullableRepositoryPermissions
-	Set   bool
-}
-
-// IsSet returns true if OptNullableRepositoryPermissions was set.
-func (o OptNullableRepositoryPermissions) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNullableRepositoryPermissions) Reset() {
-	var v NullableRepositoryPermissions
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptNullableRepositoryPermissions) SetTo(v NullableRepositoryPermissions) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNullableRepositoryPermissions) Get() (v NullableRepositoryPermissions, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNullableRepositoryPermissions) Or(d NullableRepositoryPermissions) NullableRepositoryPermissions {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNullableRepositoryPullRequestCreationPolicy returns new OptNullableRepositoryPullRequestCreationPolicy with value set to v.
-func NewOptNullableRepositoryPullRequestCreationPolicy(v NullableRepositoryPullRequestCreationPolicy) OptNullableRepositoryPullRequestCreationPolicy {
-	return OptNullableRepositoryPullRequestCreationPolicy{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNullableRepositoryPullRequestCreationPolicy is optional NullableRepositoryPullRequestCreationPolicy.
-type OptNullableRepositoryPullRequestCreationPolicy struct {
-	Value NullableRepositoryPullRequestCreationPolicy
-	Set   bool
-}
-
-// IsSet returns true if OptNullableRepositoryPullRequestCreationPolicy was set.
-func (o OptNullableRepositoryPullRequestCreationPolicy) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNullableRepositoryPullRequestCreationPolicy) Reset() {
-	var v NullableRepositoryPullRequestCreationPolicy
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptNullableRepositoryPullRequestCreationPolicy) SetTo(v NullableRepositoryPullRequestCreationPolicy) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNullableRepositoryPullRequestCreationPolicy) Get() (v NullableRepositoryPullRequestCreationPolicy, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNullableRepositoryPullRequestCreationPolicy) Or(d NullableRepositoryPullRequestCreationPolicy) NullableRepositoryPullRequestCreationPolicy {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNullableRepositorySquashMergeCommitMessage returns new OptNullableRepositorySquashMergeCommitMessage with value set to v.
-func NewOptNullableRepositorySquashMergeCommitMessage(v NullableRepositorySquashMergeCommitMessage) OptNullableRepositorySquashMergeCommitMessage {
-	return OptNullableRepositorySquashMergeCommitMessage{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNullableRepositorySquashMergeCommitMessage is optional NullableRepositorySquashMergeCommitMessage.
-type OptNullableRepositorySquashMergeCommitMessage struct {
-	Value NullableRepositorySquashMergeCommitMessage
-	Set   bool
-}
-
-// IsSet returns true if OptNullableRepositorySquashMergeCommitMessage was set.
-func (o OptNullableRepositorySquashMergeCommitMessage) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNullableRepositorySquashMergeCommitMessage) Reset() {
-	var v NullableRepositorySquashMergeCommitMessage
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptNullableRepositorySquashMergeCommitMessage) SetTo(v NullableRepositorySquashMergeCommitMessage) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNullableRepositorySquashMergeCommitMessage) Get() (v NullableRepositorySquashMergeCommitMessage, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNullableRepositorySquashMergeCommitMessage) Or(d NullableRepositorySquashMergeCommitMessage) NullableRepositorySquashMergeCommitMessage {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptNullableRepositorySquashMergeCommitTitle returns new OptNullableRepositorySquashMergeCommitTitle with value set to v.
-func NewOptNullableRepositorySquashMergeCommitTitle(v NullableRepositorySquashMergeCommitTitle) OptNullableRepositorySquashMergeCommitTitle {
-	return OptNullableRepositorySquashMergeCommitTitle{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptNullableRepositorySquashMergeCommitTitle is optional NullableRepositorySquashMergeCommitTitle.
-type OptNullableRepositorySquashMergeCommitTitle struct {
-	Value NullableRepositorySquashMergeCommitTitle
-	Set   bool
-}
-
-// IsSet returns true if OptNullableRepositorySquashMergeCommitTitle was set.
-func (o OptNullableRepositorySquashMergeCommitTitle) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptNullableRepositorySquashMergeCommitTitle) Reset() {
-	var v NullableRepositorySquashMergeCommitTitle
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptNullableRepositorySquashMergeCommitTitle) SetTo(v NullableRepositorySquashMergeCommitTitle) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptNullableRepositorySquashMergeCommitTitle) Get() (v NullableRepositorySquashMergeCommitTitle, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptNullableRepositorySquashMergeCommitTitle) Or(d NullableRepositorySquashMergeCommitTitle) NullableRepositorySquashMergeCommitTitle {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptOrgMembershipPermissions returns new OptOrgMembershipPermissions with value set to v.
-func NewOptOrgMembershipPermissions(v OrgMembershipPermissions) OptOrgMembershipPermissions {
-	return OptOrgMembershipPermissions{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptOrgMembershipPermissions is optional OrgMembershipPermissions.
-type OptOrgMembershipPermissions struct {
-	Value OrgMembershipPermissions
-	Set   bool
-}
-
-// IsSet returns true if OptOrgMembershipPermissions was set.
-func (o OptOrgMembershipPermissions) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptOrgMembershipPermissions) Reset() {
-	var v OrgMembershipPermissions
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptOrgMembershipPermissions) SetTo(v OrgMembershipPermissions) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptOrgMembershipPermissions) Get() (v OrgMembershipPermissions, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptOrgMembershipPermissions) Or(d OrgMembershipPermissions) OrgMembershipPermissions {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -9298,98 +4671,6 @@ func (o OptOrganizationFullPlan) Or(d OrganizationFullPlan) OrganizationFullPlan
 	return d
 }
 
-// NewOptPrivateUserPlan returns new OptPrivateUserPlan with value set to v.
-func NewOptPrivateUserPlan(v PrivateUserPlan) OptPrivateUserPlan {
-	return OptPrivateUserPlan{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptPrivateUserPlan is optional PrivateUserPlan.
-type OptPrivateUserPlan struct {
-	Value PrivateUserPlan
-	Set   bool
-}
-
-// IsSet returns true if OptPrivateUserPlan was set.
-func (o OptPrivateUserPlan) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptPrivateUserPlan) Reset() {
-	var v PrivateUserPlan
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptPrivateUserPlan) SetTo(v PrivateUserPlan) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptPrivateUserPlan) Get() (v PrivateUserPlan, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptPrivateUserPlan) Or(d PrivateUserPlan) PrivateUserPlan {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptPublicUserPlan returns new OptPublicUserPlan with value set to v.
-func NewOptPublicUserPlan(v PublicUserPlan) OptPublicUserPlan {
-	return OptPublicUserPlan{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptPublicUserPlan is optional PublicUserPlan.
-type OptPublicUserPlan struct {
-	Value PublicUserPlan
-	Set   bool
-}
-
-// IsSet returns true if OptPublicUserPlan was set.
-func (o OptPublicUserPlan) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptPublicUserPlan) Reset() {
-	var v PublicUserPlan
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptPublicUserPlan) SetTo(v PublicUserPlan) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptPublicUserPlan) Get() (v PublicUserPlan, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptPublicUserPlan) Or(d PublicUserPlan) PublicUserPlan {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // NewOptRepository returns new OptRepository with value set to v.
 func NewOptRepository(v Repository) OptRepository {
 	return OptRepository{
@@ -9430,144 +4711,6 @@ func (o OptRepository) Get() (v Repository, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptRepository) Or(d Repository) Repository {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptRepositoryCodeSearchIndexStatus returns new OptRepositoryCodeSearchIndexStatus with value set to v.
-func NewOptRepositoryCodeSearchIndexStatus(v RepositoryCodeSearchIndexStatus) OptRepositoryCodeSearchIndexStatus {
-	return OptRepositoryCodeSearchIndexStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptRepositoryCodeSearchIndexStatus is optional RepositoryCodeSearchIndexStatus.
-type OptRepositoryCodeSearchIndexStatus struct {
-	Value RepositoryCodeSearchIndexStatus
-	Set   bool
-}
-
-// IsSet returns true if OptRepositoryCodeSearchIndexStatus was set.
-func (o OptRepositoryCodeSearchIndexStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptRepositoryCodeSearchIndexStatus) Reset() {
-	var v RepositoryCodeSearchIndexStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptRepositoryCodeSearchIndexStatus) SetTo(v RepositoryCodeSearchIndexStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptRepositoryCodeSearchIndexStatus) Get() (v RepositoryCodeSearchIndexStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptRepositoryCodeSearchIndexStatus) Or(d RepositoryCodeSearchIndexStatus) RepositoryCodeSearchIndexStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptRepositoryMergeCommitMessage returns new OptRepositoryMergeCommitMessage with value set to v.
-func NewOptRepositoryMergeCommitMessage(v RepositoryMergeCommitMessage) OptRepositoryMergeCommitMessage {
-	return OptRepositoryMergeCommitMessage{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptRepositoryMergeCommitMessage is optional RepositoryMergeCommitMessage.
-type OptRepositoryMergeCommitMessage struct {
-	Value RepositoryMergeCommitMessage
-	Set   bool
-}
-
-// IsSet returns true if OptRepositoryMergeCommitMessage was set.
-func (o OptRepositoryMergeCommitMessage) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptRepositoryMergeCommitMessage) Reset() {
-	var v RepositoryMergeCommitMessage
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptRepositoryMergeCommitMessage) SetTo(v RepositoryMergeCommitMessage) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptRepositoryMergeCommitMessage) Get() (v RepositoryMergeCommitMessage, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptRepositoryMergeCommitMessage) Or(d RepositoryMergeCommitMessage) RepositoryMergeCommitMessage {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptRepositoryMergeCommitTitle returns new OptRepositoryMergeCommitTitle with value set to v.
-func NewOptRepositoryMergeCommitTitle(v RepositoryMergeCommitTitle) OptRepositoryMergeCommitTitle {
-	return OptRepositoryMergeCommitTitle{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptRepositoryMergeCommitTitle is optional RepositoryMergeCommitTitle.
-type OptRepositoryMergeCommitTitle struct {
-	Value RepositoryMergeCommitTitle
-	Set   bool
-}
-
-// IsSet returns true if OptRepositoryMergeCommitTitle was set.
-func (o OptRepositoryMergeCommitTitle) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptRepositoryMergeCommitTitle) Reset() {
-	var v RepositoryMergeCommitTitle
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptRepositoryMergeCommitTitle) SetTo(v RepositoryMergeCommitTitle) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptRepositoryMergeCommitTitle) Get() (v RepositoryMergeCommitTitle, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptRepositoryMergeCommitTitle) Or(d RepositoryMergeCommitTitle) RepositoryMergeCommitTitle {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -9620,1066 +4763,6 @@ func (o OptRepositoryPermissions) Or(d RepositoryPermissions) RepositoryPermissi
 	return d
 }
 
-// NewOptRepositoryPullRequestCreationPolicy returns new OptRepositoryPullRequestCreationPolicy with value set to v.
-func NewOptRepositoryPullRequestCreationPolicy(v RepositoryPullRequestCreationPolicy) OptRepositoryPullRequestCreationPolicy {
-	return OptRepositoryPullRequestCreationPolicy{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptRepositoryPullRequestCreationPolicy is optional RepositoryPullRequestCreationPolicy.
-type OptRepositoryPullRequestCreationPolicy struct {
-	Value RepositoryPullRequestCreationPolicy
-	Set   bool
-}
-
-// IsSet returns true if OptRepositoryPullRequestCreationPolicy was set.
-func (o OptRepositoryPullRequestCreationPolicy) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptRepositoryPullRequestCreationPolicy) Reset() {
-	var v RepositoryPullRequestCreationPolicy
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptRepositoryPullRequestCreationPolicy) SetTo(v RepositoryPullRequestCreationPolicy) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptRepositoryPullRequestCreationPolicy) Get() (v RepositoryPullRequestCreationPolicy, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptRepositoryPullRequestCreationPolicy) Or(d RepositoryPullRequestCreationPolicy) RepositoryPullRequestCreationPolicy {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptRepositorySquashMergeCommitMessage returns new OptRepositorySquashMergeCommitMessage with value set to v.
-func NewOptRepositorySquashMergeCommitMessage(v RepositorySquashMergeCommitMessage) OptRepositorySquashMergeCommitMessage {
-	return OptRepositorySquashMergeCommitMessage{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptRepositorySquashMergeCommitMessage is optional RepositorySquashMergeCommitMessage.
-type OptRepositorySquashMergeCommitMessage struct {
-	Value RepositorySquashMergeCommitMessage
-	Set   bool
-}
-
-// IsSet returns true if OptRepositorySquashMergeCommitMessage was set.
-func (o OptRepositorySquashMergeCommitMessage) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptRepositorySquashMergeCommitMessage) Reset() {
-	var v RepositorySquashMergeCommitMessage
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptRepositorySquashMergeCommitMessage) SetTo(v RepositorySquashMergeCommitMessage) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptRepositorySquashMergeCommitMessage) Get() (v RepositorySquashMergeCommitMessage, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptRepositorySquashMergeCommitMessage) Or(d RepositorySquashMergeCommitMessage) RepositorySquashMergeCommitMessage {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptRepositorySquashMergeCommitTitle returns new OptRepositorySquashMergeCommitTitle with value set to v.
-func NewOptRepositorySquashMergeCommitTitle(v RepositorySquashMergeCommitTitle) OptRepositorySquashMergeCommitTitle {
-	return OptRepositorySquashMergeCommitTitle{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptRepositorySquashMergeCommitTitle is optional RepositorySquashMergeCommitTitle.
-type OptRepositorySquashMergeCommitTitle struct {
-	Value RepositorySquashMergeCommitTitle
-	Set   bool
-}
-
-// IsSet returns true if OptRepositorySquashMergeCommitTitle was set.
-func (o OptRepositorySquashMergeCommitTitle) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptRepositorySquashMergeCommitTitle) Reset() {
-	var v RepositorySquashMergeCommitTitle
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptRepositorySquashMergeCommitTitle) SetTo(v RepositorySquashMergeCommitTitle) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptRepositorySquashMergeCommitTitle) Get() (v RepositorySquashMergeCommitTitle, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptRepositorySquashMergeCommitTitle) Or(d RepositorySquashMergeCommitTitle) RepositorySquashMergeCommitTitle {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisAdvancedSecurity returns new OptSecurityAndAnalysisAdvancedSecurity with value set to v.
-func NewOptSecurityAndAnalysisAdvancedSecurity(v SecurityAndAnalysisAdvancedSecurity) OptSecurityAndAnalysisAdvancedSecurity {
-	return OptSecurityAndAnalysisAdvancedSecurity{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisAdvancedSecurity is optional SecurityAndAnalysisAdvancedSecurity.
-type OptSecurityAndAnalysisAdvancedSecurity struct {
-	Value SecurityAndAnalysisAdvancedSecurity
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisAdvancedSecurity was set.
-func (o OptSecurityAndAnalysisAdvancedSecurity) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisAdvancedSecurity) Reset() {
-	var v SecurityAndAnalysisAdvancedSecurity
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisAdvancedSecurity) SetTo(v SecurityAndAnalysisAdvancedSecurity) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisAdvancedSecurity) Get() (v SecurityAndAnalysisAdvancedSecurity, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisAdvancedSecurity) Or(d SecurityAndAnalysisAdvancedSecurity) SecurityAndAnalysisAdvancedSecurity {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisAdvancedSecurityStatus returns new OptSecurityAndAnalysisAdvancedSecurityStatus with value set to v.
-func NewOptSecurityAndAnalysisAdvancedSecurityStatus(v SecurityAndAnalysisAdvancedSecurityStatus) OptSecurityAndAnalysisAdvancedSecurityStatus {
-	return OptSecurityAndAnalysisAdvancedSecurityStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisAdvancedSecurityStatus is optional SecurityAndAnalysisAdvancedSecurityStatus.
-type OptSecurityAndAnalysisAdvancedSecurityStatus struct {
-	Value SecurityAndAnalysisAdvancedSecurityStatus
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisAdvancedSecurityStatus was set.
-func (o OptSecurityAndAnalysisAdvancedSecurityStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisAdvancedSecurityStatus) Reset() {
-	var v SecurityAndAnalysisAdvancedSecurityStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisAdvancedSecurityStatus) SetTo(v SecurityAndAnalysisAdvancedSecurityStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisAdvancedSecurityStatus) Get() (v SecurityAndAnalysisAdvancedSecurityStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisAdvancedSecurityStatus) Or(d SecurityAndAnalysisAdvancedSecurityStatus) SecurityAndAnalysisAdvancedSecurityStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisCodeSecurity returns new OptSecurityAndAnalysisCodeSecurity with value set to v.
-func NewOptSecurityAndAnalysisCodeSecurity(v SecurityAndAnalysisCodeSecurity) OptSecurityAndAnalysisCodeSecurity {
-	return OptSecurityAndAnalysisCodeSecurity{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisCodeSecurity is optional SecurityAndAnalysisCodeSecurity.
-type OptSecurityAndAnalysisCodeSecurity struct {
-	Value SecurityAndAnalysisCodeSecurity
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisCodeSecurity was set.
-func (o OptSecurityAndAnalysisCodeSecurity) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisCodeSecurity) Reset() {
-	var v SecurityAndAnalysisCodeSecurity
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisCodeSecurity) SetTo(v SecurityAndAnalysisCodeSecurity) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisCodeSecurity) Get() (v SecurityAndAnalysisCodeSecurity, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisCodeSecurity) Or(d SecurityAndAnalysisCodeSecurity) SecurityAndAnalysisCodeSecurity {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisCodeSecurityStatus returns new OptSecurityAndAnalysisCodeSecurityStatus with value set to v.
-func NewOptSecurityAndAnalysisCodeSecurityStatus(v SecurityAndAnalysisCodeSecurityStatus) OptSecurityAndAnalysisCodeSecurityStatus {
-	return OptSecurityAndAnalysisCodeSecurityStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisCodeSecurityStatus is optional SecurityAndAnalysisCodeSecurityStatus.
-type OptSecurityAndAnalysisCodeSecurityStatus struct {
-	Value SecurityAndAnalysisCodeSecurityStatus
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisCodeSecurityStatus was set.
-func (o OptSecurityAndAnalysisCodeSecurityStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisCodeSecurityStatus) Reset() {
-	var v SecurityAndAnalysisCodeSecurityStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisCodeSecurityStatus) SetTo(v SecurityAndAnalysisCodeSecurityStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisCodeSecurityStatus) Get() (v SecurityAndAnalysisCodeSecurityStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisCodeSecurityStatus) Or(d SecurityAndAnalysisCodeSecurityStatus) SecurityAndAnalysisCodeSecurityStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisDependabotSecurityUpdates returns new OptSecurityAndAnalysisDependabotSecurityUpdates with value set to v.
-func NewOptSecurityAndAnalysisDependabotSecurityUpdates(v SecurityAndAnalysisDependabotSecurityUpdates) OptSecurityAndAnalysisDependabotSecurityUpdates {
-	return OptSecurityAndAnalysisDependabotSecurityUpdates{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisDependabotSecurityUpdates is optional SecurityAndAnalysisDependabotSecurityUpdates.
-type OptSecurityAndAnalysisDependabotSecurityUpdates struct {
-	Value SecurityAndAnalysisDependabotSecurityUpdates
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisDependabotSecurityUpdates was set.
-func (o OptSecurityAndAnalysisDependabotSecurityUpdates) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisDependabotSecurityUpdates) Reset() {
-	var v SecurityAndAnalysisDependabotSecurityUpdates
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisDependabotSecurityUpdates) SetTo(v SecurityAndAnalysisDependabotSecurityUpdates) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisDependabotSecurityUpdates) Get() (v SecurityAndAnalysisDependabotSecurityUpdates, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisDependabotSecurityUpdates) Or(d SecurityAndAnalysisDependabotSecurityUpdates) SecurityAndAnalysisDependabotSecurityUpdates {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisDependabotSecurityUpdatesStatus returns new OptSecurityAndAnalysisDependabotSecurityUpdatesStatus with value set to v.
-func NewOptSecurityAndAnalysisDependabotSecurityUpdatesStatus(v SecurityAndAnalysisDependabotSecurityUpdatesStatus) OptSecurityAndAnalysisDependabotSecurityUpdatesStatus {
-	return OptSecurityAndAnalysisDependabotSecurityUpdatesStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisDependabotSecurityUpdatesStatus is optional SecurityAndAnalysisDependabotSecurityUpdatesStatus.
-type OptSecurityAndAnalysisDependabotSecurityUpdatesStatus struct {
-	Value SecurityAndAnalysisDependabotSecurityUpdatesStatus
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisDependabotSecurityUpdatesStatus was set.
-func (o OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) Reset() {
-	var v SecurityAndAnalysisDependabotSecurityUpdatesStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) SetTo(v SecurityAndAnalysisDependabotSecurityUpdatesStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) Get() (v SecurityAndAnalysisDependabotSecurityUpdatesStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) Or(d SecurityAndAnalysisDependabotSecurityUpdatesStatus) SecurityAndAnalysisDependabotSecurityUpdatesStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanning returns new OptSecurityAndAnalysisSecretScanning with value set to v.
-func NewOptSecurityAndAnalysisSecretScanning(v SecurityAndAnalysisSecretScanning) OptSecurityAndAnalysisSecretScanning {
-	return OptSecurityAndAnalysisSecretScanning{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanning is optional SecurityAndAnalysisSecretScanning.
-type OptSecurityAndAnalysisSecretScanning struct {
-	Value SecurityAndAnalysisSecretScanning
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanning was set.
-func (o OptSecurityAndAnalysisSecretScanning) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanning) Reset() {
-	var v SecurityAndAnalysisSecretScanning
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanning) SetTo(v SecurityAndAnalysisSecretScanning) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanning) Get() (v SecurityAndAnalysisSecretScanning, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanning) Or(d SecurityAndAnalysisSecretScanning) SecurityAndAnalysisSecretScanning {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningAiDetection returns new OptSecurityAndAnalysisSecretScanningAiDetection with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningAiDetection(v SecurityAndAnalysisSecretScanningAiDetection) OptSecurityAndAnalysisSecretScanningAiDetection {
-	return OptSecurityAndAnalysisSecretScanningAiDetection{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningAiDetection is optional SecurityAndAnalysisSecretScanningAiDetection.
-type OptSecurityAndAnalysisSecretScanningAiDetection struct {
-	Value SecurityAndAnalysisSecretScanningAiDetection
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningAiDetection was set.
-func (o OptSecurityAndAnalysisSecretScanningAiDetection) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningAiDetection) Reset() {
-	var v SecurityAndAnalysisSecretScanningAiDetection
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningAiDetection) SetTo(v SecurityAndAnalysisSecretScanningAiDetection) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningAiDetection) Get() (v SecurityAndAnalysisSecretScanningAiDetection, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningAiDetection) Or(d SecurityAndAnalysisSecretScanningAiDetection) SecurityAndAnalysisSecretScanningAiDetection {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningAiDetectionStatus returns new OptSecurityAndAnalysisSecretScanningAiDetectionStatus with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningAiDetectionStatus(v SecurityAndAnalysisSecretScanningAiDetectionStatus) OptSecurityAndAnalysisSecretScanningAiDetectionStatus {
-	return OptSecurityAndAnalysisSecretScanningAiDetectionStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningAiDetectionStatus is optional SecurityAndAnalysisSecretScanningAiDetectionStatus.
-type OptSecurityAndAnalysisSecretScanningAiDetectionStatus struct {
-	Value SecurityAndAnalysisSecretScanningAiDetectionStatus
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningAiDetectionStatus was set.
-func (o OptSecurityAndAnalysisSecretScanningAiDetectionStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningAiDetectionStatus) Reset() {
-	var v SecurityAndAnalysisSecretScanningAiDetectionStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningAiDetectionStatus) SetTo(v SecurityAndAnalysisSecretScanningAiDetectionStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningAiDetectionStatus) Get() (v SecurityAndAnalysisSecretScanningAiDetectionStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningAiDetectionStatus) Or(d SecurityAndAnalysisSecretScanningAiDetectionStatus) SecurityAndAnalysisSecretScanningAiDetectionStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal returns new OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal(v SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal {
-	return OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal is optional SecurityAndAnalysisSecretScanningDelegatedAlertDismissal.
-type OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal struct {
-	Value SecurityAndAnalysisSecretScanningDelegatedAlertDismissal
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Reset() {
-	var v SecurityAndAnalysisSecretScanningDelegatedAlertDismissal
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) SetTo(v SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Get() (v SecurityAndAnalysisSecretScanningDelegatedAlertDismissal, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Or(d SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) SecurityAndAnalysisSecretScanningDelegatedAlertDismissal {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus returns new OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus(v SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus {
-	return OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus is optional SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus.
-type OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus struct {
-	Value SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) Reset() {
-	var v SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) SetTo(v SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) Get() (v SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) Or(d SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningDelegatedBypass returns new OptSecurityAndAnalysisSecretScanningDelegatedBypass with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningDelegatedBypass(v SecurityAndAnalysisSecretScanningDelegatedBypass) OptSecurityAndAnalysisSecretScanningDelegatedBypass {
-	return OptSecurityAndAnalysisSecretScanningDelegatedBypass{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningDelegatedBypass is optional SecurityAndAnalysisSecretScanningDelegatedBypass.
-type OptSecurityAndAnalysisSecretScanningDelegatedBypass struct {
-	Value SecurityAndAnalysisSecretScanningDelegatedBypass
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningDelegatedBypass was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypass) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypass) Reset() {
-	var v SecurityAndAnalysisSecretScanningDelegatedBypass
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypass) SetTo(v SecurityAndAnalysisSecretScanningDelegatedBypass) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypass) Get() (v SecurityAndAnalysisSecretScanningDelegatedBypass, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypass) Or(d SecurityAndAnalysisSecretScanningDelegatedBypass) SecurityAndAnalysisSecretScanningDelegatedBypass {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningDelegatedBypassOptions returns new OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningDelegatedBypassOptions(v SecurityAndAnalysisSecretScanningDelegatedBypassOptions) OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions {
-	return OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions is optional SecurityAndAnalysisSecretScanningDelegatedBypassOptions.
-type OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions struct {
-	Value SecurityAndAnalysisSecretScanningDelegatedBypassOptions
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) Reset() {
-	var v SecurityAndAnalysisSecretScanningDelegatedBypassOptions
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) SetTo(v SecurityAndAnalysisSecretScanningDelegatedBypassOptions) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) Get() (v SecurityAndAnalysisSecretScanningDelegatedBypassOptions, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) Or(d SecurityAndAnalysisSecretScanningDelegatedBypassOptions) SecurityAndAnalysisSecretScanningDelegatedBypassOptions {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode returns new OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode(v SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode {
-	return OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode is optional SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode.
-type OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode struct {
-	Value SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) IsSet() bool {
-	return o.Set
-}
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Reset() {
-	var v SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) SetTo(v SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Get() (v SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Or(d SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningDelegatedBypassStatus returns new OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningDelegatedBypassStatus(v SecurityAndAnalysisSecretScanningDelegatedBypassStatus) OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus {
-	return OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus is optional SecurityAndAnalysisSecretScanningDelegatedBypassStatus.
-type OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus struct {
-	Value SecurityAndAnalysisSecretScanningDelegatedBypassStatus
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) Reset() {
-	var v SecurityAndAnalysisSecretScanningDelegatedBypassStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) SetTo(v SecurityAndAnalysisSecretScanningDelegatedBypassStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) Get() (v SecurityAndAnalysisSecretScanningDelegatedBypassStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) Or(d SecurityAndAnalysisSecretScanningDelegatedBypassStatus) SecurityAndAnalysisSecretScanningDelegatedBypassStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningNonProviderPatterns returns new OptSecurityAndAnalysisSecretScanningNonProviderPatterns with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningNonProviderPatterns(v SecurityAndAnalysisSecretScanningNonProviderPatterns) OptSecurityAndAnalysisSecretScanningNonProviderPatterns {
-	return OptSecurityAndAnalysisSecretScanningNonProviderPatterns{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningNonProviderPatterns is optional SecurityAndAnalysisSecretScanningNonProviderPatterns.
-type OptSecurityAndAnalysisSecretScanningNonProviderPatterns struct {
-	Value SecurityAndAnalysisSecretScanningNonProviderPatterns
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningNonProviderPatterns was set.
-func (o OptSecurityAndAnalysisSecretScanningNonProviderPatterns) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatterns) Reset() {
-	var v SecurityAndAnalysisSecretScanningNonProviderPatterns
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatterns) SetTo(v SecurityAndAnalysisSecretScanningNonProviderPatterns) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningNonProviderPatterns) Get() (v SecurityAndAnalysisSecretScanningNonProviderPatterns, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningNonProviderPatterns) Or(d SecurityAndAnalysisSecretScanningNonProviderPatterns) SecurityAndAnalysisSecretScanningNonProviderPatterns {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus returns new OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus(v SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus {
-	return OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus is optional SecurityAndAnalysisSecretScanningNonProviderPatternsStatus.
-type OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus struct {
-	Value SecurityAndAnalysisSecretScanningNonProviderPatternsStatus
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus was set.
-func (o OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Reset() {
-	var v SecurityAndAnalysisSecretScanningNonProviderPatternsStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) SetTo(v SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Get() (v SecurityAndAnalysisSecretScanningNonProviderPatternsStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Or(d SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) SecurityAndAnalysisSecretScanningNonProviderPatternsStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningPushProtection returns new OptSecurityAndAnalysisSecretScanningPushProtection with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningPushProtection(v SecurityAndAnalysisSecretScanningPushProtection) OptSecurityAndAnalysisSecretScanningPushProtection {
-	return OptSecurityAndAnalysisSecretScanningPushProtection{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningPushProtection is optional SecurityAndAnalysisSecretScanningPushProtection.
-type OptSecurityAndAnalysisSecretScanningPushProtection struct {
-	Value SecurityAndAnalysisSecretScanningPushProtection
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningPushProtection was set.
-func (o OptSecurityAndAnalysisSecretScanningPushProtection) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningPushProtection) Reset() {
-	var v SecurityAndAnalysisSecretScanningPushProtection
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningPushProtection) SetTo(v SecurityAndAnalysisSecretScanningPushProtection) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningPushProtection) Get() (v SecurityAndAnalysisSecretScanningPushProtection, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningPushProtection) Or(d SecurityAndAnalysisSecretScanningPushProtection) SecurityAndAnalysisSecretScanningPushProtection {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningPushProtectionStatus returns new OptSecurityAndAnalysisSecretScanningPushProtectionStatus with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningPushProtectionStatus(v SecurityAndAnalysisSecretScanningPushProtectionStatus) OptSecurityAndAnalysisSecretScanningPushProtectionStatus {
-	return OptSecurityAndAnalysisSecretScanningPushProtectionStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningPushProtectionStatus is optional SecurityAndAnalysisSecretScanningPushProtectionStatus.
-type OptSecurityAndAnalysisSecretScanningPushProtectionStatus struct {
-	Value SecurityAndAnalysisSecretScanningPushProtectionStatus
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningPushProtectionStatus was set.
-func (o OptSecurityAndAnalysisSecretScanningPushProtectionStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningPushProtectionStatus) Reset() {
-	var v SecurityAndAnalysisSecretScanningPushProtectionStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningPushProtectionStatus) SetTo(v SecurityAndAnalysisSecretScanningPushProtectionStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningPushProtectionStatus) Get() (v SecurityAndAnalysisSecretScanningPushProtectionStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningPushProtectionStatus) Or(d SecurityAndAnalysisSecretScanningPushProtectionStatus) SecurityAndAnalysisSecretScanningPushProtectionStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptSecurityAndAnalysisSecretScanningStatus returns new OptSecurityAndAnalysisSecretScanningStatus with value set to v.
-func NewOptSecurityAndAnalysisSecretScanningStatus(v SecurityAndAnalysisSecretScanningStatus) OptSecurityAndAnalysisSecretScanningStatus {
-	return OptSecurityAndAnalysisSecretScanningStatus{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptSecurityAndAnalysisSecretScanningStatus is optional SecurityAndAnalysisSecretScanningStatus.
-type OptSecurityAndAnalysisSecretScanningStatus struct {
-	Value SecurityAndAnalysisSecretScanningStatus
-	Set   bool
-}
-
-// IsSet returns true if OptSecurityAndAnalysisSecretScanningStatus was set.
-func (o OptSecurityAndAnalysisSecretScanningStatus) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptSecurityAndAnalysisSecretScanningStatus) Reset() {
-	var v SecurityAndAnalysisSecretScanningStatus
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptSecurityAndAnalysisSecretScanningStatus) SetTo(v SecurityAndAnalysisSecretScanningStatus) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptSecurityAndAnalysisSecretScanningStatus) Get() (v SecurityAndAnalysisSecretScanningStatus, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptSecurityAndAnalysisSecretScanningStatus) Or(d SecurityAndAnalysisSecretScanningStatus) SecurityAndAnalysisSecretScanningStatus {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
 // NewOptString returns new OptString with value set to v.
 func NewOptString(v string) OptString {
 	return OptString{
@@ -10720,52 +4803,6 @@ func (o OptString) Get() (v string, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptString) Or(d string) string {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
-}
-
-// NewOptURI returns new OptURI with value set to v.
-func NewOptURI(v url.URL) OptURI {
-	return OptURI{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptURI is optional url.URL.
-type OptURI struct {
-	Value url.URL
-	Set   bool
-}
-
-// IsSet returns true if OptURI was set.
-func (o OptURI) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptURI) Reset() {
-	var v url.URL
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptURI) SetTo(v url.URL) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptURI) Get() (v url.URL, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptURI) Or(d url.URL) url.URL {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -10821,7 +4858,7 @@ func (o OptValidationErrorErrorsItemValue) Or(d ValidationErrorErrorsItemValue) 
 // Org Membership.
 // Ref: #/components/schemas/org-membership
 type OrgMembership struct {
-	URL url.URL `json:"url"`
+	URL string `json:"url"`
 	// The state of the member in the organization. The `pending` state indicates the user has not yet
 	// accepted an invitation.
 	State OrgMembershipState `json:"state"`
@@ -10831,15 +4868,14 @@ type OrgMembership struct {
 	DirectMembership OptBool `json:"direct_membership"`
 	// The slugs of the enterprise teams providing the user with indirect membership in the organization. A
 	// limit of 100 enterprise team slugs is returned.
-	EnterpriseTeamsProvidingIndirectMembership []string                    `json:"enterprise_teams_providing_indirect_membership"`
-	OrganizationURL                            url.URL                     `json:"organization_url"`
-	Organization                               OrganizationSimple          `json:"organization"`
-	User                                       NilNullableSimpleUser       `json:"user"`
-	Permissions                                OptOrgMembershipPermissions `json:"permissions"`
+	EnterpriseTeamsProvidingIndirectMembership []string              `json:"enterprise_teams_providing_indirect_membership"`
+	OrganizationURL                            string                `json:"organization_url"`
+	Organization                               OrganizationSimple    `json:"organization"`
+	User                                       NilNullableSimpleUser `json:"user"`
 }
 
 // GetURL returns the value of URL.
-func (s *OrgMembership) GetURL() url.URL {
+func (s *OrgMembership) GetURL() string {
 	return s.URL
 }
 
@@ -10864,7 +4900,7 @@ func (s *OrgMembership) GetEnterpriseTeamsProvidingIndirectMembership() []string
 }
 
 // GetOrganizationURL returns the value of OrganizationURL.
-func (s *OrgMembership) GetOrganizationURL() url.URL {
+func (s *OrgMembership) GetOrganizationURL() string {
 	return s.OrganizationURL
 }
 
@@ -10878,13 +4914,8 @@ func (s *OrgMembership) GetUser() NilNullableSimpleUser {
 	return s.User
 }
 
-// GetPermissions returns the value of Permissions.
-func (s *OrgMembership) GetPermissions() OptOrgMembershipPermissions {
-	return s.Permissions
-}
-
 // SetURL sets the value of URL.
-func (s *OrgMembership) SetURL(val url.URL) {
+func (s *OrgMembership) SetURL(val string) {
 	s.URL = val
 }
 
@@ -10909,7 +4940,7 @@ func (s *OrgMembership) SetEnterpriseTeamsProvidingIndirectMembership(val []stri
 }
 
 // SetOrganizationURL sets the value of OrganizationURL.
-func (s *OrgMembership) SetOrganizationURL(val url.URL) {
+func (s *OrgMembership) SetOrganizationURL(val string) {
 	s.OrganizationURL = val
 }
 
@@ -10923,27 +4954,8 @@ func (s *OrgMembership) SetUser(val NilNullableSimpleUser) {
 	s.User = val
 }
 
-// SetPermissions sets the value of Permissions.
-func (s *OrgMembership) SetPermissions(val OptOrgMembershipPermissions) {
-	s.Permissions = val
-}
-
 func (*OrgMembership) orgsGetMembershipForAuthenticatedUserRes() {}
 func (*OrgMembership) orgsGetMembershipForUserRes()              {}
-
-type OrgMembershipPermissions struct {
-	CanCreateRepository bool `json:"can_create_repository"`
-}
-
-// GetCanCreateRepository returns the value of CanCreateRepository.
-func (s *OrgMembershipPermissions) GetCanCreateRepository() bool {
-	return s.CanCreateRepository
-}
-
-// SetCanCreateRepository sets the value of CanCreateRepository.
-func (s *OrgMembershipPermissions) SetCanCreateRepository(val bool) {
-	s.CanCreateRepository = val
-}
 
 // The user's membership type in the organization.
 type OrgMembershipRole string
@@ -11040,147 +5052,42 @@ func (s *OrgMembershipState) UnmarshalText(data []byte) error {
 // Organization Full.
 // Ref: #/components/schemas/organization-full
 type OrganizationFull struct {
-	Login                   string       `json:"login"`
-	ID                      int          `json:"id"`
-	NodeID                  string       `json:"node_id"`
-	URL                     url.URL      `json:"url"`
-	ReposURL                url.URL      `json:"repos_url"`
-	EventsURL               url.URL      `json:"events_url"`
-	HooksURL                string       `json:"hooks_url"`
-	IssuesURL               string       `json:"issues_url"`
-	MembersURL              string       `json:"members_url"`
-	PublicMembersURL        string       `json:"public_members_url"`
-	AvatarURL               string       `json:"avatar_url"`
-	Description             NilString    `json:"description"`
-	Name                    OptString    `json:"name"`
-	Company                 OptNilString `json:"company"`
-	Blog                    OptNilURI    `json:"blog"`
-	Location                OptNilString `json:"location"`
-	Email                   OptNilString `json:"email"`
-	TwitterUsername         OptNilString `json:"twitter_username"`
-	IsVerified              OptBool      `json:"is_verified"`
-	HasOrganizationProjects bool         `json:"has_organization_projects"`
-	HasRepositoryProjects   bool         `json:"has_repository_projects"`
-	PublicRepos             int          `json:"public_repos"`
-	PublicGists             int          `json:"public_gists"`
-	Followers               int          `json:"followers"`
-	Following               int          `json:"following"`
-	HTMLURL                 url.URL      `json:"html_url"`
-	Type                    string       `json:"type"`
-	TotalPrivateRepos       OptInt       `json:"total_private_repos"`
-	OwnedPrivateRepos       OptInt       `json:"owned_private_repos"`
-	PrivateGists            OptNilInt    `json:"private_gists"`
-	DiskUsage               OptNilInt    `json:"disk_usage"`
-	// The number of collaborators on private repositories.
-	//
-	// This field may be null if the number of private repositories is over 50,000.
-	Collaborators               OptNilInt               `json:"collaborators"`
-	BillingEmail                OptNilString            `json:"billing_email"`
-	Plan                        OptOrganizationFullPlan `json:"plan"`
-	DefaultRepositoryPermission OptNilString            `json:"default_repository_permission"`
-	// The default branch for repositories created in this organization.
-	DefaultRepositoryBranch                OptNilString `json:"default_repository_branch"`
-	MembersCanCreateRepositories           OptNilBool   `json:"members_can_create_repositories"`
-	TwoFactorRequirementEnabled            OptNilBool   `json:"two_factor_requirement_enabled"`
-	MembersAllowedRepositoryCreationType   OptString    `json:"members_allowed_repository_creation_type"`
-	MembersCanCreatePublicRepositories     OptBool      `json:"members_can_create_public_repositories"`
-	MembersCanCreatePrivateRepositories    OptBool      `json:"members_can_create_private_repositories"`
-	MembersCanCreateInternalRepositories   OptBool      `json:"members_can_create_internal_repositories"`
-	MembersCanCreatePages                  OptBool      `json:"members_can_create_pages"`
-	MembersCanCreatePublicPages            OptBool      `json:"members_can_create_public_pages"`
-	MembersCanCreatePrivatePages           OptBool      `json:"members_can_create_private_pages"`
-	MembersCanDeleteRepositories           OptBool      `json:"members_can_delete_repositories"`
-	MembersCanChangeRepoVisibility         OptBool      `json:"members_can_change_repo_visibility"`
-	MembersCanInviteOutsideCollaborators   OptBool      `json:"members_can_invite_outside_collaborators"`
-	MembersCanDeleteIssues                 OptBool      `json:"members_can_delete_issues"`
-	DisplayCommenterFullNameSettingEnabled OptBool      `json:"display_commenter_full_name_setting_enabled"`
-	ReadersCanCreateDiscussions            OptBool      `json:"readers_can_create_discussions"`
-	MembersCanCreateTeams                  OptBool      `json:"members_can_create_teams"`
-	MembersCanViewDependencyInsights       OptBool      `json:"members_can_view_dependency_insights"`
-	MembersCanForkPrivateRepositories      OptNilBool   `json:"members_can_fork_private_repositories"`
-	WebCommitSignoffRequired               OptBool      `json:"web_commit_signoff_required"`
-	// Endpoint closing down notice. Please use [code security configurations] instead.
-	//
-	// Whether GitHub Advanced Security is enabled for new repositories and repositories transferred to
-	// this organization.
-	//
-	// This field is only visible to organization owners or members of a team with the security manager
-	// role.
-	//
-	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
-	//
-	// Deprecated: schema marks this property as deprecated.
-	AdvancedSecurityEnabledForNewRepositories OptBool `json:"advanced_security_enabled_for_new_repositories"`
-	// Endpoint closing down notice. Please use [code security configurations] instead.
-	//
-	// Whether Dependabot alerts are automatically enabled for new repositories and repositories
-	// transferred to this organization.
-	//
-	// This field is only visible to organization owners or members of a team with the security manager
-	// role.
-	//
-	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
-	//
-	// Deprecated: schema marks this property as deprecated.
-	DependabotAlertsEnabledForNewRepositories OptBool `json:"dependabot_alerts_enabled_for_new_repositories"`
-	// Endpoint closing down notice. Please use [code security configurations] instead.
-	//
-	// Whether Dependabot security updates are automatically enabled for new repositories and repositories
-	// transferred to this organization.
-	//
-	// This field is only visible to organization owners or members of a team with the security manager
-	// role.
-	//
-	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
-	//
-	// Deprecated: schema marks this property as deprecated.
-	DependabotSecurityUpdatesEnabledForNewRepositories OptBool `json:"dependabot_security_updates_enabled_for_new_repositories"`
-	// Endpoint closing down notice. Please use [code security configurations] instead.
-	//
-	// Whether dependency graph is automatically enabled for new repositories and repositories transferred
-	// to this organization.
-	//
-	// This field is only visible to organization owners or members of a team with the security manager
-	// role.
-	//
-	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
-	//
-	// Deprecated: schema marks this property as deprecated.
-	DependencyGraphEnabledForNewRepositories OptBool `json:"dependency_graph_enabled_for_new_repositories"`
-	// Endpoint closing down notice. Please use [code security configurations] instead.
-	//
-	// Whether secret scanning is automatically enabled for new repositories and repositories transferred
-	// to this organization.
-	//
-	// This field is only visible to organization owners or members of a team with the security manager
-	// role.
-	//
-	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
-	//
-	// Deprecated: schema marks this property as deprecated.
-	SecretScanningEnabledForNewRepositories OptBool `json:"secret_scanning_enabled_for_new_repositories"`
-	// Endpoint closing down notice. Please use [code security configurations] instead.
-	//
-	// Whether secret scanning push protection is automatically enabled for new repositories and
-	// repositories transferred to this organization.
-	//
-	// This field is only visible to organization owners or members of a team with the security manager
-	// role.
-	//
-	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
-	//
-	// Deprecated: schema marks this property as deprecated.
-	SecretScanningPushProtectionEnabledForNewRepositories OptBool `json:"secret_scanning_push_protection_enabled_for_new_repositories"`
-	// Whether a custom link is shown to contributors who are blocked from pushing a secret by push
-	// protection.
-	SecretScanningPushProtectionCustomLinkEnabled OptBool `json:"secret_scanning_push_protection_custom_link_enabled"`
-	// An optional URL string to display to contributors who are blocked from pushing a secret.
-	SecretScanningPushProtectionCustomLink OptNilString `json:"secret_scanning_push_protection_custom_link"`
-	CreatedAt                              time.Time    `json:"created_at"`
-	UpdatedAt                              time.Time    `json:"updated_at"`
-	ArchivedAt                             NilDateTime  `json:"archived_at"`
-	// Controls whether or not deploy keys may be added and used for repositories in the organization.
-	DeployKeysEnabledForRepositories OptBool `json:"deploy_keys_enabled_for_repositories"`
+	Login                             string                  `json:"login"`
+	ID                                int                     `json:"id"`
+	NodeID                            string                  `json:"node_id"`
+	URL                               string                  `json:"url"`
+	ReposURL                          string                  `json:"repos_url"`
+	EventsURL                         string                  `json:"events_url"`
+	HooksURL                          string                  `json:"hooks_url"`
+	IssuesURL                         string                  `json:"issues_url"`
+	MembersURL                        string                  `json:"members_url"`
+	PublicMembersURL                  string                  `json:"public_members_url"`
+	AvatarURL                         string                  `json:"avatar_url"`
+	Description                       NilString               `json:"description"`
+	Name                              OptString               `json:"name"`
+	Company                           OptNilString            `json:"company"`
+	Blog                              OptNilString            `json:"blog"`
+	Location                          OptNilString            `json:"location"`
+	Email                             OptNilString            `json:"email"`
+	TwitterUsername                   OptNilString            `json:"twitter_username"`
+	IsVerified                        OptBool                 `json:"is_verified"`
+	PublicRepos                       int                     `json:"public_repos"`
+	PublicGists                       int                     `json:"public_gists"`
+	Followers                         int                     `json:"followers"`
+	Following                         int                     `json:"following"`
+	HTMLURL                           string                  `json:"html_url"`
+	Type                              string                  `json:"type"`
+	TotalPrivateRepos                 OptInt                  `json:"total_private_repos"`
+	OwnedPrivateRepos                 OptInt                  `json:"owned_private_repos"`
+	Plan                              OptOrganizationFullPlan `json:"plan"`
+	DefaultRepositoryPermission       OptNilString            `json:"default_repository_permission"`
+	MembersCanCreateRepositories      OptNilBool              `json:"members_can_create_repositories"`
+	TwoFactorRequirementEnabled       OptNilBool              `json:"two_factor_requirement_enabled"`
+	MembersCanChangeRepoVisibility    OptBool                 `json:"members_can_change_repo_visibility"`
+	MembersCanForkPrivateRepositories OptNilBool              `json:"members_can_fork_private_repositories"`
+	CreatedAt                         time.Time               `json:"created_at"`
+	UpdatedAt                         time.Time               `json:"updated_at"`
+	ArchivedAt                        NilDateTime             `json:"archived_at"`
 }
 
 // GetLogin returns the value of Login.
@@ -11199,17 +5106,17 @@ func (s *OrganizationFull) GetNodeID() string {
 }
 
 // GetURL returns the value of URL.
-func (s *OrganizationFull) GetURL() url.URL {
+func (s *OrganizationFull) GetURL() string {
 	return s.URL
 }
 
 // GetReposURL returns the value of ReposURL.
-func (s *OrganizationFull) GetReposURL() url.URL {
+func (s *OrganizationFull) GetReposURL() string {
 	return s.ReposURL
 }
 
 // GetEventsURL returns the value of EventsURL.
-func (s *OrganizationFull) GetEventsURL() url.URL {
+func (s *OrganizationFull) GetEventsURL() string {
 	return s.EventsURL
 }
 
@@ -11254,7 +5161,7 @@ func (s *OrganizationFull) GetCompany() OptNilString {
 }
 
 // GetBlog returns the value of Blog.
-func (s *OrganizationFull) GetBlog() OptNilURI {
+func (s *OrganizationFull) GetBlog() OptNilString {
 	return s.Blog
 }
 
@@ -11278,16 +5185,6 @@ func (s *OrganizationFull) GetIsVerified() OptBool {
 	return s.IsVerified
 }
 
-// GetHasOrganizationProjects returns the value of HasOrganizationProjects.
-func (s *OrganizationFull) GetHasOrganizationProjects() bool {
-	return s.HasOrganizationProjects
-}
-
-// GetHasRepositoryProjects returns the value of HasRepositoryProjects.
-func (s *OrganizationFull) GetHasRepositoryProjects() bool {
-	return s.HasRepositoryProjects
-}
-
 // GetPublicRepos returns the value of PublicRepos.
 func (s *OrganizationFull) GetPublicRepos() int {
 	return s.PublicRepos
@@ -11309,7 +5206,7 @@ func (s *OrganizationFull) GetFollowing() int {
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *OrganizationFull) GetHTMLURL() url.URL {
+func (s *OrganizationFull) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
@@ -11328,26 +5225,6 @@ func (s *OrganizationFull) GetOwnedPrivateRepos() OptInt {
 	return s.OwnedPrivateRepos
 }
 
-// GetPrivateGists returns the value of PrivateGists.
-func (s *OrganizationFull) GetPrivateGists() OptNilInt {
-	return s.PrivateGists
-}
-
-// GetDiskUsage returns the value of DiskUsage.
-func (s *OrganizationFull) GetDiskUsage() OptNilInt {
-	return s.DiskUsage
-}
-
-// GetCollaborators returns the value of Collaborators.
-func (s *OrganizationFull) GetCollaborators() OptNilInt {
-	return s.Collaborators
-}
-
-// GetBillingEmail returns the value of BillingEmail.
-func (s *OrganizationFull) GetBillingEmail() OptNilString {
-	return s.BillingEmail
-}
-
 // GetPlan returns the value of Plan.
 func (s *OrganizationFull) GetPlan() OptOrganizationFullPlan {
 	return s.Plan
@@ -11356,11 +5233,6 @@ func (s *OrganizationFull) GetPlan() OptOrganizationFullPlan {
 // GetDefaultRepositoryPermission returns the value of DefaultRepositoryPermission.
 func (s *OrganizationFull) GetDefaultRepositoryPermission() OptNilString {
 	return s.DefaultRepositoryPermission
-}
-
-// GetDefaultRepositoryBranch returns the value of DefaultRepositoryBranch.
-func (s *OrganizationFull) GetDefaultRepositoryBranch() OptNilString {
-	return s.DefaultRepositoryBranch
 }
 
 // GetMembersCanCreateRepositories returns the value of MembersCanCreateRepositories.
@@ -11373,129 +5245,14 @@ func (s *OrganizationFull) GetTwoFactorRequirementEnabled() OptNilBool {
 	return s.TwoFactorRequirementEnabled
 }
 
-// GetMembersAllowedRepositoryCreationType returns the value of MembersAllowedRepositoryCreationType.
-func (s *OrganizationFull) GetMembersAllowedRepositoryCreationType() OptString {
-	return s.MembersAllowedRepositoryCreationType
-}
-
-// GetMembersCanCreatePublicRepositories returns the value of MembersCanCreatePublicRepositories.
-func (s *OrganizationFull) GetMembersCanCreatePublicRepositories() OptBool {
-	return s.MembersCanCreatePublicRepositories
-}
-
-// GetMembersCanCreatePrivateRepositories returns the value of MembersCanCreatePrivateRepositories.
-func (s *OrganizationFull) GetMembersCanCreatePrivateRepositories() OptBool {
-	return s.MembersCanCreatePrivateRepositories
-}
-
-// GetMembersCanCreateInternalRepositories returns the value of MembersCanCreateInternalRepositories.
-func (s *OrganizationFull) GetMembersCanCreateInternalRepositories() OptBool {
-	return s.MembersCanCreateInternalRepositories
-}
-
-// GetMembersCanCreatePages returns the value of MembersCanCreatePages.
-func (s *OrganizationFull) GetMembersCanCreatePages() OptBool {
-	return s.MembersCanCreatePages
-}
-
-// GetMembersCanCreatePublicPages returns the value of MembersCanCreatePublicPages.
-func (s *OrganizationFull) GetMembersCanCreatePublicPages() OptBool {
-	return s.MembersCanCreatePublicPages
-}
-
-// GetMembersCanCreatePrivatePages returns the value of MembersCanCreatePrivatePages.
-func (s *OrganizationFull) GetMembersCanCreatePrivatePages() OptBool {
-	return s.MembersCanCreatePrivatePages
-}
-
-// GetMembersCanDeleteRepositories returns the value of MembersCanDeleteRepositories.
-func (s *OrganizationFull) GetMembersCanDeleteRepositories() OptBool {
-	return s.MembersCanDeleteRepositories
-}
-
 // GetMembersCanChangeRepoVisibility returns the value of MembersCanChangeRepoVisibility.
 func (s *OrganizationFull) GetMembersCanChangeRepoVisibility() OptBool {
 	return s.MembersCanChangeRepoVisibility
 }
 
-// GetMembersCanInviteOutsideCollaborators returns the value of MembersCanInviteOutsideCollaborators.
-func (s *OrganizationFull) GetMembersCanInviteOutsideCollaborators() OptBool {
-	return s.MembersCanInviteOutsideCollaborators
-}
-
-// GetMembersCanDeleteIssues returns the value of MembersCanDeleteIssues.
-func (s *OrganizationFull) GetMembersCanDeleteIssues() OptBool {
-	return s.MembersCanDeleteIssues
-}
-
-// GetDisplayCommenterFullNameSettingEnabled returns the value of DisplayCommenterFullNameSettingEnabled.
-func (s *OrganizationFull) GetDisplayCommenterFullNameSettingEnabled() OptBool {
-	return s.DisplayCommenterFullNameSettingEnabled
-}
-
-// GetReadersCanCreateDiscussions returns the value of ReadersCanCreateDiscussions.
-func (s *OrganizationFull) GetReadersCanCreateDiscussions() OptBool {
-	return s.ReadersCanCreateDiscussions
-}
-
-// GetMembersCanCreateTeams returns the value of MembersCanCreateTeams.
-func (s *OrganizationFull) GetMembersCanCreateTeams() OptBool {
-	return s.MembersCanCreateTeams
-}
-
-// GetMembersCanViewDependencyInsights returns the value of MembersCanViewDependencyInsights.
-func (s *OrganizationFull) GetMembersCanViewDependencyInsights() OptBool {
-	return s.MembersCanViewDependencyInsights
-}
-
 // GetMembersCanForkPrivateRepositories returns the value of MembersCanForkPrivateRepositories.
 func (s *OrganizationFull) GetMembersCanForkPrivateRepositories() OptNilBool {
 	return s.MembersCanForkPrivateRepositories
-}
-
-// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
-func (s *OrganizationFull) GetWebCommitSignoffRequired() OptBool {
-	return s.WebCommitSignoffRequired
-}
-
-// GetAdvancedSecurityEnabledForNewRepositories returns the value of AdvancedSecurityEnabledForNewRepositories.
-func (s *OrganizationFull) GetAdvancedSecurityEnabledForNewRepositories() OptBool {
-	return s.AdvancedSecurityEnabledForNewRepositories
-}
-
-// GetDependabotAlertsEnabledForNewRepositories returns the value of DependabotAlertsEnabledForNewRepositories.
-func (s *OrganizationFull) GetDependabotAlertsEnabledForNewRepositories() OptBool {
-	return s.DependabotAlertsEnabledForNewRepositories
-}
-
-// GetDependabotSecurityUpdatesEnabledForNewRepositories returns the value of DependabotSecurityUpdatesEnabledForNewRepositories.
-func (s *OrganizationFull) GetDependabotSecurityUpdatesEnabledForNewRepositories() OptBool {
-	return s.DependabotSecurityUpdatesEnabledForNewRepositories
-}
-
-// GetDependencyGraphEnabledForNewRepositories returns the value of DependencyGraphEnabledForNewRepositories.
-func (s *OrganizationFull) GetDependencyGraphEnabledForNewRepositories() OptBool {
-	return s.DependencyGraphEnabledForNewRepositories
-}
-
-// GetSecretScanningEnabledForNewRepositories returns the value of SecretScanningEnabledForNewRepositories.
-func (s *OrganizationFull) GetSecretScanningEnabledForNewRepositories() OptBool {
-	return s.SecretScanningEnabledForNewRepositories
-}
-
-// GetSecretScanningPushProtectionEnabledForNewRepositories returns the value of SecretScanningPushProtectionEnabledForNewRepositories.
-func (s *OrganizationFull) GetSecretScanningPushProtectionEnabledForNewRepositories() OptBool {
-	return s.SecretScanningPushProtectionEnabledForNewRepositories
-}
-
-// GetSecretScanningPushProtectionCustomLinkEnabled returns the value of SecretScanningPushProtectionCustomLinkEnabled.
-func (s *OrganizationFull) GetSecretScanningPushProtectionCustomLinkEnabled() OptBool {
-	return s.SecretScanningPushProtectionCustomLinkEnabled
-}
-
-// GetSecretScanningPushProtectionCustomLink returns the value of SecretScanningPushProtectionCustomLink.
-func (s *OrganizationFull) GetSecretScanningPushProtectionCustomLink() OptNilString {
-	return s.SecretScanningPushProtectionCustomLink
 }
 
 // GetCreatedAt returns the value of CreatedAt.
@@ -11511,11 +5268,6 @@ func (s *OrganizationFull) GetUpdatedAt() time.Time {
 // GetArchivedAt returns the value of ArchivedAt.
 func (s *OrganizationFull) GetArchivedAt() NilDateTime {
 	return s.ArchivedAt
-}
-
-// GetDeployKeysEnabledForRepositories returns the value of DeployKeysEnabledForRepositories.
-func (s *OrganizationFull) GetDeployKeysEnabledForRepositories() OptBool {
-	return s.DeployKeysEnabledForRepositories
 }
 
 // SetLogin sets the value of Login.
@@ -11534,17 +5286,17 @@ func (s *OrganizationFull) SetNodeID(val string) {
 }
 
 // SetURL sets the value of URL.
-func (s *OrganizationFull) SetURL(val url.URL) {
+func (s *OrganizationFull) SetURL(val string) {
 	s.URL = val
 }
 
 // SetReposURL sets the value of ReposURL.
-func (s *OrganizationFull) SetReposURL(val url.URL) {
+func (s *OrganizationFull) SetReposURL(val string) {
 	s.ReposURL = val
 }
 
 // SetEventsURL sets the value of EventsURL.
-func (s *OrganizationFull) SetEventsURL(val url.URL) {
+func (s *OrganizationFull) SetEventsURL(val string) {
 	s.EventsURL = val
 }
 
@@ -11589,7 +5341,7 @@ func (s *OrganizationFull) SetCompany(val OptNilString) {
 }
 
 // SetBlog sets the value of Blog.
-func (s *OrganizationFull) SetBlog(val OptNilURI) {
+func (s *OrganizationFull) SetBlog(val OptNilString) {
 	s.Blog = val
 }
 
@@ -11613,16 +5365,6 @@ func (s *OrganizationFull) SetIsVerified(val OptBool) {
 	s.IsVerified = val
 }
 
-// SetHasOrganizationProjects sets the value of HasOrganizationProjects.
-func (s *OrganizationFull) SetHasOrganizationProjects(val bool) {
-	s.HasOrganizationProjects = val
-}
-
-// SetHasRepositoryProjects sets the value of HasRepositoryProjects.
-func (s *OrganizationFull) SetHasRepositoryProjects(val bool) {
-	s.HasRepositoryProjects = val
-}
-
 // SetPublicRepos sets the value of PublicRepos.
 func (s *OrganizationFull) SetPublicRepos(val int) {
 	s.PublicRepos = val
@@ -11644,7 +5386,7 @@ func (s *OrganizationFull) SetFollowing(val int) {
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *OrganizationFull) SetHTMLURL(val url.URL) {
+func (s *OrganizationFull) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
@@ -11663,26 +5405,6 @@ func (s *OrganizationFull) SetOwnedPrivateRepos(val OptInt) {
 	s.OwnedPrivateRepos = val
 }
 
-// SetPrivateGists sets the value of PrivateGists.
-func (s *OrganizationFull) SetPrivateGists(val OptNilInt) {
-	s.PrivateGists = val
-}
-
-// SetDiskUsage sets the value of DiskUsage.
-func (s *OrganizationFull) SetDiskUsage(val OptNilInt) {
-	s.DiskUsage = val
-}
-
-// SetCollaborators sets the value of Collaborators.
-func (s *OrganizationFull) SetCollaborators(val OptNilInt) {
-	s.Collaborators = val
-}
-
-// SetBillingEmail sets the value of BillingEmail.
-func (s *OrganizationFull) SetBillingEmail(val OptNilString) {
-	s.BillingEmail = val
-}
-
 // SetPlan sets the value of Plan.
 func (s *OrganizationFull) SetPlan(val OptOrganizationFullPlan) {
 	s.Plan = val
@@ -11691,11 +5413,6 @@ func (s *OrganizationFull) SetPlan(val OptOrganizationFullPlan) {
 // SetDefaultRepositoryPermission sets the value of DefaultRepositoryPermission.
 func (s *OrganizationFull) SetDefaultRepositoryPermission(val OptNilString) {
 	s.DefaultRepositoryPermission = val
-}
-
-// SetDefaultRepositoryBranch sets the value of DefaultRepositoryBranch.
-func (s *OrganizationFull) SetDefaultRepositoryBranch(val OptNilString) {
-	s.DefaultRepositoryBranch = val
 }
 
 // SetMembersCanCreateRepositories sets the value of MembersCanCreateRepositories.
@@ -11708,129 +5425,14 @@ func (s *OrganizationFull) SetTwoFactorRequirementEnabled(val OptNilBool) {
 	s.TwoFactorRequirementEnabled = val
 }
 
-// SetMembersAllowedRepositoryCreationType sets the value of MembersAllowedRepositoryCreationType.
-func (s *OrganizationFull) SetMembersAllowedRepositoryCreationType(val OptString) {
-	s.MembersAllowedRepositoryCreationType = val
-}
-
-// SetMembersCanCreatePublicRepositories sets the value of MembersCanCreatePublicRepositories.
-func (s *OrganizationFull) SetMembersCanCreatePublicRepositories(val OptBool) {
-	s.MembersCanCreatePublicRepositories = val
-}
-
-// SetMembersCanCreatePrivateRepositories sets the value of MembersCanCreatePrivateRepositories.
-func (s *OrganizationFull) SetMembersCanCreatePrivateRepositories(val OptBool) {
-	s.MembersCanCreatePrivateRepositories = val
-}
-
-// SetMembersCanCreateInternalRepositories sets the value of MembersCanCreateInternalRepositories.
-func (s *OrganizationFull) SetMembersCanCreateInternalRepositories(val OptBool) {
-	s.MembersCanCreateInternalRepositories = val
-}
-
-// SetMembersCanCreatePages sets the value of MembersCanCreatePages.
-func (s *OrganizationFull) SetMembersCanCreatePages(val OptBool) {
-	s.MembersCanCreatePages = val
-}
-
-// SetMembersCanCreatePublicPages sets the value of MembersCanCreatePublicPages.
-func (s *OrganizationFull) SetMembersCanCreatePublicPages(val OptBool) {
-	s.MembersCanCreatePublicPages = val
-}
-
-// SetMembersCanCreatePrivatePages sets the value of MembersCanCreatePrivatePages.
-func (s *OrganizationFull) SetMembersCanCreatePrivatePages(val OptBool) {
-	s.MembersCanCreatePrivatePages = val
-}
-
-// SetMembersCanDeleteRepositories sets the value of MembersCanDeleteRepositories.
-func (s *OrganizationFull) SetMembersCanDeleteRepositories(val OptBool) {
-	s.MembersCanDeleteRepositories = val
-}
-
 // SetMembersCanChangeRepoVisibility sets the value of MembersCanChangeRepoVisibility.
 func (s *OrganizationFull) SetMembersCanChangeRepoVisibility(val OptBool) {
 	s.MembersCanChangeRepoVisibility = val
 }
 
-// SetMembersCanInviteOutsideCollaborators sets the value of MembersCanInviteOutsideCollaborators.
-func (s *OrganizationFull) SetMembersCanInviteOutsideCollaborators(val OptBool) {
-	s.MembersCanInviteOutsideCollaborators = val
-}
-
-// SetMembersCanDeleteIssues sets the value of MembersCanDeleteIssues.
-func (s *OrganizationFull) SetMembersCanDeleteIssues(val OptBool) {
-	s.MembersCanDeleteIssues = val
-}
-
-// SetDisplayCommenterFullNameSettingEnabled sets the value of DisplayCommenterFullNameSettingEnabled.
-func (s *OrganizationFull) SetDisplayCommenterFullNameSettingEnabled(val OptBool) {
-	s.DisplayCommenterFullNameSettingEnabled = val
-}
-
-// SetReadersCanCreateDiscussions sets the value of ReadersCanCreateDiscussions.
-func (s *OrganizationFull) SetReadersCanCreateDiscussions(val OptBool) {
-	s.ReadersCanCreateDiscussions = val
-}
-
-// SetMembersCanCreateTeams sets the value of MembersCanCreateTeams.
-func (s *OrganizationFull) SetMembersCanCreateTeams(val OptBool) {
-	s.MembersCanCreateTeams = val
-}
-
-// SetMembersCanViewDependencyInsights sets the value of MembersCanViewDependencyInsights.
-func (s *OrganizationFull) SetMembersCanViewDependencyInsights(val OptBool) {
-	s.MembersCanViewDependencyInsights = val
-}
-
 // SetMembersCanForkPrivateRepositories sets the value of MembersCanForkPrivateRepositories.
 func (s *OrganizationFull) SetMembersCanForkPrivateRepositories(val OptNilBool) {
 	s.MembersCanForkPrivateRepositories = val
-}
-
-// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
-func (s *OrganizationFull) SetWebCommitSignoffRequired(val OptBool) {
-	s.WebCommitSignoffRequired = val
-}
-
-// SetAdvancedSecurityEnabledForNewRepositories sets the value of AdvancedSecurityEnabledForNewRepositories.
-func (s *OrganizationFull) SetAdvancedSecurityEnabledForNewRepositories(val OptBool) {
-	s.AdvancedSecurityEnabledForNewRepositories = val
-}
-
-// SetDependabotAlertsEnabledForNewRepositories sets the value of DependabotAlertsEnabledForNewRepositories.
-func (s *OrganizationFull) SetDependabotAlertsEnabledForNewRepositories(val OptBool) {
-	s.DependabotAlertsEnabledForNewRepositories = val
-}
-
-// SetDependabotSecurityUpdatesEnabledForNewRepositories sets the value of DependabotSecurityUpdatesEnabledForNewRepositories.
-func (s *OrganizationFull) SetDependabotSecurityUpdatesEnabledForNewRepositories(val OptBool) {
-	s.DependabotSecurityUpdatesEnabledForNewRepositories = val
-}
-
-// SetDependencyGraphEnabledForNewRepositories sets the value of DependencyGraphEnabledForNewRepositories.
-func (s *OrganizationFull) SetDependencyGraphEnabledForNewRepositories(val OptBool) {
-	s.DependencyGraphEnabledForNewRepositories = val
-}
-
-// SetSecretScanningEnabledForNewRepositories sets the value of SecretScanningEnabledForNewRepositories.
-func (s *OrganizationFull) SetSecretScanningEnabledForNewRepositories(val OptBool) {
-	s.SecretScanningEnabledForNewRepositories = val
-}
-
-// SetSecretScanningPushProtectionEnabledForNewRepositories sets the value of SecretScanningPushProtectionEnabledForNewRepositories.
-func (s *OrganizationFull) SetSecretScanningPushProtectionEnabledForNewRepositories(val OptBool) {
-	s.SecretScanningPushProtectionEnabledForNewRepositories = val
-}
-
-// SetSecretScanningPushProtectionCustomLinkEnabled sets the value of SecretScanningPushProtectionCustomLinkEnabled.
-func (s *OrganizationFull) SetSecretScanningPushProtectionCustomLinkEnabled(val OptBool) {
-	s.SecretScanningPushProtectionCustomLinkEnabled = val
-}
-
-// SetSecretScanningPushProtectionCustomLink sets the value of SecretScanningPushProtectionCustomLink.
-func (s *OrganizationFull) SetSecretScanningPushProtectionCustomLink(val OptNilString) {
-	s.SecretScanningPushProtectionCustomLink = val
 }
 
 // SetCreatedAt sets the value of CreatedAt.
@@ -11846,11 +5448,6 @@ func (s *OrganizationFull) SetUpdatedAt(val time.Time) {
 // SetArchivedAt sets the value of ArchivedAt.
 func (s *OrganizationFull) SetArchivedAt(val NilDateTime) {
 	s.ArchivedAt = val
-}
-
-// SetDeployKeysEnabledForRepositories sets the value of DeployKeysEnabledForRepositories.
-func (s *OrganizationFull) SetDeployKeysEnabledForRepositories(val OptBool) {
-	s.DeployKeysEnabledForRepositories = val
 }
 
 func (*OrganizationFull) orgsGetRes() {}
@@ -12056,9 +5653,9 @@ type OrganizationSimple struct {
 	Login            string    `json:"login"`
 	ID               int       `json:"id"`
 	NodeID           string    `json:"node_id"`
-	URL              url.URL   `json:"url"`
-	ReposURL         url.URL   `json:"repos_url"`
-	EventsURL        url.URL   `json:"events_url"`
+	URL              string    `json:"url"`
+	ReposURL         string    `json:"repos_url"`
+	EventsURL        string    `json:"events_url"`
 	HooksURL         string    `json:"hooks_url"`
 	IssuesURL        string    `json:"issues_url"`
 	MembersURL       string    `json:"members_url"`
@@ -12083,17 +5680,17 @@ func (s *OrganizationSimple) GetNodeID() string {
 }
 
 // GetURL returns the value of URL.
-func (s *OrganizationSimple) GetURL() url.URL {
+func (s *OrganizationSimple) GetURL() string {
 	return s.URL
 }
 
 // GetReposURL returns the value of ReposURL.
-func (s *OrganizationSimple) GetReposURL() url.URL {
+func (s *OrganizationSimple) GetReposURL() string {
 	return s.ReposURL
 }
 
 // GetEventsURL returns the value of EventsURL.
-func (s *OrganizationSimple) GetEventsURL() url.URL {
+func (s *OrganizationSimple) GetEventsURL() string {
 	return s.EventsURL
 }
 
@@ -12143,17 +5740,17 @@ func (s *OrganizationSimple) SetNodeID(val string) {
 }
 
 // SetURL sets the value of URL.
-func (s *OrganizationSimple) SetURL(val url.URL) {
+func (s *OrganizationSimple) SetURL(val string) {
 	s.URL = val
 }
 
 // SetReposURL sets the value of ReposURL.
-func (s *OrganizationSimple) SetReposURL(val url.URL) {
+func (s *OrganizationSimple) SetReposURL(val string) {
 	s.ReposURL = val
 }
 
 // SetEventsURL sets the value of EventsURL.
-func (s *OrganizationSimple) SetEventsURL(val url.URL) {
+func (s *OrganizationSimple) SetEventsURL(val string) {
 	s.EventsURL = val
 }
 
@@ -12426,49 +6023,40 @@ func (s *OrgsListPublicMembersOKHeaders) SetResponse(val []SimpleUser) {
 // Private User.
 // Ref: #/components/schemas/private-user
 type PrivateUser struct {
-	Login                   string             `json:"login"`
-	ID                      int64              `json:"id"`
-	UserViewType            OptString          `json:"user_view_type"`
-	NodeID                  string             `json:"node_id"`
-	AvatarURL               url.URL            `json:"avatar_url"`
-	GravatarID              NilString          `json:"gravatar_id"`
-	URL                     url.URL            `json:"url"`
-	HTMLURL                 url.URL            `json:"html_url"`
-	FollowersURL            url.URL            `json:"followers_url"`
-	FollowingURL            string             `json:"following_url"`
-	GistsURL                string             `json:"gists_url"`
-	StarredURL              string             `json:"starred_url"`
-	SubscriptionsURL        url.URL            `json:"subscriptions_url"`
-	OrganizationsURL        url.URL            `json:"organizations_url"`
-	ReposURL                url.URL            `json:"repos_url"`
-	EventsURL               string             `json:"events_url"`
-	ReceivedEventsURL       url.URL            `json:"received_events_url"`
-	Type                    string             `json:"type"`
-	SiteAdmin               bool               `json:"site_admin"`
-	Name                    NilString          `json:"name"`
-	Company                 NilString          `json:"company"`
-	Blog                    NilString          `json:"blog"`
-	Location                NilString          `json:"location"`
-	Email                   NilString          `json:"email"`
-	NotificationEmail       OptNilString       `json:"notification_email"`
-	Hireable                NilBool            `json:"hireable"`
-	Bio                     NilString          `json:"bio"`
-	TwitterUsername         OptNilString       `json:"twitter_username"`
-	PublicRepos             int                `json:"public_repos"`
-	PublicGists             int                `json:"public_gists"`
-	Followers               int                `json:"followers"`
-	Following               int                `json:"following"`
-	CreatedAt               time.Time          `json:"created_at"`
-	UpdatedAt               time.Time          `json:"updated_at"`
-	PrivateGists            int                `json:"private_gists"`
-	TotalPrivateRepos       int                `json:"total_private_repos"`
-	OwnedPrivateRepos       int                `json:"owned_private_repos"`
-	DiskUsage               int                `json:"disk_usage"`
-	Collaborators           int                `json:"collaborators"`
-	TwoFactorAuthentication bool               `json:"two_factor_authentication"`
-	Plan                    OptPrivateUserPlan `json:"plan"`
-	BusinessPlus            OptBool            `json:"business_plus"`
-	LdapDn                  OptString          `json:"ldap_dn"`
+	Login             string       `json:"login"`
+	ID                int64        `json:"id"`
+	UserViewType      OptString    `json:"user_view_type"`
+	NodeID            string       `json:"node_id"`
+	AvatarURL         string       `json:"avatar_url"`
+	GravatarID        NilString    `json:"gravatar_id"`
+	URL               string       `json:"url"`
+	HTMLURL           string       `json:"html_url"`
+	FollowersURL      string       `json:"followers_url"`
+	FollowingURL      string       `json:"following_url"`
+	GistsURL          string       `json:"gists_url"`
+	StarredURL        string       `json:"starred_url"`
+	SubscriptionsURL  string       `json:"subscriptions_url"`
+	OrganizationsURL  string       `json:"organizations_url"`
+	ReposURL          string       `json:"repos_url"`
+	EventsURL         string       `json:"events_url"`
+	ReceivedEventsURL string       `json:"received_events_url"`
+	Type              string       `json:"type"`
+	SiteAdmin         bool         `json:"site_admin"`
+	Name              NilString    `json:"name"`
+	Company           NilString    `json:"company"`
+	Blog              NilString    `json:"blog"`
+	Location          NilString    `json:"location"`
+	Email             NilString    `json:"email"`
+	NotificationEmail OptNilString `json:"notification_email"`
+	Hireable          NilBool      `json:"hireable"`
+	Bio               NilString    `json:"bio"`
+	TwitterUsername   OptNilString `json:"twitter_username"`
+	PublicRepos       int          `json:"public_repos"`
+	PublicGists       int          `json:"public_gists"`
+	Followers         int          `json:"followers"`
+	Following         int          `json:"following"`
+	CreatedAt         time.Time    `json:"created_at"`
+	UpdatedAt         time.Time    `json:"updated_at"`
 }
 
 // GetLogin returns the value of Login.
@@ -12492,7 +6080,7 @@ func (s *PrivateUser) GetNodeID() string {
 }
 
 // GetAvatarURL returns the value of AvatarURL.
-func (s *PrivateUser) GetAvatarURL() url.URL {
+func (s *PrivateUser) GetAvatarURL() string {
 	return s.AvatarURL
 }
 
@@ -12502,17 +6090,17 @@ func (s *PrivateUser) GetGravatarID() NilString {
 }
 
 // GetURL returns the value of URL.
-func (s *PrivateUser) GetURL() url.URL {
+func (s *PrivateUser) GetURL() string {
 	return s.URL
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *PrivateUser) GetHTMLURL() url.URL {
+func (s *PrivateUser) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
 // GetFollowersURL returns the value of FollowersURL.
-func (s *PrivateUser) GetFollowersURL() url.URL {
+func (s *PrivateUser) GetFollowersURL() string {
 	return s.FollowersURL
 }
 
@@ -12532,17 +6120,17 @@ func (s *PrivateUser) GetStarredURL() string {
 }
 
 // GetSubscriptionsURL returns the value of SubscriptionsURL.
-func (s *PrivateUser) GetSubscriptionsURL() url.URL {
+func (s *PrivateUser) GetSubscriptionsURL() string {
 	return s.SubscriptionsURL
 }
 
 // GetOrganizationsURL returns the value of OrganizationsURL.
-func (s *PrivateUser) GetOrganizationsURL() url.URL {
+func (s *PrivateUser) GetOrganizationsURL() string {
 	return s.OrganizationsURL
 }
 
 // GetReposURL returns the value of ReposURL.
-func (s *PrivateUser) GetReposURL() url.URL {
+func (s *PrivateUser) GetReposURL() string {
 	return s.ReposURL
 }
 
@@ -12552,7 +6140,7 @@ func (s *PrivateUser) GetEventsURL() string {
 }
 
 // GetReceivedEventsURL returns the value of ReceivedEventsURL.
-func (s *PrivateUser) GetReceivedEventsURL() url.URL {
+func (s *PrivateUser) GetReceivedEventsURL() string {
 	return s.ReceivedEventsURL
 }
 
@@ -12641,51 +6229,6 @@ func (s *PrivateUser) GetUpdatedAt() time.Time {
 	return s.UpdatedAt
 }
 
-// GetPrivateGists returns the value of PrivateGists.
-func (s *PrivateUser) GetPrivateGists() int {
-	return s.PrivateGists
-}
-
-// GetTotalPrivateRepos returns the value of TotalPrivateRepos.
-func (s *PrivateUser) GetTotalPrivateRepos() int {
-	return s.TotalPrivateRepos
-}
-
-// GetOwnedPrivateRepos returns the value of OwnedPrivateRepos.
-func (s *PrivateUser) GetOwnedPrivateRepos() int {
-	return s.OwnedPrivateRepos
-}
-
-// GetDiskUsage returns the value of DiskUsage.
-func (s *PrivateUser) GetDiskUsage() int {
-	return s.DiskUsage
-}
-
-// GetCollaborators returns the value of Collaborators.
-func (s *PrivateUser) GetCollaborators() int {
-	return s.Collaborators
-}
-
-// GetTwoFactorAuthentication returns the value of TwoFactorAuthentication.
-func (s *PrivateUser) GetTwoFactorAuthentication() bool {
-	return s.TwoFactorAuthentication
-}
-
-// GetPlan returns the value of Plan.
-func (s *PrivateUser) GetPlan() OptPrivateUserPlan {
-	return s.Plan
-}
-
-// GetBusinessPlus returns the value of BusinessPlus.
-func (s *PrivateUser) GetBusinessPlus() OptBool {
-	return s.BusinessPlus
-}
-
-// GetLdapDn returns the value of LdapDn.
-func (s *PrivateUser) GetLdapDn() OptString {
-	return s.LdapDn
-}
-
 // SetLogin sets the value of Login.
 func (s *PrivateUser) SetLogin(val string) {
 	s.Login = val
@@ -12707,7 +6250,7 @@ func (s *PrivateUser) SetNodeID(val string) {
 }
 
 // SetAvatarURL sets the value of AvatarURL.
-func (s *PrivateUser) SetAvatarURL(val url.URL) {
+func (s *PrivateUser) SetAvatarURL(val string) {
 	s.AvatarURL = val
 }
 
@@ -12717,17 +6260,17 @@ func (s *PrivateUser) SetGravatarID(val NilString) {
 }
 
 // SetURL sets the value of URL.
-func (s *PrivateUser) SetURL(val url.URL) {
+func (s *PrivateUser) SetURL(val string) {
 	s.URL = val
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *PrivateUser) SetHTMLURL(val url.URL) {
+func (s *PrivateUser) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
 // SetFollowersURL sets the value of FollowersURL.
-func (s *PrivateUser) SetFollowersURL(val url.URL) {
+func (s *PrivateUser) SetFollowersURL(val string) {
 	s.FollowersURL = val
 }
 
@@ -12747,17 +6290,17 @@ func (s *PrivateUser) SetStarredURL(val string) {
 }
 
 // SetSubscriptionsURL sets the value of SubscriptionsURL.
-func (s *PrivateUser) SetSubscriptionsURL(val url.URL) {
+func (s *PrivateUser) SetSubscriptionsURL(val string) {
 	s.SubscriptionsURL = val
 }
 
 // SetOrganizationsURL sets the value of OrganizationsURL.
-func (s *PrivateUser) SetOrganizationsURL(val url.URL) {
+func (s *PrivateUser) SetOrganizationsURL(val string) {
 	s.OrganizationsURL = val
 }
 
 // SetReposURL sets the value of ReposURL.
-func (s *PrivateUser) SetReposURL(val url.URL) {
+func (s *PrivateUser) SetReposURL(val string) {
 	s.ReposURL = val
 }
 
@@ -12767,7 +6310,7 @@ func (s *PrivateUser) SetEventsURL(val string) {
 }
 
 // SetReceivedEventsURL sets the value of ReceivedEventsURL.
-func (s *PrivateUser) SetReceivedEventsURL(val url.URL) {
+func (s *PrivateUser) SetReceivedEventsURL(val string) {
 	s.ReceivedEventsURL = val
 }
 
@@ -12856,141 +6399,43 @@ func (s *PrivateUser) SetUpdatedAt(val time.Time) {
 	s.UpdatedAt = val
 }
 
-// SetPrivateGists sets the value of PrivateGists.
-func (s *PrivateUser) SetPrivateGists(val int) {
-	s.PrivateGists = val
-}
-
-// SetTotalPrivateRepos sets the value of TotalPrivateRepos.
-func (s *PrivateUser) SetTotalPrivateRepos(val int) {
-	s.TotalPrivateRepos = val
-}
-
-// SetOwnedPrivateRepos sets the value of OwnedPrivateRepos.
-func (s *PrivateUser) SetOwnedPrivateRepos(val int) {
-	s.OwnedPrivateRepos = val
-}
-
-// SetDiskUsage sets the value of DiskUsage.
-func (s *PrivateUser) SetDiskUsage(val int) {
-	s.DiskUsage = val
-}
-
-// SetCollaborators sets the value of Collaborators.
-func (s *PrivateUser) SetCollaborators(val int) {
-	s.Collaborators = val
-}
-
-// SetTwoFactorAuthentication sets the value of TwoFactorAuthentication.
-func (s *PrivateUser) SetTwoFactorAuthentication(val bool) {
-	s.TwoFactorAuthentication = val
-}
-
-// SetPlan sets the value of Plan.
-func (s *PrivateUser) SetPlan(val OptPrivateUserPlan) {
-	s.Plan = val
-}
-
-// SetBusinessPlus sets the value of BusinessPlus.
-func (s *PrivateUser) SetBusinessPlus(val OptBool) {
-	s.BusinessPlus = val
-}
-
-// SetLdapDn sets the value of LdapDn.
-func (s *PrivateUser) SetLdapDn(val OptString) {
-	s.LdapDn = val
-}
-
-type PrivateUserPlan struct {
-	Collaborators int    `json:"collaborators"`
-	Name          string `json:"name"`
-	Space         int    `json:"space"`
-	PrivateRepos  int    `json:"private_repos"`
-}
-
-// GetCollaborators returns the value of Collaborators.
-func (s *PrivateUserPlan) GetCollaborators() int {
-	return s.Collaborators
-}
-
-// GetName returns the value of Name.
-func (s *PrivateUserPlan) GetName() string {
-	return s.Name
-}
-
-// GetSpace returns the value of Space.
-func (s *PrivateUserPlan) GetSpace() int {
-	return s.Space
-}
-
-// GetPrivateRepos returns the value of PrivateRepos.
-func (s *PrivateUserPlan) GetPrivateRepos() int {
-	return s.PrivateRepos
-}
-
-// SetCollaborators sets the value of Collaborators.
-func (s *PrivateUserPlan) SetCollaborators(val int) {
-	s.Collaborators = val
-}
-
-// SetName sets the value of Name.
-func (s *PrivateUserPlan) SetName(val string) {
-	s.Name = val
-}
-
-// SetSpace sets the value of Space.
-func (s *PrivateUserPlan) SetSpace(val int) {
-	s.Space = val
-}
-
-// SetPrivateRepos sets the value of PrivateRepos.
-func (s *PrivateUserPlan) SetPrivateRepos(val int) {
-	s.PrivateRepos = val
-}
-
 // Public User.
 // Ref: #/components/schemas/public-user
 type PublicUser struct {
-	Login             string            `json:"login"`
-	ID                int64             `json:"id"`
-	UserViewType      OptString         `json:"user_view_type"`
-	NodeID            string            `json:"node_id"`
-	AvatarURL         url.URL           `json:"avatar_url"`
-	GravatarID        NilString         `json:"gravatar_id"`
-	URL               url.URL           `json:"url"`
-	HTMLURL           url.URL           `json:"html_url"`
-	FollowersURL      url.URL           `json:"followers_url"`
-	FollowingURL      string            `json:"following_url"`
-	GistsURL          string            `json:"gists_url"`
-	StarredURL        string            `json:"starred_url"`
-	SubscriptionsURL  url.URL           `json:"subscriptions_url"`
-	OrganizationsURL  url.URL           `json:"organizations_url"`
-	ReposURL          url.URL           `json:"repos_url"`
-	EventsURL         string            `json:"events_url"`
-	ReceivedEventsURL url.URL           `json:"received_events_url"`
-	Type              string            `json:"type"`
-	SiteAdmin         bool              `json:"site_admin"`
-	Name              NilString         `json:"name"`
-	Company           NilString         `json:"company"`
-	Blog              NilString         `json:"blog"`
-	Location          NilString         `json:"location"`
-	Email             NilString         `json:"email"`
-	NotificationEmail OptNilString      `json:"notification_email"`
-	Hireable          NilBool           `json:"hireable"`
-	Bio               NilString         `json:"bio"`
-	TwitterUsername   OptNilString      `json:"twitter_username"`
-	PublicRepos       int               `json:"public_repos"`
-	PublicGists       int               `json:"public_gists"`
-	Followers         int               `json:"followers"`
-	Following         int               `json:"following"`
-	CreatedAt         time.Time         `json:"created_at"`
-	UpdatedAt         time.Time         `json:"updated_at"`
-	Plan              OptPublicUserPlan `json:"plan"`
-	PrivateGists      OptInt            `json:"private_gists"`
-	TotalPrivateRepos OptInt            `json:"total_private_repos"`
-	OwnedPrivateRepos OptInt            `json:"owned_private_repos"`
-	DiskUsage         OptInt            `json:"disk_usage"`
-	Collaborators     OptInt            `json:"collaborators"`
+	Login             string       `json:"login"`
+	ID                int64        `json:"id"`
+	UserViewType      OptString    `json:"user_view_type"`
+	NodeID            string       `json:"node_id"`
+	AvatarURL         string       `json:"avatar_url"`
+	GravatarID        NilString    `json:"gravatar_id"`
+	URL               string       `json:"url"`
+	HTMLURL           string       `json:"html_url"`
+	FollowersURL      string       `json:"followers_url"`
+	FollowingURL      string       `json:"following_url"`
+	GistsURL          string       `json:"gists_url"`
+	StarredURL        string       `json:"starred_url"`
+	SubscriptionsURL  string       `json:"subscriptions_url"`
+	OrganizationsURL  string       `json:"organizations_url"`
+	ReposURL          string       `json:"repos_url"`
+	EventsURL         string       `json:"events_url"`
+	ReceivedEventsURL string       `json:"received_events_url"`
+	Type              string       `json:"type"`
+	SiteAdmin         bool         `json:"site_admin"`
+	Name              NilString    `json:"name"`
+	Company           NilString    `json:"company"`
+	Blog              NilString    `json:"blog"`
+	Location          NilString    `json:"location"`
+	Email             NilString    `json:"email"`
+	NotificationEmail OptNilString `json:"notification_email"`
+	Hireable          NilBool      `json:"hireable"`
+	Bio               NilString    `json:"bio"`
+	TwitterUsername   OptNilString `json:"twitter_username"`
+	PublicRepos       int          `json:"public_repos"`
+	PublicGists       int          `json:"public_gists"`
+	Followers         int          `json:"followers"`
+	Following         int          `json:"following"`
+	CreatedAt         time.Time    `json:"created_at"`
+	UpdatedAt         time.Time    `json:"updated_at"`
 }
 
 // GetLogin returns the value of Login.
@@ -13014,7 +6459,7 @@ func (s *PublicUser) GetNodeID() string {
 }
 
 // GetAvatarURL returns the value of AvatarURL.
-func (s *PublicUser) GetAvatarURL() url.URL {
+func (s *PublicUser) GetAvatarURL() string {
 	return s.AvatarURL
 }
 
@@ -13024,17 +6469,17 @@ func (s *PublicUser) GetGravatarID() NilString {
 }
 
 // GetURL returns the value of URL.
-func (s *PublicUser) GetURL() url.URL {
+func (s *PublicUser) GetURL() string {
 	return s.URL
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *PublicUser) GetHTMLURL() url.URL {
+func (s *PublicUser) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
 // GetFollowersURL returns the value of FollowersURL.
-func (s *PublicUser) GetFollowersURL() url.URL {
+func (s *PublicUser) GetFollowersURL() string {
 	return s.FollowersURL
 }
 
@@ -13054,17 +6499,17 @@ func (s *PublicUser) GetStarredURL() string {
 }
 
 // GetSubscriptionsURL returns the value of SubscriptionsURL.
-func (s *PublicUser) GetSubscriptionsURL() url.URL {
+func (s *PublicUser) GetSubscriptionsURL() string {
 	return s.SubscriptionsURL
 }
 
 // GetOrganizationsURL returns the value of OrganizationsURL.
-func (s *PublicUser) GetOrganizationsURL() url.URL {
+func (s *PublicUser) GetOrganizationsURL() string {
 	return s.OrganizationsURL
 }
 
 // GetReposURL returns the value of ReposURL.
-func (s *PublicUser) GetReposURL() url.URL {
+func (s *PublicUser) GetReposURL() string {
 	return s.ReposURL
 }
 
@@ -13074,7 +6519,7 @@ func (s *PublicUser) GetEventsURL() string {
 }
 
 // GetReceivedEventsURL returns the value of ReceivedEventsURL.
-func (s *PublicUser) GetReceivedEventsURL() url.URL {
+func (s *PublicUser) GetReceivedEventsURL() string {
 	return s.ReceivedEventsURL
 }
 
@@ -13163,36 +6608,6 @@ func (s *PublicUser) GetUpdatedAt() time.Time {
 	return s.UpdatedAt
 }
 
-// GetPlan returns the value of Plan.
-func (s *PublicUser) GetPlan() OptPublicUserPlan {
-	return s.Plan
-}
-
-// GetPrivateGists returns the value of PrivateGists.
-func (s *PublicUser) GetPrivateGists() OptInt {
-	return s.PrivateGists
-}
-
-// GetTotalPrivateRepos returns the value of TotalPrivateRepos.
-func (s *PublicUser) GetTotalPrivateRepos() OptInt {
-	return s.TotalPrivateRepos
-}
-
-// GetOwnedPrivateRepos returns the value of OwnedPrivateRepos.
-func (s *PublicUser) GetOwnedPrivateRepos() OptInt {
-	return s.OwnedPrivateRepos
-}
-
-// GetDiskUsage returns the value of DiskUsage.
-func (s *PublicUser) GetDiskUsage() OptInt {
-	return s.DiskUsage
-}
-
-// GetCollaborators returns the value of Collaborators.
-func (s *PublicUser) GetCollaborators() OptInt {
-	return s.Collaborators
-}
-
 // SetLogin sets the value of Login.
 func (s *PublicUser) SetLogin(val string) {
 	s.Login = val
@@ -13214,7 +6629,7 @@ func (s *PublicUser) SetNodeID(val string) {
 }
 
 // SetAvatarURL sets the value of AvatarURL.
-func (s *PublicUser) SetAvatarURL(val url.URL) {
+func (s *PublicUser) SetAvatarURL(val string) {
 	s.AvatarURL = val
 }
 
@@ -13224,17 +6639,17 @@ func (s *PublicUser) SetGravatarID(val NilString) {
 }
 
 // SetURL sets the value of URL.
-func (s *PublicUser) SetURL(val url.URL) {
+func (s *PublicUser) SetURL(val string) {
 	s.URL = val
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *PublicUser) SetHTMLURL(val url.URL) {
+func (s *PublicUser) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
 // SetFollowersURL sets the value of FollowersURL.
-func (s *PublicUser) SetFollowersURL(val url.URL) {
+func (s *PublicUser) SetFollowersURL(val string) {
 	s.FollowersURL = val
 }
 
@@ -13254,17 +6669,17 @@ func (s *PublicUser) SetStarredURL(val string) {
 }
 
 // SetSubscriptionsURL sets the value of SubscriptionsURL.
-func (s *PublicUser) SetSubscriptionsURL(val url.URL) {
+func (s *PublicUser) SetSubscriptionsURL(val string) {
 	s.SubscriptionsURL = val
 }
 
 // SetOrganizationsURL sets the value of OrganizationsURL.
-func (s *PublicUser) SetOrganizationsURL(val url.URL) {
+func (s *PublicUser) SetOrganizationsURL(val string) {
 	s.OrganizationsURL = val
 }
 
 // SetReposURL sets the value of ReposURL.
-func (s *PublicUser) SetReposURL(val url.URL) {
+func (s *PublicUser) SetReposURL(val string) {
 	s.ReposURL = val
 }
 
@@ -13274,7 +6689,7 @@ func (s *PublicUser) SetEventsURL(val string) {
 }
 
 // SetReceivedEventsURL sets the value of ReceivedEventsURL.
-func (s *PublicUser) SetReceivedEventsURL(val url.URL) {
+func (s *PublicUser) SetReceivedEventsURL(val string) {
 	s.ReceivedEventsURL = val
 }
 
@@ -13361,83 +6776,6 @@ func (s *PublicUser) SetCreatedAt(val time.Time) {
 // SetUpdatedAt sets the value of UpdatedAt.
 func (s *PublicUser) SetUpdatedAt(val time.Time) {
 	s.UpdatedAt = val
-}
-
-// SetPlan sets the value of Plan.
-func (s *PublicUser) SetPlan(val OptPublicUserPlan) {
-	s.Plan = val
-}
-
-// SetPrivateGists sets the value of PrivateGists.
-func (s *PublicUser) SetPrivateGists(val OptInt) {
-	s.PrivateGists = val
-}
-
-// SetTotalPrivateRepos sets the value of TotalPrivateRepos.
-func (s *PublicUser) SetTotalPrivateRepos(val OptInt) {
-	s.TotalPrivateRepos = val
-}
-
-// SetOwnedPrivateRepos sets the value of OwnedPrivateRepos.
-func (s *PublicUser) SetOwnedPrivateRepos(val OptInt) {
-	s.OwnedPrivateRepos = val
-}
-
-// SetDiskUsage sets the value of DiskUsage.
-func (s *PublicUser) SetDiskUsage(val OptInt) {
-	s.DiskUsage = val
-}
-
-// SetCollaborators sets the value of Collaborators.
-func (s *PublicUser) SetCollaborators(val OptInt) {
-	s.Collaborators = val
-}
-
-type PublicUserPlan struct {
-	Collaborators int    `json:"collaborators"`
-	Name          string `json:"name"`
-	Space         int    `json:"space"`
-	PrivateRepos  int    `json:"private_repos"`
-}
-
-// GetCollaborators returns the value of Collaborators.
-func (s *PublicUserPlan) GetCollaborators() int {
-	return s.Collaborators
-}
-
-// GetName returns the value of Name.
-func (s *PublicUserPlan) GetName() string {
-	return s.Name
-}
-
-// GetSpace returns the value of Space.
-func (s *PublicUserPlan) GetSpace() int {
-	return s.Space
-}
-
-// GetPrivateRepos returns the value of PrivateRepos.
-func (s *PublicUserPlan) GetPrivateRepos() int {
-	return s.PrivateRepos
-}
-
-// SetCollaborators sets the value of Collaborators.
-func (s *PublicUserPlan) SetCollaborators(val int) {
-	s.Collaborators = val
-}
-
-// SetName sets the value of Name.
-func (s *PublicUserPlan) SetName(val string) {
-	s.Name = val
-}
-
-// SetSpace sets the value of Space.
-func (s *PublicUserPlan) SetSpace(val int) {
-	s.Space = val
-}
-
-// SetPrivateRepos sets the value of PrivateRepos.
-func (s *PublicUserPlan) SetPrivateRepos(val int) {
-	s.PrivateRepos = val
 }
 
 type ReposGetForbidden BasicError
@@ -13577,16 +6915,15 @@ type Repository struct {
 	// The name of the repository.
 	Name        string                   `json:"name"`
 	FullName    string                   `json:"full_name"`
-	License     NilNullableLicenseSimple `json:"license"`
 	Forks       int                      `json:"forks"`
 	Permissions OptRepositoryPermissions `json:"permissions"`
 	Owner       SimpleUser               `json:"owner"`
 	// Whether the repository is private or public.
 	Private          bool      `json:"private"`
-	HTMLURL          url.URL   `json:"html_url"`
+	HTMLURL          string    `json:"html_url"`
 	Description      NilString `json:"description"`
 	Fork             bool      `json:"fork"`
-	URL              url.URL   `json:"url"`
+	URL              string    `json:"url"`
 	ArchiveURL       string    `json:"archive_url"`
 	AssigneesURL     string    `json:"assignees_url"`
 	BlobsURL         string    `json:"blobs_url"`
@@ -13596,11 +6933,11 @@ type Repository struct {
 	CommitsURL       string    `json:"commits_url"`
 	CompareURL       string    `json:"compare_url"`
 	ContentsURL      string    `json:"contents_url"`
-	ContributorsURL  url.URL   `json:"contributors_url"`
-	DeploymentsURL   url.URL   `json:"deployments_url"`
-	DownloadsURL     url.URL   `json:"downloads_url"`
-	EventsURL        url.URL   `json:"events_url"`
-	ForksURL         url.URL   `json:"forks_url"`
+	ContributorsURL  string    `json:"contributors_url"`
+	DeploymentsURL   string    `json:"deployments_url"`
+	DownloadsURL     string    `json:"downloads_url"`
+	EventsURL        string    `json:"events_url"`
+	ForksURL         string    `json:"forks_url"`
 	GitCommitsURL    string    `json:"git_commits_url"`
 	GitRefsURL       string    `json:"git_refs_url"`
 	GitTagsURL       string    `json:"git_tags_url"`
@@ -13610,32 +6947,29 @@ type Repository struct {
 	IssuesURL        string    `json:"issues_url"`
 	KeysURL          string    `json:"keys_url"`
 	LabelsURL        string    `json:"labels_url"`
-	LanguagesURL     url.URL   `json:"languages_url"`
-	MergesURL        url.URL   `json:"merges_url"`
+	LanguagesURL     string    `json:"languages_url"`
+	MergesURL        string    `json:"merges_url"`
 	MilestonesURL    string    `json:"milestones_url"`
 	NotificationsURL string    `json:"notifications_url"`
 	PullsURL         string    `json:"pulls_url"`
 	ReleasesURL      string    `json:"releases_url"`
 	SSHURL           string    `json:"ssh_url"`
-	StargazersURL    url.URL   `json:"stargazers_url"`
+	StargazersURL    string    `json:"stargazers_url"`
 	StatusesURL      string    `json:"statuses_url"`
-	SubscribersURL   url.URL   `json:"subscribers_url"`
-	SubscriptionURL  url.URL   `json:"subscription_url"`
-	TagsURL          url.URL   `json:"tags_url"`
-	TeamsURL         url.URL   `json:"teams_url"`
+	SubscribersURL   string    `json:"subscribers_url"`
+	SubscriptionURL  string    `json:"subscription_url"`
+	TagsURL          string    `json:"tags_url"`
+	TeamsURL         string    `json:"teams_url"`
 	TreesURL         string    `json:"trees_url"`
 	CloneURL         string    `json:"clone_url"`
-	MirrorURL        NilURI    `json:"mirror_url"`
-	HooksURL         url.URL   `json:"hooks_url"`
-	SvnURL           url.URL   `json:"svn_url"`
-	Homepage         NilURI    `json:"homepage"`
+	MirrorURL        NilString `json:"mirror_url"`
+	HooksURL         string    `json:"hooks_url"`
+	SvnURL           string    `json:"svn_url"`
+	Homepage         NilString `json:"homepage"`
 	Language         NilString `json:"language"`
 	ForksCount       int       `json:"forks_count"`
 	StargazersCount  int       `json:"stargazers_count"`
 	WatchersCount    int       `json:"watchers_count"`
-	// The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially
-	// created, the size is 0.
-	Size int `json:"size"`
 	// The default branch of the repository.
 	DefaultBranch   string `json:"default_branch"`
 	OpenIssuesCount int    `json:"open_issues_count"`
@@ -13652,13 +6986,11 @@ type Repository struct {
 	// Whether downloads are enabled.
 	//
 	// Deprecated: schema marks this property as deprecated.
-	HasDownloads bool `json:"has_downloads"`
+	HasDownloads OptBool `json:"has_downloads"`
 	// Whether discussions are enabled.
 	HasDiscussions OptBool `json:"has_discussions"`
 	// Whether pull requests are enabled.
 	HasPullRequests OptBool `json:"has_pull_requests"`
-	// The policy controlling who can create pull requests: all or collaborators_only.
-	PullRequestCreationPolicy OptRepositoryPullRequestCreationPolicy `json:"pull_request_creation_policy"`
 	// Whether the repository is archived.
 	Archived bool `json:"archived"`
 	// Returns whether or not this repository disabled.
@@ -13668,64 +7000,8 @@ type Repository struct {
 	PushedAt   NilDateTime `json:"pushed_at"`
 	CreatedAt  NilDateTime `json:"created_at"`
 	UpdatedAt  NilDateTime `json:"updated_at"`
-	// Whether to allow rebase merges for pull requests.
-	AllowRebaseMerge OptBool `json:"allow_rebase_merge"`
-	// When present and non-empty, a temporary credential for read-only Git access to this repository. It
-	// expires five minutes after generation and cannot be used to push changes. Treat this value as
-	// sensitive and avoid recording it in logs.
-	TempCloneToken OptString `json:"temp_clone_token"`
-	// Whether to allow squash merges for pull requests.
-	AllowSquashMerge OptBool `json:"allow_squash_merge"`
-	// Whether to allow Auto-merge to be used on pull requests.
-	AllowAutoMerge OptBool `json:"allow_auto_merge"`
-	// Whether to delete head branches when pull requests are merged.
-	DeleteBranchOnMerge OptBool `json:"delete_branch_on_merge"`
-	// Whether or not a pull request head branch that is behind its base branch can always be updated even
-	// if it is not required to be up to date before merging.
-	AllowUpdateBranch OptBool `json:"allow_update_branch"`
-	// Whether a squash merge commit can use the pull request title as default. **This property is closing
-	// down. Please use `squash_merge_commit_title` instead.
-	//
-	// Deprecated: schema marks this property as deprecated.
-	UseSquashPrTitleAsDefault OptBool `json:"use_squash_pr_title_as_default"`
-	// The default value for a squash merge commit title:
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
-	//    title (when more than one commit).
-	SquashMergeCommitTitle OptRepositorySquashMergeCommitTitle `json:"squash_merge_commit_title"`
-	// The default value for a squash merge commit message:
-	//
-	//  - `PR_BODY` - default to the pull request's body.
-	//  - `COMMIT_MESSAGES` - default to the branch's commit messages.
-	//  - `BLANK` - default to a blank commit message.
-	SquashMergeCommitMessage OptRepositorySquashMergeCommitMessage `json:"squash_merge_commit_message"`
-	// The default value for a merge commit title.
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
-	//    from branch-name).
-	MergeCommitTitle OptRepositoryMergeCommitTitle `json:"merge_commit_title"`
-	// The default value for a merge commit message.
-	//
-	//  - `PR_TITLE` - default to the pull request's title.
-	//  - `PR_BODY` - default to the pull request's body.
-	//  - `BLANK` - default to a blank commit message.
-	MergeCommitMessage OptRepositoryMergeCommitMessage `json:"merge_commit_message"`
-	// Whether to allow merge commits for pull requests.
-	AllowMergeCommit OptBool `json:"allow_merge_commit"`
-	// Whether to allow forking this repo.
-	AllowForking OptBool `json:"allow_forking"`
-	// Whether to require contributors to sign off on web-based commits.
-	WebCommitSignoffRequired OptBool   `json:"web_commit_signoff_required"`
-	OpenIssues               int       `json:"open_issues"`
-	Watchers                 int       `json:"watchers"`
-	MasterBranch             OptString `json:"master_branch"`
-	StarredAt                OptString `json:"starred_at"`
-	// Whether anonymous git access is enabled for this repository.
-	AnonymousAccessEnabled OptBool `json:"anonymous_access_enabled"`
-	// The status of the code search index for this repository.
-	CodeSearchIndexStatus OptRepositoryCodeSearchIndexStatus `json:"code_search_index_status"`
+	OpenIssues int         `json:"open_issues"`
+	Watchers   int         `json:"watchers"`
 }
 
 // GetID returns the value of ID.
@@ -13746,11 +7022,6 @@ func (s *Repository) GetName() string {
 // GetFullName returns the value of FullName.
 func (s *Repository) GetFullName() string {
 	return s.FullName
-}
-
-// GetLicense returns the value of License.
-func (s *Repository) GetLicense() NilNullableLicenseSimple {
-	return s.License
 }
 
 // GetForks returns the value of Forks.
@@ -13774,7 +7045,7 @@ func (s *Repository) GetPrivate() bool {
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *Repository) GetHTMLURL() url.URL {
+func (s *Repository) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
@@ -13789,7 +7060,7 @@ func (s *Repository) GetFork() bool {
 }
 
 // GetURL returns the value of URL.
-func (s *Repository) GetURL() url.URL {
+func (s *Repository) GetURL() string {
 	return s.URL
 }
 
@@ -13839,27 +7110,27 @@ func (s *Repository) GetContentsURL() string {
 }
 
 // GetContributorsURL returns the value of ContributorsURL.
-func (s *Repository) GetContributorsURL() url.URL {
+func (s *Repository) GetContributorsURL() string {
 	return s.ContributorsURL
 }
 
 // GetDeploymentsURL returns the value of DeploymentsURL.
-func (s *Repository) GetDeploymentsURL() url.URL {
+func (s *Repository) GetDeploymentsURL() string {
 	return s.DeploymentsURL
 }
 
 // GetDownloadsURL returns the value of DownloadsURL.
-func (s *Repository) GetDownloadsURL() url.URL {
+func (s *Repository) GetDownloadsURL() string {
 	return s.DownloadsURL
 }
 
 // GetEventsURL returns the value of EventsURL.
-func (s *Repository) GetEventsURL() url.URL {
+func (s *Repository) GetEventsURL() string {
 	return s.EventsURL
 }
 
 // GetForksURL returns the value of ForksURL.
-func (s *Repository) GetForksURL() url.URL {
+func (s *Repository) GetForksURL() string {
 	return s.ForksURL
 }
 
@@ -13909,12 +7180,12 @@ func (s *Repository) GetLabelsURL() string {
 }
 
 // GetLanguagesURL returns the value of LanguagesURL.
-func (s *Repository) GetLanguagesURL() url.URL {
+func (s *Repository) GetLanguagesURL() string {
 	return s.LanguagesURL
 }
 
 // GetMergesURL returns the value of MergesURL.
-func (s *Repository) GetMergesURL() url.URL {
+func (s *Repository) GetMergesURL() string {
 	return s.MergesURL
 }
 
@@ -13944,7 +7215,7 @@ func (s *Repository) GetSSHURL() string {
 }
 
 // GetStargazersURL returns the value of StargazersURL.
-func (s *Repository) GetStargazersURL() url.URL {
+func (s *Repository) GetStargazersURL() string {
 	return s.StargazersURL
 }
 
@@ -13954,22 +7225,22 @@ func (s *Repository) GetStatusesURL() string {
 }
 
 // GetSubscribersURL returns the value of SubscribersURL.
-func (s *Repository) GetSubscribersURL() url.URL {
+func (s *Repository) GetSubscribersURL() string {
 	return s.SubscribersURL
 }
 
 // GetSubscriptionURL returns the value of SubscriptionURL.
-func (s *Repository) GetSubscriptionURL() url.URL {
+func (s *Repository) GetSubscriptionURL() string {
 	return s.SubscriptionURL
 }
 
 // GetTagsURL returns the value of TagsURL.
-func (s *Repository) GetTagsURL() url.URL {
+func (s *Repository) GetTagsURL() string {
 	return s.TagsURL
 }
 
 // GetTeamsURL returns the value of TeamsURL.
-func (s *Repository) GetTeamsURL() url.URL {
+func (s *Repository) GetTeamsURL() string {
 	return s.TeamsURL
 }
 
@@ -13984,22 +7255,22 @@ func (s *Repository) GetCloneURL() string {
 }
 
 // GetMirrorURL returns the value of MirrorURL.
-func (s *Repository) GetMirrorURL() NilURI {
+func (s *Repository) GetMirrorURL() NilString {
 	return s.MirrorURL
 }
 
 // GetHooksURL returns the value of HooksURL.
-func (s *Repository) GetHooksURL() url.URL {
+func (s *Repository) GetHooksURL() string {
 	return s.HooksURL
 }
 
 // GetSvnURL returns the value of SvnURL.
-func (s *Repository) GetSvnURL() url.URL {
+func (s *Repository) GetSvnURL() string {
 	return s.SvnURL
 }
 
 // GetHomepage returns the value of Homepage.
-func (s *Repository) GetHomepage() NilURI {
+func (s *Repository) GetHomepage() NilString {
 	return s.Homepage
 }
 
@@ -14021,11 +7292,6 @@ func (s *Repository) GetStargazersCount() int {
 // GetWatchersCount returns the value of WatchersCount.
 func (s *Repository) GetWatchersCount() int {
 	return s.WatchersCount
-}
-
-// GetSize returns the value of Size.
-func (s *Repository) GetSize() int {
-	return s.Size
 }
 
 // GetDefaultBranch returns the value of DefaultBranch.
@@ -14069,7 +7335,7 @@ func (s *Repository) GetHasPages() bool {
 }
 
 // GetHasDownloads returns the value of HasDownloads.
-func (s *Repository) GetHasDownloads() bool {
+func (s *Repository) GetHasDownloads() OptBool {
 	return s.HasDownloads
 }
 
@@ -14081,11 +7347,6 @@ func (s *Repository) GetHasDiscussions() OptBool {
 // GetHasPullRequests returns the value of HasPullRequests.
 func (s *Repository) GetHasPullRequests() OptBool {
 	return s.HasPullRequests
-}
-
-// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
-func (s *Repository) GetPullRequestCreationPolicy() OptRepositoryPullRequestCreationPolicy {
-	return s.PullRequestCreationPolicy
 }
 
 // GetArchived returns the value of Archived.
@@ -14118,76 +7379,6 @@ func (s *Repository) GetUpdatedAt() NilDateTime {
 	return s.UpdatedAt
 }
 
-// GetAllowRebaseMerge returns the value of AllowRebaseMerge.
-func (s *Repository) GetAllowRebaseMerge() OptBool {
-	return s.AllowRebaseMerge
-}
-
-// GetTempCloneToken returns the value of TempCloneToken.
-func (s *Repository) GetTempCloneToken() OptString {
-	return s.TempCloneToken
-}
-
-// GetAllowSquashMerge returns the value of AllowSquashMerge.
-func (s *Repository) GetAllowSquashMerge() OptBool {
-	return s.AllowSquashMerge
-}
-
-// GetAllowAutoMerge returns the value of AllowAutoMerge.
-func (s *Repository) GetAllowAutoMerge() OptBool {
-	return s.AllowAutoMerge
-}
-
-// GetDeleteBranchOnMerge returns the value of DeleteBranchOnMerge.
-func (s *Repository) GetDeleteBranchOnMerge() OptBool {
-	return s.DeleteBranchOnMerge
-}
-
-// GetAllowUpdateBranch returns the value of AllowUpdateBranch.
-func (s *Repository) GetAllowUpdateBranch() OptBool {
-	return s.AllowUpdateBranch
-}
-
-// GetUseSquashPrTitleAsDefault returns the value of UseSquashPrTitleAsDefault.
-func (s *Repository) GetUseSquashPrTitleAsDefault() OptBool {
-	return s.UseSquashPrTitleAsDefault
-}
-
-// GetSquashMergeCommitTitle returns the value of SquashMergeCommitTitle.
-func (s *Repository) GetSquashMergeCommitTitle() OptRepositorySquashMergeCommitTitle {
-	return s.SquashMergeCommitTitle
-}
-
-// GetSquashMergeCommitMessage returns the value of SquashMergeCommitMessage.
-func (s *Repository) GetSquashMergeCommitMessage() OptRepositorySquashMergeCommitMessage {
-	return s.SquashMergeCommitMessage
-}
-
-// GetMergeCommitTitle returns the value of MergeCommitTitle.
-func (s *Repository) GetMergeCommitTitle() OptRepositoryMergeCommitTitle {
-	return s.MergeCommitTitle
-}
-
-// GetMergeCommitMessage returns the value of MergeCommitMessage.
-func (s *Repository) GetMergeCommitMessage() OptRepositoryMergeCommitMessage {
-	return s.MergeCommitMessage
-}
-
-// GetAllowMergeCommit returns the value of AllowMergeCommit.
-func (s *Repository) GetAllowMergeCommit() OptBool {
-	return s.AllowMergeCommit
-}
-
-// GetAllowForking returns the value of AllowForking.
-func (s *Repository) GetAllowForking() OptBool {
-	return s.AllowForking
-}
-
-// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
-func (s *Repository) GetWebCommitSignoffRequired() OptBool {
-	return s.WebCommitSignoffRequired
-}
-
 // GetOpenIssues returns the value of OpenIssues.
 func (s *Repository) GetOpenIssues() int {
 	return s.OpenIssues
@@ -14196,26 +7387,6 @@ func (s *Repository) GetOpenIssues() int {
 // GetWatchers returns the value of Watchers.
 func (s *Repository) GetWatchers() int {
 	return s.Watchers
-}
-
-// GetMasterBranch returns the value of MasterBranch.
-func (s *Repository) GetMasterBranch() OptString {
-	return s.MasterBranch
-}
-
-// GetStarredAt returns the value of StarredAt.
-func (s *Repository) GetStarredAt() OptString {
-	return s.StarredAt
-}
-
-// GetAnonymousAccessEnabled returns the value of AnonymousAccessEnabled.
-func (s *Repository) GetAnonymousAccessEnabled() OptBool {
-	return s.AnonymousAccessEnabled
-}
-
-// GetCodeSearchIndexStatus returns the value of CodeSearchIndexStatus.
-func (s *Repository) GetCodeSearchIndexStatus() OptRepositoryCodeSearchIndexStatus {
-	return s.CodeSearchIndexStatus
 }
 
 // SetID sets the value of ID.
@@ -14236,11 +7407,6 @@ func (s *Repository) SetName(val string) {
 // SetFullName sets the value of FullName.
 func (s *Repository) SetFullName(val string) {
 	s.FullName = val
-}
-
-// SetLicense sets the value of License.
-func (s *Repository) SetLicense(val NilNullableLicenseSimple) {
-	s.License = val
 }
 
 // SetForks sets the value of Forks.
@@ -14264,7 +7430,7 @@ func (s *Repository) SetPrivate(val bool) {
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *Repository) SetHTMLURL(val url.URL) {
+func (s *Repository) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
@@ -14279,7 +7445,7 @@ func (s *Repository) SetFork(val bool) {
 }
 
 // SetURL sets the value of URL.
-func (s *Repository) SetURL(val url.URL) {
+func (s *Repository) SetURL(val string) {
 	s.URL = val
 }
 
@@ -14329,27 +7495,27 @@ func (s *Repository) SetContentsURL(val string) {
 }
 
 // SetContributorsURL sets the value of ContributorsURL.
-func (s *Repository) SetContributorsURL(val url.URL) {
+func (s *Repository) SetContributorsURL(val string) {
 	s.ContributorsURL = val
 }
 
 // SetDeploymentsURL sets the value of DeploymentsURL.
-func (s *Repository) SetDeploymentsURL(val url.URL) {
+func (s *Repository) SetDeploymentsURL(val string) {
 	s.DeploymentsURL = val
 }
 
 // SetDownloadsURL sets the value of DownloadsURL.
-func (s *Repository) SetDownloadsURL(val url.URL) {
+func (s *Repository) SetDownloadsURL(val string) {
 	s.DownloadsURL = val
 }
 
 // SetEventsURL sets the value of EventsURL.
-func (s *Repository) SetEventsURL(val url.URL) {
+func (s *Repository) SetEventsURL(val string) {
 	s.EventsURL = val
 }
 
 // SetForksURL sets the value of ForksURL.
-func (s *Repository) SetForksURL(val url.URL) {
+func (s *Repository) SetForksURL(val string) {
 	s.ForksURL = val
 }
 
@@ -14399,12 +7565,12 @@ func (s *Repository) SetLabelsURL(val string) {
 }
 
 // SetLanguagesURL sets the value of LanguagesURL.
-func (s *Repository) SetLanguagesURL(val url.URL) {
+func (s *Repository) SetLanguagesURL(val string) {
 	s.LanguagesURL = val
 }
 
 // SetMergesURL sets the value of MergesURL.
-func (s *Repository) SetMergesURL(val url.URL) {
+func (s *Repository) SetMergesURL(val string) {
 	s.MergesURL = val
 }
 
@@ -14434,7 +7600,7 @@ func (s *Repository) SetSSHURL(val string) {
 }
 
 // SetStargazersURL sets the value of StargazersURL.
-func (s *Repository) SetStargazersURL(val url.URL) {
+func (s *Repository) SetStargazersURL(val string) {
 	s.StargazersURL = val
 }
 
@@ -14444,22 +7610,22 @@ func (s *Repository) SetStatusesURL(val string) {
 }
 
 // SetSubscribersURL sets the value of SubscribersURL.
-func (s *Repository) SetSubscribersURL(val url.URL) {
+func (s *Repository) SetSubscribersURL(val string) {
 	s.SubscribersURL = val
 }
 
 // SetSubscriptionURL sets the value of SubscriptionURL.
-func (s *Repository) SetSubscriptionURL(val url.URL) {
+func (s *Repository) SetSubscriptionURL(val string) {
 	s.SubscriptionURL = val
 }
 
 // SetTagsURL sets the value of TagsURL.
-func (s *Repository) SetTagsURL(val url.URL) {
+func (s *Repository) SetTagsURL(val string) {
 	s.TagsURL = val
 }
 
 // SetTeamsURL sets the value of TeamsURL.
-func (s *Repository) SetTeamsURL(val url.URL) {
+func (s *Repository) SetTeamsURL(val string) {
 	s.TeamsURL = val
 }
 
@@ -14474,22 +7640,22 @@ func (s *Repository) SetCloneURL(val string) {
 }
 
 // SetMirrorURL sets the value of MirrorURL.
-func (s *Repository) SetMirrorURL(val NilURI) {
+func (s *Repository) SetMirrorURL(val NilString) {
 	s.MirrorURL = val
 }
 
 // SetHooksURL sets the value of HooksURL.
-func (s *Repository) SetHooksURL(val url.URL) {
+func (s *Repository) SetHooksURL(val string) {
 	s.HooksURL = val
 }
 
 // SetSvnURL sets the value of SvnURL.
-func (s *Repository) SetSvnURL(val url.URL) {
+func (s *Repository) SetSvnURL(val string) {
 	s.SvnURL = val
 }
 
 // SetHomepage sets the value of Homepage.
-func (s *Repository) SetHomepage(val NilURI) {
+func (s *Repository) SetHomepage(val NilString) {
 	s.Homepage = val
 }
 
@@ -14511,11 +7677,6 @@ func (s *Repository) SetStargazersCount(val int) {
 // SetWatchersCount sets the value of WatchersCount.
 func (s *Repository) SetWatchersCount(val int) {
 	s.WatchersCount = val
-}
-
-// SetSize sets the value of Size.
-func (s *Repository) SetSize(val int) {
-	s.Size = val
 }
 
 // SetDefaultBranch sets the value of DefaultBranch.
@@ -14559,7 +7720,7 @@ func (s *Repository) SetHasPages(val bool) {
 }
 
 // SetHasDownloads sets the value of HasDownloads.
-func (s *Repository) SetHasDownloads(val bool) {
+func (s *Repository) SetHasDownloads(val OptBool) {
 	s.HasDownloads = val
 }
 
@@ -14571,11 +7732,6 @@ func (s *Repository) SetHasDiscussions(val OptBool) {
 // SetHasPullRequests sets the value of HasPullRequests.
 func (s *Repository) SetHasPullRequests(val OptBool) {
 	s.HasPullRequests = val
-}
-
-// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
-func (s *Repository) SetPullRequestCreationPolicy(val OptRepositoryPullRequestCreationPolicy) {
-	s.PullRequestCreationPolicy = val
 }
 
 // SetArchived sets the value of Archived.
@@ -14608,76 +7764,6 @@ func (s *Repository) SetUpdatedAt(val NilDateTime) {
 	s.UpdatedAt = val
 }
 
-// SetAllowRebaseMerge sets the value of AllowRebaseMerge.
-func (s *Repository) SetAllowRebaseMerge(val OptBool) {
-	s.AllowRebaseMerge = val
-}
-
-// SetTempCloneToken sets the value of TempCloneToken.
-func (s *Repository) SetTempCloneToken(val OptString) {
-	s.TempCloneToken = val
-}
-
-// SetAllowSquashMerge sets the value of AllowSquashMerge.
-func (s *Repository) SetAllowSquashMerge(val OptBool) {
-	s.AllowSquashMerge = val
-}
-
-// SetAllowAutoMerge sets the value of AllowAutoMerge.
-func (s *Repository) SetAllowAutoMerge(val OptBool) {
-	s.AllowAutoMerge = val
-}
-
-// SetDeleteBranchOnMerge sets the value of DeleteBranchOnMerge.
-func (s *Repository) SetDeleteBranchOnMerge(val OptBool) {
-	s.DeleteBranchOnMerge = val
-}
-
-// SetAllowUpdateBranch sets the value of AllowUpdateBranch.
-func (s *Repository) SetAllowUpdateBranch(val OptBool) {
-	s.AllowUpdateBranch = val
-}
-
-// SetUseSquashPrTitleAsDefault sets the value of UseSquashPrTitleAsDefault.
-func (s *Repository) SetUseSquashPrTitleAsDefault(val OptBool) {
-	s.UseSquashPrTitleAsDefault = val
-}
-
-// SetSquashMergeCommitTitle sets the value of SquashMergeCommitTitle.
-func (s *Repository) SetSquashMergeCommitTitle(val OptRepositorySquashMergeCommitTitle) {
-	s.SquashMergeCommitTitle = val
-}
-
-// SetSquashMergeCommitMessage sets the value of SquashMergeCommitMessage.
-func (s *Repository) SetSquashMergeCommitMessage(val OptRepositorySquashMergeCommitMessage) {
-	s.SquashMergeCommitMessage = val
-}
-
-// SetMergeCommitTitle sets the value of MergeCommitTitle.
-func (s *Repository) SetMergeCommitTitle(val OptRepositoryMergeCommitTitle) {
-	s.MergeCommitTitle = val
-}
-
-// SetMergeCommitMessage sets the value of MergeCommitMessage.
-func (s *Repository) SetMergeCommitMessage(val OptRepositoryMergeCommitMessage) {
-	s.MergeCommitMessage = val
-}
-
-// SetAllowMergeCommit sets the value of AllowMergeCommit.
-func (s *Repository) SetAllowMergeCommit(val OptBool) {
-	s.AllowMergeCommit = val
-}
-
-// SetAllowForking sets the value of AllowForking.
-func (s *Repository) SetAllowForking(val OptBool) {
-	s.AllowForking = val
-}
-
-// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
-func (s *Repository) SetWebCommitSignoffRequired(val OptBool) {
-	s.WebCommitSignoffRequired = val
-}
-
 // SetOpenIssues sets the value of OpenIssues.
 func (s *Repository) SetOpenIssues(val int) {
 	s.OpenIssues = val
@@ -14686,52 +7772,6 @@ func (s *Repository) SetOpenIssues(val int) {
 // SetWatchers sets the value of Watchers.
 func (s *Repository) SetWatchers(val int) {
 	s.Watchers = val
-}
-
-// SetMasterBranch sets the value of MasterBranch.
-func (s *Repository) SetMasterBranch(val OptString) {
-	s.MasterBranch = val
-}
-
-// SetStarredAt sets the value of StarredAt.
-func (s *Repository) SetStarredAt(val OptString) {
-	s.StarredAt = val
-}
-
-// SetAnonymousAccessEnabled sets the value of AnonymousAccessEnabled.
-func (s *Repository) SetAnonymousAccessEnabled(val OptBool) {
-	s.AnonymousAccessEnabled = val
-}
-
-// SetCodeSearchIndexStatus sets the value of CodeSearchIndexStatus.
-func (s *Repository) SetCodeSearchIndexStatus(val OptRepositoryCodeSearchIndexStatus) {
-	s.CodeSearchIndexStatus = val
-}
-
-// The status of the code search index for this repository.
-type RepositoryCodeSearchIndexStatus struct {
-	LexicalSearchOk  OptBool   `json:"lexical_search_ok"`
-	LexicalCommitSha OptString `json:"lexical_commit_sha"`
-}
-
-// GetLexicalSearchOk returns the value of LexicalSearchOk.
-func (s *RepositoryCodeSearchIndexStatus) GetLexicalSearchOk() OptBool {
-	return s.LexicalSearchOk
-}
-
-// GetLexicalCommitSha returns the value of LexicalCommitSha.
-func (s *RepositoryCodeSearchIndexStatus) GetLexicalCommitSha() OptString {
-	return s.LexicalCommitSha
-}
-
-// SetLexicalSearchOk sets the value of LexicalSearchOk.
-func (s *RepositoryCodeSearchIndexStatus) SetLexicalSearchOk(val OptBool) {
-	s.LexicalSearchOk = val
-}
-
-// SetLexicalCommitSha sets the value of LexicalCommitSha.
-func (s *RepositoryCodeSearchIndexStatus) SetLexicalCommitSha(val OptString) {
-	s.LexicalCommitSha = val
 }
 
 // Repository Collaborator Permission.
@@ -14773,105 +7813,6 @@ func (s *RepositoryCollaboratorPermission) SetUser(val NilNullableCollaborator) 
 }
 
 func (*RepositoryCollaboratorPermission) reposGetCollaboratorPermissionLevelRes() {}
-
-// The default value for a merge commit message.
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `PR_BODY` - default to the pull request's body.
-//   - `BLANK` - default to a blank commit message.
-type RepositoryMergeCommitMessage string
-
-const (
-	RepositoryMergeCommitMessagePRBODY  RepositoryMergeCommitMessage = "PR_BODY"
-	RepositoryMergeCommitMessagePRTITLE RepositoryMergeCommitMessage = "PR_TITLE"
-	RepositoryMergeCommitMessageBLANK   RepositoryMergeCommitMessage = "BLANK"
-)
-
-// AllValues returns all RepositoryMergeCommitMessage values.
-func (RepositoryMergeCommitMessage) AllValues() []RepositoryMergeCommitMessage {
-	return []RepositoryMergeCommitMessage{
-		RepositoryMergeCommitMessagePRBODY,
-		RepositoryMergeCommitMessagePRTITLE,
-		RepositoryMergeCommitMessageBLANK,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s RepositoryMergeCommitMessage) MarshalText() ([]byte, error) {
-	switch s {
-	case RepositoryMergeCommitMessagePRBODY:
-		return []byte(s), nil
-	case RepositoryMergeCommitMessagePRTITLE:
-		return []byte(s), nil
-	case RepositoryMergeCommitMessageBLANK:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *RepositoryMergeCommitMessage) UnmarshalText(data []byte) error {
-	switch RepositoryMergeCommitMessage(data) {
-	case RepositoryMergeCommitMessagePRBODY:
-		*s = RepositoryMergeCommitMessagePRBODY
-		return nil
-	case RepositoryMergeCommitMessagePRTITLE:
-		*s = RepositoryMergeCommitMessagePRTITLE
-		return nil
-	case RepositoryMergeCommitMessageBLANK:
-		*s = RepositoryMergeCommitMessageBLANK
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a merge commit title.
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
-//     from branch-name).
-type RepositoryMergeCommitTitle string
-
-const (
-	RepositoryMergeCommitTitlePRTITLE      RepositoryMergeCommitTitle = "PR_TITLE"
-	RepositoryMergeCommitTitleMERGEMESSAGE RepositoryMergeCommitTitle = "MERGE_MESSAGE"
-)
-
-// AllValues returns all RepositoryMergeCommitTitle values.
-func (RepositoryMergeCommitTitle) AllValues() []RepositoryMergeCommitTitle {
-	return []RepositoryMergeCommitTitle{
-		RepositoryMergeCommitTitlePRTITLE,
-		RepositoryMergeCommitTitleMERGEMESSAGE,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s RepositoryMergeCommitTitle) MarshalText() ([]byte, error) {
-	switch s {
-	case RepositoryMergeCommitTitlePRTITLE:
-		return []byte(s), nil
-	case RepositoryMergeCommitTitleMERGEMESSAGE:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *RepositoryMergeCommitTitle) UnmarshalText(data []byte) error {
-	switch RepositoryMergeCommitTitle(data) {
-	case RepositoryMergeCommitTitlePRTITLE:
-		*s = RepositoryMergeCommitTitlePRTITLE
-		return nil
-	case RepositoryMergeCommitTitleMERGEMESSAGE:
-		*s = RepositoryMergeCommitTitleMERGEMESSAGE
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 type RepositoryPermissions struct {
 	Admin    bool    `json:"admin"`
@@ -14931,939 +7872,28 @@ func (s *RepositoryPermissions) SetMaintain(val OptBool) {
 	s.Maintain = val
 }
 
-// The policy controlling who can create pull requests: all or collaborators_only.
-type RepositoryPullRequestCreationPolicy string
-
-const (
-	RepositoryPullRequestCreationPolicyAll               RepositoryPullRequestCreationPolicy = "all"
-	RepositoryPullRequestCreationPolicyCollaboratorsOnly RepositoryPullRequestCreationPolicy = "collaborators_only"
-)
-
-// AllValues returns all RepositoryPullRequestCreationPolicy values.
-func (RepositoryPullRequestCreationPolicy) AllValues() []RepositoryPullRequestCreationPolicy {
-	return []RepositoryPullRequestCreationPolicy{
-		RepositoryPullRequestCreationPolicyAll,
-		RepositoryPullRequestCreationPolicyCollaboratorsOnly,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s RepositoryPullRequestCreationPolicy) MarshalText() ([]byte, error) {
-	switch s {
-	case RepositoryPullRequestCreationPolicyAll:
-		return []byte(s), nil
-	case RepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *RepositoryPullRequestCreationPolicy) UnmarshalText(data []byte) error {
-	switch RepositoryPullRequestCreationPolicy(data) {
-	case RepositoryPullRequestCreationPolicyAll:
-		*s = RepositoryPullRequestCreationPolicyAll
-		return nil
-	case RepositoryPullRequestCreationPolicyCollaboratorsOnly:
-		*s = RepositoryPullRequestCreationPolicyCollaboratorsOnly
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a squash merge commit message:
-//
-//   - `PR_BODY` - default to the pull request's body.
-//   - `COMMIT_MESSAGES` - default to the branch's commit messages.
-//   - `BLANK` - default to a blank commit message.
-type RepositorySquashMergeCommitMessage string
-
-const (
-	RepositorySquashMergeCommitMessagePRBODY         RepositorySquashMergeCommitMessage = "PR_BODY"
-	RepositorySquashMergeCommitMessageCOMMITMESSAGES RepositorySquashMergeCommitMessage = "COMMIT_MESSAGES"
-	RepositorySquashMergeCommitMessageBLANK          RepositorySquashMergeCommitMessage = "BLANK"
-)
-
-// AllValues returns all RepositorySquashMergeCommitMessage values.
-func (RepositorySquashMergeCommitMessage) AllValues() []RepositorySquashMergeCommitMessage {
-	return []RepositorySquashMergeCommitMessage{
-		RepositorySquashMergeCommitMessagePRBODY,
-		RepositorySquashMergeCommitMessageCOMMITMESSAGES,
-		RepositorySquashMergeCommitMessageBLANK,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s RepositorySquashMergeCommitMessage) MarshalText() ([]byte, error) {
-	switch s {
-	case RepositorySquashMergeCommitMessagePRBODY:
-		return []byte(s), nil
-	case RepositorySquashMergeCommitMessageCOMMITMESSAGES:
-		return []byte(s), nil
-	case RepositorySquashMergeCommitMessageBLANK:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *RepositorySquashMergeCommitMessage) UnmarshalText(data []byte) error {
-	switch RepositorySquashMergeCommitMessage(data) {
-	case RepositorySquashMergeCommitMessagePRBODY:
-		*s = RepositorySquashMergeCommitMessagePRBODY
-		return nil
-	case RepositorySquashMergeCommitMessageCOMMITMESSAGES:
-		*s = RepositorySquashMergeCommitMessageCOMMITMESSAGES
-		return nil
-	case RepositorySquashMergeCommitMessageBLANK:
-		*s = RepositorySquashMergeCommitMessageBLANK
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The default value for a squash merge commit title:
-//
-//   - `PR_TITLE` - default to the pull request's title.
-//   - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
-//     title (when more than one commit).
-type RepositorySquashMergeCommitTitle string
-
-const (
-	RepositorySquashMergeCommitTitlePRTITLE         RepositorySquashMergeCommitTitle = "PR_TITLE"
-	RepositorySquashMergeCommitTitleCOMMITORPRTITLE RepositorySquashMergeCommitTitle = "COMMIT_OR_PR_TITLE"
-)
-
-// AllValues returns all RepositorySquashMergeCommitTitle values.
-func (RepositorySquashMergeCommitTitle) AllValues() []RepositorySquashMergeCommitTitle {
-	return []RepositorySquashMergeCommitTitle{
-		RepositorySquashMergeCommitTitlePRTITLE,
-		RepositorySquashMergeCommitTitleCOMMITORPRTITLE,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s RepositorySquashMergeCommitTitle) MarshalText() ([]byte, error) {
-	switch s {
-	case RepositorySquashMergeCommitTitlePRTITLE:
-		return []byte(s), nil
-	case RepositorySquashMergeCommitTitleCOMMITORPRTITLE:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *RepositorySquashMergeCommitTitle) UnmarshalText(data []byte) error {
-	switch RepositorySquashMergeCommitTitle(data) {
-	case RepositorySquashMergeCommitTitlePRTITLE:
-		*s = RepositorySquashMergeCommitTitlePRTITLE
-		return nil
-	case RepositorySquashMergeCommitTitleCOMMITORPRTITLE:
-		*s = RepositorySquashMergeCommitTitleCOMMITORPRTITLE
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// Ref: #/components/schemas/security-and-analysis
-type SecurityAndAnalysis struct {
-	// Enable or disable GitHub Advanced Security for the repository.
-	//
-	// For standalone Code Scanning or Secret Protection products, this parameter cannot be used.
-	AdvancedSecurity OptSecurityAndAnalysisAdvancedSecurity `json:"advanced_security"`
-	CodeSecurity     OptSecurityAndAnalysisCodeSecurity     `json:"code_security"`
-	// Enable or disable Dependabot security updates for the repository.
-	DependabotSecurityUpdates             OptSecurityAndAnalysisDependabotSecurityUpdates             `json:"dependabot_security_updates"`
-	SecretScanning                        OptSecurityAndAnalysisSecretScanning                        `json:"secret_scanning"`
-	SecretScanningPushProtection          OptSecurityAndAnalysisSecretScanningPushProtection          `json:"secret_scanning_push_protection"`
-	SecretScanningNonProviderPatterns     OptSecurityAndAnalysisSecretScanningNonProviderPatterns     `json:"secret_scanning_non_provider_patterns"`
-	SecretScanningAiDetection             OptSecurityAndAnalysisSecretScanningAiDetection             `json:"secret_scanning_ai_detection"`
-	SecretScanningDelegatedAlertDismissal OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal `json:"secret_scanning_delegated_alert_dismissal"`
-	SecretScanningDelegatedBypass         OptSecurityAndAnalysisSecretScanningDelegatedBypass         `json:"secret_scanning_delegated_bypass"`
-	SecretScanningDelegatedBypassOptions  OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions  `json:"secret_scanning_delegated_bypass_options"`
-}
-
-// GetAdvancedSecurity returns the value of AdvancedSecurity.
-func (s *SecurityAndAnalysis) GetAdvancedSecurity() OptSecurityAndAnalysisAdvancedSecurity {
-	return s.AdvancedSecurity
-}
-
-// GetCodeSecurity returns the value of CodeSecurity.
-func (s *SecurityAndAnalysis) GetCodeSecurity() OptSecurityAndAnalysisCodeSecurity {
-	return s.CodeSecurity
-}
-
-// GetDependabotSecurityUpdates returns the value of DependabotSecurityUpdates.
-func (s *SecurityAndAnalysis) GetDependabotSecurityUpdates() OptSecurityAndAnalysisDependabotSecurityUpdates {
-	return s.DependabotSecurityUpdates
-}
-
-// GetSecretScanning returns the value of SecretScanning.
-func (s *SecurityAndAnalysis) GetSecretScanning() OptSecurityAndAnalysisSecretScanning {
-	return s.SecretScanning
-}
-
-// GetSecretScanningPushProtection returns the value of SecretScanningPushProtection.
-func (s *SecurityAndAnalysis) GetSecretScanningPushProtection() OptSecurityAndAnalysisSecretScanningPushProtection {
-	return s.SecretScanningPushProtection
-}
-
-// GetSecretScanningNonProviderPatterns returns the value of SecretScanningNonProviderPatterns.
-func (s *SecurityAndAnalysis) GetSecretScanningNonProviderPatterns() OptSecurityAndAnalysisSecretScanningNonProviderPatterns {
-	return s.SecretScanningNonProviderPatterns
-}
-
-// GetSecretScanningAiDetection returns the value of SecretScanningAiDetection.
-func (s *SecurityAndAnalysis) GetSecretScanningAiDetection() OptSecurityAndAnalysisSecretScanningAiDetection {
-	return s.SecretScanningAiDetection
-}
-
-// GetSecretScanningDelegatedAlertDismissal returns the value of SecretScanningDelegatedAlertDismissal.
-func (s *SecurityAndAnalysis) GetSecretScanningDelegatedAlertDismissal() OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal {
-	return s.SecretScanningDelegatedAlertDismissal
-}
-
-// GetSecretScanningDelegatedBypass returns the value of SecretScanningDelegatedBypass.
-func (s *SecurityAndAnalysis) GetSecretScanningDelegatedBypass() OptSecurityAndAnalysisSecretScanningDelegatedBypass {
-	return s.SecretScanningDelegatedBypass
-}
-
-// GetSecretScanningDelegatedBypassOptions returns the value of SecretScanningDelegatedBypassOptions.
-func (s *SecurityAndAnalysis) GetSecretScanningDelegatedBypassOptions() OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions {
-	return s.SecretScanningDelegatedBypassOptions
-}
-
-// SetAdvancedSecurity sets the value of AdvancedSecurity.
-func (s *SecurityAndAnalysis) SetAdvancedSecurity(val OptSecurityAndAnalysisAdvancedSecurity) {
-	s.AdvancedSecurity = val
-}
-
-// SetCodeSecurity sets the value of CodeSecurity.
-func (s *SecurityAndAnalysis) SetCodeSecurity(val OptSecurityAndAnalysisCodeSecurity) {
-	s.CodeSecurity = val
-}
-
-// SetDependabotSecurityUpdates sets the value of DependabotSecurityUpdates.
-func (s *SecurityAndAnalysis) SetDependabotSecurityUpdates(val OptSecurityAndAnalysisDependabotSecurityUpdates) {
-	s.DependabotSecurityUpdates = val
-}
-
-// SetSecretScanning sets the value of SecretScanning.
-func (s *SecurityAndAnalysis) SetSecretScanning(val OptSecurityAndAnalysisSecretScanning) {
-	s.SecretScanning = val
-}
-
-// SetSecretScanningPushProtection sets the value of SecretScanningPushProtection.
-func (s *SecurityAndAnalysis) SetSecretScanningPushProtection(val OptSecurityAndAnalysisSecretScanningPushProtection) {
-	s.SecretScanningPushProtection = val
-}
-
-// SetSecretScanningNonProviderPatterns sets the value of SecretScanningNonProviderPatterns.
-func (s *SecurityAndAnalysis) SetSecretScanningNonProviderPatterns(val OptSecurityAndAnalysisSecretScanningNonProviderPatterns) {
-	s.SecretScanningNonProviderPatterns = val
-}
-
-// SetSecretScanningAiDetection sets the value of SecretScanningAiDetection.
-func (s *SecurityAndAnalysis) SetSecretScanningAiDetection(val OptSecurityAndAnalysisSecretScanningAiDetection) {
-	s.SecretScanningAiDetection = val
-}
-
-// SetSecretScanningDelegatedAlertDismissal sets the value of SecretScanningDelegatedAlertDismissal.
-func (s *SecurityAndAnalysis) SetSecretScanningDelegatedAlertDismissal(val OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) {
-	s.SecretScanningDelegatedAlertDismissal = val
-}
-
-// SetSecretScanningDelegatedBypass sets the value of SecretScanningDelegatedBypass.
-func (s *SecurityAndAnalysis) SetSecretScanningDelegatedBypass(val OptSecurityAndAnalysisSecretScanningDelegatedBypass) {
-	s.SecretScanningDelegatedBypass = val
-}
-
-// SetSecretScanningDelegatedBypassOptions sets the value of SecretScanningDelegatedBypassOptions.
-func (s *SecurityAndAnalysis) SetSecretScanningDelegatedBypassOptions(val OptSecurityAndAnalysisSecretScanningDelegatedBypassOptions) {
-	s.SecretScanningDelegatedBypassOptions = val
-}
-
-// Enable or disable GitHub Advanced Security for the repository.
-//
-// For standalone Code Scanning or Secret Protection products, this parameter cannot be used.
-type SecurityAndAnalysisAdvancedSecurity struct {
-	Status OptSecurityAndAnalysisAdvancedSecurityStatus `json:"status"`
-}
-
-// GetStatus returns the value of Status.
-func (s *SecurityAndAnalysisAdvancedSecurity) GetStatus() OptSecurityAndAnalysisAdvancedSecurityStatus {
-	return s.Status
-}
-
-// SetStatus sets the value of Status.
-func (s *SecurityAndAnalysisAdvancedSecurity) SetStatus(val OptSecurityAndAnalysisAdvancedSecurityStatus) {
-	s.Status = val
-}
-
-type SecurityAndAnalysisAdvancedSecurityStatus string
-
-const (
-	SecurityAndAnalysisAdvancedSecurityStatusEnabled  SecurityAndAnalysisAdvancedSecurityStatus = "enabled"
-	SecurityAndAnalysisAdvancedSecurityStatusDisabled SecurityAndAnalysisAdvancedSecurityStatus = "disabled"
-)
-
-// AllValues returns all SecurityAndAnalysisAdvancedSecurityStatus values.
-func (SecurityAndAnalysisAdvancedSecurityStatus) AllValues() []SecurityAndAnalysisAdvancedSecurityStatus {
-	return []SecurityAndAnalysisAdvancedSecurityStatus{
-		SecurityAndAnalysisAdvancedSecurityStatusEnabled,
-		SecurityAndAnalysisAdvancedSecurityStatusDisabled,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisAdvancedSecurityStatus) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisAdvancedSecurityStatusEnabled:
-		return []byte(s), nil
-	case SecurityAndAnalysisAdvancedSecurityStatusDisabled:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisAdvancedSecurityStatus) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisAdvancedSecurityStatus(data) {
-	case SecurityAndAnalysisAdvancedSecurityStatusEnabled:
-		*s = SecurityAndAnalysisAdvancedSecurityStatusEnabled
-		return nil
-	case SecurityAndAnalysisAdvancedSecurityStatusDisabled:
-		*s = SecurityAndAnalysisAdvancedSecurityStatusDisabled
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-type SecurityAndAnalysisCodeSecurity struct {
-	Status OptSecurityAndAnalysisCodeSecurityStatus `json:"status"`
-}
-
-// GetStatus returns the value of Status.
-func (s *SecurityAndAnalysisCodeSecurity) GetStatus() OptSecurityAndAnalysisCodeSecurityStatus {
-	return s.Status
-}
-
-// SetStatus sets the value of Status.
-func (s *SecurityAndAnalysisCodeSecurity) SetStatus(val OptSecurityAndAnalysisCodeSecurityStatus) {
-	s.Status = val
-}
-
-type SecurityAndAnalysisCodeSecurityStatus string
-
-const (
-	SecurityAndAnalysisCodeSecurityStatusEnabled  SecurityAndAnalysisCodeSecurityStatus = "enabled"
-	SecurityAndAnalysisCodeSecurityStatusDisabled SecurityAndAnalysisCodeSecurityStatus = "disabled"
-)
-
-// AllValues returns all SecurityAndAnalysisCodeSecurityStatus values.
-func (SecurityAndAnalysisCodeSecurityStatus) AllValues() []SecurityAndAnalysisCodeSecurityStatus {
-	return []SecurityAndAnalysisCodeSecurityStatus{
-		SecurityAndAnalysisCodeSecurityStatusEnabled,
-		SecurityAndAnalysisCodeSecurityStatusDisabled,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisCodeSecurityStatus) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisCodeSecurityStatusEnabled:
-		return []byte(s), nil
-	case SecurityAndAnalysisCodeSecurityStatusDisabled:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisCodeSecurityStatus) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisCodeSecurityStatus(data) {
-	case SecurityAndAnalysisCodeSecurityStatusEnabled:
-		*s = SecurityAndAnalysisCodeSecurityStatusEnabled
-		return nil
-	case SecurityAndAnalysisCodeSecurityStatusDisabled:
-		*s = SecurityAndAnalysisCodeSecurityStatusDisabled
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// Enable or disable Dependabot security updates for the repository.
-type SecurityAndAnalysisDependabotSecurityUpdates struct {
-	// The enablement status of Dependabot security updates for the repository.
-	Status OptSecurityAndAnalysisDependabotSecurityUpdatesStatus `json:"status"`
-}
-
-// GetStatus returns the value of Status.
-func (s *SecurityAndAnalysisDependabotSecurityUpdates) GetStatus() OptSecurityAndAnalysisDependabotSecurityUpdatesStatus {
-	return s.Status
-}
-
-// SetStatus sets the value of Status.
-func (s *SecurityAndAnalysisDependabotSecurityUpdates) SetStatus(val OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) {
-	s.Status = val
-}
-
-// The enablement status of Dependabot security updates for the repository.
-type SecurityAndAnalysisDependabotSecurityUpdatesStatus string
-
-const (
-	SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled  SecurityAndAnalysisDependabotSecurityUpdatesStatus = "enabled"
-	SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled SecurityAndAnalysisDependabotSecurityUpdatesStatus = "disabled"
-)
-
-// AllValues returns all SecurityAndAnalysisDependabotSecurityUpdatesStatus values.
-func (SecurityAndAnalysisDependabotSecurityUpdatesStatus) AllValues() []SecurityAndAnalysisDependabotSecurityUpdatesStatus {
-	return []SecurityAndAnalysisDependabotSecurityUpdatesStatus{
-		SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled,
-		SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisDependabotSecurityUpdatesStatus) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled:
-		return []byte(s), nil
-	case SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisDependabotSecurityUpdatesStatus) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisDependabotSecurityUpdatesStatus(data) {
-	case SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled:
-		*s = SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled
-		return nil
-	case SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled:
-		*s = SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-type SecurityAndAnalysisSecretScanning struct {
-	Status OptSecurityAndAnalysisSecretScanningStatus `json:"status"`
-}
-
-// GetStatus returns the value of Status.
-func (s *SecurityAndAnalysisSecretScanning) GetStatus() OptSecurityAndAnalysisSecretScanningStatus {
-	return s.Status
-}
-
-// SetStatus sets the value of Status.
-func (s *SecurityAndAnalysisSecretScanning) SetStatus(val OptSecurityAndAnalysisSecretScanningStatus) {
-	s.Status = val
-}
-
-type SecurityAndAnalysisSecretScanningAiDetection struct {
-	Status OptSecurityAndAnalysisSecretScanningAiDetectionStatus `json:"status"`
-}
-
-// GetStatus returns the value of Status.
-func (s *SecurityAndAnalysisSecretScanningAiDetection) GetStatus() OptSecurityAndAnalysisSecretScanningAiDetectionStatus {
-	return s.Status
-}
-
-// SetStatus sets the value of Status.
-func (s *SecurityAndAnalysisSecretScanningAiDetection) SetStatus(val OptSecurityAndAnalysisSecretScanningAiDetectionStatus) {
-	s.Status = val
-}
-
-type SecurityAndAnalysisSecretScanningAiDetectionStatus string
-
-const (
-	SecurityAndAnalysisSecretScanningAiDetectionStatusEnabled  SecurityAndAnalysisSecretScanningAiDetectionStatus = "enabled"
-	SecurityAndAnalysisSecretScanningAiDetectionStatusDisabled SecurityAndAnalysisSecretScanningAiDetectionStatus = "disabled"
-)
-
-// AllValues returns all SecurityAndAnalysisSecretScanningAiDetectionStatus values.
-func (SecurityAndAnalysisSecretScanningAiDetectionStatus) AllValues() []SecurityAndAnalysisSecretScanningAiDetectionStatus {
-	return []SecurityAndAnalysisSecretScanningAiDetectionStatus{
-		SecurityAndAnalysisSecretScanningAiDetectionStatusEnabled,
-		SecurityAndAnalysisSecretScanningAiDetectionStatusDisabled,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisSecretScanningAiDetectionStatus) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisSecretScanningAiDetectionStatusEnabled:
-		return []byte(s), nil
-	case SecurityAndAnalysisSecretScanningAiDetectionStatusDisabled:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisSecretScanningAiDetectionStatus) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisSecretScanningAiDetectionStatus(data) {
-	case SecurityAndAnalysisSecretScanningAiDetectionStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningAiDetectionStatusEnabled
-		return nil
-	case SecurityAndAnalysisSecretScanningAiDetectionStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningAiDetectionStatusDisabled
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-type SecurityAndAnalysisSecretScanningDelegatedAlertDismissal struct {
-	Status OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus `json:"status"`
-}
-
-// GetStatus returns the value of Status.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) GetStatus() OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus {
-	return s.Status
-}
-
-// SetStatus sets the value of Status.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissal) SetStatus(val OptSecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) {
-	s.Status = val
-}
-
-type SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus string
-
-const (
-	SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusEnabled  SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus = "enabled"
-	SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusDisabled SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus = "disabled"
-)
-
-// AllValues returns all SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus values.
-func (SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) AllValues() []SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus {
-	return []SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus{
-		SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusEnabled,
-		SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusDisabled,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusEnabled:
-		return []byte(s), nil
-	case SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusDisabled:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatus(data) {
-	case SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusEnabled
-		return nil
-	case SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningDelegatedAlertDismissalStatusDisabled
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-type SecurityAndAnalysisSecretScanningDelegatedBypass struct {
-	Status OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus `json:"status"`
-}
-
-// GetStatus returns the value of Status.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypass) GetStatus() OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus {
-	return s.Status
-}
-
-// SetStatus sets the value of Status.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypass) SetStatus(val OptSecurityAndAnalysisSecretScanningDelegatedBypassStatus) {
-	s.Status = val
-}
-
-type SecurityAndAnalysisSecretScanningDelegatedBypassOptions struct {
-	// The bypass reviewers for secret scanning delegated bypass.
-	Reviewers []SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem `json:"reviewers"`
-}
-
-// GetReviewers returns the value of Reviewers.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptions) GetReviewers() []SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem {
-	return s.Reviewers
-}
-
-// SetReviewers sets the value of Reviewers.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptions) SetReviewers(val []SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) {
-	s.Reviewers = val
-}
-
-type SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem struct {
-	// The ID of the team or role selected as a bypass reviewer.
-	ReviewerID int `json:"reviewer_id"`
-	// The type of the bypass reviewer.
-	ReviewerType SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType `json:"reviewer_type"`
-	// The bypass mode for the reviewer.
-	Mode OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode `json:"mode"`
-}
-
-// GetReviewerID returns the value of ReviewerID.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) GetReviewerID() int {
-	return s.ReviewerID
-}
-
-// GetReviewerType returns the value of ReviewerType.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) GetReviewerType() SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType {
-	return s.ReviewerType
-}
-
-// GetMode returns the value of Mode.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) GetMode() OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode {
-	return s.Mode
-}
-
-// SetReviewerID sets the value of ReviewerID.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) SetReviewerID(val int) {
-	s.ReviewerID = val
-}
-
-// SetReviewerType sets the value of ReviewerType.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) SetReviewerType(val SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) {
-	s.ReviewerType = val
-}
-
-// SetMode sets the value of Mode.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) SetMode(val OptSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) {
-	s.Mode = val
-}
-
-// The bypass mode for the reviewer.
-type SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode string
-
-const (
-	SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode = "ALWAYS"
-	SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode = "EXEMPT"
-)
-
-// AllValues returns all SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode values.
-func (SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) AllValues() []SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode {
-	return []SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode{
-		SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS,
-		SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS:
-		return []byte(s), nil
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode(data) {
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS
-		return nil
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// The type of the bypass reviewer.
-type SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType string
-
-const (
-	SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType = "TEAM"
-	SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType = "ROLE"
-)
-
-// AllValues returns all SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType values.
-func (SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) AllValues() []SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType {
-	return []SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType{
-		SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM,
-		SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM:
-		return []byte(s), nil
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType(data) {
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM
-		return nil
-	case SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-type SecurityAndAnalysisSecretScanningDelegatedBypassStatus string
-
-const (
-	SecurityAndAnalysisSecretScanningDelegatedBypassStatusEnabled  SecurityAndAnalysisSecretScanningDelegatedBypassStatus = "enabled"
-	SecurityAndAnalysisSecretScanningDelegatedBypassStatusDisabled SecurityAndAnalysisSecretScanningDelegatedBypassStatus = "disabled"
-)
-
-// AllValues returns all SecurityAndAnalysisSecretScanningDelegatedBypassStatus values.
-func (SecurityAndAnalysisSecretScanningDelegatedBypassStatus) AllValues() []SecurityAndAnalysisSecretScanningDelegatedBypassStatus {
-	return []SecurityAndAnalysisSecretScanningDelegatedBypassStatus{
-		SecurityAndAnalysisSecretScanningDelegatedBypassStatusEnabled,
-		SecurityAndAnalysisSecretScanningDelegatedBypassStatusDisabled,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisSecretScanningDelegatedBypassStatus) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisSecretScanningDelegatedBypassStatusEnabled:
-		return []byte(s), nil
-	case SecurityAndAnalysisSecretScanningDelegatedBypassStatusDisabled:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisSecretScanningDelegatedBypassStatus) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisSecretScanningDelegatedBypassStatus(data) {
-	case SecurityAndAnalysisSecretScanningDelegatedBypassStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassStatusEnabled
-		return nil
-	case SecurityAndAnalysisSecretScanningDelegatedBypassStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningDelegatedBypassStatusDisabled
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-type SecurityAndAnalysisSecretScanningNonProviderPatterns struct {
-	Status OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus `json:"status"`
-}
-
-// GetStatus returns the value of Status.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatterns) GetStatus() OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus {
-	return s.Status
-}
-
-// SetStatus sets the value of Status.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatterns) SetStatus(val OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) {
-	s.Status = val
-}
-
-type SecurityAndAnalysisSecretScanningNonProviderPatternsStatus string
-
-const (
-	SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled  SecurityAndAnalysisSecretScanningNonProviderPatternsStatus = "enabled"
-	SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled SecurityAndAnalysisSecretScanningNonProviderPatternsStatus = "disabled"
-)
-
-// AllValues returns all SecurityAndAnalysisSecretScanningNonProviderPatternsStatus values.
-func (SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) AllValues() []SecurityAndAnalysisSecretScanningNonProviderPatternsStatus {
-	return []SecurityAndAnalysisSecretScanningNonProviderPatternsStatus{
-		SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled,
-		SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled:
-		return []byte(s), nil
-	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisSecretScanningNonProviderPatternsStatus(data) {
-	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled
-		return nil
-	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-type SecurityAndAnalysisSecretScanningPushProtection struct {
-	Status OptSecurityAndAnalysisSecretScanningPushProtectionStatus `json:"status"`
-}
-
-// GetStatus returns the value of Status.
-func (s *SecurityAndAnalysisSecretScanningPushProtection) GetStatus() OptSecurityAndAnalysisSecretScanningPushProtectionStatus {
-	return s.Status
-}
-
-// SetStatus sets the value of Status.
-func (s *SecurityAndAnalysisSecretScanningPushProtection) SetStatus(val OptSecurityAndAnalysisSecretScanningPushProtectionStatus) {
-	s.Status = val
-}
-
-type SecurityAndAnalysisSecretScanningPushProtectionStatus string
-
-const (
-	SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled  SecurityAndAnalysisSecretScanningPushProtectionStatus = "enabled"
-	SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled SecurityAndAnalysisSecretScanningPushProtectionStatus = "disabled"
-)
-
-// AllValues returns all SecurityAndAnalysisSecretScanningPushProtectionStatus values.
-func (SecurityAndAnalysisSecretScanningPushProtectionStatus) AllValues() []SecurityAndAnalysisSecretScanningPushProtectionStatus {
-	return []SecurityAndAnalysisSecretScanningPushProtectionStatus{
-		SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled,
-		SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisSecretScanningPushProtectionStatus) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled:
-		return []byte(s), nil
-	case SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisSecretScanningPushProtectionStatus) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisSecretScanningPushProtectionStatus(data) {
-	case SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled
-		return nil
-	case SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-type SecurityAndAnalysisSecretScanningStatus string
-
-const (
-	SecurityAndAnalysisSecretScanningStatusEnabled  SecurityAndAnalysisSecretScanningStatus = "enabled"
-	SecurityAndAnalysisSecretScanningStatusDisabled SecurityAndAnalysisSecretScanningStatus = "disabled"
-)
-
-// AllValues returns all SecurityAndAnalysisSecretScanningStatus values.
-func (SecurityAndAnalysisSecretScanningStatus) AllValues() []SecurityAndAnalysisSecretScanningStatus {
-	return []SecurityAndAnalysisSecretScanningStatus{
-		SecurityAndAnalysisSecretScanningStatusEnabled,
-		SecurityAndAnalysisSecretScanningStatusDisabled,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SecurityAndAnalysisSecretScanningStatus) MarshalText() ([]byte, error) {
-	switch s {
-	case SecurityAndAnalysisSecretScanningStatusEnabled:
-		return []byte(s), nil
-	case SecurityAndAnalysisSecretScanningStatusDisabled:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SecurityAndAnalysisSecretScanningStatus) UnmarshalText(data []byte) error {
-	switch SecurityAndAnalysisSecretScanningStatus(data) {
-	case SecurityAndAnalysisSecretScanningStatusEnabled:
-		*s = SecurityAndAnalysisSecretScanningStatusEnabled
-		return nil
-	case SecurityAndAnalysisSecretScanningStatusDisabled:
-		*s = SecurityAndAnalysisSecretScanningStatusDisabled
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
 // A GitHub user.
 // Ref: #/components/schemas/simple-user
 type SimpleUser struct {
-	Name              OptNilString `json:"name"`
-	Email             OptNilString `json:"email"`
-	Login             string       `json:"login"`
-	ID                int64        `json:"id"`
-	NodeID            string       `json:"node_id"`
-	AvatarURL         url.URL      `json:"avatar_url"`
-	GravatarID        NilString    `json:"gravatar_id"`
-	URL               url.URL      `json:"url"`
-	HTMLURL           url.URL      `json:"html_url"`
-	FollowersURL      url.URL      `json:"followers_url"`
-	FollowingURL      string       `json:"following_url"`
-	GistsURL          string       `json:"gists_url"`
-	StarredURL        string       `json:"starred_url"`
-	SubscriptionsURL  url.URL      `json:"subscriptions_url"`
-	OrganizationsURL  url.URL      `json:"organizations_url"`
-	ReposURL          url.URL      `json:"repos_url"`
-	EventsURL         string       `json:"events_url"`
-	ReceivedEventsURL url.URL      `json:"received_events_url"`
-	Type              string       `json:"type"`
-	SiteAdmin         bool         `json:"site_admin"`
-	StarredAt         OptString    `json:"starred_at"`
-	UserViewType      OptString    `json:"user_view_type"`
-}
-
-// GetName returns the value of Name.
-func (s *SimpleUser) GetName() OptNilString {
-	return s.Name
-}
-
-// GetEmail returns the value of Email.
-func (s *SimpleUser) GetEmail() OptNilString {
-	return s.Email
+	Login             string    `json:"login"`
+	ID                int64     `json:"id"`
+	NodeID            string    `json:"node_id"`
+	AvatarURL         string    `json:"avatar_url"`
+	GravatarID        NilString `json:"gravatar_id"`
+	URL               string    `json:"url"`
+	HTMLURL           string    `json:"html_url"`
+	FollowersURL      string    `json:"followers_url"`
+	FollowingURL      string    `json:"following_url"`
+	GistsURL          string    `json:"gists_url"`
+	StarredURL        string    `json:"starred_url"`
+	SubscriptionsURL  string    `json:"subscriptions_url"`
+	OrganizationsURL  string    `json:"organizations_url"`
+	ReposURL          string    `json:"repos_url"`
+	EventsURL         string    `json:"events_url"`
+	ReceivedEventsURL string    `json:"received_events_url"`
+	Type              string    `json:"type"`
+	SiteAdmin         bool      `json:"site_admin"`
+	UserViewType      OptString `json:"user_view_type"`
 }
 
 // GetLogin returns the value of Login.
@@ -15882,7 +7912,7 @@ func (s *SimpleUser) GetNodeID() string {
 }
 
 // GetAvatarURL returns the value of AvatarURL.
-func (s *SimpleUser) GetAvatarURL() url.URL {
+func (s *SimpleUser) GetAvatarURL() string {
 	return s.AvatarURL
 }
 
@@ -15892,17 +7922,17 @@ func (s *SimpleUser) GetGravatarID() NilString {
 }
 
 // GetURL returns the value of URL.
-func (s *SimpleUser) GetURL() url.URL {
+func (s *SimpleUser) GetURL() string {
 	return s.URL
 }
 
 // GetHTMLURL returns the value of HTMLURL.
-func (s *SimpleUser) GetHTMLURL() url.URL {
+func (s *SimpleUser) GetHTMLURL() string {
 	return s.HTMLURL
 }
 
 // GetFollowersURL returns the value of FollowersURL.
-func (s *SimpleUser) GetFollowersURL() url.URL {
+func (s *SimpleUser) GetFollowersURL() string {
 	return s.FollowersURL
 }
 
@@ -15922,17 +7952,17 @@ func (s *SimpleUser) GetStarredURL() string {
 }
 
 // GetSubscriptionsURL returns the value of SubscriptionsURL.
-func (s *SimpleUser) GetSubscriptionsURL() url.URL {
+func (s *SimpleUser) GetSubscriptionsURL() string {
 	return s.SubscriptionsURL
 }
 
 // GetOrganizationsURL returns the value of OrganizationsURL.
-func (s *SimpleUser) GetOrganizationsURL() url.URL {
+func (s *SimpleUser) GetOrganizationsURL() string {
 	return s.OrganizationsURL
 }
 
 // GetReposURL returns the value of ReposURL.
-func (s *SimpleUser) GetReposURL() url.URL {
+func (s *SimpleUser) GetReposURL() string {
 	return s.ReposURL
 }
 
@@ -15942,7 +7972,7 @@ func (s *SimpleUser) GetEventsURL() string {
 }
 
 // GetReceivedEventsURL returns the value of ReceivedEventsURL.
-func (s *SimpleUser) GetReceivedEventsURL() url.URL {
+func (s *SimpleUser) GetReceivedEventsURL() string {
 	return s.ReceivedEventsURL
 }
 
@@ -15956,24 +7986,9 @@ func (s *SimpleUser) GetSiteAdmin() bool {
 	return s.SiteAdmin
 }
 
-// GetStarredAt returns the value of StarredAt.
-func (s *SimpleUser) GetStarredAt() OptString {
-	return s.StarredAt
-}
-
 // GetUserViewType returns the value of UserViewType.
 func (s *SimpleUser) GetUserViewType() OptString {
 	return s.UserViewType
-}
-
-// SetName sets the value of Name.
-func (s *SimpleUser) SetName(val OptNilString) {
-	s.Name = val
-}
-
-// SetEmail sets the value of Email.
-func (s *SimpleUser) SetEmail(val OptNilString) {
-	s.Email = val
 }
 
 // SetLogin sets the value of Login.
@@ -15992,7 +8007,7 @@ func (s *SimpleUser) SetNodeID(val string) {
 }
 
 // SetAvatarURL sets the value of AvatarURL.
-func (s *SimpleUser) SetAvatarURL(val url.URL) {
+func (s *SimpleUser) SetAvatarURL(val string) {
 	s.AvatarURL = val
 }
 
@@ -16002,17 +8017,17 @@ func (s *SimpleUser) SetGravatarID(val NilString) {
 }
 
 // SetURL sets the value of URL.
-func (s *SimpleUser) SetURL(val url.URL) {
+func (s *SimpleUser) SetURL(val string) {
 	s.URL = val
 }
 
 // SetHTMLURL sets the value of HTMLURL.
-func (s *SimpleUser) SetHTMLURL(val url.URL) {
+func (s *SimpleUser) SetHTMLURL(val string) {
 	s.HTMLURL = val
 }
 
 // SetFollowersURL sets the value of FollowersURL.
-func (s *SimpleUser) SetFollowersURL(val url.URL) {
+func (s *SimpleUser) SetFollowersURL(val string) {
 	s.FollowersURL = val
 }
 
@@ -16032,17 +8047,17 @@ func (s *SimpleUser) SetStarredURL(val string) {
 }
 
 // SetSubscriptionsURL sets the value of SubscriptionsURL.
-func (s *SimpleUser) SetSubscriptionsURL(val url.URL) {
+func (s *SimpleUser) SetSubscriptionsURL(val string) {
 	s.SubscriptionsURL = val
 }
 
 // SetOrganizationsURL sets the value of OrganizationsURL.
-func (s *SimpleUser) SetOrganizationsURL(val url.URL) {
+func (s *SimpleUser) SetOrganizationsURL(val string) {
 	s.OrganizationsURL = val
 }
 
 // SetReposURL sets the value of ReposURL.
-func (s *SimpleUser) SetReposURL(val url.URL) {
+func (s *SimpleUser) SetReposURL(val string) {
 	s.ReposURL = val
 }
 
@@ -16052,7 +8067,7 @@ func (s *SimpleUser) SetEventsURL(val string) {
 }
 
 // SetReceivedEventsURL sets the value of ReceivedEventsURL.
-func (s *SimpleUser) SetReceivedEventsURL(val url.URL) {
+func (s *SimpleUser) SetReceivedEventsURL(val string) {
 	s.ReceivedEventsURL = val
 }
 
@@ -16064,11 +8079,6 @@ func (s *SimpleUser) SetType(val string) {
 // SetSiteAdmin sets the value of SiteAdmin.
 func (s *SimpleUser) SetSiteAdmin(val bool) {
 	s.SiteAdmin = val
-}
-
-// SetStarredAt sets the value of StarredAt.
-func (s *SimpleUser) SetStarredAt(val OptString) {
-	s.StarredAt = val
 }
 
 // SetUserViewType sets the value of UserViewType.

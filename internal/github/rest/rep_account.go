@@ -1,0 +1,152 @@
+package rest
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+)
+
+// Representations of accounts: the simple-user a member, an owner and a
+// collaborator are, the public-user of GET /user and /users/{user}, and an
+// organisation as organization-simple (in lists) and organization-full.
+// Each is built as an obj and decoded into the generated type by the
+// operation (rep.go), so it can't hold a field fields.txt doesn't serve.
+
+func timestamp(t time.Time) string { return projection.FormatTime(t) }
+
+func avatar(id int64) string { return avatarURL + strconv.FormatInt(id, 10) + "?v=4" }
+
+func optString(s *string) any {
+	if s == nil {
+		return nil
+	}
+	return *s
+}
+
+// simpleUser is the simple-user of an account: a member, an owner, a
+// collaborator's identity. type is "Organization" for an organisation (a
+// repository's owner) and "Bot" for an App's bot.
+func (x *exchange) simpleUser(a orgproj.Actor) *obj {
+	o := newObj().
+		set("login", a.Login).set("id", a.ID).set("node_id", a.NodeID()).
+		set("avatar_url", avatar(a.ID)).set("gravatar_id", gravatarID).
+		set("url", x.userAPI(a)).set("html_url", webURL+a.Login)
+	for _, t := range accountTemplates() {
+		o.set(t.field, x.userAPI(a)+t.suffix)
+	}
+	return o.set("type", a.Kind).set("user_view_type", userViewType).set("site_admin", siteAdmin(a))
+}
+
+// permissions is the permissions object of a permission: cumulative flags
+// (believed from the docs, observed for write: push, triage and pull; and
+// for read: pull only). None is all false.
+func permissions(p orgdomain.Permission) *obj {
+	return newObj().
+		set("admin", p.AtLeast(orgdomain.Admin)).
+		set("maintain", p.AtLeast(orgdomain.Maintain)).
+		set("push", p.AtLeast(orgdomain.Write)).
+		set("triage", p.AtLeast(orgdomain.Triage)).
+		set("pull", p.AtLeast(orgdomain.Read))
+}
+
+// roleName is the role of a permission as REST names it, and "" for none
+// (observed 2026-11-29: a user with no access has role_name "").
+func roleName(p orgdomain.Permission) string {
+	if p == orgdomain.None {
+		return ""
+	}
+	return string(p)
+}
+
+// legacyPermission is the permission attribute of the collaborator
+// permission endpoint: admin, write, read or none, with maintain as write
+// and triage as read (from the spec's description).
+func legacyPermission(p orgdomain.Permission) string {
+	switch p {
+	case orgdomain.Admin:
+		return "admin"
+	case orgdomain.Maintain, orgdomain.Write:
+		return "write"
+	case orgdomain.Triage, orgdomain.Read:
+		return "read"
+	case orgdomain.None:
+	}
+	return "none"
+}
+
+// collaborator is a collaborator: the simple-user fields with the
+// collaborator's permissions and role.
+func (x *exchange) collaborator(a orgproj.Account, p orgdomain.Permission) *obj {
+	return x.simpleUser(a.Actor).set("permissions", permissions(p)).set("role_name", roleName(p))
+}
+
+// publicUser is the public-user of GET /users/{user}. publicRepos is the
+// number of public repositories the account owns. withNotificationEmail adds
+// the field GET /user has beyond it (observed 2026-11-29: always null).
+func (x *exchange) publicUser(a orgproj.Account, publicRepos int, withNotificationEmail bool) *obj {
+	o := x.simpleUser(a.Actor).
+		set("name", optString(a.Name)).set("company", nil).set("blog", userBlog).
+		set("location", optString(a.Location)).set("email", optString(a.Email)).
+		set("hireable", nil).set("bio", nil).set("twitter_username", nil).
+		set("public_repos", publicRepos).set("public_gists", accountCount(a.Actor)).
+		set("followers", accountCount(a.Actor)).set("following", accountCount(a.Actor)).
+		set("created_at", timestamp(a.CreatedAt)).set("updated_at", timestamp(a.UpdatedAt))
+	return o.setIf(withNotificationEmail, "notification_email", nil)
+}
+
+// orgSimple is organization-simple: an organisation in a list or inside a
+// membership.
+func (x *exchange) orgSimple(a orgproj.Account) *obj {
+	o := newObj().
+		set("login", a.Login).set("id", a.ID).set("node_id", a.NodeID()).
+		set("url", x.orgAPI(a.Actor))
+	for _, t := range orgTemplates() {
+		o.set(t.field, x.orgAPI(a.Actor)+t.suffix)
+	}
+	return o.set("avatar_url", avatar(a.ID)).set("description", optString(a.Description))
+}
+
+// orgFull is organization-full, in the three tiers GitHub shows (observed
+// 2026-11-29 for an owner, a plain member, a non-member and an anonymous
+// caller):
+//
+//   - everyone gets the profile and the public repository count;
+//   - a member also gets the plan, the private repository counts and the
+//     members_can_* flags, and the two owner-only settings
+//     (default_repository_permission, two_factor_requirement_enabled) as null;
+//   - an owner gets the settings' values.
+//
+// An organisation with no name has no name key at all (observed). Fields not
+// modelled (billing_email, disk_usage, the *_enabled_for_new_repositories
+// flags and the rest) aren't in the generated type.
+func (x *exchange) orgFull(o orgproj.Org) *obj {
+	r := x.orgSimple(o.Account)
+	r.setIf(o.Name != nil, "name", optString(o.Name))
+	r.set("company", nil).set("blog", nil).set("location", optString(o.Location)).
+		set("email", optString(o.Email)).set("twitter_username", nil).set("is_verified", verified(o.Account)).
+		set("public_repos", o.PublicRepos).set("public_gists", accountCount(o.Actor)).
+		set("followers", accountCount(o.Actor)).set("following", accountCount(o.Actor)).
+		set("html_url", webURL+o.Login).
+		set("created_at", timestamp(o.CreatedAt)).set("updated_at", timestamp(o.UpdatedAt)).
+		set("archived_at", nil).set("type", o.Kind)
+	m := o.Member
+	if m == nil {
+		return r
+	}
+	r.set("total_private_repos", m.PrivateRepos).set("owned_private_repos", m.PrivateRepos)
+	if m.Plan != nil {
+		r.set("plan", newObj().set("name", m.Plan.Name).set("space", m.Plan.Space).
+			set("private_repos", m.Plan.PrivateRepos).set("filled_seats", m.FilledSeats).set("seats", m.Plan.Seats))
+	}
+	r.set("default_repository_permission", nil).set("two_factor_requirement_enabled", nil)
+	if s := o.Settings; s != nil {
+		r.set("default_repository_permission", string(s.BasePermission)).
+			set("two_factor_requirement_enabled", s.TwoFactorRequired)
+	}
+	return r.set("members_can_create_repositories", m.MembersCanCreateRepos).
+		set("members_can_change_repo_visibility", m.MembersCanChangeRepoVisibility).
+		set("members_can_fork_private_repositories", m.MembersCanForkPrivateRepos)
+}

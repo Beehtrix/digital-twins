@@ -6,6 +6,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 )
 
 const (
@@ -13,9 +14,10 @@ const (
 	userID = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`
 )
 
-func applyMemberInvited(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.MemberInvited) error {
-	return execOne(ctx, tx, `INSERT INTO memberships (org_id, user_id, role, state, public)
-		VALUES (`+orgID+`, `+userID+`, ?, 'pending', 0)`, key(p.Org), key(p.Invitee), string(p.Role))
+func applyMemberInvited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.MemberInvited) error {
+	return execOne(ctx, tx, `INSERT INTO memberships (org_id, user_id, role, state, public, invitation_id, invited_at, invited_by)
+		VALUES (`+orgID+`, `+userID+`, ?, 'pending', 0, ?, ?, (SELECT id FROM actors WHERE login_key = ?))`,
+		key(p.Org), key(p.Invitee), string(p.Role), ids.Database(ev.Seq), ts(ev), key(ev.Actor))
 }
 
 func applyInvitationAccepted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.InvitationAccepted) error {

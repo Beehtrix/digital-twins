@@ -68,13 +68,20 @@ func accountTables() []string {
 	) STRICT`,
 
 		// An organisation's members, and invited users until they accept.
-		// Sorting members by user ID is creation order.
+		// Sorting members by user ID is creation order. The invitation columns
+		// are set by the member_invited event (the invitation's ID is that
+		// event's sequence, its time the event's, its inviter the event's
+		// actor) and are NULL for an organisation's creator; REST's
+		// pending-invitations list reads them.
 		`CREATE TABLE memberships (
 		org_id INTEGER NOT NULL REFERENCES orgs (actor_id),
 		user_id INTEGER NOT NULL REFERENCES actors (id),
 		role TEXT NOT NULL CHECK (role IN ('member', 'admin')),
 		state TEXT NOT NULL CHECK (state IN ('active', 'pending')),
 		public INTEGER NOT NULL,
+		invitation_id INTEGER,
+		invited_at TEXT,
+		invited_by INTEGER REFERENCES actors (id),
 		PRIMARY KEY (org_id, user_id)
 	) STRICT, WITHOUT ROWID`,
 	}

@@ -82,7 +82,7 @@ Observed 2026-11-29 against `api.github.com` with `curl` and the `ghtwin-alpha` 
 | A bare word (`Authorization: bogus`), or `Basic ...` | 401 `Requires authentication` (for Basic on `/user`, with that operation's `documentation_url`) | 401 `Requires authentication`, with the generic `documentation_url`. Basic isn't implemented, though GitHub takes a token as its password |
 | Bad token on a path GitHub doesn't have | 404 | 404 |
 | Bad token with an unsupported `X-GitHub-Api-Version` | 401, with no `X-GitHub-Api-Version-Selected` | the same: route, then credentials, then version |
-| No credential on REST `/user` | 401 `Requires authentication` | A handler decision (card 011): the twin passes an anonymous caller through to the operation |
+| No credential on REST `/user` | 401 `Requires authentication` | The same: the twin passes an anonymous caller through to the operation, which answers 401 (with that operation's `documentation_url`) where GitHub does and serves the public reads |
 | `POST /graphql` with a bad token, with or without a valid body | the same REST-shaped 401 | the same, before the body is read |
 | `POST /graphql` with no credential | 403, `{"message": "API rate limit exceeded for <ip>. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.)", "documentation_url": "https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting"}` with no `status` key, and `X-RateLimit-Limit: 0`, `Remaining: 0`, `Used: 0`, `Resource: graphql`, `Reset` an hour away | the same, with the caller's address from the connection |
 | Valid token | 200 with `X-RateLimit-Limit: 5000` and `X-OAuth-Scopes` | rate-limit and scope headers aren't modelled ([backlog](../tasks/backlog/rate-limit-modelling.md)) |
@@ -96,7 +96,7 @@ A handler gets both things without any locking of its own, because it only runs 
 - **The viewer**: `auth.ViewerFrom(r.Context())`. REST puts it there before it calls the operation (an ogen handler's `ctx`), GraphQL before it executes the query (a resolver's `ctx`). It is an `orgproj.Viewer`, which is what every read takes.
 - **A reader**: construct the handlers with `Twin.Reader()` (an `*orgproj.Reader`). Every read goes through `Projection.Read`, which has already made the projection current. Use it only inside the request: don't keep it in a goroutine that outlives the handler.
 
-`TestHandlerSeesViewerAndReader` is the pattern. `graphql.New(authn, reader)` takes the reader (card 010; the organisation domain is served, see [GraphQL organisation domain](graphql-organisation.md)), and card 011 adds one to `rest.New`. `server.New` passes `Twin.Reader()`.
+`TestHandlerSeesViewerAndReader` is the pattern. `graphql.New(authn, reader)` and `rest.New(clock, authn, reader)` take the reader (cards 010 and 011; the organisation domain is served over both, see [GraphQL organisation domain](graphql-organisation.md) and [REST organisation domain](rest-organisation.md)). `server.New` passes `Twin.Reader()`.
 
 A GraphQL query runs its resolvers one at a time even though gqlgen would run them in goroutines, because the twin's reads aren't safe to run concurrently; see [graphql-codegen.md](graphql-codegen.md#running-one-field-at-a-time).
 
@@ -130,7 +130,7 @@ If the projection fails on an event, the log is broken for good (`eventlog.ErrBr
 
 ## Not yet
 
-- REST handlers (card 011) and the anonymous REST decision per operation. The GraphQL resolvers for the organisation domain are done (card 010).
+- Rate-limit, scope and cache headers on REST responses (`X-RateLimit-*`, `X-OAuth-Scopes`, `ETag`, `Cache-Control`). The organisation domain is served over GraphQL (card 010) and REST (card 011).
 - Fault injection (`/_twin/faults`, [backlog](../tasks/backlog/fault-control-plane.md)).
 - Token expiry, revocation, scopes and Basic auth ([backlog](../tasks/backlog/token-lifecycle.md)); real App JWTs ([backlog](../tasks/backlog/github-app-auth.md)).
 - A request log, and a timer-driven release for a wall clock (reads release instead, so the twin has no goroutines of its own).

@@ -1,0 +1,34 @@
+# The fields the twin serves, per schema in GitHub's REST description
+# (docs/rest-organisation.md). The generator (gen) cuts each listed schema down
+# to these properties, and drops the rest from "required" too, so a field the
+# twin doesn't model isn't in the generated Go type at all: it can't be
+# zero-filled, and the response simply doesn't have it.
+#
+# Every field here is one of:
+#   - modelled: read from the projection;
+#   - derived: a function of identity (a URL from a login or full name);
+#   - a documented constant: the true value for every account the model can
+#     produce, named and tested where it is set (convert.go, constants_test.go).
+#
+# A schema that a served 2xx response reaches must be listed (gen fails
+# otherwise). Properties are listed in no particular order: the schema keeps
+# GitHub's field order, and so does the response.
+
+simple-user: login id node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin user_view_type
+nullable-simple-user: login id node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin user_view_type
+collaborator: login id node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin user_view_type permissions role_name
+nullable-collaborator: login id node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin user_view_type permissions role_name
+public-user: login id user_view_type node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin name company blog location email notification_email hireable bio twitter_username public_repos public_gists followers following created_at updated_at
+# Never produced: the twin has no scopes, so GET /user is the public shape
+# (observed for a token without the user scope). Listed so the generated sum type exists.
+private-user: login id user_view_type node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin name company blog location email notification_email hireable bio twitter_username public_repos public_gists followers following created_at updated_at
+
+organization-simple: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description
+organization-full: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description name company blog location email twitter_username is_verified public_repos public_gists followers following html_url created_at updated_at archived_at type total_private_repos owned_private_repos plan default_repository_permission members_can_create_repositories two_factor_requirement_enabled members_can_change_repo_visibility members_can_fork_private_repositories
+org-membership: url state role direct_membership enterprise_teams_providing_indirect_membership organization_url organization user
+organization-invitation: id login email role created_at failed_at failed_reason inviter team_count node_id invitation_teams_url invitation_source
+repository-collaborator-permission: permission role_name user
+
+minimal-repository: id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at permissions forks open_issues watchers
+repository: id node_id name full_name forks permissions owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at open_issues watchers
+full-repository: id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at permissions organization parent source forks open_issues watchers

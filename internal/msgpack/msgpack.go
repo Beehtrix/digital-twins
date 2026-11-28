@@ -13,12 +13,14 @@ import (
 // ErrMalformed means the bytes aren't a MessagePack value this package reads.
 var ErrMalformed = errors.New("malformed MessagePack")
 
-// Array headers for the one- and two-element arrays IDs and cursors use.
+// Array headers for the one-, two- and three-element arrays IDs and cursors use.
 const (
 	// Array1 introduces an array of one element.
 	Array1 byte = 0x91
 	// Array2 introduces an array of two elements.
 	Array2 byte = 0x92
+	// Array3 introduces an array of three elements.
+	Array3 byte = 0x93
 )
 
 // AppendUint appends n as the shortest MessagePack unsigned integer.

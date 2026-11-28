@@ -6,7 +6,7 @@
 
 - **Route table for all of GitHub's REST API.** `internal/github/rest/routes_gen.go` lists every operation in GitHub's description (1,281 at the pinned commit) with its method, path template, `operationId` and documentation URL. Every request is matched against it first. A path GitHub doesn't have gets GitHub's 404, and any operation the twin doesn't serve gets "not implemented".
 - **ogen only for the operations we implement.** `internal/github/rest/operations.txt` lists them by `operationId`. A generator (`internal/github/rest/gen`) trims GitHub's description to those operations and the components they reach, and ogen generates a typed server from that (`internal/github/rest/oas`). All of it is committed, so a clone builds and `go install` works without fetching specs.
-- **Generated from the 2022-11-28 description.** It's the default version. The two versions have the same operations (the generator fails if that changes). How 2026-03-10's differences are served without duplicating handlers is left for when real handlers exist (card 011). The likely route: the trimming marks fields that 2026-03-10 removes as optional, and handlers set them only for 2022-11-28.
+- **Generated from the 2022-11-28 description.** It's the default version. The two versions have the same operations (the generator fails if that changes). 2026-03-10's differences are served without duplicating handlers (card 011): the generator makes a field that 2026-03-10 removes optional, and a handler sets it only for 2022-11-28 ([REST organisation domain](rest-organisation.md#rest-api-versions)).
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ Measured 2026-11-29 on the 2022-11-28 description at the pinned commit, ogen v1.
 | Generates as published | No: fails on the first schema it can't handle | Yes |
 | Preparation needed | 33 parameter schemas hoisted to named schemas (name collisions), 3 `oneOf` merges patched (actions policies, rulesets), 1 component renamed (code scanning), 1 field renamed (`validate` clashes with ogen's `Validate()`) | Query parameters loosened (below); no patches |
 | Operations ogen skips | 101 of 1,281 (complex `anyOf`, discriminators, same-name sum types, nested arrays in form parameters), none of them v1 reads | none |
-| Generated code | 1.27M lines, 36 MB | 53k lines, 1.4 MB |
+| Generated code | 1.27M lines, 36 MB | 53k lines, 1.4 MB (33k lines, 0.8 MB after card 011 cut the served schemas to `fields.txt`) |
 | Generation | 4 s | 2 s |
 | Cold build | 29 s (97 s CPU) | 6 s; cold build plus the package's tests 8 s |
 | Binary | 9.6 MB | 6.3 MB |
@@ -38,7 +38,7 @@ Generating the whole description would still not give "everything returns not im
 
 ## The trimmed description
 
-`gen` writes `internal/github/rest/openapi.json` (committed, about 180 KB, readable in review):
+`gen` writes `internal/github/rest/openapi.json` (committed, about 130 KB, readable in review):
 
 - only the listed operations, with their path-level parameters, in route-table order
 - only the components they reach, transitively, sorted by section and name
@@ -47,7 +47,13 @@ Generating the whole description would still not give "everything returns not im
 
 Key order is kept from GitHub's description, so the generated types list fields in GitHub's order.
 
-**Fields the twin doesn't model** are left out of responses, never zero-filled (see "Decisions left open" in [domain.md](domain.md)). ogen makes required fields non-optional, so its encoder would write zeros. When card 011 implements an endpoint, `gen` also marks that endpoint's non-core fields optional, so handlers leave them unset.
+**Fields the twin doesn't model** are left out of responses, never zero-filled (see "Decisions left open" in [domain.md](domain.md)). ogen makes required fields non-optional, so its encoder would write zeros. Built in card 011: [`fields.txt`](../internal/github/rest/fields.txt) lists, per schema, the properties the twin serves, and `gen` cuts each listed schema down to them (and its `required` list to match), so the others aren't in the generated type at all. Besides that, for the properties it keeps:
+
+- `format: uri` is dropped, because GitHub's `*_url` fields are URI templates (`…/keys{/key_id}`) that Go's `url.URL` would re-escape;
+- `default` is dropped, because ogen's decoder would fill a field the twin left out (`has_downloads: true`);
+- a property that `2026-03-10` no longer has is made optional (`has_downloads`), so a handler can leave it out for that version.
+
+`gen` fails if a listed property isn't in the schema, or if a schema that a 2xx response of a served operation reaches has properties but isn't listed. Adding a field is adding its name to `fields.txt` and setting it in the handler; a test pins each representation's keys.
 
 ## Routing
 
@@ -77,7 +83,7 @@ Matching is by path segment: a literal beats a parameter, and a parameter matche
 
     mise run gen    # refresh.sh (fetch and verify the pinned specs), then go generate
 
-- To implement an operation: add its `operationId` to `operations.txt`, run `mise run gen`, and implement the method on the ogen `Handler`.
+- To implement an operation: add its `operationId` to `operations.txt` and the fields of the schemas it returns to `fields.txt`, run `mise run gen`, and implement the method on the ogen `Handler` (`internal/github/rest/service.go`).
 - To move the spec pins: `specs/github/refresh.sh update`, then `mise run gen`, and review the diff of `openapi.json` and `routes_gen.go`.
 - `mise run verify` runs `gen` first, so the generated files can't drift from the pins and `operations.txt`. The generator is byte-stable.
 - ogen is pinned in `go.mod` as a `tool`. `ogen.yml` turns on only the server and the unimplemented handler, and doesn't skip unsupported features: an operation we list must generate, or generation fails.

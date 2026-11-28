@@ -9,13 +9,16 @@ import (
 // trim builds the description ogen generates from: the listed operations, the
 // components they reach, no examples, and query parameters loosened to plain
 // strings.
-func trim(src *object, routes []route, ids []string) (*object, error) {
+func trim(src *object, later []*object, routes []route, ids []string, fields []fieldSet) (*object, error) {
 	for _, id := range ids {
 		if !slices.ContainsFunc(routes, func(r route) bool { return r.id == id }) {
 			return nil, fmt.Errorf("%w: %s", ErrUnknownOperation, id)
 		}
 	}
 	walk(src, stripExamples)
+	if err := applyFields(src, later, fields); err != nil {
+		return nil, err
+	}
 
 	srcPaths, err := src.child("paths")
 	if err != nil {
@@ -50,8 +53,173 @@ func trim(src *object, routes []route, ids []string) (*object, error) {
 		return nil, err
 	}
 	out.set("components", components)
+	if err := checkServed(out, fields); err != nil {
+		return nil, err
+	}
 	walk(out, loosenQuery)
 	return out, nil
+}
+
+// applyFields cuts each listed schema down to the properties the twin serves,
+// and its required list to match. A property the twin doesn't model is then
+// not in the generated type at all, so a handler can't zero-fill it (ogen
+// writes a required field's zero value), and the property is not "required"
+// of a response that never carries it.
+//
+// A property that a later API version removes (has_downloads in 2026-03-10)
+// is also made optional, so a handler can leave it out for that version
+// instead of sending a field the version no longer has.
+func applyFields(src *object, later []*object, fields []fieldSet) error {
+	components, err := src.child("components")
+	if err != nil {
+		return err
+	}
+	schemas, err := components.child("schemas")
+	if err != nil {
+		return err
+	}
+	for _, f := range fields {
+		schema, err := schemas.child(f.schema)
+		if err != nil {
+			return fmt.Errorf("%s: %w", f.schema, err)
+		}
+		if err := cutSchema(schema, f, later); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// cutSchema keeps the properties f lists, tidies each of them (below), and
+// cuts the required list to match.
+func cutSchema(schema *object, f fieldSet, later []*object) error {
+	props, err := schema.child("properties")
+	if err != nil {
+		return fmt.Errorf("%s: %w", f.schema, err)
+	}
+	for _, name := range f.names {
+		if _, ok := props.get(name); !ok {
+			return fmt.Errorf("%w: %s.%s", ErrUnknownField, f.schema, name)
+		}
+	}
+	for _, name := range slices.Clone(props.keys) {
+		if !slices.Contains(f.names, name) {
+			props.del(name)
+			continue
+		}
+		if p, err := props.child(name); err == nil {
+			tidyProperty(p)
+		}
+	}
+	if req, ok := schema.get("required"); ok {
+		list, _ := req.([]any)
+		kept := make([]any, 0, len(list))
+		for _, r := range list {
+			s, _ := r.(string)
+			if slices.Contains(f.names, s) && !removedLater(later, f.schema, s) {
+				kept = append(kept, r)
+			}
+		}
+		schema.set("required", kept)
+	}
+	return nil
+}
+
+// tidyProperty drops what would make ogen send something the twin didn't set:
+//
+//   - GitHub's "uri" format is loose: its *_url fields are URI templates
+//     ("…/keys{/key_id}"), which Go's url.URL would re-escape. They are plain
+//     strings here, so the twin sends exactly what it means to.
+//   - GitHub's schema defaults (has_downloads: true) would make ogen's decoder
+//     fill a field the twin left out: the filler this project refuses to send.
+//     A field is set or it isn't there.
+func tidyProperty(p *object) {
+	if p.str("format") == "uri" {
+		p.del("format")
+	}
+	p.del("default")
+}
+
+// removedLater reports whether a later version's description no longer has a
+// property of a schema.
+func removedLater(later []*object, schema, property string) bool {
+	for _, doc := range later {
+		components, err := doc.child("components")
+		if err != nil {
+			continue
+		}
+		schemas, err := components.child("schemas")
+		if err != nil {
+			continue
+		}
+		s, err := schemas.child(schema)
+		if err != nil {
+			continue
+		}
+		props, err := s.child("properties")
+		if err != nil {
+			continue
+		}
+		if _, ok := props.get(property); !ok {
+			return true
+		}
+	}
+	return false
+}
+
+// checkServed fails if a schema that a served (2xx) response reaches has
+// properties but isn't listed in fields.txt: every object the twin sends is
+// under explicit field control.
+func checkServed(spec *object, fields []fieldSet) error {
+	paths, err := spec.child("paths")
+	if err != nil {
+		return err
+	}
+	components, err := spec.child("components")
+	if err != nil {
+		return err
+	}
+	schemas, err := components.child("schemas")
+	if err != nil {
+		return err
+	}
+	var queue []string
+	walk(paths, func(o *object) {
+		responses, err := o.child("responses")
+		if err != nil {
+			return
+		}
+		for _, code := range responses.keys {
+			if strings.HasPrefix(code, "2") {
+				queue = append(queue, refs(responses.vals[code])...)
+			}
+		}
+	})
+	seen := map[string]bool{}
+	for len(queue) > 0 {
+		ref := queue[0]
+		queue = queue[1:]
+		if seen[ref] {
+			continue
+		}
+		seen[ref] = true
+		section, name, err := splitRef(ref)
+		if err != nil {
+			return err
+		}
+		if section != "schemas" {
+			continue
+		}
+		schema, err := schemas.child(name)
+		if err != nil {
+			return fmt.Errorf("%s: %w", ref, err)
+		}
+		if _, ok := schema.get("properties"); ok && !slices.ContainsFunc(fields, func(f fieldSet) bool { return f.schema == name }) {
+			return fmt.Errorf("%w: %s", ErrUnlisted, name)
+		}
+		queue = append(queue, refs(schema)...)
+	}
+	return nil
 }
 
 // pathItem returns the trimmed path item for path, creating it with the

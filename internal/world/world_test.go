@@ -188,7 +188,7 @@ func TestBaseWorldIsServed(t *testing.T) {
 
 	status := func(token string) int {
 		t.Helper()
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/orgs/"+world.Org, nil)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/orgs/"+world.Org+"/teams", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -206,7 +206,7 @@ func TestBaseWorldIsServed(t *testing.T) {
 	}
 	for _, v := range world.Viewers() {
 		if got := status(v.Token); got != http.StatusNotImplemented {
-			t.Errorf("%s: status %d, want 501 (not implemented yet, but authenticated)", v.Kind, got)
+			t.Errorf("%s: status %d, want 501 (an operation the twin does not serve, but authenticated)", v.Kind, got)
 		}
 	}
 	if got := status("fake-token-nobody"); got != http.StatusUnauthorized {

@@ -63,3 +63,11 @@ func TestParseNodeRejectsMalformedIDs(t *testing.T) {
 		}
 	}
 }
+
+func TestInvitationNodeMatchesObservedGitHubID(t *testing.T) {
+	t.Parallel()
+	// Observed 2026-11-29: invitation 82956863 of organisation 362307611.
+	if got, want := InvitationNode(362307611, 82956863), "OI_kwDOFZhgG84E8dI_"; got != want {
+		t.Errorf("InvitationNode = %q, want %q", got, want)
+	}
+}

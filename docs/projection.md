@@ -37,10 +37,10 @@ Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields 
 | --- | --- | --- |
 | `actors` | Users, organisations, bots | One ID space. `login_key` is the lowercase lookup. A bot takes its App's ID |
 | `orgs` | Organisation settings, plan, counts | Counts and `filled_seats` are derived |
-| `memberships` | Members and pending invitations | `role`, `state`, `public`. Sort by user ID |
+| `memberships` | Members and pending invitations | `role`, `state`, `public`. Sort by user ID. A pending invitation also has its ID (the event's sequence), time and inviter, for REST's invitations list |
 | `repos` | Repositories | Indexed for the listing sorts, each ending in the ID tie-break |
 | `collaborations` | Direct grants | An outside collaborator is one whose user has no active membership |
-| `repo_permissions` | Effective permission of each user and bot on each repository, at least read | Derived. The viewer join for every read |
+| `repo_permissions` | Effective permission of each user and bot on each repository, at least read | Derived. The viewer join for every read. A public repository gives everyone a row, so a row means "can read", not "is related": use `RepoFilter.Related` and `Installed` for that |
 | `apps`, `installations`, `installation_repos`, `installation_permissions` | Apps and their installations |  |
 
 - **IDs.** The database ID is the sequence of the creating event. Node IDs are never stored: `Repo.NodeID` and `Actor.NodeID` derive them from the kind and ID (`internal/ids`). A node ID lookup parses to a kind and ID and queries by ID.
@@ -50,7 +50,7 @@ Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields 
   - **`PageInfo` follows GitHub** (observed on three connections): forward, `HasNext` is whether the window holds more than the page, and `HasPrevious` is whether `After` was given without `Before`; backward, mirrored. This replaces card 007's rule that `HasNext` is set only forward.
   - **Reads**: `Repo`, `RepoByID`, `OwnerRepos` (an account's own, with `RepoFilter`), `UserRepos` (a user's related repositories with `UserRepoRelation`; see [GraphQL organisation domain](graphql-organisation.md#a-users-repositories)), `User`, `Owner`, `AccountByID`, `Org` and `OrgByID` (with the viewer's membership and, for owners, the settings), `Members`, `PendingMembers`, `Collaborators` and `UserOrgs`. Sorts are `id` (the default, cursor `[id]`), `created`, `updated`, `pushed`, `name` and `full_name`; the last two differ across owners, which `UserRepos` crosses.
   - **Offset mode for REST**: `PageArgs.Offset` skips rows of the window before a forward page, so `page`/`per_page` is `Size: per_page, Offset: (page-1)*per_page` over the same ordering, with `Paged.Total` for the `Link` header's `last`; it can't be combined with cursors or `Backward` (`ErrPageArgs`). It is an offset, so it shows REST's own duplicates and gaps under change.
-  - **Left to card 011:** the `Link` header itself, REST's `type` filter and the `GET /user/repos` affiliations, and the REST-only reads (`public_members`, one membership, the collaborator permission).
+  - **REST's reads** (card 011, `read_rest.go`; [REST organisation domain](rest-organisation.md)): `Membership`, `OwnMembership`, `UserMemberships`, `CheckMember`, `IsPublicMember`, `PublicMembers`, `MembersWithRole`, `Invitations`, `OutsideCollaborators`, `CollaboratorPermission`, `ViewerRepos` (REST's `affiliation`), `InstallationRepos`, `VisibleRepos`, `ViewerKind`, `PublicRepoCount` and `ForkCount`, plus `RepoFilter.Related` and `Installed`, `CollaboratorQuery.MinPermission`, and `Org.Member` (what a member sees of an organisation) with the plan and counts. Who may see what is decided here; REST turns an `ErrForbidden` or `ErrNotFound` into its own statuses (a 404 below push on a private repository, a 403 on a public one), which differ from GraphQL's `FORBIDDEN` for the same read. The `Link` header and the query parameters are REST's, in `internal/github/rest`.
 - **Not stored, so not served**: anything domain.md doesn't list as core. NULL means "not set"; each API decides how to render it. Plan columns are NULL until `org_plan_set`.
 
 ## The permission rule is shared

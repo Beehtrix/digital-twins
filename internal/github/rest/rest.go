@@ -3,8 +3,9 @@
 // Every request is matched against the route table of GitHub's whole REST API
 // (routes_gen.go). A path GitHub doesn't have gets GitHub's 404. A known
 // operation gets the REST API version checks, then either the typed server
-// ogen generates for the operations in operations.txt or, for everything
-// else, the twin's "not implemented" response. See docs/rest-codegen.md.
+// ogen generates for the operations in operations.txt (the organisation
+// domain: service.go) or, for everything else, the twin's "not implemented"
+// response. See docs/rest-codegen.md and docs/rest-organisation.md.
 package rest
 
 import (
@@ -20,6 +21,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
 // ErrRouting means the route table and ogen's router disagree about a
@@ -41,12 +43,12 @@ type Handler struct {
 	api    *oas.Server
 }
 
-// New returns the REST handler. Every generated operation answers "not
-// implemented" until a later card implements it. authn resolves the viewer of
-// every request to a known route; a handler reads it with auth.ViewerFrom.
-func New(clock Clock, authn *auth.Authenticator) (*Handler, error) {
+// New returns the REST handler. authn resolves the viewer of every request to
+// a known route; an operation reads it with auth.ViewerFrom. Every read goes
+// through reader, which decides what each viewer may see.
+func New(clock Clock, authn *auth.Authenticator, reader *orgproj.Reader) (*Handler, error) {
 	h := &Handler{clock: clock, authn: authn, routes: newRouter(operations)}
-	api, err := oas.NewServer(oas.UnimplementedHandler{},
+	api, err := oas.NewServer(&service{reader: reader},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
 		oas.WithMethodNotAllowed(func(w http.ResponseWriter, r *http.Request, _ string) { h.routingBug(w, r) }),
@@ -57,8 +59,6 @@ func New(clock Clock, authn *auth.Authenticator) (*Handler, error) {
 	h.api = api
 	return h, nil
 }
-
-type operationKey struct{}
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// GitHub resolves the route before the version (observed 2026-11-29: an
@@ -101,17 +101,27 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeNotImplemented(w, op)
 		return
 	}
-	h.api.ServeHTTP(w, r.WithContext(context.WithValue(auth.WithViewer(r.Context(), viewer), operationKey{}, op)))
+	x := &exchange{op: op, version: version, api: apiBase(r), rawQuery: r.URL.RawQuery}
+	h.api.ServeHTTP(w, r.WithContext(context.WithValue(auth.WithViewer(r.Context(), viewer), exchangeKey{}, x)))
 }
 
 // apiError handles errors from the generated server.
 func (h *Handler) apiError(ctx context.Context, w http.ResponseWriter, _ *http.Request, err error) {
-	op, _ := ctx.Value(operationKey{}).(operation)
-	if errors.Is(err, ht.ErrNotImplemented) {
-		writeNotImplemented(w, op)
-		return
+	x := exchangeFrom(ctx)
+	switch {
+	case errors.Is(err, ht.ErrNotImplemented):
+		writeNotImplemented(w, x.op)
+	case errors.Is(err, ErrProblem) && x.problem != nil:
+		p := x.problem
+		body := errorBody{Message: p.message, DocumentationURL: p.docs, Status: strconv.Itoa(p.status)}
+		if p.status == http.StatusNotImplemented {
+			// The twin's own: say which operation, as the route table's does.
+			body.Operation = x.op.id
+		}
+		writeJSON(w, p.status, body)
+	default:
+		writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: x.op.id, Status: "500"})
 	}
-	writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: op.id, Status: "500"})
 }
 
 // routingBug answers a request the route table sent to ogen but ogen's router

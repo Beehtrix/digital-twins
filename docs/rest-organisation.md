@@ -1,0 +1,131 @@
+# REST organisation domain
+
+> How the twin serves the organisation domain over REST: which operations respond, how a body is made field by field (modelled, derived, or a documented constant, never filler), what each viewer gets, how pagination and the `Link` header work, and which of it was observed on real GitHub (card 011).
+
+The operations are in [`internal/github/rest`](../internal/github/rest/service.go). Each turns the request into a call on [`orgproj.Reader`](projection.md), which GraphQL uses too, and the result into one of GitHub's representations. Who may see what is decided in the Reader, once. [domain.md](domain.md) is the model and its visibility matrix is the spec the tests follow (`org_matrix_test.go`, one test per REST row).
+
+```mermaid
+flowchart LR
+  req[Request] --> rt{Route table}
+  rt -- no match --> nf[404]
+  rt -- match --> au[auth: token to viewer]
+  au --> v[API version]
+  v --> g{In operations.txt?}
+  g -- no --> ni[501 not implemented]
+  g -- yes --> op["ogen server:<br/>service method"]
+  op --> rd["orgproj.Reader<br/>(viewer-aware reads)"]
+  rd --> p[(projection)]
+  op --> o["obj: the fields this viewer gets"]
+  o --> d["decode into the generated type<br/>(the fit check)"]
+  d --> enc[ogen encodes the body and Link]
+  op -. "error" .-> pr["exchange.fail: status, message,<br/>documentation_url"]
+```
+
+## What responds
+
+Every operation in [`operations.txt`](../internal/github/rest/operations.txt): the 20 reads of the organisation domain.
+
+| Operation | Who gets what |
+| --- | --- |
+| `GET /user` | The caller's own profile: the public shape plus `notification_email: null` (what a token without the `user` scope gets; the twin models no scopes). 401 anonymous, 403 for an App's bot (believed) |
+| `GET /users/{user}` | A user, or an organisation (its login is a user here, `type: "Organization"`). The same for every viewer |
+| `GET /orgs/{org}` | The profile for everyone. A member also gets the plan, private repository counts and `members_can_*` flags, with the two owner-only settings as `null`. An owner gets their values |
+| `GET /orgs/{org}/repos` | Repositories the viewer can see. `type`, `sort`, `direction` |
+| `GET /users/{user}/repos` | The account's public repositories, for every viewer |
+| `GET /user/repos` | The viewer's own: `visibility`, `affiliation` or `type`, `sort`, `direction` |
+| `GET /repos/{owner}/{repo}` | The repository with the viewer's `permissions`; the same 404 whether hidden or missing |
+| `GET /orgs/{org}/members`, `.../public_members` | Members (a member sees all; anyone else the public ones), and the public ones for everyone. `role` |
+| `GET /orgs/{org}/members/{user}`, `.../public_members/{user}` | 204 or 404, or for a viewer who can't see concealed members a 302 to the public check |
+| `GET /orgs/{org}/memberships/{user}` | A member or owner: any user's membership (pending included). 403 for anyone else, 401 anonymous |
+| `GET /user/orgs`, `GET /user/memberships/orgs[/{org}]` | The viewer's organisations; their memberships, pending included (`state`) |
+| `GET /orgs/{org}/invitations`, `.../outside_collaborators` | Owners only: 403 for everyone else, 401 anonymous |
+| `GET /repos/{owner}/{repo}/collaborators`, `.../{user}/permission` | Push access or above. `affiliation`, `permission` |
+| `GET /installation/repositories` | An App's installation token: the repositories it is installed on. 403 for a user's token, 401 anonymous |
+
+## How a body is made
+
+GitHub's representations have many fields. The twin serves the core ones and says nothing about the rest, rather than send a plausible default.
+
+1. **[`fields.txt`](../internal/github/rest/fields.txt)** lists, per schema in GitHub's description, the fields the twin serves. The generator ([REST codegen](rest-codegen.md#the-trimmed-description)) cuts each schema down to them, and from `required` too, so a field the twin doesn't model **is not in the generated Go type**: it can't be zero-filled (ogen writes a required field's zero value) and the body doesn't have it. The generator fails if a schema a served response reaches isn't listed.
+2. Every listed field is one of:
+   - **modelled**: read from the projection (a name, a timestamp, a visibility, the viewer's permission, a count);
+   - **derived** from identity: the URLs, node IDs and avatar URLs are functions of a login, a full name and an ID;
+   - a **documented constant**: the true value for every account and repository the model can produce, set in one function in [`constants.go`](../internal/github/rest/constants.go). `TestConstantsNameTheirLimit` fails when a cause that could change one is added to a domain, so whoever adds the cause makes the field read the projection (as for GraphQL's `isSiteAdmin`).
+3. **A body is built as an ordered object and decoded into the generated type** (`rep.go`). The decode fails on a key the type doesn't have and on a required one missing, and encoding it back must give the same JSON, so what ogen sends is exactly what was built: a field dropped silently, a default filled in, or a URL re-escaped is a 500 naming the field, not a wrong body.
+4. **Presence depends on the viewer**, as on GitHub: a key is absent for one viewer and `null` for another (the org tiers below; `permissions` is absent for an anonymous caller), so the builder sets only what the viewer gets.
+
+The constants, with the limit that makes each true:
+
+| Constant | Value | True because |
+| --- | --- | --- |
+| `gravatar_id`, `blog` (user), `user_view_type`, `site_admin` | `""`, `""`, `"public"`, `false` | observed on every account; no cause sets them |
+| `company`, `hireable`, `bio`, `twitter_username`, `notification_email`, org `blog` | `null` | a profile has a name, an email, and for an organisation a description and location |
+| `followers`, `following`, `public_gists`, `is_verified` | `0`, `0`, `0`, `false` | nothing follows, makes a gist or verifies |
+| `stargazers_count`, `watchers_count`, `watchers`, `open_issues_count`, `open_issues` | `0` | no stars, watches, issues or pull requests exist yet; the pull request domain changes this |
+| `language`, `mirror_url`, `topics`, `has_pages` | `null`, `null`, `[]`, `false` | no content, mirror, topic or pages cause |
+| `has_downloads` | `false`, **2022-11-28 only** | deprecated, false for every new repository (observed); 2026-03-10 removes it |
+| `email`, `failed_at`, `failed_reason`, `team_count`, `invitation_source` (invitations) | `null`, `null`, `null`, `0`, `"member"` | an invitation names a user, never fails, has no teams and no SCIM |
+| `enterprise_teams_providing_indirect_membership` | `[]` | no enterprise teams |
+
+`forks_count` and `forks` are the repository's real fork count. `direct_membership` is true for an active membership and false for a pending one (observed).
+
+**Not served** (the field isn't there): the merge-option flags and other repository settings (`allow_*`, `size`, `license`, `security_and_analysis`, `custom_properties`, `network_count`, `subscribers_count` and the rest), the organisation's `billing_email`, `disk_usage`, `collaborators`, `has_organization_projects`, `has_repository_projects` and the `*_enabled_for_new_repositories` family, and `members_can_create_public_repositories` and the other creation flags. [domain.md](domain.md#organisation) said the repository `*_url` templates were not implemented; they are served, because each is a function of the full name and was observed, so the earlier line is superseded. `TestRepresentationFields` pins each representation's keys per viewer, so a new field is a decision.
+
+## What each viewer gets
+
+Observed 2026-11-29 against `ghtwin-lab` as `admin`, `alpha`, `charlie` (the non-member) and anonymously, read-only, and **not yet a recording**. Where only one case was tried the rule is generalised and marked believed.
+
+- **`GET /orgs/{org}` has three tiers**: an owner gets every field with values; a plain member gets the plan, `total_private_repos` and the `members_can_*` flags, and `null` for `default_repository_permission` and `two_factor_requirement_enabled` (GraphQL answers `FORBIDDEN` for the same settings); a non-member and an anonymous caller get the 29 profile keys only. An organisation with no name has no `name` key.
+- **`permissions`** is cumulative and viewer-dependent: write is `push`, `triage` and `pull` true with `admin` and `maintain` false; base read is `pull` only; a non-member of a public repository `pull` only; **an anonymous caller gets no `permissions` key at all**.
+- **A hidden private repository is the same 404 as a missing one**, down to the byte and the `documentation_url` of that operation.
+- **`/orgs/{org}/members/{user}`**: a viewer who can see concealed members gets 204, or 404 with "User does not exist or is not a member of the organization" for a user that exists and plain "Not Found" for one that doesn't. Everyone else (a non-member, a pending invitee, anonymous) gets a **302** to `/organizations/{id}/public_members/{user}`, and a 404 for a user that doesn't exist.
+- **`/orgs/{org}/memberships/{user}`**: a non-member gets **403** "You must be a member of `{org}` to see membership information for `{user}`." for a user that exists, 404 for one that doesn't; anonymous gets 401. A pending invitee's own membership has `state: "pending"`, `direct_membership: false`, and `/user/orgs` doesn't list it.
+- **`/orgs/{org}/invitations` and `/outside_collaborators`** are owners only. A member and a non-member get the same 403 ("You must be an admin to view organization pending invitations."; "You must be an owner of this organization to list outside collaborators.").
+- **Collaborators and their permission need push access.** A non-member on a **public** repository gets a 403 ("Must have push access to view repository collaborators."; "...to view collaborator permission."), and a member with only base read on a **private** repository gets a **404**. Only those two cases were seen, so the rule that a viewer below push gets a 404 on a private repository and a 403 on a public one is believed. The permission endpoint answers for any account that exists: an unrelated user is `none` with `role_name: ""` on a private repository and `read` on a public one, an organisation's login is `none` everywhere, and an unknown account is a 404 "`{user}` is not a user".
+- **`/installation/repositories`**: a user's token is 403 "You must authenticate with an installation access token in order to list repositories for an installation." and no token 401. **The body for an installation token is from the spec**, not observed (no installation token was available): `total_count`, `repository_selection` and the repositories.
+- **A bad token is 401, anonymous on a viewer-only route is 401** with `Requires authentication`. The `documentation_url` is the generic one for most, and the operation's own for `GET /user/repos` and `/installation/repositories` (observed).
+
+An App's bot is treated as believed everywhere: a non-member of the organisation for the profile tiers, the `members` permission for concealed members, 403 on `/user` and the routes that are the user's own, and no `administration` for invitations and outside collaborators.
+
+## Pagination and the `Link` header
+
+`page` and `per_page` are offsets over the same deterministic order as GraphQL's keyset pages (`PageArgs.Offset`), so REST shows its own duplicates and gaps under change. Observed 2026-11-29 on five-row listings:
+
+- `per_page`: a whole number from 1, capped at 100; `0`, a negative, `abc`, `1.5` or nothing is the default **30**. A leading space is allowed (`%201` is 1).
+- `page`: a whole number from 1; `0`, a negative, `2x` or nothing is page 1; leading zeros are fine. A page too large for 64 bits is a 422 "Pagination exceeds maximum limit of 9223372036854775807".
+- **`Link`** comes in the order **prev, next, last, first**, with only the rels that apply: `prev` and `first` from page 2, `next` before the last page, and `last` whenever the page isn't the last, beyond the end too. A page beyond the last has `prev` pointing at the last page, not `page - 1`. No rows, no header.
+- The URL **is not the request's**: `/orgs/{org}/x` links to `/organizations/{id}/x`, `/repos/{o}/{r}/x` to `/repositories/{id}/x`, and `/users/{u}/repos` to `/user/{id}/repos`. The query is the request's, parameter order kept, a repeated parameter keeping its last value, `page` replaced in place or appended, and values re-encoded.
+- **API URLs are rooted where the twin was reached** (`http://127.0.0.1:8080`, or `https` behind `X-Forwarded-Proto: https`), not at `api.github.com`: clients such as octokit follow `rel="next"` verbatim, and a Link to the real GitHub would leave the twin. Web, avatar and git URLs stay GitHub's, as GraphQL's do.
+
+## Query parameters
+
+GitHub ignores malformed values (observed), and so does the twin, except where it can't honour one: that answers **501 `not implemented: <parameter>`** naming it, never a silent default.
+
+| Operation | Rules (observed unless marked) |
+| --- | --- |
+| `GET /orgs/{org}/repos` | `type`: `all` (also for an unknown or wrongly cased value), `public`, `private`, `forks`, `sources`, `member` (every repository of the organisation for a member; none for a non-member), `internal` (none). **No `sort` is the listing's own order, by ID, ascending, `direction` honoured; any `sort` is a sort** (`created`, `updated`, `pushed`, `full_name`, an unknown one meaning `created`), descending unless `full_name`. An empty `sort` is none |
+| `GET /users/{user}/repos` | Public repositories only. `type`: `owner`, `all`, anything else is the same; `member` is empty for an organisation (observed) and 501 for a user. Default order by full name, ascending, with the same `sort` and `direction` rules |
+| `GET /user/repos` | `affiliation` (comma-separated, case-sensitive, default `owner,collaborator,organization_member`; with no known value, nothing), `visibility` (`all`, `public`, `private`; anything else is all), or `type` (`owner`, `public`, `private`, `member`, anything else is all), which with either of the others is a 422 "If you specify visibility or affiliation, you cannot specify type." (even `type=all`). `owner` is repositories they own, `collaborator` a direct grant on one they don't (a member's base read is no grant), `organization_member` every repository of an organisation they belong to that they can see. `type=member` is `collaborator` (observed). `since` and `before` are 501 |
+| `GET /orgs/{org}/members` | `role=admin\|member`, anything else is all. `filter=2fa_disabled` or `2fa_insecure` is a 422 "Only owners can use this filter." for a non-owner (observed) and 501 for an owner: the twin models no per-user two-factor state. Other `filter` values are ignored, case-sensitively |
+| `GET /orgs/{org}/invitations` | `role=admin\|direct_member`; `billing_manager`, `hiring_manager` and `invitation_source=scim` list nothing (the model has no such invitation), anything else is all |
+| `GET /repos/{o}/{r}/collaborators` | `affiliation=all\|direct\|outside` (anything else all); `permission=pull\|triage\|push\|maintain\|admin` keeps that role and above (observed: `push` lists writers and admins), `moderate` is 501, any other value a 422 "The permission '`x`' is not valid. Supported values are: pull, triage, moderate, push, maintain, admin." |
+| `GET /user/memberships/orgs` | `state=active\|pending`, anything else a 422 "If you pass a state to this endpoint, it must be either 'pending' or 'active'." |
+
+## REST API versions
+
+One projection, one set of generated types, two versions. The generator reads both pinned descriptions and makes a field that `2026-03-10` removes optional where `2022-11-28` requires it (`has_downloads`), and strips GitHub's schema defaults (ogen would fill `has_downloads: true` into a body that left it out). A handler sets such a field only for the version that has it. `TestFieldsFollowTheVersion` checks that every field served exists in the version's pinned schema, and that the two versions otherwise render the same.
+
+`/user` and `/users/{user}` are `oneOf` private-user and public-user, which ogen encodes with the discriminator `user_view_type` first, so those two bodies start with it instead of `login`. Key order in JSON is not meaningful; noted for the fidelity comparison.
+
+## Believed, not observed
+
+The App's bot on every route; `source` of a fork (and what GitHub does for a parent the viewer can't read, which the twin omits); the base world has no fork, so neither is exercised by it; `type=member` for a user's repositories; organisation membership counting for `/user/repos` beyond one member; invitation timestamps (GitHub's carry milliseconds and a local offset, `2026-11-28T23:54:52.000+11:00`; the twin's are whole seconds in UTC); that `total_private_repos` counts every private repository, not only those a member can read; ordering of `/installation/repositories`, `/user/memberships/orgs` and `/user/orgs` beyond one row.
+
+## Decisions
+
+- **Errors go through one path** (`exchange.fail`, `ErrProblem`), not ogen's typed error responses, because GitHub answers with statuses a route's description doesn't list (a 403 on a route that documents a 404, a 422 with its own message) and a typed response can't carry its message and `documentation_url`.
+- **Bodies are built as ordered objects and decoded**, not filled into generated structs field by field: one builder per concept, shared by the three repository schemas and the user shapes, with the generated type as the check.
+- **Parameters the twin can't honour are 501**, as GraphQL's arguments are, so a consumer finds the gap instead of getting a list that quietly ignores its filter.
+- **API URLs follow the request's origin** (above). A `-api-url` flag for a twin behind a proxy that rewrites the host would be a small addition; `X-Forwarded-Proto` is honoured now.
+- **Repository `*_url` templates and node IDs are served**, because they are functions of identity and were observed.
+- **Rate-limit headers, ETags and conditional requests** are out of this card ([backlog](../tasks/backlog/rate-limit-modelling.md)); the headers GitHub sends on every response (`X-OAuth-Scopes`, `X-RateLimit-*`, `Cache-Control`, `ETag`) are not sent.

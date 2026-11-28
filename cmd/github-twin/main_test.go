@@ -179,8 +179,8 @@ func TestRunServesTheSeedAndStopsCleanly(t *testing.T) {
 	if status != http.StatusOK || !strings.Contains(body, `"seq":2`) || !strings.Contains(body, `"random_seed":5`) || !strings.Contains(body, `"mode":"manual"`) {
 		t.Errorf("status: %d %s", status, body)
 	}
-	if status, _ := get(t, "http://"+addr+"/orgs/acme"); status != http.StatusNotImplemented {
-		t.Errorf("REST: %d", status)
+	if status, body := get(t, "http://"+addr+"/users/alice"); status != http.StatusOK || !strings.Contains(body, `"login":"alice"`) {
+		t.Errorf("REST: %d %s", status, body)
 	}
 	if err := stop(); err != nil {
 		t.Errorf("run returned %v on shutdown", err)

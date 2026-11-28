@@ -40,7 +40,11 @@ type CollaboratorQuery struct {
 	// Login keeps only the collaborator with this login, and Query only those
 	// whose login or name contains it (case-insensitive).
 	Login, Query string
-	Page         projection.PageArgs
+	// MinPermission keeps only collaborators whose permission is at least
+	// this (REST's permission filter, observed 2026-11-29 to include every
+	// higher role: push lists writers, maintainers and admins). Empty keeps all.
+	MinPermission orgdomain.Permission
+	Page          projection.PageArgs
 }
 
 // Collaborators lists a repository's collaborators, ordered by user ID.
@@ -83,6 +87,9 @@ func (r *Reader) Collaborators(ctx context.Context, v Viewer, fullName string, q
 	if q.Login != "" {
 		conds, args = append(conds, `a.login_key = ?`), append(args, key(q.Login))
 	}
+	if q.MinPermission != "" {
+		conds, args = append(conds, `rp.rank >= ?`), append(args, q.MinPermission.Rank())
+	}
 	if q.Query != "" {
 		conds = append(conds, `instr(a.login_key, ?) > 0 OR instr(lower(COALESCE(a.name, '')), ?) > 0`)
 		args = append(args, key(q.Query), key(q.Query))
@@ -90,7 +97,7 @@ func (r *Reader) Collaborators(ctx context.Context, v Viewer, fullName string, q
 	spec := projection.Spec[Collaborator]{
 		Select: accountColumns + `, rp.permission`,
 		From:   `FROM actors a JOIN repo_permissions rp ON rp.actor_id = a.id AND rp.repo_id = ?`,
-		Where:  conds, Args: args, ID: "a.id", Page: q.Page,
+		Where:  conds, Args: args, ID: accountID, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (Collaborator, error) {
 			var perm string
 			a, err := scanAccount(scan, &perm)

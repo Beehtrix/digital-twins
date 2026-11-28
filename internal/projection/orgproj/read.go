@@ -102,6 +102,14 @@ func (a Actor) NodeID() string {
 	}
 }
 
+// SQL fragments several reads share.
+const (
+	// accountID is an account's ID in a query on actors a.
+	accountID = "a.id"
+	// fromMemberUsers joins each membership to its user's account.
+	fromMemberUsers = `FROM memberships m JOIN actors a ON a.id = m.user_id`
+)
+
 // Reader reads the organisation domain from a projection. Every read goes
 // through Projection.Read, which first makes the projection current with the
 // log, so a read can't see state that is behind the clock.

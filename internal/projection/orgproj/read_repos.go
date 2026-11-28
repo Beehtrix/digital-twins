@@ -79,6 +79,17 @@ type RepoFilter struct {
 	// IsFork, IsArchived and HasIssues keep repositories that are, or aren't;
 	// nil keeps both.
 	IsFork, IsArchived, HasIssues *bool
+	// Related keeps only repositories the viewer owns, has a direct grant on
+	// or reaches as an active member of the owning organisation, not those
+	// they merely read because they are public (REST's type=member, observed
+	// 2026-11-29: a member gets every repository of the organisation, public
+	// ones included, and a non-member none).
+	Related bool
+	// Installed keeps only repositories an installation of the viewer's App
+	// covers: all of an organisation's, or the ones selected. The viewer is
+	// the App's bot. Public repositories are readable by every bot, so
+	// reading one is not being installed on it.
+	Installed bool
 }
 
 // RepoQuery is one page of a repository listing: an order, a filter and a
@@ -201,6 +212,19 @@ func (r *Reader) listRepos(ctx context.Context, v Viewer, q RepoQuery, extra []s
 	f := q.Filter
 	if f.Visibility != "" {
 		conds, args = append(conds, `r.visibility = ?`), append(args, string(f.Visibility))
+	}
+	if f.Related {
+		const viewer = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`
+		conds = append(conds, `(r.owner_id = `+viewer+`
+			OR EXISTS (SELECT 1 FROM collaborations c WHERE c.repo_id = r.id AND c.user_id = `+viewer+`)
+			OR EXISTS (SELECT 1 FROM memberships vm WHERE vm.org_id = r.owner_id AND vm.user_id = `+viewer+` AND vm.state = 'active'))`)
+		args = append(args, key(string(v)), key(string(v)), key(string(v)))
+	}
+	if f.Installed {
+		conds = append(conds, `EXISTS (SELECT 1 FROM installations i JOIN actors b ON b.id = i.app_id AND b.kind = 'Bot'
+			WHERE b.login_key = ? AND i.org_id = r.owner_id
+				AND (i.selection = 'all' OR EXISTS (SELECT 1 FROM installation_repos ir WHERE ir.installation_id = i.id AND ir.repo_id = r.id)))`)
+		args = append(args, key(string(v)))
 	}
 	for _, c := range []struct {
 		want *bool

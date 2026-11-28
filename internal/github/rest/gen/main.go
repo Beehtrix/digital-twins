@@ -8,8 +8,10 @@
 //     built, and anything else with GitHub's 404;
 //   - the trimmed description (openapi.json) that ogen generates the server
 //     from: only the operations listed in operations.txt, the components they
-//     reach, and query parameters loosened to plain strings, because GitHub
-//     ignores malformed query values rather than rejecting them.
+//     reach, with each schema in fields.txt cut down to the fields the twin
+//     serves (so a field it doesn't model can't be zero-filled), and query
+//     parameters loosened to plain strings, because GitHub ignores malformed
+//     query values rather than rejecting them.
 //
 // See docs/rest-codegen.md.
 package main
@@ -32,6 +34,9 @@ var (
 	ErrUnknownOperation = errors.New("operation is not in GitHub's REST description")
 	ErrDuplicate        = errors.New("operation listed twice")
 	ErrBadRef           = errors.New("unsupported $ref")
+	ErrUnknownField     = errors.New("field is not in GitHub's schema")
+	ErrUnlisted         = errors.New("schema reached by a served response is not in fields.txt")
+	ErrBadFieldsLine    = errors.New("fields.txt line is not `schema: a b c`")
 )
 
 // versions are the REST API versions whose descriptions are pinned in
@@ -58,15 +63,12 @@ func run() error {
 	opsFile := flag.String("ops", "operations.txt", "operation IDs to generate a server for")
 	specOut := flag.String("spec", "openapi.json", "trimmed description to write")
 	routesOut := flag.String("routes", "routes_gen.go", "route table to write")
+	fieldsFile := flag.String("fields", "fields.txt", "schemas and the fields the twin serves")
 	flag.Parse()
 
-	docs := make([]*object, len(versions()))
-	for i, v := range versions() {
-		doc, err := load(filepath.Join(*specs, "api.github.com."+v+".json"))
-		if err != nil {
-			return fmt.Errorf("%w (run specs/github/refresh.sh to fetch the pinned descriptions)", err)
-		}
-		docs[i] = doc
+	docs, err := loadAll(*specs)
+	if err != nil {
+		return err
 	}
 
 	routes, err := routesOf(docs[0])
@@ -87,7 +89,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	trimmed, err := trim(docs[0], routes, ids)
+	fields, err := readFields(*fieldsFile)
+	if err != nil {
+		return err
+	}
+	trimmed, err := trim(docs[0], docs[1:], routes, ids, fields)
 	if err != nil {
 		return err
 	}
@@ -106,6 +112,19 @@ func run() error {
 		return fmt.Errorf("write: %w", err)
 	}
 	return nil
+}
+
+// loadAll reads the pinned description of every version, in versions() order.
+func loadAll(specs string) ([]*object, error) {
+	docs := make([]*object, len(versions()))
+	for i, v := range versions() {
+		doc, err := load(filepath.Join(specs, "api.github.com."+v+".json"))
+		if err != nil {
+			return nil, fmt.Errorf("%w (run specs/github/refresh.sh to fetch the pinned descriptions)", err)
+		}
+		docs[i] = doc
+	}
+	return docs, nil
 }
 
 func load(path string) (*object, error) {
@@ -179,6 +198,41 @@ func readOperations(path string) ([]string, error) {
 		ids = append(ids, line)
 	}
 	return ids, nil
+}
+
+// fieldSet is a schema's served properties, in the order fields.txt lists them
+// (which isn't used: the schema keeps GitHub's order).
+type fieldSet struct {
+	schema string
+	names  []string
+}
+
+// readFields reads fields.txt: one `schema: a b c` per line; blank
+// lines and # comments are ignored.
+func readFields(path string) ([]fieldSet, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a generator flag, not user input
+	if err != nil {
+		return nil, fmt.Errorf("read: %w", err)
+	}
+	var out []fieldSet
+	for n, line := range strings.Split(string(data), "\n") {
+		line, _, _ = strings.Cut(line, "#")
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		schema, rest, ok := strings.Cut(line, ":")
+		names := strings.Fields(rest)
+		if !ok || strings.TrimSpace(schema) == "" || len(names) == 0 {
+			return nil, fmt.Errorf("%w: line %d", ErrBadFieldsLine, n+1)
+		}
+		schema = strings.TrimSpace(schema)
+		if slices.ContainsFunc(out, func(f fieldSet) bool { return f.schema == schema }) {
+			return nil, fmt.Errorf("%w: %s listed twice", ErrDuplicate, schema)
+		}
+		out = append(out, fieldSet{schema: schema, names: names})
+	}
+	return out, nil
 }
 
 func routeTable(routes []route, generated []string) ([]byte, error) {

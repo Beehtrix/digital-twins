@@ -27,6 +27,12 @@ const orgByLogin = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'Organ
 // App's bot unless its installation has the members permission (believed).
 // An unknown organisation is ErrNotFound.
 func (r *Reader) Members(ctx context.Context, v Viewer, org string, page projection.PageArgs) (projection.Paged[Member], error) {
+	return r.MembersWithRole(ctx, v, org, "", page)
+}
+
+// MembersWithRole is Members keeping only members with the role, or all of
+// them if it is empty (REST's role=admin and role=member).
+func (r *Reader) MembersWithRole(ctx context.Context, v Viewer, org string, role orgdomain.Role, page projection.PageArgs) (projection.Paged[Member], error) {
 	if err := r.requireOrg(ctx, org); err != nil {
 		return projection.Paged[Member]{}, err
 	}
@@ -34,13 +40,31 @@ func (r *Reader) Members(ctx context.Context, v Viewer, org string, page project
 	if err != nil {
 		return projection.Paged[Member]{}, err
 	}
+	return r.members(ctx, org, seeAll, role, page)
+}
+
+// PublicMembers lists the members who made their membership public, whoever
+// asks: an owner included (observed 2026-11-29: REST's public_members is
+// empty for the owner of an organisation with only concealed members).
+func (r *Reader) PublicMembers(ctx context.Context, org string, page projection.PageArgs) (projection.Paged[Member], error) {
+	if err := r.requireOrg(ctx, org); err != nil {
+		return projection.Paged[Member]{}, err
+	}
+	return r.members(ctx, org, false, "", page)
+}
+
+func (r *Reader) members(ctx context.Context, org string, seeAll bool, role orgdomain.Role, page projection.PageArgs) (projection.Paged[Member], error) {
 	conds := []string{`m.org_id = ` + orgByLogin, `m.state = 'active'`}
+	args := []any{key(org)}
 	if !seeAll {
 		conds = append(conds, `m.public = 1`)
 	}
+	if role != "" {
+		conds, args = append(conds, `m.role = ?`), append(args, string(role))
+	}
 	spec := projection.Spec[Member]{
-		Select: accountColumns + `, m.role`, From: `FROM memberships m JOIN actors a ON a.id = m.user_id`,
-		Where: conds, Args: []any{key(org)}, ID: "m.user_id", Page: page,
+		Select: accountColumns + `, m.role`, From: fromMemberUsers,
+		Where: conds, Args: args, ID: "m.user_id", Page: page,
 		Scan: func(scan func(dest ...any) error) (Member, error) {
 			var role string
 			a, err := scanAccount(scan, &role)
@@ -72,7 +96,7 @@ func (r *Reader) PendingMembers(ctx context.Context, v Viewer, org string, page 
 		return projection.Paged[Account]{}, fmt.Errorf("%w: pending members of %q", ErrForbidden, org)
 	}
 	spec := projection.Spec[Account]{
-		Select: accountColumns, From: `FROM memberships m JOIN actors a ON a.id = m.user_id`,
+		Select: accountColumns, From: fromMemberUsers,
 		Where: []string{`m.org_id = ` + orgByLogin, `m.state = 'pending'`}, Args: []any{key(org)},
 		ID: "m.user_id", Page: page,
 		Scan: func(scan func(dest ...any) error) (Account, error) { return scanAccount(scan) },

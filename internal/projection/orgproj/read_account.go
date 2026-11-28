@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
@@ -108,13 +109,45 @@ type Org struct {
 	// viewerCanAdminister).
 	ViewerIsMember, ViewerIsOwner bool
 	// Settings is nil unless the viewer is an owner: GitHub answers FORBIDDEN
-	// to anyone else (observed 2026-11-29 for membersCanForkPrivateRepositories).
+	// to anyone else (observed 2026-11-29 for GraphQL's
+	// membersCanForkPrivateRepositories) and REST's field is null.
 	Settings *OrgSettings
+	// Member is nil unless the viewer is an active member (an owner is one).
+	// REST shows these to members only (observed 2026-11-29: a plain member
+	// gets the plan, the private repository count and the members_can_*
+	// flags, which a non-member and an anonymous caller don't).
+	Member *OrgMemberDetail
+	// PublicRepos is how many public repositories the organisation owns,
+	// whoever asks.
+	PublicRepos int
 }
 
 // OrgSettings are the organisation settings only an owner may read.
 type OrgSettings struct {
 	TwoFactorRequired, MembersCanForkPrivateRepos bool
+	// BasePermission is the permission every member has on every repository
+	// (REST's default_repository_permission): none, read, write or admin.
+	BasePermission orgdomain.Permission
+}
+
+// OrgMemberDetail is what a member of the organisation sees beyond the
+// profile.
+type OrgMemberDetail struct {
+	// PrivateRepos counts every private repository the organisation owns,
+	// not only those the viewer can read (believed: the test org has two,
+	// both visible to its members).
+	PrivateRepos int
+	// Plan is nil until the harness sets one (org_plan_set).
+	Plan *Plan
+	// FilledSeats is derived: active members (believed).
+	FilledSeats                                                                       int
+	MembersCanCreateRepos, MembersCanForkPrivateRepos, MembersCanChangeRepoVisibility bool
+}
+
+// Plan is an organisation's billing plan, as the harness set it.
+type Plan struct {
+	Name                       string
+	Space, PrivateRepos, Seats int
 }
 
 // orgColumns is an organisation's account columns and, for the viewer bound
@@ -126,20 +159,43 @@ const (
 			AND vm.user_id = (SELECT id FROM actors WHERE login_key = ? AND kind = 'User')),
 		EXISTS (SELECT 1 FROM memberships vm WHERE vm.org_id = a.id AND vm.state = 'active' AND vm.role = 'admin'
 			AND vm.user_id = (SELECT id FROM actors WHERE login_key = ? AND kind = 'User')),
-		o.two_factor_required, o.members_can_fork_private_repos`
+		o.two_factor_required, o.members_can_fork_private_repos, o.base_permission,
+		o.members_can_create_repos, o.members_can_change_repo_visibility,
+		o.plan_name, o.plan_space, o.plan_private_repos, o.plan_seats,
+		o.public_repos, o.private_repos, o.filled_seats`
 	orgFrom = ` FROM actors a JOIN orgs o ON o.actor_id = a.id`
 )
 
 func scanOrg(scan func(dest ...any) error) (Org, error) {
 	var o Org
-	var member, owner, twoFactor, canFork int
-	a, err := scanAccount(scan, &member, &owner, &twoFactor, &canFork)
+	var (
+		member, owner, twoFactor, canFork, canCreate, canChangeVis int
+		base                                                       string
+		planName                                                   sql.NullString
+		planSpace, planRepos, planSeats                            sql.NullInt64
+		public, private, seats                                     int
+	)
+	a, err := scanAccount(scan, &member, &owner, &twoFactor, &canFork, &base, &canCreate, &canChangeVis,
+		&planName, &planSpace, &planRepos, &planSeats, &public, &private, &seats)
 	if err != nil {
 		return Org{}, err
 	}
-	o.Account, o.ViewerIsMember, o.ViewerIsOwner = a, member != 0, owner != 0
+	o.Account, o.ViewerIsMember, o.ViewerIsOwner, o.PublicRepos = a, member != 0, owner != 0, public
 	if o.ViewerIsOwner {
-		o.Settings = &OrgSettings{TwoFactorRequired: twoFactor != 0, MembersCanForkPrivateRepos: canFork != 0}
+		o.Settings = &OrgSettings{
+			TwoFactorRequired: twoFactor != 0, MembersCanForkPrivateRepos: canFork != 0,
+			BasePermission: orgdomain.Permission(base),
+		}
+	}
+	if o.ViewerIsMember {
+		d := &OrgMemberDetail{
+			PrivateRepos: private, FilledSeats: seats, MembersCanCreateRepos: canCreate != 0,
+			MembersCanForkPrivateRepos: canFork != 0, MembersCanChangeRepoVisibility: canChangeVis != 0,
+		}
+		if planName.Valid {
+			d.Plan = &Plan{Name: planName.String, Space: int(planSpace.Int64), PrivateRepos: int(planRepos.Int64), Seats: int(planSeats.Int64)}
+		}
+		o.Member = d
 	}
 	return o, nil
 }
@@ -189,7 +245,7 @@ func (r *Reader) UserOrgs(ctx context.Context, v Viewer, user string, page proje
 		},
 		SelectArgs: []any{key(string(v)), key(string(v))},
 		Args:       []any{key(user), key(string(v)), key(string(v))},
-		ID:         "a.id", Page: page, Scan: scanOrg,
+		ID:         accountID, Page: page, Scan: scanOrg,
 	}
 	db, err := r.p.Read(ctx)
 	if err != nil {

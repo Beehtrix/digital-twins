@@ -8,12 +8,12 @@ Experimental. Start with [AGENTS.md](AGENTS.md) for the goal and architecture ru
 
     mise exec -- go run ./cmd/github-twin -seed-file world.jsonl
 
-It serves GraphQL (`/graphql`) and REST (everything else) on one host like `api.github.com`, and the `/_twin` control plane, on `127.0.0.1:8080`. GraphQL serves the organisation domain ([docs/graphql-organisation.md](docs/graphql-organisation.md)); every other GraphQL field, and all of REST until card 011, answers "not implemented". Authentication, the clock and the event log work too:
+It serves GraphQL (`/graphql`) and REST (everything else) on one host like `api.github.com`, and the `/_twin` control plane, on `127.0.0.1:8080`. GraphQL and REST both serve the organisation domain ([docs/graphql-organisation.md](docs/graphql-organisation.md), [docs/rest-organisation.md](docs/rest-organisation.md)); every other GraphQL field and REST operation answers "not implemented". Authentication, the clock and the event log work too:
 
     curl -s localhost:8080/_twin/status
     curl -s -X POST localhost:8080/_twin/events -d '{"actor":"alice","type":"user_created","payload":{"login":"alice"}}'
     curl -s -X POST localhost:8080/_twin/events -d '{"actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice"}}'
-    curl -s -H 'Authorization: Bearer alice-token' localhost:8080/orgs/acme    # 501 not implemented (REST, until card 011)
+    curl -s -H 'Authorization: Bearer alice-token' localhost:8080/users/alice    # REST: the profile, with URLs back to this twin
     curl -s -H 'Authorization: Bearer alice-token' localhost:8080/graphql \
       -d '{"query":"{ viewer { login } organization(login: \"acme\") { repositories(first: 5) { nodes { name } } } }"}'
     curl -s -X POST localhost:8080/_twin/clock -d '{"advance":"1h"}'

@@ -1,0 +1,98 @@
+package rest
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+)
+
+// ErrProblem is what an operation returns after describing its error response
+// on the exchange (exchange.fail): the status, GitHub's message and the
+// documentation_url. The generated types only cover the statuses GitHub's
+// description lists, and GitHub answers with others (a 403 on a route that
+// documents only a 404, a 422 with its own message), so every error goes
+// through one path instead.
+var ErrProblem = errors.New("error response")
+
+// ErrRepresentation means a body the twin built doesn't fit the schema it
+// serves: a field the generated type doesn't have, or a required one missing.
+// It is a bug in the twin, answered with a 500 rather than a body that loses
+// a field.
+var ErrRepresentation = errors.New("representation does not fit GitHub's schema")
+
+// exchange is one REST request as the operation sees it: the operation, the
+// version, where the twin is reachable (for the URLs it puts in bodies and
+// Link headers), the query as sent, and the error response an operation has
+// asked for.
+type exchange struct {
+	op      operation
+	version Version
+	// api is the origin the twin was reached on, such as http://127.0.0.1:8080:
+	// GitHub puts api.github.com in its URLs, and a consumer that follows a
+	// Link or a url must come back to the twin.
+	api      string
+	rawQuery string
+	problem  *problem
+}
+
+type problem struct {
+	status  int
+	message string
+	docs    string
+}
+
+type exchangeKey struct{}
+
+// exchangeFrom is the exchange ServeHTTP put in the context of an operation.
+func exchangeFrom(ctx context.Context) *exchange {
+	x, _ := ctx.Value(exchangeKey{}).(*exchange)
+	if x == nil {
+		x = &exchange{}
+	}
+	return x
+}
+
+// fail describes an error response with the operation's documentation URL.
+func (x *exchange) fail(status int, message string) error {
+	return x.failDocs(status, message, x.op.docs)
+}
+
+// failDocs is fail with another documentation_url (GitHub's differs by case).
+func (x *exchange) failDocs(status int, message, docs string) error {
+	x.problem = &problem{status: status, message: message, docs: docs}
+	return ErrProblem
+}
+
+// notFound is GitHub's 404 for a thing that doesn't exist or that the viewer
+// can't see: the same body for both.
+func (x *exchange) notFound() error { return x.fail(http.StatusNotFound, "Not Found") }
+
+// requireAuth is GitHub's 401 for an anonymous caller on an operation that
+// needs a user. docs is the documentation_url: most operations send the
+// generic one, some their own (observed 2026-11-29).
+func (x *exchange) requireAuth(v auth.Viewer, docs string) error {
+	if v != "" {
+		return nil
+	}
+	return x.failDocs(http.StatusUnauthorized, "Requires authentication", docs)
+}
+
+// notImplemented is the twin's answer for a parameter or value it can't
+// honour: the operation is served, this part of it isn't, and silently
+// ignoring it would hand back a plausible wrong list.
+func (x *exchange) notImplemented(what string) error {
+	return x.fail(http.StatusNotImplemented, "not implemented: "+what)
+}
+
+// apiBase is the origin a request reached the twin on.
+func apiBase(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		scheme = "https"
+	}
+	return (&url.URL{Scheme: scheme, Host: r.Host}).String()
+}
