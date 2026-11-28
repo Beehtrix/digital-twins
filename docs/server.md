@@ -111,7 +111,7 @@ A handler gets both things without any locking of its own, because it only runs 
 | `POST /_twin/clock` | `{"set": "<RFC 3339>"}` or `{"advance": "<duration>"}`, whole seconds; releases what became due and returns it in `dropped` if any were refused |
 | `GET /_twin/dropped` | Scheduled events refused when their time came, with the reason |
 
-`POST /_twin/events` stops at the first line that fails and returns `{"message", "line", "appended"}`; the lines before it stay, because the log is append-only. Statuses: 400 for a line or body that can't be understood (JSON, unknown fields, a `seq`) and a bad duration or time, 422 for an event the log refuses (reference, rule, duplicate, timestamp order), 409 for a clock that can't move that way (backwards, a wall clock), 413 over 32 MiB, 500 for a twin fault.
+`POST /_twin/events` is atomic: every line is decoded and the whole batch is rehearsed on a scratch log (`Log.AppendBatch`: replayed events and schedule, a copy of the clock, fresh domains), and if any line is bad nothing is appended, the clock doesn't move, and the answer is `{"message", "line", "appended": []}` naming the first bad line (1-based, blank lines counted). Blank lines, including a trailing newline and CRLF, are skipped in POST bodies and in seed files, as JSONL tools leave them. Statuses: 400 for a line or body that can't be understood (JSON, unknown fields, a `seq`) and a bad duration or time, 422 for an event the log refuses (reference, rule, duplicate, timestamp order), 409 for a clock that can't move that way (backwards, a wall clock), 413 over 32 MiB, 500 for a twin fault.
 
 ## When the twin breaks
 

@@ -82,13 +82,13 @@ func TestAppendEventsFailures(t *testing.T) {
 		kept   int
 		in     string
 	}{
-		{"an unknown actor", good + "\n" + `{"actor":"nobody","type":"token_issued","payload":{"token":"x","login":"bob"}}`, 422, 2, 1, "unknown reference"},
+		{"an unknown actor", good + "\n" + `{"actor":"nobody","type":"token_issued","payload":{"token":"x","login":"bob"}}`, 422, 2, 0, "unknown reference"},
 		{"a rule broken", `{"actor":"bob","type":"token_issued","payload":{"token":"x","login":"alice"}}`, 422, 1, 0, "not allowed"},
 		{"an unknown type", `{"actor":"bob","type":"nope","payload":{}}`, 422, 1, 0, "unknown event type"},
-		{"not JSON", good + "\n" + `nope`, 400, 2, 1, "cannot decode event"},
+		{"not JSON", good + "\n" + `nope`, 400, 2, 0, "cannot decode event"},
 		{"a field the payload doesn't have", `{"actor":"bob","type":"token_issued","payload":{"tok":"x"}}`, 400, 1, 0, "cannot decode event"},
 		{"a sequence number", `{"seq":3,"actor":"bob","type":"token_issued","payload":{"token":"x","login":"bob"}}`, 400, 1, 0, "the log assigns sequence numbers"},
-		{"a duplicate", good + "\n" + good, 422, 2, 1, "already exists"},
+		{"a duplicate", good + "\n\n" + good, 422, 3, 0, "already exists"},
 	}
 	for _, tt := range tests {
 		f := newStep(t)
@@ -106,7 +106,7 @@ func TestAppendEventsFailures(t *testing.T) {
 			t.Errorf("%s: %d %s; want %d, line %d, %d kept, mentioning %q", tt.name, r.status, r.body, tt.status, tt.line, tt.kept, tt.in)
 		}
 		if seq := f.twin.Status().Seq; seq != int64(9+tt.kept) {
-			t.Errorf("%s: seq %d, want %d: events before the bad line stay, later ones aren't tried", tt.name, seq, 9+tt.kept)
+			t.Errorf("%s: seq %d, want %d: the batch is atomic, so nothing is appended", tt.name, seq, 9+tt.kept)
 		}
 	}
 }

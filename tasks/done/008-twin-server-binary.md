@@ -49,13 +49,13 @@ Decisions (recorded in docs/server.md):
 - **The default clock start is the seed's last event** (else 2026-01-01), so a seed is fully visible unless `-clock-start` is earlier. A fixed default would silently schedule a seed dated after it.
 - **A broken twin answers 500** (not 503, which consumers retry as transient) with the cause, logs it once, and still serves `/_twin/status`.
 - **The binary is `github-twin`**, so a Buildkite twin on the same engine is `buildkite-twin`.
-- `POST /_twin/events` is not atomic: it stops at the first bad line and keeps the earlier ones, since the log is append-only. A seed at startup is all or nothing.
+- `POST /_twin/events` is atomic (follow-up): `Log.AppendBatch` rehearses the batch on a scratch log with a cloned clock and appends nothing if any line is bad. `Load` and POST bodies skip blank lines (trailing newline, CRLF, blank lines between).
 
 Deferred: real resolvers and handlers (010, 011), anonymous REST per operation (011: the twin passes anonymous callers through to the operation), fault injection, rate-limit and scope headers, Basic auth, token expiry and revocation (backlog `token-lifecycle`), a request log.
 
 For later cards:
 
-- **009**: the builder should emit `token_issued` for each persona (the user for its own, `twin` for a bot), and seed files need no blank lines (`Load` rejects them, found while testing; a leading or trailing blank line fails with a decode error). Run the base world with the default clock start, or `-clock-start` to schedule its later stories.
+- **009**: the builder should emit `token_issued` for each persona (the user for its own, `twin` for a bot), and seed files need no blank lines (now tolerated). Run the base world with the default clock start, or `-clock-start` to schedule its later stories.
 - **010 and 011**: add a `*orgproj.Reader` parameter to `graphql.New` and `rest.New`; `server.New` passes `Twin.Reader()`. The viewer is `auth.ViewerFrom(ctx)`. Handlers run under the lock, so they need none. `TestHandlerSeesViewerAndReader` is the pattern. `rest.New` and `graphql.New` already take the `*auth.Authenticator`, so those signatures changed from 003 and 004 (`rest.New(clock, authn)`, `graphql.New(authn)`).
 - **017**: add the PR domain to `twin.domains()` and its module to `twin.New`'s `projection.New(...)`.
 - No card needs correcting. `.golangci.yml` gained a `_test.go` exclusion for gosec G101, because test tokens like `alice-token` look like credentials.

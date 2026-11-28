@@ -81,8 +81,9 @@ type stepClock struct {
 	step time.Duration
 }
 
-func (c *stepClock) Now() time.Time { return c.next }
-func (c *stepClock) Advance()       { c.next = c.next.Add(c.step) }
+func (c *stepClock) Now() time.Time             { return c.next }
+func (c *stepClock) Advance()                   { c.next = c.next.Add(c.step) }
+func (c *stepClock) CloneClock() eventlog.Clock { cp := *c; return &cp }
 
 func start() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) }
 
@@ -326,7 +327,6 @@ func TestLoadFailsLoudly(t *testing.T) {
 		line  string
 	}{
 		{"not JSON", first + "nonsense\n", eventlog.ErrDecode, "line 2:"},
-		{"blank line", first + "\n", eventlog.ErrDecode, "line 2:"},
 		{"unknown event field", first + `{"seq":2,"at":"2026-01-02T03:04:05Z","actor":"a","type":"note","payload":{},"extra":1}` + "\n", eventlog.ErrDecode, "line 2:"},
 		{"unknown payload field", first + good("2", "2026-01-02T03:04:05Z", `"payload":{"txt":"b"}`), eventlog.ErrDecode, "line 2:"},
 		{"null payload", first + good("2", "2026-01-02T03:04:05Z", `"payload":null`), eventlog.ErrDecode, "line 2:"},

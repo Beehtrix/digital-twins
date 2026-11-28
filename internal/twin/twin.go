@@ -269,37 +269,46 @@ func (t *Twin) Status() Status {
 // (eventlog.Log.DecodeDraft): "at" is optional, so the clock stamps the event,
 // and "seq" must be absent.
 //
-// It stops at the first line that fails, and returns the events appended
-// before it with the failing line's number (1-based) and the error. Nothing
-// is rolled back: the log is append-only, so an earlier line stays. A
-// scheduled event is returned with Seq 0.
+// The batch is atomic: every line is decoded and the whole batch is rehearsed
+// first (eventlog.Log.AppendBatch), and if any line is bad nothing is
+// appended. The result is then the failing line's number (1-based, counting
+// blank lines) and the error. A scheduled event is returned with Seq 0.
 func (t *Twin) Append(r io.Reader) (appended []eventlog.Event, failedLine int, err error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if err := t.healthy(); err != nil {
 		return nil, 0, err
 	}
+	var (
+		drafts []eventlog.Draft
+		lines  []int
+	)
 	br := bufio.NewReader(r)
 	for line := 1; ; line++ {
 		raw, rerr := br.ReadBytes('\n')
 		if rerr != nil && !errors.Is(rerr, io.EOF) {
-			return appended, line, fmt.Errorf("read: %w", rerr)
+			return nil, line, fmt.Errorf("read: %w", rerr)
 		}
 		if len(bytes.TrimSpace(raw)) > 0 {
 			draft, derr := t.log.DecodeDraft(raw)
 			if derr != nil {
-				return appended, line, derr //nolint:wrapcheck // the error already says what is wrong with the line
+				return nil, line, derr //nolint:wrapcheck // the error already says what is wrong with the line
 			}
-			ev, aerr := t.log.Append(draft)
-			if aerr != nil {
-				return appended, line, t.failure(aerr)
-			}
-			appended = append(appended, ev)
+			drafts = append(drafts, draft)
+			lines = append(lines, line)
 		}
 		if rerr != nil {
-			return appended, 0, nil
+			break
 		}
 	}
+	appended, idx, err := t.log.AppendBatch(drafts)
+	if err != nil {
+		if idx >= 0 {
+			failedLine = lines[idx]
+		}
+		return appended, failedLine, t.failure(err)
+	}
+	return appended, 0, nil
 }
 
 // SetClock moves the clock to at, releasing the scheduled events that became

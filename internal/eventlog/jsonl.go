@@ -82,6 +82,15 @@ func Load(r io.Reader, clock Clock, build Factory) (*Log, error) {
 		if len(raw) == 0 {
 			break // a clean end: the last line had its newline
 		}
+		if len(bytes.TrimSpace(raw)) == 0 {
+			// A blank line, as editors and tools leave at the end of a file
+			// or between sections. It holds no event, so the "seq" position
+			// check, which counts events, is unaffected.
+			if atEOF {
+				break
+			}
+			continue
+		}
 		ev, derr := l.decode(raw)
 		if derr != nil {
 			return nil, fmt.Errorf("line %d: %w", line, derr)

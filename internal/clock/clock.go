@@ -21,6 +21,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 )
 
 // DefaultStep is the usual step for a Step clock: one second per write.
@@ -100,6 +102,14 @@ func NewWall() *Clock { return NewWallFrom(time.Now) }
 // NewWallFrom returns a wall clock that reads src instead of the real time, so
 // a test can drive it without waiting.
 func NewWallFrom(src func() time.Time) *Clock { return &Clock{mode: Wall, wall: src} }
+
+// CloneClock returns an independent copy at the same time, so a batch of
+// events can be rehearsed against it (eventlog.Log.AppendBatch) without moving
+// this clock. A wall clock's copy reads the same time source.
+func (c *Clock) CloneClock() eventlog.Clock {
+	cp := *c
+	return &cp
+}
 
 // Mode is how the clock moves.
 func (c *Clock) Mode() Mode { return c.mode }

@@ -131,27 +131,36 @@ func TestAppendStampsFromTheClock(t *testing.T) {
 	}
 }
 
-func TestAppendStopsAtTheFirstBadLineAndKeepsEarlierOnes(t *testing.T) {
+func TestAppendBatchIsAtomic(t *testing.T) {
 	t.Parallel()
 
 	tw := newTwin(t, clock.Step, nil)
 	good := `{"actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob"}}` + "\n"
 	for name, tc := range map[string]struct {
 		bad  string
-		line int
 		want error
 	}{
-		"a reference":      {`{"actor":"nobody","type":"token_issued","payload":{"token":"t","login":"bob"}}`, 3, eventlog.ErrReference},
-		"a decode failure": {`{"actor":"bob","type":"token_issued","payload":{"tok":"t"}}`, 3, eventlog.ErrDecode},
+		"a reference":      {`{"actor":"nobody","type":"token_issued","payload":{"token":"t","login":"bob"}}`, eventlog.ErrReference},
+		"a decode failure": {`{"actor":"bob","type":"token_issued","payload":{"tok":"t"}}`, eventlog.ErrDecode},
+		"a duplicate":      {strings.TrimSpace(good), eventlog.ErrExists}, // of line 1, in the same batch
 	} {
-		before := tw.Status().Seq
-		evs, line, err := tw.Append(strings.NewReader("\n" + strings.Replace(good, "bob-token", "bob-"+strings.ReplaceAll(name, " ", ""), 1) + tc.bad + "\n" + good))
-		if !errors.Is(err, tc.want) || line != tc.line || len(evs) != 1 {
-			t.Errorf("%s: %d events, line %d, error %v; want 1 event, line %d, %v", name, len(evs), line, err, tc.line, tc.want)
+		before := tw.Status()
+		// The bad line is line 3 (line 2 is blank), after a good one.
+		evs, line, err := tw.Append(strings.NewReader(good + "\n" + tc.bad + "\n" + strings.ReplaceAll(good, "bob-token", "other")))
+		if line != 3 {
+			t.Errorf("%s: line %d, want 3", name, line)
 		}
-		if got := tw.Status().Seq; got != before+1 {
-			t.Errorf("%s: seq %d, want %d: the line before the bad one stays, the one after is not tried", name, got, before+1)
+		if !errors.Is(err, tc.want) || len(evs) != 0 {
+			t.Errorf("%s: %d events, error %v; want none and %v", name, len(evs), err, tc.want)
 		}
+		if after := tw.Status(); after.Seq != before.Seq || !after.Clock.Now.Equal(before.Clock.Now) {
+			t.Errorf("%s: a refused batch changed the twin: %+v to %+v", name, before, after)
+		}
+	}
+	// And the good lines on their own go in.
+	evs, _, err := tw.Append(strings.NewReader(good + "\n\n"))
+	if err != nil || len(evs) != 1 {
+		t.Errorf("a good batch with trailing blank lines: %v, %v", evs, err)
 	}
 }
 

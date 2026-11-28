@@ -52,6 +52,8 @@ flowchart LR
 
 `Log.DecodeDraft(line)` parses one JSONL line into a `Draft` with the same strictness as `Load`, for sources that aren't a seed file: the control plane's `POST /_twin/events`. `at` is optional (left out, the clock stamps the event) and `seq` must be absent, because the log assigns sequence numbers. `Event` marshals as its JSONL line, so an event can be served as it is saved.
 
+`Log.AppendBatch(drafts)` appends several drafts all or nothing: it rehearses them on a scratch log (recorded events and schedule replayed, a copy of the clock via `Cloner`, fresh domains) and only then appends for real. The control plane uses it. `Load` skips blank lines (the "seq" position check counts events, so it is unaffected; errors still name the file's line).
+
 ## Clock and randomness
 
 `internal/clock.Clock` is the one clock, and the only code allowed to read the wall clock. It reads whole seconds in UTC and never moves backwards.

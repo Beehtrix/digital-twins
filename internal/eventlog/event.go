@@ -37,6 +37,9 @@ var (
 	ErrBroken = errors.New("event log is broken")
 	// ErrClockFixed means the log's clock can't be set or advanced by the log.
 	ErrClockFixed = errors.New("clock cannot be moved by the log")
+	// ErrBatchClock means a batch can't be rehearsed because the log's clock
+	// can't be copied (it isn't a Cloner).
+	ErrBatchClock = errors.New("clock cannot be copied to rehearse a batch")
 	// ErrDuplicateType means two payloads claim the same event type.
 	ErrDuplicateType = errors.New("duplicate event type")
 )
@@ -100,6 +103,14 @@ type Clock interface {
 	// Advance moves the clock on by its step after an event stamped from Now
 	// was recorded: a fixed-step clock moves, a manual or wall clock does not.
 	Advance()
+}
+
+// Cloner is a Clock that can copy itself, which AppendBatch needs to rehearse
+// a batch without moving the real clock.
+type Cloner interface {
+	Clock
+	// CloneClock returns an independent clock at the same time and mode.
+	CloneClock() Clock
 }
 
 // MovableClock is a Clock the harness can move. Log.SetClock and
