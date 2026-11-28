@@ -9,8 +9,8 @@ The org exists to record fidelity tests against real GitHub. It was set up by ha
 | Step | State |
 | --- | --- |
 | 0. 1Password vault, Firefox containers | Done 2026-11-28 |
-| 1. Persona accounts | `ghtwin-admin`, `ghtwin-alpha` and `ghtwin-bravo` done 2026-11-28. `ghtwin-charlie` signed up 2026-11-28 but its profile is hidden (see below). `outsider` to do, on a later day |
-| 2. Org, settings, repos | Done 2026-11-28; `alpha` and `bravo` are members with write (not on `private-collab`); `charlie` invited, not to accept until its profile is visible |
+| 1. Persona accounts | `ghtwin-admin`, `ghtwin-alpha` and `ghtwin-bravo` done 2026-11-28. `ghtwin-charlie` signed up 2026-11-28 but is flagged (see below). `outsider` to do, on a later day |
+| 2. Org, settings, repos | Done 2026-11-28; `alpha` and `bravo` are members with write (not on `private-collab`); `charlie` invited, but can't accept while flagged |
 | 3. GitHub App (reader) | Done 2026-11-28 |
 | 4. Persona gh logins | `ghtwin-admin`, `ghtwin-alpha`, `ghtwin-bravo` done 2026-11-28; the rest after their signups |
 | License | MIT, added 2026-11-28 |
@@ -135,10 +135,12 @@ These were observed during setup. They aren't recordings yet, so they count as "
   - `orgs/{org}/invitations` calls the same role `direct_member`.
   - Pending users aren't in `orgs/{org}/members`, and `orgs/{org}/members/{user}` returns 404 for them, to an owner and to a member.
   - GraphQL lists them in `pendingMembers`, not in `membersWithRole`.
-- **`ghtwin-charlie`'s profile is hidden**, probably because the account was flagged (2026-11-28). Charlie was created at 12:52Z, seven minutes after bravo and the fourth signup that day.
+- **`ghtwin-charlie` is flagged**, so its profile is hidden (2026-11-28). Charlie was created at 12:52Z, seven minutes after bravo and the fourth signup that day.
   - `users/ghtwin-charlie` returns 404 to everyone, including charlie's own token, and so does the logged-out web profile. User search doesn't find it.
-  - `/user`, the gh login and the org invite all work, and no banner appears on charlie's own profile page.
-  - The next step is to wait, then appeal to GitHub Support if it's still hidden.
+  - `/user`, the gh login and sending the org invite all work, and no banner appears on charlie's own profile page.
+  - The flag is only stated on the invitation page (`github.com/orgs/ghtwin-lab/invitation`, as charlie, 2026-11-29): "You cannot accept this invitation because your account has been flagged. If you believe this is a mistake, please contact support." The invite stays pending.
+  - Still hidden on 2026-11-29, about 24 hours later: same 404s, and the invite still pending.
+  - The next step is to appeal to GitHub Support from charlie's account.
   - Lesson: leave hours between signups, not minutes.
 - **A pending invitee is a non-member** (bravo, 2026-11-28, as bravo):
   - `user/memberships/orgs/{org}` returns 200 with `state: pending` and `direct_membership: false`, which becomes `true` on accepting. It also has an `enterprise_teams_providing_indirect_membership` field.

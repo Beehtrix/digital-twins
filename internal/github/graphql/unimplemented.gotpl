@@ -1,0 +1,25 @@
+{{/* Renders unimplemented_gen.go. gqlgen's resolver plugin runs it with the
+     fields that need resolvers; see gqlgen.yml. */ -}}
+{{ reserveImport "context" }}
+
+{{ .Imports }}
+
+// {{.ResolverType}} is the resolver root where every resolver answers "not
+// implemented". The field gate (gate.go) answers first, so these are a
+// backstop.
+type {{.ResolverType}} struct{}
+
+{{ range $object := .Objects -}}
+// {{ucFirst $object.Name}} returns {{ $object.ResolverInterface | ref }} implementation.
+func ({{$.ResolverType}}) {{ucFirst $object.Name}}() {{ $object.ResolverInterface | ref }} { return {{$.ResolverType}}{{ucFirst $object.Name}}{} }
+
+// {{$.ResolverType}}{{ucFirst $object.Name}} answers "not implemented" for every field of {{$object.Name}}.
+type {{$.ResolverType}}{{ucFirst $object.Name}} struct{}
+{{ end }}
+
+{{ range $resolver := .Resolvers -}}
+func ({{$.ResolverType}}{{ucFirst $resolver.Object.Name}}) {{$resolver.Field.GoFieldName}}{{ $resolver.Field.ShortResolverDeclaration }} {
+	var zero {{ $resolver.Field.TypeReference.GO | ref }}
+	return zero, notImplemented(ctx)
+}
+{{ end }}

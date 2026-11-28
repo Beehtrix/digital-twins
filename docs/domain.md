@@ -363,11 +363,11 @@ Believed from GitHub's documented and common behaviour. The first fidelity pass 
 
 | Case | REST | GraphQL |
 | --- | --- | --- |
-| Not found, or hidden private | 404, `{"message": "Not Found", "documentation_url": "...", "status": "404"}` | HTTP 200, `data.repository: null`, `errors[0]` `{type: "NOT_FOUND", path: ["repository"], locations, message: "Could not resolve to a Repository with the name 'o/r'."}` |
+| Not found, or hidden private | 404, `{"message": "Not Found", "documentation_url": "...", "status": "404"}` | HTTP 200, `data.repository: null`, `errors[0]` `{type: "NOT_FOUND", path: ["repository"], locations, message: "Could not resolve to a Repository with the name 'o/r'."}` (observed 2026-11-29, in that key order) |
 | Not authenticated | 401, `{"message": "Requires authentication", ...}` on viewer-only endpoints. A bad token gives `{"message": "Bad credentials"}` | 401 with a REST-shaped body, even for a valid query |
 | Forbidden | 403, `{"message": "Must have admin rights to Repository.", ...}` (message varies per endpoint) | HTTP 200, `errors[0].type: "FORBIDDEN"`, the field is `null` |
 | App lacks permission | 403, `{"message": "Resource not accessible by integration", ...}`, and `X-Accepted-GitHub-Permissions` | `errors[0].type: "FORBIDDEN"`, same message, partial `data` |
-| Not implemented (the twin) | 501, `{"message": "Not implemented by the twin: <what>", "documentation_url": "<the doc for it>"}` (proposed) | The field is `null` and `errors[0].type: "NOT_IMPLEMENTED"` (proposed) |
+| Not implemented (the twin) | 501, `{"message": "not implemented", "documentation_url": "<the doc for it>", "operation": "<operationId>", "status": "501"}` ([REST codegen](rest-codegen.md)) | HTTP 200, the field is `null`, `errors[0]` `{type: "NOT_IMPLEMENTED", path, locations, message: "not implemented: Type.field"}` ([GraphQL codegen](graphql-codegen.md)) |
 
 The last row is the twin's own and isn't from GitHub, so it can't be recorded; it needs only to be unmistakable.
 
@@ -414,7 +414,8 @@ For the cards that build the API (003, 004, 010, 011):
 
 1. **How a REST object represents unimplemented fields.** Decided (card 004): they are left out of the response, never zero-filled or given a plausible default. A twin-only header listing the omitted fields may be added for debugging. How the generated code allows it is in [REST codegen](rest-codegen.md).
 2. **The REST "not implemented" status.** Decided (card 004): 501, `{"message": "not implemented", "documentation_url": <GitHub's doc for the operation>, "operation": <operationId>, "status": "501"}`, for every operation in GitHub's REST API the twin doesn't serve. See [REST codegen](rest-codegen.md).
-3. **The App's viewer in GraphQL.** Whether the twin accepts `viewer` for an installation depends on the recorded answer.
+3. **How GraphQL represents unimplemented fields and operations.** Decided (card 003): every field not in `fields.txt` is `null` with a `NOT_IMPLEMENTED` error, in GitHub's execution-error shape. See [GraphQL codegen](graphql-codegen.md).
+4. **The App's viewer in GraphQL.** Whether the twin accepts `viewer` for an installation depends on the recorded answer.
 
 ## Open questions
 

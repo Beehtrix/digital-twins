@@ -1,0 +1,3 @@
+# The GraphQL fields the twin implements, one schema coordinate (Type.field)
+# per line, using the concrete object type. Every other field answers
+# "not implemented". See docs/graphql-codegen.md.

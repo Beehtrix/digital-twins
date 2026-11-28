@@ -1,0 +1,25 @@
+# gqlgen generates the GraphQL server from GitHub's whole public schema
+# (patched by gen; see docs/graphql-codegen.md). Regenerate with `mise run gen`.
+schema: [schema.graphql]
+
+exec:
+  filename: exec/exec_gen.go
+  package: exec
+
+model:
+  filename: model/models_gen.go
+  package: model
+
+# The resolvers gqlgen asks for (the fields of Query and Mutation) are written
+# from unimplemented.gotpl as Unimplemented* types that answer "not
+# implemented". Real resolvers embed them and override what they implement.
+resolver:
+  layout: single-file
+  filename: unimplemented_gen.go
+  package: graphql
+  type: Unimplemented
+  resolver_template: unimplemented.gotpl
+
+# Don't go through every package in the module looking for types to bind.
+autobind: []
+skip_mod_tidy: true

@@ -5,19 +5,28 @@ golangci-lint = "2.15.0"
 node = "24.22.3"
 "npm:oxfmt" = "0.80.0"
 
+# Lint leaves out gqlgen's output (internal/github/graphql/exec and model). Its
+# issues are ignored as generated code anyway, but analysing the 490k-line exec
+# package takes about 4 minutes each time it's regenerated (docs/graphql-codegen.md).
+
 # Report only: fails on any problem, changes nothing. Use while working.
 [tasks.check]
 run = [
   "go test ./...",
-  "golangci-lint run",
+  "golangci-lint run $(go list ./... | grep -v -E '/internal/github/graphql/(exec|model)$' | sed 's|^github.com/jay-aye-see-kay/digital-twins|.|')",
   "golangci-lint fmt --diff",
   "oxfmt --check --disable-nested-config",
 ]
 
 # Regenerates code from GitHub's pinned specs (fetching them first if needed):
-# the REST route table, trimmed description and ogen server. See docs/rest-codegen.md.
+# the REST route table, trimmed description and ogen server (docs/rest-codegen.md),
+# and the gqlgen server for the whole GraphQL schema (docs/graphql-codegen.md).
 [tasks.gen]
-run = ["./specs/github/refresh.sh", "go generate ./internal/github/rest/..."]
+run = [
+  "./specs/github/refresh.sh",
+  "go generate ./internal/github/rest/...",
+  "go generate ./internal/github/graphql/...",
+]
 
 # May auto-fix, then checks. Use before handing off.
 [tasks.verify]
@@ -25,7 +34,7 @@ run = [
   "mise run gen",
   "golangci-lint fmt",
   "go mod tidy",
-  "golangci-lint run --fix",
+  "golangci-lint run --fix $(go list ./... | grep -v -E '/internal/github/graphql/(exec|model)$' | sed 's|^github.com/jay-aye-see-kay/digital-twins|.|')",
   "oxfmt --disable-nested-config",
   "go test ./...",
 ]

@@ -1,4 +1,9 @@
 {
-  "ignorePatterns": [".claude/**", "specs/**", "internal/github/rest/openapi.json"],
+  "ignorePatterns": [
+    ".claude/**",
+    "specs/**",
+    "internal/github/rest/openapi.json",
+    "internal/github/graphql/schema.graphql"
+  ],
   "proseWrap": "never"
 }
