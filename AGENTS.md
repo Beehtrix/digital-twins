@@ -136,6 +136,7 @@ Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and check
 - [Test org](docs/test-org.md): what exists in the `ghtwin-lab` test org, how each actor authenticates, and what we learned setting it up.
 - [Organisation domain first](docs/organisation-domain-first.md): why the organisation domain comes before pull requests.
 - [Domain model](docs/domain.md): the GitHub domains the twin models (organisations first, pull requests to come): entities, causes, derived state, GraphQL and REST mapping, the visibility matrix and open questions. The pinned specs it is written from are in `specs/github/` (`refresh.sh` fetches the REST description).
+- [Event log](docs/event-log.md): the envelope, the one append function, the domain pattern later domains extend, JSONL, deterministic IDs, and what's not in the log yet.
 - [REST codegen](docs/rest-codegen.md): how the REST API is generated (ogen for implemented operations, a route table for the rest), the evidence, the not-implemented response, and how to regenerate (`mise run gen`).
 - [GraphQL codegen](docs/graphql-codegen.md): how the GraphQL API is generated (gqlgen on the whole schema, a field gate for what's implemented), the evidence, the not-implemented error, and how to implement a field and regenerate.
 - Put new docs in `docs/` and link them here. Be concise, describe how things work now, use mermaid for diagrams, and start each doc with a `#` heading and a one-line `>` summary.

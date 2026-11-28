@@ -1,0 +1,136 @@
+package orgdomain
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+)
+
+// HarnessActor is the actor of causes that are GitHub's own rather than a
+// user's, such as setting an organisation's plan. It exists in every log, and
+// no user can take the login.
+const HarnessActor = "twin"
+
+// BotSuffix ends the login of an App's bot.
+const BotSuffix = "[bot]"
+
+// Permission is a repository permission level, spelled as REST's role_name.
+type Permission string
+
+// Permission levels, lowest first. None only appears as an organisation's base
+// permission or an effective permission; a collaborator holds one of the
+// other five.
+const (
+	None     Permission = "none"
+	Read     Permission = "read"
+	Triage   Permission = "triage"
+	Write    Permission = "write"
+	Maintain Permission = "maintain"
+	Admin    Permission = "admin"
+)
+
+// Rank orders permissions: None is 0 and Admin is 5. An unknown value is -1.
+func (p Permission) Rank() int {
+	switch p {
+	case None:
+		return 0
+	case Read:
+		return 1
+	case Triage:
+		return 2
+	case Write:
+		return 3
+	case Maintain:
+		return 4
+	case Admin:
+		return 5
+	}
+	return -1
+}
+
+// AtLeast reports whether p grants everything q does.
+func (p Permission) AtLeast(q Permission) bool { return p.Rank() >= q.Rank() && q.Rank() >= 0 }
+
+func (p Permission) validCollaborator() bool { return p.Rank() >= Read.Rank() }
+
+func (p Permission) validBase() bool {
+	return p == None || p == Read || p == Write || p == Admin
+}
+
+// Role is a user's role in an organisation.
+type Role string
+
+// Roles. Admin means owner. Billing managers are not modelled.
+const (
+	RoleMember Role = "member"
+	RoleAdmin  Role = "admin"
+)
+
+func (r Role) valid() bool { return r == RoleMember || r == RoleAdmin }
+
+// Visibility is a repository's visibility. Internal repositories need an
+// enterprise and are a known gap, so events can't create them.
+type Visibility string
+
+// Visibilities.
+const (
+	Public  Visibility = "public"
+	Private Visibility = "private"
+)
+
+func (v Visibility) valid() bool { return v == Public || v == Private }
+
+// Selection says which of an organisation's repositories an installation can
+// access.
+type Selection string
+
+// Repository selections, as REST's repository_selection.
+const (
+	SelectionAll      Selection = "all"
+	SelectionSelected Selection = "selected"
+)
+
+func (s Selection) valid() bool { return s == SelectionAll || s == SelectionSelected }
+
+// DefaultBranchName is the default branch when a repository's creation names
+// none.
+const DefaultBranchName = "main"
+
+var (
+	loginPattern = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$`)
+	repoPattern  = regexp.MustCompile(`^[A-Za-z0-9._-]{1,100}$`)
+	slugPattern  = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$`)
+)
+
+func fold(s string) string { return strings.ToLower(s) }
+
+func validLogin(login string) error {
+	if !loginPattern.MatchString(login) || strings.Contains(login, "--") {
+		return fmt.Errorf("%w: %q is not a valid login", eventlog.ErrInvalid, login)
+	}
+	return nil
+}
+
+func validRepoName(name string) error {
+	if !repoPattern.MatchString(name) || name == "." || name == ".." {
+		return fmt.Errorf("%w: %q is not a valid repository name", eventlog.ErrInvalid, name)
+	}
+	return nil
+}
+
+// SplitRepo splits "owner/name" into its parts.
+func SplitRepo(fullName string) (owner, name string, err error) {
+	owner, name, ok := strings.Cut(fullName, "/")
+	if !ok || strings.Contains(name, "/") {
+		return "", "", fmt.Errorf("%w: %q is not owner/name", eventlog.ErrInvalid, fullName)
+	}
+	if err := validLogin(owner); err != nil {
+		return "", "", err
+	}
+	if err := validRepoName(name); err != nil {
+		return "", "", err
+	}
+	return owner, name, nil
+}

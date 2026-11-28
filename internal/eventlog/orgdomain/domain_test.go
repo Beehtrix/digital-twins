@@ -1,0 +1,482 @@
+package orgdomain_test
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+)
+
+// secondClock stamps one second after the last event.
+type secondClock struct{ next time.Time }
+
+func (c *secondClock) Stamp() time.Time {
+	t := c.next
+	c.next = c.next.Add(time.Second)
+	return t
+}
+
+func start() time.Time { return time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC) }
+
+type world struct {
+	t   *testing.T
+	log *eventlog.Log
+	org *orgdomain.Domain
+}
+
+func newWorld(t *testing.T) *world {
+	t.Helper()
+	d := orgdomain.New()
+	l, err := eventlog.New(&secondClock{next: start()}, d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &world{t: t, log: l, org: d}
+}
+
+// do appends an event that must succeed.
+func (w *world) do(actor string, p eventlog.Payload) eventlog.Event {
+	w.t.Helper()
+	ev, err := w.log.Append(eventlog.Draft{Actor: actor, Payload: p})
+	if err != nil {
+		w.t.Fatalf("%s %T: %v", actor, p, err)
+	}
+	return ev
+}
+
+// try appends an event and returns the error.
+func (w *world) try(actor string, p eventlog.Payload) error {
+	if _, err := w.log.Append(eventlog.Draft{Actor: actor, Payload: p}); err != nil {
+		return fmt.Errorf("append: %w", err)
+	}
+	return nil
+}
+
+// base is a small world: alice owns acme, bob is a member, carol and dave
+// are users outside it, acme/api is private, acme/web is public, and the
+// App "builder" is installed on acme/api only.
+func base(t *testing.T) *world {
+	t.Helper()
+	w := newWorld(t)
+	for _, u := range []string{"alice", "bob", "carol", "dave"} {
+		w.do(u, orgdomain.UserCreated{Login: u})
+	}
+	w.do("alice", orgdomain.OrgCreated{Login: "acme"})
+	w.do("alice", orgdomain.MemberInvited{Org: "acme", Invitee: "bob", Role: orgdomain.RoleMember})
+	w.do("bob", orgdomain.InvitationAccepted{Org: "acme", Invitee: "bob"})
+	w.do("alice", orgdomain.RepoCreated{Owner: "acme", Name: "api", Visibility: orgdomain.Private})
+	w.do("alice", orgdomain.RepoCreated{Owner: "acme", Name: "web", Visibility: orgdomain.Public})
+	w.do("alice", orgdomain.AppRegistered{Slug: "builder", Name: "Builder", Owner: "acme"})
+	w.do("alice", orgdomain.AppInstalled{
+		App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"api"},
+		Permissions: map[string]string{"metadata": "read", "pull_requests": "write"},
+	})
+	return w
+}
+
+type step struct {
+	actor string
+	p     eventlog.Payload
+}
+
+// story continues base with one event of every remaining type.
+func story() []step {
+	return []step{
+		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
+		{"alice", orgdomain.OrgProfileChanged{Org: "acme", Description: new("Acme Inc")}},
+		{"alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryPermission: new(orgdomain.Write), MembersCanCreateRepositories: new(false)}},
+		{orgdomain.HarnessActor, orgdomain.OrgPlanSet{Org: "acme", Name: "free", Space: 976562499, PrivateRepos: 10000, Seats: 5}},
+		{"alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleMember}},
+		{"carol", orgdomain.InvitationAccepted{Org: "acme", Invitee: "carol"}},
+		{"alice", orgdomain.MemberRoleChanged{Org: "acme", Member: "carol", Role: orgdomain.RoleAdmin}},
+		{"bob", orgdomain.MembershipPublicised{Org: "acme", Member: "bob"}},
+		{"bob", orgdomain.MembershipConcealed{Org: "acme", Member: "bob"}},
+		{"alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("the api"), HasWiki: new(false)}},
+		{"alice", orgdomain.RepoVisibilityChanged{Repo: "acme/web", Visibility: orgdomain.Private}},
+		{"alice", orgdomain.RepoArchived{Repo: "acme/web"}},
+		{"alice", orgdomain.RepoUnarchived{Repo: "acme/web"}},
+		{"dave", orgdomain.RepoCreated{Owner: "dave", Name: "tools", Visibility: orgdomain.Public, AutoInit: true}},
+		{"bob", orgdomain.RepoForked{Source: "dave/tools", Owner: "bob", Name: "tools"}},
+		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "dave", Permission: orgdomain.Triage}},
+		{"alice", orgdomain.CollaboratorPermissionChanged{Repo: "acme/api", User: "dave", Permission: orgdomain.Write}},
+		{"alice", orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "dave"}},
+		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
+		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
+		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
+	}
+}
+
+func TestEveryEventTypeAppliesAndRoundTrips(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	for _, step := range story() {
+		w.do(step.actor, step.p)
+	}
+
+	seen := map[eventlog.Type]bool{}
+	for _, ev := range w.log.Events() {
+		seen[ev.Type()] = true
+	}
+	for _, p := range w.org.Payloads() {
+		if !seen[p.EventType()] {
+			t.Errorf("no event of type %s in the story", p.EventType())
+		}
+	}
+
+	var saved bytes.Buffer
+	if err := w.log.Save(&saved); err != nil {
+		t.Fatal(err)
+	}
+	loaded := newWorld(t)
+	if err := loaded.log.Load(bytes.NewReader(saved.Bytes())); err != nil {
+		t.Fatalf("load: %v\n%s", err, saved.String())
+	}
+	var again bytes.Buffer
+	if err := loaded.log.Save(&again); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(saved.Bytes(), again.Bytes()) {
+		t.Error("the JSONL changed across a round trip")
+	}
+	if !slices.EqualFunc(w.log.Events(), loaded.log.Events(), func(a, b eventlog.Event) bool {
+		return a.Seq == b.Seq && a.At.Equal(b.At) && a.Actor == b.Actor && a.Type() == b.Type()
+	}) {
+		t.Error("the loaded events differ from the originals")
+	}
+}
+
+func TestIDsDeriveFromTheSequence(t *testing.T) {
+	t.Parallel()
+
+	build := func() (orgSeq int64, node string) {
+		w := base(t)
+		for _, ev := range w.log.Events() {
+			if oc, ok := ev.Payload.(orgdomain.OrgCreated); ok && oc.Login == "acme" {
+				return ev.Seq, ids.Node(ids.Organization, ids.Database(ev.Seq))
+			}
+		}
+		t.Fatal("no org_created event")
+		return 0, ""
+	}
+	seqA, nodeA := build()
+	seqB, nodeB := build()
+	if seqA != 5 || seqA != seqB || nodeA != nodeB {
+		t.Errorf("runs gave seq %d and %d, nodes %s and %s; want seq 5 both times, identical nodes", seqA, seqB, nodeA, nodeB)
+	}
+	// Later entities have higher IDs, so ordering by ID is creation order.
+	events := base(t).log.Events()
+	for i := 1; i < len(events); i++ {
+		if ids.Database(events[i].Seq) <= ids.Database(events[i-1].Seq) {
+			t.Fatalf("database IDs do not rise with the sequence at event %d", events[i].Seq)
+		}
+	}
+}
+
+type rejection struct {
+	name  string
+	actor string
+	p     eventlog.Payload
+	want  error
+}
+
+// rejections are causes that must fail against base, with the class of error.
+func rejections() []rejection {
+	return slices.Concat(referenceRejections(), accountRejections(), membershipRejections(),
+		repoRejections(), collaboratorRejections(), appRejections())
+}
+
+func referenceRejections() []rejection {
+	return []rejection{
+		{"unknown actor", "mallory", orgdomain.OrgProfileChanged{Org: "acme", Name: new("x")}, eventlog.ErrReference},
+		{"unknown org", "alice", orgdomain.OrgProfileChanged{Org: "nope", Name: new("x")}, eventlog.ErrReference},
+		{"unknown repo", "alice", orgdomain.RepoArchived{Repo: "acme/nope"}, eventlog.ErrReference},
+		{"unknown collaborator", "alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "nobody", Permission: orgdomain.Read}, eventlog.ErrReference},
+		{"unknown bot", "ghost[bot]", orgdomain.RepoArchived{Repo: "acme/api"}, eventlog.ErrReference},
+		{"a repo reference that is not owner/name", "alice", orgdomain.RepoArchived{Repo: "acme"}, eventlog.ErrReference},
+	}
+}
+
+func accountRejections() []rejection {
+	return []rejection{
+		{"a user can't be created by someone else", "alice", orgdomain.UserCreated{Login: "erin"}, eventlog.ErrNotAllowed},
+		{"duplicate login, any case", "ALICE", orgdomain.UserCreated{Login: "ALICE"}, eventlog.ErrExists},
+		{"login taken by an org", "acme", orgdomain.UserCreated{Login: "acme"}, eventlog.ErrExists},
+		{"harness login is reserved", orgdomain.HarnessActor, orgdomain.UserCreated{Login: orgdomain.HarnessActor}, eventlog.ErrExists},
+		{"bad login", "a--b", orgdomain.UserCreated{Login: "a--b"}, eventlog.ErrInvalid},
+		{"org login taken", "bob", orgdomain.OrgCreated{Login: "alice"}, eventlog.ErrExists},
+		{"a bot can't create an org", "builder[bot]", orgdomain.OrgCreated{Login: "bots-inc"}, eventlog.ErrReference},
+		{"a member can't edit the org", "bob", orgdomain.OrgProfileChanged{Org: "acme", Name: new("x")}, eventlog.ErrNotAllowed},
+		{"a profile change must change something", "alice", orgdomain.OrgProfileChanged{Org: "acme"}, eventlog.ErrInvalid},
+		{"only you edit your profile", "alice", orgdomain.UserProfileChanged{Login: "bob", Name: new("x")}, eventlog.ErrNotAllowed},
+		{"bad base permission", "alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryPermission: new(orgdomain.Triage)}, eventlog.ErrInvalid},
+		{"a user isn't an org", "alice", orgdomain.OrgSettingChanged{Org: "bob", TwoFactorRequired: new(true)}, eventlog.ErrReference},
+		{"only the harness sets a plan", "alice", orgdomain.OrgPlanSet{Org: "acme", Name: "free"}, eventlog.ErrNotAllowed},
+		{"a plan needs a name", orgdomain.HarnessActor, orgdomain.OrgPlanSet{Org: "acme"}, eventlog.ErrInvalid},
+	}
+}
+
+func membershipRejections() []rejection {
+	return []rejection{
+		{"only owners invite", "bob", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleMember}, eventlog.ErrNotAllowed},
+		{"can't invite a member twice", "alice", orgdomain.MemberInvited{Org: "acme", Invitee: "bob", Role: orgdomain.RoleMember}, eventlog.ErrExists},
+		{"can't invite a non-user", "alice", orgdomain.MemberInvited{Org: "acme", Invitee: "acme", Role: orgdomain.RoleMember}, eventlog.ErrReference},
+		{"bad role", "alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: "billing_manager"}, eventlog.ErrInvalid},
+		{"accept without an invitation", "carol", orgdomain.InvitationAccepted{Org: "acme", Invitee: "carol"}, eventlog.ErrReference},
+		{"accept an already accepted invitation", "bob", orgdomain.InvitationAccepted{Org: "acme", Invitee: "bob"}, eventlog.ErrReference},
+		{"only the invitee accepts", "alice", orgdomain.InvitationAccepted{Org: "acme", Invitee: "bob"}, eventlog.ErrNotAllowed},
+		{"role of a non-member", "alice", orgdomain.MemberRoleChanged{Org: "acme", Member: "carol", Role: orgdomain.RoleAdmin}, eventlog.ErrReference},
+		{"the last owner can't step down", "alice", orgdomain.MemberRoleChanged{Org: "acme", Member: "alice", Role: orgdomain.RoleMember}, eventlog.ErrNotAllowed},
+		{"the last owner can't leave", "alice", orgdomain.MemberRemoved{Org: "acme", Member: "alice"}, eventlog.ErrNotAllowed},
+		{"a member can't remove another", "bob", orgdomain.MemberRemoved{Org: "acme", Member: "alice"}, eventlog.ErrNotAllowed},
+		{"remove a non-member", "alice", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}, eventlog.ErrReference},
+		{"only you publicise your membership", "alice", orgdomain.MembershipPublicised{Org: "acme", Member: "bob"}, eventlog.ErrNotAllowed},
+		{"a non-member can't publicise", "carol", orgdomain.MembershipPublicised{Org: "acme", Member: "carol"}, eventlog.ErrReference},
+	}
+}
+
+func repoRejections() []rejection {
+	return []rejection{
+		{"duplicate repo, any case", "alice", orgdomain.RepoCreated{Owner: "acme", Name: "API", Visibility: orgdomain.Public}, eventlog.ErrExists},
+		{"non-member creates in an org", "carol", orgdomain.RepoCreated{Owner: "acme", Name: "x", Visibility: orgdomain.Public}, eventlog.ErrNotAllowed},
+		{"create in someone's account", "carol", orgdomain.RepoCreated{Owner: "dave", Name: "x", Visibility: orgdomain.Public}, eventlog.ErrNotAllowed},
+		{"internal visibility is a known gap", "alice", orgdomain.RepoCreated{Owner: "acme", Name: "x", Visibility: "internal"}, eventlog.ErrInvalid},
+		{"bad repo name", "alice", orgdomain.RepoCreated{Owner: "acme", Name: "a b", Visibility: orgdomain.Public}, eventlog.ErrInvalid},
+		{"unknown owner", "alice", orgdomain.RepoCreated{Owner: "nobody", Name: "x", Visibility: orgdomain.Public}, eventlog.ErrReference},
+		{"a member isn't a repo admin", "bob", orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("x")}, eventlog.ErrNotAllowed},
+		{"a non-member can't see to change", "carol", orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("x")}, eventlog.ErrNotAllowed},
+		{"settings must change something", "alice", orgdomain.RepoSettingsChanged{Repo: "acme/api"}, eventlog.ErrInvalid},
+		{"empty default branch", "alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", DefaultBranch: new("")}, eventlog.ErrInvalid},
+		{"visibility unchanged", "alice", orgdomain.RepoVisibilityChanged{Repo: "acme/api", Visibility: orgdomain.Private}, eventlog.ErrInvalid},
+		{"unarchive an unarchived repo", "alice", orgdomain.RepoUnarchived{Repo: "acme/api"}, eventlog.ErrInvalid},
+		{"fork a private repo you can't see", "carol", orgdomain.RepoForked{Source: "acme/api", Owner: "carol", Name: "api"}, eventlog.ErrReference},
+		{"fork into a name in use", "carol", orgdomain.RepoForked{Source: "acme/web", Owner: "acme", Name: "api"}, eventlog.ErrNotAllowed},
+		{"fork into someone's account", "carol", orgdomain.RepoForked{Source: "acme/web", Owner: "dave", Name: "web"}, eventlog.ErrNotAllowed},
+	}
+}
+
+func collaboratorRejections() []rejection {
+	return []rejection{
+		{"a member can't add collaborators", "bob", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "carol", Permission: orgdomain.Read}, eventlog.ErrNotAllowed},
+		{"bad permission", "alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "carol", Permission: orgdomain.None}, eventlog.ErrInvalid},
+		{"change a non-collaborator", "alice", orgdomain.CollaboratorPermissionChanged{Repo: "acme/api", User: "carol", Permission: orgdomain.Read}, eventlog.ErrReference},
+		{"remove a non-collaborator", "alice", orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "carol"}, eventlog.ErrReference},
+	}
+}
+
+func appRejections() []rejection {
+	return []rejection{
+		{"bad slug", "alice", orgdomain.AppRegistered{Slug: "Bad Slug", Name: "x", Owner: "alice"}, eventlog.ErrInvalid},
+		{"duplicate slug", "alice", orgdomain.AppRegistered{Slug: "builder", Name: "x", Owner: "alice"}, eventlog.ErrExists},
+		{"app for someone else", "alice", orgdomain.AppRegistered{Slug: "mine", Name: "x", Owner: "bob"}, eventlog.ErrNotAllowed},
+		{"app for an org you don't own", "bob", orgdomain.AppRegistered{Slug: "mine", Name: "x", Owner: "acme"}, eventlog.ErrNotAllowed},
+		{"install an unknown app", "alice", orgdomain.AppInstalled{App: "nope", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrReference},
+		{"install twice", "alice", orgdomain.AppInstalled{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrExists},
+		{"only owners install", "bob", orgdomain.AppUninstalled{App: "builder", Org: "acme"}, eventlog.ErrNotAllowed},
+		{"uninstall what isn't installed", "alice", orgdomain.AppUninstalled{App: "builder", Org: "nope"}, eventlog.ErrReference},
+		{"change what isn't installed", "alice", orgdomain.AppInstallationChanged{App: "nope", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrReference},
+		{"selected without repos", "alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrInvalid},
+		{"all with repos", "alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Repos: []string{"api"}, Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrInvalid},
+		{"selected repo doesn't exist", "alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"nope"}, Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrReference},
+		{"repo listed twice", "alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"api", "API"}, Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrInvalid},
+		{"no permissions", "alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll}, eventlog.ErrInvalid},
+		{"bad permission level", "alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "owner"}}, eventlog.ErrInvalid},
+		{"bad selection", "alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: "some", Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrInvalid},
+	}
+}
+
+func TestRejectedEvents(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range rejections() {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			w := base(t)
+			before := w.log.Len()
+			err := w.try(tt.actor, tt.p)
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("error = %v, want %v", err, tt.want)
+			}
+			if w.log.Len() != before {
+				t.Error("a rejected event was recorded")
+			}
+		})
+	}
+}
+
+func TestCollaboratorRules(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "carol", Permission: orgdomain.Maintain})
+	if err := w.try("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "carol", Permission: orgdomain.Read}); !errors.Is(err, eventlog.ErrExists) {
+		t.Errorf("adding a collaborator twice: error = %v, want ErrExists", err)
+	}
+
+	// A user's own repository only has write collaborators, and the owner is
+	// not one of them.
+	w.do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "tools", Visibility: orgdomain.Private})
+	if err := w.try("dave", orgdomain.CollaboratorAdded{Repo: "dave/tools", User: "carol", Permission: orgdomain.Admin}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("admin on a user's repo: error = %v, want ErrNotAllowed", err)
+	}
+	if err := w.try("dave", orgdomain.CollaboratorAdded{Repo: "dave/tools", User: "dave", Permission: orgdomain.Write}); !errors.Is(err, eventlog.ErrInvalid) {
+		t.Errorf("owner as collaborator: error = %v, want ErrInvalid", err)
+	}
+	w.do("dave", orgdomain.CollaboratorAdded{Repo: "dave/tools", User: "carol", Permission: orgdomain.Write})
+	if err := w.try("carol", orgdomain.CollaboratorRemoved{Repo: "dave/tools", User: "carol"}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("a collaborator removing themselves: error = %v, want ErrNotAllowed (admin only)", err)
+	}
+}
+
+func TestOrgSettingsGateWhatMembersMayDo(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	// Members can create repositories by default, as on GitHub.
+	w.do("bob", orgdomain.RepoCreated{Owner: "acme", Name: "bobs", Visibility: orgdomain.Private})
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanCreateRepositories: new(false)})
+	if err := w.try("bob", orgdomain.RepoCreated{Owner: "acme", Name: "more", Visibility: orgdomain.Private}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("create after the setting is off: error = %v, want ErrNotAllowed", err)
+	}
+
+	// bob administers his repo (as the creator he only has base read, so make
+	// him admin directly), but can't change its visibility until allowed.
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/bobs", User: "bob", Permission: orgdomain.Admin})
+	vis := orgdomain.RepoVisibilityChanged{Repo: "acme/bobs", Visibility: orgdomain.Public}
+	if err := w.try("bob", vis); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("visibility change by a repo admin: error = %v, want ErrNotAllowed", err)
+	}
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanChangeRepoVisibility: new(true)})
+	w.do("bob", vis)
+}
+
+func TestArchivedRepositoriesAreReadOnly(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	w.do("alice", orgdomain.RepoArchived{Repo: "acme/api"})
+	if err := w.try("alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("x")}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("settings on an archived repo: error = %v, want ErrNotAllowed", err)
+	}
+	if err := w.try("alice", orgdomain.RepoVisibilityChanged{Repo: "acme/api", Visibility: orgdomain.Public}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("visibility on an archived repo: error = %v, want ErrNotAllowed", err)
+	}
+	if err := w.try("alice", orgdomain.RepoArchived{Repo: "acme/api"}); !errors.Is(err, eventlog.ErrInvalid) {
+		t.Errorf("archiving twice: error = %v, want ErrInvalid", err)
+	}
+	w.do("alice", orgdomain.RepoUnarchived{Repo: "acme/api"})
+}
+
+func TestPermissionFollowsTheRulesInDomainMD(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "carol", Permission: orgdomain.Triage})
+	w.do("alice", orgdomain.MemberInvited{Org: "acme", Invitee: "dave", Role: orgdomain.RoleMember})
+
+	tests := []struct {
+		name  string
+		actor string
+		repo  string
+		want  orgdomain.Permission
+	}{
+		{"owner is admin on private", "alice", "acme/api", orgdomain.Admin},
+		{"member gets base read on private", "bob", "acme/api", orgdomain.Read},
+		{"outside collaborator gets the grant", "carol", "acme/api", orgdomain.Triage},
+		{"outside collaborator reads public", "carol", "acme/web", orgdomain.Read},
+		{"pending invitee sees only public", "dave", "acme/api", orgdomain.None},
+		{"pending invitee reads public", "dave", "acme/web", orgdomain.Read},
+		{"case-insensitive", "ALICE", "ACME/Api", orgdomain.Admin},
+		{"bot in the selection", "builder[bot]", "acme/api", orgdomain.Write},
+		{"bot outside the selection, private", "builder[bot]", "acme/web", orgdomain.Read},
+	}
+	for _, tt := range tests {
+		got, ok := w.org.Permission(tt.actor, tt.repo)
+		if !ok || got != tt.want {
+			t.Errorf("%s: Permission(%s, %s) = %q, %v; want %q", tt.name, tt.actor, tt.repo, got, ok, tt.want)
+		}
+	}
+	if _, ok := w.org.Permission("alice", "acme/nope"); ok {
+		t.Error("Permission reported a repository that doesn't exist")
+	}
+
+	// A non-member sees nothing of a private repo: the same answer as for
+	// a repo that doesn't exist.
+	w.do("dave", orgdomain.UserProfileChanged{Login: "dave", Name: new("Dave")})
+	if w.org.CanRead("dave", "acme/api") || w.org.CanRead("dave", "acme/nope") {
+		t.Error("a pending invitee can read a private repo")
+	}
+
+	// Base permission changes every member's effective permission, and
+	// removing a member keeps nothing but their direct grants.
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryPermission: new(orgdomain.None)})
+	if got, _ := w.org.Permission("bob", "acme/api"); got != orgdomain.None {
+		t.Errorf("bob with base none = %q, want none", got)
+	}
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryPermission: new(orgdomain.Admin)})
+	if got, _ := w.org.Permission("bob", "acme/api"); got != orgdomain.Admin {
+		t.Errorf("bob with base admin = %q, want admin", got)
+	}
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "bob", Permission: orgdomain.Write})
+	w.do("alice", orgdomain.MemberRemoved{Org: "acme", Member: "bob"})
+	if got, _ := w.org.Permission("bob", "acme/api"); got != orgdomain.Write {
+		t.Errorf("removed bob keeps his direct grant: got %q, want write", got)
+	}
+
+	// Going private hides a repo from non-members.
+	w.do("alice", orgdomain.RepoVisibilityChanged{Repo: "acme/web", Visibility: orgdomain.Private})
+	if w.org.CanRead("dave", "acme/web") {
+		t.Error("a pending invitee can read a repo that went private")
+	}
+}
+
+func TestForkInheritsVisibility(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	w.do("bob", orgdomain.RepoForked{Source: "acme/api", Owner: "bob", Name: "api"})
+	if !w.org.CanRead("bob", "bob/api") || w.org.CanRead("carol", "bob/api") {
+		t.Error("a fork of a private repo should be private to its owner")
+	}
+	w.do("carol", orgdomain.RepoForked{Source: "acme/web", Owner: "carol", Name: "web"})
+	if !w.org.CanRead("dave", "carol/web") {
+		t.Error("a fork of a public repo should be public")
+	}
+}
+
+func TestSplitRepo(t *testing.T) {
+	t.Parallel()
+
+	owner, name, err := orgdomain.SplitRepo("acme/api.v2")
+	if err != nil || owner != "acme" || name != "api.v2" {
+		t.Errorf("SplitRepo = %q, %q, %v", owner, name, err)
+	}
+	for _, bad := range []string{"", "acme", "acme/", "/api", "a/b/c", "acme/..", "-x/api"} {
+		if _, _, err := orgdomain.SplitRepo(bad); !errors.Is(err, eventlog.ErrInvalid) {
+			t.Errorf("SplitRepo(%q) error = %v, want ErrInvalid", bad, err)
+		}
+	}
+}
+
+func TestPermissionOrdering(t *testing.T) {
+	t.Parallel()
+
+	order := []orgdomain.Permission{orgdomain.None, orgdomain.Read, orgdomain.Triage, orgdomain.Write, orgdomain.Maintain, orgdomain.Admin}
+	for i, p := range order {
+		for j, q := range order {
+			if p.AtLeast(q) != (i >= j) {
+				t.Errorf("%s.AtLeast(%s) = %v", p, q, p.AtLeast(q))
+			}
+		}
+	}
+	if orgdomain.Permission("bogus").AtLeast(orgdomain.None) || orgdomain.Admin.AtLeast("bogus") {
+		t.Error("an unknown permission must never satisfy AtLeast")
+	}
+}

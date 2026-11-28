@@ -1,0 +1,342 @@
+package eventlog_test
+
+import (
+	"bytes"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+)
+
+var errBanned = errors.New("banned word")
+
+// note is a payload for a toy domain, so the log is tested without GitHub.
+type note struct {
+	Text string `json:"text"`
+}
+
+func (note) EventType() eventlog.Type { return "note" }
+
+type other struct{}
+
+func (other) EventType() eventlog.Type { return "other" }
+
+// clash claims the type "note", to test duplicate registration.
+type clash struct{}
+
+func (clash) EventType() eventlog.Type { return "note" }
+
+type noteDomain struct {
+	applied []string
+}
+
+func (*noteDomain) Payloads() []eventlog.Payload { return []eventlog.Payload{note{}} }
+
+func (*noteDomain) Check(ev eventlog.Event) error {
+	if n, ok := ev.Payload.(note); ok && strings.Contains(n.Text, "banned") {
+		return errBanned
+	}
+	return nil
+}
+
+func (d *noteDomain) Apply(ev eventlog.Event) {
+	d.applied = append(d.applied, ev.Payload.(note).Text) //nolint:forcetypeassert // the log only applies registered payloads
+}
+
+type otherDomain struct{}
+
+func (otherDomain) Payloads() []eventlog.Payload { return []eventlog.Payload{other{}} }
+func (otherDomain) Check(eventlog.Event) error   { return nil }
+func (otherDomain) Apply(eventlog.Event)         {}
+
+type clashDomain struct{ otherDomain }
+
+func (clashDomain) Payloads() []eventlog.Payload { return []eventlog.Payload{clash{}} }
+
+// stepClock returns t0, then t0+step, and so on.
+type stepClock struct {
+	next time.Time
+	step time.Duration
+}
+
+func (c *stepClock) Stamp() time.Time {
+	t := c.next
+	c.next = c.next.Add(c.step)
+	return t
+}
+
+func start() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) }
+
+func newLog(t *testing.T, step time.Duration) (*eventlog.Log, *noteDomain) {
+	t.Helper()
+	d := &noteDomain{}
+	l, err := eventlog.New(&stepClock{next: start(), step: step}, d, otherDomain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l, d
+}
+
+func appendNote(t *testing.T, l *eventlog.Log, text string) eventlog.Event {
+	t.Helper()
+	ev, err := l.Append(eventlog.Draft{Actor: "alice", Payload: note{Text: text}})
+	if err != nil {
+		t.Fatalf("append %q: %v", text, err)
+	}
+	return ev
+}
+
+func TestAppendNumbersAndStampsEvents(t *testing.T) {
+	t.Parallel()
+
+	l, d := newLog(t, time.Second)
+	first := appendNote(t, l, "one")
+	second := appendNote(t, l, "two")
+
+	if first.Seq != 1 || second.Seq != 2 {
+		t.Errorf("sequences = %d, %d, want 1, 2", first.Seq, second.Seq)
+	}
+	if !first.At.Equal(start()) || !second.At.Equal(start().Add(time.Second)) {
+		t.Errorf("timestamps = %s, %s", first.At, second.At)
+	}
+	if l.Len() != 2 || len(d.applied) != 2 || d.applied[1] != "two" {
+		t.Errorf("log has %d events, domain applied %v", l.Len(), d.applied)
+	}
+}
+
+func TestSameSecondTiesAreAllowed(t *testing.T) {
+	t.Parallel()
+
+	l, _ := newLog(t, 0)
+	a, b := appendNote(t, l, "one"), appendNote(t, l, "two")
+	if !a.At.Equal(b.At) || a.Seq >= b.Seq {
+		t.Errorf("want equal timestamps and rising sequence, got %v/%d and %v/%d", a.At, a.Seq, b.At, b.Seq)
+	}
+}
+
+func TestAppendWithExplicitTimestamp(t *testing.T) {
+	t.Parallel()
+
+	future := start().Add(48 * time.Hour)
+	l, err := eventlog.New(nil, &noteDomain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev, err := l.Append(eventlog.Draft{Actor: "alice", At: future, Payload: note{Text: "later"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ev.At.Equal(future) {
+		t.Errorf("At = %s, want %s", ev.At, future)
+	}
+	_, err = l.Append(eventlog.Draft{Actor: "alice", Payload: note{}})
+	if !errors.Is(err, eventlog.ErrNoClock) {
+		t.Errorf("an unstamped draft with no clock: error = %v, want ErrNoClock", err)
+	}
+}
+
+func TestAppendRejectsInvalidEventsAndRecordsNothing(t *testing.T) {
+	t.Parallel()
+
+	local := time.FixedZone("plus1", 3600)
+	tests := []struct {
+		name  string
+		draft eventlog.Draft
+		want  error
+	}{
+		{"no actor", eventlog.Draft{Payload: note{}}, eventlog.ErrInvalid},
+		{"no payload", eventlog.Draft{Actor: "alice"}, eventlog.ErrInvalid},
+		{"unregistered type", eventlog.Draft{Actor: "alice", Payload: clash{}}, eventlog.ErrInvalid},
+		{"domain refuses", eventlog.Draft{Actor: "alice", Payload: note{Text: "banned"}}, errBanned},
+		{"sub-second timestamp", eventlog.Draft{Actor: "alice", At: start().Add(time.Millisecond), Payload: note{}}, eventlog.ErrTimestamp},
+		{"non-UTC timestamp", eventlog.Draft{Actor: "alice", At: start().In(local), Payload: note{}}, eventlog.ErrTimestamp},
+		{"timestamp before the last event", eventlog.Draft{Actor: "alice", At: start().Add(-time.Second), Payload: note{}}, eventlog.ErrTimestamp},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			l, d := newLog(t, time.Second)
+			appendNote(t, l, "first")
+			// The clock has moved on from t0, so the last event is at t0.
+			_, err := l.Append(tt.draft)
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("error = %v, want %v", err, tt.want)
+			}
+			if l.Len() != 1 || len(d.applied) != 1 {
+				t.Errorf("a rejected event was recorded: %d events, applied %v", l.Len(), d.applied)
+			}
+			if ev := appendNote(t, l, "second"); ev.Seq != 2 {
+				t.Errorf("the sequence skipped to %d after a rejection", ev.Seq)
+			}
+		})
+	}
+}
+
+func TestUnknownTypeIsReported(t *testing.T) {
+	t.Parallel()
+
+	l, err := eventlog.New(nil, &noteDomain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = l.Append(eventlog.Draft{Actor: "alice", At: start(), Payload: other{}})
+	if !errors.Is(err, eventlog.ErrUnknownType) {
+		t.Errorf("error = %v, want ErrUnknownType", err)
+	}
+}
+
+func TestNewRejectsDuplicateTypes(t *testing.T) {
+	t.Parallel()
+
+	_, err := eventlog.New(nil, &noteDomain{}, clashDomain{})
+	if !errors.Is(err, eventlog.ErrDuplicateType) {
+		t.Errorf("error = %v, want ErrDuplicateType", err)
+	}
+}
+
+func TestEventsAndAfterReturnCopies(t *testing.T) {
+	t.Parallel()
+
+	l, _ := newLog(t, time.Second)
+	for _, s := range []string{"a", "b", "c"} {
+		appendNote(t, l, s)
+	}
+	if got := l.After(1); len(got) != 2 || got[0].Seq != 2 {
+		t.Errorf("After(1) = %v", got)
+	}
+	if got := l.After(3); got != nil {
+		t.Errorf("After(3) = %v, want nil", got)
+	}
+	if got := l.After(-5); len(got) != 3 {
+		t.Errorf("After(-5) has %d events, want 3", len(got))
+	}
+	all := l.Events()
+	all[0].Actor = "mallory"
+	if l.Events()[0].Actor != "alice" {
+		t.Error("Events exposed the log's own storage")
+	}
+}
+
+func TestSaveLoadRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	l, _ := newLog(t, time.Second)
+	for _, s := range []string{"a", "b with \"quotes\" and \n newline", "c"} {
+		appendNote(t, l, s)
+	}
+	var saved bytes.Buffer
+	if err := l.Save(&saved); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(saved.String(), "\n"); got != 3 {
+		t.Errorf("saved %d lines, want 3:\n%s", got, saved.String())
+	}
+	first, _, _ := strings.Cut(saved.String(), "\n")
+	if want := `{"seq":1,"at":"2026-01-02T03:04:05Z","actor":"alice","type":"note","payload":{"text":"a"}}`; first != want {
+		t.Errorf("first line = %s, want %s", first, want)
+	}
+
+	loaded, d := newLog(t, time.Second)
+	if err := loaded.Load(bytes.NewReader(saved.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.applied) != 3 {
+		t.Errorf("loading applied %d events, want 3", len(d.applied))
+	}
+	var again bytes.Buffer
+	if err := loaded.Save(&again); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(saved.Bytes(), again.Bytes()) {
+		t.Errorf("round trip changed the bytes:\n%s\n%s", saved.String(), again.String())
+	}
+	// Appending after a load continues the sequence. The loaded log's clock
+	// is behind the loaded events, which the log refuses to stamp.
+	if _, err := loaded.Append(eventlog.Draft{Actor: "alice", Payload: note{Text: "d"}}); !errors.Is(err, eventlog.ErrTimestamp) {
+		t.Errorf("stamping behind the loaded events: error = %v, want ErrTimestamp", err)
+	}
+	ev, err := loaded.Append(eventlog.Draft{Actor: "alice", At: start().Add(time.Hour), Payload: note{Text: "d"}})
+	if err != nil || ev.Seq != 4 {
+		t.Errorf("append after load = seq %d, %v; want 4", ev.Seq, err)
+	}
+}
+
+func TestLoadAcceptsAMissingFinalNewline(t *testing.T) {
+	t.Parallel()
+
+	l, _ := newLog(t, time.Second)
+	line := `{"seq":1,"at":"2026-01-02T03:04:05Z","actor":"alice","type":"note","payload":{"text":"a"}}`
+	if err := l.Load(strings.NewReader(line)); err != nil {
+		t.Fatal(err)
+	}
+	if l.Len() != 1 {
+		t.Errorf("loaded %d events, want 1", l.Len())
+	}
+}
+
+func TestLoadFailsLoudly(t *testing.T) {
+	t.Parallel()
+
+	good := func(seq, at, rest string) string {
+		return `{"seq":` + seq + `,"at":"` + at + `","actor":"alice","type":"note",` + rest + "}\n"
+	}
+	first := good("1", "2026-01-02T03:04:05Z", `"payload":{"text":"a"}`)
+	tests := []struct {
+		name  string
+		input string
+		want  error
+		line  string
+	}{
+		{"not JSON", first + "nonsense\n", eventlog.ErrDecode, "line 2:"},
+		{"blank line", first + "\n", eventlog.ErrDecode, "line 2:"},
+		{"unknown event field", first + `{"seq":2,"at":"2026-01-02T03:04:05Z","actor":"a","type":"note","payload":{},"extra":1}` + "\n", eventlog.ErrDecode, "line 2:"},
+		{"unknown payload field", first + good("2", "2026-01-02T03:04:05Z", `"payload":{"txt":"b"}`), eventlog.ErrDecode, "line 2:"},
+		{"null payload", first + good("2", "2026-01-02T03:04:05Z", `"payload":null`), eventlog.ErrDecode, "line 2:"},
+		{"missing payload", first + good("2", "2026-01-02T03:04:05Z", `"x":0`), eventlog.ErrDecode, "line 2:"},
+		{"unknown type", `{"seq":1,"at":"2026-01-02T03:04:05Z","actor":"a","type":"nope","payload":{}}` + "\n", eventlog.ErrUnknownType, "line 1:"},
+		{"sequence gap", first + good("3", "2026-01-02T03:04:05Z", `"payload":{}`), eventlog.ErrSequence, "line 2:"},
+		{"repeated sequence", first + first, eventlog.ErrSequence, "line 2:"},
+		{"timestamp goes backwards", first + good("2", "2026-01-02T03:04:04Z", `"payload":{}`), eventlog.ErrTimestamp, "line 2:"},
+		{"sub-second timestamp", good("1", "2026-01-02T03:04:05.5Z", `"payload":{}`), eventlog.ErrTimestamp, "line 1:"},
+		{"offset timestamp", good("1", "2026-01-02T03:04:05+01:00", `"payload":{}`), eventlog.ErrTimestamp, "line 1:"},
+		{"no actor", `{"seq":1,"at":"2026-01-02T03:04:05Z","type":"note","payload":{}}` + "\n", eventlog.ErrInvalid, "line 1:"},
+		{"domain refuses", first + good("2", "2026-01-02T03:04:05Z", `"payload":{"text":"banned"}`), errBanned, "line 2:"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			l, _ := newLog(t, time.Second)
+			err := l.Load(strings.NewReader(tt.input))
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("error = %v, want %v", err, tt.want)
+			}
+			if !strings.HasPrefix(err.Error(), tt.line) {
+				t.Errorf("error %q doesn't start with %q", err, tt.line)
+			}
+		})
+	}
+}
+
+func TestIdenticalDraftsGiveIdenticalBytes(t *testing.T) {
+	t.Parallel()
+
+	build := func() string {
+		l, _ := newLog(t, time.Second)
+		for _, s := range []string{"a", "b", "c"} {
+			appendNote(t, l, s)
+		}
+		var buf bytes.Buffer
+		if err := l.Save(&buf); err != nil {
+			t.Fatal(err)
+		}
+		return buf.String()
+	}
+	first, second := build(), build()
+	if first != second {
+		t.Error("two runs from the same inputs differ")
+	}
+}

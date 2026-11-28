@@ -1,0 +1,350 @@
+package orgdomain
+
+import (
+	"fmt"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+)
+
+// Event types for repositories and their collaborators.
+const (
+	TypeRepoCreated                   eventlog.Type = "repo_created"
+	TypeRepoSettingsChanged           eventlog.Type = "repo_settings_changed"
+	TypeRepoVisibilityChanged         eventlog.Type = "repo_visibility_changed"
+	TypeRepoArchived                  eventlog.Type = "repo_archived"
+	TypeRepoUnarchived                eventlog.Type = "repo_unarchived"
+	TypeRepoForked                    eventlog.Type = "repo_forked"
+	TypeCollaboratorAdded             eventlog.Type = "collaborator_added"
+	TypeCollaboratorPermissionChanged eventlog.Type = "collaborator_permission_changed"
+	TypeCollaboratorRemoved           eventlog.Type = "collaborator_removed"
+)
+
+// RepoCreated is a user creating a repository, in their own account or an
+// organisation's. In an organisation the actor must be an owner, or a member
+// if the organisation lets members create repositories. Commits pushed are a
+// separate cause, so a repository starts empty unless AutoInit asks for the
+// initial commit.
+type RepoCreated struct {
+	Owner      string     `json:"owner"`
+	Name       string     `json:"name"`
+	Visibility Visibility `json:"visibility"`
+	AutoInit   bool       `json:"auto_init,omitempty"`
+	// DefaultBranch is the default branch's name; empty means DefaultBranchName.
+	DefaultBranch string `json:"default_branch,omitempty"`
+	Description   string `json:"description,omitempty"`
+}
+
+// EventType implements eventlog.Payload.
+func (RepoCreated) EventType() eventlog.Type { return TypeRepoCreated }
+
+// Branch is the default branch the repository starts with.
+func (p RepoCreated) Branch() string {
+	if p.DefaultBranch == "" {
+		return DefaultBranchName
+	}
+	return p.DefaultBranch
+}
+
+func (p RepoCreated) check(d *Domain, ev eventlog.Event) error {
+	if err := validRepoName(p.Name); err != nil {
+		return err
+	}
+	if !p.Visibility.valid() {
+		return fmt.Errorf("%w: visibility %q (want public or private)", eventlog.ErrInvalid, p.Visibility)
+	}
+	return d.checkCanCreateIn(p.Owner, p.Name, ev)
+}
+
+func (p RepoCreated) apply(d *Domain, _ eventlog.Event) {
+	d.addRepo(p.Owner, p.Name, p.Visibility)
+}
+
+// checkCanCreateIn checks that ev's actor may create a repository called name
+// in an account, and that the name is free.
+func (d *Domain) checkCanCreateIn(ownerLogin, name string, ev eventlog.Event) error {
+	if err := d.requireUserActor(ev); err != nil {
+		return err
+	}
+	if u := d.users[fold(ownerLogin)]; u != nil {
+		if fold(ev.Actor) != fold(ownerLogin) {
+			return fmt.Errorf("%w: %q can't create a repository in %q's account", eventlog.ErrNotAllowed, ev.Actor, ownerLogin)
+		}
+	} else {
+		o, err := d.org(ownerLogin)
+		if err != nil {
+			return fmt.Errorf("owner of the repository: %w", err)
+		}
+		if !o.mayCreateRepos(ev.Actor) {
+			return fmt.Errorf("%w: %q can't create repositories in %s", eventlog.ErrNotAllowed, ev.Actor, o.login)
+		}
+	}
+	if d.RepoExists(ownerLogin + "/" + name) {
+		return fmt.Errorf("%w: repository %s/%s", eventlog.ErrExists, ownerLogin, name)
+	}
+	return nil
+}
+
+func (d *Domain) addRepo(ownerLogin, name string, vis Visibility) {
+	owner, isOrg := ownerLogin, false
+	if o := d.orgs[fold(ownerLogin)]; o != nil {
+		owner, isOrg = o.login, true
+	} else if u := d.users[fold(ownerLogin)]; u != nil {
+		owner = u.login
+	}
+	r := &repo{owner: owner, ownerIsOrg: isOrg, name: name, visibility: vis, collaborators: map[string]Permission{}}
+	d.repos[fold(r.fullName())] = r
+}
+
+// RepoSettingsChanged is a repository admin changing settings. Only set
+// fields change. An archived repository is read-only.
+type RepoSettingsChanged struct {
+	Repo            string  `json:"repo"`
+	Description     *string `json:"description,omitempty"`
+	Homepage        *string `json:"homepage,omitempty"`
+	DefaultBranch   *string `json:"default_branch,omitempty"`
+	HasIssues       *bool   `json:"has_issues,omitempty"`
+	HasWiki         *bool   `json:"has_wiki,omitempty"`
+	HasProjects     *bool   `json:"has_projects,omitempty"`
+	HasDiscussions  *bool   `json:"has_discussions,omitempty"`
+	HasPullRequests *bool   `json:"has_pull_requests,omitempty"`
+	IsTemplate      *bool   `json:"is_template,omitempty"`
+}
+
+// EventType implements eventlog.Payload.
+func (RepoSettingsChanged) EventType() eventlog.Type { return TypeRepoSettingsChanged }
+
+func (p RepoSettingsChanged) check(d *Domain, ev eventlog.Event) error {
+	r, err := d.requireRepoAdmin(p.Repo, ev)
+	if err != nil {
+		return err
+	}
+	if r.archived {
+		return fmt.Errorf("%w: %s is archived", eventlog.ErrNotAllowed, r.fullName())
+	}
+	if p.Description == nil && p.Homepage == nil && p.DefaultBranch == nil && p.HasIssues == nil &&
+		p.HasWiki == nil && p.HasProjects == nil && p.HasDiscussions == nil &&
+		p.HasPullRequests == nil && p.IsTemplate == nil {
+		return fmt.Errorf("%w: changes nothing", eventlog.ErrInvalid)
+	}
+	if p.DefaultBranch != nil && *p.DefaultBranch == "" {
+		return fmt.Errorf("%w: empty default branch", eventlog.ErrInvalid)
+	}
+	return nil
+}
+
+func (RepoSettingsChanged) apply(*Domain, eventlog.Event) {}
+
+// RepoVisibilityChanged is the repository going public or private. The actor
+// is the organisation's owner, or a repository admin if the organisation
+// allows members to change visibility, or the owner of a user's repository.
+type RepoVisibilityChanged struct {
+	Repo       string     `json:"repo"`
+	Visibility Visibility `json:"visibility"`
+}
+
+// EventType implements eventlog.Payload.
+func (RepoVisibilityChanged) EventType() eventlog.Type { return TypeRepoVisibilityChanged }
+
+func (p RepoVisibilityChanged) check(d *Domain, ev eventlog.Event) error {
+	r, err := d.requireRepoAdmin(p.Repo, ev)
+	if err != nil {
+		return err
+	}
+	if !p.Visibility.valid() {
+		return fmt.Errorf("%w: visibility %q (want public or private)", eventlog.ErrInvalid, p.Visibility)
+	}
+	if r.archived {
+		return fmt.Errorf("%w: %s is archived", eventlog.ErrNotAllowed, r.fullName())
+	}
+	if p.Visibility == r.visibility {
+		return fmt.Errorf("%w: %s is already %s", eventlog.ErrInvalid, r.fullName(), r.visibility)
+	}
+	if r.ownerIsOrg {
+		o := d.orgs[fold(r.owner)]
+		if !o.isOwner(ev.Actor) && !o.membersCanChangeRepoVisibility {
+			return fmt.Errorf("%w: %s doesn't let repository admins change visibility", eventlog.ErrNotAllowed, o.login)
+		}
+	}
+	return nil
+}
+
+func (p RepoVisibilityChanged) apply(d *Domain, _ eventlog.Event) {
+	d.repos[fold(p.Repo)].visibility = p.Visibility
+}
+
+// RepoArchived is a repository admin archiving a repository.
+type RepoArchived struct {
+	Repo string `json:"repo"`
+}
+
+// EventType implements eventlog.Payload.
+func (RepoArchived) EventType() eventlog.Type { return TypeRepoArchived }
+
+func (p RepoArchived) check(d *Domain, ev eventlog.Event) error {
+	r, err := d.requireRepoAdmin(p.Repo, ev)
+	if err != nil {
+		return err
+	}
+	if r.archived {
+		return fmt.Errorf("%w: %s is already archived", eventlog.ErrInvalid, r.fullName())
+	}
+	return nil
+}
+
+func (p RepoArchived) apply(d *Domain, _ eventlog.Event) { d.repos[fold(p.Repo)].archived = true }
+
+// RepoUnarchived is a repository admin unarchiving a repository.
+type RepoUnarchived struct {
+	Repo string `json:"repo"`
+}
+
+// EventType implements eventlog.Payload.
+func (RepoUnarchived) EventType() eventlog.Type { return TypeRepoUnarchived }
+
+func (p RepoUnarchived) check(d *Domain, ev eventlog.Event) error {
+	r, err := d.requireRepoAdmin(p.Repo, ev)
+	if err != nil {
+		return err
+	}
+	if !r.archived {
+		return fmt.Errorf("%w: %s is not archived", eventlog.ErrInvalid, r.fullName())
+	}
+	return nil
+}
+
+func (p RepoUnarchived) apply(d *Domain, _ eventlog.Event) { d.repos[fold(p.Repo)].archived = false }
+
+// RepoForked is a user forking a repository they can read into an account
+// they can create repositories in. The fork has the source's visibility at
+// that moment. The projection sets `fork` and `parent`.
+type RepoForked struct {
+	Source string `json:"source"`
+	Owner  string `json:"owner"`
+	Name   string `json:"name"`
+}
+
+// EventType implements eventlog.Payload.
+func (RepoForked) EventType() eventlog.Type { return TypeRepoForked }
+
+func (p RepoForked) check(d *Domain, ev eventlog.Event) error {
+	if err := validRepoName(p.Name); err != nil {
+		return err
+	}
+	if err := d.requireUserActor(ev); err != nil {
+		return err
+	}
+	if _, err := d.repo(p.Source); err != nil {
+		return err
+	}
+	if !d.CanRead(ev.Actor, p.Source) {
+		// Indistinguishable from a repository that doesn't exist.
+		return fmt.Errorf("%w: repository %q", eventlog.ErrReference, p.Source)
+	}
+	return d.checkCanCreateIn(p.Owner, p.Name, ev)
+}
+
+func (p RepoForked) apply(d *Domain, _ eventlog.Event) {
+	d.addRepo(p.Owner, p.Name, d.repos[fold(p.Source)].visibility)
+}
+
+// CollaboratorAdded is a repository admin granting a user a direct
+// permission. For a user who isn't a member of the organisation this makes
+// them an outside collaborator. The twin seeds the grant directly, without a
+// pending invitation. A user's own repository only has write collaborators
+// (believed).
+type CollaboratorAdded struct {
+	Repo       string     `json:"repo"`
+	User       string     `json:"user"`
+	Permission Permission `json:"permission"`
+}
+
+// EventType implements eventlog.Payload.
+func (CollaboratorAdded) EventType() eventlog.Type { return TypeCollaboratorAdded }
+
+func (p CollaboratorAdded) check(d *Domain, ev eventlog.Event) error {
+	r, err := d.checkCollaboration(p.Repo, p.User, p.Permission, ev)
+	if err != nil {
+		return err
+	}
+	if _, ok := r.collaborators[fold(p.User)]; ok {
+		return fmt.Errorf("%w: %q is already a collaborator on %s", eventlog.ErrExists, p.User, r.fullName())
+	}
+	return nil
+}
+
+func (p CollaboratorAdded) apply(d *Domain, _ eventlog.Event) {
+	d.repos[fold(p.Repo)].collaborators[fold(p.User)] = p.Permission
+}
+
+// CollaboratorPermissionChanged is a repository admin changing a
+// collaborator's level.
+type CollaboratorPermissionChanged struct {
+	Repo       string     `json:"repo"`
+	User       string     `json:"user"`
+	Permission Permission `json:"permission"`
+}
+
+// EventType implements eventlog.Payload.
+func (CollaboratorPermissionChanged) EventType() eventlog.Type {
+	return TypeCollaboratorPermissionChanged
+}
+
+func (p CollaboratorPermissionChanged) check(d *Domain, ev eventlog.Event) error {
+	r, err := d.checkCollaboration(p.Repo, p.User, p.Permission, ev)
+	if err != nil {
+		return err
+	}
+	if _, ok := r.collaborators[fold(p.User)]; !ok {
+		return fmt.Errorf("%w: %q is not a collaborator on %s", eventlog.ErrReference, p.User, r.fullName())
+	}
+	return nil
+}
+
+func (p CollaboratorPermissionChanged) apply(d *Domain, _ eventlog.Event) {
+	d.repos[fold(p.Repo)].collaborators[fold(p.User)] = p.Permission
+}
+
+// CollaboratorRemoved is a repository admin removing a direct grant.
+type CollaboratorRemoved struct {
+	Repo string `json:"repo"`
+	User string `json:"user"`
+}
+
+// EventType implements eventlog.Payload.
+func (CollaboratorRemoved) EventType() eventlog.Type { return TypeCollaboratorRemoved }
+
+func (p CollaboratorRemoved) check(d *Domain, ev eventlog.Event) error {
+	r, err := d.requireRepoAdmin(p.Repo, ev)
+	if err != nil {
+		return err
+	}
+	if _, ok := r.collaborators[fold(p.User)]; !ok {
+		return fmt.Errorf("%w: %q is not a collaborator on %s", eventlog.ErrReference, p.User, r.fullName())
+	}
+	return nil
+}
+
+func (p CollaboratorRemoved) apply(d *Domain, _ eventlog.Event) {
+	delete(d.repos[fold(p.Repo)].collaborators, fold(p.User))
+}
+
+// checkCollaboration is the shared rule for granting or changing a grant.
+func (d *Domain) checkCollaboration(repoName, login string, perm Permission, ev eventlog.Event) (*repo, error) {
+	r, err := d.requireRepoAdmin(repoName, ev)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := d.user(login); err != nil {
+		return nil, err
+	}
+	if !perm.validCollaborator() {
+		return nil, fmt.Errorf("%w: permission %q (want read, triage, write, maintain or admin)", eventlog.ErrInvalid, perm)
+	}
+	if !r.ownerIsOrg && perm != Write {
+		return nil, fmt.Errorf("%w: collaborators on a user's repository can only have write, not %q", eventlog.ErrNotAllowed, perm)
+	}
+	if !r.ownerIsOrg && fold(login) == fold(r.owner) {
+		return nil, fmt.Errorf("%w: %q owns %s", eventlog.ErrInvalid, login, r.fullName())
+	}
+	return r, nil
+}
