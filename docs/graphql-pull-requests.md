@@ -46,7 +46,7 @@ Keyed cursors are made by `projection.Paginate` (now with an optional second key
 - **`reviewDecision`** is null where the base branch has no review rule (observed, even with approvals). With a rule it answers `NOT_IMPLEMENTED` naming card 014, which computes it: the twin never guesses.
 - **`authorAssociation`** is computed at read time from membership, grants and merged commits (`read_assoc.go`).
 - **Threads**: `isCollapsed` equals `isResolved` (observed); `line` and `startLine` are null when outdated, and a current one-line thread's `startLine` equals its `line` (observed).
-- **Reviews**: the twin has no pending reviews, so `createdAt`, `submittedAt`, `publishedAt` and `updatedAt` are one time.
+- **Reviews**: the twin has no pending reviews, so `createdAt`, `submittedAt` and `publishedAt` are one time. `updatedAt` starts there and moves to a dismissal's time (captured, card 013).
 - **`Commit.messageHeadline`** is the first line, cut to 69 characters and `…` when longer than 70 (observed: 70 stays whole).
 - **Constants** true for every state the model can produce, each a named function in `convert_pr.go` that `TestPullRequestConstants` guards (it fails when an event gains a field that would make the constant wrong): `isCrossRepository` false and `headRepository` the base (no forks), `Label.isDefault` false (no default labels), thread `subjectType` `LINE` (no file-level comments).
 - A bot is `Bot` with its slug as `login` (no `[bot]`, observed). Where the schema says `User` (a reaction's `user`, `GitActor.user`), a bot's is null (believed).

@@ -201,7 +201,7 @@ func TestUpdatedAtFollowsTheDoc(t *testing.T) {
 
 func checkUpdatedAt(t *testing.T, events []eventlog.Event) {
 	t.Helper()
-	o := &bumpOracle{updated: map[string]string{}, opened: map[string]int{}, head: map[string]string{}, open: map[string]bool{}}
+	o := &bumpOracle{updated: map[string]string{}, opened: map[string]int{}, head: map[string]string{}, base: map[string]string{}, open: map[string]bool{}}
 	w := newTwin(t)
 	w.replay(events, func(i int, ev eventlog.Event) {
 		o.apply(ev)
@@ -221,7 +221,17 @@ type bumpOracle struct {
 	updated map[string]string // "repo#n" to the time
 	opened  map[string]int    // pull requests opened per repo
 	head    map[string]string // "repo#n" to its head branch
+	base    map[string]string // "repo#n" to its base branch
 	open    map[string]bool
+}
+
+// pushed bumps the open pull requests whose head is the branch.
+func (o *bumpOracle) pushed(repo, branch, at string) {
+	for k, head := range o.head {
+		if strings.HasPrefix(k, strings.ToLower(repo)+"#") && head == branch && o.open[k] {
+			o.updated[k] = at
+		}
+	}
 }
 
 func (o *bumpOracle) apply(ev eventlog.Event) {
@@ -236,27 +246,120 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 		repo := strings.ToLower(p.Repo)
 		o.opened[repo]++
 		k := key(repo, o.opened[repo])
-		o.updated[k], o.head[k], o.open[k] = at, p.Head, true
-	case prdomain.CommitsPushed:
-		for k, head := range o.head {
-			if strings.HasPrefix(k, strings.ToLower(p.Repo)+"#") && head == p.Branch && o.open[k] {
-				o.updated[k] = at
-			}
+		o.updated[k], o.head[k], o.base[k], o.open[k] = at, p.Head, p.Base, true
+	case prdomain.PREdited:
+		k := pullOf()
+		if p.Base != nil {
+			o.base[k] = *p.Base
 		}
-	case prdomain.PRClosed, prdomain.PRMerged:
+		o.updated[k] = at
+	case prdomain.CommitsPushed:
+		o.pushed(p.Repo, p.Branch, at)
+	case prdomain.PRClosed:
 		k := pullOf()
 		o.updated[k], o.open[k] = at, false
+	case prdomain.PRMerged:
+		// A merge is a push to the base (believed), so it bumps what a push
+		// to the base would.
+		k := pullOf()
+		o.updated[k], o.open[k] = at, false
+		o.pushed(p.Repo, o.base[k], at)
 	case prdomain.PRReopened:
 		k := pullOf()
 		o.updated[k], o.open[k] = at, true
-	case prdomain.PREdited, prdomain.PRReadyForReview, prdomain.PRConvertedToDraft,
+	case prdomain.PRReadyForReview, prdomain.PRConvertedToDraft,
 		prdomain.PRLabeled, prdomain.PRUnlabeled, prdomain.PRMilestoned, prdomain.PRDemilestoned,
 		prdomain.PRAssigned, prdomain.PRUnassigned, prdomain.PRReviewRequested, prdomain.PRReviewRequestRemoved,
 		prdomain.PRLocked, prdomain.PRUnlocked, prdomain.HeadRefDeleted,
 		prdomain.IssueCommentPosted, prdomain.IssueCommentEdited, prdomain.IssueCommentDeleted,
-		prdomain.ReviewSubmitted, prdomain.ReviewDismissed, prdomain.ReviewThreadResolved, prdomain.ReviewThreadUnresolved,
-		prdomain.ReviewCommentEdited, prdomain.ReviewCommentDeleted:
+		prdomain.ReviewSubmitted, prdomain.ReviewDismissed, prdomain.ReviewCommentDeleted:
 		o.updated[pullOf()] = at
 	}
-	// Reactions, labels, milestones, review rules and mergeability bump nothing.
+	// Captured not to bump: reactions, thread resolution, review comment
+	// edits, label renames and review rules. Nor do defining a label or
+	// milestone, or mergeability (believed).
+}
+
+// TestChildUpdatedAtFollowsTheDoc is TestUpdatedAtFollowsTheDoc for the
+// children with an updatedAt of their own (docs/domain-pull-requests.md
+// "updatedAt", the paragraph on children): a label's and a milestone's is
+// their last change, a comment's its last edit (never a reaction), a review's
+// its submission or its dismissal. Written from the doc, not bump.go.
+func TestChildUpdatedAtFollowsTheDoc(t *testing.T) {
+	t.Parallel()
+
+	for _, step := range []time.Duration{0, time.Second} {
+		events, err := tellStory(step).Events()
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := &childOracle{updated: map[string]string{}, labels: map[string]int64{}, milestones: map[string]int64{}, opened: map[string]int{}}
+		w := newTwin(t)
+		w.replay(events, func(i int, ev eventlog.Event) {
+			o.apply(ev)
+			got := w.strings(`SELECT 'label ' || id || '=' || updated_at FROM labels
+				UNION ALL SELECT 'milestone ' || id || '=' || updated_at FROM milestones
+				UNION ALL SELECT 'issue comment ' || id || '=' || updated_at FROM issue_comments
+				UNION ALL SELECT 'review comment ' || id || '=' || updated_at FROM review_comments
+				UNION ALL SELECT 'review ' || id || '=' || updated_at FROM reviews ORDER BY 1`)
+			want := make([]string, 0, len(o.updated))
+			for k, v := range o.updated {
+				want = append(want, k+"="+v)
+			}
+			slices.Sort(want)
+			if !slices.Equal(got, want) {
+				t.Fatalf("step %v, event %d (%s): children's updated_at\n got %v\nwant %v", step, i+1, ev.Type(), got, want)
+			}
+		})
+	}
+}
+
+type childOracle struct {
+	updated    map[string]string // "kind id" to the time
+	labels     map[string]int64  // "repo name" (folded) to the label's ID
+	milestones map[string]int64  // "repo number" to the milestone's ID
+	opened     map[string]int    // milestones created per repo
+}
+
+func (o *childOracle) apply(ev eventlog.Event) {
+	at := projection.FormatTime(ev.At)
+	id := func(kind string, n int64) string { return kind + " " + strconv.FormatInt(n, 10) }
+	repoKey := func(repo, s string) string { return strings.ToLower(repo) + " " + strings.ToLower(s) }
+	switch p := ev.Payload.(type) {
+	case prdomain.LabelCreated:
+		o.labels[repoKey(p.Repo, p.Name)] = ev.Seq
+		o.updated[id("label", ev.Seq)] = at
+	case prdomain.LabelChanged:
+		lid := o.labels[repoKey(p.Repo, p.Label)]
+		if p.Name != nil {
+			delete(o.labels, repoKey(p.Repo, p.Label))
+			o.labels[repoKey(p.Repo, *p.Name)] = lid
+		}
+		o.updated[id("label", lid)] = at
+	case prdomain.MilestoneCreated:
+		o.opened[strings.ToLower(p.Repo)]++
+		o.milestones[repoKey(p.Repo, strconv.Itoa(o.opened[strings.ToLower(p.Repo)]))] = ev.Seq
+		o.updated[id("milestone", ev.Seq)] = at
+	case prdomain.MilestoneChanged:
+		o.updated[id("milestone", o.milestones[repoKey(p.Repo, strconv.Itoa(p.Number))])] = at
+	case prdomain.IssueCommentPosted:
+		o.updated[id("issue comment", ev.Seq)] = at
+	case prdomain.IssueCommentEdited:
+		o.updated[id("issue comment", p.Comment)] = at
+	case prdomain.IssueCommentDeleted:
+		delete(o.updated, id("issue comment", p.Comment))
+	case prdomain.ReviewSubmitted:
+		o.updated[id("review", ev.Seq)] = at
+		for i := range p.Comments {
+			o.updated[id("review comment", ev.Seq*1000+int64(i)+1)] = at
+		}
+	case prdomain.ReviewDismissed:
+		o.updated[id("review", p.Review)] = at
+	case prdomain.ReviewCommentEdited:
+		o.updated[id("review comment", p.Comment)] = at
+	case prdomain.ReviewCommentDeleted:
+		delete(o.updated, id("review comment", p.Comment))
+	}
+	// Reactions, thread resolution and everything done to the pull request
+	// itself leave the children alone.
 }

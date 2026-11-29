@@ -3,80 +3,248 @@ package prproj
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"maps"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
-// bump says which pull requests an event moves updated_at on: one pull
-// request by number, or (for a push) every open pull request whose head is a
-// branch.
+// bump is one statement that moves updated_at to the event's time: a fixed
+// query (never built from an event) and its arguments after the time.
 type bump struct {
-	repo   string
-	number int
-	head   string // when set, every open pull request from this branch
+	query string
+	args  []any
 }
 
-// bumps lists the event types that bump the updated_at of the pull request
-// they are on: docs/domain-pull-requests.md "updatedAt", row by row. Card 013
-// settles the rows marked believed there from recordings; this is where.
-//
-// A pull request's own updated_at is its last bump, a whole second in UTC,
-// set to the event's time (the log keeps timestamps from decreasing). The
-// events that change nothing a pull request shows are not here:
-//
-//   - reactions, on a pull request or any child (observed: no reaction bumps,
-//     not even one on the pull request itself);
-//   - a label or milestone being defined or changed (a label's or milestone's
-//     own updated_at moves; whether renaming a label bumps the pull requests
-//     that carry it is open);
-//   - a review rule, and mergeability being computed;
-//   - opening, which sets updated_at to created_at.
-//
-// A push bumps the open pull requests it is the head of, at the push's time
-// and not the commits' dates (bumpRules).
-func bumps(t eventlog.Type) bool {
-	switch t {
-	case prdomain.TypePREdited, prdomain.TypePRClosed, prdomain.TypePRReopened, prdomain.TypePRMerged,
-		prdomain.TypePRReadyForReview, prdomain.TypePRConvertedToDraft,
-		prdomain.TypePRLabeled, prdomain.TypePRUnlabeled, prdomain.TypePRMilestoned, prdomain.TypePRDemilestoned,
-		prdomain.TypePRAssigned, prdomain.TypePRUnassigned,
-		prdomain.TypePRReviewRequested, prdomain.TypePRReviewRequestRemoved,
-		prdomain.TypePRLocked, prdomain.TypePRUnlocked, prdomain.TypeHeadRefDeleted,
-		prdomain.TypeIssueCommentPosted, prdomain.TypeIssueCommentEdited, prdomain.TypeIssueCommentDeleted,
-		prdomain.TypeReviewSubmitted, prdomain.TypeReviewDismissed,
-		prdomain.TypeReviewThreadResolved, prdomain.TypeReviewThreadUnresolved,
-		prdomain.TypeReviewCommentEdited, prdomain.TypeReviewCommentDeleted:
-		return true
-	}
-	return false
+const (
+	bumpPull = `UPDATE pulls SET updated_at = ? WHERE number = ?
+		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+	bumpHeadPulls = `UPDATE pulls SET updated_at = ? WHERE state = 'open' AND head_branch = ?
+		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+	bumpLabel = `UPDATE labels SET updated_at = ? WHERE name_key = ?
+		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+	bumpMilestone = `UPDATE milestones SET updated_at = ? WHERE number = ?
+		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+	bumpIssueComment  = `UPDATE issue_comments SET updated_at = ? WHERE id = ?`
+	bumpReviewComment = `UPDATE review_comments SET updated_at = ? WHERE id = ?`
+	bumpReview        = `UPDATE reviews SET updated_at = ? WHERE id = ?`
+)
+
+func pullBump(repo string, number int) bump { return bump{bumpPull, []any{number, key(repo)}} }
+
+// headPullsBump is every open pull request whose head is the branch: what a
+// push to it bumps.
+func headPullsBump(repo, branch string) bump {
+	return bump{bumpHeadPulls, []any{branch, key(repo)}}
 }
 
-// bumpRules says which pull requests an event bumps.
-func bumpRules(ev eventlog.Event) []bump {
-	if p, ok := ev.Payload.(prdomain.CommitsPushed); ok {
-		return []bump{{repo: p.Repo, head: p.Branch}}
-	}
-	if p, ok := ev.Payload.(prdomain.PullEvent); ok && bumps(ev.Type()) {
-		repo, number := p.Pull()
-		return []bump{{repo: repo, number: number}}
-	}
-	return nil
+// rule is a bump rule and the rows it names. rows is nil for a rule that
+// bumps nothing. rows runs after the event is applied, so it sees the new
+// state (a renamed label by its new name).
+type rule struct {
+	projection.BumpRule
+	rows func(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error)
 }
 
-// runBumps sets updated_at to the event's time on every pull request the
-// rules name.
-func runBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
-	for _, b := range bumpRules(ev) {
-		var err error
-		if b.head != "" {
-			err = exec(ctx, tx, `UPDATE pulls SET updated_at = ? WHERE state = 'open' AND head_branch = ?
-				AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, ts(ev), b.head, key(b.repo))
-		} else {
-			err = exec(ctx, tx, `UPDATE pulls SET updated_at = ? WHERE number = ?
-				AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, ts(ev), b.number, key(b.repo))
+// bumpRules is the one table from event type to what its updated_at bumps
+// (card 013): docs/domain-pull-requests.md "updatedAt", row by row, for the
+// pull request and for the children with an updatedAt of their own (labels,
+// milestones, comments and reviews; each child is a separate rule). Every
+// prdomain event type has a row (TestEveryEventTypeHasABumpRule), and
+// TestUpdatedAtFollowsTheDoc checks this table against a second copy written
+// from the doc.
+//
+// A bump sets updated_at to the event's time, a whole second in UTC; the log
+// keeps timestamps from decreasing as the sequence rises, so it never goes
+// backwards. Creating something sets its updated_at to created_at, without a
+// bump. Rows marked Delayed are bumped at once all the same: GitHub makes them
+// readable about 10 s late and drops a second one while one is pending, which
+// is a toggle for later (tasks/backlog/delayed-updatedat-bumps.md).
+func bumpRules() map[eventlog.Type]rule {
+	rules := repoBumpRules()
+	maps.Copy(rules, pullBumpRules())
+	maps.Copy(rules, commentBumpRules())
+	return rules
+}
+
+// repoBumpRules are the rules for the repository's labels, milestones, rules
+// and pushes.
+func repoBumpRules() map[eventlog.Type]rule {
+	return map[eventlog.Type]rule{
+		prdomain.TypeLabelCreated: none(projection.Believed, "creation sets it"),
+		prdomain.TypeLabelChanged: {
+			Bumps: "the label, not the pull requests that carry it", Status: projection.Captured,
+			Source: "domain-pull-requests.md updatedAt: a label renamed (no bump, 14 s); the label's own is believed",
+			rows: rowsOf(func(p prdomain.LabelChanged) []bump {
+				name := p.Label
+				if p.Name != nil {
+					name = *p.Name
+				}
+				return []bump{{bumpLabel, []any{key(name), key(p.Repo)}}}
+			}),
+		},
+		prdomain.TypeMilestoneCreated: none(projection.Believed, "creation sets it"),
+		prdomain.TypeMilestoneChanged: {
+			Bumps: "the milestone, not its pull requests", Status: projection.Believed,
+			Source: "domain-pull-requests.md updatedAt: children (a milestone's own is its last change)",
+			rows: rowsOf(func(p prdomain.MilestoneChanged) []bump {
+				return []bump{{bumpMilestone, []any{p.Number, key(p.Repo)}}}
+			}),
+		},
+		prdomain.TypeReviewRuleSet: none(projection.Captured, "domain-pull-requests.md updatedAt: a branch protection change"),
+
+		prdomain.TypeCommitsPushed: {
+			Bumps: "the open pull requests whose head is the branch, at the push's time (not the commits' dates)", Status: projection.Captured,
+			Source: "domain-pull-requests.md updatedAt: commits_pushed and a force push; a push to the base is believed not to bump",
+			rows:   rowsOf(func(p prdomain.CommitsPushed) []bump { return []bump{headPullsBump(p.Repo, p.Branch)} }),
+		},
+	}
+}
+
+// pullBumpRules are the rules for what is done to the pull request itself.
+func pullBumpRules() map[eventlog.Type]rule {
+	return map[eventlog.Type]rule{
+		prdomain.TypePROpened:   none(projection.Captured, "domain-pull-requests.md updatedAt: pr_opened sets it to createdAt"),
+		prdomain.TypePREdited:   pull(false, "pr_edited (title, body; a base change is believed)"),
+		prdomain.TypePRClosed:   pull(false, "pr_closed"),
+		prdomain.TypePRReopened: pull(false, "pr_reopened"),
+		prdomain.TypePRMerged: {
+			Bumps: "the pull request; and the open pull requests whose head is its base, as a merge is a push to the base", Status: projection.Captured,
+			Source: "domain-pull-requests.md updatedAt: pr_merged (squash, captured); the pull requests headed at its base are believed, as for commits_pushed",
+			rows: func(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error) {
+				m, ok := p.(prdomain.PRMerged)
+				if !ok {
+					return nil, fmt.Errorf("%w: %T", ErrPayload, p)
+				}
+				repoID, err := repoIDOf(ctx, tx, m.Repo)
+				if err != nil {
+					return nil, err
+				}
+				base, err := one[string](ctx, tx, `SELECT base_branch FROM pulls WHERE repo_id = ? AND number = ?`, repoID, m.Number)
+				if err != nil {
+					return nil, err
+				}
+				return []bump{pullBump(m.Repo, m.Number), headPullsBump(m.Repo, base)}, nil
+			},
+		},
+		prdomain.TypePRReadyForReview:       pull(false, "pr_ready_for_review"),
+		prdomain.TypePRConvertedToDraft:     pull(false, "pr_converted_to_draft"),
+		prdomain.TypePRLabeled:              pull(false, "pr_labeled"),
+		prdomain.TypePRUnlabeled:            pull(false, "pr_unlabeled"),
+		prdomain.TypePRMilestoned:           pull(false, "pr_milestoned"),
+		prdomain.TypePRDemilestoned:         pull(false, "pr_demilestoned"),
+		prdomain.TypePRAssigned:             pull(false, "pr_assigned"),
+		prdomain.TypePRUnassigned:           pull(false, "pr_unassigned"),
+		prdomain.TypePRReviewRequested:      pull(false, "pr_review_requested"),
+		prdomain.TypePRReviewRequestRemoved: pull(false, "pr_review_request_removed"),
+		prdomain.TypePRLocked:               pull(false, "pr_locked"),
+		prdomain.TypePRUnlocked:             pull(false, "pr_unlocked"),
+		prdomain.TypeHeadRefDeleted:         pull(false, "head_ref_deleted"),
+		prdomain.TypeMergeabilityCalculated: none(projection.Believed, "GitHub's background test merge, not a change to the pull request"),
+	}
+}
+
+// commentBumpRules are the rules for comments, reviews, threads and
+// reactions.
+func commentBumpRules() map[eventlog.Type]rule {
+	return map[eventlog.Type]rule{
+		prdomain.TypeIssueCommentPosted: pull(false, "issue_comment_posted, on an open, closed or merged pull request"),
+		prdomain.TypeIssueCommentEdited: {
+			Bumps: "the pull request and the comment", Status: projection.Captured,
+			Source: "domain-pull-requests.md updatedAt: issue_comment_edited; the comment's own is its last edit",
+			rows: rowsOf(func(p prdomain.IssueCommentEdited) []bump {
+				return []bump{pullBump(p.Repo, p.Number), {bumpIssueComment, []any{p.Comment}}}
+			}),
+		},
+		prdomain.TypeIssueCommentDeleted: pull(false, "issue_comment_deleted"),
+		prdomain.TypeReviewSubmitted:     pull(true, "review_submitted, any state, and a reply in a thread"),
+		prdomain.TypeReviewDismissed: {
+			Bumps: "the pull request (delayed) and the review", Delayed: true, Status: projection.Captured,
+			Source: "domain-pull-requests.md updatedAt: review_dismissed; the review's updatedAt becomes the dismissal's time",
+			rows: rowsOf(func(p prdomain.ReviewDismissed) []bump {
+				return []bump{pullBump(p.Repo, p.Number), {bumpReview, []any{p.Review}}}
+			}),
+		},
+		prdomain.TypeReviewThreadResolved:   none(projection.Captured, "domain-pull-requests.md updatedAt: review_thread_resolved (30 s)"),
+		prdomain.TypeReviewThreadUnresolved: none(projection.Captured, "domain-pull-requests.md updatedAt: review_thread_unresolved (14 s)"),
+		prdomain.TypeReviewCommentEdited: {
+			Bumps: "the comment, not the pull request", Status: projection.Captured,
+			Source: "domain-pull-requests.md updatedAt: review_comment_edited (no bump, 30 s); the comment's own is its last edit",
+			rows: rowsOf(func(p prdomain.ReviewCommentEdited) []bump {
+				return []bump{{bumpReviewComment, []any{p.Comment}}}
+			}),
+		},
+		prdomain.TypeReviewCommentDeleted: pull(true, "review_comment_deleted"),
+		prdomain.TypeReactionAdded:        none(projection.Captured, "domain-pull-requests.md updatedAt: reactions, on any subject, nor the subject's own"),
+		prdomain.TypeReactionRemoved:      none(projection.Captured, "domain-pull-requests.md updatedAt: reactions, on any subject, nor the subject's own"),
+	}
+}
+
+// none is a rule that bumps nothing.
+func none(status projection.Status, why string) rule {
+	return rule{Bumps: "nothing", Status: status, Source: why}
+}
+
+// pull is a captured rule that bumps only the pull request the event is on,
+// from the doc's row named.
+func pull(delayed bool, row string) rule {
+	return rule{
+		Bumps: "the pull request", Delayed: delayed, Status: projection.Captured, Source: "domain-pull-requests.md updatedAt: " + row,
+		rows: func(_ context.Context, _ *sql.Tx, p eventlog.Payload) ([]bump, error) {
+			pe, ok := p.(prdomain.PullEvent)
+			if !ok {
+				return nil, fmt.Errorf("%w: %T is not on a pull request", ErrPayload, p)
+			}
+			repo, number := pe.Pull()
+			return []bump{pullBump(repo, number)}, nil
+		},
+	}
+}
+
+// rowsOf adapts a typed function that needs only the payload.
+func rowsOf[P eventlog.Payload](f func(P) []bump) func(context.Context, *sql.Tx, eventlog.Payload) ([]bump, error) {
+	return func(_ context.Context, _ *sql.Tx, p eventlog.Payload) ([]bump, error) {
+		typed, ok := p.(P)
+		if !ok {
+			return nil, fmt.Errorf("%w: %T", ErrPayload, p)
 		}
+		return f(typed), nil
+	}
+}
+
+// BumpRules returns the module's table, for the tests that observe each rule
+// through the APIs.
+func BumpRules() map[eventlog.Type]projection.BumpRule {
+	rules := bumpRules()
+	out := make(map[eventlog.Type]projection.BumpRule, len(rules))
+	for t, r := range rules {
+		out[t] = r.BumpRule
+	}
+	return out
+}
+
+// runBumps returns the updated_at system: it sets updated_at to the event's
+// time on every row the event's rule in the table names.
+func runBumps(table map[eventlog.Type]rule) func(context.Context, *sql.Tx, eventlog.Event) error {
+	return func(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+		r, ok := table[ev.Type()]
+		if !ok || r.rows == nil {
+			return nil // another module's event, or one that bumps nothing
+		}
+		rows, err := r.rows(ctx, tx, ev.Payload)
 		if err != nil {
+			return err
+		}
+		return applyBumps(ctx, tx, ev, rows)
+	}
+}
+
+// applyBumps runs the bumps a rule named.
+func applyBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event, rows []bump) error {
+	for _, b := range rows {
+		if err := exec(ctx, tx, b.query, append([]any{ts(ev)}, b.args...)...); err != nil {
 			return err
 		}
 	}

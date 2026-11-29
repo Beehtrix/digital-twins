@@ -4,7 +4,7 @@
 
 ## How to read this
 
-The terms are those of [domain.md](domain.md#how-to-read-this): **known** (a recording settled it), **observed** (seen by hand against real GitHub on the date given, not yet a recording) and **believed** (from the spec and docs, or inferred). Nothing here is known: the test org has no pull requests yet. The cards that build on this ([013](../tasks/ready/013-updatedat-bump-rules.md) bump rules, [014](../tasks/ready/014-review-decision-rules.md) `reviewDecision`, [017](../tasks/done/017-pull-request-events.md) events, [018](../tasks/done/018-graphql-pull-requests.md) GraphQL, [019](../tasks/done/019-rest-pull-requests.md) REST) take their rules from here, and each should say which row it relied on.
+The terms are those of [domain.md](domain.md#how-to-read-this): **known** (a recording settled it), **observed** (seen by hand against real GitHub on the date given, not yet a recording) and **believed** (from the spec and docs, or inferred). Nothing here is known: the test org has no pull requests yet. The cards that build on this ([013](../tasks/done/013-updatedat-bump-rules.md) bump rules, [014](../tasks/ready/014-review-decision-rules.md) `reviewDecision`, [017](../tasks/done/017-pull-request-events.md) events, [018](../tasks/done/018-graphql-pull-requests.md) GraphQL, [019](../tasks/done/019-rest-pull-requests.md) REST) take their rules from here, and each should say which row it relied on.
 
 **What was observed, and where.** Read-only on 2026-11-29 as `ghtwin-alpha` (a persona with no tie to the repositories, so it saw what any signed-in stranger sees), on public repositories: `cli/cli` in depth (PR 15100: 11 reviews, 6 threads, 14 review comments, 7 commits, 10 files; PR 9595 for issue comments and a PR reaction), and bulk reads of 25 to 150 recent PRs each from `cli/cli`, `kubernetes/kubernetes`, `rust-lang/rust`, `nodejs/node`, `home-assistant/core`, `python/cpython`, `golang/go`, `github/gitignore`, `facebook/react` and `microsoft/vscode` for the bump, review-decision and thread rules. Those repositories have branch rules, bots and fork PRs the test org will not, so a rule seen there is observed for them and believed for us. Nothing was created or changed on GitHub. The sample scripts are not kept, because a recording replaces them.
 
@@ -367,7 +367,7 @@ An App's bot reads `CONTRIBUTOR` or `NONE`: the sample's Copilot reviewer was `C
 
 ## updatedAt
 
-The rules that matter most: a sync windows on the PR's `updatedAt`, so a missed bump loses data. `updatedAt` is **the time of the last event of the kinds below**, a whole second in UTC, never later than the clock and never earlier than `createdAt`. This is the table card 013 implements (its `bumpRules`, see [projection.md](projection.md#where-later-systems-go)), one row per event type, with the status of the rule.
+The rules that matter most: a sync windows on the PR's `updatedAt`, so a missed bump loses data. `updatedAt` is **the time of the last event of the kinds below**, a whole second in UTC, never later than the clock and never earlier than `createdAt`. Card 013 implements this table as `bumpRules` in [`prproj/bump.go`](../internal/projection/prproj/bump.go) ([projection.md](projection.md#updatedat-bump-rules)): one entry per event type, carrying the status and the row it comes from, and a `Delayed` flag on the rows marked delayed below, which the twin bumps at once until the [toggle](../tasks/backlog/delayed-updatedat-bumps.md) exists.
 
 **Captured on the test org, 2026-11-29** ([raw captures](raw-captures.md#what-the-captures-show)): each cause was isolated on one PR and the PR read before and after. "At once" means the new `updatedAt` was readable in the first read after the write (within a second or two). **"Delayed"** means `updatedAt` takes the event's time, but the new value only becomes readable about 10 s later, on both APIs at the same time, and **a delayed bump that arrives while another is still pending is dropped**: the PR keeps the earlier time (reviews at 03:59:06 and :10 left `updatedAt` at :06). "No" means unchanged 30 s later (14 s or more for the rows marked so). Captured, one run each: stronger than the sample below, not yet known.
 
@@ -383,12 +383,13 @@ The rules that matter most: a sync windows on the PR's `updatedAt`, so a missed 
 | `commits_pushed` to the head | Yes, at **the push's time**, not the commits' dates; readable within about 2 s | **Captured**: a contents-API commit, and a fast-forward ref update to a commit dated 2021 |
 | A force push | Yes, at the push's time; readable within about 8 s | **Captured** (a commit dated 2020) |
 | Push to the base branch | No (believed) | Believed; a base move changes `mergeable`, not the PR's own fields |
+| A merge into a branch that is another open PR's head | That PR, at the merge's time | Believed: a merge is a push to its base, and a push bumps the PRs it is the head of |
 | `issue_comment_posted` | Yes, at once, on an open, closed or merged PR | **Captured**, including after the merge; also observed in the sample |
 | `issue_comment_edited`, `issue_comment_deleted` | Yes, at once | **Captured** |
 | `review_submitted` (any state, with or without a body or comments) | Yes, **delayed** | **Captured**: `COMMENTED` with inline comments, `APPROVED` with no body, `CHANGES_REQUESTED` |
 | A reply in a thread (a `COMMENTED` review with one comment) | Yes, delayed | **Captured** |
 | A review's body edited | Yes, delayed | **Captured** |
-| `review_dismissed` | Yes, delayed | **Captured** |
+| `review_dismissed` | Yes, delayed; the review's own `updatedAt` becomes the dismissal's time | **Captured** (the review at once, the PR delayed) |
 | Stale approvals dismissed by a push | The push's own bump; the dismissed reviews' `updatedAt` become the push's time | **Captured** |
 | `review_thread_resolved`, `review_thread_unresolved` | **No** | **Captured** (resolve 30 s; unresolve 14 s) |
 | `review_comment_edited` | **No** | **Captured** (30 s) |
@@ -403,7 +404,7 @@ The rules that matter most: a sync windows on the PR's `updatedAt`, so a missed 
 
 `reviewDecision` is not delayed: it changed in the first read after each review, while `updatedAt` waited. Two consequences. First, AGENTS.md says the exception is "reactions on comments"; **the captured exceptions are every reaction**, including one on the PR itself, **and review comment edits, thread resolution, label renames and rule changes**. Second, the rows still marked believed or observed are questions for the next capture, grouped [below](#open-questions).
 
-Children have their own `updatedAt` and each is a **separate** rule: a comment's is its last edit (not its reactions, observed), a review's and its comments' are the submission (observed to within a second), a label's and a milestone's their last change. A child's bump is not required to bump the PR's, and the table above is the PR's. Ties are normal: many events in one second give the same `updatedAt`, and ordering falls to the ID ([pagination](#pagination-and-ordering)).
+Children have their own `updatedAt` and each is a **separate** rule, in the same table: a comment's is its last edit (not its reactions, observed; an edit captured on both kinds), a review's and its comments' are the submission (observed to within a second), and a dismissal moves the review's to the dismissal's time (captured), a label's and a milestone's their last change (a label's rename captured as not bumping its PRs; its own believed). A review's body edit also moves the review's (captured), but the twin has no event for it yet. A child's bump is not required to bump the PR's, and the table above is the PR's. Ties are normal: many events in one second give the same `updatedAt`, and ordering falls to the ID ([pagination](#pagination-and-ordering)).
 
 ## Mergeability
 

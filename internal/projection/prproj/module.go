@@ -32,12 +32,13 @@ var ErrPayload = errors.New("unexpected payload type")
 // Module is the pull request domain's projection module. Create one with New.
 type Module struct {
 	handlers map[eventlog.Type]handler
+	bumps    map[eventlog.Type]rule // bump.go's table
 }
 
 var _ projection.Module = (*Module)(nil)
 
 // New returns the pull request domain's module.
-func New() *Module { return &Module{handlers: handlers()} }
+func New() *Module { return &Module{handlers: handlers(), bumps: bumpRules()} }
 
 // Name implements projection.Module.
 func (*Module) Name() string { return "pr" }
@@ -70,11 +71,11 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 //  3. threads: whether each open pull request's review threads are outdated,
 //     and the lines they sit on now.
 //  4. counts: comment and review counts.
-//  5. updated_at: bumps, by the rules in bump.go.
+//  5. updated_at: bumps, by the table in bump.go (one rule per event type).
 //
 // Card 014 adds reviewDecision as a system after pull_git (it needs the
-// reviews and, for stale approvals, the new head) and before updated_at, and
-// card 013 extends bump.go. See docs/projection.md "Where later systems go".
+// reviews and, for stale approvals, the new head) and before updated_at. See
+// docs/projection.md "Where later systems go".
 func (m *Module) Systems() []projection.System {
 	own := func(ev eventlog.Event) bool { _, ok := m.handlers[ev.Type()]; return ok }
 	return []projection.System{
@@ -82,7 +83,7 @@ func (m *Module) Systems() []projection.System {
 		{Name: "pull_git", Run: ifOwn(own, runPullGit)},
 		{Name: "threads", Run: ifOwn(own, runThreads)},
 		{Name: "counts", Run: ifOwn(own, runCounts)},
-		{Name: "updated_at", Run: runBumps},
+		{Name: "updated_at", Run: runBumps(m.bumps)},
 	}
 }
 

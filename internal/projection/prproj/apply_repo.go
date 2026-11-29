@@ -19,7 +19,8 @@ func applyLabelCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prd
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ev.Seq, repoID, p.Name, key(p.Name), p.ColorOrDefault(), null(p.Description), ts(ev), ts(ev))
 }
 
-func applyLabelChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.LabelChanged) error {
+// applyLabelChanged changes the label; its updated_at is bumpRules'.
+func applyLabelChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.LabelChanged) error {
 	repoID, err := repoIDOf(ctx, tx, p.Repo)
 	if err != nil {
 		return err
@@ -39,10 +40,9 @@ func applyLabelChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prd
 			name = COALESCE(?, name),
 			name_key = COALESCE(?, name_key),
 			color = COALESCE(?, color),
-			description = CASE WHEN ? THEN ? ELSE description END,
-			updated_at = ?
+			description = CASE WHEN ? THEN ? ELSE description END
 		WHERE repo_id = ? AND name_key = ?`,
-		name, nameKey, color, p.Description != nil, desc, ts(ev), repoID, key(p.Label))
+		name, nameKey, color, p.Description != nil, desc, repoID, key(p.Label))
 }
 
 func dueText(t *time.Time) any {
@@ -66,6 +66,8 @@ func applyMilestoneCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p
 		ev.Seq, repoID, repoID, p.Title, null(p.Description), dueText(p.DueOn), creator, ts(ev), ts(ev))
 }
 
+// applyMilestoneChanged changes the milestone (closed_at is the event's time
+// when it closes); its updated_at is bumpRules'.
 func applyMilestoneChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.MilestoneChanged) error {
 	repoID, err := repoIDOf(ctx, tx, p.Repo)
 	if err != nil {
@@ -87,10 +89,9 @@ func applyMilestoneChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p
 			description = CASE WHEN ? THEN ? ELSE description END,
 			due_on = COALESCE(?, due_on),
 			closed_at = CASE WHEN ? = 'closed' THEN ? WHEN ? = 'open' THEN NULL ELSE closed_at END,
-			state = COALESCE(?, state),
-			updated_at = ?
+			state = COALESCE(?, state)
 		WHERE repo_id = ? AND number = ?`,
-		title, p.Description != nil, desc, dueText(p.DueOn), state, ts(ev), state, state, ts(ev), repoID, p.Number)
+		title, p.Description != nil, desc, dueText(p.DueOn), state, ts(ev), state, state, repoID, p.Number)
 }
 
 func applyReviewRuleSet(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.ReviewRuleSet) error {

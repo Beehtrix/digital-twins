@@ -3,9 +3,11 @@ package orgproj
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
 // bump is one row an event moves updated_at on: the table, its lookup column
@@ -13,7 +15,7 @@ import (
 type bump struct {
 	table  table
 	column column
-	value  string
+	value  any
 }
 
 // table and column name the tables and lookup columns a bump can use. They
@@ -25,54 +27,140 @@ type (
 )
 
 const (
-	tblActors table = "actors"
-	tblRepos  table = "repos"
+	tblActors        table = "actors"
+	tblRepos         table = "repos"
+	tblInstallations table = "installations"
 
 	loginKey    column = "login_key"
 	fullNameKey column = "full_name_key"
+	idColumn    column = "id"
 )
 
-// bumpRules says which rows' updated_at an event bumps. This is the one place
-// for the rule: card 013 settles the full set from recordings, and the pull
-// request module has its own copy of this shape for pull requests ("every
-// change to a PR or its children bumps the PR's updatedAt").
-//
-// What is here is believed, from docs/domain.md: an organisation's profile and
-// settings bump it, a repository's settings bump it, and (a guess, as
-// archiving and visibility are settings in GitHub's UI) so do its visibility
-// and archiving. A user's own profile bumps the user. Membership, collaborator
-// and repository-creation events bump nothing (whether they bump the
-// organisation is open, question 8 in domain.md), and neither does setting
-// the plan or an App being registered, installed or removed (an installation's
-// own updated_at is set when it is changed, in apply_app.go). Creation sets
-// updated_at to created_at without a bump.
-func bumpRules(ev eventlog.Event) []bump {
-	switch p := ev.Payload.(type) {
-	case orgdomain.UserProfileChanged:
-		return []bump{{tblActors, loginKey, key(p.Login)}}
-	case orgdomain.OrgProfileChanged:
-		return []bump{{tblActors, loginKey, key(p.Org)}}
-	case orgdomain.OrgSettingChanged:
-		return []bump{{tblActors, loginKey, key(p.Org)}}
-	case orgdomain.RepoSettingsChanged:
-		return []bump{repoBump(p.Repo)}
-	case orgdomain.RepoVisibilityChanged:
-		return []bump{repoBump(p.Repo)}
-	case orgdomain.RepoArchived:
-		return []bump{repoBump(p.Repo)}
-	case orgdomain.RepoUnarchived:
-		return []bump{repoBump(p.Repo)}
-	}
-	return nil
+// rule is a bump rule and the rows it names. rows is nil for a rule that
+// bumps nothing.
+type rule struct {
+	projection.BumpRule
+	rows func(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error)
 }
 
+// bumpRules is the one table from event type to the rows whose updated_at it
+// moves (card 013). Every organisation-domain event type has a row, so a new
+// event type can't forget its rule (TestEveryEventTypeHasABumpRule). Creating
+// a row sets its updated_at to created_at without a bump, so creations bump
+// nothing here.
+//
+// Everything is believed, from docs/domain.md: the captures of 2026-11-29
+// were about pull requests, and the organisation's own questions (4 and 8:
+// what a push, a membership or a repository change bumps) are open.
+func bumpRules() map[eventlog.Type]rule {
+	return map[eventlog.Type]rule{
+		orgdomain.TypeUserCreated: none("creation sets it"),
+		orgdomain.TypeUserProfileChanged: on("the user", "domain.md Actor",
+			func(p orgdomain.UserProfileChanged) bump { return actorBump(p.Login) }),
+		orgdomain.TypeOrgCreated: none("creation sets it"),
+		orgdomain.TypeOrgProfileChanged: on("the organisation", "domain.md Organisation: profile changed",
+			func(p orgdomain.OrgProfileChanged) bump { return actorBump(p.Org) }),
+		orgdomain.TypeOrgSettingChanged: on("the organisation", "domain.md Organisation: setting changed",
+			func(p orgdomain.OrgSettingChanged) bump { return actorBump(p.Org) }),
+		orgdomain.TypeOrgPlanSet: none("billing, not the profile; the harness sets it"),
+
+		orgdomain.TypeMemberInvited:        none("open: domain.md question 8"),
+		orgdomain.TypeInvitationAccepted:   none("open: domain.md question 8"),
+		orgdomain.TypeMemberRoleChanged:    none("open: domain.md question 8"),
+		orgdomain.TypeMembershipPublicised: none("open: domain.md question 8"),
+		orgdomain.TypeMembershipConcealed:  none("open: domain.md question 8"),
+		orgdomain.TypeMemberRemoved:        none("open: domain.md question 8"),
+
+		orgdomain.TypeRepoCreated: none("creation sets it; whether it bumps the owner is open (domain.md question 8)"),
+		orgdomain.TypeRepoForked:  none("creation sets it"),
+		orgdomain.TypeRepoSettingsChanged: on("the repository", "domain.md Repository: settings changed",
+			func(p orgdomain.RepoSettingsChanged) bump { return repoBump(p.Repo) }),
+		// A guess: visibility and archiving are settings in GitHub's UI.
+		orgdomain.TypeRepoVisibilityChanged: on("the repository", "domain.md Repository (a setting in GitHub's UI)",
+			func(p orgdomain.RepoVisibilityChanged) bump { return repoBump(p.Repo) }),
+		orgdomain.TypeRepoArchived: on("the repository", "domain.md Repository (a setting in GitHub's UI)",
+			func(p orgdomain.RepoArchived) bump { return repoBump(p.Repo) }),
+		orgdomain.TypeRepoUnarchived: on("the repository", "domain.md Repository (a setting in GitHub's UI)",
+			func(p orgdomain.RepoUnarchived) bump { return repoBump(p.Repo) }),
+		orgdomain.TypeCollaboratorAdded:             none("open: domain.md question 8"),
+		orgdomain.TypeCollaboratorPermissionChanged: none("open: domain.md question 8"),
+		orgdomain.TypeCollaboratorRemoved:           none("open: domain.md question 8"),
+
+		orgdomain.TypeAppRegistered: none("creation sets it"),
+		orgdomain.TypeAppInstalled:  none("creation sets it"),
+		orgdomain.TypeAppInstallationChanged: {
+			Bumps: "the installation", Status: projection.Believed, Source: "domain.md Apps: the installation's own updated_at",
+			rows: func(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error) {
+				c, ok := p.(orgdomain.AppInstallationChanged)
+				if !ok {
+					return nil, fmt.Errorf("%w: %T", ErrPayload, p)
+				}
+				id, err := findInstallation(ctx, tx, c.App, c.Org)
+				if err != nil {
+					return nil, err
+				}
+				return []bump{{tblInstallations, idColumn, id}}, nil
+			},
+		},
+		orgdomain.TypeAppUninstalled: none("the installation is gone"),
+
+		orgdomain.TypeTokenIssued: none("a credential, not something GitHub shows"),
+	}
+}
+
+// none is a rule that bumps nothing, believed for the reason given.
+func none(why string) rule {
+	return rule{Bumps: "nothing", Status: projection.Believed, Source: why}
+}
+
+// on is a believed rule that bumps the one row f names.
+func on[P eventlog.Payload](bumps, source string, f func(P) bump) rule {
+	return rule{
+		Bumps: bumps, Status: projection.Believed, Source: source,
+		rows: func(_ context.Context, _ *sql.Tx, p eventlog.Payload) ([]bump, error) {
+			typed, ok := p.(P)
+			if !ok {
+				return nil, fmt.Errorf("%w: %T", ErrPayload, p)
+			}
+			return []bump{f(typed)}, nil
+		},
+	}
+}
+
+// BumpRules returns the module's table, for the tests that observe each rule
+// through the APIs.
+func BumpRules() map[eventlog.Type]projection.BumpRule {
+	rules := bumpRules()
+	out := make(map[eventlog.Type]projection.BumpRule, len(rules))
+	for t, r := range rules {
+		out[t] = r.BumpRule
+	}
+	return out
+}
+
+func actorBump(login string) bump   { return bump{tblActors, loginKey, key(login)} }
 func repoBump(fullName string) bump { return bump{tblRepos, fullNameKey, key(fullName)} }
 
-// runBumps sets updated_at to the event's time on every row the rules name.
-// The log keeps timestamps from decreasing as the sequence rises, so
+// runBumps returns the updated_at system: it sets updated_at to the event's
+// time on every row the event's rule in the table names. The log keeps timestamps from decreasing as the sequence rises, so
 // updated_at never goes backwards.
-func runBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
-	for _, b := range bumpRules(ev) {
+func runBumps(table map[eventlog.Type]rule) func(context.Context, *sql.Tx, eventlog.Event) error {
+	return func(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+		r, ok := table[ev.Type()]
+		if !ok || r.rows == nil {
+			return nil // another module's event, or one that bumps nothing
+		}
+		rows, err := r.rows(ctx, tx, ev.Payload)
+		if err != nil {
+			return err
+		}
+		return applyBumps(ctx, tx, ev, rows)
+	}
+}
+
+// applyBumps runs the bumps a rule named.
+func applyBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event, rows []bump) error {
+	for _, b := range rows {
 		query := "UPDATE " + string(b.table) + " SET updated_at = ? WHERE " + string(b.column) + " = ?"
 		if err := exec(ctx, tx, query, ts(ev), b.value); err != nil {
 			return err

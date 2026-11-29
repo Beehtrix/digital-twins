@@ -1,0 +1,440 @@
+package agreement
+
+import (
+	"fmt"
+	"maps"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/world"
+)
+
+// The updatedAt bump rules (card 013), observed the way a consumer sees them:
+// each case appends one event through the control plane on the base world
+// and reads, over REST and GraphQL, every updatedAt the test watches. The
+// subjects the case names must read the event's time on every API that serves
+// them, and every other watched timestamp must not move. The expectations
+// are written from docs/domain-pull-requests.md "updatedAt" and docs/domain.md,
+// not from the bump tables, so the tables are checked against the doc.
+
+// bumpCase is one event and what it must bump.
+type bumpCase struct {
+	name string
+	typ  eventlog.Type
+	// setup is JSONL appended before the clock moves (empty for none).
+	setup string
+	// event returns the JSONL of the event under test; it may read the twin
+	// to find IDs. watch adds subjects to the watch list first.
+	event func(b *bumpRun) string
+	watch []string
+	// want are the subjects whose updatedAt must become the event's time.
+	want func(b *bumpRun) []string
+}
+
+// bumpRun is the state of a run: the env, the clock's now, and the subjects
+// watched. A subject is "acme/api#3", "org acme", "repo acme/api" or
+// "user alice"; a watched pull request brings its children (labels,
+// milestone, comments, reviews) as subjects of their own.
+type bumpRun struct {
+	t     *testing.T
+	en    *env
+	cl    *client
+	owner world.Viewer
+	now   time.Time
+	watch []string
+	// ids found while running, for later cases.
+	ids map[string]int64
+}
+
+func fixed(s string) func(*bumpRun) string         { return func(*bumpRun) string { return s } }
+func subjects(s ...string) func(*bumpRun) []string { return func(*bumpRun) []string { return s } }
+
+// TestBumpRulesThroughTheAPIs runs every case in order on one world: later
+// cases build on earlier ones (a label is renamed after it is put on a pull
+// request), as a story does.
+func TestBumpRulesThroughTheAPIs(t *testing.T) {
+	t.Parallel()
+	en := newEnv(t)
+	b := &bumpRun{
+		t: t, en: en, cl: en.client(t, "", 100), owner: viewerNamed("owen"), now: epoch(),
+		watch: []string{"acme/api#3", "acme/api#11", "org acme", "repo acme/api", "user alice"},
+		ids:   map[string]int64{},
+	}
+	cases := bumpCases()
+	covered := map[eventlog.Type]bool{}
+	for _, c := range cases {
+		covered[c.typ] = true
+		b.run(c)
+		if t.Failed() {
+			return // later cases build on this one
+		}
+	}
+	rules := prproj.BumpRules()
+	maps.Copy(rules, orgproj.BumpRules())
+	for _, typ := range slices.Sorted(maps.Keys(rules)) {
+		if !covered[typ] {
+			t.Errorf("no case observes the bump rule for %s through the APIs", typ)
+		}
+	}
+}
+
+func (b *bumpRun) run(c bumpCase) {
+	t := b.t
+	t.Helper()
+	if c.setup != "" {
+		b.en.appendEvents(c.setup)
+	}
+	b.en.advance(time.Hour)
+	b.now = b.now.Add(time.Hour)
+	b.watch = append(b.watch, c.watch...)
+	event := c.event(b)
+	before := b.snapshot()
+	b.en.appendEvents(event)
+	after := b.snapshot()
+
+	now := b.now.Format(time.RFC3339)
+	want := c.want(b)
+	for _, s := range want {
+		apis := 0
+		for k, v := range after {
+			if subjectOf(k) != s {
+				continue
+			}
+			apis++
+			if v != now {
+				t.Errorf("%s (%s): %s reads %s, want the event's time %s", c.name, c.typ, k, v, now)
+			}
+		}
+		if apis == 0 {
+			t.Errorf("%s (%s): no API serves %s, which should have been bumped", c.name, c.typ, s)
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(before)) {
+		if slices.Contains(want, subjectOf(k)) {
+			continue
+		}
+		if v, ok := after[k]; ok && v != before[k] {
+			t.Errorf("%s (%s): %s moved from %s to %s; it should not be bumped", c.name, c.typ, k, before[k], v)
+		}
+	}
+}
+
+// subjectOf is the subject of a snapshot key "subject (API)".
+func subjectOf(k string) string { s, _, _ := strings.Cut(k, " ("); return s }
+
+// snapshot reads every watched updatedAt over both APIs, as "subject (API)"
+// to the timestamp.
+func (b *bumpRun) snapshot() map[string]string {
+	b.t.Helper()
+	out := map[string]string{}
+	for _, s := range b.watch {
+		kind, name, ok := strings.Cut(s, " ")
+		switch {
+		case !ok:
+			b.readPull(out, s)
+		case kind == "org":
+			out[s+" (REST)"] = str(obj(b.cl.get(b.owner, "/orgs/"+name).body)["updated_at"])
+			out[s+" (GraphQL)"] = str(obj(b.gql(fmt.Sprintf(`{ organization(login: %q) { updatedAt } }`, name))["organization"])["updatedAt"])
+		case kind == "user":
+			out[s+" (REST)"] = str(obj(b.cl.get(b.owner, "/users/"+name).body)["updated_at"])
+			out[s+" (GraphQL)"] = str(obj(b.gql(fmt.Sprintf(`{ user(login: %q) { updatedAt } }`, name))["user"])["updatedAt"])
+		case kind == "repo":
+			r := b.cl.get(b.owner, "/repos/"+name)
+			if r.status == http.StatusNotFound {
+				continue // not created yet
+			}
+			out[s+" (REST)"] = str(obj(r.body)["updated_at"])
+			out[s+" (GraphQL)"] = str(obj(b.gql(fmt.Sprintf(`{ %s { updatedAt } }`, gqlRepoRoot(name)))["repository"])["updatedAt"])
+		default:
+			b.t.Fatalf("unknown subject %q", s)
+		}
+	}
+	for k, v := range out {
+		if v == "" {
+			b.t.Fatalf("%s: no updatedAt read", k)
+		}
+	}
+	return out
+}
+
+// readPull reads a pull request's updatedAt and its children's.
+func (b *bumpRun) readPull(out map[string]string, s string) {
+	repo, number, _ := strings.Cut(s, "#")
+	r := b.cl.get(b.owner, "/repos/"+repo+"/pulls/"+number)
+	if r.status == http.StatusNotFound {
+		return // not opened yet
+	}
+	rest := obj(r.body)
+	out[s+" (REST)"] = str(rest["updated_at"])
+	if m := obj(rest["milestone"]); m != nil {
+		out[fmt.Sprintf("%s milestone %v (REST)", repo, m["number"])] = str(m["updated_at"])
+	}
+	for _, c := range list(b.cl.get(b.owner, "/repos/"+repo+"/issues/"+number+"/comments?per_page=100").body) {
+		out[fmt.Sprintf("issue comment %v (REST)", obj(c)["id"])] = str(obj(c)["updated_at"])
+	}
+	for _, c := range list(b.cl.get(b.owner, "/repos/"+repo+"/pulls/"+number+"/comments?per_page=100").body) {
+		out[fmt.Sprintf("review comment %v (REST)", obj(c)["id"])] = str(obj(c)["updated_at"])
+	}
+	pr := obj(obj(b.gql(fmt.Sprintf(`{ %s { pullRequest(number: %s) {
+		updatedAt
+		milestone { number updatedAt }
+		labels(first: 100) { nodes { name updatedAt } }
+		comments(first: 100) { nodes { databaseId updatedAt } }
+		reviews(first: 100) { nodes { databaseId updatedAt } }
+		reviewThreads(first: 100) { nodes { comments(first: 100) { nodes { databaseId updatedAt } } } }
+	} } }`, gqlRepoRoot(repo), number))["repository"])["pullRequest"])
+	out[s+" (GraphQL)"] = str(pr["updatedAt"])
+	if m := obj(pr["milestone"]); m != nil {
+		out[fmt.Sprintf("%s milestone %v (GraphQL)", repo, m["number"])] = str(m["updatedAt"])
+	}
+	for _, l := range list(obj(pr["labels"])["nodes"]) {
+		out[fmt.Sprintf("%s label %s (GraphQL)", repo, str(obj(l)["name"]))] = str(obj(l)["updatedAt"])
+	}
+	for _, c := range list(obj(pr["comments"])["nodes"]) {
+		out[fmt.Sprintf("issue comment %v (GraphQL)", obj(c)["databaseId"])] = str(obj(c)["updatedAt"])
+	}
+	for _, r := range list(obj(pr["reviews"])["nodes"]) {
+		out[fmt.Sprintf("review %v (GraphQL)", obj(r)["databaseId"])] = str(obj(r)["updatedAt"])
+	}
+	for _, th := range list(obj(pr["reviewThreads"])["nodes"]) {
+		for _, c := range list(obj(obj(th)["comments"])["nodes"]) {
+			out[fmt.Sprintf("review comment %v (GraphQL)", obj(c)["databaseId"])] = str(obj(c)["updatedAt"])
+		}
+	}
+}
+
+// gql runs a query as the owner and fails on any error.
+func (b *bumpRun) gql(query string) map[string]any {
+	b.t.Helper()
+	r := b.cl.graphql(b.owner, query)
+	if len(r.errors) != 0 {
+		b.t.Fatalf("%s: %+v", query, r.errors)
+	}
+	return r.data
+}
+
+// restList reads a REST list as the owner.
+func (b *bumpRun) restList(path string) []map[string]any {
+	b.t.Helper()
+	items := list(b.cl.get(b.owner, path).body)
+	out := make([]map[string]any, 0, len(items))
+	for _, x := range items {
+		out = append(out, obj(x))
+	}
+	return out
+}
+
+// find is the ID of the first element of a REST list that matches, or fails.
+func (b *bumpRun) find(path string, match func(map[string]any) bool) int64 {
+	b.t.Helper()
+	for _, x := range b.restList(path) {
+		if match(x) {
+			id, ok := x["id"].(float64)
+			if !ok {
+				b.t.Fatalf("%s: no id in %v", path, x)
+			}
+			return int64(id)
+		}
+	}
+	b.t.Fatalf("%s: nothing matches", path)
+	return 0
+}
+
+func login(x map[string]any) string { return str(obj(x["user"])["login"]) }
+
+// unresolvedThread is the ID of an unresolved thread of acme/api#3 (its root
+// comment's ID).
+func (b *bumpRun) unresolvedThread() int64 {
+	b.t.Helper()
+	pr := obj(obj(b.gql(`{ repository(owner: "acme", name: "api") { pullRequest(number: 3) {
+		reviewThreads(first: 100) { nodes { isResolved comments(first: 1) { nodes { databaseId } } } } } } }`)["repository"])["pullRequest"])
+	for _, th := range list(obj(pr["reviewThreads"])["nodes"]) {
+		if resolved, _ := obj(th)["isResolved"].(bool); !resolved {
+			id, _ := obj(list(obj(obj(th)["comments"])["nodes"])[0])["databaseId"].(float64)
+			return int64(id)
+		}
+	}
+	b.t.Fatal("acme/api#3 has no unresolved thread")
+	return 0
+}
+
+const (
+	p3 = `"repo":"acme/api","number":3`
+	// stackPushes make two branches, stack-a from main and stack-b from
+	// stack-a, for pull requests that stack on each other.
+	stackPushes = `{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"stack-a","from":"main","commits":[{"message":"Stack a","files":[{"path":"stack-a.txt","content":"a\n"}]}]}}
+{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"stack-b","from":"stack-a","commits":[{"message":"Stack b","files":[{"path":"stack-b.txt","content":"b\n"}]}]}}`
+)
+
+// nothing and pr3 are the commonest expectations.
+var (
+	nothing = subjects()
+	pr3     = subjects("acme/api#3")
+)
+
+func bumpCases() []bumpCase {
+	return slices.Concat(pullCases(), commentCases(), repoCases(), orgCases())
+}
+
+// pullCases are what is done to a pull request itself, and pushes.
+func pullCases() []bumpCase {
+	return []bumpCase{
+		// The pull request's own fields: each bumps it at once (captured).
+		{name: "title edited", typ: "pr_edited", event: fixed(`{"actor":"alice","type":"pr_edited","payload":{` + p3 + `,"title":"Rework configuration loading (v2)"}}`), want: pr3},
+		{name: "converted to draft", typ: "pr_converted_to_draft", event: fixed(`{"actor":"alice","type":"pr_converted_to_draft","payload":{` + p3 + `}}`), want: pr3},
+		{name: "ready for review", typ: "pr_ready_for_review", event: fixed(`{"actor":"alice","type":"pr_ready_for_review","payload":{` + p3 + `}}`), want: pr3},
+		{name: "labelled", typ: "pr_labeled", event: fixed(`{"actor":"alice","type":"pr_labeled","payload":{` + p3 + `,"label":"bug"}}`), want: pr3},
+		{name: "unlabelled", typ: "pr_unlabeled", event: fixed(`{"actor":"alice","type":"pr_unlabeled","payload":{` + p3 + `,"label":"bug"}}`), want: pr3},
+		{name: "demilestoned", typ: "pr_demilestoned", event: fixed(`{"actor":"alice","type":"pr_demilestoned","payload":{` + p3 + `}}`), want: pr3},
+		{name: "milestoned", typ: "pr_milestoned", event: fixed(`{"actor":"alice","type":"pr_milestoned","payload":{` + p3 + `,"milestone":2}}`), want: pr3},
+		{name: "assigned", typ: "pr_assigned", event: fixed(`{"actor":"alice","type":"pr_assigned","payload":{` + p3 + `,"user":"bob"}}`), want: pr3},
+		{name: "unassigned", typ: "pr_unassigned", event: fixed(`{"actor":"alice","type":"pr_unassigned","payload":{` + p3 + `,"user":"bob"}}`), want: pr3},
+		{name: "review requested", typ: "pr_review_requested", event: fixed(`{"actor":"alice","type":"pr_review_requested","payload":{` + p3 + `,"reviewer":"owen"}}`), want: pr3},
+		{name: "review request removed", typ: "pr_review_request_removed", event: fixed(`{"actor":"alice","type":"pr_review_request_removed","payload":{` + p3 + `,"reviewer":"owen"}}`), want: pr3},
+		{name: "locked", typ: "pr_locked", event: fixed(`{"actor":"alice","type":"pr_locked","payload":{` + p3 + `,"reason":"resolved"}}`), want: pr3},
+		{name: "unlocked", typ: "pr_unlocked", event: fixed(`{"actor":"alice","type":"pr_unlocked","payload":{` + p3 + `}}`), want: pr3},
+		{name: "mergeability computed", typ: "mergeability_calculated", event: fixed(`{"actor":"twin","type":"mergeability_calculated","payload":{` + p3 + `,"conflicting":false}}`), want: nothing},
+
+		// Pushes: the head's pull requests at the push's time, whatever the
+		// commits' dates (captured); not the base's (believed).
+		{name: "a push to the head with commits dated 2020", typ: "commits_pushed", event: func(b *bumpRun) string {
+			head := str(obj(obj(b.cl.get(b.owner, "/repos/acme/api/pulls/3").body)["head"])["ref"])
+			return `{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"` + head + `","commits":[{"message":"Old","author":{"name":"Alice","email":"alice@example.com","date":"2020-01-02T03:04:05Z"},"files":[{"path":"old.txt","content":"old\n"}]}]}}`
+		}, want: pr3},
+		{name: "a push to the base", typ: "commits_pushed", event: fixed(`{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"main","commits":[{"message":"Base moves","files":[{"path":"base.txt","content":"base\n"}]}]}}`), want: nothing},
+
+		// Opening sets updatedAt to createdAt; a merge bumps the pull request
+		// and, as a push to its base, the open pull requests headed there.
+		{name: "opened", typ: "pr_opened", setup: stackPushes, watch: []string{"acme/api#13"},
+			event: fixed(`{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Stack a","base":"main","head":"stack-a"}}`), want: subjects("acme/api#13")},
+		{name: "closed", typ: "pr_closed", event: fixed(`{"actor":"alice","type":"pr_closed","payload":{"repo":"acme/api","number":13}}`), want: subjects("acme/api#13")},
+		{name: "reopened", typ: "pr_reopened", event: fixed(`{"actor":"alice","type":"pr_reopened","payload":{"repo":"acme/api","number":13}}`), want: subjects("acme/api#13")},
+		{name: "merged into another pull request's head", typ: "pr_merged", watch: []string{"acme/api#14"},
+			setup: `{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Stack b","base":"stack-a","head":"stack-b"}}
+{"actor":"twin","type":"mergeability_calculated","payload":{"repo":"acme/api","number":14,"conflicting":false}}`,
+			event: fixed(`{"actor":"alice","type":"pr_merged","payload":{"repo":"acme/api","number":14,"method":"merge"}}`), want: subjects("acme/api#14", "acme/api#13")},
+		{name: "head branch deleted", typ: "head_ref_deleted", event: fixed(`{"actor":"alice","type":"head_ref_deleted","payload":{"repo":"acme/api","number":14}}`), want: subjects("acme/api#14")},
+	}
+}
+
+// commentCases are comments, reviews, threads and reactions.
+func commentCases() []bumpCase {
+	return []bumpCase{
+		// Issue comments bump the pull request at once; an edit bumps the
+		// comment too.
+		{name: "issue comment posted", typ: "issue_comment_posted", event: fixed(`{"actor":"erin","type":"issue_comment_posted","payload":{` + p3 + `,"body":"Looks close."}}`), want: pr3},
+		{name: "issue comment edited", typ: "issue_comment_edited", event: func(b *bumpRun) string {
+			b.ids["erin's comment"] = b.find("/repos/acme/api/issues/3/comments?per_page=100", func(x map[string]any) bool { return login(x) == "erin" && x["body"] == "Looks close." })
+			return fmt.Sprintf(`{"actor":"erin","type":"issue_comment_edited","payload":{`+p3+`,"comment":%d,"body":"Looks close to done."}}`, b.ids["erin's comment"])
+		}, want: func(b *bumpRun) []string {
+			return []string{"acme/api#3", fmt.Sprintf("issue comment %d", b.ids["erin's comment"])}
+		}},
+		{name: "reaction on the pull request", typ: "reaction_added", event: fixed(`{"actor":"erin","type":"reaction_added","payload":{` + p3 + `,"subject":"pull_request","content":"heart"}}`), want: nothing},
+		{name: "reaction on the pull request removed", typ: "reaction_removed", event: fixed(`{"actor":"erin","type":"reaction_removed","payload":{` + p3 + `,"subject":"pull_request","content":"heart"}}`), want: nothing},
+		{name: "reaction on an issue comment", typ: "reaction_added", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"bob","type":"reaction_added","payload":{`+p3+`,"subject":"issue_comment","id":%d,"content":"+1"}}`, b.ids["erin's comment"])
+		}, want: nothing},
+		{name: "issue comment deleted", typ: "issue_comment_deleted", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"erin","type":"issue_comment_deleted","payload":{`+p3+`,"comment":%d}}`, b.ids["erin's comment"])
+		}, want: pr3},
+
+		// Reviews bump the pull request (delayed on GitHub, at once in the
+		// twin by default); a dismissal bumps the review too.
+		{name: "review submitted", typ: "review_submitted", event: fixed(`{"actor":"owen","type":"review_submitted","payload":{` + p3 + `,"state":"commented","body":"One more look."}}`), want: pr3},
+		{name: "reaction on a review", typ: "reaction_added", event: func(b *bumpRun) string {
+			b.ids["owen's review"] = b.find("/repos/acme/api/pulls/3/reviews?per_page=100", func(x map[string]any) bool { return login(x) == "owen" })
+			return fmt.Sprintf(`{"actor":"erin","type":"reaction_added","payload":{`+p3+`,"subject":"review","id":%d,"content":"rocket"}}`, b.ids["owen's review"])
+		}, want: nothing},
+		{name: "review dismissed", typ: "review_dismissed", event: func(b *bumpRun) string {
+			b.ids["approval"] = b.find("/repos/acme/api/pulls/3/reviews?per_page=100", func(x map[string]any) bool { return x["state"] == "APPROVED" })
+			return fmt.Sprintf(`{"actor":"alice","type":"review_dismissed","payload":{`+p3+`,"review":%d,"message":"Out of date."}}`, b.ids["approval"])
+		}, want: func(b *bumpRun) []string {
+			return []string{"acme/api#3", fmt.Sprintf("review %d", b.ids["approval"])}
+		}},
+
+		// Threads and review comments: resolving and editing don't bump the
+		// pull request (captured); an edit bumps the comment; deleting a
+		// reply does.
+		{name: "thread resolved", typ: "review_thread_resolved", event: func(b *bumpRun) string {
+			b.ids["thread"] = b.unresolvedThread()
+			return fmt.Sprintf(`{"actor":"alice","type":"review_thread_resolved","payload":{`+p3+`,"thread":%d}}`, b.ids["thread"])
+		}, want: nothing},
+		{name: "thread unresolved", typ: "review_thread_unresolved", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"alice","type":"review_thread_unresolved","payload":{`+p3+`,"thread":%d}}`, b.ids["thread"])
+		}, want: nothing},
+		{name: "review comment edited", typ: "review_comment_edited", event: func(b *bumpRun) string {
+			b.ids["bob's comment"] = b.find("/repos/acme/api/pulls/3/comments?per_page=100", func(x map[string]any) bool { return login(x) == "bob" && x["in_reply_to_id"] == nil })
+			return fmt.Sprintf(`{"actor":"bob","type":"review_comment_edited","payload":{`+p3+`,"comment":%d,"body":"Edited."}}`, b.ids["bob's comment"])
+		}, want: func(b *bumpRun) []string { return []string{fmt.Sprintf("review comment %d", b.ids["bob's comment"])} }},
+		{name: "reaction on a review comment", typ: "reaction_added", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"erin","type":"reaction_added","payload":{`+p3+`,"subject":"review_comment","id":%d,"content":"eyes"}}`, b.ids["bob's comment"])
+		}, want: nothing},
+		{name: "review comment deleted", typ: "review_comment_deleted", event: func(b *bumpRun) string {
+			reply := b.restList("/repos/acme/api/pulls/3/comments?per_page=100")
+			for _, x := range reply {
+				if x["in_reply_to_id"] != nil {
+					id, _ := x["id"].(float64)
+					return fmt.Sprintf(`{"actor":%q,"type":"review_comment_deleted","payload":{`+p3+`,"comment":%d}}`, login(x), int64(id))
+				}
+			}
+			b.t.Fatal("acme/api#3 has no reply to delete")
+			return ""
+		}, want: pr3},
+	}
+}
+
+// repoCases are the repository's labels, milestones and rules.
+func repoCases() []bumpCase {
+	return []bumpCase{
+		// The repository's labels, milestones and rules: their own updatedAt,
+		// never the pull requests' (a rename and a rule change, captured).
+		{name: "label created", typ: "label_created", event: fixed(`{"actor":"alice","type":"label_created","payload":{"repo":"acme/api","name":"urgent"}}`), want: nothing},
+		{name: "label renamed on a pull request", typ: "label_changed", setup: `{"actor":"alice","type":"pr_labeled","payload":{` + p3 + `,"label":"urgent"}}`,
+			event: fixed(`{"actor":"alice","type":"label_changed","payload":{"repo":"acme/api","label":"urgent","name":"critical"}}`), want: subjects("acme/api label critical")},
+		{name: "milestone created", typ: "milestone_created", event: fixed(`{"actor":"alice","type":"milestone_created","payload":{"repo":"acme/api","title":"v2.0"}}`), want: nothing},
+		{name: "milestone changed", typ: "milestone_changed", event: fixed(`{"actor":"alice","type":"milestone_changed","payload":{"repo":"acme/api","number":2,"description":"The next one"}}`), want: subjects("acme/api milestone 2")},
+		{name: "review rule set", typ: "review_rule_set", event: fixed(`{"actor":"owen","type":"review_rule_set","payload":{"repo":"acme/api","branch":"main","required_approving_review_count":2,"dismiss_stale_reviews":true}}`), want: nothing},
+	}
+}
+
+// orgCases are the organisation domain's events.
+func orgCases() []bumpCase {
+	return []bumpCase{
+		// The organisation domain (believed, docs/domain.md).
+		{name: "user created", typ: "user_created", event: fixed(`{"actor":"zed","type":"user_created","payload":{"login":"zed","name":"Zed"}}`), want: nothing},
+		{name: "user's profile changed", typ: "user_profile_changed", event: fixed(`{"actor":"alice","type":"user_profile_changed","payload":{"login":"alice","name":"Alice A."}}`), want: subjects("user alice")},
+		{name: "organisation created", typ: "org_created", event: fixed(`{"actor":"zed","type":"org_created","payload":{"login":"zorg"}}`), want: nothing},
+		{name: "organisation's profile changed", typ: "org_profile_changed", event: fixed(`{"actor":"owen","type":"org_profile_changed","payload":{"org":"acme","location":"Hobart"}}`), want: subjects("org acme")},
+		{name: "organisation's setting changed", typ: "org_setting_changed", event: fixed(`{"actor":"owen","type":"org_setting_changed","payload":{"org":"acme","members_can_fork_private_repositories":true}}`), want: subjects("org acme")},
+		{name: "organisation's plan set", typ: "org_plan_set", event: fixed(`{"actor":"twin","type":"org_plan_set","payload":{"org":"acme","name":"team","space":976562499,"private_repos":10000,"seats":10}}`), want: nothing},
+		{name: "member invited", typ: "member_invited", event: fixed(`{"actor":"owen","type":"member_invited","payload":{"org":"acme","invitee":"zed","role":"member"}}`), want: nothing},
+		{name: "invitation accepted", typ: "invitation_accepted", event: fixed(`{"actor":"zed","type":"invitation_accepted","payload":{"org":"acme","invitee":"zed"}}`), want: nothing},
+		{name: "member's role changed", typ: "member_role_changed", event: fixed(`{"actor":"owen","type":"member_role_changed","payload":{"org":"acme","member":"zed","role":"admin"}}`), want: nothing},
+		{name: "membership publicised", typ: "membership_publicised", event: fixed(`{"actor":"zed","type":"membership_publicised","payload":{"org":"acme","member":"zed"}}`), want: nothing},
+		{name: "membership concealed", typ: "membership_concealed", event: fixed(`{"actor":"zed","type":"membership_concealed","payload":{"org":"acme","member":"zed"}}`), want: nothing},
+		{name: "member removed", typ: "member_removed", event: fixed(`{"actor":"owen","type":"member_removed","payload":{"org":"acme","member":"zed"}}`), want: nothing},
+		{name: "repository created", typ: "repo_created", watch: []string{"repo acme/web"}, event: fixed(`{"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"web","visibility":"public","auto_init":true}}`), want: subjects("repo acme/web")},
+		{name: "repository forked", typ: "repo_forked", event: fixed(`{"actor":"alice","type":"repo_forked","payload":{"source":"acme/api","owner":"alice","name":"api"}}`), want: nothing},
+		{name: "repository settings changed", typ: "repo_settings_changed", event: fixed(`{"actor":"owen","type":"repo_settings_changed","payload":{"repo":"acme/api","homepage":"https://example.com"}}`), want: subjects("repo acme/api")},
+		{name: "repository made private", typ: "repo_visibility_changed", event: fixed(`{"actor":"owen","type":"repo_visibility_changed","payload":{"repo":"acme/web","visibility":"private"}}`), want: subjects("repo acme/web")},
+		{name: "repository archived", typ: "repo_archived", event: fixed(`{"actor":"owen","type":"repo_archived","payload":{"repo":"acme/web"}}`), want: subjects("repo acme/web")},
+		{name: "repository unarchived", typ: "repo_unarchived", event: fixed(`{"actor":"owen","type":"repo_unarchived","payload":{"repo":"acme/web"}}`), want: subjects("repo acme/web")},
+		{name: "collaborator added", typ: "collaborator_added", event: fixed(`{"actor":"owen","type":"collaborator_added","payload":{"repo":"acme/api","user":"frank","permission":"write"}}`), want: nothing},
+		{name: "collaborator's permission changed", typ: "collaborator_permission_changed", event: fixed(`{"actor":"owen","type":"collaborator_permission_changed","payload":{"repo":"acme/api","user":"frank","permission":"read"}}`), want: nothing},
+		{name: "collaborator removed", typ: "collaborator_removed", event: fixed(`{"actor":"owen","type":"collaborator_removed","payload":{"repo":"acme/api","user":"frank"}}`), want: nothing},
+		// An installation's updatedAt is served by no implemented operation, so
+		// these show only that nothing else moves; the projection's tests
+		// cover the installation's own.
+		{name: "App registered", typ: "app_registered", event: fixed(`{"actor":"owen","type":"app_registered","payload":{"slug":"acme-writer","name":"Acme Writer","owner":"acme"}}`), want: nothing},
+		{name: "App installed", typ: "app_installed", event: fixed(`{"actor":"owen","type":"app_installed","payload":{"app":"acme-writer","org":"acme","repository_selection":"all","permissions":{"metadata":"read"}}}`), want: nothing},
+		{name: "App installation changed", typ: "app_installation_changed", event: fixed(`{"actor":"owen","type":"app_installation_changed","payload":{"app":"acme-writer","org":"acme","repository_selection":"selected","repositories":["api"],"permissions":{"metadata":"read"}}}`), want: nothing},
+		{name: "App uninstalled", typ: "app_uninstalled", event: fixed(`{"actor":"owen","type":"app_uninstalled","payload":{"app":"acme-writer","org":"acme"}}`), want: nothing},
+		{name: "token issued", typ: "token_issued", event: fixed(`{"actor":"zed","type":"token_issued","payload":{"token":"fake-token-zed","login":"zed"}}`), want: nothing},
+	}
+}

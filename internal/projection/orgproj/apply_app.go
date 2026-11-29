@@ -48,12 +48,14 @@ func findInstallation(ctx context.Context, tx *sql.Tx, app, org string) (int64, 
 	return id.Int64, nil
 }
 
-func applyAppInstallationChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.AppInstallationChanged) error {
+// applyAppInstallationChanged records the new selection and permissions; the
+// installation's updated_at is bumpRules'.
+func applyAppInstallationChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.AppInstallationChanged) error {
 	id, err := findInstallation(ctx, tx, p.App, p.Org)
 	if err != nil {
 		return err
 	}
-	if err := execOne(ctx, tx, `UPDATE installations SET selection = ?, updated_at = ? WHERE id = ?`, string(p.Selection), ts(ev), id); err != nil {
+	if err := execOne(ctx, tx, `UPDATE installations SET selection = ? WHERE id = ?`, string(p.Selection), id); err != nil {
 		return err
 	}
 	if err := exec(ctx, tx, `DELETE FROM installation_repos WHERE installation_id = ?`, id); err != nil {

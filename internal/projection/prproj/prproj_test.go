@@ -130,6 +130,30 @@ func TestEveryPullRequestEventTypeIsHandled(t *testing.T) {
 	}
 }
 
+// TestEveryEventTypeHasABumpRule: the bump table has a row for every event
+// type the domain owns and no other, each with a status and a source (card
+// 013), so a new event type can't forget its updatedAt rule.
+func TestEveryEventTypeHasABumpRule(t *testing.T) {
+	t.Parallel()
+
+	rules := prproj.BumpRules()
+	for _, p := range prdomain.New(orgdomain.New()).Payloads() {
+		r, ok := rules[p.EventType()]
+		switch {
+		case !ok:
+			t.Errorf("%s has no bump rule", p.EventType())
+		case r.Bumps == "" || r.Source == "":
+			t.Errorf("%s: rule %+v says neither what it bumps nor where it comes from", p.EventType(), r)
+		case !slices.Contains([]projection.Status{projection.Known, projection.Captured, projection.Observed, projection.Believed}, r.Status):
+			t.Errorf("%s: rule has status %q", p.EventType(), r.Status)
+		}
+		delete(rules, p.EventType())
+	}
+	for typ := range rules {
+		t.Errorf("a bump rule for %s, which the domain doesn't own", typ)
+	}
+}
+
 func TestStoryCoversEveryEventType(t *testing.T) {
 	t.Parallel()
 

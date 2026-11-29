@@ -246,9 +246,10 @@ func conversationTables() []string {
 		`CREATE INDEX issue_comments_by_pull ON issue_comments (pull_id, id)`,
 
 		// state is the verdict submitted; dismissed says a dismissal followed.
-		// created, published and updated times are all submitted_at in the twin
+		// created and published times are submitted_at in the twin
 		// (docs/domain-pull-requests.md "Reviews": pending reviews are not
-		// modelled). commit_sha is the head when it was submitted.
+		// modelled); updated_at starts there and the bump rules move it (a
+		// dismissal, captured). commit_sha is the head when it was submitted.
 		`CREATE TABLE reviews (
 		id INTEGER PRIMARY KEY,
 		pull_id INTEGER NOT NULL REFERENCES pulls (id),
@@ -257,6 +258,7 @@ func conversationTables() []string {
 		body TEXT,
 		commit_sha TEXT NOT NULL,
 		submitted_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
 		dismissed INTEGER NOT NULL DEFAULT 0,
 		dismissal_message TEXT,
 		dismissed_by_id INTEGER REFERENCES actors (id),

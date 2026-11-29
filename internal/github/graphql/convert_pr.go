@@ -273,10 +273,10 @@ func reviewModel(rv prproj.Review) (*model.PullRequestReview, error) {
 		return nil, err
 	}
 	path := fmt.Sprintf("%s#pullrequestreview-%d", rv.WebPath(), rv.ID)
-	at := timestamp(rv.SubmittedAt) // the twin's created, published, submitted and updated times are one (no pending reviews)
+	at := timestamp(rv.SubmittedAt) // the twin's created, published and submitted times are one (no pending reviews)
 	return &model.PullRequestReview{
 		ID: rv.NodeID(), DatabaseID: intp(rv.ID), Author: actorModel(rv.Author), AuthorAssociation: association(rv.AuthorAssociation),
-		State: state, Body: rv.Body, SubmittedAt: &at, CreatedAt: at, UpdatedAt: at, PublishedAt: &at,
+		State: state, Body: rv.Body, SubmittedAt: &at, CreatedAt: at, UpdatedAt: timestamp(rv.UpdatedAt), PublishedAt: &at,
 		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
 	}, nil
 }

@@ -83,9 +83,9 @@ Systems, in order, each in the tick of the event that needs it:
 2. `pull_git` (every open pull request): head, base and merge base, commits, changed files, additions and deletions, the patch of each file. Not run for closed or merged pull requests, which keep what they had.
 3. `threads` (every open pull request's threads): outdated, and the lines now. believed: a thread on the new side follows its line through the changes since the commit it was made on and is outdated when the line changed or went or the file left the diff; on the old side it is outdated when its file leaves the diff. The line of an outdated thread is null (observed).
 4. `counts`: comment and review counts, and each repository's `open_issues`.
-5. `updated_at`: the bump table, `bump.go`, row by row from [the doc](domain-pull-requests.md#updatedat). No reaction bumps, nor defining a label or milestone, a review rule or mergeability. A push bumps the open pull requests it is the head of, at the push's time. Cards 013 (rules) and 014 (`reviewDecision`, a system before `updated_at`) hook in here.
+5. `updated_at`: the bump table, `bump.go`, one entry per event type from [the doc](domain-pull-requests.md#updatedat), for pull requests and their children ([projection.md](projection.md#updatedat-bump-rules)). Card 014 (`reviewDecision`, a system before `updated_at`) hooks in here.
 
-The tests: incremental equals rebuilt after every event (clock still and stepping); the validation index equals the tables for every pull request and every repository's commits after every event; counts and `updated_at` are recomputed by separate code (the second written from the doc, not from `bump.go`); and the base world passes the same.
+The tests: incremental equals rebuilt after every event (clock still and stepping); the validation index equals the tables for every pull request and every repository's commits after every event; counts and the `updated_at` of pull requests and their children are recomputed by separate code (written from the doc, not from `bump.go`); and the base world passes the same.
 
 ## Decisions
 

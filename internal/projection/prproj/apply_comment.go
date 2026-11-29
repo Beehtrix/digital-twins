@@ -24,8 +24,10 @@ func applyIssueCommentPosted(ctx context.Context, tx *sql.Tx, ev eventlog.Event,
 		ev.Seq, pull, author, p.Body, ts(ev), ts(ev))
 }
 
-func applyIssueCommentEdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueCommentEdited) error {
-	return execOne(ctx, tx, `UPDATE issue_comments SET body = ?, updated_at = ? WHERE id = ?`, p.Body, ts(ev), p.Comment)
+// applyIssueCommentEdited changes the body; the comment's updated_at is
+// bumpRules'.
+func applyIssueCommentEdited(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueCommentEdited) error {
+	return execOne(ctx, tx, `UPDATE issue_comments SET body = ? WHERE id = ?`, p.Body, p.Comment)
 }
 
 func applyIssueCommentDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueCommentDeleted) error {
@@ -51,8 +53,8 @@ func applyReviewSubmitted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p 
 	if err != nil {
 		return err
 	}
-	if err := execOne(ctx, tx, `INSERT INTO reviews (id, pull_id, author_id, state, body, commit_sha, submitted_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		ev.Seq, pull, author, string(p.State), null(p.Body), head, ts(ev)); err != nil {
+	if err := execOne(ctx, tx, `INSERT INTO reviews (id, pull_id, author_id, state, body, commit_sha, submitted_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		ev.Seq, pull, author, string(p.State), null(p.Body), head, ts(ev), ts(ev)); err != nil {
 		return err
 	}
 	for i, c := range p.Comments {
@@ -105,8 +107,10 @@ func applyThreadUnresolved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p 
 	return execOne(ctx, tx, `UPDATE review_threads SET is_resolved = 0, resolved_by_id = NULL WHERE id = ?`, p.Thread)
 }
 
-func applyReviewCommentEdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.ReviewCommentEdited) error {
-	return execOne(ctx, tx, `UPDATE review_comments SET body = ?, updated_at = ? WHERE id = ?`, p.Body, ts(ev), p.Comment)
+// applyReviewCommentEdited changes the body; the comment's updated_at is
+// bumpRules'.
+func applyReviewCommentEdited(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.ReviewCommentEdited) error {
+	return execOne(ctx, tx, `UPDATE review_comments SET body = ? WHERE id = ?`, p.Body, p.Comment)
 }
 
 // applyReviewCommentDeleted removes the comment and its reactions, and the

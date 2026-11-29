@@ -633,9 +633,12 @@ type Review struct {
 	// Body is empty for a review with no text (GraphQL's is non-null).
 	Body      string
 	CommitSHA string
-	// SubmittedAt is also when the review was created, published and last
-	// updated: pending reviews aren't modelled (docs/domain-pull-requests.md).
+	// SubmittedAt is also when the review was created and published: pending
+	// reviews aren't modelled (docs/domain-pull-requests.md).
 	SubmittedAt time.Time
+	// UpdatedAt starts at SubmittedAt and moves by the bump rules (a
+	// dismissal moves it, captured).
+	UpdatedAt time.Time
 	// Comments is how many review comments it holds.
 	Comments int
 }
@@ -669,7 +672,7 @@ func reviewStateCond(s ReviewState) (string, bool) {
 	return "", false
 }
 
-const reviewColumns = `r.id, r.author_id, r.state, r.dismissed, r.body, r.commit_sha, r.submitted_at,
+const reviewColumns = `r.id, r.author_id, r.state, r.dismissed, r.body, r.commit_sha, r.submitted_at, r.updated_at,
 	(SELECT COUNT(*) FROM review_comments c WHERE c.review_id = r.id)`
 
 // Reviews lists a pull request's reviews in the order GitHub does (observed:
@@ -714,6 +717,7 @@ func (e *env) reviews(ctx context.Context, ref PullRef, conds []string, args []a
 		rv               Review
 		author           int64
 		state, submitted string
+		updated          string
 		dismissed        int
 		body             sql.NullString
 	}
@@ -722,7 +726,7 @@ func (e *env) reviews(ctx context.Context, ref PullRef, conds []string, args []a
 		Key: `r.submitted_at`, Key2: `r.submitted_at`, ID: `r.id`, CheckKey: isTimestamp, Page: page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			x := row{rv: Review{PullRef: ref}}
-			return x, scanErr(scan(&x.rv.ID, &x.author, &x.state, &x.dismissed, &x.body, &x.rv.CommitSHA, &x.submitted, &x.rv.Comments))
+			return x, scanErr(scan(&x.rv.ID, &x.author, &x.state, &x.dismissed, &x.body, &x.rv.CommitSHA, &x.submitted, &x.updated, &x.rv.Comments))
 		},
 	})
 	if err != nil {
@@ -744,7 +748,10 @@ func (e *env) reviews(ctx context.Context, ref PullRef, conds []string, args []a
 		if x.dismissed != 0 {
 			rv.State = ReviewDismissed
 		}
-		rv.SubmittedAt, err = parseTime(x.submitted, "submitted_at", rv.ID)
+		if rv.SubmittedAt, err = parseTime(x.submitted, "submitted_at", rv.ID); err != nil {
+			return Review{}, err
+		}
+		rv.UpdatedAt, err = parseTime(x.updated, "updated_at", rv.ID)
 		return rv, err
 	})
 }
