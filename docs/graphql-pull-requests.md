@@ -43,7 +43,7 @@ Keyed cursors are made by `projection.Paginate` (now with an optional second key
 ## Derived fields and constants
 
 - **`mergeable`** is `UNKNOWN` until a `mergeability_calculated` event says otherwise, and always for a merged pull request (observed). The "unknown for N seconds" rule is backlog (`mergeable-timing-toggles`).
-- **`reviewDecision`** is null where the base branch has no review rule (observed, even with approvals). With a rule it answers `NOT_IMPLEMENTED` naming card 014, which computes it: the twin never guesses.
+- **`reviewDecision`** is the projection's `reviews` system's (card 014), by the rules in [domain-pull-requests.md](domain-pull-requests.md#review-decision): each writer's latest approval or change request is their vote, a change request wins, a rule's count decides between `APPROVED` and `REVIEW_REQUIRED`, and without a rule it is null until someone gives a verdict (captured). Stale approvals read `DISMISSED`, with the push's time as their `updatedAt`.
 - **`authorAssociation`** is computed at read time from membership, grants and merged commits (`read_assoc.go`).
 - **Threads**: `isCollapsed` equals `isResolved` (observed); `line` and `startLine` are null when outdated, and a current one-line thread's `startLine` equals its `line` (observed).
 - **Reviews**: the twin has no pending reviews, so `createdAt`, `submittedAt` and `publishedAt` are one time. `updatedAt` starts there and moves to a dismissal's time (captured, card 013).

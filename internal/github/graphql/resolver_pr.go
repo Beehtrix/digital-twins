@@ -135,25 +135,25 @@ type pullRequestResolver struct {
 	r *Resolver
 }
 
-// ReviewDecision is null where the base branch has no review rule (observed),
-// and not computed where it has one: card 014 builds that. See
-// prproj.Reader.ReviewDecision.
+// ReviewDecision is the projection's reviewDecision (prproj decision.go):
+// null without a rule requiring reviews until someone gives a verdict.
 func (pr pullRequestResolver) ReviewDecision(ctx context.Context, obj *model.PullRequest) (*model.PullRequestReviewDecision, error) {
 	id, err := pullIDOf(obj.ID)
 	if err != nil {
 		return nil, err
 	}
 	decision, err := pr.r.pulls.ReviewDecision(ctx, viewerOf(ctx), id)
-	if errors.Is(err, prproj.ErrReviewDecisionUnknown) {
-		return nil, notImplementedArg("PullRequest.reviewDecision (the base branch has a review rule: card 014)")
-	}
 	if err != nil {
 		return nil, fail(err, fmt.Sprintf(missingPull, obj.Number))
 	}
-	if decision != nil {
-		return nil, fmt.Errorf("%w: a computed review decision", ErrUnexpected)
+	if decision == nil {
+		return nil, nil //nolint:nilnil // null: no rule requiring reviews and no verdict
 	}
-	return nil, nil //nolint:nilnil // null: no review rule
+	d := model.PullRequestReviewDecision(*decision)
+	if !d.IsValid() {
+		return nil, fmt.Errorf("%w: review decision %q", ErrUnexpected, *decision)
+	}
+	return &d, nil
 }
 
 func (pr pullRequestResolver) Labels(ctx context.Context, obj *model.PullRequest, after, before *string, first, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error) {

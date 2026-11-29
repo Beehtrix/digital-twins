@@ -4,7 +4,7 @@ Needs test org: for the items marked "record first".
 
 Left by card 019 ([REST pull requests](../../docs/rest-pull-requests.md#deferred)), roughly by how often consumers ask:
 
-- `mergeable_state` on `GET /pulls/{n}`: needs card 014's `reviewDecision` under a review rule (and `mergeStateStatus` on GraphQL with it). `rebaseable` with it.
+- `mergeable_state` on `GET /pulls/{n}`: needs mergeability modelled beyond the seeded event (draft, behind); card 014's `reviewDecision` is there to read (and `mergeStateStatus` on GraphQL with it). `rebaseable` with it.
 - `merge_commit_sha` for an open pull request: GitHub sends the SHA of its test merge (observed); the twin has none and sends `null`. Needs a test-merge commit in the git model, with mergeability.
 - `GET /repos/{o}/{r}/issues/{n}` for a pull request (the issue `id`, the PR's `node_id`, its `comments` count, labels and the `reactions` rollup), so the agreement tests can compare GraphQL's `PullRequest.reactionGroups`; and `GET /issues` listing pull requests, behind the consistency toggle.
 - `sort=popularity` and `sort=long-running` on `GET /pulls` (501 now): record how GitHub orders them first.

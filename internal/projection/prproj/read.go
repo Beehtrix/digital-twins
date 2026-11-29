@@ -19,7 +19,7 @@ import (
 // them, in read.go (pull requests), read_children.go (labels, files, commits,
 // comments, reviews, threads, reactions, people), read_assoc.go
 // (authorAssociation), read_place.go (where a review comment sits in the
-// diff) and read_decision.go (what is known of reviewDecision). Every read
+// diff) and read_decision.go (reviewDecision). Every read
 // takes the Viewer, so who may see what is decided here, once: a pull request
 // and everything on it is visible exactly when its repository is (docs/
 // domain-pull-requests.md "Visibility").
@@ -101,8 +101,8 @@ type Pull struct {
 	// conflicting is what mergeability_calculated last said, nil if it never
 	// has.
 	conflicting *bool
-	// RequiresReview says the base branch has a review rule: reviewDecision
-	// is null without one (observed) and needs card 014 with one.
+	// RequiresReview says the base branch has a review rule requiring at
+	// least one approval.
 	RequiresReview bool
 }
 
@@ -156,7 +156,7 @@ const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, p.auth
 	p.merge_commit_sha, p.merged_by_id, p.milestone_id, p.created_at, p.updated_at, p.closed_at, p.merged_at,
 	p.additions, p.deletions, p.changed_files, p.commit_count, p.comment_count, p.review_count, p.review_comment_count,
 	p.conflicting,
-	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch)`
+	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch AND rr.required_approvals > 0)`
 
 // pullFrom joins a viewer to the pull requests of the repositories they may
 // see. It has one bind argument, orgproj.ViewerKey.

@@ -3,7 +3,7 @@
 // comments, reviews, threads and reactions, and the commits they are made of;
 // the code that applies each of prdomain's event types to them; and the
 // systems that compute derived state (changed files, commits, counts,
-// outdated threads, updatedAt).
+// outdated threads, stale approvals, reviewDecision, updatedAt).
 //
 // It runs beside orgproj and reads its tables (repositories, actors). It
 // writes none of them, except through orgproj.RecordPush, which records what a
@@ -71,11 +71,11 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 //  3. threads: whether each open pull request's review threads are outdated,
 //     and the lines they sit on now.
 //  4. counts: comment and review counts.
-//  5. updated_at: bumps, by the table in bump.go (one rule per event type).
-//
-// Card 014 adds reviewDecision as a system after pull_git (it needs the
-// reviews and, for stale approvals, the new head) and before updated_at. See
-// docs/projection.md "Where later systems go".
+//  5. reviews: the approvals a push makes stale, and every pull request's
+//     reviewDecision (decision.go). It runs for every event, because a
+//     reviewer's permission, which the organisation domain changes, decides
+//     whether their review counts.
+//  6. updated_at: bumps, by the table in bump.go (one rule per event type).
 func (m *Module) Systems() []projection.System {
 	own := func(ev eventlog.Event) bool { _, ok := m.handlers[ev.Type()]; return ok }
 	return []projection.System{
@@ -83,6 +83,7 @@ func (m *Module) Systems() []projection.System {
 		{Name: "pull_git", Run: ifOwn(own, runPullGit)},
 		{Name: "threads", Run: ifOwn(own, runThreads)},
 		{Name: "counts", Run: ifOwn(own, runCounts)},
+		{Name: "reviews", Run: runReviews},
 		{Name: "updated_at", Run: runBumps(m.bumps)},
 	}
 }

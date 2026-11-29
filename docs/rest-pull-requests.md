@@ -41,7 +41,7 @@ Derived and modelled fields worth knowing:
 
 - **`head` and `base`**: `label` is `owner:ref`, `user` the repository's owner, `repo` the repository **without `permissions`** (observed), `sha` GraphQL's `headRefOid` and `baseRefOid` (a closed or merged pull request keeps the head it had).
 - **`merge_commit_sha`** (2022-11-28 only, as `assignee`) is the merge commit once merged and `null` otherwise. **A known divergence**: GitHub gives an open pull request the SHA of its test merge (observed); the twin makes no test merge. Backlog.
-- **`mergeable`** is the projection's (null until computed or once merged: observed `null` on a merged one). **`mergeable_state` is not served** (listed in `X-Twin-Omitted-Fields`): under a review rule it needs `reviewDecision`, which waits for card 014, and the twin never guesses. `rebaseable` and `stack` are not served either.
+- **`mergeable`** is the projection's (null until computed or once merged: observed `null` on a merged one). **`mergeable_state` is not served** (listed in `X-Twin-Omitted-Fields`): it needs the review decision (card 014 computes it) and mergeability modelled beyond the seeded event (draft, behind, checks), and the twin never guesses. `rebaseable` and `stack` are not served either.
 - **Labels** are in creation order (believed; GraphQL's default). **Milestone** `open_issues` and `closed_issues` count its pull requests (merged counts as closed), as the twin has no issues.
 - **Files**: `blob_url`, `raw_url` and `contents_url` name the head commit, or the base for a removed file, with the path escaped as **one segment** (`docs%2Foncall.md`, observed); `sha` is the blob there (the old blob for a removed file, observed); `patch` is absent when empty. `previous_filename` isn't served (no renames are detected).
 - **Commits**: `author` and `committer` are the accounts the emails map to, `null` for none; `commit.tree` and `parents` are git's.
@@ -76,10 +76,10 @@ The caps of 250 commits and 3000 files; label order; the reactions lists' `Link`
 ## Decisions
 
 - **One read per list, shared with GraphQL.** `prproj.Reader` grew `PullIssueComments`, `RepoIssueComments`, `PullReviewComments` and `RepoReviewComments` (with `CommentQuery`: sort, direction, `since`), and the GraphQL connections use the same queries keyed on `created_at`; nothing is queried twice.
-- **`mergeable_state` waits for card 014** rather than being computed from a guessed review decision.
+- **`mergeable_state` waits for mergeability** (backlog) rather than being computed from half its inputs; the review decision it needs exists since card 014.
 - **`merge_commit_sha` is null for an unmerged pull request** until a test merge is modelled.
 - **A path ID that isn't under the path is a 404**, checked after the read, so a review or comment can't be reached through another pull request or repository.
 
 ## Deferred
 
-In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): `GET /issues/{n}` for a pull request (and its `reactions` rollup, which GraphQL's `reactionGroups` would compare with), the test merge's `merge_commit_sha`, `mergeable_state` (after 014), `rebaseable`, `stack`, the `popularity` and `long-running` sorts, `performed_via_github_app` and `minimized`, label `archived_at` (sent by GitHub, absent from its description), and the deep-page cap.
+In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): `GET /issues/{n}` for a pull request (and its `reactions` rollup, which GraphQL's `reactionGroups` would compare with), the test merge's `merge_commit_sha`, `mergeable_state`, `rebaseable`, `stack`, the `popularity` and `long-running` sorts, `performed_via_github_app` and `minimized`, label `archived_at` (sent by GitHub, absent from its description), and the deep-page cap.

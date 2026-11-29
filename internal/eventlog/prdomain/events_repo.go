@@ -198,8 +198,9 @@ func (p MilestoneChanged) apply(d *Domain, _ eventlog.Event) {
 
 // ReviewRuleSet is a repository admin setting what a branch requires of
 // reviews. The twin models the count only, and whether a push dismisses
-// approvals (docs/domain-pull-requests.md "Review decision"); reviewDecision
-// reads it (card 014).
+// approvals (docs/domain-pull-requests.md "Review decision"); the
+// projection's reviews system reads it. A count of 0 keeps the rule for
+// dismissing stale approvals but requires no review (believed).
 type ReviewRuleSet struct {
 	Repo              string `json:"repo"`
 	Branch            string `json:"branch"`
@@ -372,6 +373,18 @@ func (p CommitsPushed) apply(d *Domain, ev eventlog.Event) {
 		store.Add(c)
 	}
 	store.SetBranch(p.Branch, commits[len(commits)-1].SHA)
+	// The approvals the push makes stale are dismissed, as the projection's
+	// reviews system dismisses them, so a review_dismissed of one is refused.
+	for _, pr := range rs.prs {
+		if pr.state != Open || pr.head != p.Branch || !rs.rules[pr.base].DismissStale {
+			continue
+		}
+		for _, r := range pr.reviews {
+			if r.state == Approved {
+				r.dismissed = true
+			}
+		}
+	}
 }
 
 // planError sorts a git model error into the log's classes.

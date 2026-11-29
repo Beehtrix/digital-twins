@@ -59,8 +59,9 @@ const (
 
 // pullObj builds the fields pull-request-simple and pull-request share. full
 // adds the single GET's own fields (counts, merge state). mergeable_state is
-// not served yet: under a review rule it needs the review decision, which is
-// card 014's, and the twin never guesses (docs/rest-pull-requests.md).
+// not served yet: it needs mergeability modelled beyond the seeded event
+// (draft, behind, checks) as well as the review decision, and the twin never
+// guesses (docs/rest-pull-requests.md; backlog: rest-pull-request-extras).
 func (s *service) pullObj(ctx context.Context, x *exchange, v auth.Viewer, p prproj.Pull, full bool) (*obj, error) {
 	u := x.pullURLs(p.PullRef)
 	statuses := u.repo + "/statuses/" + p.HeadSHA

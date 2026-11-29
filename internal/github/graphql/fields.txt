@@ -140,8 +140,8 @@ RepositoryCollaboratorEdge.permission
 Repository.pullRequests
 Repository.pullRequest
 
-# PullRequest. reviewDecision is served as null where the base branch has no
-# review rule and not implemented where it has one (card 014).
+# PullRequest. reviewDecision is computed by the projection's reviews system
+# (card 014).
 PullRequest.id
 PullRequest.databaseId
 PullRequest.fullDatabaseId

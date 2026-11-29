@@ -302,11 +302,16 @@ func pullCases() []bumpCase {
 		{name: "mergeability computed", typ: "mergeability_calculated", event: fixed(`{"actor":"twin","type":"mergeability_calculated","payload":{` + p3 + `,"conflicting":false}}`), want: nothing},
 
 		// Pushes: the head's pull requests at the push's time, whatever the
-		// commits' dates (captured); not the base's (believed).
+		// commits' dates (captured); not the base's (believed). acme/api's
+		// rule dismisses stale approvals, so dana's approval of api#3 takes
+		// the push's time too (captured).
 		{name: "a push to the head with commits dated 2020", typ: "commits_pushed", event: func(b *bumpRun) string {
+			b.ids["stale approval"] = b.find("/repos/acme/api/pulls/3/reviews?per_page=100", func(x map[string]any) bool { return x["state"] == "APPROVED" })
 			head := str(obj(obj(b.cl.get(b.owner, "/repos/acme/api/pulls/3").body)["head"])["ref"])
 			return `{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"` + head + `","commits":[{"message":"Old","author":{"name":"Alice","email":"alice@example.com","date":"2020-01-02T03:04:05Z"},"files":[{"path":"old.txt","content":"old\n"}]}]}}`
-		}, want: pr3},
+		}, want: func(b *bumpRun) []string {
+			return []string{"acme/api#3", fmt.Sprintf("review %d", b.ids["stale approval"])}
+		}},
 		{name: "a push to the base", typ: "commits_pushed", event: fixed(`{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"main","commits":[{"message":"Base moves","files":[{"path":"base.txt","content":"base\n"}]}]}}`), want: nothing},
 
 		// Opening sets updatedAt to createdAt; a merge bumps the pull request
@@ -351,7 +356,7 @@ func commentCases() []bumpCase {
 			b.ids["owen's review"] = b.find("/repos/acme/api/pulls/3/reviews?per_page=100", func(x map[string]any) bool { return login(x) == "owen" })
 			return fmt.Sprintf(`{"actor":"erin","type":"reaction_added","payload":{`+p3+`,"subject":"review","id":%d,"content":"rocket"}}`, b.ids["owen's review"])
 		}, want: nothing},
-		{name: "review dismissed", typ: "review_dismissed", event: func(b *bumpRun) string {
+		{name: "review dismissed", typ: "review_dismissed", setup: `{"actor":"bob","type":"review_submitted","payload":{` + p3 + `,"state":"approved"}}`, event: func(b *bumpRun) string {
 			b.ids["approval"] = b.find("/repos/acme/api/pulls/3/reviews?per_page=100", func(x map[string]any) bool { return x["state"] == "APPROVED" })
 			return fmt.Sprintf(`{"actor":"alice","type":"review_dismissed","payload":{`+p3+`,"review":%d,"message":"Out of date."}}`, b.ids["approval"])
 		}, want: func(b *bumpRun) []string {

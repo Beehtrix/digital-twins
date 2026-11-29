@@ -259,8 +259,9 @@ func (p ReviewSubmitted) apply(d *Domain, ev eventlog.Event) {
 
 // ReviewDismissed is someone with write dismissing an approval or a request
 // for changes, with a message. A comment-only review can't be dismissed (as on
-// GitHub). Approvals made stale by a push are dismissed by the projection when
-// the review rule says so, not by an event, and so are not tracked here.
+// GitHub). Approvals made stale by a push are dismissed without an event, when
+// the review rule says so (CommitsPushed.apply marks them here, and the
+// projection's reviews system there), so dismissing one again is refused.
 type ReviewDismissed struct {
 	Repo    string `json:"repo"`
 	Number  int    `json:"number"`

@@ -249,7 +249,7 @@ func (p PRReopened) apply(d *Domain, _ eventlog.Event) {
 // tip. It refuses a draft and one marked conflicting by a
 // mergeability_calculated event. believed: it does not refuse a pull request
 // whose review rule is unmet, which GitHub does for a non-admin on a protected
-// branch; card 014 decides, with reviewDecision.
+// branch (backlog: merge-review-gate).
 type PRMerged struct {
 	Repo   string               `json:"repo"`
 	Number int                  `json:"number"`

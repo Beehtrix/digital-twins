@@ -614,20 +614,39 @@ func TestReactionGroups(t *testing.T) {
 	}
 }
 
-// reviewDecision is null without a review rule and unknown with one: the twin
-// never invents a value (card 014 computes it).
-func TestReviewDecisionWaitsForCard014(t *testing.T) {
+// The base world's reviewDecisions, from its stories (docs/base-world.md):
+// acme/api's rule on main counts bob's approvals but not dana's, and the
+// push after bob's approval of api#3 made it stale. Without a rule the
+// decision is null until a verdict.
+func TestBaseWorldReviewDecisions(t *testing.T) {
 	t.Parallel()
 	r, _ := reader(t)
 	ctx := t.Context()
 	owen := prproj.Viewer(world.Owner)
-	withRule := mustPull(t, r, owen, world.RepoAPI, 3)
-	if _, err := r.ReviewDecision(ctx, owen, withRule.ID); !errors.Is(err, prproj.ErrReviewDecisionUnknown) {
-		t.Errorf("under a review rule: %v, want ErrReviewDecisionUnknown", err)
-	}
-	noRule := mustPull(t, r, owen, world.RepoOps, 2)
-	if got, err := r.ReviewDecision(ctx, owen, noRule.ID); err != nil || got != nil {
-		t.Errorf("without a rule: %v, %v, want null (observed)", got, err)
+	for _, c := range []struct {
+		repo   string
+		number int
+		want   string
+	}{
+		{world.RepoAPI, 3, prproj.DecisionReviewRequired},   // bob's approval stale, dana's doesn't count
+		{world.RepoAPI, 4, prproj.DecisionReviewRequired},   // a draft nobody reviewed
+		{world.RepoAPI, 5, prproj.DecisionChangesRequested}, // closed with bob's change request
+		{world.RepoAPI, 9, prproj.DecisionApproved},         // bob's change request dismissed, then his approval
+		{world.RepoOps, 2, prproj.DecisionApproved},         // no rule: bob's approval is the verdict
+		{world.RepoBilling, 1, "null"},                      // no rule, only comments
+	} {
+		p := mustPull(t, r, owen, c.repo, c.number)
+		got, err := r.ReviewDecision(ctx, owen, p.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gotS := "null"
+		if got != nil {
+			gotS = *got
+		}
+		if gotS != c.want {
+			t.Errorf("%s#%d: %s, want %s", c.repo, c.number, gotS, c.want)
+		}
 	}
 }
 

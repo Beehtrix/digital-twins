@@ -121,7 +121,7 @@ func repoTables() []string {
 		UNIQUE (repo_id, number)
 	) STRICT`,
 
-		// What a branch requires of reviews. reviewDecision (card 014) reads it.
+		// What a branch requires of reviews. The reviews system reads it.
 		`CREATE TABLE review_rules (
 		repo_id INTEGER NOT NULL REFERENCES repos (id),
 		branch TEXT NOT NULL,
@@ -179,6 +179,8 @@ func pullTables() []string {
 		comment_count INTEGER NOT NULL DEFAULT 0,
 		review_comment_count INTEGER NOT NULL DEFAULT 0,
 		review_count INTEGER NOT NULL DEFAULT 0,
+		-- the reviews system's (card 014); NULL is GraphQL's null
+		review_decision TEXT CHECK (review_decision IN ('APPROVED', 'CHANGES_REQUESTED', 'REVIEW_REQUIRED')),
 		UNIQUE (repo_id, number)
 	) STRICT`,
 		// The listings: by repository in each order, ending in the ID tie-break.
@@ -245,7 +247,10 @@ func conversationTables() []string {
 	) STRICT`,
 		`CREATE INDEX issue_comments_by_pull ON issue_comments (pull_id, id)`,
 
-		// state is the verdict submitted; dismissed says a dismissal followed.
+		// state is the verdict submitted; dismissed says a dismissal followed:
+		// a review_dismissed event (with its message and who), or a push that
+		// made an approval stale under a rule that dismisses them (the reviews
+		// system: no message or actor, and updated_at the push's time).
 		// created and published times are submitted_at in the twin
 		// (docs/domain-pull-requests.md "Reviews": pending reviews are not
 		// modelled); updated_at starts there and the bump rules move it (a

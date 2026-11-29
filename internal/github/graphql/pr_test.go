@@ -269,22 +269,26 @@ func checkPullCommitsAndComments(t *testing.T, pr map[string]any) {
 // checkPullReviews checks acme/api#3's reviews.
 func checkPullReviews(t *testing.T, pr map[string]any) {
 	t.Helper()
-	// Reviews: chronological, the dismissal states, equal times.
+	// Reviews: chronological, the dismissal states, equal times but for the
+	// stale approval's updatedAt, which is the push's.
 	nodes := arr(lookup(pr, "reviews", "nodes"))
 	states := make([]string, 0, len(nodes))
 	for _, n := range nodes {
 		rv := obj(n)
 		states = append(states, str(rv["state"]))
-		if rv["submittedAt"] != rv["createdAt"] || rv["createdAt"] != rv["updatedAt"] || rv["updatedAt"] != rv["publishedAt"] {
+		if rv["submittedAt"] != rv["createdAt"] || rv["createdAt"] != rv["publishedAt"] {
 			t.Errorf("review times differ: %v", rv)
+		}
+		if stale := rv["state"] == "DISMISSED"; stale == (rv["updatedAt"] == rv["createdAt"]) {
+			t.Errorf("review updatedAt %v (dismissed: %v), created %v", rv["updatedAt"], stale, rv["createdAt"])
 		}
 		if lookup(rv, "pullRequest", "number") != 3.0 || len(str(lookup(rv, "commit", "oid"))) != 40 {
 			t.Errorf("review %v", rv)
 		}
 	}
-	// Bob's, the bot's, Alice's two replies (each its own review), Bob's and
-	// Dana's approvals.
-	if want := []string{"COMMENTED", "COMMENTED", "COMMENTED", "COMMENTED", "APPROVED", "APPROVED"}; !slices.Equal(states, want) {
+	// Bob's, the bot's, Alice's two replies (each its own review), Bob's
+	// approval (dismissed as stale by the push after it) and Dana's.
+	if want := []string{"COMMENTED", "COMMENTED", "COMMENTED", "COMMENTED", "DISMISSED", "APPROVED"}; !slices.Equal(states, want) {
 		t.Errorf("review states %v, want %v", states, want)
 	}
 }
@@ -821,18 +825,23 @@ func TestPullRequestNodes(t *testing.T) {
 	}
 }
 
-// reviewDecision is null where there is no review rule (observed) and not
-// implemented where there is one: card 014 computes it. mergeable is what the
-// projection holds. mergeStateStatus, which needs the decision, stays gated.
+// reviewDecision is what the projection's reviews system computed: under
+// acme/api's rule, api#3's approval went stale and dana's doesn't count;
+// without a rule, bob's approval of ops#2 is the verdict and billing#1's
+// comments leave it null. mergeable is what the projection holds.
+// mergeStateStatus, which needs mergeability modelled further, stays gated.
 func TestReviewDecisionAndMergeability(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
 	f.ask("alice", `{ repository(owner: "acme", name: "ops") { pullRequest(number: 2) { reviewDecision mergeable } } }`).
-		want(t, `{"repository":{"pullRequest":{"reviewDecision":null,"mergeable":"MERGEABLE"}}}`)
-	r := f.ask("alice", `{ `+api3+`{ number reviewDecision } } }`)
-	r.wantData(t, `{"repository":{"pullRequest":{"number":3,"reviewDecision":null}}}`)
-	r.wantError(t, "NOT_IMPLEMENTED", `["repository","pullRequest","reviewDecision"]`, "not implemented: PullRequest.reviewDecision (the base branch has a review rule: card 014)")
-	r = f.ask("alice", `{ `+api3+`{ mergeStateStatus } } }`)
+		want(t, `{"repository":{"pullRequest":{"reviewDecision":"APPROVED","mergeable":"MERGEABLE"}}}`)
+	f.ask("alice", `{ repository(owner: "acme", name: "billing") { pullRequest(number: 1) { reviewDecision } } }`).
+		want(t, `{"repository":{"pullRequest":{"reviewDecision":null}}}`)
+	f.ask("alice", `{ `+api3+`{ number reviewDecision } } }`).
+		want(t, `{"repository":{"pullRequest":{"number":3,"reviewDecision":"REVIEW_REQUIRED"}}}`)
+	f.ask("alice", `{ repository(owner: "acme", name: "api") { pullRequest(number: 5) { reviewDecision } } }`).
+		want(t, `{"repository":{"pullRequest":{"reviewDecision":"CHANGES_REQUESTED"}}}`)
+	r := f.ask("alice", `{ `+api3+`{ mergeStateStatus } } }`)
 	r.wantError(t, "NOT_IMPLEMENTED", `["repository","pullRequest","mergeStateStatus"]`, "not implemented: PullRequest.mergeStateStatus")
 }
 

@@ -4,7 +4,7 @@
 
 ## How to read this
 
-The terms are those of [domain.md](domain.md#how-to-read-this): **known** (a recording settled it), **observed** (seen by hand against real GitHub on the date given, not yet a recording) and **believed** (from the spec and docs, or inferred). Nothing here is known: the test org has no pull requests yet. The cards that build on this ([013](../tasks/done/013-updatedat-bump-rules.md) bump rules, [014](../tasks/ready/014-review-decision-rules.md) `reviewDecision`, [017](../tasks/done/017-pull-request-events.md) events, [018](../tasks/done/018-graphql-pull-requests.md) GraphQL, [019](../tasks/done/019-rest-pull-requests.md) REST) take their rules from here, and each should say which row it relied on.
+The terms are those of [domain.md](domain.md#how-to-read-this): **known** (a recording settled it), **observed** (seen by hand against real GitHub on the date given, not yet a recording) and **believed** (from the spec and docs, or inferred). Nothing here is known: the test org has no pull requests yet. The cards that build on this ([013](../tasks/done/013-updatedat-bump-rules.md) bump rules, [014](../tasks/done/014-review-decision-rules.md) `reviewDecision`, [017](../tasks/done/017-pull-request-events.md) events, [018](../tasks/done/018-graphql-pull-requests.md) GraphQL, [019](../tasks/done/019-rest-pull-requests.md) REST) take their rules from here, and each should say which row it relied on.
 
 **What was observed, and where.** Read-only on 2026-11-29 as `ghtwin-alpha` (a persona with no tie to the repositories, so it saw what any signed-in stranger sees), on public repositories: `cli/cli` in depth (PR 15100: 11 reviews, 6 threads, 14 review comments, 7 commits, 10 files; PR 9595 for issue comments and a PR reaction), and bulk reads of 25 to 150 recent PRs each from `cli/cli`, `kubernetes/kubernetes`, `rust-lang/rust`, `nodejs/node`, `home-assistant/core`, `python/cpython`, `golang/go`, `github/gitignore`, `facebook/react` and `microsoft/vscode` for the bump, review-decision and thread rules. Those repositories have branch rules, bots and fork PRs the test org will not, so a rule seen there is observed for them and believed for us. Nothing was created or changed on GitHub. The sample scripts are not kept, because a recording replaces them.
 
@@ -266,7 +266,7 @@ Not implemented: `isCopilotCodeReview`, Copilot effort fields, `isMinimized`, `r
 
 ### Review decision
 
-`reviewDecision` (GraphQL only; REST has no equivalent) is the PR's status "with respect to code review": `APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED` or null. Card 014 builds it. The rules come from two sources: a bulk read of about 1,800 PRs on 2026-11-29, in repositories with rules and without, and **captures on the test org** the same day ([raw captures](raw-captures.md#what-the-captures-show): `review-decision` on `sandbox-b` under branch protection, `pr-bumps` and `bump-timing` on `sandbox-a` with none). Every reviewer in the captures has write.
+`reviewDecision` (GraphQL only; REST has no equivalent) is the PR's status "with respect to code review": `APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED` or null. Card 014 built it (the `reviews` system in [pull request events](pull-request-events.md#projection)). The rules come from two sources: a bulk read of about 1,800 PRs on 2026-11-29, in repositories with rules and without, and **captures on the test org** the same day ([raw captures](raw-captures.md#what-the-captures-show): `review-decision` on `sandbox-b` under branch protection, `pr-bumps` and `bump-timing` on `sandbox-a` with none). Every reviewer in the captures has write.
 
 1. **Only each reviewer's latest opinionated review counts.** `COMMENTED` never replaces a verdict, and a later `APPROVED` replaces an earlier `CHANGES_REQUESTED` and the reverse. **Captured** (admin's `CHANGES_REQUESTED` then `COMMENTED` stayed `CHANGES_REQUESTED`; bravo's `CHANGES_REQUESTED` then `APPROVED` gave `APPROVED`); also observed in the sample. `PENDING` is not captured.
 2. **A standing `CHANGES_REQUESTED` wins** over any number of approvals. **Captured**, with and without a rule. The sample's one exception (a merged `home-assistant/core` PR, `APPROVED` with both) is unexplained; a reviewer without write is the guess, and the captures can't test it.
@@ -277,6 +277,14 @@ Not implemented: `isCopilotCodeReview`, Copilot effort fields, `isMinimized`, `r
 7. **Stale approvals**: with `dismiss_stale_reviews`, a push turned both approvals to `DISMISSED` (their `updatedAt` the push's time, `submittedAt` unchanged) and the decision to `REVIEW_REQUIRED`; admin's earlier `CHANGES_REQUESTED` was not dismissed, but no longer counted, because admin's later approval (now dismissed) had replaced it, and `COMMENTED` reviews were untouched. Without the setting an approval survived a push and the decision stayed `APPROVED`. **Captured**.
 8. **The decision persists after close and merge.** **Captured** (`APPROVED` after closing and after a squash merge); also observed in the sample.
 9. **A rule change applies at once to open PRs** and doesn't bump `updatedAt`. **Captured**.
+
+Where the twin goes beyond the captures (**believed**, each a question for the test org, P4):
+
+- **Only reviewers with write count**, judged by their permission now, so granting or removing write changes the decision at once. This explains both of the sample's anomalies above (approvals that left it null, the change request an approval outvoted), but no capture has a reviewer without write.
+- **A rule requiring 0 approvals is no rule** for the decision (null until a verdict); its `dismiss_stale_reviews` still applies.
+- **Stale dismissal** happens on a push to the head of an open PR only: not a push to the base, nor to the head of a closed PR. A stale-dismissed review has no dismissal message or actor, and can't be dismissed again.
+- **Closed and merged PRs keep following** their reviews, their reviewers' permissions and their base branch's rule (rule 8 captures only that the decision survives the close and merge).
+- **A merge is not refused** under an unmet rule (backlog: `merge-review-gate`).
 
 `mergeStateStatus` followed the decision under the rule: `BLOCKED` with `REVIEW_REQUIRED` or `CHANGES_REQUESTED`, `CLEAN` with `APPROVED`. With no rule a change request left it `CLEAN` (captured).
 

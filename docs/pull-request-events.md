@@ -33,7 +33,7 @@ The actor is always recorded and must exist and be able to see the repository (a
 | `commits_pushed` (repo, branch, from, force, commits) | write | commits carry their files' content, and optional author and committer (name, email, date) |
 | `label_created`, `label_changed` | triage | colour six hex digits; renaming follows the label onto every pull request |
 | `milestone_created`, `milestone_changed` | triage | numbered per repository; due date and state |
-| `review_rule_set` (branch, required approvals, dismiss stale) | admin | read by `reviewDecision` (card 014) |
+| `review_rule_set` (branch, required approvals, dismiss stale) | admin | read by the `reviews` system (`reviewDecision`, stale approvals) |
 | `pr_opened` (base, head, title, body, draft) | write (the head is in the repository) | the head must have commits the base hasn't (`No commits between`), and no open pull request may join the two |
 | `pr_edited` (title, body, base) | author or write |  |
 | `pr_closed`, `pr_reopened` | author or write | a merged one can't be reopened, nor one whose head branch is gone |
@@ -83,7 +83,8 @@ Systems, in order, each in the tick of the event that needs it:
 2. `pull_git` (every open pull request): head, base and merge base, commits, changed files, additions and deletions, the patch of each file. Not run for closed or merged pull requests, which keep what they had.
 3. `threads` (every open pull request's threads): outdated, and the lines now. believed: a thread on the new side follows its line through the changes since the commit it was made on and is outdated when the line changed or went or the file left the diff; on the old side it is outdated when its file leaves the diff. The line of an outdated thread is null (observed).
 4. `counts`: comment and review counts, and each repository's `open_issues`.
-5. `updated_at`: the bump table, `bump.go`, one entry per event type from [the doc](domain-pull-requests.md#updatedat), for pull requests and their children ([projection.md](projection.md#updatedat-bump-rules)). Card 014 (`reviewDecision`, a system before `updated_at`) hooks in here.
+5. `reviews` (card 014, `decision.go`; every event, the organisation domain's too, since a reviewer's permission decides whether their review counts): a push first dismisses the approvals it makes stale under a rule that says so (state `DISMISSED`, `updated_at` the push's time, no message or actor); then every pull request's `review_decision` is recomputed from the reviews, the base branch's rule and `repo_permissions`. The domain marks the same approvals dismissed in its index, so dismissing one again is refused.
+6. `updated_at`: the bump table, `bump.go`, one entry per event type from [the doc](domain-pull-requests.md#updatedat), for pull requests and their children ([projection.md](projection.md#updatedat-bump-rules)).
 
 The tests: incremental equals rebuilt after every event (clock still and stepping); the validation index equals the tables for every pull request and every repository's commits after every event; counts and the `updated_at` of pull requests and their children are recomputed by separate code (written from the doc, not from `bump.go`); and the base world passes the same.
 
