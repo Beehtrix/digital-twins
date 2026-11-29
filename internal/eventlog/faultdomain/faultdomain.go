@@ -118,12 +118,19 @@ type FaultScripted struct {
 // EventType implements eventlog.Payload.
 func (FaultScripted) EventType() eventlog.Type { return TypeFaultScripted }
 
+// Unstepped implements eventlog.Unstepped: a rule isn't a GitHub write, so it
+// doesn't move a step clock.
+func (FaultScripted) Unstepped() {}
+
 // FaultsCleared removes every rule scripted before it. A rule scheduled for
 // later is not touched: it is scripted after the clear.
 type FaultsCleared struct{}
 
 // EventType implements eventlog.Payload.
 func (FaultsCleared) EventType() eventlog.Type { return TypeFaultsCleared }
+
+// Unstepped implements eventlog.Unstepped.
+func (FaultsCleared) Unstepped() {}
 
 // Domain implements eventlog.Domain. Rules are independent of each other and
 // of the world, so it keeps no state.

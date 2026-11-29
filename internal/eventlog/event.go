@@ -54,6 +54,15 @@ type Payload interface {
 	EventType() Type
 }
 
+// Unstepped is a Payload that doesn't move a fixed-step clock when the log
+// stamps it: a harness instruction to the twin (a fault rule), not a write on
+// GitHub, so scripting one leaves the world's timestamps where they would
+// have been. It still takes a sequence number, like every event.
+type Unstepped interface {
+	Payload
+	Unstepped()
+}
+
 // Event is the envelope around one cause.
 type Event struct {
 	// Seq is the sequence number, assigned by the log. It starts at 1 and rises

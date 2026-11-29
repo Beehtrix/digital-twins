@@ -207,7 +207,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	if err != nil {
 		return err
 	}
-	t, err := o.newTwin(stderr) //nolint:contextcheck // building the twin takes no context: loading a seed into memory is not cancellable
+	t, err := o.newTwin(stderr) //nolint:contextcheck // twin.New takes no context: it rebuilds the projection through Projection.Observe, an eventlog.Observer, which has none to take
 	if err != nil {
 		return err
 	}

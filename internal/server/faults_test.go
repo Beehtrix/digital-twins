@@ -365,3 +365,21 @@ func TestFaultNamesABotsInstallation(t *testing.T) {
 		t.Errorf("bot: %d %s", r.status, r.body)
 	}
 }
+
+// TestFaultRulesDontStepTheClock checks a fault rule and a clear leave a step
+// clock where it was: they aren't GitHub writes, so a run with faults has the
+// same timestamps as one without (its later IDs still shift by one each).
+func TestFaultRulesDontStepTheClock(t *testing.T) {
+	t.Parallel()
+	f := newStep(t)
+	before := f.do(http.MethodGet, "/_twin/clock", "", "").body
+	f.script(`{"path":"/user","effect":"timeout"}`)
+	f.do(http.MethodDelete, "/_twin/faults", "", "")
+	if after := f.do(http.MethodGet, "/_twin/clock", "", "").body; after != before {
+		t.Errorf("clock moved: %s, then %s", before, after)
+	}
+	r := f.do(http.MethodPost, "/_twin/events", "", `{"actor":"alice","type":"user_profile_changed","payload":{"login":"alice","name":"A"}}`)
+	if r.status != http.StatusOK || f.do(http.MethodGet, "/_twin/clock", "", "").body == before {
+		t.Errorf("a GitHub write should still step the clock: %d %s", r.status, r.body)
+	}
+}

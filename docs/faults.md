@@ -80,7 +80,7 @@ Each shape names its source: **captured** is in `captures/`, **believed** is fro
 - A seed can carry faults, and `GET /_twin/events` saves them, so a run's fault script is part of its fixture rather than state beside it.
 - "From a point onward" in time comes free: a rule dated in the future is scheduled and comes into force when the clock reaches it. "From a point onward" in calls is `after`.
 - Its ID is its sequence number, and a clear is ordered against rules by sequence, like every other cause.
-- The cost: on a step clock, scripting a rule moves the clock one step, as any recorded event does. Script rules in the seed, or with `at`, or use a manual clock, where that matters.
+- A rule doesn't move a step clock: `fault_scripted` and `faults_cleared` are `eventlog.Unstepped`, because they aren't GitHub writes, so the world's timestamps are the same with or without faults. They do take a sequence number, as every event in the one log does (`token_issued` too), so the IDs of everything created after a rule are one higher per rule than in a run without it. Script rules in the seed before the world, or compare runs by relation rather than by ID, where that matters.
 
 The alternative, rules as control-plane state outside the log, would make `GET /_twin/events` an incomplete fixture and need a second save format. Rules are causes the harness makes, like `token_issued`, so they belong in the log; GitHub's own state never sees them.
 

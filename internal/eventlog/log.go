@@ -125,7 +125,7 @@ func (l *Log) Append(d Draft) (Event, error) {
 	if err := l.admit(ev); err != nil {
 		return Event{}, err
 	}
-	if stamped {
+	if _, still := ev.Payload.(Unstepped); stamped && !still {
 		l.clock.Advance()
 	}
 	return ev, nil
