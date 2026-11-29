@@ -10,7 +10,7 @@
 
 ## Picking up the next task
 
-1. Take the lowest-numbered card in `ready/` whose `Depends on` cards are all in `done/`.
+1. Take the lowest-numbered card in `ready/` whose `Depends on` cards are all in `done/`, skipping one that needs the test org if you can't reach it (see Rules).
 2. Read it, and the docs it links. If it's unclear or no longer makes sense given what's in `done/`, stop and ask before starting.
 3. Do the work. Stay inside the card's scope; put anything else you think of in `backlog/` as a new idea.
 4. Finish: run `mise run verify`, add an `## Outcome` section to the card, `git mv` it to `done/`, and commit the work and the card together with the number in the message (e.g. `006: Add the simulated clock`).
@@ -20,6 +20,7 @@
 - Cards are named `NNN-three-word-name.md`. A number is given when a card enters `ready/` and never changes or gets reused.
 - Agents may add ideas to `backlog/`, but only the human adds or reorders cards in `ready/`.
 - If your work makes a later card wrong or out of date, say so in your Outcome; don't edit other cards.
+- A card that needs the [GitHub test org](../docs/test-org.md) (its accounts, App key or recordings made with them) says so in a `Needs test org:` line under its heading, and says which part needs it. Not every machine can reach the accounts. Without them, do only the parts that don't need the org, and leave the rest for a machine that has it. Build recording tools so that only the recording step needs credentials.
 - Backlog ideas are named `three-word-name.md`, with no number and no fixed format.
 
 ## Card template

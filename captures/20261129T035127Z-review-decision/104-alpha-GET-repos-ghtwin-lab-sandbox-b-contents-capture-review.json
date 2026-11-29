@@ -1,0 +1,163 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T03:53:08Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/review-20261129T035127Z.txt?ref=capture/review-20261129T035127Z",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "content-length",
+        "1098"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Sun, 29 Nov 2026 03:53:08 GMT"
+      ],
+      [
+        "etag",
+        "\"422c2b7ab3b3c668038da977e4e93a5fc623169c\""
+      ],
+      [
+        "last-modified",
+        "Sun, 29 Nov 2026 03:52:21 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP, Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4783"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795927430"
+      ],
+      [
+        "x-ratelimit-used",
+        "217"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "DF7B:395DB8:2D57F60:46F9486:6B0BA1A4"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "name": "review-20261129T035127Z.txt",
+      "path": "capture/review-20261129T035127Z.txt",
+      "sha": "422c2b7ab3b3c668038da977e4e93a5fc623169c",
+      "size": 4,
+      "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/review-20261129T035127Z.txt?ref=capture/review-20261129T035127Z",
+      "html_url": "https://github.com/ghtwin-lab/sandbox-b/blob/capture/review-20261129T035127Z/capture/review-20261129T035127Z.txt",
+      "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/422c2b7ab3b3c668038da977e4e93a5fc623169c",
+      "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-b/capture/review-20261129T035127Z/capture/review-20261129T035127Z.txt",
+      "type": "file",
+      "content": "YQpiCg==\n",
+      "encoding": "base64",
+      "_links": {
+        "self": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/review-20261129T035127Z.txt?ref=capture/review-20261129T035127Z",
+        "git": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/422c2b7ab3b3c668038da977e4e93a5fc623169c",
+        "html": "https://github.com/ghtwin-lab/sandbox-b/blob/capture/review-20261129T035127Z/capture/review-20261129T035127Z.txt"
+      }
+    }
+  }
+}

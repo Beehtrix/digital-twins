@@ -1,6 +1,7 @@
 {
   "ignorePatterns": [
     ".claude/**",
+    "captures/**",
     "specs/**",
     "internal/github/rest/openapi.json",
     "internal/github/graphql/schema.graphql"

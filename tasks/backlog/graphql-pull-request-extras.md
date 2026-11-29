@@ -1,5 +1,7 @@
 # GraphQL pull request extras
 
+Needs test org: for the items marked "record first".
+
 Left `NOT_IMPLEMENTED` by card 018 ([GraphQL pull requests](../../docs/graphql-pull-requests.md#not-implemented)), roughly by how often consumers ask:
 
 - `latestReviews` and `latestOpinionatedReviews(writersOnly)`: need card 014's latest-review-per-reviewer system.

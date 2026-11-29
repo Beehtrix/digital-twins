@@ -1,5 +1,7 @@
 # REST organisation extras
 
+Needs test org: for the organisation settings, which each need a recording.
+
 Fields and parameters of the organisation REST endpoints that card 011 left out, each a decision for when a consumer needs it. Omitted fields are absent, and listed in `X-Twin-Omitted-Fields`; this card shrinks that list.
 
 **Cheapest first**, because each is an event-backed setting or a derivable value with one cause and one column:

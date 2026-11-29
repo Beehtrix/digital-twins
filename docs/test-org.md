@@ -54,6 +54,8 @@ All created by `ghtwin-admin` with a README (an initial commit on `main`), no li
 | `private-sandbox` | private    | 404 vs 403 checks                                            |
 | `private-collab`  | private    | Outside collaborator cases; members have only base read here |
 
+The [capture scripts](raw-captures.md) open PRs in `sandbox-a` and `sandbox-b` and close or merge them, delete their branches, and remove the temporary labels, milestones and branch protection they add. On 2026-11-29 they left `sandbox-a` #1 (squash-merged, so `main` has a `capture/` file) and #2 to #5, and `sandbox-b` #1, all closed.
+
 Free-plan limits on private repos (branch protection, rulesets, required reviewers, draft PRs) mean those scenarios run in the public repos.
 
 ## Actors

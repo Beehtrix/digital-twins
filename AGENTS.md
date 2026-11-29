@@ -85,7 +85,7 @@ Don't edit a recording to make the twin pass. If a recording looks wrong, re-rec
 
 Comparing responses: normalise IDs, node IDs, ETags and timestamps. For timestamps compare format (ISO 8601, `Z`, whole seconds), relations (`created_at` ≤ `updated_at`, "this action bumped `updatedAt`") and order, not exact values.
 
-Facts to pin down first: every change to a PR or its children bumps the PR's `updatedAt` **except reactions on comments** (believed, not yet recorded); whole-second ties and their sort order; `mergeable` reading `null` until computed; 404 vs 403 on private repos; rate-limit headers; page-size and search caps.
+Facts to pin down first: which changes bump a PR's `updatedAt` (captured: not reactions, review comment edits or thread resolution, and reviews bump about 10 s late, coalescing); whole-second ties and their sort order; `mergeable` reading `null` until computed; 404 vs 403 on private repos; rate-limit headers; page-size and search caps. [Raw captures](docs/raw-captures.md) hold real GitHub's answers to most of these, unnormalised, so this work can go ahead without the test org.
 
 ## Fault injection
 
@@ -125,6 +125,8 @@ Work is tracked as cards in `tasks/`: `ready/` (numbered, in order), `done/`, an
 
 Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`), pinned. For a narrow loop: `mise exec -- go test ./...`. There is no CI yet.
 
+Codegen and cold builds are slow (gqlgen's output takes minutes to compile and lint): run long commands in the background and keep working. Don't clear the Go or golangci-lint caches unless you need a cold timing; to time a rebuild, touch one file instead.
+
 Lint is strict ([.golangci.yml](.golangci.yml) says why each linter is off). Determinism is enforced: `time.Now`, `time.Since`, `time.Until`, sleeps, timers and tickers are banned outside `internal/clock`, and `math/rand`, `math/rand/v2` and `crypto/rand` are banned outside `internal/rng`. Take a clock or a seeded source as a parameter instead. A `//nolint` must name the linter and say why.
 
 Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and checked with `errors.Is`. err113 bans ad hoc errors and `==` comparisons. `errors_test.go` fails on any hand-written type that implements `error`; generated code is exempt, and any other exception goes in its allowed list, with a reason.
@@ -136,6 +138,7 @@ Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and check
 - [Test org](docs/test-org.md): what exists in the `ghtwin-lab` test org, how each actor authenticates, and what we learned setting it up.
 - [Organisation domain first](docs/organisation-domain-first.md): why the organisation domain comes before pull requests.
 - [Pull request events](docs/pull-request-events.md): the pull request domain in the engine: event types and who may cause them, identifiers, the git model (real SHAs), projection tables and systems, and decisions.
+- [Raw captures](docs/raw-captures.md): real GitHub exchanges captured from the test org by `scripts/capture/`, stored unnormalised in `captures/`: what each scenario covers, the file format, the redactions, how to capture more, and what the 2026-11-29 runs settled.
 - [Domain model](docs/domain.md): the GitHub domains the twin models (organisations first): entities, causes, derived state, GraphQL and REST mapping, the visibility matrix and open questions. The pinned specs it is written from are in `specs/github/` (`refresh.sh` fetches the REST description).
 - [Pull request domain](docs/domain-pull-requests.md): the second domain, in its own file: pull requests, changed files, issue comments, reviews, threads, reactions and commits, with the `updatedAt`, `reviewDecision`, `isOutdated`, `mergeable` and `authorAssociation` rules, REST against GraphQL, and its open questions.
 - [Event log](docs/event-log.md): the envelope, the one append function, the domain pattern later domains extend, JSONL, deterministic IDs, and what's not in the log yet.

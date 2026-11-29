@@ -1,0 +1,203 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T03:53:09Z",
+  "persona": "alpha",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/review-20261129T035127Z.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Push",
+      "branch": "capture/review-20261129T035127Z",
+      "sha": "422c2b7ab3b3c668038da977e4e93a5fc623169c",
+      "content": "YQpiCmMK"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Sun, 29 Nov 2026 03:53:09 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2230"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"3c257203b11a32d4f5fcfee0b5a693cc379a95bbff4460952181aab5d9c9bdcb\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4869"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795927660"
+      ],
+      [
+        "x-ratelimit-used",
+        "131"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "DF7D:25A52D:2DF8ED1:4798BB7:6B0BA1A5"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "review-20261129T035127Z.txt",
+        "path": "capture/review-20261129T035127Z.txt",
+        "sha": "de980441c3ab03a8c07dda1ad27b8a11f39deb1e",
+        "size": 6,
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/review-20261129T035127Z.txt?ref=capture/review-20261129T035127Z",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-b/blob/capture/review-20261129T035127Z/capture/review-20261129T035127Z.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/de980441c3ab03a8c07dda1ad27b8a11f39deb1e",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-b/capture/review-20261129T035127Z/capture/review-20261129T035127Z.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/review-20261129T035127Z.txt?ref=capture/review-20261129T035127Z",
+          "git": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/de980441c3ab03a8c07dda1ad27b8a11f39deb1e",
+          "html": "https://github.com/ghtwin-lab/sandbox-b/blob/capture/review-20261129T035127Z/capture/review-20261129T035127Z.txt"
+        }
+      },
+      "commit": {
+        "sha": "21d8a57b9c310a877c70c283ca8b3c514c49690f",
+        "node_id": "C_kwDOV_Kj5doAKDIxZDhhNTdiOWMzMTBhODc3YzcwYzI4M2NhOGIzYzUxNGM0OTY5MGY",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/commits/21d8a57b9c310a877c70c283ca8b3c514c49690f",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-b/commit/21d8a57b9c310a877c70c283ca8b3c514c49690f",
+        "author": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T03:53:09Z"
+        },
+        "committer": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T03:53:09Z"
+        },
+        "tree": {
+          "sha": "2eef05df2b942c38b6a0e02f62e29551b8e3bbcf",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/trees/2eef05df2b942c38b6a0e02f62e29551b8e3bbcf"
+        },
+        "message": "Push",
+        "parents": [
+          {
+            "sha": "d7c73699b57642d86a7fbbb646b446710205cb70",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/commits/d7c73699b57642d86a7fbbb646b446710205cb70",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-b/commit/d7c73699b57642d86a7fbbb646b446710205cb70"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,360 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T03:51:38Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/1/comments",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Sun, 29 Nov 2026 03:51:39 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "7256"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"8b5065d57678b3d5173cc0766fb61a1e2a3fa605a88f07bf74536313a9c969fb\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4899"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795927660"
+      ],
+      [
+        "x-ratelimit-used",
+        "101"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "DEC1:A7946:2DAD356:4781172:6B0BA14B"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments/4729931072",
+        "pull_request_review_id": 6101303361,
+        "id": 4729931072,
+        "node_id": "PRRC_kwDOV_KiMc8AAAABGe0FQA",
+        "diff_hunk": "@@ -0,0 +1,6 @@\n+one\n+two\n+three",
+        "path": "capture/bumps-20261129T034738Z.txt",
+        "commit_id": "9bb65a27ef5b4f307180fc36e522c7183819557e",
+        "original_commit_id": "9bb65a27ef5b4f307180fc36e522c7183819557e",
+        "user": {
+          "login": "ghtwin-bravo",
+          "id": 362329097,
+          "node_id": "U_kgDOFZi0CQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362329097?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-bravo",
+          "html_url": "https://github.com/ghtwin-bravo",
+          "followers_url": "https://api.github.com/users/ghtwin-bravo/followers",
+          "following_url": "https://api.github.com/users/ghtwin-bravo/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-bravo/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-bravo/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-bravo/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-bravo/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-bravo/repos",
+          "events_url": "https://api.github.com/users/ghtwin-bravo/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-bravo/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "body": "On line three.",
+        "created_at": "2026-11-29T03:51:28Z",
+        "updated_at": "2026-11-29T03:51:28Z",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/pull/1#discussion_r4729931072",
+        "pull_request_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/1",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments/4729931072"
+          },
+          "html": {
+            "href": "https://github.com/ghtwin-lab/sandbox-a/pull/1#discussion_r4729931072"
+          },
+          "pull_request": {
+            "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/1"
+          }
+        },
+        "reactions": {
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments/4729931072/reactions",
+          "total_count": 0,
+          "+1": 0,
+          "-1": 0,
+          "laugh": 0,
+          "hooray": 0,
+          "confused": 0,
+          "heart": 0,
+          "rocket": 0,
+          "eyes": 0
+        },
+        "start_line": null,
+        "original_start_line": null,
+        "start_side": null,
+        "line": 3,
+        "original_line": 3,
+        "side": "RIGHT",
+        "author_association": "MEMBER",
+        "original_position": 3,
+        "position": 3,
+        "subject_type": "line",
+        "is_copilot_code_review": false,
+        "copilot_code_review_severity": null,
+        "copilot_code_review_sources": []
+      },
+      {
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments/4729931075",
+        "pull_request_review_id": 6101303361,
+        "id": 4729931075,
+        "node_id": "PRRC_kwDOV_KiMc8AAAABGe0FQw",
+        "diff_hunk": "@@ -0,0 +1,6 @@\n+one\n+two\n+three\n+four\n+five",
+        "path": "capture/bumps-20261129T034738Z.txt",
+        "commit_id": "9bb65a27ef5b4f307180fc36e522c7183819557e",
+        "original_commit_id": "9bb65a27ef5b4f307180fc36e522c7183819557e",
+        "user": {
+          "login": "ghtwin-bravo",
+          "id": 362329097,
+          "node_id": "U_kgDOFZi0CQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362329097?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-bravo",
+          "html_url": "https://github.com/ghtwin-bravo",
+          "followers_url": "https://api.github.com/users/ghtwin-bravo/followers",
+          "following_url": "https://api.github.com/users/ghtwin-bravo/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-bravo/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-bravo/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-bravo/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-bravo/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-bravo/repos",
+          "events_url": "https://api.github.com/users/ghtwin-bravo/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-bravo/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "body": "On line five.",
+        "created_at": "2026-11-29T03:51:28Z",
+        "updated_at": "2026-11-29T03:51:28Z",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/pull/1#discussion_r4729931075",
+        "pull_request_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/1",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments/4729931075"
+          },
+          "html": {
+            "href": "https://github.com/ghtwin-lab/sandbox-a/pull/1#discussion_r4729931075"
+          },
+          "pull_request": {
+            "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/1"
+          }
+        },
+        "reactions": {
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments/4729931075/reactions",
+          "total_count": 0,
+          "+1": 0,
+          "-1": 0,
+          "laugh": 0,
+          "hooray": 0,
+          "confused": 0,
+          "heart": 0,
+          "rocket": 0,
+          "eyes": 0
+        },
+        "start_line": null,
+        "original_start_line": null,
+        "start_side": null,
+        "line": 5,
+        "original_line": 5,
+        "side": "RIGHT",
+        "author_association": "MEMBER",
+        "original_position": 5,
+        "position": 5,
+        "subject_type": "line",
+        "is_copilot_code_review": false,
+        "copilot_code_review_severity": null,
+        "copilot_code_review_sources": []
+      },
+      {
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments/4729931540",
+        "pull_request_review_id": 6101303933,
+        "id": 4729931540,
+        "node_id": "PRRC_kwDOV_KiMc8AAAABGe0HFA",
+        "diff_hunk": "@@ -0,0 +1,6 @@\n+one\n+two\n+three",
+        "path": "capture/bumps-20261129T034738Z.txt",
+        "commit_id": "9bb65a27ef5b4f307180fc36e522c7183819557e",
+        "original_commit_id": "9bb65a27ef5b4f307180fc36e522c7183819557e",
+        "user": {
+          "login": "ghtwin-alpha",
+          "id": 362317378,
+          "node_id": "U_kgDOFZiGQg",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362317378?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-alpha",
+          "html_url": "https://github.com/ghtwin-alpha",
+          "followers_url": "https://api.github.com/users/ghtwin-alpha/followers",
+          "following_url": "https://api.github.com/users/ghtwin-alpha/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-alpha/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-alpha/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-alpha/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-alpha/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-alpha/repos",
+          "events_url": "https://api.github.com/users/ghtwin-alpha/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-alpha/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "body": "A reply from alpha.",
+        "created_at": "2026-11-29T03:51:35Z",
+        "updated_at": "2026-11-29T03:51:36Z",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/pull/1#discussion_r4729931540",
+        "pull_request_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/1",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments/4729931540"
+          },
+          "html": {
+            "href": "https://github.com/ghtwin-lab/sandbox-a/pull/1#discussion_r4729931540"
+          },
+          "pull_request": {
+            "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/1"
+          }
+        },
+        "reactions": {
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments/4729931540/reactions",
+          "total_count": 0,
+          "+1": 0,
+          "-1": 0,
+          "laugh": 0,
+          "hooray": 0,
+          "confused": 0,
+          "heart": 0,
+          "rocket": 0,
+          "eyes": 0
+        },
+        "start_line": null,
+        "original_start_line": null,
+        "start_side": null,
+        "line": 3,
+        "original_line": 3,
+        "side": "RIGHT",
+        "in_reply_to_id": 4729931072,
+        "author_association": "MEMBER",
+        "original_position": 3,
+        "position": 3,
+        "subject_type": "line",
+        "is_copilot_code_review": false,
+        "copilot_code_review_severity": null,
+        "copilot_code_review_sources": []
+      }
+    ]
+  }
+}

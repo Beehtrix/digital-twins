@@ -266,16 +266,19 @@ Not implemented: `isCopilotCodeReview`, Copilot effort fields, `isMinimized`, `r
 
 ### Review decision
 
-`reviewDecision` (GraphQL only; REST has no equivalent) is the PR's status "with respect to code review": `APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED` or null. Card 014 builds it. Rules, with their evidence (a bulk read of about 1,800 PRs, 2026-11-29, in repositories with rules and without):
+`reviewDecision` (GraphQL only; REST has no equivalent) is the PR's status "with respect to code review": `APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED` or null. Card 014 builds it. The rules come from two sources: a bulk read of about 1,800 PRs on 2026-11-29, in repositories with rules and without, and **captures on the test org** the same day ([raw captures](raw-captures.md#what-the-captures-show): `review-decision` on `sandbox-b` under branch protection, `pr-bumps` and `bump-timing` on `sandbox-a` with none). Every reviewer in the captures has write.
 
-1. **Only each reviewer's latest opinionated review counts.** `COMMENTED` and `PENDING` never replace a verdict: observed on `rust-lang/rust#164461`, where a reviewer's `CHANGES_REQUESTED` stayed in `latestOpinionatedReviews` after their later `COMMENTED`. A later `APPROVED` replaces an earlier `CHANGES_REQUESTED` (observed on PR 15100, where the decision was `APPROVED`). **Observed.**
-2. **A standing `CHANGES_REQUESTED` wins**: approval plus change request is `CHANGES_REQUESTED` (observed in 11 open and closed PRs). One merged PR in `home-assistant/core` was `APPROVED` with both; the reason is unexplained (a reviewer without write is the guess: GraphQL's `writersOnly` hints at it). Believed, with that exception open.
-3. **A `DISMISSED` review has no vote.** A PR whose only verdict is dismissed reads `REVIEW_REQUIRED` where reviews are required (observed, 6 PRs).
-4. **`REVIEW_REQUIRED` needs a rule that requires reviews.** Where the base branch had none (`golang/go`, `octocat/Hello-World`), the decision is **null** with no reviews, **and null even with an approving review** (observed: six PRs in `golang/go`; also `cli/cli#52`). Where the rule exists and nothing is approved it is `REVIEW_REQUIRED`, **open or closed** (observed: 292 open and 317 closed in one pass). So null means "not required", and an approval alone does not set `APPROVED`. Believed from this; the first recording decides.
-5. **Approvals can leave it at `REVIEW_REQUIRED`** (observed: 51 PRs with an approval and `REVIEW_REQUIRED`): the rule asks for more approvals, or a code owner, or the approver lacks write. The twin models the count only (`required_approving_review_count`).
-6. **The PR author's own reviews don't count** (believed; the API refuses an author's approval).
-7. **Stale approvals**: with `dismiss_stale_reviews` a push dismisses approvals, so they become `DISMISSED` and the decision falls back to `REVIEW_REQUIRED`. Without it an approval survives a push. Believed from the docs.
-8. **The decision persists after close and merge** (observed: `APPROVED` on merged PRs, `CHANGES_REQUESTED` on closed ones).
+1. **Only each reviewer's latest opinionated review counts.** `COMMENTED` never replaces a verdict, and a later `APPROVED` replaces an earlier `CHANGES_REQUESTED` and the reverse. **Captured** (admin's `CHANGES_REQUESTED` then `COMMENTED` stayed `CHANGES_REQUESTED`; bravo's `CHANGES_REQUESTED` then `APPROVED` gave `APPROVED`); also observed in the sample. `PENDING` is not captured.
+2. **A standing `CHANGES_REQUESTED` wins** over any number of approvals. **Captured**, with and without a rule. The sample's one exception (a merged `home-assistant/core` PR, `APPROVED` with both) is unexplained; a reviewer without write is the guess, and the captures can't test it.
+3. **A `DISMISSED` review has no vote.** **Captured**: dismissing the only change request gave `APPROVED` from the remaining approval; dismissing one of two required approvals gave `REVIEW_REQUIRED`.
+4. **Without a rule requiring reviews, null until someone gives a verdict, then the verdict.** **Captured** on `sandbox-a`: null after opening and after a `COMMENTED` review, `APPROVED` after one approval, `CHANGES_REQUESTED` after a change request. This **overturns the sample's belief** that an approval leaves it null without a rule (six `golang/go` PRs and `cli/cli#52`): those approvers probably lacked write. `REVIEW_REQUIRED` only occurs under a rule. Under a rule with nothing approved it is `REVIEW_REQUIRED`, open or closed (captured on opening; observed in the sample for closed PRs).
+5. **Under a rule, approvals short of the required count leave it at `REVIEW_REQUIRED`.** **Captured**: raising the rule to two approvals turned one approval from `APPROVED` to `REVIEW_REQUIRED` at once, and a second gave `APPROVED`; lowering it back to one turned it to `APPROVED`. Code owners and approvers without write are other causes in the sample; the twin models the count only (`required_approving_review_count`).
+6. **The PR author can't approve their own PR**: REST answers 422 `{"message": "Unprocessable Entity", "errors": ["Review Can not approve your own pull request"]}`. **Captured**. So the author's verdicts never reach the decision; whether the author's `REQUEST_CHANGES` is refused the same way is not captured.
+7. **Stale approvals**: with `dismiss_stale_reviews`, a push turned both approvals to `DISMISSED` (their `updatedAt` the push's time, `submittedAt` unchanged) and the decision to `REVIEW_REQUIRED`; admin's earlier `CHANGES_REQUESTED` was not dismissed, but no longer counted, because admin's later approval (now dismissed) had replaced it, and `COMMENTED` reviews were untouched. Without the setting an approval survived a push and the decision stayed `APPROVED`. **Captured**.
+8. **The decision persists after close and merge.** **Captured** (`APPROVED` after closing and after a squash merge); also observed in the sample.
+9. **A rule change applies at once to open PRs** and doesn't bump `updatedAt`. **Captured**.
+
+`mergeStateStatus` followed the decision under the rule: `BLOCKED` with `REVIEW_REQUIRED` or `CHANGES_REQUESTED`, `CLEAN` with `APPROVED`. With no rule a change request left it `CLEAN` (captured).
 
 `latestReviews` (the latest review per reviewer of any state) is [unsettled](#open-questions): it omitted two of three reviewers on `rust#164461` and left out the author's own reviews on PR 15100. `latestOpinionatedReviews` is the one `reviewDecision` follows, and the only one the twin serves.
 
@@ -366,30 +369,39 @@ An App's bot reads `CONTRIBUTOR` or `NONE`: the sample's Copilot reviewer was `C
 
 The rules that matter most: a sync windows on the PR's `updatedAt`, so a missed bump loses data. `updatedAt` is **the time of the last event of the kinds below**, a whole second in UTC, never later than the clock and never earlier than `createdAt`. This is the table card 013 implements (its `bumpRules`, see [projection.md](projection.md#where-later-systems-go)), one row per event type, with the status of the rule.
 
+**Captured on the test org, 2026-11-29** ([raw captures](raw-captures.md#what-the-captures-show)): each cause was isolated on one PR and the PR read before and after. "At once" means the new `updatedAt` was readable in the first read after the write (within a second or two). **"Delayed"** means `updatedAt` takes the event's time, but the new value only becomes readable about 10 s later, on both APIs at the same time, and **a delayed bump that arrives while another is still pending is dropped**: the PR keeps the earlier time (reviews at 03:59:06 and :10 left `updatedAt` at :06). "No" means unchanged 30 s later (14 s or more for the rows marked so). Captured, one run each: stronger than the sample below, not yet known.
+
 | Cause | Bumps the PR's `updatedAt` | Status |
 | --- | --- | --- |
-| `pr_opened` | Sets it to `createdAt` | Believed |
-| `pr_edited` (title, body, base) | Yes | Believed |
-| `pr_closed`, `pr_reopened`, `pr_merged` | Yes: the merge's `ClosedEvent` was the last event, and `updatedAt` equal to it, on 8 of 15 closed PRs whose last event was a close | **Observed** |
-| `pr_ready_for_review`, `pr_converted_to_draft` | Yes | Believed |
-| `pr_labeled`, `pr_unlabeled`, `pr_milestoned`, `pr_demilestoned`, `pr_assigned`, `pr_unassigned`, `pr_review_requested`, `pr_review_request_removed`, `pr_locked`, `pr_unlocked` | Yes | Believed. Not separable in the sample: none was the PR's last event |
-| `commits_pushed` to the head (and a force push) | Yes, at **the push's time**, not the commits' dates | Believed. Commit dates are client-set; the push is the event ([card 015](../tasks/ready/015-boundary-story-set.md)) |
+| `pr_opened` | Sets it to `createdAt` | **Captured** |
+| `pr_edited` (title, body) | Yes, at once | **Captured**. Base change not captured |
+| `pr_closed`, `pr_reopened`, `pr_merged` | Yes, at once | **Captured** (squash merge); also observed in the sample |
+| `pr_ready_for_review`, `pr_converted_to_draft` | Yes, at once | **Captured** |
+| `pr_labeled`, `pr_unlabeled`, `pr_milestoned`, `pr_demilestoned`, `pr_assigned`, `pr_unassigned`, `pr_review_requested`, `pr_review_request_removed`, `pr_locked`, `pr_unlocked` | Yes, at once | **Captured**, each on its own |
+| A label on the PR **renamed** in the repository | **No** (14 s) | **Captured** |
+| A label on the PR **deleted** from the repository | Yes, delayed | **Captured** |
+| `commits_pushed` to the head | Yes, at **the push's time**, not the commits' dates; readable within about 2 s | **Captured**: a contents-API commit, and a fast-forward ref update to a commit dated 2021 |
+| A force push | Yes, at the push's time; readable within about 8 s | **Captured** (a commit dated 2020) |
 | Push to the base branch | No (believed) | Believed; a base move changes `mergeable`, not the PR's own fields |
-| `issue_comment_posted` | Yes, on an open, closed or merged PR: a comment a month after a merge moved it to the comment's time | **Observed**: 167 of 417 PRs whose last event was a comment had `updatedAt` equal to it, and `kubernetes#141015` |
-| `issue_comment_edited`, `issue_comment_deleted` | Yes | Believed |
-| `review_submitted` (any state, with its comments and replies) | Yes | **Observed** for submission: `updatedAt` equal to the time on 43 of 227 PRs whose last event was a review. The comments themselves are part of it |
-| `review_dismissed` | Yes | Believed |
-| `review_thread_resolved`, `review_thread_unresolved` | Yes | **Believed, the weakest row** (no sample isolates it; `GraphQL` thread resolution may not bump) |
-| `review_comment_edited`, `review_comment_deleted` | Yes | Believed |
-| `head_ref_deleted` | Yes | **Observed**: 21 of 22 PRs whose last event was one (PR 15100: merged at 22:39:52, `updatedAt` 22:39:55, the deletion) |
-| `reaction_added` or `reaction_removed` **on a pull request** | **No** | **Observed**: `facebook/react#38395` has a reaction at 2026-11-28T15:40:08Z (from the REST reactions list) and `updated_at` 2026-11-27T06:29:55Z; two more PRs in the bulk read |
-| `reaction_added` on **an issue comment** | **No**, and not the comment's own `updatedAt` either | **Observed**: 18 reaction groups (`kubernetes#141015`: a reaction at 04:51:35 after the comment and PR at 04:40:36) |
-| `reaction_added` on **a review comment** | **No** | **Observed**: 4 PRs (`cpython`, `rust`) |
-| `reaction_added` on **a review** | No (believed) | Believed: no sample |
+| `issue_comment_posted` | Yes, at once, on an open, closed or merged PR | **Captured**, including after the merge; also observed in the sample |
+| `issue_comment_edited`, `issue_comment_deleted` | Yes, at once | **Captured** |
+| `review_submitted` (any state, with or without a body or comments) | Yes, **delayed** | **Captured**: `COMMENTED` with inline comments, `APPROVED` with no body, `CHANGES_REQUESTED` |
+| A reply in a thread (a `COMMENTED` review with one comment) | Yes, delayed | **Captured** |
+| A review's body edited | Yes, delayed | **Captured** |
+| `review_dismissed` | Yes, delayed | **Captured** |
+| Stale approvals dismissed by a push | The push's own bump; the dismissed reviews' `updatedAt` become the push's time | **Captured** |
+| `review_thread_resolved`, `review_thread_unresolved` | **No** | **Captured** (resolve 30 s; unresolve 14 s) |
+| `review_comment_edited` | **No** | **Captured** (30 s) |
+| `review_comment_deleted` | Yes, delayed | **Captured** (a reply deleted) |
+| `head_ref_deleted` | Yes, at once | **Captured**; also observed in the sample |
+| `reaction_added`, `reaction_removed` on the PR, an issue comment, a review comment or a review | **No**, and not the comment's own `updatedAt` either | **Captured** for all four (the review by GraphQL `addReaction`), adding, adding again and removing; also observed in the sample |
+| A branch protection change (required approvals, dismiss stale reviews) | **No** | **Captured** |
 | A cross-reference from another issue or PR (a mention elsewhere) | No | **Observed**: `CrossReferencedEvent`s dated up to two days after PR 15100's `updatedAt`, and 417 timeline items after `updatedAt` in the bulk read |
-| Comment or review on another PR, a check run or status, a push to the base | No | Believed; checks and statuses are out of v1 |
+| Comment or review on another PR, a check run or status | No | Believed; checks and statuses are out of v1 |
 
-Two consequences. First, AGENTS.md says the exception is "reactions on comments"; **the observed exception is every reaction**, including one on the PR itself. Second, "every other change bumps" is believed in the table's rows, where no sample has separated a cause. Every row marked believed is a question for the first recording, grouped [below](#open-questions).
+**The delayed path loses bumps.** Because a pending delayed bump swallows the next one, a PR can end with an `updatedAt` older than its newest review. A sync that windows on `updatedAt` can miss that review: say it reads at :08, before the :06 bump is visible, and next reads from :08 onward; `updatedAt` then reads :06, so the PR is never fetched again. For the twin this is an inconsistency of the "consistent by default, inconsistent on request" kind ([AGENTS.md](../AGENTS.md)): by default every bump is at once and none is dropped, and a toggle turns on the delay and the coalescing ([backlog](../tasks/backlog/delayed-updatedat-bumps.md)). The rows that say **No** are not inconsistencies: the twin must not bump for them in either mode.
+
+`reviewDecision` is not delayed: it changed in the first read after each review, while `updatedAt` waited. Two consequences. First, AGENTS.md says the exception is "reactions on comments"; **the captured exceptions are every reaction**, including one on the PR itself, **and review comment edits, thread resolution, label renames and rule changes**. Second, the rows still marked believed or observed are questions for the next capture, grouped [below](#open-questions).
 
 Children have their own `updatedAt` and each is a **separate** rule: a comment's is its last edit (not its reactions, observed), a review's and its comments' are the submission (observed to within a second), a label's and a milestone's their last change. A child's bump is not required to bump the PR's, and the table above is the PR's. Ties are normal: many events in one second give the same `updatedAt`, and ordering falls to the ID ([pagination](#pagination-and-ordering)).
 
@@ -404,7 +416,7 @@ Whether the PR can merge now. Computed in the tick, **read as unknown until a de
 
 **Rules**
 
-- **Unknown first (believed, from the docs).** After a PR is opened, its head or base moves, or it is reopened, GitHub computes a test merge in the background: `mergeable` is `null`/`UNKNOWN` until it finishes ("resubmit the request"). The twin computes it in the tick and hides it until N seconds after the last such event (N is configuration; tests can set 0). While hidden, `mergeStateStatus` is `UNKNOWN`. The 2022 REST docs describe this; the delay and trigger (a read, or the push) are [open](#open-questions).
+- **Unknown first.** After a PR is opened, its head moves or it is reopened, GitHub computes a test merge in the background: `mergeable` is `null`/`UNKNOWN` until it finishes ("resubmit the request"). **Captured**: REST read `null`, `unknown` about 2 s after opening, a push and a reopen, and `true`, `clean` from about 4 s on; GraphQL read `UNKNOWN` for a few seconds after a ref-update push and a force push. The twin computes it in the tick and hides it until N seconds after the last such event (N is configuration; tests can set 0). While hidden, `mergeStateStatus` is `UNKNOWN`. A base move and whether a read triggers the computation are [open](#open-questions).
 - **A merged PR is always unknown** (observed on both APIs: `UNKNOWN` and `null`, `mergeable_state` `unknown`; PR 15100).
 - **A closed PR keeps its last value** (observed: `cli/cli#15180` closed unmerged reads `true` and `blocked`; old closed PRs read `CONFLICTING` and `DIRTY`).
 - **Conflicts** come from merging the head into the base in git (believed): any conflict is `CONFLICTING`, `DIRTY`. Until real merges, a `mergeability_calculated` event (PR, conflicting or not) stands in.
@@ -448,6 +460,11 @@ So a cursor on `files`, `commits` and `labels` is an offset and behaves like RES
 
 REST: `GET .../pulls` with `sort=created` (default) newest first, `sort=updated` oldest first unless `direction=desc` (see above); reviews, commits, files, issue comments and review comments are ascending by ID or order. The `Link` URLs use `/repositories/{id}/...` and keep the request's query in order, for every PR route (observed: `pulls`, `pulls/{n}/comments`, `/reviews`, `/commits`, `/files`, `issues/{n}/comments`, `pulls/comments`, `issues/comments`), so each needs an alias route as [card 012 found](api-agreement.md#what-it-found). The repository-wide comment listings reported a `last` page of 30000 at `per_page=1` on `cli/cli` for `issues/comments`: a deep-page cap, or a coincidence (open). Card 019 observed the parameter rules of each list (an unknown `direction` is descending, `pulls/comments` ignores a `direction` without a `sort`, `since` rounds a fraction up, an unknown reaction `content` is ignored) and the 404 for an ID under the wrong pull request or repository: see [REST pull requests](rest-pull-requests.md#query-parameters).
 
+**Ties and a lagging sort key (captured 2026-11-29, `ties`).** Three PRs bumped by comments in the same second, and five comments posted in one second:
+
+- **Ties break by ID in the sort's direction**: `sort=updated&direction=desc` and `orderBy: {field: UPDATED_AT, direction: DESC}` gave #5, #4, #3; `ASC` gave #3, #4, #5. One per page (`per_page=1`, `first: 1` with `after`) walked the same order with no gap or repeat. Same-second comments came back by ascending ID on both APIs (IDs follow arrival, not the order the requests were sent), and pages of two split them by ID.
+- **The sort key lags the PR's `updatedAt`.** Read a few seconds after the bump, GraphQL `DESC` put #5 last, its cursor holding `2026-11-29T04:01:34Z` (its creation time) while its `updatedAt` read `04:01:39`; REST `direction=asc` put #5 first for the same reason. A few seconds later both agreed with `updatedAt`. So a list ordered by `updated` is briefly ordered by a stale value, and the cursor carries the stale value. This is the "search lagging writes" inconsistency of [AGENTS.md](../AGENTS.md): the twin orders by the true `updatedAt` by default, and the lag belongs to the [delayed bumps toggle](../tasks/backlog/delayed-updatedat-bumps.md).
+
 ## Where REST and GraphQL disagree
 
 Declared differences for the [agreement tests](api-agreement.md#adding-a-domain), so card 018 and 019 don't have to rediscover them:
@@ -476,6 +493,8 @@ Stated so a gap is never read as an empty value (the explicit "not implemented" 
 ## Open questions
 
 Settle by recording against `ghtwin-lab`. Grouped by the personas and setup each needs, as the [organisation ones](domain.md#open-questions). Numbering is `P1`... so it doesn't collide with those. Setup in this org needs `admin` to configure rules (branch rule, labels, milestones), `alpha` to author, `bravo` and `admin` to review. **With two reviewers besides the author, a required count of two is the most that can be tested.** "Public repo" means `sandbox-a` or `sandbox-b`, because the Free plan has no rules on private repos.
+
+**Captured 2026-11-29** ([raw captures](raw-captures.md)), so no longer open: most of P1 (left: base change, milestone or label edits, comment on a resolved thread, reopen of a thread by a reply, merge and rebase methods), P2, the tie half of P3 (left: `Link` and cursors when the tie straddles a page under change), most of P4 (left: `latestReviews`, the author's own change request, a non-writer's verdict), the review-time half of P5 (left: pending reviews, a review on a closed or merged PR), and the timing half of P8 (left: a base move, conflicts, a draft's state). New from the captures: **how long the delayed path waits and its coalescing window**, measured once (about 10 s each); worth a second run with finer gaps before modelling the window.
 
 **Author `alpha`, reviewers `bravo` and `admin`, a public repo (the core recording)**
 

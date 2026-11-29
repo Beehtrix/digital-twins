@@ -1,5 +1,7 @@
 # GitHub test org
 
+Needs test org: yes. It is the test org's own setup.
+
 A dedicated GitHub org, `ghtwin-lab`, for recording fidelity tests against real GitHub. It was set up by hand following [docs/test-org-setup.md](../../docs/test-org-setup.md). [docs/test-org.md](../../docs/test-org.md) records what exists, and its Status table shows what's done.
 
 Left to do:

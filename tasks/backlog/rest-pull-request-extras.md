@@ -1,5 +1,7 @@
 # REST pull request extras
 
+Needs test org: for the items marked "record first".
+
 Left by card 019 ([REST pull requests](../../docs/rest-pull-requests.md#deferred)), roughly by how often consumers ask:
 
 - `mergeable_state` on `GET /pulls/{n}`: needs card 014's `reviewDecision` under a review rule (and `mergeStateStatus` on GraphQL with it). `rebaseable` with it.

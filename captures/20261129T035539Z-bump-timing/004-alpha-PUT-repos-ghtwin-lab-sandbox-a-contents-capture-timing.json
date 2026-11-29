@@ -1,0 +1,202 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T03:55:41Z",
+  "persona": "alpha",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/timing-20261129T035539Z.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Add the timing file",
+      "branch": "capture/timing-20261129T035539Z",
+      "content": "b25lCnR3bwp0aHJlZQo="
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Sun, 29 Nov 2026 03:55:42 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2246"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"3e4770001adacf58779d2904d80e2d180bcffabd7cbb9ed29ecba42250e9dd9e\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4844"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795927660"
+      ],
+      [
+        "x-ratelimit-used",
+        "156"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "DFD9:1DDB84:2ECC8B1:4874F43:6B0BA23E"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "timing-20261129T035539Z.txt",
+        "path": "capture/timing-20261129T035539Z.txt",
+        "sha": "4cb29ea38f70d7c61b2a3a25b02e3bdf44905402",
+        "size": 14,
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/timing-20261129T035539Z.txt?ref=capture/timing-20261129T035539Z",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/timing-20261129T035539Z/capture/timing-20261129T035539Z.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/4cb29ea38f70d7c61b2a3a25b02e3bdf44905402",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-a/capture/timing-20261129T035539Z/capture/timing-20261129T035539Z.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/timing-20261129T035539Z.txt?ref=capture/timing-20261129T035539Z",
+          "git": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/4cb29ea38f70d7c61b2a3a25b02e3bdf44905402",
+          "html": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/timing-20261129T035539Z/capture/timing-20261129T035539Z.txt"
+        }
+      },
+      "commit": {
+        "sha": "ae78f2ef6de3ef80af0de4ed965bb1a696f74ef6",
+        "node_id": "C_kwDOV_KiMdoAKGFlNzhmMmVmNmRlM2VmODBhZjBkZTRlZDk2NWJiMWE2OTZmNzRlZjY",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/ae78f2ef6de3ef80af0de4ed965bb1a696f74ef6",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/ae78f2ef6de3ef80af0de4ed965bb1a696f74ef6",
+        "author": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T03:55:42Z"
+        },
+        "committer": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T03:55:42Z"
+        },
+        "tree": {
+          "sha": "4f403a0b337ea4e381fcc19169ef518a14cb1d2f",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/4f403a0b337ea4e381fcc19169ef518a14cb1d2f"
+        },
+        "message": "Add the timing file",
+        "parents": [
+          {
+            "sha": "4ed2858930a50fe1f7781e069901f707207815a7",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/4ed2858930a50fe1f7781e069901f707207815a7",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/4ed2858930a50fe1f7781e069901f707207815a7"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

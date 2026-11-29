@@ -1,5 +1,7 @@
 # GraphQL validation errors in GitHub's shape
 
+Needs test org: yes. Each rule's answer is recorded first.
+
 GitHub's GraphQL API runs on graphql-ruby; the twin validates queries with gqlparser (through gqlgen). They agree on what's valid, because both use GitHub's schema, but not on how they say it. Observed 2026-11-29, for `query { viewer { login noSuchField } }`:
 
 ```json

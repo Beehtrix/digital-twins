@@ -1,0 +1,203 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T03:50:02Z",
+  "persona": "alpha",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/bumps-20261129T034738Z.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Add six",
+      "branch": "capture/bumps-20261129T034738Z",
+      "sha": "b2f931a67315c95c5daab3aac6de62e534808476",
+      "content": "b25lCnR3bwp0aHJlZQpmb3VyCmZpdmUKc2l4Cg=="
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Sun, 29 Nov 2026 03:50:03 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2222"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"65b87e56def6dabd8ed55f7d62bb7c2a43af2792a6c37ba9adcca7786f688453\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4919"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795927660"
+      ],
+      [
+        "x-ratelimit-used",
+        "81"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "DE44:3B81D1:2D25CAB:46BEA53:6B0BA0EA"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "bumps-20261129T034738Z.txt",
+        "path": "capture/bumps-20261129T034738Z.txt",
+        "sha": "b5660615986901aceae1450e10650892e191f8dc",
+        "size": 28,
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/bumps-20261129T034738Z.txt?ref=capture/bumps-20261129T034738Z",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/bumps-20261129T034738Z/capture/bumps-20261129T034738Z.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/b5660615986901aceae1450e10650892e191f8dc",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-a/capture/bumps-20261129T034738Z/capture/bumps-20261129T034738Z.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/bumps-20261129T034738Z.txt?ref=capture/bumps-20261129T034738Z",
+          "git": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/b5660615986901aceae1450e10650892e191f8dc",
+          "html": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/bumps-20261129T034738Z/capture/bumps-20261129T034738Z.txt"
+        }
+      },
+      "commit": {
+        "sha": "7453735371a8be708aebe9470382f96880a15ec2",
+        "node_id": "C_kwDOV_KiMdoAKDc0NTM3MzUzNzFhOGJlNzA4YWViZTk0NzAzODJmOTY4ODBhMTVlYzI",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/7453735371a8be708aebe9470382f96880a15ec2",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/7453735371a8be708aebe9470382f96880a15ec2",
+        "author": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T03:50:03Z"
+        },
+        "committer": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T03:50:03Z"
+        },
+        "tree": {
+          "sha": "4c7381926392e5903d650dc996dce1a38b5350ec",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/4c7381926392e5903d650dc996dce1a38b5350ec"
+        },
+        "message": "Add six",
+        "parents": [
+          {
+            "sha": "7ef056ba7e5305d505ddcebdc2e5493a208e121b",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/7ef056ba7e5305d505ddcebdc2e5493a208e121b",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/7ef056ba7e5305d505ddcebdc2e5493a208e121b"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

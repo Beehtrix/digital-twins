@@ -1,0 +1,202 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T04:01:33Z",
+  "persona": "alpha",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/ties-20261129T040123Z-3.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Tie file",
+      "branch": "capture/ties-20261129T040123Z-3",
+      "content": "dGllIDM="
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Sun, 29 Nov 2026 04:01:33 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2234"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"75a669926a9bd119f8f91d97baca46639dcb8d5d81cabfa27b66c8cc972f9f8d\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4830"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795927660"
+      ],
+      [
+        "x-ratelimit-used",
+        "170"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "E161:395DB8:2D726E4:4722B24:6B0BA39D"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "ties-20261129T040123Z-3.txt",
+        "path": "capture/ties-20261129T040123Z-3.txt",
+        "sha": "b12e3b3bdc502fe862c2daed70a6968a31aedc7e",
+        "size": 5,
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/ties-20261129T040123Z-3.txt?ref=capture/ties-20261129T040123Z-3",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/ties-20261129T040123Z-3/capture/ties-20261129T040123Z-3.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/b12e3b3bdc502fe862c2daed70a6968a31aedc7e",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-a/capture/ties-20261129T040123Z-3/capture/ties-20261129T040123Z-3.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/ties-20261129T040123Z-3.txt?ref=capture/ties-20261129T040123Z-3",
+          "git": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/b12e3b3bdc502fe862c2daed70a6968a31aedc7e",
+          "html": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/ties-20261129T040123Z-3/capture/ties-20261129T040123Z-3.txt"
+        }
+      },
+      "commit": {
+        "sha": "b511dc0515e4b2a599e590b29964669fbe45cca9",
+        "node_id": "C_kwDOV_KiMdoAKGI1MTFkYzA1MTVlNGIyYTU5OWU1OTBiMjk5NjQ2NjlmYmU0NWNjYTk",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/b511dc0515e4b2a599e590b29964669fbe45cca9",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/b511dc0515e4b2a599e590b29964669fbe45cca9",
+        "author": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T04:01:33Z"
+        },
+        "committer": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T04:01:33Z"
+        },
+        "tree": {
+          "sha": "8d3a862d25baabf73efbfd3ad71b49b3ce448135",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/8d3a862d25baabf73efbfd3ad71b49b3ce448135"
+        },
+        "message": "Tie file",
+        "parents": [
+          {
+            "sha": "4ed2858930a50fe1f7781e069901f707207815a7",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/4ed2858930a50fe1f7781e069901f707207815a7",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/4ed2858930a50fe1f7781e069901f707207815a7"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T03:47:40Z",
+  "persona": "alpha",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/bumps-20261129T034738Z.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Add the bumps file",
+      "branch": "capture/bumps-20261129T034738Z",
+      "content": "b25lCnR3bwp0aHJlZQpmb3VyCmZpdmUK"
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Sun, 29 Nov 2026 03:47:41 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2233"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"e4f9e9a9b77cf6b4762b7a06eaeaf62350eb9446740d4edc771c33fdc4810665\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4999"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795927660"
+      ],
+      [
+        "x-ratelimit-used",
+        "1"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "DD90:24CE5A:2CEE79F:46B89EE:6B0BA05C"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "bumps-20261129T034738Z.txt",
+        "path": "capture/bumps-20261129T034738Z.txt",
+        "sha": "b2f931a67315c95c5daab3aac6de62e534808476",
+        "size": 24,
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/bumps-20261129T034738Z.txt?ref=capture/bumps-20261129T034738Z",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/bumps-20261129T034738Z/capture/bumps-20261129T034738Z.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/b2f931a67315c95c5daab3aac6de62e534808476",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-a/capture/bumps-20261129T034738Z/capture/bumps-20261129T034738Z.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/bumps-20261129T034738Z.txt?ref=capture/bumps-20261129T034738Z",
+          "git": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/b2f931a67315c95c5daab3aac6de62e534808476",
+          "html": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/bumps-20261129T034738Z/capture/bumps-20261129T034738Z.txt"
+        }
+      },
+      "commit": {
+        "sha": "7ef056ba7e5305d505ddcebdc2e5493a208e121b",
+        "node_id": "C_kwDOV_KiMdoAKDdlZjA1NmJhN2U1MzA1ZDUwNWRkY2ViZGMyZTU0OTNhMjA4ZTEyMWI",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/7ef056ba7e5305d505ddcebdc2e5493a208e121b",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/7ef056ba7e5305d505ddcebdc2e5493a208e121b",
+        "author": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T03:47:40Z"
+        },
+        "committer": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-11-29T03:47:40Z"
+        },
+        "tree": {
+          "sha": "be392f73860f69b478d599e38d3ec3777a098a76",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/be392f73860f69b478d599e38d3ec3777a098a76"
+        },
+        "message": "Add the bumps file",
+        "parents": [
+          {
+            "sha": "5ce6c813da84cec45c3adb6ada88073592f2e4f1",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/5ce6c813da84cec45c3adb6ada88073592f2e4f1",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/5ce6c813da84cec45c3adb6ada88073592f2e4f1"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

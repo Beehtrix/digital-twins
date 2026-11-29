@@ -1,0 +1,700 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T03:52:49Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Probe($owner: String!, $name: String!, $number: Int!) {\n  repository(owner: $owner, name: $name) {\n    pullRequest(number: $number) {\n      id databaseId number state isDraft locked title\n      createdAt updatedAt lastEditedAt closedAt mergedAt\n      mergeable mergeStateStatus reviewDecision\n      headRefName headRefOid baseRefOid totalCommentsCount authorAssociation\n      commits(first: 20) { totalCount nodes { commit { oid authoredDate committedDate pushedDate } } }\n      labels(first: 10) { nodes { name } }\n      milestone { title }\n      assignees(first: 5) { nodes { login } }\n      reviewRequests(first: 5) { nodes { requestedReviewer { ... on User { login } } } }\n      latestOpinionatedReviews(first: 10) { nodes { author { login } state submittedAt } }\n      latestReviews(first: 10) { nodes { author { login } state submittedAt } }\n      reviews(first: 30) { totalCount nodes { id databaseId author { login } authorAssociation state body createdAt submittedAt publishedAt updatedAt lastEditedAt commit { oid }\n        reactionGroups { content createdAt reactors { totalCount } } } }\n      comments(first: 30) { totalCount nodes { id databaseId author { login } authorAssociation createdAt updatedAt lastEditedAt publishedAt\n        reactionGroups { content createdAt reactors { totalCount } } } }\n      reviewThreads(first: 10) { totalCount nodes { id isResolved isOutdated isCollapsed resolvedBy { login } path line originalLine\n        comments(first: 10) { nodes { id databaseId author { login } createdAt updatedAt lastEditedAt publishedAt outdated line originalLine\n          replyTo { databaseId } pullRequestReview { databaseId }\n          reactionGroups { content createdAt reactors { totalCount } } } } } }\n      reactionGroups { content createdAt reactors { totalCount } }\n    }\n  }\n}",
+      "variables": {
+        "owner": "ghtwin-lab",
+        "name": "sandbox-a",
+        "number": 1
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Sun, 29 Nov 2026 03:52:49 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4945"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795927689"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "55"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "DF54:0C6B:11BF14C:1BFD5CD:6B0BA191"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "id": "PR_kwDOV_KiMc8AAAABSqUPHw",
+            "databaseId": 5547298591,
+            "number": 1,
+            "state": "OPEN",
+            "isDraft": false,
+            "locked": false,
+            "title": "Capture: bump rules (edited)",
+            "createdAt": "2026-11-29T03:47:45Z",
+            "updatedAt": "2026-11-29T03:52:24Z",
+            "lastEditedAt": "2026-11-29T03:48:19Z",
+            "closedAt": null,
+            "mergedAt": null,
+            "mergeable": "MERGEABLE",
+            "mergeStateStatus": "CLEAN",
+            "reviewDecision": "APPROVED",
+            "headRefName": "capture/bumps-20261129T034738Z",
+            "headRefOid": "9bb65a27ef5b4f307180fc36e522c7183819557e",
+            "baseRefOid": "5ce6c813da84cec45c3adb6ada88073592f2e4f1",
+            "totalCommentsCount": 4,
+            "authorAssociation": "MEMBER",
+            "commits": {
+              "totalCount": 3,
+              "nodes": [
+                {
+                  "commit": {
+                    "oid": "7ef056ba7e5305d505ddcebdc2e5493a208e121b",
+                    "authoredDate": "2026-11-29T03:47:40Z",
+                    "committedDate": "2026-11-29T03:47:40Z",
+                    "pushedDate": null
+                  }
+                },
+                {
+                  "commit": {
+                    "oid": "7453735371a8be708aebe9470382f96880a15ec2",
+                    "authoredDate": "2026-11-29T03:50:03Z",
+                    "committedDate": "2026-11-29T03:50:03Z",
+                    "pushedDate": null
+                  }
+                },
+                {
+                  "commit": {
+                    "oid": "9bb65a27ef5b4f307180fc36e522c7183819557e",
+                    "authoredDate": "2020-01-02T03:04:05Z",
+                    "committedDate": "2020-01-02T03:04:06Z",
+                    "pushedDate": null
+                  }
+                }
+              ]
+            },
+            "labels": {
+              "nodes": []
+            },
+            "milestone": null,
+            "assignees": {
+              "nodes": []
+            },
+            "reviewRequests": {
+              "nodes": []
+            },
+            "latestOpinionatedReviews": {
+              "nodes": [
+                {
+                  "author": {
+                    "login": "ghtwin-bravo"
+                  },
+                  "state": "APPROVED",
+                  "submittedAt": "2026-11-29T03:52:32Z"
+                }
+              ]
+            },
+            "latestReviews": {
+              "nodes": [
+                {
+                  "author": {
+                    "login": "ghtwin-bravo"
+                  },
+                  "state": "APPROVED",
+                  "submittedAt": "2026-11-29T03:52:32Z"
+                }
+              ]
+            },
+            "reviews": {
+              "totalCount": 2,
+              "nodes": [
+                {
+                  "id": "PRR_kwDOV_KiMc8AAAABa6qAQQ",
+                  "databaseId": 6101303361,
+                  "author": {
+                    "login": "ghtwin-bravo"
+                  },
+                  "authorAssociation": "MEMBER",
+                  "state": "COMMENTED",
+                  "body": "Review body, edited.",
+                  "createdAt": "2026-11-29T03:51:28Z",
+                  "submittedAt": "2026-11-29T03:51:28Z",
+                  "publishedAt": "2026-11-29T03:51:28Z",
+                  "updatedAt": "2026-11-29T03:52:04Z",
+                  "lastEditedAt": "2026-11-29T03:52:04Z",
+                  "commit": {
+                    "oid": "9bb65a27ef5b4f307180fc36e522c7183819557e"
+                  },
+                  "reactionGroups": [
+                    {
+                      "content": "THUMBS_UP",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "THUMBS_DOWN",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "LAUGH",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "HOORAY",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "CONFUSED",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "HEART",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "ROCKET",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "EYES",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "PRR_kwDOV_KiMc8AAAABa6qTVw",
+                  "databaseId": 6101308247,
+                  "author": {
+                    "login": "ghtwin-bravo"
+                  },
+                  "authorAssociation": "MEMBER",
+                  "state": "APPROVED",
+                  "body": "",
+                  "createdAt": "2026-11-29T03:52:32Z",
+                  "submittedAt": "2026-11-29T03:52:32Z",
+                  "publishedAt": "2026-11-29T03:52:32Z",
+                  "updatedAt": "2026-11-29T03:52:32Z",
+                  "lastEditedAt": null,
+                  "commit": {
+                    "oid": "9bb65a27ef5b4f307180fc36e522c7183819557e"
+                  },
+                  "reactionGroups": [
+                    {
+                      "content": "THUMBS_UP",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "THUMBS_DOWN",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "LAUGH",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "HOORAY",
+                      "createdAt": "2026-11-29T03:52:45Z",
+                      "reactors": {
+                        "totalCount": 1
+                      }
+                    },
+                    {
+                      "content": "CONFUSED",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "HEART",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "ROCKET",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "EYES",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "comments": {
+              "totalCount": 1,
+              "nodes": [
+                {
+                  "id": "IC_kwDOV_KiMc8AAAABsCav7Q",
+                  "databaseId": 7250292717,
+                  "author": {
+                    "login": "ghtwin-bravo"
+                  },
+                  "authorAssociation": "MEMBER",
+                  "createdAt": "2026-11-29T03:50:43Z",
+                  "updatedAt": "2026-11-29T03:50:50Z",
+                  "lastEditedAt": "2026-11-29T03:50:50Z",
+                  "publishedAt": "2026-11-29T03:50:43Z",
+                  "reactionGroups": [
+                    {
+                      "content": "THUMBS_UP",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "THUMBS_DOWN",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "LAUGH",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "HOORAY",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "CONFUSED",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "HEART",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "ROCKET",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    },
+                    {
+                      "content": "EYES",
+                      "createdAt": null,
+                      "reactors": {
+                        "totalCount": 0
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "reviewThreads": {
+              "totalCount": 2,
+              "nodes": [
+                {
+                  "id": "PRRT_kwDOV_KiMc69KruM",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "isCollapsed": false,
+                  "resolvedBy": null,
+                  "path": "capture/bumps-20261129T034738Z.txt",
+                  "line": 3,
+                  "originalLine": 3,
+                  "comments": {
+                    "nodes": [
+                      {
+                        "id": "PRRC_kwDOV_KiMc8AAAABGe0FQA",
+                        "databaseId": 4729931072,
+                        "author": {
+                          "login": "ghtwin-bravo"
+                        },
+                        "createdAt": "2026-11-29T03:51:28Z",
+                        "updatedAt": "2026-11-29T03:51:57Z",
+                        "lastEditedAt": "2026-11-29T03:51:57Z",
+                        "publishedAt": "2026-11-29T03:51:28Z",
+                        "outdated": false,
+                        "line": 3,
+                        "originalLine": 3,
+                        "replyTo": null,
+                        "pullRequestReview": {
+                          "databaseId": 6101303361
+                        },
+                        "reactionGroups": [
+                          {
+                            "content": "THUMBS_UP",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "THUMBS_DOWN",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "LAUGH",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "HOORAY",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "CONFUSED",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "HEART",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "ROCKET",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "EYES",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRRT_kwDOV_KiMc69KruN",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "isCollapsed": false,
+                  "resolvedBy": null,
+                  "path": "capture/bumps-20261129T034738Z.txt",
+                  "line": 5,
+                  "originalLine": 5,
+                  "comments": {
+                    "nodes": [
+                      {
+                        "id": "PRRC_kwDOV_KiMc8AAAABGe0FQw",
+                        "databaseId": 4729931075,
+                        "author": {
+                          "login": "ghtwin-bravo"
+                        },
+                        "createdAt": "2026-11-29T03:51:28Z",
+                        "updatedAt": "2026-11-29T03:51:28Z",
+                        "lastEditedAt": null,
+                        "publishedAt": "2026-11-29T03:51:28Z",
+                        "outdated": false,
+                        "line": 5,
+                        "originalLine": 5,
+                        "replyTo": null,
+                        "pullRequestReview": {
+                          "databaseId": 6101303361
+                        },
+                        "reactionGroups": [
+                          {
+                            "content": "THUMBS_UP",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "THUMBS_DOWN",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "LAUGH",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "HOORAY",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "CONFUSED",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "HEART",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "ROCKET",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          },
+                          {
+                            "content": "EYES",
+                            "createdAt": null,
+                            "reactors": {
+                              "totalCount": 0
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "reactionGroups": [
+              {
+                "content": "THUMBS_UP",
+                "createdAt": null,
+                "reactors": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "content": "THUMBS_DOWN",
+                "createdAt": null,
+                "reactors": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "content": "LAUGH",
+                "createdAt": null,
+                "reactors": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "content": "HOORAY",
+                "createdAt": null,
+                "reactors": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "content": "CONFUSED",
+                "createdAt": null,
+                "reactors": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "content": "HEART",
+                "createdAt": null,
+                "reactors": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "content": "ROCKET",
+                "createdAt": null,
+                "reactors": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "content": "EYES",
+                "createdAt": null,
+                "reactors": {
+                  "totalCount": 0
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
