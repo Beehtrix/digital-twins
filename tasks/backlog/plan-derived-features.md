@@ -1,0 +1,3 @@
+# Features that follow the account's plan
+
+On GitHub Free, a private repository has no wiki: `has_wiki` reads `false` even when created with the default (captured, `private-sandbox` and `private-collab`). Other features follow the plan the same way (protected branches and rulesets on private repositories, code owners, draft PRs on private repositories). The lab story sets `has_wiki: false` on its private repositories with a settings event, so the [fidelity replay](../../docs/fidelity.md) matches; a twin that knows the organisation's plan would derive it, as GitHub does, and refuse the features the plan lacks.

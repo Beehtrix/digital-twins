@@ -8,3 +8,5 @@ GitHub enforces a classic token's scopes in GraphQL, per field, before the field
 ```
 
 No `path` and no `data` key. Seen on `User.email` (`user:email` or `read:user`), `Organization.requiresTwoFactorAuthentication` and `pendingMembers` (`admin:org`). The twin has no scopes, so a consumer's token always works; one that reads those fields with a token that real GitHub refuses passes against the twin and fails against GitHub. Part of [token-lifecycle](token-lifecycle.md) (scopes and `X-OAuth-Scopes`): a `token_issued` event with scopes, the per-field requirements from GitHub's schema, and this error. The twin returns `membersCanForkPrivateRepositories` as `FORBIDDEN` to non-owners, which is not the scope error: GitHub did that for a token whose scope was enough for the owner.
+
+The [fidelity replay](../../docs/fidelity.md) declares the missing `X-OAuth-Scopes`, `X-OAuth-Client-Id` and `X-Accepted-OAuth-Scopes` headers as "token scopes are not modelled".

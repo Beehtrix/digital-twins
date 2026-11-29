@@ -243,7 +243,7 @@ func (c InlineComment) check(pr *pull, files []gitmodel.FileDiff) error {
 
 func (p ReviewSubmitted) apply(d *Domain, ev eventlog.Event) {
 	pr := d.state(p.Repo).prs[p.Number]
-	pr.reviews[ev.Seq] = &review{author: ev.Actor, state: p.State}
+	pr.reviews[ev.Seq] = &review{author: ev.Actor, state: p.State, body: p.Body}
 	for i, c := range p.Comments {
 		id := ids.Child(ev.Seq, i+1)
 		threadID := id
@@ -252,7 +252,7 @@ func (p ReviewSubmitted) apply(d *Domain, ev eventlog.Event) {
 		} else {
 			pr.threads[id] = &thread{path: c.Path}
 		}
-		pr.reviewCmts[id] = &reviewComment{author: ev.Actor, thread: threadID}
+		pr.reviewCmts[id] = &reviewComment{author: ev.Actor, thread: threadID, review: ev.Seq}
 		pr.threads[threadID].comments = append(pr.threads[threadID].comments, id)
 	}
 }
@@ -438,6 +438,30 @@ func (p ReviewCommentDeleted) apply(d *Domain, _ eventlog.Event) {
 			delete(pr.reactions, k)
 		}
 	}
+	if r := pr.reviews[c.review]; r != nil && emptied(pr, c.review, r) {
+		delete(pr.reviews, c.review)
+		for k := range pr.reactions {
+			if k.subject == OnReview && k.id == c.review {
+				delete(pr.reactions, k)
+			}
+		}
+	}
+}
+
+// emptied says whether a review has nothing left: a comment-only review with
+// no body whose last comment is gone. GitHub deletes it with that comment
+// (observed 2026-11-29: deleting a reply removes the reply's review from
+// both APIs), and so does the projection.
+func emptied(pr *pull, id int64, r *review) bool {
+	if r.state != Commented || r.body != "" {
+		return false
+	}
+	for _, c := range pr.reviewCmts {
+		if c.review == id {
+			return false
+		}
+	}
+	return true
 }
 
 func removeID(ids []int64, id int64) []int64 {

@@ -1,0 +1,110 @@
+package fidelity
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
+)
+
+// ErrStale means a recording no longer matches what its capture normalises
+// to: run the fidelity record step (mise run gen).
+var ErrStale = errors.New("recording is stale")
+
+// Record normalises every replayed scenario's capture under root into its
+// recording.
+func Record(root string) error {
+	for _, s := range Scenarios() {
+		if s.Skip != "" {
+			continue
+		}
+		raw, err := recordingBytes(root, s)
+		if err != nil {
+			return err
+		}
+		path := s.RecordingPath(root)
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			return fmt.Errorf("recordings: %w", err)
+		}
+		if err := os.WriteFile(path, raw, 0o600); err != nil {
+			return fmt.Errorf("write %s: %w", path, err)
+		}
+	}
+	return nil
+}
+
+func recordingBytes(root string, s Scenario) ([]byte, error) {
+	c, err := LoadCapture(s.CaptureDir(root))
+	if err != nil {
+		return nil, err
+	}
+	rec, err := Normalise(c, filepath.ToSlash(filepath.Join("captures", s.Capture)))
+	if err != nil {
+		return nil, fmt.Errorf("normalise %s: %w", s.Name, err)
+	}
+	return rec.JSONL()
+}
+
+// CheckRecordings fails if any committed recording differs from what its
+// capture normalises to now.
+func CheckRecordings(root string) error {
+	var errs []error
+	for _, s := range Scenarios() {
+		if s.Skip != "" {
+			continue
+		}
+		want, err := recordingBytes(root, s)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		have, err := os.ReadFile(s.RecordingPath(root))
+		if err != nil || !bytes.Equal(want, have) {
+			errs = append(errs, fmt.Errorf("%w: %s", ErrStale, s.RecordingPath(root)))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// Run replays every replayed scenario's recording under root against the lab
+// world and explains what it can with the declarations.
+func Run(ctx context.Context, root string) (*Report, error) {
+	seed, err := lab.JSONL()
+	if err != nil {
+		return nil, fmt.Errorf("%w: lab world: %w", ErrReplay, err)
+	}
+	world := World{Seed: seed, Tokens: lab.Personas()}
+	decls := Declarations()
+	rep := &Report{Declared: decls, Used: make([]bool, len(decls))}
+	for _, s := range Scenarios() {
+		if s.Skip != "" {
+			rep.Skipped = append(rep.Skipped, s)
+			continue
+		}
+		f, err := os.Open(s.RecordingPath(root))
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrReplay, err)
+		}
+		rec, err := ReadRecording(f)
+		_ = f.Close()
+		if err != nil {
+			return nil, err
+		}
+		rec.Header.Recording = s.Name
+		results, err := Replay(ctx, rec, world, Area)
+		if err != nil {
+			return nil, err
+		}
+		for i := range results {
+			for j, u := range explain(results[i].Divergences, decls) {
+				rep.Used[j] = rep.Used[j] || u
+			}
+		}
+		rep.Scenarios = append(rep.Scenarios, ScenarioResult{Scenario: s, Steps: results})
+	}
+	return rep, nil
+}

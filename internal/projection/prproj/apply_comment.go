@@ -113,10 +113,15 @@ func applyReviewCommentEdited(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 	return execOne(ctx, tx, `UPDATE review_comments SET body = ? WHERE id = ?`, p.Body, p.Comment)
 }
 
-// applyReviewCommentDeleted removes the comment and its reactions, and the
-// thread if it was the last comment.
+// applyReviewCommentDeleted removes the comment and its reactions, the
+// thread if it was the last comment, and the review if that leaves it empty
+// (a comment-only review with no body and no comments: a deleted reply's).
 func applyReviewCommentDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.ReviewCommentDeleted) error {
 	thread, err := one[int64](ctx, tx, `SELECT thread_id FROM review_comments WHERE id = ?`, p.Comment)
+	if err != nil {
+		return err
+	}
+	review, err := one[int64](ctx, tx, `SELECT review_id FROM review_comments WHERE id = ?`, p.Comment)
 	if err != nil {
 		return err
 	}
@@ -131,9 +136,30 @@ func applyReviewCommentDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event
 		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
 	}
 	if left == 0 {
-		return execOne(ctx, tx, `DELETE FROM review_threads WHERE id = ?`, thread)
+		if err := execOne(ctx, tx, `DELETE FROM review_threads WHERE id = ?`, thread); err != nil {
+			return err
+		}
 	}
-	return nil
+	return deleteEmptiedReview(ctx, tx, review)
+}
+
+// deleteEmptiedReview deletes a review left with nothing: comment-only, no
+// body, no comments. GitHub does (observed 2026-11-29, a deleted reply's
+// review gone from REST and GraphQL); the domain's emptied is the same rule.
+func deleteEmptiedReview(ctx context.Context, tx *sql.Tx, review int64) error {
+	var empty bool
+	err := tx.QueryRowContext(ctx, `SELECT state = 'commented' AND coalesce(body, '') = ''
+		AND NOT EXISTS (SELECT 1 FROM review_comments WHERE review_id = reviews.id) FROM reviews WHERE id = ?`, review).Scan(&empty)
+	if err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	if !empty {
+		return nil
+	}
+	if err := exec(ctx, tx, `DELETE FROM reactions WHERE subject = 'review' AND subject_id = ?`, review); err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `DELETE FROM reviews WHERE id = ?`, review)
 }
 
 func applyReactionAdded(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.ReactionAdded) error {

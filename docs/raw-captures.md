@@ -32,6 +32,7 @@ A scenario's PR number, branch names and IDs are in its files; nothing outside t
 | `bump-timing.sh` | The delayed path `pr-bumps.sh` found: each slow cause after 30 s of quiet, then reviews at 3, 6, 9 and 12 s gaps, polling `updatedAt` on both APIs about every second | A branch (deleted), a PR (closed) |
 | `ties.sh` | Same-second ties (P3): three PRs bumped in one second, five comments in one second, and the orders, cursors and `Link` headers a sync pages through | Three branches (deleted), three PRs (closed) |
 | `reads.sh` | Read-only shapes: 404 against 403 on private repositories for each viewer, bad credentials, unknown routes, page-size edges, rate-limit headers, REST version headers, GraphQL validation errors | Nothing |
+| `edges.sh` | Page edges and pagination under change (card 020): 101 issue comments on one PR, in same-second batches of ten, read at the 100 cap on both APIs; the repository-wide list sorted by `created` both ways; an edit between REST pages sorted by `updated`; a delete between pages of the PR's list, by page number and by cursor | A branch (deleted), a PR (closed), 101 comments (one edited, one deleted) |
 | `page-cap.sh` | The REST page-size cap, on a public listing of more than 200 rows outside the test org (`cli/cli`'s tags): `per_page` 100, 101 and 1000, and GraphQL `first: 100` on its tags (card 015) | Nothing |
 
 The **probe** (`probe` in `pr.sh`) reads one PR the ways a sync does: REST `pulls/{n}`, `issues/{n}`, `issues/{n}/comments`, `pulls/{n}/comments`, `pulls/{n}/reviews`, and one GraphQL query for the PR with its reviews, comments, threads, reaction groups, `reviewDecision` and `mergeable`. Scenarios pause two seconds before each cause, so a bump shows as a change of second.
@@ -68,13 +69,14 @@ The runs of 2026-11-29, all as the personas with gh OAuth tokens and `X-GitHub-A
 | `20261129T035539Z-bump-timing`     | `sandbox-a` #2 (closed)         | 364   |
 | `20261129T040123Z-ties`            | `sandbox-a` #3, #4, #5 (closed) | 72    |
 | `20261129T125854Z-page-cap`        | none                            | 6     |
+| `20261129T135213Z-edges`           | `sandbox-a` #6 (closed)         | 135   |
 
 The rules they settle are written into the domain docs, each row marked **captured**:
 
 - **`updatedAt`**: [the bump table](domain-pull-requests.md#updatedat). Two paths: most causes bump at once; reviews, replies, review body edits, review comment deletes, dismissals and repository label deletes bump **about 10 s late, and a second delayed bump while one is pending is dropped**. Never bumped: reactions (all four subjects), review comment edits, thread resolve and unresolve, label renames, branch protection changes. Pushes bump at the push's time, whatever the commit dates (2020 and 2021 dates captured).
 - **`reviewDecision`**: [the rules](domain-pull-requests.md#review-decision), including a correction: without a rule requiring reviews, an approval does give `APPROVED`. The author's own approval is a 422. Stale dismissal, required counts and rule changes behave as documented, at once.
 - **`mergeable`**: [unknown first](domain-pull-requests.md#mergeability), about 2 s after opening, a push and a reopen; `null` after a merge.
-- **Ties**: [by ID in the sort's direction](domain-pull-requests.md#pagination-and-ordering), and a sort key that lags `updatedAt` for a few seconds.
+- **Ties**: [by ID in the sort's direction](domain-pull-requests.md#pagination-and-ordering), and a sort key that lags `updatedAt` for a few seconds (but see `edges` below for the repository-wide comment lists).
 - **Reactions**: adding the same reaction again answers 200 with the existing reaction (the first answers 201).
 
 From `reads` (organisation domain and transport; not yet written into [domain.md](domain.md), whose observed rules these mostly confirm):
@@ -88,4 +90,10 @@ From `reads` (organisation domain and transport; not yet written into [domain.md
 
 From `page-cap`: `per_page` over 100 (101 and 1000) is **capped at 100**, not the default 30: 100 rows and a `Link` whose `last` page is the one for 100 a page. The `Link` URLs keep `per_page` as the request sent it (`per_page=101&page=2`). GraphQL `first: 100` on 213 tags gave `hasNextPage: true`.
 
-**Next captures**, in order of value: the finer timing run in [delayed-updatedat-bumps](../tasks/backlog/delayed-updatedat-bumps.md); the rest of P1, P4, P5 and P8 listed under [open questions](domain-pull-requests.md#open-questions); 101 comments on one PR for the nested page edge at 100 itself (card 015 relies on the captured edge at page sizes 1 and 2 instead); a list changed between pages on REST, to settle that its pages are offsets (card 015 believes so); the reader App's view of the same PRs.
+From `edges` (replayed as the `edges` scenario of the [fidelity replay](fidelity.md); the comment bodies are numbered in the order they were sent, and IDs follow arrival, so "Edge comment 10, edited." is the tenth by `updated_at`, whose body had said 8):
+
+- **The nested page edge at 100**: 101 comments read with `per_page=100` gave 100 and a `Link` of `next` and `last` (page 2), and page 2 the one left with `prev` and `first`; GraphQL `comments(first: 100)` gave 100 with `hasNextPage: true` and `totalCount` 101, and `after` its `endCursor` the last one with `hasNextPage: false`, `hasPreviousPage: true`. The `Link` URLs use `/repositories/{id}/`.
+- **REST pages are offsets.** Deleting the fifth comment between reading page 1 and page 2 (50 a page) **skipped** the comment that was 51st: page 2 started at the old 52nd, and had no `next` (100 left). Editing the tenth comment between pages of the repository list sorted by `updated` moved it to the end: page 2 skipped the old 51st, and page 3 held only the edited comment, **a duplicate**. GraphQL `after` the page-1 cursor, after the delete, gave the old 51st onwards: **keyset, no gap**, `totalCount` 100.
+- **Ties on the repository-wide lists follow no rule.** On `GET /repos/{o}/{r}/issues/comments?sort=created` (both directions) and `sort=updated`, comments created in the same second came back in an order that isn't by ID, isn't reversed by `direction`, and differs between seconds (13:52:30 by descending ID in `asc` and ascending in `desc`; 13:53:44 ascending in both, bar one). The per-PR list and GraphQL broke the same ties by ID. So the ID tie-break holds for the per-PR list, not the repository-wide sorted ones.
+
+**Next captures**, in order of value: the finer timing run in [delayed-updatedat-bumps](../tasks/backlog/delayed-updatedat-bumps.md); the rest of P1, P4, P5 and P8 listed under [open questions](domain-pull-requests.md#open-questions); whether the repository-wide tie order is stable between two reads; the reader App's view of the same PRs.

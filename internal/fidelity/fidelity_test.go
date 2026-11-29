@@ -1,0 +1,161 @@
+package fidelity
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+)
+
+const root = "../.."
+
+func exchange(n int, method, url, date, body string) CaptureFile {
+	return CaptureFile{
+		N: n, Base: "f", Kind: "exchange", Persona: "alpha",
+		Request:  CaptureRequest{Method: method, URL: url},
+		Response: CaptureResponse{Status: 200, Headers: [][2]string{{"date", date}}, Body: json.RawMessage(body)},
+	}
+}
+
+// TestNormalise checks the placeholders: IDs, node IDs and SHAs numbered by
+// first appearance in responses and put back in later requests, timestamps
+// ranked with ties shared, the client IP redaction, and writes marked.
+func TestNormalise(t *testing.T) {
+	sha := strings.Repeat("ab", 20)
+	c := &Capture{Name: "x", Files: []CaptureFile{
+		{Kind: "note", Text: "reads a PR"},
+		exchange(1, "GET", githubAPI+"/repos/o/r/pulls/7", "Sun, 29 Nov 2026 04:01:40 GMT",
+			`{"id":555,"node_id":"PR_kw5","number":7,"created_at":"2026-11-29T04:01:39Z","updated_at":"2026-11-29T04:01:39Z","head":{"sha":"`+sha+`"},"message":"for <client ip>."}`),
+		exchange(2, "GET", githubAPI+"/repos/o/r/pulls/comments/555?sha="+sha, "Sun, 29 Nov 2026 04:01:41 GMT",
+			`{"id":556,"created_at":"2026-11-29T04:01:41Z"}`),
+		exchange(3, "POST", githubAPI+"/repos/o/r/issues/7/comments", "Sun, 29 Nov 2026 04:01:42 GMT", `{}`),
+	}}
+	rec, err := Normalise(c, "captures/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := json.Marshal(rec.Steps[0].Response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"created_at":"{{time:1:iso}}","head":{"sha":"{{sha:1}}"},"id":"{{id:1:num}}","message":"for {{ip}}.","node_id":"{{node:1:PR}}","number":7,"updated_at":"{{time:1:iso}}"}`
+	if string(got) != want {
+		t.Errorf("body\n got %s\nwant %s", got, want)
+	}
+	if p := rec.Steps[1].Request.Path; p != "/repos/o/r/pulls/comments/{{id:1}}?sha={{sha:1}}" {
+		t.Errorf("request path %q", p)
+	}
+	if rec.Steps[0].Cause != "reads a PR" || rec.Steps[0].Kind != KindRead || rec.Steps[2].Kind != KindWrite {
+		t.Errorf("cause or kinds: %+v", rec.Steps)
+	}
+	if rec.Steps[1].At != "2026-11-29T04:01:41Z" {
+		t.Errorf("at %q", rec.Steps[1].At)
+	}
+	// A capture holding the placeholder marker can't be normalised.
+	c.Files[1].Response.Body = json.RawMessage(`{"title":"{{id:1}}"}`)
+	if _, err := Normalise(c, "captures/x"); !errors.Is(err, ErrCapture) {
+		t.Errorf("marker in a capture: %v", err)
+	}
+}
+
+// TestMatch checks what the comparison catches: a value, a missing and an
+// extra field, an ID bound twice, timestamps out of order, and ties.
+func TestMatch(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		rec, twin string
+		want      string // "where kind", or "" for none
+	}{
+		{"equal", `{"a":1,"id":"{{id:1:num}}"}`, `{"a":1,"id":9}`, ""},
+		{"value", `{"a":1}`, `{"a":2}`, "body.a value"},
+		{"missing", `{"a":1,"b":2}`, `{"a":1}`, "body.b missing"},
+		{"extra", `{"a":1}`, `{"a":1,"b":2}`, "body.b extra"},
+		{"one ID, two values", `["{{id:1:num}}","{{id:1:num}}"]`, `[9,10]`, "body[1] identity"},
+		{"two IDs, one value", `["{{id:1:num}}","{{id:2:num}}"]`, `[9,9]`, "body[1] identity"},
+		{"order", `["{{time:1:iso}}","{{time:2:iso}}"]`, `["2026-01-01T00:00:02Z","2026-01-01T00:00:01Z"]`, "body[1] order"},
+		{"a tie broken", `["{{time:1:iso}}","{{time:1:iso}}"]`, `["2026-01-01T00:00:01Z","2026-01-01T00:00:02Z"]`, "body[1] order"},
+		{"format", `["{{time:1:iso}}"]`, `["2026-01-01T00:00:01.000Z"]`, "body[0] format"},
+		{"node prefix", `["{{node:1:PR}}"]`, `["I_kw1"]`, "body[0] format"},
+		{"ip", `"for {{ip}}."`, `"for 127.0.0.1."`, ""},
+		{"url", `"https://x/{{id:1}}/{{sha:1}}"`, `"https://x/9/` + strings.Repeat("a", 40) + `"`, ""},
+	} {
+		rec, err := decodeBody(json.RawMessage(tc.rec))
+		if err != nil {
+			t.Fatal(err)
+		}
+		twin, err := decodeBody(json.RawMessage(tc.twin))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := &comparison{b: newBinder(), stepAt: "step 001"}
+		c.value("body", rec, twin)
+		got := make([]string, 0, len(c.divs))
+		for _, d := range c.divs {
+			got = append(got, d.Where+" "+d.Kind)
+		}
+		if strings.Join(got, "; ") != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestPruneQuery(t *testing.T) {
+	q := `query Q($o: String!, $n: Int!) { repository(owner: $o, name: "r") { name pullRequest(number: $n) { mergeStateStatus } } }`
+	got, ok := pruneQuery(q, [][]any{{"repository", "pullRequest", "mergeStateStatus"}})
+	if !ok {
+		t.Fatal("nothing pruned")
+	}
+	// The emptied pullRequest goes, and with it the unused $n.
+	if strings.Contains(got, "pullRequest") || strings.Contains(got, "$n") || !strings.Contains(got, "name") {
+		t.Errorf("pruned:\n%s", got)
+	}
+	if _, ok := pruneQuery(q, [][]any{{"repository", "nope"}}); ok {
+		t.Error("pruned a field that isn't there")
+	}
+}
+
+func TestDeclared(t *testing.T) {
+	d := Declared{Scenario: "s", FromStep: 5, Where: "body*mergeable", Kind: DivType}
+	for _, tc := range []struct {
+		v    Divergence
+		want bool
+	}{
+		{Divergence{Scenario: "s", Step: 5, Where: "body.data.pullRequest.mergeable", Kind: DivType}, true},
+		{Divergence{Scenario: "s", Step: 4, Where: "body.mergeable", Kind: DivType}, false},
+		{Divergence{Scenario: "t", Step: 5, Where: "body.mergeable", Kind: DivType}, false},
+		{Divergence{Scenario: "s", Step: 5, Where: "body.mergeable_state", Kind: DivType}, false},
+		{Divergence{Scenario: "s", Step: 5, Where: "body.mergeable", Kind: DivValue}, false},
+	} {
+		if got := d.matches(tc.v); got != tc.want {
+			t.Errorf("%+v: got %v", tc.v, got)
+		}
+	}
+}
+
+// TestRecordingsAreFresh fails if a recording isn't what its capture
+// normalises to now: run `mise run gen`.
+func TestRecordingsAreFresh(t *testing.T) {
+	if err := CheckRecordings(root); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestReplay replays every recording against the lab world and fails on any
+// divergence no declaration explains, and on a declaration that explains
+// nothing. `mise run fidelity` prints the full report.
+func TestReplay(t *testing.T) {
+	if testing.Short() {
+		t.Skip("replays every recording")
+	}
+	rep, err := Run(context.Background(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range groupUnexplained(rep.Unexplained()) {
+		t.Errorf("unexplained: %d× %s\n  e.g. %s", g.n, g.key, g.example)
+	}
+	for _, d := range rep.Stale() {
+		t.Errorf("stale declaration: %s", d)
+	}
+}

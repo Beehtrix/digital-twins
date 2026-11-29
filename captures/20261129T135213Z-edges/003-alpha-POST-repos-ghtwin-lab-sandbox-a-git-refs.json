@@ -1,0 +1,162 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T13:52:14Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/refs",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "ref": "refs/heads/capture/edges-20261129T135213Z",
+      "sha": "4ed2858930a50fe1f7781e069901f707207815a7"
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Sun, 29 Nov 2026 13:52:15 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "427"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"3ae2e2bdfda8ce20267610e777c313971a55799b1d1de1a42924c5958c1d080c\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "location",
+        "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/refs/heads/capture/edges-20261129T135213Z"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4992"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795960724"
+      ],
+      [
+        "x-ratelimit-used",
+        "8"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "FCC0:25A52D:3569BC2:5330657:6B0C2E0E"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "ref": "refs/heads/capture/edges-20261129T135213Z",
+      "node_id": "REF_kwDOV_KiMdoAKXJlZnMvaGVhZHMvY2FwdHVyZS9lZGdlcy0yMDI2MTEyOVQxMzUyMTNa",
+      "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/refs/heads/capture/edges-20261129T135213Z",
+      "object": {
+        "sha": "4ed2858930a50fe1f7781e069901f707207815a7",
+        "type": "commit",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/4ed2858930a50fe1f7781e069901f707207815a7"
+      }
+    }
+  }
+}

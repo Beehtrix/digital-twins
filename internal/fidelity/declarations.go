@@ -1,0 +1,115 @@
+package fidelity
+
+import "slices"
+
+// Root causes of declared divergences. Each names where the fix is tracked:
+// a card in tasks/backlog/ or a decision in docs/.
+const (
+	causeRateLimit   = "rate limits are not modelled"
+	causeScopes      = "token scopes are not modelled"
+	causeConditional = "conditional requests are not modelled"
+	causeNested      = "fields.txt leaves out nested repository fields"
+	causeSpecGap     = "GitHub sends fields its REST description doesn't have"
+	causeAutoInit    = "auto_init's commit lands 2 s after the repository on GitHub"
+	causeTestMerge   = "no test merge commit for an open pull request"
+	causeLabels      = "label deletion and default labels are not modelled"
+	causeReviewEdit  = "review body edits are not modelled"
+	causeAsync       = "GitHub's asynchronous writes and bumps"
+	causeMergeable   = "mergeable doesn't reset to null after a push or reopen"
+	causeValidation  = "GraphQL validation errors are gqlgen's, not GitHub's"
+	causeSortLag     = "GitHub's sort key lags updatedAt for a few seconds"
+	causeEdge        = "some errors come from GitHub's edge, with its headers"
+	causeTieOrder    = "GitHub's same-second order on repository-wide comment lists follows no rule"
+)
+
+// Declarations is every accepted divergence, grouped by root cause. Each one
+// says why it's accepted and where the fix is tracked. Order matters: the
+// first match explains a divergence. A declaration that explains nothing is
+// stale and fails TestReplay.
+func Declarations() []Declared {
+	return slices.Concat(headerDeclarations(), repoDeclarations(), pullDeclarations(), graphQLDeclarations())
+}
+
+func headerDeclarations() []Declared {
+	const (
+		rate  = "the twin has no rate limiter, so it sends no X-RateLimit-* headers rather than invented ones (backlog: rate-limit-modelling)"
+		scope = "the twin's tokens have no scopes or OAuth app, so it sends no X-OAuth-* headers rather than invented ones (backlog: token-scopes)"
+		cond  = "the twin sends no ETag, Last-Modified or Cache-Control and answers no If-None-Match (backlog: conditional-requests)"
+	)
+	return []Declared{
+		{Cause: causeRateLimit, Reason: rate, Where: "header x-ratelimit-*", Kind: DivMissing},
+		{Cause: causeScopes, Reason: scope, Where: "header x-oauth-*", Kind: DivMissing},
+		{Cause: causeScopes, Reason: scope, Where: "header x-accepted-oauth-scopes", Kind: DivMissing},
+		{Cause: causeConditional, Reason: cond, Where: "header etag", Kind: DivMissing},
+		{Cause: causeConditional, Reason: cond, Where: "header last-modified", Kind: DivMissing},
+		{Cause: causeConditional, Reason: cond, Where: "header cache-control", Kind: DivMissing},
+		// Bad credentials (401), an unknown route (404), anonymous GraphQL
+		// (403, from Varnish) and anonymous GET /rate_limit (fasthttp).
+		{Cause: causeEdge, Reason: "GitHub answers these before its API does, with another Access-Control-Expose-Headers list and, from Varnish or fasthttp, other security headers; the twin sends the API's constant headers on every response (backlog: edge-error-headers)",
+			Scenario: scReads, Steps: []int{6, 7, 8, 9, 10, 11, 28, 49, 65}, Where: "header *"},
+	}
+}
+
+func repoDeclarations() []Declared {
+	const (
+		nested   = "a pull request's head.repo and base.repo are the repository schema, which fields.txt cuts to what the twin models; X-Twin-Omitted-Fields lists top-level fields only (docs/rest-organisation.md)"
+		autoInit = "GitHub commits the README of an auto_init repository about 2 s after creating it, and updated_at and pushed_at are that commit's; the twin's RepoCreated makes the commit in the same tick (backlog: auto-init-commit-time)"
+	)
+	var d []Declared
+	for _, f := range []string{"size", "license", "allow_forking", "web_commit_signoff_required", "pull_request_creation_policy"} {
+		d = append(d, Declared{Cause: causeNested, Reason: nested, Where: "body*repo." + f, Kind: DivMissing})
+	}
+	return append(d,
+		Declared{Cause: causeAutoInit, Reason: autoInit, Where: "body*repo.updated_at", Kind: DivOrder},
+		Declared{Cause: causeAutoInit, Reason: autoInit, Scenario: scReads, Where: "body*updated_at", Kind: DivOrder},
+		Declared{Cause: causeAutoInit, Reason: autoInit, Scenario: scReads, Where: "body*pushed_at", Kind: DivOrder},
+	)
+}
+
+func pullDeclarations() []Declared {
+	const (
+		testMerge  = "GitHub sends the SHA of its test merge for an open pull request; the twin makes no test merge and sends null (docs/rest-pull-requests.md; backlog: test-merge-commits)"
+		labels     = "the lab deletes a label (03:48:46) and labels with GitHub's default \"bug\"; the twin has no label deletion and creates no default labels, so the renamed label stays on the pull request and \"bug\" isn't default (backlog: label-deletion-and-defaults)"
+		specGap    = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
+		reviewEdit = "the lab edits a review's body (03:52:04); there is no event for it, so the twin keeps the old body (backlog: review-body-edits)"
+		async      = "GitHub applies some writes after it answers them: a review bumps the pull request's updatedAt about 10 s late, a push reaches the pull request about 1 s after pushed_at, a force push didn't bump it at all, and some writes straddle a second; the twin applies each cause in its tick (bump-timing is out of scope; backlog: delayed-updatedat-bumps)"
+		mergeable  = "GitHub's mergeable reads null for a few seconds after a push or a reopen; the twin computes it once, from the seeded event, and never resets it (backlog: mergeable-timing-toggles)"
+	)
+	var d []Declared
+	for _, sc := range []string{scPRBumps, scReviewDecision} {
+		d = append(d,
+			Declared{Cause: causeAsync, Reason: async, Scenario: sc, Kind: DivOrder},
+			Declared{Cause: causeMergeable, Reason: mergeable, Scenario: sc, Where: "body*mergeable", Kind: DivType},
+		)
+	}
+	return append(d,
+		Declared{Cause: causeMergeable, Reason: mergeable, Scenario: scPRBumps, Where: "body*mergeable", Kind: DivValue},
+		Declared{Cause: causeTestMerge, Reason: testMerge, Where: "body*merge_commit_sha", Kind: DivType},
+		Declared{Cause: causeSpecGap, Reason: specGap, Where: "body*labels[*].archived_at", Kind: DivMissing},
+		Declared{Cause: causeLabels, Reason: labels, Where: "body*labels*", Kind: DivExtra},
+		Declared{Cause: causeLabels, Reason: labels, Where: "body*labels[*].default", Kind: DivValue},
+		// The push lag shows as the head SHA and the URLs made from it.
+		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Where: "body*head.sha", Kind: DivIdentity},
+		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Where: "body*statuses*", Kind: DivValue},
+		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167}, Where: "body.commits", Kind: DivValue},
+		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167}, Where: "body.additions", Kind: DivValue},
+		Declared{Cause: causeReviewEdit, Reason: reviewEdit, Scenario: scPRBumps, FromStep: 279, Where: "body[*].body", Kind: DivValue},
+		// Read 3 s after the bump: GraphQL DESC put #5 last and REST asc put
+		// it first, by its creation time (docs/domain-pull-requests.md).
+		Declared{Cause: causeSortLag, Reason: "a list ordered by updated is ordered by a stale value for a few seconds after a bump; the twin orders by the true updatedAt by default, and the lag belongs to a toggle (backlog: delayed-updatedat-bumps)",
+			Scenario: scTies, Steps: []int{18, 19}},
+		// Within a second, GitHub's order was neither by ID nor reversed by
+		// direction: 13:52:30 came back by descending ID in asc and ascending
+		// in desc, 13:53:44 ascending in both (edges 116, 117, 119, 123).
+		Declared{Cause: causeTieOrder, Reason: "on GET /repos/{o}/{r}/issues/comments with sort=created or sort=updated, comments created in the same second come back in an order that isn't by ID, isn't reversed by direction, and differs from second to second; the twin breaks ties by ID in the sort's direction, as GitHub does on the per-PR list and in GraphQL (docs/domain-pull-requests.md)",
+			Scenario: scEdges, Steps: []int{116, 117, 119, 123}, Where: "body[*"},
+		Declared{Cause: causeReviewEdit, Reason: reviewEdit, Scenario: scPRBumps, FromStep: 279, Where: "body*reviews.nodes[*].body", Kind: DivValue},
+	)
+}
+
+func graphQLDeclarations() []Declared {
+	const validation = "gqlgen validates queries with graphql-js's messages; GitHub has its own wording, a path naming the operation, and extensions (backlog: graphql-validation-errors)"
+	return []Declared{
+		{Cause: causeValidation, Reason: validation, Scenario: scReads, Where: "body.errors*"},
+	}
+}

@@ -1,0 +1,397 @@
+package fidelity
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"net/http"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+)
+
+// The origin captured URLs start with. Requests are recorded without it.
+const githubAPI = "https://api.github.com"
+
+// Normalise turns a capture into a recording (docs/fidelity.md): it numbers
+// every ID, node ID, SHA and cursor GitHub gave by first appearance, ranks
+// every timestamp, and replaces each with its placeholder, in responses and in
+// the requests that send them back. dir is the capture's directory as the
+// recording should name it.
+func Normalise(c *Capture, dir string) (*Recording, error) {
+	n := newNormaliser()
+	for _, f := range c.Files {
+		if f.Kind != "exchange" {
+			continue
+		}
+		body, err := decodeBody(f.Response.Body)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", f.Base, err)
+		}
+		n.collect("", body)
+		if lm := f.Response.Header("last-modified"); lm != "" {
+			n.collect("", lm)
+		}
+	}
+	n.rankTimes()
+
+	r := &Recording{Header: RecordingHeader{Recording: c.Name, Capture: dir, Version: RecordingVersion}}
+	cause := ""
+	for _, f := range c.Files {
+		if f.Kind == "note" {
+			cause = f.Text
+			continue
+		}
+		s, err := n.step(f, cause)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", f.Base, err)
+		}
+		r.Steps = append(r.Steps, s)
+	}
+	return r, nil
+}
+
+type normaliser struct {
+	ids, nodes, shas, cursors map[string]int
+	moments                   map[int64]bool
+	ranks                     map[int64]int
+}
+
+func newNormaliser() *normaliser {
+	return &normaliser{
+		ids: map[string]int{}, nodes: map[string]int{}, shas: map[string]int{}, cursors: map[string]int{},
+		moments: map[int64]bool{}, ranks: map[int64]int{},
+	}
+}
+
+func decodeBody(raw json.RawMessage) (any, error) {
+	if len(raw) == 0 {
+		return nil, nil //nolint:nilnil // no body is JSON null, a value like any other
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return nil, fmt.Errorf("%w: body: %w", ErrCapture, err)
+	}
+	return v, nil
+}
+
+// isIDKey says whether a number under this key is a database ID.
+func isIDKey(key string) bool {
+	return key == "id" || strings.HasSuffix(key, "_id") || key == "databaseId" || strings.HasSuffix(key, "DatabaseId")
+}
+
+// isNodeKey says whether a string under this key may be a node ID.
+func isNodeKey(key string) bool {
+	return key == "id" || key == "node_id" || strings.HasSuffix(key, "_node_id")
+}
+
+func isCursorKey(key string) bool {
+	return key == "cursor" || key == "startCursor" || key == "endCursor"
+}
+
+func number(m map[string]int, v string) int {
+	if k, ok := m[v]; ok {
+		return k
+	}
+	m[v] = len(m) + 1
+	return m[v]
+}
+
+// collect is the first pass: it numbers what GitHub chose, by first
+// appearance (object keys in sorted order), and gathers every moment.
+func (n *normaliser) collect(key string, v any) {
+	switch v := v.(type) {
+	case map[string]any:
+		for _, k := range slices.Sorted(maps.Keys(v)) {
+			n.collect(k, v[k])
+		}
+	case []any:
+		for _, e := range v {
+			n.collect(key, e)
+		}
+	case json.Number:
+		if isIDKey(key) {
+			number(n.ids, v.String())
+		}
+	case string:
+		switch {
+		case isCursorKey(key):
+			number(n.cursors, v)
+		case timeFormat(v) != "":
+			if t, err := parseTime(v); err == nil {
+				n.moments[t.Unix()] = true
+			}
+		case shaRE.MatchString(v):
+			number(n.shas, v)
+		case isNodeKey(key) && nodeRE.MatchString(v):
+			number(n.nodes, v)
+		}
+	}
+}
+
+// rankTimes gives each distinct moment its dense rank, from 1.
+func (n *normaliser) rankTimes() {
+	for i, u := range slices.Sorted(maps.Keys(n.moments)) {
+		n.ranks[u] = i + 1
+	}
+}
+
+// value is the second pass over a response body: the normalised value.
+func (n *normaliser) value(key string, v any) (any, error) {
+	switch v := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for _, k := range slices.Sorted(maps.Keys(v)) {
+			x, err := n.value(k, v[k])
+			if err != nil {
+				return nil, err
+			}
+			out[k] = x
+		}
+		return out, nil
+	case []any:
+		out := make([]any, len(v))
+		for i, e := range v {
+			x, err := n.value(key, e)
+			if err != nil {
+				return nil, err
+			}
+			out[i] = x
+		}
+		return out, nil
+	case json.Number:
+		if isIDKey(key) {
+			return placeholder{class: clsID, key: n.ids[v.String()], tag: tagNum}.String(), nil
+		}
+		return v, nil
+	case string:
+		return n.str(key, v)
+	}
+	return v, nil
+}
+
+func (n *normaliser) str(key, v string) (string, error) {
+	switch {
+	case isCursorKey(key):
+		return placeholder{class: clsCursor, key: n.cursors[v]}.String(), nil
+	case timeFormat(v) != "":
+		return n.moment(v)
+	case shaRE.MatchString(v):
+		return placeholder{class: clsSHA, key: number(n.shas, v)}.String(), nil
+	case isNodeKey(key) && nodeRE.MatchString(v):
+		return placeholder{class: clsNode, key: n.nodes[v], tag: nodeRE.FindStringSubmatch(v)[1]}.String(), nil
+	}
+	return n.embed(v)
+}
+
+func (n *normaliser) moment(v string) (string, error) {
+	t, err := parseTime(v)
+	if err != nil {
+		return "", err
+	}
+	return placeholder{class: clsTime, key: n.ranks[t.Unix()], tag: timeFormat(v)}.String(), nil
+}
+
+// embed replaces SHAs, and digit runs that are known IDs, inside a string
+// such as a URL. Other digits (numbers, pages) are kept.
+func (n *normaliser) embed(s string) (string, error) {
+	if strings.Contains(s, "{{") {
+		return "", fmt.Errorf("%w: a string contains the placeholder marker: %q", ErrCapture, s)
+	}
+	// The capture library redacts the caller's address (docs/raw-captures.md);
+	// any address matches it.
+	s = strings.ReplaceAll(s, "<client ip>", placeholder{class: clsIP}.String())
+	s = shaInRE.ReplaceAllStringFunc(s, func(m string) string {
+		return placeholder{class: clsSHA, key: number(n.shas, m)}.String()
+	})
+	return replaceRuns(s, digitsRE, func(m string) (string, bool) {
+		k, ok := n.ids[m]
+		return placeholder{class: clsID, key: k}.String(), ok
+	}), nil
+}
+
+// replaceRuns replaces each match that sits between placeholders' braces and
+// for which f says so, leaving placeholders already written alone.
+func replaceRuns(s string, re *regexp.Regexp, f func(string) (string, bool)) string {
+	var b strings.Builder
+	last := 0
+	marks := placeholderRE.FindAllStringIndex(s, -1)
+	for _, m := range re.FindAllStringIndex(s, -1) {
+		if inside(marks, m) {
+			continue
+		}
+		rep, ok := f(s[m[0]:m[1]])
+		if !ok {
+			continue
+		}
+		b.WriteString(s[last:m[0]])
+		b.WriteString(rep)
+		last = m[1]
+	}
+	b.WriteString(s[last:])
+	return b.String()
+}
+
+func inside(marks [][]int, m []int) bool {
+	for _, k := range marks {
+		if m[0] >= k[0] && m[1] <= k[1] {
+			return true
+		}
+	}
+	return false
+}
+
+func (n *normaliser) step(f CaptureFile, cause string) (Step, error) {
+	s := Step{N: f.N, File: f.Base, Cause: cause, Persona: f.Persona, Kind: KindRead}
+	at, err := parseTime(f.Response.Header("date"))
+	if err != nil {
+		return s, err
+	}
+	s.At = at.Format(time.RFC3339)
+	if s.Request, err = n.request(f.Request); err != nil {
+		return s, err
+	}
+	if isWrite(f.Request.Method, s.Request.Body) {
+		s.Kind = KindWrite
+	}
+	s.Response.Status = f.Response.Status
+	if s.Response.Headers, err = n.headers(f.Response.Headers); err != nil {
+		return s, err
+	}
+	body, err := decodeBody(f.Response.Body)
+	if err != nil {
+		return s, err
+	}
+	s.Response.Body, err = n.value("", body)
+	return s, err
+}
+
+// isWrite says whether a request changes GitHub: any method but GET, or a
+// GraphQL mutation.
+func isWrite(method string, body any) bool {
+	if method != http.MethodGet && method != http.MethodHead {
+		q, _ := graphQLQuery(body)
+		return method != http.MethodPost || q == "" || strings.HasPrefix(strings.TrimSpace(q), "mutation")
+	}
+	return false
+}
+
+// graphQLQuery is a GraphQL request body's query, or "" if the body isn't one.
+func graphQLQuery(body any) (string, bool) {
+	m, ok := body.(map[string]any)
+	if !ok {
+		return "", false
+	}
+	q, ok := m["query"].(string)
+	return q, ok
+}
+
+func (n *normaliser) request(r CaptureRequest) (StepRequest, error) {
+	out := StepRequest{Method: r.Method}
+	path, ok := strings.CutPrefix(r.URL, githubAPI)
+	if !ok {
+		return out, fmt.Errorf("%w: URL %q isn't on %s", ErrCapture, r.URL, githubAPI)
+	}
+	var err error
+	if out.Path, err = n.embed(path); err != nil {
+		return out, err
+	}
+	for _, h := range r.Headers {
+		if h[0] != "authorization" {
+			out.Headers = append(out.Headers, h)
+		}
+	}
+	body, err := decodeBody(r.Body)
+	if err != nil {
+		return out, err
+	}
+	out.Body = n.sent(body)
+	return out, nil
+}
+
+// sent replaces, in a request body, the cursors and node IDs GitHub gave:
+// whole string values, and quoted literals inside a GraphQL query.
+func (n *normaliser) sent(v any) any {
+	switch v := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for k, x := range v {
+			if q, ok := x.(string); ok && k == "query" {
+				out[k] = n.inQuery(q)
+				continue
+			}
+			out[k] = n.sent(x)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, x := range v {
+			out[i] = n.sent(x)
+		}
+		return out
+	case string:
+		if k, ok := n.cursors[v]; ok {
+			return placeholder{class: clsCursor, key: k}.String()
+		}
+		if k, ok := n.nodes[v]; ok {
+			return placeholder{class: clsNode, key: k, tag: nodeRE.FindStringSubmatch(v)[1]}.String()
+		}
+	}
+	return v
+}
+
+var quotedRE = regexp.MustCompile(`"([A-Za-z0-9_=+/-]+)"`)
+
+func (n *normaliser) inQuery(q string) string {
+	return quotedRE.ReplaceAllStringFunc(q, func(m string) string {
+		if s, ok := n.sent(m[1 : len(m)-1]).(string); ok {
+			return `"` + s + `"`
+		}
+		return m
+	})
+}
+
+// headers normalises response headers by name (docs/fidelity.md "Headers").
+func (n *normaliser) headers(hs [][2]string) ([][2]string, error) {
+	var out [][2]string
+	for _, h := range hs {
+		v, keep, err := n.header(h[0], h[1])
+		if err != nil {
+			return nil, err
+		}
+		if keep {
+			out = append(out, [2]string{h[0], v})
+		}
+	}
+	return out, nil
+}
+
+func (n *normaliser) header(name, v string) (string, bool, error) {
+	switch name {
+	case "content-length", "x-github-edge-region":
+		return "", false, nil
+	case "date":
+		return placeholder{class: clsDate}.String(), true, nil
+	case "x-github-request-id":
+		return placeholder{class: clsRequestID}.String(), true, nil
+	case "x-ratelimit-remaining", "x-ratelimit-used", "x-ratelimit-reset":
+		return placeholder{class: clsInt}.String(), true, nil
+	case "etag":
+		tag := "strong"
+		if strings.HasPrefix(v, "W/") {
+			tag = "weak"
+		}
+		return placeholder{class: clsETag, tag: tag}.String(), true, nil
+	case "last-modified":
+		s, err := n.moment(v)
+		return s, true, err
+	case "link", "location":
+		s, err := n.embed(v)
+		return s, true, err
+	}
+	return v, true, nil
+}

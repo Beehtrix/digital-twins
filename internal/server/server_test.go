@@ -231,7 +231,7 @@ func TestHandlerSeesViewerAndReader(t *testing.T) {
 		default:
 			_, _ = fmt.Fprintf(w, "%s sees %s with %s", viewer, repo.FullName(), repo.Permission)
 		}
-	}))
+	}), false, new(int64))
 	srv := httptest.NewServer(h)
 	defer srv.Close()
 
@@ -306,7 +306,7 @@ func TestBrokenTwinAnswersEveryAPIRequestWithAClearError(t *testing.T) {
 	t.Parallel()
 
 	ran := false
-	h := exclusive(failing{}, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { ran = true }))
+	h := exclusive(failing{}, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { ran = true }), false, new(int64))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/orgs/acme", nil))
 	want := `{"message":"twin broken: the twin is broken: event 9 (token_issued): observer failed: boom","status":"500"}`
@@ -352,5 +352,46 @@ func TestConcurrentRequests(t *testing.T) {
 	}
 	if r := f.do(http.MethodGet, "/orgs/acme/teams", fmt.Sprintf("bob-%d-%d", clients-1, rounds-1), ""); r.status != http.StatusNotImplemented {
 		t.Errorf("the last token issued: %d %s", r.status, r.body)
+	}
+}
+
+// Every API response carries GitHub's edge headers, with the values the test
+// org answered with (found missing by the fidelity replay).
+func TestGitHubHeaders(t *testing.T) {
+	t.Parallel()
+	f := newManual(t)
+	h, err := New(f.twin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	get := func(method, path string) http.Header {
+		req, err := http.NewRequestWithContext(t.Context(), method, srv.URL+path, strings.NewReader(`{"query":"{ viewer { login } }"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		return res.Header
+	}
+	rest, gql := get(http.MethodGet, "/repos/acme/nope"), get(http.MethodPost, "/graphql")
+	for name, want := range map[string]string{
+		"Server": "github.com", "X-Frame-Options": "deny", "X-Content-Type-Options": "nosniff",
+		"Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": exposeHeaders,
+		"X-GitHub-Media-Type": "github.v3; format=json", "Vary": varyOther,
+	} {
+		if got := rest.Get(name); got != want {
+			t.Errorf("REST 404 %s = %q, want %q", name, got, want)
+		}
+	}
+	if got := rest.Get("X-Github-Request-Id"); got != "0000:000000:0000000:0000000:00000001" {
+		t.Errorf("first request ID = %q", got)
+	}
+	if got := gql.Get("X-Github-Request-Id"); got != "0000:000000:0000000:0000000:00000002" {
+		t.Errorf("second request ID = %q", got)
 	}
 }

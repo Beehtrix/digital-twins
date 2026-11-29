@@ -3,6 +3,7 @@ package prproj_test
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -283,6 +284,30 @@ func TestDeletingTheLastCommentOfAThreadRemovesIt(t *testing.T) {
 	}
 	if got := tw.value(`SELECT (SELECT count(*) FROM review_threads) || ' ' || (SELECT count(*) FROM review_comments) || ' ' || (SELECT count(*) FROM reactions)`); got != "0 0 0" {
 		t.Errorf("threads, comments and reactions left: %s", got)
+	}
+}
+
+// A comment-only review with no body goes with its last comment, as a
+// deleted reply's review does on GitHub (observed 2026-11-29, found by the
+// fidelity replay); one with a body, or another verdict, stays.
+func TestDeletingTheLastCommentOfAnEmptyReviewRemovesIt(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	api := w.Repo("acme/api").By("bob")
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	bodied := pr.By("alice").Review(prdomain.Commented, "Some thoughts.", story.Inline("a.txt", 1, "one"))
+	reply := pr.By("bob").Reply(bodied.Comment(0), "A reply.")
+	reply.By("alice").React(prdomain.Heart)
+	pr.By("bob").DeleteReviewComment(reply.Comment(0))
+	pr.By("alice").DeleteReviewComment(bodied.Comment(0))
+	tw := load(t, w)
+	if got := tw.value(`SELECT group_concat(id) FROM reviews`); got != strconv.FormatInt(bodied.ID(), 10) {
+		t.Errorf("reviews left = %s, want only the one with a body (%d)", got, bodied.ID())
+	}
+	if got := tw.value(`SELECT count(*) FROM reactions`); got != "0" {
+		t.Errorf("the deleted review's reactions are left: %s", got)
 	}
 }
 

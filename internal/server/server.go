@@ -56,10 +56,11 @@ func New(t *twin.Twin, opts ...Option) (http.Handler, error) {
 	}
 	c := &control{twin: t}
 
+	requests := new(int64) // counted under the twin's lock
 	mux := http.NewServeMux()
-	mux.Handle("/graphql", exclusive(t, gql))
+	mux.Handle("/graphql", exclusive(t, gql, true, requests))
 	mux.Handle("/_twin/", c)
-	mux.Handle("/", exclusive(t, api))
+	mux.Handle("/", exclusive(t, api, false, requests))
 	return limitBody(mux), nil
 }
 
@@ -75,14 +76,21 @@ type holder interface {
 	Exclusive(fn func() error) error
 }
 
-// exclusive runs an API handler holding the twin, and writes what it
-// produced after releasing it. A broken twin answers 500 and says why: a
-// consumer must not mistake its stale data for GitHub's.
-func exclusive(t holder, next http.Handler) http.Handler {
+// exclusive runs an API handler holding the twin, adds GitHub's headers
+// (githubHeaders), and writes what it produced after releasing it. A broken
+// twin answers 500 and says why: a consumer must not mistake its stale data
+// for GitHub's.
+func exclusive(t holder, next http.Handler, graphQL bool, requests *int64) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		buf := newBuffer()
 		err := t.Exclusive(func() error {
 			next.ServeHTTP(buf, r)
+			*requests++
+			status := buf.status
+			if status == 0 {
+				status = http.StatusOK
+			}
+			githubHeaders(buf.header, r, status, graphQL, *requests)
 			return nil
 		})
 		if err != nil {

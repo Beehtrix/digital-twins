@@ -126,7 +126,11 @@ func (postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.GraphE
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 
 	var params gqlgen.RawParams
-	if err := json.NewDecoder(r.Body).Decode(&params); err != nil {
+	// Numbers stay json.Number, as in gqlgen's own transport: decoded as
+	// float64, an Int variable ($number: Int!) fails to coerce.
+	dec := json.NewDecoder(r.Body)
+	dec.UseNumber()
+	if err := dec.Decode(&params); err != nil {
 		// GitHub answers malformed JSON with a REST-shaped 400 (believed).
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = w.Write([]byte(`{"message":"Problems parsing JSON","documentation_url":"https://docs.github.com/graphql","status":"400"}`))

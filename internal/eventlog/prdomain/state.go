@@ -75,12 +75,14 @@ type issueComment struct{ author string }
 type review struct {
 	author    string
 	state     ReviewState
+	body      string
 	dismissed bool
 }
 
 type reviewComment struct {
 	author string
 	thread int64
+	review int64
 }
 
 type thread struct {

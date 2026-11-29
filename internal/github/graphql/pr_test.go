@@ -87,6 +87,20 @@ func TestPullRequestByNumber(t *testing.T) {
 	r.wantError(t, "NOT_FOUND", `["repository","pullRequest"]`, "Could not resolve to a PullRequest with the number of 999.")
 }
 
+// An Int variable coerces: JSON numbers reach gqlgen as json.Number, not
+// float64 (found by the fidelity replay; every capture's Probe query sends
+// $number: Int!).
+func TestIntVariable(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	r := f.askVars("erin", `query($number: Int!) { repository(owner: "acme", name: "api") { pullRequest(number: $number) { number } } }`,
+		map[string]any{"number": 3})
+	if len(r.Errors) != 0 {
+		t.Fatalf("an Int variable failed: %s", r.Raw)
+	}
+	r.wantData(t, `{"repository":{"pullRequest":{"number":3}}}`)
+}
+
 func TestPullRequestScalars(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
@@ -398,7 +412,7 @@ func TestPullRequestConnectionArgumentErrors(t *testing.T) {
 		{"first over the cap", files(`first: 101`), "EXCESSIVE_PAGINATION", "Requesting 101 records on the `files` connection exceeds the `first` limit of 100 records."},
 		{"last over the cap", files(`last: 101`), "EXCESSIVE_PAGINATION", "Requesting 101 records on the `files` connection exceeds the `last` limit of 100 records."},
 		{"below zero", files(`first: -1`), "INVALID_PAGINATION", "`first` on the `files` connection cannot be less than zero."},
-		{"first and last", files(`first: 1, last: 1`), "", "Passing both `first` and `last` to paginate the connection is not supported."},
+		{"first and last", files(`first: 1, last: 1`), "", "Passing both `first` and `last` to paginate the `files` connection is not supported."},
 		{"no page size", `{ ` + api3 + `{ number files { nodes { path } } } } }`, "MISSING_PAGINATION_BOUNDARIES", "You must provide a `first` or `last` value to properly paginate the `files` connection."},
 	} {
 		r := f.ask("alice", tc.query)

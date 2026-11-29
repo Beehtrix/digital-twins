@@ -1,0 +1,457 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-11-29T13:54:12Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query EdgeComments($owner: String!, $name: String!, $number: Int!, $first: Int!, $after: String) {\n  repository(owner: $owner, name: $name) {\n    pullRequest(number: $number) {\n      comments(first: $first, after: $after) {\n        totalCount pageInfo { hasNextPage hasPreviousPage startCursor endCursor }\n        nodes { databaseId createdAt updatedAt body }\n      }\n    }\n  }\n}",
+      "variables": {
+        "owner": "ghtwin-lab",
+        "name": "sandbox-a",
+        "number": 6,
+        "first": 50,
+        "after": "Y3Vyc29yOnYyOpHPAAAAAbCLGCo="
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Sun, 29 Nov 2026 13:54:13 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4999"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1795964053"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "1"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "FD3D:3B81D1:347A644:5242E75:6B0C2E84"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "comments": {
+              "totalCount": 100,
+              "pageInfo": {
+                "hasNextPage": true,
+                "hasPreviousPage": true,
+                "startCursor": "Y3Vyc29yOnYyOpHPAAAAAbCLH48=",
+                "endCursor": "Y3Vyc29yOnYyOpHPAAAAAbCLP5w="
+              },
+              "nodes": [
+                {
+                  "databaseId": 7256874895,
+                  "createdAt": "2026-11-29T13:53:07Z",
+                  "updatedAt": "2026-11-29T13:53:07Z",
+                  "body": "Edge comment 51."
+                },
+                {
+                  "databaseId": 7256874901,
+                  "createdAt": "2026-11-29T13:53:07Z",
+                  "updatedAt": "2026-11-29T13:53:07Z",
+                  "body": "Edge comment 52."
+                },
+                {
+                  "databaseId": 7256874912,
+                  "createdAt": "2026-11-29T13:53:07Z",
+                  "updatedAt": "2026-11-29T13:53:07Z",
+                  "body": "Edge comment 54."
+                },
+                {
+                  "databaseId": 7256874913,
+                  "createdAt": "2026-11-29T13:53:07Z",
+                  "updatedAt": "2026-11-29T13:53:07Z",
+                  "body": "Edge comment 53."
+                },
+                {
+                  "databaseId": 7256874920,
+                  "createdAt": "2026-11-29T13:53:07Z",
+                  "updatedAt": "2026-11-29T13:53:07Z",
+                  "body": "Edge comment 58."
+                },
+                {
+                  "databaseId": 7256874922,
+                  "createdAt": "2026-11-29T13:53:07Z",
+                  "updatedAt": "2026-11-29T13:53:07Z",
+                  "body": "Edge comment 57."
+                },
+                {
+                  "databaseId": 7256874931,
+                  "createdAt": "2026-11-29T13:53:07Z",
+                  "updatedAt": "2026-11-29T13:53:07Z",
+                  "body": "Edge comment 56."
+                },
+                {
+                  "databaseId": 7256874938,
+                  "createdAt": "2026-11-29T13:53:08Z",
+                  "updatedAt": "2026-11-29T13:53:08Z",
+                  "body": "Edge comment 55."
+                },
+                {
+                  "databaseId": 7256874952,
+                  "createdAt": "2026-11-29T13:53:08Z",
+                  "updatedAt": "2026-11-29T13:53:08Z",
+                  "body": "Edge comment 60."
+                },
+                {
+                  "databaseId": 7256874955,
+                  "createdAt": "2026-11-29T13:53:08Z",
+                  "updatedAt": "2026-11-29T13:53:08Z",
+                  "body": "Edge comment 59."
+                },
+                {
+                  "databaseId": 7256876971,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 63."
+                },
+                {
+                  "databaseId": 7256876975,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 65."
+                },
+                {
+                  "databaseId": 7256876976,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 66."
+                },
+                {
+                  "databaseId": 7256876979,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 61."
+                },
+                {
+                  "databaseId": 7256876980,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 69."
+                },
+                {
+                  "databaseId": 7256876982,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 62."
+                },
+                {
+                  "databaseId": 7256876985,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 68."
+                },
+                {
+                  "databaseId": 7256876986,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 64."
+                },
+                {
+                  "databaseId": 7256876991,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 67."
+                },
+                {
+                  "databaseId": 7256877005,
+                  "createdAt": "2026-11-29T13:53:17Z",
+                  "updatedAt": "2026-11-29T13:53:17Z",
+                  "body": "Edge comment 70."
+                },
+                {
+                  "databaseId": 7256878969,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 71."
+                },
+                {
+                  "databaseId": 7256878976,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 73."
+                },
+                {
+                  "databaseId": 7256878979,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 72."
+                },
+                {
+                  "databaseId": 7256878987,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 75."
+                },
+                {
+                  "databaseId": 7256878990,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 76."
+                },
+                {
+                  "databaseId": 7256878999,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 80."
+                },
+                {
+                  "databaseId": 7256879013,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 79."
+                },
+                {
+                  "databaseId": 7256879014,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 74."
+                },
+                {
+                  "databaseId": 7256879016,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 78."
+                },
+                {
+                  "databaseId": 7256879021,
+                  "createdAt": "2026-11-29T13:53:26Z",
+                  "updatedAt": "2026-11-29T13:53:26Z",
+                  "body": "Edge comment 77."
+                },
+                {
+                  "databaseId": 7256880986,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 81."
+                },
+                {
+                  "databaseId": 7256880988,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 82."
+                },
+                {
+                  "databaseId": 7256880993,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 83."
+                },
+                {
+                  "databaseId": 7256881003,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 84."
+                },
+                {
+                  "databaseId": 7256881010,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 88."
+                },
+                {
+                  "databaseId": 7256881011,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 86."
+                },
+                {
+                  "databaseId": 7256881016,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 90."
+                },
+                {
+                  "databaseId": 7256881023,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 85."
+                },
+                {
+                  "databaseId": 7256881036,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 87."
+                },
+                {
+                  "databaseId": 7256881106,
+                  "createdAt": "2026-11-29T13:53:35Z",
+                  "updatedAt": "2026-11-29T13:53:35Z",
+                  "body": "Edge comment 89."
+                },
+                {
+                  "databaseId": 7256883059,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 94."
+                },
+                {
+                  "databaseId": 7256883060,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 92."
+                },
+                {
+                  "databaseId": 7256883061,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 93."
+                },
+                {
+                  "databaseId": 7256883069,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 97."
+                },
+                {
+                  "databaseId": 7256883077,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 96."
+                },
+                {
+                  "databaseId": 7256883079,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 91."
+                },
+                {
+                  "databaseId": 7256883085,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 95."
+                },
+                {
+                  "databaseId": 7256883088,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 98."
+                },
+                {
+                  "databaseId": 7256883096,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 99."
+                },
+                {
+                  "databaseId": 7256883100,
+                  "createdAt": "2026-11-29T13:53:44Z",
+                  "updatedAt": "2026-11-29T13:53:44Z",
+                  "body": "Edge comment 100."
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

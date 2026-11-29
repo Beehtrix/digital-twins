@@ -1,0 +1,61 @@
+package server
+
+import (
+	"fmt"
+	"net/http"
+)
+
+// exposeHeaders is GitHub's Access-Control-Expose-Headers, the same on every
+// API response (observed on 950 of 959 captured exchanges, 2026-11-29; the
+// rest are edge and error cases).
+const exposeHeaders = "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, " +
+	"X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, " +
+	"X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, " +
+	"X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+
+// Vary, as GitHub sends it: a successful REST read varies on who asks; the
+// rest (writes, errors, GraphQL) only on the encoding (observed, captures/).
+const (
+	varyRead  = "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+	varyOther = "Accept-Encoding, Accept, X-Requested-With"
+)
+
+// githubHeaders sets the headers api.github.com sends on every API response
+// that the twin can say truthfully: constants of GitHub's edge (security,
+// CORS, Server), the media type, Vary, and a request ID. Each value is the
+// one observed on the test org (docs/fidelity.md; captures/). The handlers'
+// own headers win, except Access-Control-Expose-Headers, which the generated
+// REST server sets to its operation's headers only and GitHub doesn't.
+//
+// Not here, on purpose: rate-limit, OAuth scope and conditional-request
+// (ETag, Last-Modified, Cache-Control) headers, which would need modelling
+// rather than a constant (declared divergences in internal/fidelity).
+func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, requestID int64) {
+	set := func(name, value string) {
+		if h.Get(name) == "" {
+			h.Set(name, value)
+		}
+	}
+	set("Server", "github.com")
+	set("Strict-Transport-Security", "max-age=31536000; includeSubdomains; preload")
+	set("X-Frame-Options", "deny")
+	set("X-Content-Type-Options", "nosniff")
+	set("X-XSS-Protection", "0")
+	set("Referrer-Policy", "origin-when-cross-origin, strict-origin-when-cross-origin")
+	set("Content-Security-Policy", "default-src 'none'")
+	set("Access-Control-Allow-Origin", "*")
+	h.Set("Access-Control-Expose-Headers", exposeHeaders)
+	media := "github.v3; format=json"
+	if graphQL && status < http.StatusBadRequest {
+		media = "github.v4; format=json"
+	}
+	set("X-GitHub-Media-Type", media)
+	vary := varyOther
+	if !graphQL && r.Method == http.MethodGet && status < http.StatusMultipleChoices {
+		vary = varyRead
+	}
+	set("Vary", vary)
+	// GitHub's request IDs are five hex groups; the twin's count requests,
+	// so they're unique and the same on every replay.
+	set("X-GitHub-Request-Id", fmt.Sprintf("0000:000000:0000000:0000000:%08X", requestID))
+}

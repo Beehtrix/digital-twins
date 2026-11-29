@@ -300,7 +300,7 @@ func (o organizationResolver) RequiresTwoFactorAuthentication(ctx context.Contex
 // 2026-11-29: every combination listed the same repositories, for an owner, a
 // member and a non-member).
 func (o organizationResolver) Repositories(ctx context.Context, obj *model.Organization, _ []*model.RepositoryAffiliation, after, before *string, first *int, hasIssuesEnabled, isArchived, isFork, isLocked *bool, last *int, orderBy *model.RepositoryOrder, _ []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
-	args := connArgs{first: first, last: last, after: after, before: before, field: "repositories"}
+	args := connArgs{first: first, last: last, after: after, before: before, field: "repositories", named: true}
 	q, err := repoQuery(ctx, "Organization.repositories", args, repoArgs{
 		hasIssues: hasIssuesEnabled, isArchived: isArchived, isFork: isFork, isLocked: isLocked,
 		orderBy: orderBy, privacy: privacy, visibility: visibility,

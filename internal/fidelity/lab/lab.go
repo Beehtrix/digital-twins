@@ -1,0 +1,178 @@
+// Package lab recreates the GitHub test org, ghtwin-lab, as a story: the same
+// logins, repositories, pull request numbers and contents, with every cause
+// the captures in captures/ made, at the moment GitHub says it happened. The
+// fidelity replay (internal/fidelity) loads it and reads it the way the
+// captures read real GitHub, so the twin's answers can be compared with
+// GitHub's (docs/fidelity.md).
+//
+// The test org is one world, and the capture scripts ran in parallel against
+// it on 2026-11-29 (reads during pr-bumps, review-decision and bump-timing
+// overlapping), so this is one story with a chapter per capture rather than a
+// story per capture: each chapter is a list of timed acts, and Tell merges
+// them in time order. Within one second, acts keep the order they're listed
+// in, which is the order of GitHub's IDs where the capture shows them.
+//
+// Times come from GitHub's answers: created_at, submitted_at and the like for
+// what has one, the response's Date for what hasn't. The setup on 2026-11-28
+// wasn't captured: its times come from the repositories' created_at and
+// docs/test-org.md, and the account creation times are estimated from the
+// accounts' IDs.
+package lab
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/story"
+)
+
+// The test org's accounts and repositories (docs/test-org.md).
+const (
+	Org            = "ghtwin-lab"
+	Admin          = "ghtwin-admin"   // owns the org
+	Alpha          = "ghtwin-alpha"   // member, write; usually the author
+	Bravo          = "ghtwin-bravo"   // member, write; usually the reviewer
+	Charlie        = "ghtwin-charlie" // invited, never accepted (flagged)
+	SandboxA       = Org + "/sandbox-a"
+	SandboxB       = Org + "/sandbox-b"
+	PrivateSandbox = Org + "/private-sandbox"
+	PrivateCollab  = Org + "/private-collab"
+)
+
+// ErrTell means the lab story failed to tell.
+var ErrTell = errors.New("lab story")
+
+// Token is the bearer token the lab issues to a test-org account: obviously
+// fake, accepted by the twin and nothing else.
+func Token(login string) string { return "fake-token-" + login }
+
+// InvalidToken is what the capture library sends as the "invalid" persona: a
+// well-formed token GitHub doesn't know, and neither does the twin.
+const InvalidToken = "ghp_000000000000000000000000000000000000"
+
+// Personas maps the capture library's personas to the tokens the twin knows.
+// "anon" is missing: it sends no Authorization header.
+func Personas() map[string]string {
+	return map[string]string{
+		"admin": Token(Admin), "alpha": Token(Alpha), "bravo": Token(Bravo), "charlie": Token(Charlie),
+		"invalid": InvalidToken,
+	}
+}
+
+// act is one cause at one moment.
+type act struct {
+	at time.Time
+	do func(w *story.World)
+}
+
+// Tell tells the lab's history from its setup to the last capture.
+func Tell() (*story.World, error) {
+	var acts []act
+	for _, chapter := range [][]act{setup(), prBumps(), reviewDecision(), bumpTiming(), ties(), edges()} {
+		acts = append(acts, chapter...)
+	}
+	slices.SortStableFunc(acts, func(a, b act) int { return a.at.Compare(b.at) })
+	// Every event of an act happens at the act's moment.
+	w := story.New(acts[0].at, story.WithStep(0))
+	for _, a := range acts {
+		w.At(a.at)
+		a.do(w)
+	}
+	if err := w.Err(); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrTell, err)
+	}
+	return w, nil
+}
+
+// JSONL is the lab's seed.
+func JSONL() ([]byte, error) {
+	w, err := Tell()
+	if err != nil {
+		return nil, err
+	}
+	seed, err := w.JSONL()
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrTell, err)
+	}
+	return seed, nil
+}
+
+// on is a moment on a day of the lab, UTC, to the second.
+func on(day, hour, minute, second int) time.Time {
+	return time.Date(2026, time.November, day, hour, minute, second, 0, time.UTC)
+}
+
+// at29 is a moment on 2026-11-29, the day of the captures.
+func at29(hour, minute, second int) time.Time { return on(29, hour, minute, second) }
+
+// setup is the test org as docs/test-org.md describes it, on 2026-11-28.
+// Repository times are their created_at; GitHub's auto_init commit lands two
+// seconds later (updated_at and pushed_at), which the twin doesn't model (a
+// declared divergence). Account times are estimated from their IDs, which
+// GitHub hands out in order (admin < the org < alpha < bravo < charlie).
+func setup() []act {
+	read, no, yes := orgdomain.Read, false, true
+	repo := func(name, description string, visibility orgdomain.Visibility) func(w *story.World) {
+		return func(w *story.World) {
+			w.Do(Admin, orgdomain.RepoCreated{Owner: Org, Name: name, Visibility: visibility, AutoInit: true, Description: description})
+			if visibility == orgdomain.Private {
+				// GitHub Free has no wikis for private repositories, so GitHub
+				// answers has_wiki false for them; the twin has no plans, so
+				// the story turns it off (backlog: plan-derived-features).
+				w.Do(Admin, orgdomain.RepoSettingsChanged{Repo: Org + "/" + name, HasWiki: &no})
+			}
+		}
+	}
+	user := func(login string) func(w *story.World) {
+		return func(w *story.World) { w.Do(login, orgdomain.UserCreated{Login: login}) }
+	}
+	return []act{
+		{on(28, 11, 17, 0), user(Admin)},
+		{on(28, 11, 24, 0), func(w *story.World) {
+			w.Do(Admin, orgdomain.OrgCreated{Login: Org})
+			w.Do(Admin, orgdomain.OrgSettingChanged{
+				Org: Org, DefaultRepositoryPermission: &read, TwoFactorRequired: &yes, MembersCanCreateRepositories: &no,
+			})
+		}},
+		{on(28, 11, 44, 42), repo("sandbox-a", "", orgdomain.Public)},
+		// "bug" is one of the labels GitHub gives every new repository. The
+		// twin doesn't (backlog: default-labels), and pr-bumps labels with it.
+		{on(28, 11, 44, 42), func(w *story.World) {
+			w.Repo(SandboxA).By(Admin).Label("bug", "d73a4a", "Something isn't working")
+		}},
+		{on(28, 11, 45, 10), repo("sandbox-b", "", orgdomain.Public)},
+		{on(28, 11, 45, 29), repo("private-sandbox", "", orgdomain.Private)},
+		{on(28, 12, 1, 0), user(Alpha)},
+		{on(28, 12, 44, 19), repo("private-collab", "Test data only. Outside collaborator cases.", orgdomain.Private)},
+		{on(28, 12, 45, 0), user(Bravo)},
+		{on(28, 12, 48, 0), invite(Alpha)},
+		{on(28, 12, 49, 3), invite(Bravo)},
+		{on(28, 12, 52, 0), user(Charlie)},
+		{on(28, 13, 0, 0), invite(Charlie)},
+		{on(28, 13, 10, 0), func(w *story.World) {
+			w.Do(Alpha, orgdomain.InvitationAccepted{Org: Org, Invitee: Alpha})
+			w.Do(Bravo, orgdomain.InvitationAccepted{Org: Org, Invitee: Bravo})
+		}},
+		{on(28, 13, 20, 0), func(w *story.World) {
+			for _, r := range []string{SandboxA, SandboxB, PrivateSandbox} {
+				for _, u := range []string{Alpha, Bravo} {
+					w.Do(Admin, orgdomain.CollaboratorAdded{Repo: r, User: u, Permission: orgdomain.Write})
+				}
+			}
+		}},
+		{on(28, 13, 30, 0), func(w *story.World) {
+			for _, u := range []string{Admin, Alpha, Bravo, Charlie} {
+				w.Do(u, orgdomain.TokenIssued{Token: Token(u), Login: u})
+			}
+		}},
+	}
+}
+
+func invite(login string) func(w *story.World) {
+	return func(w *story.World) {
+		w.Do(Admin, orgdomain.MemberInvited{Org: Org, Invitee: login, Role: orgdomain.RoleMember})
+	}
+}

@@ -21,14 +21,22 @@ run = [
 # Regenerates code from GitHub's pinned specs (fetching them first if needed):
 # the REST route table, trimmed description and ogen server (docs/rest-codegen.md),
 # the gqlgen server for the whole GraphQL schema (docs/graphql-codegen.md), and
-# the seed files of the base world and the boundary stories (docs/base-world.md).
+# the seed files of the base world and the boundary stories (docs/base-world.md),
+# and the fidelity recordings normalised from captures/ (docs/fidelity.md).
 [tasks.gen]
 run = [
   "./specs/github/refresh.sh",
   "go generate ./internal/github/rest/...",
   "go generate ./internal/github/graphql/...",
   "go generate ./internal/world/...",
+  "go run ./cmd/fidelity record",
 ]
+
+# Replays the recordings of real GitHub against the twin, with no token, and
+# prints fidelity per area and divergences by root cause (docs/fidelity.md).
+# Fails on a divergence no declaration explains, or a stale declaration.
+[tasks.fidelity]
+run = "go run ./cmd/fidelity report"
 
 # May auto-fix, then checks. Use before handing off.
 [tasks.verify]

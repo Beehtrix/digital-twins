@@ -24,11 +24,12 @@ type connArgs struct {
 	first, last   *int
 	after, before *string
 	// field is the connection's name as GitHub words it in some errors, and
-	// named says whether the "excessive" and "invalid" errors include it:
-	// observed 2026-11-29, Organization.repositories and Repository.
-	// collaborators say "on the connection", and the others (User.repositories,
-	// Organization.membersWithRole, User.organizations) say "on the `name`
-	// connection". The two other errors name it everywhere.
+	// named says whether the "excessive" and "first and last" errors include
+	// it. Recorded (captures/20261129T034940Z-reads, replayed by the fidelity
+	// harness): Organization.repositories names it in both. An earlier,
+	// unrecorded observation said it didn't; the recording wins. Believed:
+	// Repository.collaborators says "on the connection", the others name it.
+	// The two other errors name it everywhere.
 	field string
 	named bool
 }
@@ -43,12 +44,16 @@ type connArgs struct {
 //   - none of the two, when a page of nodes is selected (edges, nodes or
 //     pageInfo): MISSING_PAGINATION_BOUNDARIES. totalCount alone needs no page;
 //   - a cursor that doesn't decode, or that doesn't suit the ordering:
-//     INVALID_CURSOR_ARGUMENTS; an empty or null cursor means none.
+//     INVALID_CURSOR_ARGUMENTS; an empty or null cursor means none; with no
+//     page selected, any cursor is ignored (recorded).
 //
 // believed: the order those checks run in, as only single faults were tried.
 func (a connArgs) page(ctx context.Context) (projection.PageArgs, error) {
 	var p projection.PageArgs
 	if a.first != nil && a.last != nil {
+		if a.named {
+			return p, newError(ErrPagination, "", "Passing both `first` and `last` to paginate the `%s` connection is not supported.", a.field)
+		}
 		return p, newError(ErrPagination, "", "Passing both `first` and `last` to paginate the connection is not supported.")
 	}
 	for _, arg := range []struct {
@@ -75,6 +80,12 @@ func (a connArgs) page(ctx context.Context) (projection.PageArgs, error) {
 		p.Size, p.Backward = *a.last, true
 	case selectsPage(ctx):
 		return p, newError(ErrPagination, typeMissingPaginationBounds, "You must provide a `first` or `last` value to properly paginate the `%s` connection.", a.field)
+	}
+	// A cursor only places a page: with no page selected (totalCount alone)
+	// GitHub ignores it, even one that isn't a cursor (recorded,
+	// captures/20261129T034940Z-reads 046, found by the fidelity replay).
+	if !selectsPage(ctx) {
+		return p, nil
 	}
 	if a.after != nil {
 		p.After = *a.after

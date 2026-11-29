@@ -7,3 +7,5 @@ With the toggle off (the default) every bump is at once and none is dropped. Wit
 Needs test org: for a second run with finer gaps (1 s steps from 5 to 12 s) to pin the window and whether the first or the last event's time wins, before the window is modelled. The toggle itself doesn't.
 
 Depends on 013 (the bump rules system).
+
+The [fidelity replay](../../docs/fidelity.md) declares what this would fix as "GitHub's asynchronous writes and bumps" (timestamp order in `pr-bumps` and `review-decision`; the push that reaches the PR about 1 s late, seen in `head.sha`, `commits` and `additions`) and "GitHub's sort key lags updatedAt" (`ties` steps 18 and 19). Turning the toggle on in the replay should make those declarations stale.

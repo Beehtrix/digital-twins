@@ -77,7 +77,7 @@ No fidelity test enters the suite until it has passed against real GitHub.
 
 1. Features first: the human says which behaviours the twin must cover; each becomes scenarios, and that list is the coverage map.
 2. Record once: run each scenario against a dedicated GitHub test org and store a normalised recording (in the spirit of [octokit/fixtures](https://github.com/octokit/fixtures)).
-3. Replay often: check the twin against recordings with no GitHub calls, so building needs no token.
+3. Replay often: check the twin against recordings with no GitHub calls, so building needs no token. `mise run fidelity` scores it per area and fails on any divergence that isn't "not implemented" or declared with a root cause ([fidelity replay](docs/fidelity.md)).
 4. Group divergences by likely root cause and fix them.
 5. A consumer's own end-to-end assertions pass against both the twin and the test org.
 
@@ -122,6 +122,7 @@ Work is tracked as cards in `tasks/`: `ready/` (numbered, in order), `done/`, an
 
     mise run check    # while working, report-only: go test, golangci-lint, gofmt via golangci-lint, oxfmt on the docs
     mise run verify   # before handing off, may auto-fix: regenerate (mise run gen), gofmt, go mod tidy, lint --fix, oxfmt on the docs, tests
+    mise run fidelity # the replay against real GitHub's recordings: fidelity per area, divergences by root cause
 
 Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`), pinned. For a narrow loop: `mise exec -- go test ./...`. There is no CI yet.
 
@@ -152,5 +153,6 @@ Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and check
 - [GraphQL organisation domain](docs/graphql-organisation.md): which GraphQL fields resolve for the organisation domain, what each viewer sees, how connections, cursors and errors behave, and what of it was observed on real GitHub.
 - [REST pull requests](docs/rest-pull-requests.md): the pull request domain over REST: the 17 operations, where each field comes from (modelled, derived or a documented constant), the query parameter quirks, `Link` headers and 404s, what was observed on real GitHub, and what is deferred.
 - [GraphQL pull requests](docs/graphql-pull-requests.md): which GraphQL fields resolve for the pull request domain, visibility, the keyed and positional cursors, derived fields and constants, what is not implemented, and what was observed on real GitHub.
+- [Fidelity replay](docs/fidelity.md): how captures become recordings, how they replay against the `ghtwin-lab` lab world, how values are matched and scored, and the declared divergences by root cause; `mise run fidelity`.
 - Put new docs in `docs/` and link them here. Be concise, describe how things work now, use mermaid for diagrams, and start each doc with a `#` heading and a one-line `>` summary.
 - Record decisions that change direction as short notes in `docs/`, so the brief isn't the only record of intent.

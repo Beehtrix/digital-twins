@@ -21,15 +21,15 @@ func TestConnectionArgumentErrors(t *testing.T) {
 		name, query, nullAt, typ, path, message string
 	}{
 		{"first over the cap", fmt.Sprintf(repos, "first: 101"), "organization", "EXCESSIVE_PAGINATION", `["organization","repositories"]`,
-			"Requesting 101 records on the connection exceeds the `first` limit of 100 records."},
+			"Requesting 101 records on the `repositories` connection exceeds the `first` limit of 100 records."},
 		{"last over the cap", fmt.Sprintf(repos, "last: 101"), "organization", "EXCESSIVE_PAGINATION", `["organization","repositories"]`,
-			"Requesting 101 records on the connection exceeds the `last` limit of 100 records."},
+			"Requesting 101 records on the `repositories` connection exceeds the `last` limit of 100 records."},
 		{"first below zero", fmt.Sprintf(repos, "first: -1"), "organization", "INVALID_PAGINATION", `["organization","repositories"]`,
 			"`first` on the `repositories` connection cannot be less than zero."},
 		{"last below zero", fmt.Sprintf(repos, "last: -1"), "organization", "INVALID_PAGINATION", `["organization","repositories"]`,
 			"`last` on the `repositories` connection cannot be less than zero."},
 		{"first and last", fmt.Sprintf(repos, "first: 1, last: 1"), "organization", "", `["organization","repositories"]`,
-			"Passing both `first` and `last` to paginate the connection is not supported."},
+			"Passing both `first` and `last` to paginate the `repositories` connection is not supported."},
 		{"no page size", `{ organization(login: "acme") { repositories { nodes { name } } } }`, "organization", "MISSING_PAGINATION_BOUNDARIES", `["organization","repositories"]`,
 			"You must provide a `first` or `last` value to properly paginate the `repositories` connection."},
 		{"no page size, page info", `{ organization(login: "acme") { repositories { pageInfo { hasNextPage } } } }`, "organization", "MISSING_PAGINATION_BOUNDARIES", `["organization","repositories"]`,
@@ -66,6 +66,10 @@ func TestConnectionArgumentErrors(t *testing.T) {
 	r := f.ask("owen", `{ repository(owner: "acme", name: "api") { name collaborators(first: 101) { totalCount } } }`)
 	r.wantData(t, `{"repository":{"name":"api","collaborators":null}}`)
 	r.wantError(t, "EXCESSIVE_PAGINATION", `["repository","collaborators"]`, "Requesting 101 records on the connection exceeds the `first` limit of 100 records.")
+	// With no page selected a cursor is ignored, even a broken one (recorded:
+	// reads 046, found by the fidelity replay).
+	f.ask("owen", `{ organization(login: "acme") { repositories(first: 1, after: "not-a-cursor") { totalCount } } }`).
+		want(t, `{"organization":{"repositories":{"totalCount":3}}}`)
 	// The cap is on the argument, not on the data: 100 is allowed.
 	f.ask("owen", fmt.Sprintf(repos, "first: 100")).want(t, `{"organization":{"repositories":{"totalCount":3,"nodes":[{"name":"api"},{"name":"ops"},{"name":"billing"}]}}}`)
 }

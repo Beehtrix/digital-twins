@@ -293,7 +293,7 @@ func TestChildUpdatedAtFollowsTheDoc(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		o := &childOracle{updated: map[string]string{}, labels: map[string]int64{}, milestones: map[string]int64{}, opened: map[string]int{}}
+		o := &childOracle{updated: map[string]string{}, labels: map[string]int64{}, milestones: map[string]int64{}, opened: map[string]int{}, emptiable: map[int64]int{}}
 		w := newTwin(t)
 		w.replay(events, func(i int, ev eventlog.Event) {
 			o.apply(ev)
@@ -319,6 +319,9 @@ type childOracle struct {
 	labels     map[string]int64  // "repo name" (folded) to the label's ID
 	milestones map[string]int64  // "repo number" to the milestone's ID
 	opened     map[string]int    // milestones created per repo
+	// emptiable is, per comment-only review with no body, how many comments
+	// it has left: at none GitHub deletes it (observed 2026-11-29).
+	emptiable map[int64]int
 }
 
 func (o *childOracle) apply(ev eventlog.Event) {
@@ -353,13 +356,29 @@ func (o *childOracle) apply(ev eventlog.Event) {
 		for i := range p.Comments {
 			o.updated[id("review comment", ev.Seq*1000+int64(i)+1)] = at
 		}
+		if p.State == prdomain.Commented && p.Body == "" {
+			o.emptiable[ev.Seq] = len(p.Comments)
+		}
 	case prdomain.ReviewDismissed:
 		o.updated[id("review", p.Review)] = at
 	case prdomain.ReviewCommentEdited:
 		o.updated[id("review comment", p.Comment)] = at
 	case prdomain.ReviewCommentDeleted:
-		delete(o.updated, id("review comment", p.Comment))
+		o.reviewCommentDeleted(p.Comment, id)
 	}
 	// Reactions, thread resolution and everything done to the pull request
 	// itself leave the children alone.
+}
+
+// reviewCommentDeleted removes a review comment, and its review if that was
+// the last comment of a comment-only review with no body.
+func (o *childOracle) reviewCommentDeleted(comment int64, id func(string, int64) string) {
+	delete(o.updated, id("review comment", comment))
+	review := comment / 1000
+	if left, ok := o.emptiable[review]; ok {
+		o.emptiable[review] = left - 1
+		if left == 1 {
+			delete(o.updated, id("review", review))
+		}
+	}
 }
