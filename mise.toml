@@ -21,7 +21,7 @@ run = [
 # Regenerates code from GitHub's pinned specs (fetching them first if needed):
 # the REST route table, trimmed description and ogen server (docs/rest-codegen.md),
 # the gqlgen server for the whole GraphQL schema (docs/graphql-codegen.md), and
-# the base world's seed file from its story (docs/base-world.md).
+# the seed files of the base world and the boundary stories (docs/base-world.md).
 [tasks.gen]
 run = [
   "./specs/github/refresh.sh",

@@ -1,18 +1,21 @@
-// Command gen writes the base world's seed file from the story that tells it:
-// `go run ./gen base.jsonl`, run by go generate in the package above and by
-// `mise run gen`.
+// Command gen writes the base world's seed file and each boundary story's
+// from the stories that tell them: `go run ./gen .` writes base.jsonl and
+// stories/<name>.jsonl into the directory given. go generate runs it in the
+// package above, and so does `mise run gen`.
 package main
 
 import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/story"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
 // ErrUsage means the command was run with the wrong arguments.
-var ErrUsage = errors.New("usage: gen <seed file>")
+var ErrUsage = errors.New("usage: gen <directory>")
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -25,13 +28,33 @@ func run(args []string) error {
 	if len(args) != 1 {
 		return ErrUsage
 	}
-	seed, err := world.Base().JSONL()
-	if err != nil {
-		return fmt.Errorf("tell the base world: %w", err)
+	dir := args[0]
+	if err := write(filepath.Join(dir, "base.jsonl"), world.Base()); err != nil {
+		return err
 	}
-	if err := os.WriteFile(args[0], seed, 0o600); err != nil { //nolint:gosec // G703: the path is the argument go generate gives it
+	if err := os.MkdirAll(filepath.Join(dir, "stories"), 0o750); err != nil { //nolint:gosec // G703: the directory is the argument go generate gives it
+		return fmt.Errorf("make the stories directory: %w", err)
+	}
+	for _, s := range world.Stories() {
+		w, err := world.Tell(s.Name)
+		if err != nil {
+			return fmt.Errorf("tell %s: %w", s.Name, err)
+		}
+		if err := write(filepath.Join(dir, "stories", s.Name+".jsonl"), w); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
-		return fmt.Errorf("write the seed: %w", err)
+// write tells a story into a seed file.
+func write(path string, w *story.World) error {
+	seed, err := w.JSONL()
+	if err != nil {
+		return fmt.Errorf("tell %s: %w", path, err)
+	}
+	if err := os.WriteFile(path, seed, 0o600); err != nil { //nolint:gosec // G703: under the directory go generate gives it
+		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return nil
 }

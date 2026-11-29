@@ -1,12 +1,12 @@
 # Base world
 
-> The curated world the twin starts from: who is who, which token is which viewer, and the story builder that tells it (card 009).
+> The curated world the twin starts from: who is who, which token is which viewer, the story builder that tells it (card 009), and the boundary stories layered on it (card 015).
 
 `acme` is a small organisation with a handful of people and three repositories, shaped like the [test org](test-org.md) so that recordings and the twin cover the same kinds of viewer, with the twin's own names. It is told with the story builder in Go ([`internal/world`](../internal/world/base.go)), committed as a JSONL seed ([`internal/world/base.jsonl`](../internal/world/base.jsonl)) and loaded like any seed:
 
     go run ./cmd/github-twin -seed-file internal/world/base.jsonl
 
-The seed is generated, never edited by hand. `mise run gen` regenerates it (it runs `go generate ./internal/world/...`), and `TestBaseSeedIsCurrent` fails when it is stale. The default clock starts at the seed's last event, so all of it is visible. Card 017 added the pull requests ([below](#pull-requests)); card 015 layers boundary stories on top.
+The seed is generated, never edited by hand. `mise run gen` regenerates it (it runs `go generate ./internal/world/...`), and `TestBaseSeedIsCurrent` fails when it is stale. The default clock starts at the seed's last event, so all of it is visible. Card 017 added the pull requests ([below](#pull-requests)); card 015 layers [boundary stories](#boundary-stories) on top.
 
 ## Who is who
 
@@ -104,10 +104,36 @@ Twenty pull requests, told in [`pulls.go`](../internal/world/pulls.go) from 2025
 
 So later cards can say "acme/api#5" (closed, rejected), "acme/api#3" (the busy open one), "acme/api#9" (dismissed review), "acme/billing#1" (an outside collaborator, a private repository, an unresolved thread). `TestBasePullRequestCast` and `TestBaseWorldCoversWhatItPromises` in `internal/projection/prproj` pin the table and the variety above. `acme/api` has four open pull requests, so REST's `open_issues` reads 4.
 
+## Boundary stories
+
+Small targeted stories, each layered on the base world, that put a consumer at a boundary where syncs break (card 015). Each is told in [`stories.go`](../internal/world/stories.go) in a public repository of its own in `acme` (created by owen, alice and bob given write), dated after the base world and after the story before it, so `world.Tell(names...)` tells the base world and any of them together. Each is also generated as a seed of its own, the base world and that story, in [`internal/world/stories/`](../internal/world/stories/) (`world.StoryJSONL(name)`, `TestStorySeedsAreCurrent`):
+
+    go run ./cmd/github-twin -seed-file internal/world/stories/sync-window.jsonl
+
+| Story | Repository | What it sets up |
+| --- | --- | --- |
+| `page-edge-pulls` | `acme/pages` | 101 pull requests by alice, #51 closed: exactly 100 open (REST's default `state`, GraphQL `states: OPEN`) and 101 in all |
+| `page-edge-nested` | `acme/nested` | #1 has exactly 100, and #2 exactly 101, commits (one push), files, issue comments, reviews, review threads, comments in one review and comments in one thread. bob's review comments on every file; alice replies in its first thread n−1 times (each reply is a review), so REST's review comments of the pull request are 2n−1 |
+| `sync-window` | `acme/sync` | Eight pull requests; #1 is updated a second before `SyncEdge()` (2025-08-04 12:00:00), #2 at it, #3 a second after, and #7, #5, #8, #4 and #6 in that order in the one second of `SyncTie()`, with five comments on #6 in that second |
+| `backfill` | `acme/backfill` | Seven pull requests opened on 2025-09-01 at 09:00:00, 09:59:59, 11:00:00 (two in that second), 11:30, 14:59:59 and 15:00:00: the 10, 12 and 13 o'clock hours are empty. #1 is commented on at 13:30, so windows by `updatedAt` differ from windows by `createdAt` |
+| `pagination-under-change` | `acme/churn` | Six pull requests a second apart, #6 with five files and five comments. Nothing changes in the story: its tests change an earlier page between pages through `/_twin/events` |
+| `old-commit-dates` | `acme/history` | #1's commits are authored and committed in 2019, authored in 2020 and committed at the push, and authored at the push but committed in 2021; a second push brings a commit dated 2018 |
+
+The tests ([`stories_test.go`](../internal/world/stories_test.go)) load each committed seed into the binary's handler over HTTP and read it as a consumer does, with alice's token, through both APIs, following `rel="next"` and `endCursor` to the end. They assert what a sync relies on, and cite the evidence for each rule:
+
+- **Page edges.** A page that is exactly full has no next page: no `Link` at all on a single full REST page, no `rel="next"` on the last, `hasNextPage: false` (captured at page sizes 1 and 2 in `ties`; at 100 it is the same arithmetic, believed). 101 is a full page and one, with nothing lost or repeated, on every nested connection and its REST list, and the two APIs list the same items in the same order. `per_page` over 100 is 100 with `per_page` kept in the `Link` (captured, `page-cap`); `first: 101` is `EXCESSIVE_PAGINATION` (captured, `reads`); `last: 100` of 101 has a previous page.
+- **Sync windows and ties.** Walked newest and oldest first in pages of 1, 2 and 3, ties break by ID in the sort's direction whatever order the bumps came in, on both APIs (captured, `ties`); a sync that stops at the first pull request before the edge has everything at or after it. `since` keeps a comment at the edge, drops one a second before, and rounds a fraction up (observed, [REST pull requests](rest-pull-requests.md#query-parameters)); same-second comments come back by ascending ID.
+- **Backfill.** Paging by creation or by update and bucketing into hours gives the empty hours empty, 09:59:59 in 09 and 11:00:00 in 11, and the same-second pair in ID order (by ID in the sort's direction: captured for `updated`, believed for `created`).
+- **Pagination under change.** An oldest-updated-first sync reads #1 and #2, then #1 is commented on. GraphQL's keyed cursor goes on after #2 and meets #1 again at the end; REST's offset page skips #3 for this pass (believed: nothing captured yet changes a list between pages). The same for a deleted comment on an earlier page of #6's comments. A file pushed that sorts before the first page makes both APIs repeat one file, because GraphQL's cursor on files is a position (observed).
+- **Old commit dates.** Author and committer dates are kept exactly on both APIs, in push order not date order, with the same SHAs, and the pull request's `updatedAt` is the second push's time (captured, `pr-bumps`), so a sync by `updatedAt` finds it.
+
+Not covered: reactions at 100 and 101 (a pull request can have at most eight reactions from each of the base world's nine accounts, 72 in all), and labels and assignees at the edge.
+
 ## Decisions
 
 - **The builder validates through the log, not a copy of its rules**, and builds with no clock, so it needs no schedule or release step.
 - **Three repositories, five with frank's.** The test org's four repositories become `api`, `ops` and `billing` (public, private, and private with an outside collaborator); a second public repository can be added when a card needs it.
 - **The pull requests come after everything else**, so the organisation domain's world is unchanged and its tests' dates still hold; one effect is that repositories' `pushed_at` now moves (a push or a merge), which the pushed-sort tests follow.
 - **The seed lives in `internal/world`** and is embedded (`world.BaseJSONL`), so tests in other packages can load it without finding a path. The file is for humans and the binary.
+- **A story is layered, not a world of its own**: it starts from the base world and adds one repository, so the cast, tokens and viewers are the same everywhere, and a story's tests don't depend on another's. A story's seed repeats the base world, so the binary can load it alone.
 - **Names are the twin's own, not `ghtwin-*`**: recordings normalise logins anyway, and a world you can talk about ("alice's PR in acme/api") is the goal. The mapping is in the tables above.

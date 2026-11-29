@@ -7,26 +7,38 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/story"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
-func TestRunWritesTheBaseWorld(t *testing.T) {
+func TestRunWritesTheBaseWorldAndTheStories(t *testing.T) {
 	t.Parallel()
 
-	path := filepath.Join(t.TempDir(), "base.jsonl")
-	if err := run([]string{path}); err != nil {
+	dir := t.TempDir()
+	if err := run([]string{dir}); err != nil {
 		t.Fatal(err)
 	}
-	got, err := os.ReadFile(path) //nolint:gosec // G304: a path in the test's own temporary directory
-	if err != nil {
-		t.Fatal(err)
+	check := func(path string, w *story.World) {
+		t.Helper()
+		got, err := os.ReadFile(path) //nolint:gosec // G304: a path in the test's own temporary directory
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := w.JSONL()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("%s isn't what its story tells", path)
+		}
 	}
-	want, err := world.Base().JSONL()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(got, want) {
-		t.Error("the file isn't the base world")
+	check(filepath.Join(dir, "base.jsonl"), world.Base())
+	for _, s := range world.Stories() {
+		w, err := world.Tell(s.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		check(filepath.Join(dir, "stories", s.Name+".jsonl"), w)
 	}
 }
 
