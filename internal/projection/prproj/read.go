@@ -1,0 +1,469 @@
+package prproj
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+)
+
+// The reads both APIs build on (cards 018 and 019): viewer-aware lookups of
+// pull requests and keyset- or position-paginated listings of what hangs off
+// them, in read.go (pull requests), read_children.go (labels, files, commits,
+// comments, reviews, threads, reactions, people), read_assoc.go
+// (authorAssociation), read_place.go (where a review comment sits in the
+// diff) and read_decision.go (what is known of reviewDecision). Every read
+// takes the Viewer, so who may see what is decided here, once: a pull request
+// and everything on it is visible exactly when its repository is (docs/
+// domain-pull-requests.md "Visibility").
+
+// ErrNotFound means there is no such thing, or the viewer can't see it: the
+// same answer (a 404 on REST, NOT_FOUND on GraphQL). It is the organisation
+// reader's, so one check serves both modules.
+var ErrNotFound = orgproj.ErrNotFound
+
+// ErrInconsistent means the projection holds something its own rules forbid
+// (a review comment on a line that is in no diff): a bug, never answered with
+// a default.
+var ErrInconsistent = errors.New("inconsistent projection")
+
+// Viewer is who is reading, as the organisation module defines it.
+type Viewer = orgproj.Viewer
+
+// Reader reads the pull request domain from a projection. Every read goes
+// through Projection.Read, which first makes the projection current with the
+// log. It reads repositories and accounts through the organisation reader.
+type Reader struct {
+	p   *projection.Projection
+	org *orgproj.Reader
+}
+
+// NewReader returns a reader of p, which must be bound to its log
+// (Projection.Bind), and of org's repositories and accounts.
+func NewReader(p *projection.Projection, org *orgproj.Reader) *Reader {
+	return &Reader{p: p, org: org}
+}
+
+// PullRef says which pull request, in which repository, a thing belongs to:
+// what a node ID or a URL needs, without the rest of the pull request.
+type PullRef struct {
+	ID, RepoID int64
+	Number     int
+	// Repo is "owner/name" as the repository spells it.
+	Repo string
+}
+
+// NodeID is the pull request's node ID.
+func (r PullRef) NodeID() string { return ids.NodeInRepo(ids.PullRequest, r.RepoID, r.ID) }
+
+// WebPath is the pull request's web path, "/owner/name/pull/n".
+func (r PullRef) WebPath() string { return fmt.Sprintf("/%s/pull/%d", r.Repo, r.Number) }
+
+// Pull is a pull request as a viewer sees it.
+type Pull struct {
+	PullRef
+	// Repository is the base repository as the viewer sees it. The head is
+	// always in it: forks are not modelled (backlog: pull-request-forks).
+	Repository orgproj.Repo
+	Author     orgproj.Account
+	// AuthorAssociation is computed on read (read_assoc.go).
+	AuthorAssociation Association
+	Title             string
+	Body              *string
+	State             prdomain.State
+	IsDraft, Locked   bool
+	// LockReason is GraphQL's activeLockReason in the model's lower case
+	// ("off-topic", "too heated", "resolved", "spam"), nil without one.
+	LockReason             *string
+	BaseBranch, HeadBranch string
+	// HeadSHA and BaseSHA are headRefOid and baseRefOid: a closed or merged
+	// pull request keeps the head it had.
+	HeadSHA, BaseSHA string
+	// MergeCommit is the commit a merge made, nil unless merged.
+	MergeCommit *Commit
+	MergedBy    *orgproj.Account
+	// Milestone is nil without one.
+	Milestone                          *Milestone
+	CreatedAt, UpdatedAt               time.Time
+	ClosedAt, MergedAt                 *time.Time
+	Additions, Deletions, ChangedFiles int
+	// Commits, Comments and Reviews are the counts of the connections of that
+	// name (Comments are issue comments only, as REST's), and ReviewComments
+	// every review comment.
+	Commits, Comments, Reviews, ReviewComments int
+	// conflicting is what mergeability_calculated last said, nil if it never
+	// has.
+	conflicting *bool
+	// RequiresReview says the base branch has a review rule: reviewDecision
+	// is null without one (observed) and needs card 014 with one.
+	RequiresReview bool
+}
+
+// Mergeable says what GitHub's mergeable reads: known is false for UNKNOWN,
+// which a merged pull request always is (observed) and a pull request is
+// until a mergeability calculation has been seeded. A closed one keeps its
+// last value. The "unknown for N seconds after a change" visibility rule and
+// the reset when the head moves are not modelled yet (backlog:
+// mergeable-timing-toggles).
+func (p Pull) Mergeable() (known, mergeable bool) {
+	if p.State == prdomain.Merged || p.conflicting == nil {
+		return false, false
+	}
+	return true, !*p.conflicting
+}
+
+// ListState is a pull request state to filter a listing by.
+type ListState = prdomain.State
+
+// PullSort is how pull requests are ordered.
+type PullSort string
+
+// The orderings of Repository.pullRequests the twin serves. The ID order is
+// GitHub's default (oldest first, observed); COMMENTS is not served (its
+// cursors aren't keyset: docs/domain-pull-requests.md).
+const (
+	SortID      PullSort = ""
+	SortCreated PullSort = "created"
+	SortUpdated PullSort = "updated"
+)
+
+// PullQuery selects and orders a repository's pull requests.
+type PullQuery struct {
+	Page       projection.PageArgs
+	Sort       PullSort
+	Descending bool
+	// States keeps those states; empty means all.
+	States []prdomain.State
+	// Labels keeps pull requests with any label of these names, ignoring
+	// case; nil keeps all, and an empty list none (observed 2026-11-29 on
+	// cli/cli: two labels count their union, and labels: [] counts 0).
+	Labels []string
+	// Base and Head keep pull requests with that base or head branch, if set.
+	Base, Head string
+}
+
+// pullColumns is the pulls row a read takes, in scanPull's order, from a query
+// on pulls p, repos r and the repository's owner o.
+const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, p.author_id, p.title, p.body, p.state,
+	p.is_draft, p.locked, p.lock_reason, p.base_branch, p.head_branch, p.head_sha, p.base_sha,
+	p.merge_commit_sha, p.merged_by_id, p.milestone_id, p.created_at, p.updated_at, p.closed_at, p.merged_at,
+	p.additions, p.deletions, p.changed_files, p.commit_count, p.comment_count, p.review_count, p.review_comment_count,
+	p.conflicting,
+	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch)`
+
+// pullFrom joins a viewer to the pull requests of the repositories they may
+// see. It has one bind argument, orgproj.ViewerKey.
+const pullFrom = `FROM pulls p JOIN repos r ON r.id = p.repo_id JOIN actors o ON o.id = r.owner_id` + orgproj.ViewerJoin
+
+// pullRow is a pulls row before its relations are read.
+type pullRow struct {
+	Pull
+	authorID                int64
+	mergedByID, milestoneID sql.NullInt64
+	mergeSHA                sql.NullString
+	created, updated        string
+	closed, merged          sql.NullString
+	headSHA, baseSHA        sql.NullString
+	body, lockReason        sql.NullString
+	state                   string
+	draft, locked           int
+	conflictKnown           sql.NullInt64
+}
+
+func scanPull(scan func(dest ...any) error) (pullRow, error) {
+	var (
+		x       pullRow
+		require int
+	)
+	if err := scan(&x.ID, &x.RepoID, &x.Repo, &x.Number, &x.authorID, &x.Title, &x.body, &x.state,
+		&x.draft, &x.locked, &x.lockReason, &x.BaseBranch, &x.HeadBranch, &x.headSHA, &x.baseSHA,
+		&x.mergeSHA, &x.mergedByID, &x.milestoneID, &x.created, &x.updated, &x.closed, &x.merged,
+		&x.Additions, &x.Deletions, &x.ChangedFiles, &x.Commits, &x.Comments, &x.Reviews, &x.ReviewComments,
+		&x.conflictKnown, &require); err != nil {
+		return pullRow{}, scanErr(err)
+	}
+	x.RequiresReview = require != 0
+	return x, nil
+}
+
+// env is one read's working state: the viewer, the database, and the accounts
+// and repositories already fetched, so a page of a hundred pull requests by
+// three people asks for three accounts.
+type env struct {
+	r        *Reader
+	v        Viewer
+	db       projection.ReadDB
+	accounts map[int64]orgproj.Account
+	repos    map[int64]orgproj.Repo
+}
+
+func (r *Reader) env(ctx context.Context, v Viewer) (*env, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read pull requests: %w", err)
+	}
+	return &env{r: r, v: v, db: db, accounts: map[int64]orgproj.Account{}, repos: map[int64]orgproj.Repo{}}, nil
+}
+
+// account is a user or bot by ID.
+func (e *env) account(ctx context.Context, id int64) (orgproj.Account, error) {
+	if a, ok := e.accounts[id]; ok {
+		return a, nil
+	}
+	a, err := e.r.org.AccountByID(ctx, id, orgproj.KindUser, orgproj.KindBot)
+	if err != nil {
+		return orgproj.Account{}, fmt.Errorf("pull request actor: %w", err)
+	}
+	e.accounts[id] = a
+	return a, nil
+}
+
+// repo is a repository as the viewer sees it.
+func (e *env) repo(ctx context.Context, id int64) (orgproj.Repo, error) {
+	if rp, ok := e.repos[id]; ok {
+		return rp, nil
+	}
+	rp, err := e.r.org.RepoByID(ctx, e.v, id)
+	if err != nil {
+		return orgproj.Repo{}, fmt.Errorf("pull request repository: %w", err)
+	}
+	e.repos[id] = rp
+	return rp, nil
+}
+
+func parseTime(s, what string, id int64) (time.Time, error) {
+	t, err := projection.ParseTime(s)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("%w: %s of %d: %w", projection.ErrDatabase, what, id, err)
+	}
+	return t, nil
+}
+
+func parseOptionalTime(s sql.NullString, what string, id int64) (*time.Time, error) {
+	if !s.Valid {
+		return nil, nil //nolint:nilnil // NULL is "not set": no time and no error
+	}
+	t, err := parseTime(s.String, what, id)
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+func optional(s sql.NullString) *string {
+	if !s.Valid {
+		return nil
+	}
+	return &s.String
+}
+
+// pull turns a row into a Pull: the author, merger, milestone, merge commit,
+// repository and authorAssociation it needs.
+func (e *env) pull(ctx context.Context, x pullRow) (Pull, error) {
+	p := x.Pull
+	var err error
+	if p.CreatedAt, err = parseTime(x.created, "created_at", p.ID); err != nil {
+		return Pull{}, err
+	}
+	if p.UpdatedAt, err = parseTime(x.updated, "updated_at", p.ID); err != nil {
+		return Pull{}, err
+	}
+	if p.ClosedAt, err = parseOptionalTime(x.closed, "closed_at", p.ID); err != nil {
+		return Pull{}, err
+	}
+	if p.MergedAt, err = parseOptionalTime(x.merged, "merged_at", p.ID); err != nil {
+		return Pull{}, err
+	}
+	// pull_git sets the head and base in the tick that opens the pull request,
+	// so a NULL here is a bug, not a pull request without one.
+	if !x.headSHA.Valid || !x.baseSHA.Valid {
+		return Pull{}, fmt.Errorf("%w: pull request %d has no head or base commit", ErrInconsistent, p.ID)
+	}
+	p.HeadSHA, p.BaseSHA = x.headSHA.String, x.baseSHA.String
+	p.State, p.IsDraft, p.Locked = prdomain.State(x.state), x.draft != 0, x.locked != 0
+	p.Body, p.LockReason = optional(x.body), optional(x.lockReason)
+	if x.conflictKnown.Valid {
+		c := x.conflictKnown.Int64 != 0
+		p.conflicting = &c
+	}
+	if p.Repository, err = e.repo(ctx, p.RepoID); err != nil {
+		return Pull{}, err
+	}
+	if p.Author, err = e.account(ctx, x.authorID); err != nil {
+		return Pull{}, err
+	}
+	if x.mergedByID.Valid {
+		m, err := e.account(ctx, x.mergedByID.Int64)
+		if err != nil {
+			return Pull{}, err
+		}
+		p.MergedBy = &m
+	}
+	if x.milestoneID.Valid {
+		if p.Milestone, err = e.milestone(ctx, p.PullRef, x.milestoneID.Int64); err != nil {
+			return Pull{}, err
+		}
+	}
+	if x.mergeSHA.Valid {
+		c, err := e.commit(ctx, p.RepoID, x.mergeSHA.String)
+		if err != nil {
+			return Pull{}, err
+		}
+		p.MergeCommit = &c
+	}
+	assoc, err := e.associations(ctx, p.RepoID, []int64{x.authorID})
+	if err != nil {
+		return Pull{}, err
+	}
+	p.AuthorAssociation = assoc[x.authorID]
+	return p, nil
+}
+
+// Pull returns the pull request with the number in the repository
+// "owner/name", or ErrNotFound if there is none, the number is an issue's, or
+// the viewer can't read the repository.
+func (r *Reader) Pull(ctx context.Context, v Viewer, repo string, number int) (Pull, error) {
+	return r.onePull(ctx, v, `r.full_name_key = ? AND p.number = ?`, fmt.Sprintf("%s#%d", repo, number), strings.ToLower(repo), number)
+}
+
+// PullByID returns the pull request with the database ID (what a node ID
+// holds), or ErrNotFound as Pull does.
+func (r *Reader) PullByID(ctx context.Context, v Viewer, id int64) (Pull, error) {
+	return r.onePull(ctx, v, `p.id = ?`, fmt.Sprintf("pull request %d", id), id)
+}
+
+func (r *Reader) onePull(ctx context.Context, v Viewer, cond, what string, args ...any) (Pull, error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return Pull{}, err
+	}
+	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (pullRow, error) { return scanPull(rows.Scan) },
+		`SELECT `+pullColumns+` `+pullFrom+` WHERE `+orgproj.RepoVisible+` AND `+cond, append([]any{orgproj.ViewerKey(v)}, args...)...)
+	if err != nil {
+		return Pull{}, err
+	}
+	if len(rows) == 0 {
+		return Pull{}, fmt.Errorf("%w: %s", ErrNotFound, what)
+	}
+	return e.pull(ctx, rows[0])
+}
+
+// filters are the query's conditions on a pull request p, and their
+// arguments in order.
+func (q PullQuery) filters() (conds []string, args []any) {
+	if len(q.States) > 0 {
+		for _, s := range q.States {
+			args = append(args, string(s))
+		}
+		conds = append(conds, `p.state IN (`+placeholders(len(q.States))+`)`)
+	}
+	switch {
+	case q.Labels == nil:
+	case len(q.Labels) == 0:
+		conds = append(conds, `0`) // an empty list keeps none (observed)
+	default:
+		for _, l := range q.Labels {
+			args = append(args, strings.ToLower(l))
+		}
+		conds = append(conds, `EXISTS (SELECT 1 FROM pull_labels pl JOIN labels l ON l.id = pl.label_id WHERE pl.pull_id = p.id AND l.name_key IN (`+placeholders(len(q.Labels))+`))`)
+	}
+	if q.Base != "" {
+		conds, args = append(conds, `p.base_branch = ?`), append(args, q.Base)
+	}
+	if q.Head != "" {
+		conds, args = append(conds, `p.head_branch = ?`), append(args, q.Head)
+	}
+	return conds, args
+}
+
+// placeholders is n SQL placeholders, comma-separated.
+func placeholders(n int) string {
+	return strings.TrimSuffix(strings.Repeat("?, ", n), ", ")
+}
+
+// Pulls lists the pull requests of the repository "owner/name" the viewer can
+// read, as Repository.pullRequests does: oldest first by default, or by
+// created or updated time, each ending in the ID as a tie-break in the same
+// direction (believed, as the organisation listings). An unknown or hidden
+// repository is ErrNotFound.
+func (r *Reader) Pulls(ctx context.Context, v Viewer, repo string, q PullQuery) (projection.Paged[Pull], error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return projection.Paged[Pull]{}, err
+	}
+	// The repository decides visibility, and a listing of an empty repository
+	// is not the same answer as a hidden one.
+	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (int64, error) {
+		var id int64
+		return id, scanErr(rows.Scan(&id))
+	}, `SELECT r.id FROM repos r`+orgproj.ViewerJoin+` WHERE r.full_name_key = ? AND`+orgproj.RepoVisible, orgproj.ViewerKey(v), strings.ToLower(repo))
+	if err != nil {
+		return projection.Paged[Pull]{}, err
+	}
+	if len(rows) == 0 {
+		return projection.Paged[Pull]{}, fmt.Errorf("%w: repository %q", ErrNotFound, repo)
+	}
+	filters, filterArgs := q.filters()
+	conds := append([]string{orgproj.RepoVisible, `p.repo_id = ?`}, filters...)
+	args := append([]any{orgproj.ViewerKey(v), rows[0]}, filterArgs...)
+	spec := projection.Spec[pullRow]{
+		Select: pullColumns, From: pullFrom, Where: conds, Args: args, ID: "p.id",
+		Descending: q.Descending, Page: q.Page, Scan: scanPull,
+	}
+	switch q.Sort {
+	case SortID:
+	case SortCreated:
+		spec.Key, spec.CheckKey = "p.created_at", isTimestamp
+	case SortUpdated:
+		spec.Key, spec.CheckKey = "p.updated_at", isTimestamp
+	default:
+		return projection.Paged[Pull]{}, fmt.Errorf("%w: %q", orgproj.ErrSort, q.Sort)
+	}
+	page, err := projection.Paginate(ctx, e.db, spec)
+	if err != nil {
+		return projection.Paged[Pull]{}, fmt.Errorf("list pull requests: %w", err)
+	}
+	return mapPaged(page, func(x pullRow) (Pull, error) { return e.pull(ctx, x) })
+}
+
+// requirePull checks the viewer can read the pull request and returns its
+// reference. Every read of something on a pull request starts here.
+func (e *env) requirePull(ctx context.Context, pullID int64) (PullRef, error) {
+	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (PullRef, error) {
+		var ref PullRef
+		return ref, scanErr(rows.Scan(&ref.ID, &ref.RepoID, &ref.Repo, &ref.Number))
+	}, `SELECT p.id, p.repo_id, o.login || '/' || r.name, p.number `+pullFrom+` WHERE `+orgproj.RepoVisible+` AND p.id = ?`, orgproj.ViewerKey(e.v), pullID)
+	if err != nil {
+		return PullRef{}, err
+	}
+	if len(rows) == 0 {
+		return PullRef{}, fmt.Errorf("%w: pull request %d", ErrNotFound, pullID)
+	}
+	return rows[0], nil
+}
+
+// isTimestamp says whether a cursor key suits a time ordering.
+func isTimestamp(s string) bool {
+	_, err := projection.ParseTime(s)
+	return err == nil
+}
+
+// mapPaged converts the items of a page, keeping its cursors and flags.
+func mapPaged[T, U any](p projection.Paged[T], f func(T) (U, error)) (projection.Paged[U], error) {
+	out := projection.Paged[U]{Cursors: p.Cursors, Total: p.Total, PageInfo: p.PageInfo, Items: make([]U, len(p.Items))}
+	for i, it := range p.Items {
+		u, err := f(it)
+		if err != nil {
+			return projection.Paged[U]{}, err
+		}
+		out.Items[i] = u
+	}
+	return out, nil
+}

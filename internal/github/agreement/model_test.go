@@ -320,10 +320,28 @@ func gqlOne(c *client, v world.Viewer, root string, cols []column) result {
 // connection on it and args its arguments besides the page.
 type connection struct{ root, field, args string }
 
+// gqlIn reads one GraphQL object one field below a root object (a pull
+// request in its repository) as one row.
+func gqlIn(c *client, v world.Viewer, root, inner string, cols []column) result {
+	c.t.Helper()
+	r := c.graphql(v, fmt.Sprintf("{ %s { %s { %s } } }", root, inner, selection(cols, false)))
+	if out := gqlOutcome(c.t, r); out != answered {
+		return result{outcome: out, detail: r.raw}
+	}
+	return result{outcome: answered, rows: []fact{gqlFact(cols, obj(obj(r.data[segmentKey(root)])[segmentKey(inner)]), nil)}, detail: r.raw}
+}
+
 // gqlMany reads a whole GraphQL connection, a page at a time with cursors,
 // as rows. It also checks what GitHub promises of any connection: totalCount
 // counts every row, and the last page says there is no next one.
 func gqlMany(c *client, v world.Viewer, conn connection, cols []column) result {
+	c.t.Helper()
+	return gqlManyIn(c, v, conn, "", cols)
+}
+
+// gqlManyIn is gqlMany for a connection on an object one field below the
+// root (inner, `pullRequest(number: 3)`), or on the root itself for "".
+func gqlManyIn(c *client, v world.Viewer, conn connection, inner string, cols []column) result {
 	c.t.Helper()
 	nodeSel, edgeSel := selection(cols, false), selection(cols, true)
 	out := result{outcome: answered, rows: []fact{}}
@@ -344,12 +362,19 @@ func gqlMany(c *client, v world.Viewer, conn connection, cols []column) result {
 		if nodeSel != "" {
 			node = "node { " + nodeSel + " }"
 		}
-		r := c.graphql(v, fmt.Sprintf(`{ %s { %s(%s) { totalCount pageInfo { hasNextPage endCursor } edges { cursor %s %s } } } }`,
-			conn.root, conn.field, args, edgeSel, node))
+		body := fmt.Sprintf(`%s(%s) { totalCount pageInfo { hasNextPage endCursor } edges { cursor %s %s } }`, conn.field, args, edgeSel, node)
+		if inner != "" {
+			body = inner + " { " + body + " }"
+		}
+		r := c.graphql(v, fmt.Sprintf(`{ %s { %s } }`, conn.root, body))
 		if o := gqlOutcome(c.t, r); o != answered {
 			return result{outcome: o, detail: r.raw}
 		}
-		cn := obj(obj(r.data[segmentKey(conn.root)])[conn.field])
+		holder := obj(r.data[segmentKey(conn.root)])
+		if inner != "" {
+			holder = obj(holder[segmentKey(inner)])
+		}
+		cn := obj(holder[conn.field])
 		for _, e := range list(cn["edges"]) {
 			edge := obj(e)
 			if str(edge["cursor"]) == "" {

@@ -136,3 +136,95 @@ func TestPaginateOffset(t *testing.T) {
 		}
 	}
 }
+
+// TestPaginatePositions pins GitHub's position cursors, as observed on a
+// pull request's ten changed files (2026-11-29, cli/cli#15100).
+func TestPaginatePositions(t *testing.T) {
+	t.Parallel()
+	ten := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	c := projection.PositionCursor
+	for _, tc := range []struct {
+		name       string
+		page       projection.PageArgs
+		want       []int
+		next, prev bool
+	}{
+		{"first", projection.PageArgs{Size: 3}, []int{1, 2, 3}, true, false},
+		{"after", projection.PageArgs{Size: 3, After: c(2)}, []int{3, 4, 5}, true, true},
+		{"after zero", projection.PageArgs{Size: 2, After: c(0)}, []int{1, 2}, true, false},
+		{"after the end", projection.PageArgs{Size: 2, After: c(10)}, nil, false, true},
+		{"last", projection.PageArgs{Size: 2, Backward: true}, []int{9, 10}, false, true},
+		{"last before", projection.PageArgs{Size: 2, Backward: true, Before: c(5)}, []int{3, 4}, true, true},
+		{"last after", projection.PageArgs{Size: 20, Backward: true, After: c(2)}, []int{3, 4, 5, 6, 7, 8, 9, 10}, false, false},
+		{"first before", projection.PageArgs{Size: 10, Before: c(5)}, []int{1, 2, 3, 4}, false, false},
+		{"first before, more", projection.PageArgs{Size: 2, Before: c(5)}, []int{1, 2}, true, false},
+		// With both bounds the Before row is included.
+		{"both", projection.PageArgs{Size: 10, After: c(1), Before: c(5)}, []int{2, 3, 4, 5}, false, true},
+		{"both, last", projection.PageArgs{Size: 3, Backward: true, After: c(1), Before: c(5)}, []int{3, 4, 5}, true, true},
+		{"both, zero", projection.PageArgs{Size: 10, After: c(0), Before: c(5)}, []int{1, 2, 3, 4, 5}, false, false},
+		{"both, empty", projection.PageArgs{Size: 2, After: c(2), Before: c(2)}, nil, false, true},
+		{"zero size", projection.PageArgs{}, nil, true, false},
+		{"zero size backward", projection.PageArgs{Backward: true}, nil, false, true},
+		{"padded cursor", projection.PageArgs{Size: 2, After: "MQ=="}, []int{2, 3}, true, true},
+	} {
+		got, err := projection.PaginatePositions(ten, tc.page)
+		if err != nil {
+			t.Errorf("%s: %v", tc.name, err)
+			continue
+		}
+		if !slices.Equal(got.Items, tc.want) || got.HasNext != tc.next || got.HasPrevious != tc.prev || got.Total != 10 {
+			t.Errorf("%s: %v next %v prev %v total %d; want %v next %v prev %v", tc.name, got.Items, got.HasNext, got.HasPrevious, got.Total, tc.want, tc.next, tc.prev)
+		}
+		for i, cursor := range got.Cursors {
+			if n, err := projection.DecodePosition(cursor); err != nil || n != got.Items[i] {
+				t.Errorf("%s: cursor %d is %q (%d, %v), want position %d", tc.name, i, cursor, n, err, got.Items[i])
+			}
+		}
+	}
+	if c(1) != "MQ" || c(10) != "MTA" {
+		t.Errorf("cursors %q, %q; want MQ, MTA (observed)", c(1), c(10))
+	}
+	for _, bad := range []string{"garbage!", "-1", "LTE", "YQ"} {
+		if _, err := projection.PaginatePositions(ten, projection.PageArgs{Size: 1, After: bad}); !errors.Is(err, projection.ErrCursor) {
+			t.Errorf("after %q: %v; want ErrCursor", bad, err)
+		}
+	}
+	if _, err := projection.PaginatePositions(ten, projection.PageArgs{Size: 1, Offset: 1}); !errors.Is(err, projection.ErrPageArgs) {
+		t.Errorf("offset: %v", err)
+	}
+}
+
+// A keyed cursor with two sort keys, as GitHub's reviews have.
+func TestPaginateTwoKeys(t *testing.T) {
+	t.Parallel()
+	db := items(t)
+	s := spec("grp", projection.PageArgs{Size: 2})
+	s.Key2 = "name"
+	first, err := projection.Paginate(t.Context(), db, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Every row has the same first key, so the second key (the name, which
+	// runs backwards from the ID) orders the page.
+	if want := []string{"a!", "c!"}; !slices.Equal(first.Items, want) {
+		t.Errorf("first page %v, want %v", first.Items, want)
+	}
+	c, err := projection.DecodeCursor(first.EndCursor)
+	if err != nil || !c.HasKey2 || !c.HasKey {
+		t.Fatalf("cursor %+v, %v: want a key and one more", c, err)
+	}
+	s.Page = projection.PageArgs{Size: 10, After: first.EndCursor}
+	rest, err := projection.Paginate(t.Context(), db, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(first.Items) + len(rest.Items); got != 5 || rest.HasNext {
+		t.Errorf("two pages hold %d rows (rest has next %v); want all 5", got, rest.HasNext)
+	}
+	// A one-key cursor is not a cursor of this ordering.
+	one := projection.Cursor{Key: "even", HasKey: true, ID: 2}.Encode()
+	s.Page = projection.PageArgs{Size: 1, After: one}
+	if _, err := projection.Paginate(t.Context(), db, s); !errors.Is(err, projection.ErrCursor) {
+		t.Errorf("one-key cursor: %v; want ErrCursor", err)
+	}
+}

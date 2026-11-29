@@ -136,7 +136,7 @@ The REST list item has no `merged`, `mergeable`, `mergeable_state`, `merged_by`,
 
 **Listing and ordering** (observed 2026-11-29 on `cli/cli`)
 
-- GraphQL `pullRequests` with **no `orderBy` is oldest first**, by database ID, with cursors `[id]`. `states` omitted means every state. `orderBy` takes `IssueOrder` (`CREATED_AT`, `UPDATED_AT`, `COMMENTS`), a direction required; cursors are `[timestamp, id]`, and for `COMMENTS` `[null, id]`, which is not a true keyset (see [pagination](#pagination-and-ordering)).
+- GraphQL `pullRequests` with **no `orderBy` is oldest first**, by database ID, with cursors `[id]`. `states` omitted means every state. So does an empty `states: []`. `labels` keeps a PR with **any** of the names, ignoring case, and `labels: []` keeps **none** (observed 2026-11-29 on `cli/cli`: `dependencies` 411 and `enhancement` 26 gave 437 together, `labels: []` 0, `states: []` all 4892). `orderBy` takes `IssueOrder` (`CREATED_AT`, `UPDATED_AT`, `COMMENTS`), a direction required; cursors are `[timestamp, id]`, and for `COMMENTS` `[null, id]`, which is not a true keyset (see [pagination](#pagination-and-ordering)).
 - REST `pulls`: `state` defaults to `open`; an unknown `state` is ignored and gives the default (200, observed, as the other lists); `sort` is `created` (default), `updated`, `popularity` (comment count) or `long-running`. **`direction` defaults to `desc` for `created` and when `sort` is absent, and `asc` for the other sorts** (documented, and observed: `sort=updated` alone returned the oldest-updated first). Twin v1 serves `created` and `updated`; `popularity` and `long-running` answer 501 naming the parameter, as the organisation domain does.
 - `head` is `user:ref-name` or `org:ref-name`, `base` a branch name. GraphQL has `headRefName` and `baseRefName` only.
 
@@ -187,7 +187,7 @@ The commits between the merge base and the head, oldest first (observed: committ
 | URLs | `url`, `resourcePath` | `html_url`, `url`, `comments_url` |
 | Not core | stats, `status`, signature, checks | `stats`, `files`, `verification`, `commit.tree` |
 
-The GraphQL `author.user` and REST top-level `author` are null for an email that no account claims (believed); commits made with a persona's noreply address (`<id>+<login>@users.noreply.github.com`, as [test-org.md](test-org.md#actors) says) link to it. `GitActor.date` and `authoredDate` agree (observed).
+The GraphQL `author.user` and REST top-level `author` are null for an email that no account claims (believed); commits made with a persona's noreply address (`<id>+<login>@users.noreply.github.com`, as [test-org.md](test-org.md#actors) says) link to it. `GitActor.date` and `authoredDate` agree (observed). `messageHeadline` is the first line, cut to 69 characters and `…` when it is longer than 70 (observed 2026-11-29 on twenty `cli/cli` merge commits: lines of 73 to 98 characters read as 70, lines of 68 and exactly 70 whole).
 
 ## Issue comments
 

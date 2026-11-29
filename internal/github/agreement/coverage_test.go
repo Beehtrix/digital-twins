@@ -22,12 +22,15 @@ var gqlUnmatched = []reasoned{
 	{"Query.node", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.nodes", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.repositoryOwner", "compared by TestNodeIDsResolveToTheSameEntity"},
+	{"PullRequest.reviewDecision", "GraphQL only: REST has no review decision (docs/domain-pull-requests.md)"},
+	{"PullRequest.reviewThreads", "GraphQL only: REST has review comments with in_reply_to_id and no thread (docs/domain-pull-requests.md)"},
+	{"PullRequest.reactionGroups", "REST's counterpart is the reactions rollup on the issue route, which card 019 serves; it compares the two then"},
 }
 
 // gqlChecked are the types whose served fields must all be accounted for.
 // Bot is left out: no REST route serves a bot account (backlog), so its
 // fields have nothing to be compared with.
-var gqlChecked = []string{"Query", "Organization", "User", "Repository"}
+var gqlChecked = []string{"Query", "Organization", "User", "Repository", "PullRequest"}
 
 func readList(t *testing.T, path string) []string {
 	t.Helper()

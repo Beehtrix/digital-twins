@@ -336,7 +336,7 @@ func (p *pager) next() []string {
 	nodes := arr(lookup(conn, "nodes"))
 	out := make([]string, 0, len(nodes))
 	for _, n := range nodes {
-		out = append(out, str(lookup(n, p.key)))
+		out = append(out, keyString(lookup(n, p.key)))
 	}
 	return out
 }

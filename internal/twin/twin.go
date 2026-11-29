@@ -85,6 +85,7 @@ type Twin struct {
 	log    *eventlog.Log
 	proj   *projection.Projection
 	reader *orgproj.Reader
+	pulls  *prproj.Reader
 	logger *slog.Logger
 
 	reportedBroken bool
@@ -124,7 +125,9 @@ func New(cfg Config) (*Twin, error) {
 	}
 	l.Subscribe(p)
 
-	t := &Twin{clock: cfg.Clock, rand: cfg.Rand, log: l, proj: p, reader: orgproj.NewReader(p), logger: logger}
+	t := &Twin{clock: cfg.Clock, rand: cfg.Rand, log: l, proj: p, logger: logger}
+	t.reader = orgproj.NewReader(p)
+	t.pulls = prproj.NewReader(p, t.reader)
 	// Every read goes through Projection.Read, which releases what the clock
 	// has reached first, so a read can't see a projection that is behind a
 	// wall clock. There is no way around it.
@@ -144,6 +147,9 @@ func (t *Twin) Close() error {
 
 // Reader reads the organisation projection. Only use it inside Exclusive.
 func (t *Twin) Reader() *orgproj.Reader { return t.reader }
+
+// Pulls reads the pull request projection. Only use it inside Exclusive.
+func (t *Twin) Pulls() *prproj.Reader { return t.pulls }
 
 // Clock is the simulated clock. Only read it inside Exclusive: reading a wall
 // clock changes it. Move it with SetClock or AdvanceClock, never directly.

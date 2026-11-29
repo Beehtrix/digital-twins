@@ -40,6 +40,7 @@ const (
 	ReviewThread      Kind = "PRRT"
 	IssueComment      Kind = "IC"
 	Label             Kind = "LA"
+	ReviewRequest     Kind = "RR"
 	Milestone         Kind = "MI"
 	Reaction          Kind = "REA"
 	PullRequestCommit Kind = "PURC"
@@ -208,4 +209,29 @@ func ParseRepoNode(id string) (kind Kind, repoID, entityID int64, err error) {
 		return "", 0, 0, fmt.Errorf("%w: %w: %q has a malformed integer", ErrNodeID, ErrNodeTemplate, id)
 	}
 	return Kind(prefix), int64(repo), int64(n), nil
+}
+
+// ParseCommitNode is the inverse of NodeCommit: the repository's ID and the
+// SHA of a "C_" node ID.
+func ParseCommitNode(id string) (repoID int64, sha string, err error) {
+	prefix, body, ok := strings.Cut(id, "_")
+	if !ok || prefix != string(Commit) {
+		return 0, "", fmt.Errorf("%w: %q is not a commit ID", ErrNodeID, id)
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(body)
+	if err != nil {
+		return 0, "", fmt.Errorf("%w: %q: %w", ErrNodeID, id, err)
+	}
+	if len(raw) < 3 || raw[0] != msgpack.Array3 || raw[1] != 0x00 {
+		return 0, "", fmt.Errorf("%w: %w: %q is not a [0, repository, sha] MessagePack array", ErrNodeID, ErrNodeTemplate, id)
+	}
+	repo, rest, err := msgpack.ReadUint(raw[2:])
+	if err != nil || repo > math.MaxInt64 {
+		return 0, "", fmt.Errorf("%w: %w: %q has a malformed integer", ErrNodeID, ErrNodeTemplate, id)
+	}
+	sha, rest, err = msgpack.ReadString(rest)
+	if err != nil || len(rest) != 0 {
+		return 0, "", fmt.Errorf("%w: %w: %q has a malformed SHA", ErrNodeID, ErrNodeTemplate, id)
+	}
+	return int64(repo), sha, nil
 }

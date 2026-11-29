@@ -20,6 +20,18 @@ func (Unimplemented) Bot() exec.BotResolver { return UnimplementedBot{} }
 // UnimplementedBot answers "not implemented" for every field of Bot.
 type UnimplementedBot struct{}
 
+// Commit returns exec.CommitResolver implementation.
+func (Unimplemented) Commit() exec.CommitResolver { return UnimplementedCommit{} }
+
+// UnimplementedCommit answers "not implemented" for every field of Commit.
+type UnimplementedCommit struct{}
+
+// IssueComment returns exec.IssueCommentResolver implementation.
+func (Unimplemented) IssueComment() exec.IssueCommentResolver { return UnimplementedIssueComment{} }
+
+// UnimplementedIssueComment answers "not implemented" for every field of IssueComment.
+type UnimplementedIssueComment struct{}
+
 // Mutation returns exec.MutationResolver implementation.
 func (Unimplemented) Mutation() exec.MutationResolver { return UnimplementedMutation{} }
 
@@ -31,6 +43,36 @@ func (Unimplemented) Organization() exec.OrganizationResolver { return Unimpleme
 
 // UnimplementedOrganization answers "not implemented" for every field of Organization.
 type UnimplementedOrganization struct{}
+
+// PullRequest returns exec.PullRequestResolver implementation.
+func (Unimplemented) PullRequest() exec.PullRequestResolver { return UnimplementedPullRequest{} }
+
+// UnimplementedPullRequest answers "not implemented" for every field of PullRequest.
+type UnimplementedPullRequest struct{}
+
+// PullRequestReview returns exec.PullRequestReviewResolver implementation.
+func (Unimplemented) PullRequestReview() exec.PullRequestReviewResolver {
+	return UnimplementedPullRequestReview{}
+}
+
+// UnimplementedPullRequestReview answers "not implemented" for every field of PullRequestReview.
+type UnimplementedPullRequestReview struct{}
+
+// PullRequestReviewComment returns exec.PullRequestReviewCommentResolver implementation.
+func (Unimplemented) PullRequestReviewComment() exec.PullRequestReviewCommentResolver {
+	return UnimplementedPullRequestReviewComment{}
+}
+
+// UnimplementedPullRequestReviewComment answers "not implemented" for every field of PullRequestReviewComment.
+type UnimplementedPullRequestReviewComment struct{}
+
+// PullRequestReviewThread returns exec.PullRequestReviewThreadResolver implementation.
+func (Unimplemented) PullRequestReviewThread() exec.PullRequestReviewThreadResolver {
+	return UnimplementedPullRequestReviewThread{}
+}
+
+// UnimplementedPullRequestReviewThread answers "not implemented" for every field of PullRequestReviewThread.
+type UnimplementedPullRequestReviewThread struct{}
 
 // Query returns exec.QueryResolver implementation.
 func (Unimplemented) Query() exec.QueryResolver { return UnimplementedQuery{} }
@@ -52,6 +94,22 @@ type UnimplementedUser struct{}
 
 func (UnimplementedBot) AvatarURL(ctx context.Context, obj *model.Bot, size *int) (string, error) {
 	var zero string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedCommit) Parents(ctx context.Context, obj *model.Commit, after *string, before *string, first *int, last *int) (*model.CommitConnection, error) {
+	var zero *model.CommitConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) PullRequest(ctx context.Context, obj *model.IssueComment) (*model.PullRequest, error) {
+	var zero *model.PullRequest
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ReactionGroups(ctx context.Context, obj *model.IssueComment) ([]*model.ReactionGroup, error) {
+	var zero []*model.ReactionGroup
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) Reactions(ctx context.Context, obj *model.IssueComment, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
+	var zero *model.ReactionConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedMutation) AbortQueuedMigrations(ctx context.Context, input model.AbortQueuedMigrationsInput) (*model.AbortQueuedMigrationsPayload, error) {
@@ -1218,6 +1276,106 @@ func (UnimplementedOrganization) RequiresTwoFactorAuthentication(ctx context.Con
 	var zero *bool
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedPullRequest) Assignees(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.UserConnection, error) {
+	var zero *model.UserConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) Comments(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error) {
+	var zero *model.IssueCommentConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) Commits(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.PullRequestCommitConnection, error) {
+	var zero *model.PullRequestCommitConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) Files(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.PullRequestChangedFileConnection, error) {
+	var zero *model.PullRequestChangedFileConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) Labels(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error) {
+	var zero *model.LabelConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) ReactionGroups(ctx context.Context, obj *model.PullRequest) ([]*model.ReactionGroup, error) {
+	var zero []*model.ReactionGroup
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) Reactions(ctx context.Context, obj *model.PullRequest, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
+	var zero *model.ReactionConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) ReviewDecision(ctx context.Context, obj *model.PullRequest) (*model.PullRequestReviewDecision, error) {
+	var zero *model.PullRequestReviewDecision
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) ReviewRequests(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.ReviewRequestConnection, error) {
+	var zero *model.ReviewRequestConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) ReviewThreads(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.PullRequestReviewThreadConnection, error) {
+	var zero *model.PullRequestReviewThreadConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) Reviews(ctx context.Context, obj *model.PullRequest, after *string, author *string, before *string, first *int, last *int, states []model.PullRequestReviewState) (*model.PullRequestReviewConnection, error) {
+	var zero *model.PullRequestReviewConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReview) Comments(ctx context.Context, obj *model.PullRequestReview, after *string, before *string, first *int, last *int) (*model.PullRequestReviewCommentConnection, error) {
+	var zero *model.PullRequestReviewCommentConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReview) Commit(ctx context.Context, obj *model.PullRequestReview) (*model.Commit, error) {
+	var zero *model.Commit
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReview) PullRequest(ctx context.Context, obj *model.PullRequestReview) (*model.PullRequest, error) {
+	var zero *model.PullRequest
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReview) ReactionGroups(ctx context.Context, obj *model.PullRequestReview) ([]*model.ReactionGroup, error) {
+	var zero []*model.ReactionGroup
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReview) Reactions(ctx context.Context, obj *model.PullRequestReview, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
+	var zero *model.ReactionConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReviewComment) Commit(ctx context.Context, obj *model.PullRequestReviewComment) (*model.Commit, error) {
+	var zero *model.Commit
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReviewComment) OriginalCommit(ctx context.Context, obj *model.PullRequestReviewComment) (*model.Commit, error) {
+	var zero *model.Commit
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReviewComment) PullRequest(ctx context.Context, obj *model.PullRequestReviewComment) (*model.PullRequest, error) {
+	var zero *model.PullRequest
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReviewComment) PullRequestReview(ctx context.Context, obj *model.PullRequestReviewComment) (*model.PullRequestReview, error) {
+	var zero *model.PullRequestReview
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReviewComment) ReactionGroups(ctx context.Context, obj *model.PullRequestReviewComment) ([]*model.ReactionGroup, error) {
+	var zero []*model.ReactionGroup
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReviewComment) Reactions(ctx context.Context, obj *model.PullRequestReviewComment, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
+	var zero *model.ReactionConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReviewComment) ReplyTo(ctx context.Context, obj *model.PullRequestReviewComment) (*model.PullRequestReviewComment, error) {
+	var zero *model.PullRequestReviewComment
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReviewThread) Comments(ctx context.Context, obj *model.PullRequestReviewThread, after *string, before *string, first *int, last *int, skip *int) (*model.PullRequestReviewCommentConnection, error) {
+	var zero *model.PullRequestReviewCommentConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequestReviewThread) PullRequest(ctx context.Context, obj *model.PullRequestReviewThread) (*model.PullRequest, error) {
+	var zero *model.PullRequest
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedQuery) CodeOfConduct(ctx context.Context, key string) (*model.CodeOfConduct, error) {
 	var zero *model.CodeOfConduct
 	return zero, notImplemented(ctx)
@@ -1352,6 +1510,14 @@ func (UnimplementedRepository) Owner(ctx context.Context, obj *model.Repository)
 }
 func (UnimplementedRepository) Parent(ctx context.Context, obj *model.Repository) (*model.Repository, error) {
 	var zero *model.Repository
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) PullRequest(ctx context.Context, obj *model.Repository, number int) (*model.PullRequest, error) {
+	var zero *model.PullRequest
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) PullRequests(ctx context.Context, obj *model.Repository, after *string, baseRefName *string, before *string, first *int, headRefName *string, labels []string, last *int, orderBy *model.IssueOrder, states []model.PullRequestState) (*model.PullRequestConnection, error) {
+	var zero *model.PullRequestConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedUser) AvatarURL(ctx context.Context, obj *model.User, size *int) (string, error) {

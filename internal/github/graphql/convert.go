@@ -3,6 +3,7 @@ package graphql
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
@@ -66,10 +67,14 @@ func orgModel(o orgproj.Org) *model.Organization {
 	}
 }
 
+// botModel is an App's bot. GraphQL's login is the App's slug, without the
+// "[bot]" REST adds, and its page is the App's (observed 2026-11-29 on
+// dependabot: login "dependabot", url "https://github.com/apps/dependabot").
 func botModel(a orgproj.Account) *model.Bot {
+	slug := strings.TrimSuffix(a.Login, orgdomain.BotSuffix)
 	return &model.Bot{
-		ID: a.NodeID(), DatabaseID: intp(a.ID), Login: a.Login,
-		URL: webURL + a.Login, ResourcePath: "/" + a.Login,
+		ID: a.NodeID(), DatabaseID: intp(a.ID), Login: slug,
+		URL: webURL + "apps/" + slug, ResourcePath: "/apps/" + slug,
 		CreatedAt: timestamp(a.CreatedAt), UpdatedAt: timestamp(a.UpdatedAt),
 	}
 }

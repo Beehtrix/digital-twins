@@ -31,7 +31,7 @@ The `tokens` table (orgproj) holds each bearer token and the user or bot it acts
 
 ## Pull requests
 
-The pull request module (`prproj`, [pull request events](pull-request-events.md)) runs beside the organisation module: tables for pull requests, comments, reviews, threads, reactions, labels, milestones and the commits they are made of; one apply function per event type; and the systems `initial_commits`, `pull_git`, `threads`, `counts` and `updated_at`. Reads of pull requests join `repo_permissions` for visibility, as above.
+The pull request module (`prproj`, [pull request events](pull-request-events.md)) runs beside the organisation module: tables for pull requests, comments, reviews, threads, reactions, labels, milestones and the commits they are made of; one apply function per event type; and the systems `initial_commits`, `pull_git`, `threads`, `counts` and `updated_at`. Reads go through `prproj.Reader` (`read*.go`, card 018), shared by GraphQL and REST: it resolves the viewer, checks the repository through `orgproj.Reader` once per read (a hidden pull request, and anything on it, is `ErrNotFound`, as a missing one), and computes what is derived at read time (`authorAssociation`, a review comment's place in the current diff, which commit email maps to an account). Keyed lists page with `projection.Paginate`, which takes an optional second sort key (`Spec.Key2`, for reviews' `[submittedAt, createdAt, id]`); files, commits, labels, assignees and parents page by position with `projection.PaginatePositions`, as GitHub does ([GraphQL pull requests](graphql-pull-requests.md#connections)).
 
 ## Organisation schema
 

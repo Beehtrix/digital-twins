@@ -43,7 +43,7 @@ func newBase(t *testing.T) *fixture {
 			t.Error(err)
 		}
 	})
-	h, err := New(auth.New(tw.Reader(), tw.Clock()), tw.Reader())
+	h, err := New(auth.New(tw.Reader(), tw.Clock()), tw.Reader(), tw.Pulls())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -51,3 +51,49 @@ models:
       owner: { resolver: true }
       parent: { resolver: true }
       collaborators: { resolver: true }
+      pullRequests: { resolver: true }
+      pullRequest: { resolver: true }
+  # The pull request domain (card 018). A connection, or a field that reads
+  # another row (a back-pointer, a commit), is read when it is asked for: the
+  # simple fields are set when the pull request is converted.
+  PullRequest:
+    fields:
+      labels: { resolver: true }
+      files: { resolver: true }
+      comments: { resolver: true }
+      reviews: { resolver: true }
+      reviewThreads: { resolver: true }
+      reactions: { resolver: true }
+      reactionGroups: { resolver: true }
+      commits: { resolver: true }
+      assignees: { resolver: true }
+      reviewRequests: { resolver: true }
+      reviewDecision: { resolver: true }
+  IssueComment:
+    fields:
+      reactions: { resolver: true }
+      reactionGroups: { resolver: true }
+      pullRequest: { resolver: true }
+  PullRequestReview:
+    fields:
+      comments: { resolver: true }
+      reactions: { resolver: true }
+      reactionGroups: { resolver: true }
+      pullRequest: { resolver: true }
+      commit: { resolver: true }
+  PullRequestReviewThread:
+    fields:
+      comments: { resolver: true }
+      pullRequest: { resolver: true }
+  PullRequestReviewComment:
+    fields:
+      reactions: { resolver: true }
+      reactionGroups: { resolver: true }
+      replyTo: { resolver: true }
+      pullRequestReview: { resolver: true }
+      commit: { resolver: true }
+      originalCommit: { resolver: true }
+      pullRequest: { resolver: true }
+  Commit:
+    fields:
+      parents: { resolver: true }

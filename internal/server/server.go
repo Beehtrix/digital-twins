@@ -46,7 +46,7 @@ func New(t *twin.Twin, opts ...Option) (http.Handler, error) {
 		o(&cfg)
 	}
 	authn := auth.New(t.Reader(), t.Clock())
-	gql, err := graphql.New(authn, t.Reader())
+	gql, err := graphql.New(authn, t.Reader(), t.Pulls())
 	if err != nil {
 		return nil, fmt.Errorf("graphql: %w", err)
 	}

@@ -3,12 +3,18 @@ package graphql
 import (
 	"context"
 	"errors"
+	"slices"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/gqlerror"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
+
+// fieldPageInfo is the name of a connection's page-info field.
+const fieldPageInfo = "pageInfo"
 
 // maxPage is the most nodes GitHub returns for one `first` or `last`.
 const maxPage = 100
@@ -83,7 +89,7 @@ func (a connArgs) page(ctx context.Context) (projection.PageArgs, error) {
 // that hold a page of its nodes.
 func selectsPage(ctx context.Context) bool {
 	for _, f := range gqlgen.CollectAllFields(ctx) {
-		if f == "edges" || f == "nodes" || f == "pageInfo" {
+		if f == "edges" || f == "nodes" || f == fieldPageInfo {
 			return true
 		}
 	}
@@ -126,4 +132,191 @@ func mapPage[T, N, E any](p projection.Paged[T], node func(T) *N, edge func(curs
 		edges[i] = edge(p.Cursors[i], nodes[i])
 	}
 	return nodes, edges
+}
+
+// serve reads and builds a connection of the pull request domain.
+//
+// These connections decode their cursors lazily (observed 2026-11-29 on
+// pullRequests, reviews and files): a cursor that can't be read doesn't
+// fail the connection, only the parts that need a page, so `totalCount` still
+// answers, and `edges` and `nodes` are null with the error at their own path.
+// positional says the connection's cursors are positions, whose error has no
+// type and a wording of its own. `pageInfo` is non-null, so a query that
+// selects it as well gets the whole connection's error instead (a divergence:
+// GitHub puts the error at pageInfo's first field and nulls the connection).
+//
+// build makes the connection from a page; with fault set the page holds only
+// the total and the connection must leave edges and nodes null.
+func serve[T, C any](ctx context.Context, a connArgs, positional bool, read func(projection.PageArgs) (projection.Paged[T], error),
+	build func(page projection.Paged[T], fault bool) (*C, error)) (*C, error) {
+	p, err := a.page(ctx)
+	if err != nil {
+		return nil, err
+	}
+	page, err := read(p)
+	if !errors.Is(err, projection.ErrCursor) {
+		if err != nil {
+			return nil, err
+		}
+		return build(page, false)
+	}
+	fault := cursorFault(err, p, positional)
+	total, terr := read(projection.PageArgs{})
+	if terr != nil {
+		return nil, terr
+	}
+	parts := selectedPageParts(ctx)
+	switch {
+	case len(parts) == 0:
+		return build(total, true) // only totalCount: no cursor is read
+	case slices.ContainsFunc(parts, func(s selection) bool { return s.name == fieldPageInfo }):
+		return nil, fault
+	}
+	for _, s := range parts {
+		gqlgen.AddError(ctx, partError(ctx, fault, s))
+	}
+	return build(total, true)
+}
+
+// cursorFault is the error for a cursor the connection can't read.
+func cursorFault(err error, p projection.PageArgs, positional bool) *gqlerror.Error {
+	if !positional {
+		var gerr *gqlerror.Error
+		if e := cursorError(err, p); errors.As(e, &gerr) {
+			return gerr
+		}
+		return newError(ErrPagination, typeInvalidCursorArguments, "The cursor does not appear to be a valid cursor.")
+	}
+	for _, c := range []string{p.After, p.Before} {
+		if c == "" {
+			continue
+		}
+		if _, derr := projection.DecodePosition(c); derr != nil {
+			return newError(ErrPagination, "", "Invalid input: %q", c)
+		}
+	}
+	return newError(ErrPagination, "", "Invalid input: %q", p.After)
+}
+
+// selection is a selected part of a connection, with where it is in the query.
+type selection struct {
+	name, alias string
+	line, col   int
+}
+
+// selectedPageParts are the connection's selected edges, nodes and pageInfo,
+// in document order.
+func selectedPageParts(ctx context.Context) []selection {
+	fc := gqlgen.GetFieldContext(ctx)
+	var out []selection
+	for _, f := range gqlgen.CollectFields(gqlgen.GetOperationContext(ctx), fc.Field.Selections, nil) {
+		if f.Name != "edges" && f.Name != "nodes" && f.Name != fieldPageInfo {
+			continue
+		}
+		s := selection{name: f.Name, alias: f.Alias}
+		if f.Position != nil {
+			s.line, s.col = f.Position.Line, f.Position.Column
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// partError is the error placed on one part of the connection being resolved.
+func partError(ctx context.Context, e *gqlerror.Error, s selection) *gqlerror.Error {
+	out := *e
+	out.Path = append(slices.Clone(gqlgen.GetFieldContext(ctx).Path()), ast.PathName(s.alias))
+	if s.line > 0 {
+		out.Locations = []gqlerror.Location{{Line: s.line, Column: s.col}}
+	}
+	return &out
+}
+
+// connModel says how the page of a connection becomes the generated
+// connection type C: the node and edge types it holds and how they are put
+// together. The generated types have no shape in common, so each resolver
+// names its own.
+type connModel[T, N, E, C any] struct {
+	node     func(T) (*N, error)
+	edge     func(cursor string, n *N) *E
+	assemble func(nodes []*N, edges []*E, total int, info *model.PageInfo) *C
+}
+
+// infallible is a node conversion that can't fail, as one that can.
+func infallible[T, N any](f func(T) *N) func(T) (*N, error) {
+	return func(x T) (*N, error) { return f(x), nil }
+}
+
+// serveConn is serve for a connection described by m.
+func serveConn[T, N, E, C any](ctx context.Context, a connArgs, positional bool, read func(projection.PageArgs) (projection.Paged[T], error), m connModel[T, N, E, C]) (*C, error) {
+	return serve(ctx, a, positional, read, func(p projection.Paged[T], fault bool) (*C, error) {
+		if fault {
+			return m.assemble(nil, nil, p.Total, pageInfo(p)), nil
+		}
+		nodes, edges, err := mapPageErr(p, m.node, m.edge)
+		if err != nil {
+			return nil, err
+		}
+		return m.assemble(nodes, edges, p.Total, pageInfo(p)), nil
+	})
+}
+
+// mapPageErr is mapPage for a conversion that can fail.
+func mapPageErr[T, N, E any](p projection.Paged[T], node func(T) (*N, error), edge func(cursor string, n *N) *E) ([]*N, []*E, error) {
+	nodes := make([]*N, len(p.Items))
+	edges := make([]*E, len(p.Items))
+	for i, it := range p.Items {
+		n, err := node(it)
+		if err != nil {
+			return nil, nil, err
+		}
+		nodes[i], edges[i] = n, edge(p.Cursors[i], n)
+	}
+	return nodes, edges, nil
+}
+
+// genEdge is the shape of every generated edge type: a cursor and a node,
+// with gqlgen's tags. The tags are part of the type, so a change to how gqlgen
+// writes them fails to compile here rather than at run time.
+type genEdge[N any] interface {
+	~struct {
+		Cursor string `json:"cursor"`
+		Node   *N     `json:"node,omitempty"`
+	}
+}
+
+// genConn is the shape of a generated connection type with nothing but edges,
+// nodes, pageInfo and totalCount: most of them.
+type genConn[N, E any] interface {
+	~struct {
+		Edges      []*E            `json:"edges,omitempty"`
+		Nodes      []*N            `json:"nodes,omitempty"`
+		PageInfo   *model.PageInfo `json:"pageInfo"`
+		TotalCount int             `json:"totalCount"`
+	}
+}
+
+// plainConn is the connModel of a connection of the plain shape (genConn), so
+// a resolver names only its edge and connection types:
+// plainConn[model.LabelEdge, model.LabelConnection](infallible(labelModel)).
+func plainConn[E genEdge[N], C genConn[N, E], T, N any](node func(T) (*N, error)) connModel[T, N, E, C] {
+	return connModel[T, N, E, C]{
+		node: node,
+		edge: func(cursor string, n *N) *E {
+			e := E(struct {
+				Cursor string `json:"cursor"`
+				Node   *N     `json:"node,omitempty"`
+			}{cursor, n})
+			return &e
+		},
+		assemble: func(nodes []*N, edges []*E, total int, info *model.PageInfo) *C {
+			c := C(struct {
+				Edges      []*E            `json:"edges,omitempty"`
+				Nodes      []*N            `json:"nodes,omitempty"`
+				PageInfo   *model.PageInfo `json:"pageInfo"`
+				TotalCount int             `json:"totalCount"`
+			}{edges, nodes, info, total})
+			return &c
+		},
+	}
 }

@@ -2,6 +2,8 @@ package agreement
 
 import (
 	"encoding/json"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,11 +15,20 @@ import (
 // kind that doesn't exist, so "not found" is compared too.
 type cast struct {
 	users, orgs, repos []string
+	// pulls are "owner/name#number", with one missing number in a real
+	// repository and one in a missing repository.
+	pulls []string
 }
+
+// missingPulls are pull requests that don't exist: a number past the last in
+// a real repository, and one in a repository that doesn't exist.
+var missingPulls = []string{world.RepoAPI + "#999", "acme/missing#1"}
 
 func readCast(e *env) cast {
 	e.t.Helper()
-	c := cast{users: []string{"nobody"}, orgs: []string{"nobody-org"}, repos: []string{"acme/missing"}}
+	c := cast{users: []string{"nobody"}, orgs: []string{"nobody-org"}, repos: []string{"acme/missing"},
+		pulls: append([]string{}, missingPulls...)}
+	numbers := map[string]int{} // the next number of each repository: no issues yet, so pull requests count alone
 	for line := range strings.SplitSeq(e.control("GET", "/_twin/events", "").raw, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
@@ -28,6 +39,7 @@ func readCast(e *env) cast {
 				Login string `json:"login"`
 				Owner string `json:"owner"`
 				Name  string `json:"name"`
+				Repo  string `json:"repo"`
 			} `json:"payload"`
 		}
 		if err := json.Unmarshal([]byte(line), &ev); err != nil {
@@ -40,6 +52,9 @@ func readCast(e *env) cast {
 			c.orgs = append(c.orgs, ev.Payload.Login)
 		case "repo_created", "repo_forked":
 			c.repos = append(c.repos, ev.Payload.Owner+"/"+ev.Payload.Name)
+		case "pr_opened":
+			numbers[ev.Payload.Repo]++
+			c.pulls = append(c.pulls, fmt.Sprintf("%s#%d", ev.Payload.Repo, numbers[ev.Payload.Repo]))
 		}
 	}
 	return c
@@ -94,8 +109,12 @@ type entity struct {
 	variants  []variant
 	viewers   func(world.Viewer) bool
 	anonymous anonymousMode
-	rest      func(c *client, v world.Viewer, subject string, vr variant) result
-	graphql   func(c *client, v world.Viewer, subject string, vr variant) result
+	// rest is nil while the REST side is still to come: restPending names
+	// the card that adds it, and until then the GraphQL side is checked alone
+	// against its repository (checkGraphQLAlone).
+	rest        func(c *client, v world.Viewer, subject string, vr variant) result
+	restPending string
+	graphql     func(c *client, v world.Viewer, subject string, vr variant) result
 	// differences are this entity's declared differences. The global ones
 	// (below) apply to every entity.
 	differences []difference
@@ -165,6 +184,11 @@ func (e entity) compareOne(t *testing.T, cl *client, v world.Viewer, s string, v
 	label := e.name + " as " + v.Kind + " (" + v.Login + ") of " + s
 	if vr.name != "" {
 		label += " [" + vr.name + "]"
+	}
+	if e.rest == nil {
+		e.checkGraphQLAlone(t, cl, v, s, vr, label)
+		rep.compared++
+		return
 	}
 	rest := e.rest(cl, v, s, vr)
 	for _, k := range rest.keys {
@@ -247,5 +271,24 @@ func stripPrivate(rows []fact) {
 				delete(f, k)
 			}
 		}
+	}
+}
+
+// checkGraphQLAlone is the check of an entity whose REST side is still to
+// come: every column resolves (an unserved field is a failure, not a
+// difference), and the thing is visible exactly when its repository is,
+// except a pull request that doesn't exist.
+func (e entity) checkGraphQLAlone(t *testing.T, cl *client, v world.Viewer, s string, vr variant, label string) {
+	t.Helper()
+	if v.Login == "" {
+		v = viewerNamed(world.Erin) // GraphQL refuses an anonymous caller: the public's stand-in
+	}
+	repo, _, _ := strings.Cut(s, "#")
+	want := gqlOne(cl, v, gqlRepoRoot(repo), []column{{name: "id", gql: "id"}}).outcome
+	if want == answered && slices.Contains(missingPulls, s) {
+		want = notFound
+	}
+	if got := e.graphql(cl, v, s, vr); got.outcome != want {
+		t.Errorf("%s: GraphQL %s, want %s as for its repository (REST side: card %s)\n  %s", label, got.outcome, want, e.restPending, trim(got.detail))
 	}
 }

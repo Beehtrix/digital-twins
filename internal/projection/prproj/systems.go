@@ -94,9 +94,14 @@ func writePullGit(ctx context.Context, tx *sql.Tx, id int64, store *gitmodel.Sto
 	return nil
 }
 
+// rowQuerier is a *sql.Tx or a read-only database handle.
+type rowQuerier interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
 // fileAt is a file's content in a commit.
-func fileAt(ctx context.Context, tx *sql.Tx, repoID int64, sha, path string) (content string, ok bool, err error) {
-	err = tx.QueryRowContext(ctx, `SELECT b.content FROM git_files f JOIN git_blobs b ON b.sha = f.blob_sha
+func fileAt(ctx context.Context, q rowQuerier, repoID int64, sha, path string) (content string, ok bool, err error) {
+	err = q.QueryRowContext(ctx, `SELECT b.content FROM git_files f JOIN git_blobs b ON b.sha = f.blob_sha
 		WHERE f.repo_id = ? AND f.sha = ? AND f.path = ?`, repoID, sha, path).Scan(&content)
 	switch {
 	case err == nil:

@@ -132,11 +132,23 @@ const (
 		r.has_issues, r.has_wiki, r.has_projects, r.has_discussions, r.has_pull_requests,
 		r.created_at, r.updated_at, r.pushed_at, r.open_issues,
 		COALESCE(rp.permission, 'read')`
-	repoFrom = ` FROM repos r JOIN actors o ON o.id = r.owner_id
+	repoFrom    = ` FROM repos r JOIN actors o ON o.id = r.owner_id` + ViewerJoin
+	repoVisible = RepoVisible
+)
+
+// ViewerJoin joins the viewer's permission row (rp) to a query on a repository
+// r, and RepoVisible keeps the rows the viewer may see: public, or with a row.
+// The join has one bind argument, ViewerKey. Other modules' reads (pull
+// requests) use them, so who may see a repository is decided in one place.
+const (
+	ViewerJoin = `
 		LEFT JOIN repo_permissions rp ON rp.repo_id = r.id
 			AND rp.actor_id = (SELECT id FROM actors WHERE login_key = ? AND kind IN ('User', 'Bot'))`
-	repoVisible = ` (r.visibility = 'public' OR rp.repo_id IS NOT NULL)`
+	RepoVisible = ` (r.visibility = 'public' OR rp.repo_id IS NOT NULL)`
 )
+
+// ViewerKey is the bind argument of ViewerJoin: the viewer's lowercase login.
+func ViewerKey(v Viewer) string { return key(string(v)) }
 
 // Repo returns the repository "owner/name" as the viewer sees it, or
 // ErrNotFound if there is none or the viewer can't read it.

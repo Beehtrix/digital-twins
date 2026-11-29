@@ -1,0 +1,60 @@
+# GraphQL pull requests
+
+> How the twin serves the pull request domain over GraphQL: which fields resolve, how visibility, connections and their two kinds of cursor behave, the derived fields and constants, what is not implemented, and which of it was observed on real GitHub (card 018).
+
+The resolvers are in [`resolver_pr.go`](../internal/github/graphql/resolver_pr.go) and the conversions in [`convert_pr.go`](../internal/github/graphql/convert_pr.go). As for the [organisation domain](graphql-organisation.md), a resolver turns arguments into a call on a viewer-aware reader, here [`prproj.Reader`](../internal/projection/prproj/read.go), and the result into models that set exactly the fields in [`fields.txt`](../internal/github/graphql/fields.txt). REST (card 019) uses the same reader. [domain-pull-requests.md](domain-pull-requests.md) is the model.
+
+```mermaid
+flowchart LR
+  q["repository.pullRequest(s)<br/>node / nodes"] --> g{gate: fields.txt}
+  g -- no --> ni[NOT_IMPLEMENTED]
+  g -- yes --> r[resolver_pr.go]
+  r --> rd["prproj.Reader<br/>(visibility through orgproj)"]
+  rd --> p[(projection)]
+  r --> c[convert_pr.go]
+```
+
+## What resolves
+
+- **Entry points**: `Repository.pullRequest(number:)`, `Repository.pullRequests(states, labels, baseRefName, headRefName, orderBy)`, and `node`/`nodes` for pull requests, reviews, review comments, review threads and issue comments.
+- **`PullRequest`**: IDs (`id`, `databaseId`, `fullDatabaseId`, `number`), `title`, `body`, `state`, `closed`, `merged`, `isDraft`, `locked`, `activeLockReason`, `author`, `authorAssociation`, the four timestamps, head and base refs and OIDs and repositories, `isCrossRepository`, `mergedBy`, `mergeCommit`, `mergeable`, `reviewDecision` (below), `milestone`, `additions`, `deletions`, `changedFiles`, `url`, `resourcePath`, `permalink`.
+- **Connections**: `labels`, `files`, `commits` (`PullRequestCommit { commit }` with `Commit.parents`), `comments`, `reviews` (with `states` and `author`), `reviewThreads` and each thread's `comments`, a review's `comments`, `reactions` (with `content`) and `reactionGroups` (counts only), `assignees`, `reviewRequests`.
+- Each child points back (`pullRequest`), and a review comment to its `pullRequestReview`, `replyTo`, `commit` and `originalCommit`.
+
+`fields.txt` is the exact list; everything else is `NOT_IMPLEMENTED`.
+
+## Visibility
+
+A pull request, and everything on it, is visible exactly when its repository is: the reader checks the repository once through `orgproj` and answers `ErrNotFound` otherwise. GraphQL turns that into `NOT_FOUND` with GitHub's text ("Could not resolve to a PullRequest with the number of N."), the same for a hidden pull request and a missing one. A node ID must name the repository its thing is in; one that doesn't is `NOT_FOUND`.
+
+## Connections
+
+The organisation domain's argument checks, caps (100 per connection, nested ones too) and `pageInfo` rules apply. Every connection of this domain names itself in its argument errors (observed on `files`). Cursors come in two kinds, as observed on GitHub ([domain-pull-requests.md](domain-pull-requests.md#pagination-and-ordering)):
+
+| Kind | Connections | Cursor | Under change |
+| --- | --- | --- | --- |
+| Keyed | `pullRequests`, `comments`, `reviews`, `reviewThreads`, thread and review `comments`, `reactions`, `reviewRequests` | `cursor:v2:` MessagePack: `[id]`, `[key, id]`, or for reviews `[submittedAt, createdAt, id]` | Nothing read twice or skipped |
+| Positional | `files`, `commits`, `labels`, `assignees`, `Commit.parents` | base64 of `"1"`, `"2"`, ... | A row added before the cursor shifts the next page |
+
+Keyed cursors are made by `projection.Paginate` (now with an optional second key, `Spec.Key2`); positional ones by `projection.PaginatePositions` ([`positions.go`](../internal/projection/positions.go)), which copies GitHub's window rule for `before` with and without `after`. A cursor that can't be read fails only the parts that need a page (observed): `totalCount` still answers, and `edges` and `nodes` are null with the error at their own path. With `pageInfo` selected too, the whole connection fails instead, a known divergence (GitHub puts the error at `pageInfo`'s first field; see `connection.go`). A keyed cursor on a positional connection, or the reverse, is a bad cursor.
+
+`pullRequests` filters: `states` (an empty list is every state), `labels` (any of the names, case-insensitive; an empty list matches nothing: observed on `cli/cli`, two labels counted their union and `labels: []` counted 0), `baseRefName`, `headRefName`. Orders: none (oldest first, by ID), `CREATED_AT`, `UPDATED_AT`, each with the ID tie-break in the same direction.
+
+## Derived fields and constants
+
+- **`mergeable`** is `UNKNOWN` until a `mergeability_calculated` event says otherwise, and always for a merged pull request (observed). The "unknown for N seconds" rule is backlog (`mergeable-timing-toggles`).
+- **`reviewDecision`** is null where the base branch has no review rule (observed, even with approvals). With a rule it answers `NOT_IMPLEMENTED` naming card 014, which computes it: the twin never guesses.
+- **`authorAssociation`** is computed at read time from membership, grants and merged commits (`read_assoc.go`).
+- **Threads**: `isCollapsed` equals `isResolved` (observed); `line` and `startLine` are null when outdated, and a current one-line thread's `startLine` equals its `line` (observed).
+- **Reviews**: the twin has no pending reviews, so `createdAt`, `submittedAt`, `publishedAt` and `updatedAt` are one time.
+- **`Commit.messageHeadline`** is the first line, cut to 69 characters and `…` when longer than 70 (observed: 70 stays whole).
+- **Constants** true for every state the model can produce, each a named function in `convert_pr.go` that `TestPullRequestConstants` guards (it fails when an event gains a field that would make the constant wrong): `isCrossRepository` false and `headRepository` the base (no forks), `Label.isDefault` false (no default labels), thread `subjectType` `LINE` (no file-level comments).
+- A bot is `Bot` with its slug as `login` (no `[bot]`, observed). Where the schema says `User` (a reaction's `user`, `GitActor.user`), a bot's is null (believed).
+
+## Not implemented
+
+Arguments the twin can't honour answer `NOT_IMPLEMENTED` naming them: `pullRequests(orderBy: COMMENTS)` (its cursors aren't a keyset, observed `[null, id]`), `comments(orderBy:)`, `labels(orderBy: ISSUE_COUNT)`, a thread's `comments(skip:)`. Also not served: `timelineItems`, `latestReviews`, `latestOpinionatedReviews`, `totalCommentsCount`, `mergeStateStatus`, the `viewer*` fields, reaction group users and reactors beyond `totalCount`, file `viewerViewedState`, commit stats, signatures and checks, and node IDs of labels, milestones, review requests, reactions and commits.
+
+## What is observed, what is believed
+
+Observed 2026-11-29 on public repositories (`cli/cli`, `kubernetes/kubernetes`, `golang/go`) and recorded in [domain-pull-requests.md](domain-pull-requests.md): the cursor kinds and shapes, default orders, lazy cursor decoding, the `labels` and `states` filters, `messageHeadline`, `isCollapsed`, thread lines, reaction groups, `mergeable` of merged pull requests, `reviewDecision` without a rule, bot logins and the not-found text. Believed: the reaction order under `orderBy`, a bot's `User` fields, which commit emails map to accounts (only the noreply address), and everything the test org must still record (domain-pull-requests.md, open questions).

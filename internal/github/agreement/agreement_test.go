@@ -39,6 +39,9 @@ func TestRESTVersionsAgree(t *testing.T) {
 	en.advance(70 * 24 * time.Hour)
 	c := readCast(en)
 	for _, e := range allEntities() {
+		if e.rest == nil {
+			continue // no REST side yet (restPending)
+		}
 		t.Run(e.name, func(t *testing.T) {
 			t.Parallel()
 			old, next := en.client(t, "2022-11-28", 100), en.client(t, "2026-03-10", 100)

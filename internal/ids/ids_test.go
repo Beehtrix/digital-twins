@@ -126,3 +126,24 @@ func TestOtherNodeShapes(t *testing.T) {
 		t.Error("the repository and pull request must be part of commit node IDs")
 	}
 }
+
+// A commit's node ID reads back, including GitHub's own (observed
+// 2026-11-29: the merge commit of cli/cli#9595).
+func TestParseCommitNode(t *testing.T) {
+	t.Parallel()
+
+	sha := "0123456789abcdef0123456789abcdef01234567"
+	repo, got, err := ParseCommitNode(NodeCommit(212, sha))
+	if err != nil || repo != 212 || got != sha {
+		t.Errorf("round trip: %d %q %v", repo, got, err)
+	}
+	const github = "C_kwDODKw3udoAKGM1N2EwNDVkMmQ1NTAzMzhkMjFkMGRjYmQ5YjVjMzhkMjAyNWQ3Mjg"
+	if _, got, err := ParseCommitNode(github); err != nil || got != "c57a045d2d550338d21d0dcbd9b5c38d2025d728" {
+		t.Errorf("GitHub's: %q %v", got, err)
+	}
+	for _, bad := range []string{"", "C_", "PR_" + github[2:], NodeInRepo(PullRequest, 1, 2), "C_!!", NodeCommit(1, sha) + "AA"} {
+		if _, _, err := ParseCommitNode(bad); !errors.Is(err, ErrNodeID) {
+			t.Errorf("%q: %v; want ErrNodeID", bad, err)
+		}
+	}
+}

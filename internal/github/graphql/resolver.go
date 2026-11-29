@@ -17,6 +17,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
 
 // Resolver serves the organisation domain (docs/domain.md) from the
@@ -31,6 +32,7 @@ import (
 type Resolver struct {
 	Unimplemented
 	reader *orgproj.Reader
+	pulls  *prproj.Reader
 }
 
 // Query implements exec.ResolverRoot.
@@ -197,6 +199,12 @@ func (q queryResolver) Nodes(ctx context.Context, idList []string) ([]model.Node
 // Legacy IDs ("MDEw...") are not accepted yet: GitHub resolves them, with a
 // deprecation warning, and the twin answers not found (deferred in card 010).
 func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
+	if kind, resolved, ok := pullNodeKind(id); ok {
+		if !resolved {
+			return nil, notImplementedArg(fmt.Sprintf("node(id:) of a %s", kind))
+		}
+		return r.pullNode(ctx, kind, id)
+	}
 	kind, n, err := ids.ParseNode(id)
 	switch {
 	case errors.Is(err, ids.ErrNodeTemplate):

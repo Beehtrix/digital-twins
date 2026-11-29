@@ -34,8 +34,12 @@ type Cursor struct {
 	// Key is the sort key's value on the last row, as text. Timestamps are
 	// stored as ISO 8601 with a Z, so they sort as text. Unused unless HasKey.
 	Key string
-	// HasKey is false for the default order, by ID alone.
-	HasKey bool
+	// Key2 is a second sort key after Key, for an ordering with two (GitHub's
+	// reviews are [submittedAt, createdAt, id]). Unused unless HasKey2.
+	Key2 string
+	// HasKey is false for the default order, by ID alone, and HasKey2 says
+	// the cursor has a second key.
+	HasKey, HasKey2 bool
 	// ID is the last row's database ID, the tie-break.
 	ID int64
 }
@@ -44,11 +48,18 @@ type Cursor struct {
 func (c Cursor) Encode() string {
 	buf := []byte(cursorPrefix)
 	if c.HasKey {
+		keys := []string{c.Key}
 		buf = append(buf, msgpack.Array2)
-		var err error
-		if buf, err = msgpack.AppendString(buf, c.Key); err != nil {
-			// A key is a timestamp or a name of at most 100 characters.
-			panic(fmt.Sprintf("projection: cursor key: %v", err))
+		if c.HasKey2 {
+			keys = append(keys, c.Key2)
+			buf[len(buf)-1] = msgpack.Array3
+		}
+		for _, k := range keys {
+			var err error
+			if buf, err = msgpack.AppendString(buf, k); err != nil {
+				// A key is a timestamp or a name of at most 100 characters.
+				panic(fmt.Sprintf("projection: cursor key: %v", err))
+			}
 		}
 	} else {
 		buf = append(buf, msgpack.Array1)
@@ -68,10 +79,23 @@ func DecodeCursor(s string) (Cursor, error) {
 	switch body[0] {
 	case msgpack.Array1:
 		body = body[1:]
-	case msgpack.Array2:
+	case msgpack.Array2, msgpack.Array3:
 		c.HasKey = true
-		if c.Key, body, err = msgpack.ReadString(body[1:]); err != nil {
-			return Cursor{}, fmt.Errorf("%w: %q: %w", ErrCursor, s, err)
+		n := 1
+		if body[0] == msgpack.Array3 {
+			n = 2
+		}
+		body = body[1:]
+		for i := range n {
+			var k string
+			if k, body, err = msgpack.ReadString(body); err != nil {
+				return Cursor{}, fmt.Errorf("%w: %q: %w", ErrCursor, s, err)
+			}
+			if i == 0 {
+				c.Key = k
+			} else {
+				c.Key2, c.HasKey2 = k, true
+			}
 		}
 	default:
 		return Cursor{}, fmt.Errorf("%w: %q", ErrCursor, s)

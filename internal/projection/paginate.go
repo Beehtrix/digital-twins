@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -73,6 +74,10 @@ type Spec[T any] struct {
 	// Key is the SQL expression of the sort key, or empty to order by ID
 	// alone. ID is the expression of the row's database ID.
 	Key, ID string
+	// Key2 is the expression of a second sort key after Key, for an ordering
+	// with two. The cursor carries both, and the window compares them as a
+	// row value. Key must be set.
+	Key2 string
 	// CheckKey, if set, says whether a cursor's key suits the ordering (a
 	// timestamp, for the time orderings), so a cursor of another ordering is
 	// ErrCursor, not a position that means nothing.
@@ -113,13 +118,19 @@ func Paginate[T any](ctx context.Context, q Querier, s Spec[T]) (Paged[T], error
 		return Paged[T]{}, err
 	}
 	type row struct {
-		v   T
-		key string
-		id  int64
+		v         T
+		key, key2 string
+		id        int64
 	}
 	rows, err := QueryAll(ctx, q, func(r *sql.Rows) (row, error) {
 		var out row
-		v, err := s.Scan(func(dest ...any) error { return r.Scan(append(dest, &out.key, &out.id)...) })
+		v, err := s.Scan(func(dest ...any) error {
+			dest = append(dest, &out.key)
+			if s.Key2 != "" {
+				dest = append(dest, &out.key2)
+			}
+			return r.Scan(append(dest, &out.id)...)
+		})
 		out.v = v
 		return out, err
 	}, query, args...)
@@ -137,7 +148,7 @@ func Paginate[T any](ctx context.Context, q Querier, s Spec[T]) (Paged[T], error
 	page := Paged[T]{Total: total, Items: make([]T, len(rows)), Cursors: make([]string, len(rows))}
 	for i, r := range rows {
 		page.Items[i] = r.v
-		page.Cursors[i] = Cursor{Key: r.key, HasKey: s.Key != "", ID: r.id}.Encode()
+		page.Cursors[i] = Cursor{Key: r.key, Key2: r.key2, HasKey: s.Key != "", HasKey2: s.Key2 != "", ID: r.id}.Encode()
 	}
 	if n := len(page.Cursors); n > 0 {
 		page.StartCursor, page.EndCursor = page.Cursors[0], page.Cursors[n-1]
@@ -167,6 +178,10 @@ func (s Spec[T]) statement() (string, []any, error) {
 	if !keyed {
 		keyExpr = "''"
 	}
+	keys := []string{keyExpr} // every expression the order and the cursors use, before the ID
+	if s.Key2 != "" {
+		keys = append(keys, s.Key2)
+	}
 	forward, back, fwdDir, backDir := ">", "<", "ASC", "DESC"
 	if s.Descending {
 		forward, back, fwdDir, backDir = "<", ">", "DESC", "ASC"
@@ -181,12 +196,16 @@ func (s Spec[T]) statement() (string, []any, error) {
 		if err != nil {
 			return "", nil, err
 		}
-		if c.HasKey != keyed || (keyed && s.CheckKey != nil && !s.CheckKey(c.Key)) {
+		if c.HasKey != keyed || c.HasKey2 != (s.Key2 != "") || (keyed && !s.keysSuit(c)) {
 			return "", nil, fmt.Errorf("%w: %q is not a cursor of this ordering", ErrCursor, b.cursor)
 		}
 		if keyed {
-			conds = append(conds, "("+keyExpr+", "+s.ID+") "+b.cmp+" (?, ?)")
-			args = append(args, c.Key, c.ID)
+			conds = append(conds, "("+strings.Join(keys, ", ")+", "+s.ID+") "+b.cmp+" ("+strings.Repeat("?, ", len(keys))+"?)")
+			args = append(args, c.Key)
+			if c.HasKey2 {
+				args = append(args, c.Key2)
+			}
+			args = append(args, c.ID)
 		} else {
 			conds = append(conds, s.ID+" "+b.cmp+" ?")
 			args = append(args, c.ID)
@@ -196,10 +215,22 @@ func (s Spec[T]) statement() (string, []any, error) {
 	if s.Page.Backward {
 		dir = backDir // fetch from the far end, then put it back in order
 	}
-	// keyExpr, ID and dir are fixed by the caller's code, never by a client.
-	query := "SELECT " + s.Select + ", " + keyExpr + ", " + s.ID + " " + s.From + where(conds) +
-		" ORDER BY " + keyExpr + " " + dir + ", " + s.ID + " " + dir + " LIMIT ? OFFSET ?"
+	// keys, ID and dir are fixed by the caller's code, never by a client.
+	orderBy := make([]string, 0, len(keys)+1)
+	for _, k := range slices.Concat(keys, []string{s.ID}) {
+		orderBy = append(orderBy, k+" "+dir)
+	}
+	query := "SELECT " + s.Select + ", " + strings.Join(keys, ", ") + ", " + s.ID + " " + s.From + where(conds) +
+		" ORDER BY " + strings.Join(orderBy, ", ") + " LIMIT ? OFFSET ?"
 	return query, append(args, s.Page.Size+1, s.Page.Offset), nil
+}
+
+// keysSuit reports whether every key of the cursor passes CheckKey, if set.
+func (s Spec[T]) keysSuit(c Cursor) bool {
+	if s.CheckKey == nil {
+		return true
+	}
+	return s.CheckKey(c.Key) && (!c.HasKey2 || s.CheckKey(c.Key2))
 }
 
 // count is the size of the whole listing: the base conditions, no cursors.

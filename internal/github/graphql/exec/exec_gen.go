@@ -29,8 +29,14 @@ type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
 	Bot() BotResolver
+	Commit() CommitResolver
+	IssueComment() IssueCommentResolver
 	Mutation() MutationResolver
 	Organization() OrganizationResolver
+	PullRequest() PullRequestResolver
+	PullRequestReview() PullRequestReviewResolver
+	PullRequestReviewComment() PullRequestReviewCommentResolver
+	PullRequestReviewThread() PullRequestReviewThreadResolver
 	Query() QueryResolver
 	Repository() RepositoryResolver
 	User() UserResolver
@@ -9892,6 +9898,14 @@ type ComplexityRoot struct {
 type BotResolver interface {
 	AvatarURL(ctx context.Context, obj *model.Bot, size *int) (string, error)
 }
+type CommitResolver interface {
+	Parents(ctx context.Context, obj *model.Commit, after *string, before *string, first *int, last *int) (*model.CommitConnection, error)
+}
+type IssueCommentResolver interface {
+	PullRequest(ctx context.Context, obj *model.IssueComment) (*model.PullRequest, error)
+	ReactionGroups(ctx context.Context, obj *model.IssueComment) ([]*model.ReactionGroup, error)
+	Reactions(ctx context.Context, obj *model.IssueComment, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error)
+}
 type MutationResolver interface {
 	AbortQueuedMigrations(ctx context.Context, input model.AbortQueuedMigrationsInput) (*model.AbortQueuedMigrationsPayload, error)
 	AbortRepositoryMigration(ctx context.Context, input model.AbortRepositoryMigrationInput) (*model.AbortRepositoryMigrationPayload, error)
@@ -10191,6 +10205,48 @@ type OrganizationResolver interface {
 
 	RequiresTwoFactorAuthentication(ctx context.Context, obj *model.Organization) (*bool, error)
 }
+type PullRequestResolver interface {
+	Assignees(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
+
+	Comments(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error)
+	Commits(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.PullRequestCommitConnection, error)
+
+	Files(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.PullRequestChangedFileConnection, error)
+
+	Labels(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error)
+
+	ReactionGroups(ctx context.Context, obj *model.PullRequest) ([]*model.ReactionGroup, error)
+	Reactions(ctx context.Context, obj *model.PullRequest, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error)
+
+	ReviewDecision(ctx context.Context, obj *model.PullRequest) (*model.PullRequestReviewDecision, error)
+	ReviewRequests(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.ReviewRequestConnection, error)
+	ReviewThreads(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.PullRequestReviewThreadConnection, error)
+	Reviews(ctx context.Context, obj *model.PullRequest, after *string, author *string, before *string, first *int, last *int, states []model.PullRequestReviewState) (*model.PullRequestReviewConnection, error)
+}
+type PullRequestReviewResolver interface {
+	Comments(ctx context.Context, obj *model.PullRequestReview, after *string, before *string, first *int, last *int) (*model.PullRequestReviewCommentConnection, error)
+	Commit(ctx context.Context, obj *model.PullRequestReview) (*model.Commit, error)
+
+	PullRequest(ctx context.Context, obj *model.PullRequestReview) (*model.PullRequest, error)
+	ReactionGroups(ctx context.Context, obj *model.PullRequestReview) ([]*model.ReactionGroup, error)
+	Reactions(ctx context.Context, obj *model.PullRequestReview, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error)
+}
+type PullRequestReviewCommentResolver interface {
+	Commit(ctx context.Context, obj *model.PullRequestReviewComment) (*model.Commit, error)
+
+	OriginalCommit(ctx context.Context, obj *model.PullRequestReviewComment) (*model.Commit, error)
+
+	PullRequest(ctx context.Context, obj *model.PullRequestReviewComment) (*model.PullRequest, error)
+	PullRequestReview(ctx context.Context, obj *model.PullRequestReviewComment) (*model.PullRequestReview, error)
+	ReactionGroups(ctx context.Context, obj *model.PullRequestReviewComment) ([]*model.ReactionGroup, error)
+	Reactions(ctx context.Context, obj *model.PullRequestReviewComment, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error)
+	ReplyTo(ctx context.Context, obj *model.PullRequestReviewComment) (*model.PullRequestReviewComment, error)
+}
+type PullRequestReviewThreadResolver interface {
+	Comments(ctx context.Context, obj *model.PullRequestReviewThread, after *string, before *string, first *int, last *int, skip *int) (*model.PullRequestReviewCommentConnection, error)
+
+	PullRequest(ctx context.Context, obj *model.PullRequestReviewThread) (*model.PullRequest, error)
+}
 type QueryResolver interface {
 	CodeOfConduct(ctx context.Context, key string) (*model.CodeOfConduct, error)
 	CodesOfConduct(ctx context.Context) ([]*model.CodeOfConduct, error)
@@ -10230,6 +10286,10 @@ type RepositoryResolver interface {
 	Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error)
 
 	Parent(ctx context.Context, obj *model.Repository) (*model.Repository, error)
+
+	PullRequest(ctx context.Context, obj *model.Repository, number int) (*model.PullRequest, error)
+
+	PullRequests(ctx context.Context, obj *model.Repository, after *string, baseRefName *string, before *string, first *int, headRefName *string, labels []string, last *int, orderBy *model.IssueOrder, states []model.PullRequestState) (*model.PullRequestConnection, error)
 }
 type UserResolver interface {
 	AvatarURL(ctx context.Context, obj *model.User, size *int) (string, error)
@@ -182622,7 +182682,8 @@ func (ec *executionContext) _Commit_parents(ctx context.Context, field graphql.C
 			return ec.fieldContext_Commit_parents(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Parents, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Commit().Parents(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.CommitConnection) graphql.Marshaler {
@@ -182636,8 +182697,8 @@ func (ec *executionContext) fieldContext_Commit_parents(ctx context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "Commit",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_CommitConnection(ctx, field)
 		},
@@ -218982,7 +219043,7 @@ func (ec *executionContext) _IssueComment_pullRequest(ctx context.Context, field
 			return ec.fieldContext_IssueComment_pullRequest(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PullRequest, nil
+			return ec.Resolvers.IssueComment().PullRequest(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequest) graphql.Marshaler {
@@ -218996,8 +219057,8 @@ func (ec *executionContext) fieldContext_IssueComment_pullRequest(_ context.Cont
 	fc = &graphql.FieldContext{
 		Object:     "IssueComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequest(ctx, field)
 		},
@@ -219014,7 +219075,7 @@ func (ec *executionContext) _IssueComment_reactionGroups(ctx context.Context, fi
 			return ec.fieldContext_IssueComment_reactionGroups(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ReactionGroups, nil
+			return ec.Resolvers.IssueComment().ReactionGroups(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.ReactionGroup) graphql.Marshaler {
@@ -219028,8 +219089,8 @@ func (ec *executionContext) fieldContext_IssueComment_reactionGroups(_ context.C
 	fc = &graphql.FieldContext{
 		Object:     "IssueComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionGroup(ctx, field)
 		},
@@ -219046,7 +219107,8 @@ func (ec *executionContext) _IssueComment_reactions(ctx context.Context, field g
 			return ec.fieldContext_IssueComment_reactions(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Reactions, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.IssueComment().Reactions(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["content"].(*model.ReactionContent), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.ReactionOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ReactionConnection) graphql.Marshaler {
@@ -219060,8 +219122,8 @@ func (ec *executionContext) fieldContext_IssueComment_reactions(ctx context.Cont
 	fc = &graphql.FieldContext{
 		Object:     "IssueComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionConnection(ctx, field)
 		},
@@ -287760,7 +287822,8 @@ func (ec *executionContext) _PullRequest_assignees(ctx context.Context, field gr
 			return ec.fieldContext_PullRequest_assignees(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Assignees, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().Assignees(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserConnection) graphql.Marshaler {
@@ -287774,8 +287837,8 @@ func (ec *executionContext) fieldContext_PullRequest_assignees(ctx context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserConnection(ctx, field)
 		},
@@ -288261,7 +288324,8 @@ func (ec *executionContext) _PullRequest_comments(ctx context.Context, field gra
 			return ec.fieldContext_PullRequest_comments(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Comments, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().Comments(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.IssueCommentOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueCommentConnection) graphql.Marshaler {
@@ -288275,8 +288339,8 @@ func (ec *executionContext) fieldContext_PullRequest_comments(ctx context.Contex
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueCommentConnection(ctx, field)
 		},
@@ -288304,7 +288368,8 @@ func (ec *executionContext) _PullRequest_commits(ctx context.Context, field grap
 			return ec.fieldContext_PullRequest_commits(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Commits, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().Commits(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestCommitConnection) graphql.Marshaler {
@@ -288318,8 +288383,8 @@ func (ec *executionContext) fieldContext_PullRequest_commits(ctx context.Context
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestCommitConnection(ctx, field)
 		},
@@ -288471,7 +288536,8 @@ func (ec *executionContext) _PullRequest_files(ctx context.Context, field graphq
 			return ec.fieldContext_PullRequest_files(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Files, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().Files(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestChangedFileConnection) graphql.Marshaler {
@@ -288485,8 +288551,8 @@ func (ec *executionContext) fieldContext_PullRequest_files(ctx context.Context, 
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestChangedFileConnection(ctx, field)
 		},
@@ -288883,7 +288949,8 @@ func (ec *executionContext) _PullRequest_labels(ctx context.Context, field graph
 			return ec.fieldContext_PullRequest_labels(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Labels, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().Labels(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.LabelOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.LabelConnection) graphql.Marshaler {
@@ -288897,8 +288964,8 @@ func (ec *executionContext) fieldContext_PullRequest_labels(ctx context.Context,
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_LabelConnection(ctx, field)
 		},
@@ -289649,7 +289716,7 @@ func (ec *executionContext) _PullRequest_reactionGroups(ctx context.Context, fie
 			return ec.fieldContext_PullRequest_reactionGroups(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ReactionGroups, nil
+			return ec.Resolvers.PullRequest().ReactionGroups(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.ReactionGroup) graphql.Marshaler {
@@ -289663,8 +289730,8 @@ func (ec *executionContext) fieldContext_PullRequest_reactionGroups(_ context.Co
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionGroup(ctx, field)
 		},
@@ -289681,7 +289748,8 @@ func (ec *executionContext) _PullRequest_reactions(ctx context.Context, field gr
 			return ec.fieldContext_PullRequest_reactions(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Reactions, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().Reactions(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["content"].(*model.ReactionContent), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.ReactionOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ReactionConnection) graphql.Marshaler {
@@ -289695,8 +289763,8 @@ func (ec *executionContext) fieldContext_PullRequest_reactions(ctx context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionConnection(ctx, field)
 		},
@@ -289825,7 +289893,7 @@ func (ec *executionContext) _PullRequest_reviewDecision(ctx context.Context, fie
 			return ec.fieldContext_PullRequest_reviewDecision(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ReviewDecision, nil
+			return ec.Resolvers.PullRequest().ReviewDecision(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestReviewDecision) graphql.Marshaler {
@@ -289836,7 +289904,7 @@ func (ec *executionContext) _PullRequest_reviewDecision(ctx context.Context, fie
 	)
 }
 func (ec *executionContext) fieldContext_PullRequest_reviewDecision(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("PullRequest", field, false, false, "PullRequestReviewDecision")
+	return graphql.NewScalarFieldContext("PullRequest", field, true, true, "PullRequestReviewDecision")
 }
 
 func (ec *executionContext) _PullRequest_reviewRequests(ctx context.Context, field graphql.CollectedField, obj *model.PullRequest) (ret graphql.Marshaler) {
@@ -289848,7 +289916,8 @@ func (ec *executionContext) _PullRequest_reviewRequests(ctx context.Context, fie
 			return ec.fieldContext_PullRequest_reviewRequests(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ReviewRequests, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().ReviewRequests(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ReviewRequestConnection) graphql.Marshaler {
@@ -289862,8 +289931,8 @@ func (ec *executionContext) fieldContext_PullRequest_reviewRequests(ctx context.
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReviewRequestConnection(ctx, field)
 		},
@@ -289891,7 +289960,8 @@ func (ec *executionContext) _PullRequest_reviewThreads(ctx context.Context, fiel
 			return ec.fieldContext_PullRequest_reviewThreads(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ReviewThreads, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().ReviewThreads(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestReviewThreadConnection) graphql.Marshaler {
@@ -289905,8 +289975,8 @@ func (ec *executionContext) fieldContext_PullRequest_reviewThreads(ctx context.C
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestReviewThreadConnection(ctx, field)
 		},
@@ -289934,7 +290004,8 @@ func (ec *executionContext) _PullRequest_reviews(ctx context.Context, field grap
 			return ec.fieldContext_PullRequest_reviews(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Reviews, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().Reviews(ctx, obj, fc.Args["after"].(*string), fc.Args["author"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["states"].([]model.PullRequestReviewState))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestReviewConnection) graphql.Marshaler {
@@ -289948,8 +290019,8 @@ func (ec *executionContext) fieldContext_PullRequest_reviews(ctx context.Context
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestReviewConnection(ctx, field)
 		},
@@ -292507,7 +292578,8 @@ func (ec *executionContext) _PullRequestReview_comments(ctx context.Context, fie
 			return ec.fieldContext_PullRequestReview_comments(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Comments, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequestReview().Comments(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestReviewCommentConnection) graphql.Marshaler {
@@ -292521,8 +292593,8 @@ func (ec *executionContext) fieldContext_PullRequestReview_comments(ctx context.
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReview",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestReviewCommentConnection(ctx, field)
 		},
@@ -292550,7 +292622,7 @@ func (ec *executionContext) _PullRequestReview_commit(ctx context.Context, field
 			return ec.fieldContext_PullRequestReview_commit(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Commit, nil
+			return ec.Resolvers.PullRequestReview().Commit(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Commit) graphql.Marshaler {
@@ -292564,8 +292636,8 @@ func (ec *executionContext) fieldContext_PullRequestReview_commit(_ context.Cont
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReview",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Commit(ctx, field)
 		},
@@ -292933,7 +293005,7 @@ func (ec *executionContext) _PullRequestReview_pullRequest(ctx context.Context, 
 			return ec.fieldContext_PullRequestReview_pullRequest(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PullRequest, nil
+			return ec.Resolvers.PullRequestReview().PullRequest(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequest) graphql.Marshaler {
@@ -292947,8 +293019,8 @@ func (ec *executionContext) fieldContext_PullRequestReview_pullRequest(_ context
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReview",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequest(ctx, field)
 		},
@@ -292965,7 +293037,7 @@ func (ec *executionContext) _PullRequestReview_reactionGroups(ctx context.Contex
 			return ec.fieldContext_PullRequestReview_reactionGroups(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ReactionGroups, nil
+			return ec.Resolvers.PullRequestReview().ReactionGroups(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.ReactionGroup) graphql.Marshaler {
@@ -292979,8 +293051,8 @@ func (ec *executionContext) fieldContext_PullRequestReview_reactionGroups(_ cont
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReview",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionGroup(ctx, field)
 		},
@@ -292997,7 +293069,8 @@ func (ec *executionContext) _PullRequestReview_reactions(ctx context.Context, fi
 			return ec.fieldContext_PullRequestReview_reactions(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Reactions, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequestReview().Reactions(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["content"].(*model.ReactionContent), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.ReactionOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ReactionConnection) graphql.Marshaler {
@@ -293011,8 +293084,8 @@ func (ec *executionContext) fieldContext_PullRequestReview_reactions(ctx context
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReview",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionConnection(ctx, field)
 		},
@@ -293515,7 +293588,7 @@ func (ec *executionContext) _PullRequestReviewComment_commit(ctx context.Context
 			return ec.fieldContext_PullRequestReviewComment_commit(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Commit, nil
+			return ec.Resolvers.PullRequestReviewComment().Commit(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Commit) graphql.Marshaler {
@@ -293529,8 +293602,8 @@ func (ec *executionContext) fieldContext_PullRequestReviewComment_commit(_ conte
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReviewComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Commit(ctx, field)
 		},
@@ -293933,7 +294006,7 @@ func (ec *executionContext) _PullRequestReviewComment_originalCommit(ctx context
 			return ec.fieldContext_PullRequestReviewComment_originalCommit(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.OriginalCommit, nil
+			return ec.Resolvers.PullRequestReviewComment().OriginalCommit(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Commit) graphql.Marshaler {
@@ -293947,8 +294020,8 @@ func (ec *executionContext) fieldContext_PullRequestReviewComment_originalCommit
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReviewComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Commit(ctx, field)
 		},
@@ -294126,7 +294199,7 @@ func (ec *executionContext) _PullRequestReviewComment_pullRequest(ctx context.Co
 			return ec.fieldContext_PullRequestReviewComment_pullRequest(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PullRequest, nil
+			return ec.Resolvers.PullRequestReviewComment().PullRequest(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequest) graphql.Marshaler {
@@ -294140,8 +294213,8 @@ func (ec *executionContext) fieldContext_PullRequestReviewComment_pullRequest(_ 
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReviewComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequest(ctx, field)
 		},
@@ -294158,7 +294231,7 @@ func (ec *executionContext) _PullRequestReviewComment_pullRequestReview(ctx cont
 			return ec.fieldContext_PullRequestReviewComment_pullRequestReview(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PullRequestReview, nil
+			return ec.Resolvers.PullRequestReviewComment().PullRequestReview(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestReview) graphql.Marshaler {
@@ -294172,8 +294245,8 @@ func (ec *executionContext) fieldContext_PullRequestReviewComment_pullRequestRev
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReviewComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestReview(ctx, field)
 		},
@@ -294190,7 +294263,7 @@ func (ec *executionContext) _PullRequestReviewComment_reactionGroups(ctx context
 			return ec.fieldContext_PullRequestReviewComment_reactionGroups(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ReactionGroups, nil
+			return ec.Resolvers.PullRequestReviewComment().ReactionGroups(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.ReactionGroup) graphql.Marshaler {
@@ -294204,8 +294277,8 @@ func (ec *executionContext) fieldContext_PullRequestReviewComment_reactionGroups
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReviewComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionGroup(ctx, field)
 		},
@@ -294222,7 +294295,8 @@ func (ec *executionContext) _PullRequestReviewComment_reactions(ctx context.Cont
 			return ec.fieldContext_PullRequestReviewComment_reactions(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Reactions, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequestReviewComment().Reactions(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["content"].(*model.ReactionContent), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.ReactionOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ReactionConnection) graphql.Marshaler {
@@ -294236,8 +294310,8 @@ func (ec *executionContext) fieldContext_PullRequestReviewComment_reactions(ctx 
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReviewComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionConnection(ctx, field)
 		},
@@ -294265,7 +294339,7 @@ func (ec *executionContext) _PullRequestReviewComment_replyTo(ctx context.Contex
 			return ec.fieldContext_PullRequestReviewComment_replyTo(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ReplyTo, nil
+			return ec.Resolvers.PullRequestReviewComment().ReplyTo(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestReviewComment) graphql.Marshaler {
@@ -294279,8 +294353,8 @@ func (ec *executionContext) fieldContext_PullRequestReviewComment_replyTo(_ cont
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReviewComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestReviewComment(ctx, field)
 		},
@@ -295094,7 +295168,8 @@ func (ec *executionContext) _PullRequestReviewThread_comments(ctx context.Contex
 			return ec.fieldContext_PullRequestReviewThread_comments(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Comments, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequestReviewThread().Comments(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["skip"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestReviewCommentConnection) graphql.Marshaler {
@@ -295108,8 +295183,8 @@ func (ec *executionContext) fieldContext_PullRequestReviewThread_comments(ctx co
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReviewThread",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestReviewCommentConnection(ctx, field)
 		},
@@ -295344,7 +295419,7 @@ func (ec *executionContext) _PullRequestReviewThread_pullRequest(ctx context.Con
 			return ec.fieldContext_PullRequestReviewThread_pullRequest(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PullRequest, nil
+			return ec.Resolvers.PullRequestReviewThread().PullRequest(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequest) graphql.Marshaler {
@@ -295358,8 +295433,8 @@ func (ec *executionContext) fieldContext_PullRequestReviewThread_pullRequest(_ c
 	fc = &graphql.FieldContext{
 		Object:     "PullRequestReviewThread",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequest(ctx, field)
 		},
@@ -318957,7 +319032,8 @@ func (ec *executionContext) _Repository_pullRequest(ctx context.Context, field g
 			return ec.fieldContext_Repository_pullRequest(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PullRequest, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().PullRequest(ctx, obj, fc.Args["number"].(int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequest) graphql.Marshaler {
@@ -318971,8 +319047,8 @@ func (ec *executionContext) fieldContext_Repository_pullRequest(ctx context.Cont
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequest(ctx, field)
 		},
@@ -319087,7 +319163,8 @@ func (ec *executionContext) _Repository_pullRequests(ctx context.Context, field 
 			return ec.fieldContext_Repository_pullRequests(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PullRequests, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().PullRequests(ctx, obj, fc.Args["after"].(*string), fc.Args["baseRefName"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["headRefName"].(*string), fc.Args["labels"].([]string), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.IssueOrder), fc.Args["states"].([]model.PullRequestState))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestConnection) graphql.Marshaler {
@@ -319101,8 +319178,8 @@ func (ec *executionContext) fieldContext_Repository_pullRequests(ctx context.Con
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestConnection(ctx, field)
 		},
@@ -412388,227 +412465,228 @@ func (ec *executionContext) _Commit(ctx context.Context, sel ast.SelectionSet, o
 		case "abbreviatedOid":
 			out.Values[i] = ec._Commit_abbreviatedOid(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "additions":
 			out.Values[i] = ec._Commit_additions(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "associatedPullRequests":
 			out.Values[i] = ec._Commit_associatedPullRequests(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "author":
 			out.Values[i] = ec._Commit_author(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "authoredByCommitter":
 			out.Values[i] = ec._Commit_authoredByCommitter(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "authoredDate":
 			out.Values[i] = ec._Commit_authoredDate(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "authors":
 			out.Values[i] = ec._Commit_authors(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "blame":
 			out.Values[i] = ec._Commit_blame(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "changedFiles":
 			out.Values[i] = ec._Commit_changedFiles(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "changedFilesIfAvailable":
 			out.Values[i] = ec._Commit_changedFilesIfAvailable(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "checkSuites":
 			out.Values[i] = ec._Commit_checkSuites(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "comments":
 			out.Values[i] = ec._Commit_comments(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "commitResourcePath":
 			out.Values[i] = ec._Commit_commitResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "commitUrl":
 			out.Values[i] = ec._Commit_commitUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "committedDate":
 			out.Values[i] = ec._Commit_committedDate(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "committedViaWeb":
 			out.Values[i] = ec._Commit_committedViaWeb(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "committer":
 			out.Values[i] = ec._Commit_committer(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "deletions":
 			out.Values[i] = ec._Commit_deletions(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "deployments":
 			out.Values[i] = ec._Commit_deployments(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "file":
 			out.Values[i] = ec._Commit_file(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "history":
 			out.Values[i] = ec._Commit_history(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._Commit_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "message":
 			out.Values[i] = ec._Commit_message(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "messageBody":
 			out.Values[i] = ec._Commit_messageBody(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "messageBodyHTML":
 			out.Values[i] = ec._Commit_messageBodyHTML(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "messageHeadline":
 			out.Values[i] = ec._Commit_messageHeadline(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "messageHeadlineHTML":
 			out.Values[i] = ec._Commit_messageHeadlineHTML(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "oid":
 			out.Values[i] = ec._Commit_oid(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "onBehalfOf":
 			out.Values[i] = ec._Commit_onBehalfOf(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "parents":
-			out.Values[i] = ec._Commit_parents(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Commit_parents(ctx, field, obj)
+				})
 		case "pushedDate":
 			out.Values[i] = ec._Commit_pushedDate(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "repository":
 			out.Values[i] = ec._Commit_repository(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "resourcePath":
 			out.Values[i] = ec._Commit_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "signature":
 			out.Values[i] = ec._Commit_signature(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "status":
 			out.Values[i] = ec._Commit_status(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "statusCheckRollup":
 			out.Values[i] = ec._Commit_statusCheckRollup(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "submodules":
 			out.Values[i] = ec._Commit_submodules(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "tarballUrl":
 			out.Values[i] = ec._Commit_tarballUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "tree":
 			out.Values[i] = ec._Commit_tree(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "treeResourcePath":
 			out.Values[i] = ec._Commit_treeResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "treeUrl":
 			out.Values[i] = ec._Commit_treeUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "url":
 			out.Values[i] = ec._Commit_url(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanSubscribe":
 			out.Values[i] = ec._Commit_viewerCanSubscribe(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerSubscription":
 			out.Values[i] = ec._Commit_viewerSubscription(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "zipballUrl":
 			out.Values[i] = ec._Commit_zipballUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -426336,187 +426414,190 @@ func (ec *executionContext) _IssueComment(ctx context.Context, sel ast.Selection
 		case "author":
 			out.Values[i] = ec._IssueComment_author(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "authorAssociation":
 			out.Values[i] = ec._IssueComment_authorAssociation(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "body":
 			out.Values[i] = ec._IssueComment_body(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bodyHTML":
 			out.Values[i] = ec._IssueComment_bodyHTML(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bodyText":
 			out.Values[i] = ec._IssueComment_bodyText(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "createdAt":
 			out.Values[i] = ec._IssueComment_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "createdViaEmail":
 			out.Values[i] = ec._IssueComment_createdViaEmail(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "databaseId":
 			out.Values[i] = ec._IssueComment_databaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "editor":
 			out.Values[i] = ec._IssueComment_editor(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "fullDatabaseId":
 			out.Values[i] = ec._IssueComment_fullDatabaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._IssueComment_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "includesCreatedEdit":
 			out.Values[i] = ec._IssueComment_includesCreatedEdit(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isMinimized":
 			out.Values[i] = ec._IssueComment_isMinimized(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isPinned":
 			out.Values[i] = ec._IssueComment_isPinned(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "issue":
 			out.Values[i] = ec._IssueComment_issue(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "lastEditedAt":
 			out.Values[i] = ec._IssueComment_lastEditedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "minimizedReason":
 			out.Values[i] = ec._IssueComment_minimizedReason(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pinnedAt":
 			out.Values[i] = ec._IssueComment_pinnedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pinnedBy":
 			out.Values[i] = ec._IssueComment_pinnedBy(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "publishedAt":
 			out.Values[i] = ec._IssueComment_publishedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pullRequest":
-			out.Values[i] = ec._IssueComment_pullRequest(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_pullRequest(ctx, field, obj)
+				})
 		case "reactionGroups":
-			out.Values[i] = ec._IssueComment_reactionGroups(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_reactionGroups(ctx, field, obj)
+				})
 		case "reactions":
-			out.Values[i] = ec._IssueComment_reactions(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_reactions(ctx, field, obj)
+				})
 		case "repository":
 			out.Values[i] = ec._IssueComment_repository(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "resourcePath":
 			out.Values[i] = ec._IssueComment_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "updatedAt":
 			out.Values[i] = ec._IssueComment_updatedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "url":
 			out.Values[i] = ec._IssueComment_url(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "userContentEdits":
 			out.Values[i] = ec._IssueComment_userContentEdits(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanDelete":
 			out.Values[i] = ec._IssueComment_viewerCanDelete(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanMinimize":
 			out.Values[i] = ec._IssueComment_viewerCanMinimize(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanPin":
 			out.Values[i] = ec._IssueComment_viewerCanPin(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanReact":
 			out.Values[i] = ec._IssueComment_viewerCanReact(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUnminimize":
 			out.Values[i] = ec._IssueComment_viewerCanUnminimize(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUnpin":
 			out.Values[i] = ec._IssueComment_viewerCanUnpin(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUpdate":
 			out.Values[i] = ec._IssueComment_viewerCanUpdate(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCannotUpdateReasons":
 			out.Values[i] = ec._IssueComment_viewerCannotUpdateReasons(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerDidAuthor":
 			out.Values[i] = ec._IssueComment_viewerDidAuthor(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -445619,567 +445700,578 @@ func (ec *executionContext) _PullRequest(ctx context.Context, sel ast.SelectionS
 		case "activeLockReason":
 			out.Values[i] = ec._PullRequest_activeLockReason(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "additions":
 			out.Values[i] = ec._PullRequest_additions(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "assignedActors":
 			out.Values[i] = ec._PullRequest_assignedActors(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "assignees":
-			out.Values[i] = ec._PullRequest_assignees(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_assignees(ctx, field, obj)
+				})
 		case "author":
 			out.Values[i] = ec._PullRequest_author(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "authorAssociation":
 			out.Values[i] = ec._PullRequest_authorAssociation(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "autoMergeRequest":
 			out.Values[i] = ec._PullRequest_autoMergeRequest(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "baseRef":
 			out.Values[i] = ec._PullRequest_baseRef(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "baseRefName":
 			out.Values[i] = ec._PullRequest_baseRefName(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "baseRefOid":
 			out.Values[i] = ec._PullRequest_baseRefOid(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "baseRepository":
 			out.Values[i] = ec._PullRequest_baseRepository(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "body":
 			out.Values[i] = ec._PullRequest_body(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bodyHTML":
 			out.Values[i] = ec._PullRequest_bodyHTML(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bodyText":
 			out.Values[i] = ec._PullRequest_bodyText(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "canBeRebased":
 			out.Values[i] = ec._PullRequest_canBeRebased(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "changedFiles":
 			out.Values[i] = ec._PullRequest_changedFiles(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "checksResourcePath":
 			out.Values[i] = ec._PullRequest_checksResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "checksUrl":
 			out.Values[i] = ec._PullRequest_checksUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "closed":
 			out.Values[i] = ec._PullRequest_closed(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "closedAt":
 			out.Values[i] = ec._PullRequest_closedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "closingIssuesReferences":
 			out.Values[i] = ec._PullRequest_closingIssuesReferences(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "comments":
-			out.Values[i] = ec._PullRequest_comments(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_comments(ctx, field, obj)
+				})
 		case "commits":
-			out.Values[i] = ec._PullRequest_commits(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_commits(ctx, field, obj)
+				})
 		case "createdAt":
 			out.Values[i] = ec._PullRequest_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "createdViaEmail":
 			out.Values[i] = ec._PullRequest_createdViaEmail(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "databaseId":
 			out.Values[i] = ec._PullRequest_databaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "deletions":
 			out.Values[i] = ec._PullRequest_deletions(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "editor":
 			out.Values[i] = ec._PullRequest_editor(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "files":
-			out.Values[i] = ec._PullRequest_files(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_files(ctx, field, obj)
+				})
 		case "fullDatabaseId":
 			out.Values[i] = ec._PullRequest_fullDatabaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "headRef":
 			out.Values[i] = ec._PullRequest_headRef(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "headRefName":
 			out.Values[i] = ec._PullRequest_headRefName(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "headRefOid":
 			out.Values[i] = ec._PullRequest_headRefOid(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "headRepository":
 			out.Values[i] = ec._PullRequest_headRepository(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "headRepositoryOwner":
 			out.Values[i] = ec._PullRequest_headRepositoryOwner(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "hovercard":
 			out.Values[i] = ec._PullRequest_hovercard(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._PullRequest_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "includesCreatedEdit":
 			out.Values[i] = ec._PullRequest_includesCreatedEdit(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isCrossRepository":
 			out.Values[i] = ec._PullRequest_isCrossRepository(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isDraft":
 			out.Values[i] = ec._PullRequest_isDraft(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isInMergeQueue":
 			out.Values[i] = ec._PullRequest_isInMergeQueue(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isMergeQueueEnabled":
 			out.Values[i] = ec._PullRequest_isMergeQueueEnabled(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isReadByViewer":
 			out.Values[i] = ec._PullRequest_isReadByViewer(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "labels":
-			out.Values[i] = ec._PullRequest_labels(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_labels(ctx, field, obj)
+				})
 		case "lastEditedAt":
 			out.Values[i] = ec._PullRequest_lastEditedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "latestOpinionatedReviews":
 			out.Values[i] = ec._PullRequest_latestOpinionatedReviews(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "latestReviews":
 			out.Values[i] = ec._PullRequest_latestReviews(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "locked":
 			out.Values[i] = ec._PullRequest_locked(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "maintainerCanModify":
 			out.Values[i] = ec._PullRequest_maintainerCanModify(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "mergeCommit":
 			out.Values[i] = ec._PullRequest_mergeCommit(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "mergeQueue":
 			out.Values[i] = ec._PullRequest_mergeQueue(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "mergeQueueEntry":
 			out.Values[i] = ec._PullRequest_mergeQueueEntry(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "mergeStateStatus":
 			out.Values[i] = ec._PullRequest_mergeStateStatus(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "mergeable":
 			out.Values[i] = ec._PullRequest_mergeable(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "merged":
 			out.Values[i] = ec._PullRequest_merged(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "mergedAt":
 			out.Values[i] = ec._PullRequest_mergedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "mergedBy":
 			out.Values[i] = ec._PullRequest_mergedBy(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "milestone":
 			out.Values[i] = ec._PullRequest_milestone(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "number":
 			out.Values[i] = ec._PullRequest_number(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "participants":
 			out.Values[i] = ec._PullRequest_participants(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "permalink":
 			out.Values[i] = ec._PullRequest_permalink(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "potentialMergeCommit":
 			out.Values[i] = ec._PullRequest_potentialMergeCommit(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "projectCards":
 			out.Values[i] = ec._PullRequest_projectCards(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "projectItems":
 			out.Values[i] = ec._PullRequest_projectItems(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "projectV2":
 			out.Values[i] = ec._PullRequest_projectV2(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "projectsV2":
 			out.Values[i] = ec._PullRequest_projectsV2(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "publishedAt":
 			out.Values[i] = ec._PullRequest_publishedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "reactionGroups":
-			out.Values[i] = ec._PullRequest_reactionGroups(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_reactionGroups(ctx, field, obj)
+				})
 		case "reactions":
-			out.Values[i] = ec._PullRequest_reactions(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_reactions(ctx, field, obj)
+				})
 		case "repository":
 			out.Values[i] = ec._PullRequest_repository(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "resourcePath":
 			out.Values[i] = ec._PullRequest_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "revertResourcePath":
 			out.Values[i] = ec._PullRequest_revertResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "revertUrl":
 			out.Values[i] = ec._PullRequest_revertUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "reviewDecision":
-			out.Values[i] = ec._PullRequest_reviewDecision(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_reviewDecision(ctx, field, obj)
+				})
 		case "reviewRequests":
-			out.Values[i] = ec._PullRequest_reviewRequests(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_reviewRequests(ctx, field, obj)
+				})
 		case "reviewThreads":
-			out.Values[i] = ec._PullRequest_reviewThreads(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_reviewThreads(ctx, field, obj)
+				})
 		case "reviews":
-			out.Values[i] = ec._PullRequest_reviews(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_reviews(ctx, field, obj)
+				})
 		case "stack":
 			out.Values[i] = ec._PullRequest_stack(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "stackEntry":
 			out.Values[i] = ec._PullRequest_stackEntry(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "state":
 			out.Values[i] = ec._PullRequest_state(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "statusCheckRollup":
 			out.Values[i] = ec._PullRequest_statusCheckRollup(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "suggestedActors":
 			out.Values[i] = ec._PullRequest_suggestedActors(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "suggestedReviewerActors":
 			out.Values[i] = ec._PullRequest_suggestedReviewerActors(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "suggestedReviewers":
 			out.Values[i] = ec._PullRequest_suggestedReviewers(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "timeline":
 			out.Values[i] = ec._PullRequest_timeline(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "timelineItems":
 			out.Values[i] = ec._PullRequest_timelineItems(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "title":
 			out.Values[i] = ec._PullRequest_title(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "titleHTML":
 			out.Values[i] = ec._PullRequest_titleHTML(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "totalCommentsCount":
 			out.Values[i] = ec._PullRequest_totalCommentsCount(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "updatedAt":
 			out.Values[i] = ec._PullRequest_updatedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "url":
 			out.Values[i] = ec._PullRequest_url(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "userContentEdits":
 			out.Values[i] = ec._PullRequest_userContentEdits(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanApplySuggestion":
 			out.Values[i] = ec._PullRequest_viewerCanApplySuggestion(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanAssign":
 			out.Values[i] = ec._PullRequest_viewerCanAssign(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanClose":
 			out.Values[i] = ec._PullRequest_viewerCanClose(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanDeleteHeadRef":
 			out.Values[i] = ec._PullRequest_viewerCanDeleteHeadRef(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanDisableAutoMerge":
 			out.Values[i] = ec._PullRequest_viewerCanDisableAutoMerge(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanEditFiles":
 			out.Values[i] = ec._PullRequest_viewerCanEditFiles(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanEnableAutoMerge":
 			out.Values[i] = ec._PullRequest_viewerCanEnableAutoMerge(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanLabel":
 			out.Values[i] = ec._PullRequest_viewerCanLabel(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanMergeAsAdmin":
 			out.Values[i] = ec._PullRequest_viewerCanMergeAsAdmin(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanReact":
 			out.Values[i] = ec._PullRequest_viewerCanReact(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanReopen":
 			out.Values[i] = ec._PullRequest_viewerCanReopen(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanSubscribe":
 			out.Values[i] = ec._PullRequest_viewerCanSubscribe(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUpdate":
 			out.Values[i] = ec._PullRequest_viewerCanUpdate(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUpdateBranch":
 			out.Values[i] = ec._PullRequest_viewerCanUpdateBranch(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCannotUpdateReasons":
 			out.Values[i] = ec._PullRequest_viewerCannotUpdateReasons(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerDidAuthor":
 			out.Values[i] = ec._PullRequest_viewerDidAuthor(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerLatestReview":
 			out.Values[i] = ec._PullRequest_viewerLatestReview(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerLatestReviewRequest":
 			out.Values[i] = ec._PullRequest_viewerLatestReviewRequest(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerMergeBodyText":
 			out.Values[i] = ec._PullRequest_viewerMergeBodyText(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerMergeHeadlineText":
 			out.Values[i] = ec._PullRequest_viewerMergeHeadlineText(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerSubscription":
 			out.Values[i] = ec._PullRequest_viewerSubscription(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -446783,197 +446875,202 @@ func (ec *executionContext) _PullRequestReview(ctx context.Context, sel ast.Sele
 		case "author":
 			out.Values[i] = ec._PullRequestReview_author(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "authorAssociation":
 			out.Values[i] = ec._PullRequestReview_authorAssociation(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "authorCanPushToRepository":
 			out.Values[i] = ec._PullRequestReview_authorCanPushToRepository(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "body":
 			out.Values[i] = ec._PullRequestReview_body(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bodyHTML":
 			out.Values[i] = ec._PullRequestReview_bodyHTML(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bodyText":
 			out.Values[i] = ec._PullRequestReview_bodyText(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "comments":
-			out.Values[i] = ec._PullRequestReview_comments(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReview_comments(ctx, field, obj)
+				})
 		case "commit":
-			out.Values[i] = ec._PullRequestReview_commit(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReview_commit(ctx, field, obj)
+				})
 		case "copilotCodeReviewEffort":
 			out.Values[i] = ec._PullRequestReview_copilotCodeReviewEffort(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "createdAt":
 			out.Values[i] = ec._PullRequestReview_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "createdViaEmail":
 			out.Values[i] = ec._PullRequestReview_createdViaEmail(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "databaseId":
 			out.Values[i] = ec._PullRequestReview_databaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "editor":
 			out.Values[i] = ec._PullRequestReview_editor(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "fullDatabaseId":
 			out.Values[i] = ec._PullRequestReview_fullDatabaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._PullRequestReview_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "includesCreatedEdit":
 			out.Values[i] = ec._PullRequestReview_includesCreatedEdit(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isCopilotCodeReview":
 			out.Values[i] = ec._PullRequestReview_isCopilotCodeReview(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isMinimized":
 			out.Values[i] = ec._PullRequestReview_isMinimized(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "lastEditedAt":
 			out.Values[i] = ec._PullRequestReview_lastEditedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "minimizedReason":
 			out.Values[i] = ec._PullRequestReview_minimizedReason(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "onBehalfOf":
 			out.Values[i] = ec._PullRequestReview_onBehalfOf(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "publishedAt":
 			out.Values[i] = ec._PullRequestReview_publishedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pullRequest":
-			out.Values[i] = ec._PullRequestReview_pullRequest(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReview_pullRequest(ctx, field, obj)
+				})
 		case "reactionGroups":
-			out.Values[i] = ec._PullRequestReview_reactionGroups(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReview_reactionGroups(ctx, field, obj)
+				})
 		case "reactions":
-			out.Values[i] = ec._PullRequestReview_reactions(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReview_reactions(ctx, field, obj)
+				})
 		case "repository":
 			out.Values[i] = ec._PullRequestReview_repository(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "resourcePath":
 			out.Values[i] = ec._PullRequestReview_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "state":
 			out.Values[i] = ec._PullRequestReview_state(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "submittedAt":
 			out.Values[i] = ec._PullRequestReview_submittedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "updatedAt":
 			out.Values[i] = ec._PullRequestReview_updatedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "url":
 			out.Values[i] = ec._PullRequestReview_url(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "userContentEdits":
 			out.Values[i] = ec._PullRequestReview_userContentEdits(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanDelete":
 			out.Values[i] = ec._PullRequestReview_viewerCanDelete(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanMinimize":
 			out.Values[i] = ec._PullRequestReview_viewerCanMinimize(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanReact":
 			out.Values[i] = ec._PullRequestReview_viewerCanReact(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUnminimize":
 			out.Values[i] = ec._PullRequestReview_viewerCanUnminimize(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUpdate":
 			out.Values[i] = ec._PullRequestReview_viewerCanUpdate(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCannotUpdateReasons":
 			out.Values[i] = ec._PullRequestReview_viewerCannotUpdateReasons(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerDidAuthor":
 			out.Values[i] = ec._PullRequestReview_viewerDidAuthor(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -447006,252 +447103,259 @@ func (ec *executionContext) _PullRequestReviewComment(ctx context.Context, sel a
 		case "author":
 			out.Values[i] = ec._PullRequestReviewComment_author(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "authorAssociation":
 			out.Values[i] = ec._PullRequestReviewComment_authorAssociation(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "body":
 			out.Values[i] = ec._PullRequestReviewComment_body(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bodyHTML":
 			out.Values[i] = ec._PullRequestReviewComment_bodyHTML(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bodyText":
 			out.Values[i] = ec._PullRequestReviewComment_bodyText(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "commit":
-			out.Values[i] = ec._PullRequestReviewComment_commit(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReviewComment_commit(ctx, field, obj)
+				})
 		case "copilotCodeReviewSeverity":
 			out.Values[i] = ec._PullRequestReviewComment_copilotCodeReviewSeverity(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "copilotCodeReviewSources":
 			out.Values[i] = ec._PullRequestReviewComment_copilotCodeReviewSources(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "createdAt":
 			out.Values[i] = ec._PullRequestReviewComment_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "createdViaEmail":
 			out.Values[i] = ec._PullRequestReviewComment_createdViaEmail(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "databaseId":
 			out.Values[i] = ec._PullRequestReviewComment_databaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "diffHunk":
 			out.Values[i] = ec._PullRequestReviewComment_diffHunk(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "draftedAt":
 			out.Values[i] = ec._PullRequestReviewComment_draftedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "editor":
 			out.Values[i] = ec._PullRequestReviewComment_editor(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "fullDatabaseId":
 			out.Values[i] = ec._PullRequestReviewComment_fullDatabaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._PullRequestReviewComment_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "includesCreatedEdit":
 			out.Values[i] = ec._PullRequestReviewComment_includesCreatedEdit(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isCopilotCodeReview":
 			out.Values[i] = ec._PullRequestReviewComment_isCopilotCodeReview(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isMinimized":
 			out.Values[i] = ec._PullRequestReviewComment_isMinimized(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "lastEditedAt":
 			out.Values[i] = ec._PullRequestReviewComment_lastEditedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "line":
 			out.Values[i] = ec._PullRequestReviewComment_line(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "minimizedReason":
 			out.Values[i] = ec._PullRequestReviewComment_minimizedReason(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "originalCommit":
-			out.Values[i] = ec._PullRequestReviewComment_originalCommit(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReviewComment_originalCommit(ctx, field, obj)
+				})
 		case "originalLine":
 			out.Values[i] = ec._PullRequestReviewComment_originalLine(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "originalPosition":
 			out.Values[i] = ec._PullRequestReviewComment_originalPosition(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "originalStartLine":
 			out.Values[i] = ec._PullRequestReviewComment_originalStartLine(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "outdated":
 			out.Values[i] = ec._PullRequestReviewComment_outdated(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "path":
 			out.Values[i] = ec._PullRequestReviewComment_path(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "position":
 			out.Values[i] = ec._PullRequestReviewComment_position(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "publishedAt":
 			out.Values[i] = ec._PullRequestReviewComment_publishedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pullRequest":
-			out.Values[i] = ec._PullRequestReviewComment_pullRequest(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReviewComment_pullRequest(ctx, field, obj)
+				})
 		case "pullRequestReview":
-			out.Values[i] = ec._PullRequestReviewComment_pullRequestReview(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReviewComment_pullRequestReview(ctx, field, obj)
+				})
 		case "reactionGroups":
-			out.Values[i] = ec._PullRequestReviewComment_reactionGroups(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReviewComment_reactionGroups(ctx, field, obj)
+				})
 		case "reactions":
-			out.Values[i] = ec._PullRequestReviewComment_reactions(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReviewComment_reactions(ctx, field, obj)
+				})
 		case "replyTo":
-			out.Values[i] = ec._PullRequestReviewComment_replyTo(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReviewComment_replyTo(ctx, field, obj)
+				})
 		case "repository":
 			out.Values[i] = ec._PullRequestReviewComment_repository(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "resourcePath":
 			out.Values[i] = ec._PullRequestReviewComment_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "startLine":
 			out.Values[i] = ec._PullRequestReviewComment_startLine(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "state":
 			out.Values[i] = ec._PullRequestReviewComment_state(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "subjectType":
 			out.Values[i] = ec._PullRequestReviewComment_subjectType(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "updatedAt":
 			out.Values[i] = ec._PullRequestReviewComment_updatedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "url":
 			out.Values[i] = ec._PullRequestReviewComment_url(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "userContentEdits":
 			out.Values[i] = ec._PullRequestReviewComment_userContentEdits(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanDelete":
 			out.Values[i] = ec._PullRequestReviewComment_viewerCanDelete(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanMinimize":
 			out.Values[i] = ec._PullRequestReviewComment_viewerCanMinimize(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanReact":
 			out.Values[i] = ec._PullRequestReviewComment_viewerCanReact(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUnminimize":
 			out.Values[i] = ec._PullRequestReviewComment_viewerCanUnminimize(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUpdate":
 			out.Values[i] = ec._PullRequestReviewComment_viewerCanUpdate(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCannotUpdateReasons":
 			out.Values[i] = ec._PullRequestReviewComment_viewerCannotUpdateReasons(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerDidAuthor":
 			out.Values[i] = ec._PullRequestReviewComment_viewerDidAuthor(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -447492,104 +447596,106 @@ func (ec *executionContext) _PullRequestReviewThread(ctx context.Context, sel as
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("PullRequestReviewThread")
 		case "comments":
-			out.Values[i] = ec._PullRequestReviewThread_comments(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReviewThread_comments(ctx, field, obj)
+				})
 		case "diffSide":
 			out.Values[i] = ec._PullRequestReviewThread_diffSide(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._PullRequestReviewThread_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isCollapsed":
 			out.Values[i] = ec._PullRequestReviewThread_isCollapsed(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isOutdated":
 			out.Values[i] = ec._PullRequestReviewThread_isOutdated(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isResolved":
 			out.Values[i] = ec._PullRequestReviewThread_isResolved(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "line":
 			out.Values[i] = ec._PullRequestReviewThread_line(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "originalLine":
 			out.Values[i] = ec._PullRequestReviewThread_originalLine(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "originalStartLine":
 			out.Values[i] = ec._PullRequestReviewThread_originalStartLine(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "path":
 			out.Values[i] = ec._PullRequestReviewThread_path(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pullRequest":
-			out.Values[i] = ec._PullRequestReviewThread_pullRequest(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequestReviewThread_pullRequest(ctx, field, obj)
+				})
 		case "repository":
 			out.Values[i] = ec._PullRequestReviewThread_repository(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "resolutionReason":
 			out.Values[i] = ec._PullRequestReviewThread_resolutionReason(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "resolvedBy":
 			out.Values[i] = ec._PullRequestReviewThread_resolvedBy(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "startDiffSide":
 			out.Values[i] = ec._PullRequestReviewThread_startDiffSide(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "startLine":
 			out.Values[i] = ec._PullRequestReviewThread_startLine(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "subjectType":
 			out.Values[i] = ec._PullRequestReviewThread_subjectType(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanReply":
 			out.Values[i] = ec._PullRequestReviewThread_viewerCanReply(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanResolve":
 			out.Values[i] = ec._PullRequestReviewThread_viewerCanResolve(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanUnresolve":
 			out.Values[i] = ec._PullRequestReviewThread_viewerCanUnresolve(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -454511,10 +454617,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pullRequest":
-			out.Values[i] = ec._Repository_pullRequest(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_pullRequest(ctx, field, obj)
+				})
 		case "pullRequestCreationCapConfig":
 			out.Values[i] = ec._Repository_pullRequestCreationCapConfig(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -454531,10 +454638,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pullRequests":
-			out.Values[i] = ec._Repository_pullRequests(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_pullRequests(ctx, field, obj)
+				})
 		case "pushedAt":
 			out.Values[i] = ec._Repository_pushedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {

@@ -48,9 +48,15 @@ A difference is declared once, on the entity (or in `globalDifferences`), with i
 
 Everything REST-only (plan, URL templates, constants) is a named `restOnly` glob with a reason; see `columns_test.go`.
 
+## Pull requests: the GraphQL half
+
+Card 018 added the pull request entities (`pr_entities_test.go`): the pull request, a repository's pull requests (with state and order variants), and its labels, files, commits, comments, reviews, reactions, assignees and review requests. Each has its columns with both sides' names, taken from [domain-pull-requests.md](domain-pull-requests.md), and a GraphQL read, but no REST read: `restPending: "019"`. Until then `checkGraphQLAlone` checks the GraphQL side by itself, for every viewer and pull request (including a missing number and a missing repository): every column resolves, and the thing is visible exactly when its repository is. `PullRequest` is in `gqlChecked`, so a served field must be a column or declared; `reviewDecision` and `reviewThreads` are GraphQL-only, and `reactionGroups` waits for REST's rollup.
+
+**TODO for card 019**: give each entity its `ops`, `rest` (and drop `restPending`), its `restOnly` keys, and the declared differences of [Where REST and GraphQL disagree](domain-pull-requests.md#where-rest-and-graphql-disagree) (state and `merged`, `body` null against empty, `active_lock_reason` case, `removed` against `DELETED`, reaction contents, list items without counts). A review request's column is its `type`, because a column's path can't hold GraphQL's inline fragment.
+
 ## Adding a domain
 
-Cards 018 and 019 add pull requests; each is a small change:
+Each domain is a small change:
 
 1. **Columns** (`columns_test.go` is the model): one `column{name, rest, gql}` per field, with `restMap` or `gqlMap` where the representations differ (`level` turns REST's `permissions` into a GraphQL enum). The columns are also the GraphQL selection.
 2. **Entities**: a function returning `entity{...}` with `ops` (REST operation IDs), `nodeType`, `subjects` (from the log's `cast`: add the new subjects, such as PR numbers, to `readCast`), `rest` and `graphql` (use `restOne`, `restMany`, `gqlOne`, `gqlMany`, which also follow every page), `variants` for orderings and filters, and `differences`.

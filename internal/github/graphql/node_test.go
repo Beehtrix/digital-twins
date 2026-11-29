@@ -124,8 +124,8 @@ func TestBotNode(t *testing.T) {
 		t.Fatalf("want one bot, found %d: %s", len(bots), r.Raw)
 	}
 	b := bots[0]
-	if b["__typename"] != "Bot" || b["login"] != world.AppBot || b["url"] != "https://github.com/"+world.AppBot ||
-		b["resourcePath"] != "/"+world.AppBot || b["createdAt"] != "2025-04-14T09:00:00Z" {
+	if b["__typename"] != "Bot" || b["login"] != world.App || b["url"] != "https://github.com/apps/"+world.App ||
+		b["resourcePath"] != "/apps/"+world.App || b["createdAt"] != "2025-04-14T09:00:00Z" {
 		t.Errorf("bot: %v", b)
 	}
 	id := fmt.Sprint(b["databaseId"])

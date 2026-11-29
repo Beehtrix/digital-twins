@@ -27,6 +27,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
 
 // ErrNotImplemented is wrapped by the error for a field the twin doesn't
@@ -47,8 +48,8 @@ const typeNotImplemented = "NOT_IMPLEMENTED"
 // no token is a 403 (see package auth). A resolver reads the viewer with
 // auth.ViewerFrom, and the projection through reader. The handler must run
 // inside twin.Exclusive, like every read.
-func New(authn *auth.Authenticator, reader *orgproj.Reader) (http.Handler, error) {
-	srv, err := newHandler(&Resolver{reader: reader}, implementedFields())
+func New(authn *auth.Authenticator, reader *orgproj.Reader, pulls *prproj.Reader) (http.Handler, error) {
+	srv, err := newHandler(&Resolver{reader: reader, pulls: pulls}, implementedFields())
 	if err != nil {
 		return nil, err
 	}
