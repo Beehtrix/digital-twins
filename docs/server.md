@@ -44,7 +44,7 @@ flowchart TD
 
 **One mutex, held for the whole of every operation that touches the twin.** The log, clock, projection and random source are single-writer, and some reads change state (a wall clock moves, a read releases due events), but net/http runs handlers on many goroutines. So:
 
-- An API request runs inside `Twin.Exclusive`: it takes the mutex, makes the twin current (releases what the clock has reached) and refuses if the twin is broken, then runs the handler. The handler may use the reader, the clock and the random source freely, and sees one consistent state for the whole request: nothing can land between its reads.
+- An API request runs inside `Twin.Exclusive`: it takes the mutex, makes the twin current (releases what the clock has reached) and refuses if the twin is broken, counts the request against the [fault rules](faults.md) (one that fires answers instead of the handler), then runs the handler. The handler may use the reader, the clock and the random source freely, and sees one consistent state for the whole request: nothing can land between its reads.
 - Each control-plane operation (`Append`, `SetClock`, `AdvanceClock`, `Status`, `Save`, `Dropped`) takes the same mutex.
 - The response is buffered while the lock is held and written to the client after it is released, so a slow client can't hold the twin.
 
@@ -103,7 +103,7 @@ A GraphQL query runs its resolvers one at a time even though gqlgen would run th
 
 ## Control plane
 
-`/_twin` is the harness's way to read and change the twin. It isn't GitHub's API: no credentials, no GitHub error shapes. Faults (`/_twin/faults`) are [card 021](../tasks/ready/021-fault-control-plane.md).
+`/_twin` is the harness's way to read and change the twin. It isn't GitHub's API: no credentials, no GitHub error shapes.
 
 | Endpoint |  |
 | --- | --- |
@@ -113,6 +113,9 @@ A GraphQL query runs its resolvers one at a time even though gqlgen would run th
 | `GET /_twin/clock` | `{"now", "mode", "step_seconds"}` |
 | `POST /_twin/clock` | `{"set": "<RFC 3339>"}` or `{"advance": "<duration>"}`, whole seconds; releases what became due and returns it in `dropped` if any were refused |
 | `GET /_twin/dropped` | Scheduled events refused when their time came, with the reason |
+| `GET /_twin/faults` | The [fault rules](faults.md) in force, oldest first, with how many calls each matched and faulted |
+| `POST /_twin/faults` | Script a fault rule: a `fault_scripted` event, appended and answered as `POST /_twin/events` does |
+| `DELETE /_twin/faults` | Clear the rules: a `faults_cleared` event |
 
 `POST /_twin/events` is atomic: every line is decoded and the whole batch is rehearsed on a scratch log (`Log.AppendBatch`: replayed events and schedule, a copy of the clock, fresh domains), and if any line is bad nothing is appended, the clock doesn't move, and the answer is `{"message", "line", "appended": []}` naming the first bad line (1-based, blank lines counted). Blank lines, including a trailing newline and CRLF, are skipped in POST bodies and in seed files, as JSONL tools leave them. Statuses: 400 for a line or body that can't be understood (JSON, unknown fields, a `seq`) and a bad duration or time, 422 for an event the log refuses (reference, rule, duplicate, timestamp order), 409 for a clock that can't move that way (backwards, a wall clock), 413 over 32 MiB, 500 for a twin fault.
 
@@ -132,6 +135,5 @@ If the projection fails on an event, the log is broken for good (`eventlog.ErrBr
 ## Not yet
 
 - Rate-limit, scope and cache headers on REST responses (`X-RateLimit-*`, `X-OAuth-Scopes`, `ETag`, `Cache-Control`). The organisation domain is served over GraphQL (card 010) and REST (card 011).
-- Fault injection (`/_twin/faults`, [card 021](../tasks/ready/021-fault-control-plane.md)).
 - Token expiry, revocation, scopes and Basic auth ([backlog](../tasks/backlog/token-lifecycle.md)); real App JWTs ([backlog](../tasks/backlog/github-app-auth.md)).
-- A request log, and a timer-driven release for a wall clock (reads release instead, so the twin has no goroutines of its own).
+- A request log (which would put fault firings in the record too), and a timer-driven release for a wall clock (reads release instead, so the twin has no goroutines of its own).

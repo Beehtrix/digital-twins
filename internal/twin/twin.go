@@ -48,6 +48,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/domains"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/faultproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
@@ -86,7 +87,12 @@ type Twin struct {
 	proj   *projection.Projection
 	reader *orgproj.Reader
 	pulls  *prproj.Reader
+	faults *faultproj.Reader
 	logger *slog.Logger
+
+	// hits counts what each fault rule has matched and faulted, by rule ID.
+	// It depends on requests, not events, so it isn't in the log (faults.go).
+	hits map[int64]*FaultHits
 
 	reportedBroken bool
 }
@@ -116,7 +122,7 @@ func New(cfg Config) (*Twin, error) {
 		return nil, fmt.Errorf("event log: %w", err)
 	}
 
-	p, err := projection.New(orgproj.New(), prproj.New())
+	p, err := projection.New(orgproj.New(), prproj.New(), faultproj.New())
 	if err != nil {
 		return nil, fmt.Errorf("projection: %w", err)
 	}
@@ -125,9 +131,10 @@ func New(cfg Config) (*Twin, error) {
 	}
 	l.Subscribe(p)
 
-	t := &Twin{clock: cfg.Clock, rand: cfg.Rand, log: l, proj: p, logger: logger}
+	t := &Twin{clock: cfg.Clock, rand: cfg.Rand, log: l, proj: p, logger: logger, hits: map[int64]*FaultHits{}}
 	t.reader = orgproj.NewReader(p)
 	t.pulls = prproj.NewReader(p, t.reader)
+	t.faults = faultproj.NewReader(p)
 	// Every read goes through Projection.Read, which releases what the clock
 	// has reached first, so a read can't see a projection that is behind a
 	// wall clock. There is no way around it.

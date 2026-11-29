@@ -1,6 +1,8 @@
 package rest
 
 import (
+	"slices"
+
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
@@ -29,7 +31,7 @@ import (
 // hireable flag or notification email, follows, makes a gist, verifies an
 // organisation or makes a site administrator.
 func accountSafe() []string {
-	return append(orgSafe(), prSafe()...)
+	return slices.Concat(orgSafe(), prSafe(), faultSafe())
 }
 
 func orgSafe() []string {
@@ -58,7 +60,11 @@ func orgSafe() []string {
 // for the repository, so it isn't served, and listing commits_pushed as safe
 // stays honest. If `size` is ever served it must read the projection, and this
 // list must change.
-func repoSafe() []string { return append(orgSafe(), prSafe()...) }
+func repoSafe() []string { return slices.Concat(orgSafe(), prSafe(), faultSafe()) }
+
+// faultSafe are the fault domain's event types (card 021): harness rules about
+// how the twin answers, which change nothing GitHub stores.
+func faultSafe() []string { return []string{"fault_scripted", "faults_cleared"} }
 
 // prSafe are the pull request domain's event types, reviewed for both groups.
 func prSafe() []string {

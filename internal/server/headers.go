@@ -30,7 +30,7 @@ const (
 // Not here, on purpose: rate-limit, OAuth scope and conditional-request
 // (ETag, Last-Modified, Cache-Control) headers, which would need modelling
 // rather than a constant (declared divergences in internal/fidelity).
-func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, requestID int64) {
+func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, n int64) {
 	set := func(name, value string) {
 		if h.Get(name) == "" {
 			h.Set(name, value)
@@ -57,5 +57,8 @@ func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, req
 	set("Vary", vary)
 	// GitHub's request IDs are five hex groups; the twin's count requests,
 	// so they're unique and the same on every replay.
-	set("X-GitHub-Request-Id", fmt.Sprintf("0000:000000:0000000:0000000:%08X", requestID))
+	set("X-GitHub-Request-Id", requestID(n))
 }
+
+// requestID is the nth request's X-GitHub-Request-Id.
+func requestID(n int64) string { return fmt.Sprintf("0000:000000:0000000:0000000:%08X", n) }

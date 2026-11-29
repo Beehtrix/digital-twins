@@ -111,4 +111,4 @@ The rest is mostly not implemented (`issues/get`, nested fields) and declared ca
 
 ## Faults
 
-Error shapes are recorded like everything else, and the replay compares status, headers and body. When `/_twin/faults` (card 021) exists, a scenario can script a fault for a step and compare the twin's injected error with a captured one (a rate-limit 403 is already in `reads`, from the Varnish edge).
+Error shapes are recorded like everything else, and the replay compares status, headers and body. `World.Faults` scripts [fault rules](faults.md) through `/_twin/faults` before the first step, so a step can compare a scripted fault with a captured error. `TestReplayScriptedFault` does it for the anonymous GraphQL rate limit in `reads` (steps 6 and 65): the fault replays exactly as the twin's own answer does, and misplaced onto the next call it diverges there.

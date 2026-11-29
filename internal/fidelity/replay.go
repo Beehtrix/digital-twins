@@ -31,6 +31,10 @@ type World struct {
 	// Tokens maps a capture's persona to the bearer token the twin knows
 	// it by. A persona missing from it sends no Authorization header.
 	Tokens map[string]string
+	// Faults are fault rules (docs/faults.md) scripted through
+	// POST /_twin/faults before the first step, so a step can compare a
+	// scripted fault with an error GitHub was captured giving.
+	Faults []string
 }
 
 // StepResult is one replayed step: how many of GitHub's values were compared
@@ -52,11 +56,16 @@ func Replay(ctx context.Context, rec *Recording, world World, topic func(Step) s
 	if !ok {
 		return nil, fmt.Errorf("%w: %s has no reads", ErrReplay, rec.Header.Recording)
 	}
-	r, err := newReplayer(world, first)
+	r, err := newReplayer(world, first) //nolint:contextcheck // building a twin and its server takes no context: nothing in it is cancellable
 	if err != nil {
 		return nil, err
 	}
 	defer r.close()
+	for _, rule := range world.Faults {
+		if err := r.control(ctx, "/_twin/faults", rule); err != nil {
+			return nil, err
+		}
+	}
 	b := newBinder()
 	var out []StepResult
 	for _, s := range rec.Steps {
@@ -219,8 +228,12 @@ func (r *replayer) setClock(ctx context.Context, at string) error {
 		return nil
 	}
 	r.now = t
-	body := fmt.Sprintf(`{"set": %q}`, t.Format(time.RFC3339))
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.srv.URL+"/_twin/clock", strings.NewReader(body))
+	return r.control(ctx, "/_twin/clock", fmt.Sprintf(`{"set": %q}`, t.Format(time.RFC3339)))
+}
+
+// control posts body to a control endpoint, which must accept it.
+func (r *replayer) control(ctx context.Context, path, body string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.srv.URL+path, strings.NewReader(body))
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrReplay, err)
 	}
@@ -231,7 +244,7 @@ func (r *replayer) setClock(ctx context.Context, at string) error {
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
 		msg, _ := io.ReadAll(res.Body)
-		return fmt.Errorf("%w: set the clock to %s: %d %s", ErrReplay, at, res.StatusCode, msg)
+		return fmt.Errorf("%w: %s %s: %d %s", ErrReplay, path, body, res.StatusCode, msg)
 	}
 	return nil
 }

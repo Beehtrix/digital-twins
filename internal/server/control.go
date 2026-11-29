@@ -26,6 +26,9 @@ import (
 //	GET  /_twin/clock     the clock
 //	POST /_twin/clock     {"set": "<time>"} or {"advance": "<duration>"}
 //	GET  /_twin/dropped   scheduled events refused when their time came
+//	GET  /_twin/faults    the fault rules in force, and what each has done
+//	POST /_twin/faults    script a fault rule (a fault_scripted event)
+//	DELETE /_twin/faults  clear the rules (a faults_cleared event)
 //
 // Every write is the same as a seed line or, later, an API write: it goes
 // through twin.Append or the log's clock methods.
@@ -39,6 +42,7 @@ func (c *control) routes() map[string]map[string]http.HandlerFunc {
 		"/_twin/events":  {http.MethodGet: c.events, http.MethodPost: c.appendEvents},
 		"/_twin/clock":   {http.MethodGet: c.getClock, http.MethodPost: c.moveClock},
 		"/_twin/dropped": {http.MethodGet: c.dropped},
+		"/_twin/faults":  {http.MethodGet: c.faults, http.MethodPost: c.scriptFault, http.MethodDelete: c.clearFaults},
 	}
 }
 

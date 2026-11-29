@@ -493,3 +493,33 @@ func (r *Reader) ForkCount(ctx context.Context, repoID int64) (int, error) {
 	}
 	return n[0], nil
 }
+
+// RateLimitSubject is who GitHub's rate-limit messages name for the viewer
+// (card 021): a user by their ID, or an App's bot by its installation's ID.
+// A bot's token belongs to one installation on GitHub, but the twin can't
+// tell which, so it is the bot's first (believed). The kind is KindUser or
+// KindBot; ErrNotFound for an anonymous or unknown viewer.
+func (r *Reader) RateLimitSubject(ctx context.Context, v Viewer) (string, int64, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return "", 0, fmt.Errorf("read viewer: %w", err)
+	}
+	type subject struct {
+		kind string
+		id   int64
+	}
+	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (subject, error) {
+		var s subject
+		return s, scanErr(rows.Scan(&s.kind, &s.id))
+	}, `SELECT a.kind, CASE a.kind WHEN 'Bot' THEN
+			COALESCE((SELECT MIN(i.id) FROM installations i WHERE i.app_id = a.id), a.id)
+		ELSE a.id END
+		FROM actors a WHERE a.login_key = ? AND a.kind IN ('User', 'Bot')`, key(string(v)))
+	if err != nil {
+		return "", 0, err
+	}
+	if len(rows) == 0 {
+		return "", 0, fmt.Errorf("%w: viewer %q", ErrNotFound, v)
+	}
+	return rows[0].kind, rows[0].id, nil
+}

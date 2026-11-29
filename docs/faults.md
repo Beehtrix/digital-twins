@@ -1,0 +1,101 @@
+# Faults
+
+> How a harness scripts GitHub's failures through `/_twin/faults`: rules that are events, how calls are matched and counted, each effect's shape and its evidence, and what replay means when firings depend on requests (card 021).
+
+A consumer meets GitHub's failures (rate limits, gateway errors, timeouts) at exactly the points a test chooses, with no change to the consumer: no special headers, no randomness. The harness scripts a **rule**; the twin counts the calls that match it and answers the ones in its window with the fault instead of the real response.
+
+```mermaid
+flowchart LR
+    h[harness] -->|"POST /_twin/faults"| ev["fault_scripted event<br/>(the one append function)"]
+    ev --> proj[(fault_rules, projection)]
+    req[API request] --> ex["exclusive: lock"]
+    ex --> m{"MatchFault:<br/>every matching rule counts,<br/>oldest in window fires"}
+    proj --> m
+    m -->|fires| f["GitHub's failure shape<br/>internal/github/faults"]
+    m -->|none| api[GraphQL or REST handler]
+```
+
+## Scripting a rule
+
+```sh
+curl -X POST localhost:8080/_twin/faults -d '{
+  "method": "GET", "path": "/repos/{owner}/{repo}/pulls",
+  "after": 2, "times": 1,
+  "effect": "secondary_rate_limit", "retry_after": 30
+}'
+```
+
+The third matching call gets a secondary rate limit; the calls before and after it get the real answer.
+
+| Field | Meaning |
+| --- | --- |
+| `path` | A pattern of the request's path, query string ignored. A segment `*` or `{name}` matches one segment, a final `**` any number (none included); other segments match their own text, ignoring case. A trailing slash is ignored. `/graphql` matches every GraphQL call |
+| `method` | An upper-case HTTP method, or left out for any |
+| `operation` | A GraphQL operation name instead of `path`: the request's `operationName`, or the name of the document's only operation. Exact (GraphQL names are case-sensitive). Anonymous operations and documents that don't parse have no name |
+| `after` | Matching calls to let through first (default 0) |
+| `times` | Matching calls to fault after those; left out, every one after |
+| `effect` | `primary_rate_limit`, `secondary_rate_limit`, `timeout`, `bad_gateway` or `service_unavailable` |
+| `status` | The effect's other allowed status: 429 for a rate limit (default 403), 504 for a timeout (default 502) |
+| `retry_after` | A secondary limit's `Retry-After`, in seconds (default 60) |
+| `reset_after` | How many seconds after the clock's now a primary limit's `X-RateLimit-Reset` is (default 3600) |
+| `at` | Optional: when the rule starts. A time after the clock's now schedules it, like any event |
+
+So the nth call is `{"after": n-1, "times": 1}`, the next N calls `{"times": N}`, and every call from the kth on `{"after": k-1}`.
+
+| Endpoint |  |
+| --- | --- |
+| `POST /_twin/faults` | Script a rule: appends a `fault_scripted` event and answers as `POST /_twin/events` does (`{"appended": [event]}`; the event's `seq` is the rule's ID, 0 if scheduled). 400 for a body it can't read or an unknown field, 422 for a rule the log refuses |
+| `GET /_twin/faults` | `{"rules": [...]}`: the rules in force, oldest first, each with `id`, `at`, its fields, `matched` (calls it matched) and `fired` (calls it faulted). A scheduled rule isn't listed until the clock reaches it |
+| `DELETE /_twin/faults` | Clear: appends a `faults_cleared` event, which removes every rule before it. A rule scheduled for later is after it, so it stays |
+
+`POST /_twin/events` with a `fault_scripted` or `faults_cleared` line does the same as the first and last; only the harness (`twin`) may cause them.
+
+## Matching and counting
+
+- A rule counts the calls it matches **from when it is in force** (recorded, so visible at the clock's now), in the order the twin serialises requests under its one mutex. Every API request is counted once, before the handler; control-plane requests never are.
+- **Every** matching rule counts a call, whether or not it faults it, so one rule's window doesn't depend on another. Of the rules whose window holds the call, the **oldest** (lowest ID) fires. Rules come from SQL in ID order, so nothing depends on map order.
+- A fault **replaces** the request: the handler doesn't run, so nothing it would read or do happens. The response still gets GitHub's constant headers and the next `X-GitHub-Request-Id`.
+- The fault is matched **before authentication**. A rate limit names the caller; a token the twin refuses is treated as no token, since the fault answers instead of the 401 (a choice, not observed).
+- The GraphQL body is read before the lock is taken, to find the operation name, and handed on to the handler unchanged.
+
+## Effects and their evidence
+
+Each shape names its source: **captured** is in `captures/`, **believed** is from GitHub's docs or its well-known messages and stays believed until recorded. The [test org](test-org.md) must not be used to provoke secondary limits, 5xx or timeouts; those shapes will only become known if GitHub happens to send one during a capture.
+
+| Effect | REST | GraphQL | Evidence |
+| --- | --- | --- | --- |
+| Primary, no token | 403 (or 429), `API rate limit exceeded for <ip>. (But here's the good news: ...)`, the `#rate-limiting` docs URL, no `status` key; `X-RateLimit-Limit: 60`, `Remaining: 0`, `Used: 60`, `Resource: core` | 403, the same message; `Limit`, `Remaining` and `Used` all 0, `Resource: graphql` | GraphQL **captured** (`reads` 006 and 065; the twin's own answer to an anonymous GraphQL call is the same function). REST believed: the docs' 60 an hour, the captured message |
+| Primary, token | 403 (or 429), `API rate limit exceeded for user ID <id>. If you reach out to GitHub Support for help, please include the request ID <id>.`, `rate-limits-for-the-rest-api` docs URL, `status`; `Limit: 5000`, `Remaining: 0`, `Used: 5000`, `Resource: core` | **200**, `{"errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded for user ID <id>."}]}`, no `data`; the same headers with `Resource: graphql` | Believed: the docs say REST is 403 or 429 with `Remaining: 0`, and GraphQL a 200 with an error. `Limit: 5000` is captured on every authenticated read. An App's bot is named by `installation ID`, its first installation's (the twin can't tell which a token is for) |
+| Secondary | 403 (or 429), `You have exceeded a secondary rate limit. Please wait a few minutes before you try again. If you reach out to GitHub Support for help, please include the request ID <id>.`, the `#about-secondary-rate-limits` docs URL, `status`; `Retry-After` | The same (the docs allow 200 or 403) | Believed: the docs give 403 or 429, a message naming the secondary limit, and `Retry-After`. No `X-RateLimit-*`: on GitHub they report the primary budget, which isn't modelled |
+| Timeout | 502 (or 504), `{"message": "Server Error"}` | 502 (or 504), `We couldn't respond to your request in time. Sorry about that. ...` | Believed: the docs say a request over 10 s ends with "Server Error" (REST), and a 502 or 504 saying "We couldn't respond to your request in time" (GraphQL). Answered at once: the twin never waits |
+| `bad_gateway` | 502, `{"message": "Server Error"}` | the same | Believed |
+| `service_unavailable` | 503, `No server is currently available to service your request. ...` | the same | Believed: the edge's wording |
+
+`X-RateLimit-Reset` is the clock's now plus `reset_after`, so it is simulated time like everything else.
+
+## Rules are events
+
+**Decision:** a rule is an event (`fault_scripted`, `faults_cleared`) in its own domain, `internal/eventlog/faultdomain`, through the one append function, and projected into a `fault_rules` table (`internal/projection/faultproj`).
+
+- A seed can carry faults, and `GET /_twin/events` saves them, so a run's fault script is part of its fixture rather than state beside it.
+- "From a point onward" in time comes free: a rule dated in the future is scheduled and comes into force when the clock reaches it. "From a point onward" in calls is `after`.
+- Its ID is its sequence number, and a clear is ordered against rules by sequence, like every other cause.
+- The cost: on a step clock, scripting a rule moves the clock one step, as any recorded event does. Script rules in the seed, or with `at`, or use a manual clock, where that matters.
+
+The alternative, rules as control-plane state outside the log, would make `GET /_twin/events` an incomplete fixture and need a second save format. Rules are causes the harness makes, like `token_issued`, so they belong in the log; GitHub's own state never sees them.
+
+**What is not in the log:** firings. How many calls a rule matched and faulted depends on the requests the twin receives, which aren't events (there is no request log yet). The twin counts them in memory, under the lock (`internal/twin/faults.go`).
+
+**What replay means, then:** the same seed (rules included), the same clock moves and the same requests in the same order give the same answers, faults included, because calls are counted in the order the twin serialises them. A twin rebuilt from `GET /_twin/events` starts every rule's count at zero: it replays the run from its start, not from the middle. `TestSeedCarryingFaultsReplays` runs one request script against a twin scripted live and against twins built from its saved events, and gets the same answers in the same order.
+
+## Fidelity
+
+`fidelity.World.Faults` scripts rules before a replay's first step. `TestReplayScriptedFault` scripts a primary rate limit on the anonymous `Private` and `Anonymous` GraphQL calls of `reads` and checks they replay exactly as the twin's own answer does, divergence for divergence, against the captured 403; the same rule moved to the next `Private` call (the invalid token's, step 11) diverges there and nowhere else.
+
+## Not yet
+
+- GraphQL `errors` inside a 200 with partial `data`, and a size rule ([graphql-error-faults](../tasks/backlog/graphql-error-faults.md)). The whole-request `RATE_LIMITED` above, with no data, is the primary limit.
+- Rate-limit headers on every response and a real budget ([rate-limit-modelling](../tasks/backlog/rate-limit-modelling.md)): a fault reports a budget all used, not the consumer's.
+- A REST `search` resource for rate limits: every REST limit reports `Resource: core`.
+- Git clone faults ([git-clone-serving](../tasks/backlog/git-clone-serving.md)), connections cut off mid-body, and real waits.
+- Matching on the viewer or query parameters.

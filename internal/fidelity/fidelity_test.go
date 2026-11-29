@@ -4,8 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
 )
 
 const root = "../.."
@@ -157,5 +161,64 @@ func TestReplay(t *testing.T) {
 	}
 	for _, d := range rep.Stale() {
 		t.Errorf("stale declaration: %s", d)
+	}
+}
+
+// TestReplayScriptedFault compares a scripted fault with an error GitHub was
+// captured giving: the anonymous GraphQL rate limit in reads (steps 6 and 65).
+// A primary_rate_limit fault on those calls must replay exactly as the twin's
+// own answer does, divergence for divergence (the declared edge headers), and
+// leave every other step alone. The same fault misplaced onto the next
+// Private call, the invalid token's at step 11, must diverge there, which
+// shows the replay does reach the fault.
+func TestReplayScriptedFault(t *testing.T) {
+	if testing.Short() {
+		t.Skip("replays a recording three times")
+	}
+	seed, err := lab.JSONL()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(Scenario{Name: scReads}.RecordingPath(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, err := ReadRecording(f)
+	_ = f.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	replay := func(faults ...string) map[int]string {
+		t.Helper()
+		results, err := Replay(t.Context(), rec, World{Seed: seed, Tokens: lab.Personas(), Faults: faults}, Area)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[int]string{}
+		for _, r := range results {
+			var b strings.Builder
+			b.WriteString(strconv.Itoa(r.Compared))
+			for _, d := range r.Divergences {
+				b.WriteString("\n" + d.String())
+			}
+			out[r.Step.N] = b.String()
+		}
+		return out
+	}
+	base := replay()
+	scripted := replay(
+		`{"operation":"Private","times":1,"effect":"primary_rate_limit"}`,
+		`{"operation":"Anonymous","times":1,"effect":"primary_rate_limit"}`,
+	)
+	for n, want := range base {
+		if scripted[n] != want {
+			t.Errorf("step %d with the fault scripted:\n%s\nwithout:\n%s", n, scripted[n], want)
+		}
+	}
+	misplaced := replay(`{"operation":"Private","after":1,"times":1,"effect":"primary_rate_limit"}`)
+	for n, want := range base {
+		if diverged := misplaced[n] != want; diverged != (n == 11) {
+			t.Errorf("step %d with the fault on the second Private call: diverged %v\n%s", n, diverged, misplaced[n])
+		}
 	}
 }

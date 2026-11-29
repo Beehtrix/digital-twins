@@ -6,6 +6,7 @@ package domains
 
 import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 )
@@ -14,8 +15,9 @@ import (
 // calls it once for itself and once for each dry run of its schedule.
 //
 // The pull request domain asks the organisation domain who may do what, so it
-// is built on the same instance the log feeds.
+// is built on the same instance the log feeds. The fault domain (card 021) is
+// the harness's scripted faults, which depend on nothing.
 func All() []eventlog.Domain {
 	org := orgdomain.New()
-	return []eventlog.Domain{org, prdomain.New(org)}
+	return []eventlog.Domain{org, prdomain.New(org), faultdomain.New()}
 }

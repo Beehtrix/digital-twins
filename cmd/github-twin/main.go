@@ -207,7 +207,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	if err != nil {
 		return err
 	}
-	t, err := o.newTwin(stderr)
+	t, err := o.newTwin(stderr) //nolint:contextcheck // building the twin takes no context: loading a seed into memory is not cancellable
 	if err != nil {
 		return err
 	}

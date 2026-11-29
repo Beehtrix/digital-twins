@@ -33,6 +33,10 @@ The `tokens` table (orgproj) holds each bearer token and the user or bot it acts
 
 The pull request module (`prproj`, [pull request events](pull-request-events.md)) runs beside the organisation module: tables for pull requests, comments, reviews, threads, reactions, labels, milestones and the commits they are made of; one apply function per event type; and the systems `initial_commits`, `pull_git`, `threads`, `counts` and `updated_at`. Reads go through `prproj.Reader` (`read*.go`, card 018), shared by GraphQL and REST: it resolves the viewer, checks the repository through `orgproj.Reader` once per read (a hidden pull request, and anything on it, is `ErrNotFound`, as a missing one), and computes what is derived at read time (`authorAssociation`, a review comment's place in the current diff, which commit email maps to an account). Keyed lists page with `projection.Paginate`, which takes an optional second sort key (`Spec.Key2`, for reviews' `[submittedAt, createdAt, id]`); files, commits, labels, assignees and parents page by position with `projection.PaginatePositions`, as GitHub does ([GraphQL pull requests](graphql-pull-requests.md#connections)).
 
+## Faults
+
+The fault module (`faultproj`) holds the [fault rules](faults.md) in force in `fault_rules`, one row per `fault_scripted` event, which a `faults_cleared` deletes; the rule is kept as its JSON. It has no systems. How often each rule has fired depends on requests, not events, so the twin counts it in memory, not here.
+
 ## Organisation schema
 
 Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields come from the same columns. Details and the conventions (IDs, timestamps, lookup keys, NULLs) are in the comment at the top of [schema.go](../internal/projection/orgproj/schema.go).

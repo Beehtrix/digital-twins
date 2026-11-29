@@ -30,10 +30,10 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/faults"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
@@ -133,23 +133,19 @@ func (a *Authenticator) RequireToken(w http.ResponseWriter, r *http.Request, v V
 	if v != "" {
 		return true
 	}
+	// Observed: the reset is an hour from now.
+	faults.WriteAnonymousGraphQL(w, ClientIP(r), a.clock.Now().Add(time.Hour))
+	return false
+}
+
+// ClientIP is the address GitHub's anonymous rate-limit messages name: the
+// connection's.
+func ClientIP(r *http.Request) string {
 	ip, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		ip = r.RemoteAddr
+		return r.RemoteAddr
 	}
-	// GitHub writes these as X-RateLimit-*; Go canonicalises header names, so
-	// they go out as X-Ratelimit-*, which clients read the same.
-	h := w.Header()
-	h.Set("X-Ratelimit-Limit", "0")
-	h.Set("X-Ratelimit-Remaining", "0")
-	h.Set("X-Ratelimit-Used", "0")
-	h.Set("X-Ratelimit-Resource", "graphql")
-	// Observed: the reset is an hour from now.
-	h.Set("X-Ratelimit-Reset", strconv.FormatInt(a.clock.Now().Add(time.Hour).Unix(), 10))
-	writeBody(w, http.StatusForbidden,
-		fmt.Sprintf("API rate limit exceeded for %s. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.)", ip),
-		"https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting", "")
-	return false
+	return ip
 }
 
 const restDocs = "https://docs.github.com/rest"

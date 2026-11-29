@@ -2,7 +2,7 @@
 // on one host like api.github.com, plus the /_twin control plane.
 //
 //	/graphql   GraphQL (internal/github/graphql)
-//	/_twin/    the control plane (control.go): events, clock, status, dropped
+//	/_twin/    the control plane (control.go): events, clock, status, dropped, faults
 //	/          everything else is REST (internal/github/rest)
 //
 // Every API request runs inside twin.Twin.Exclusive, so the twin is one
@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest"
@@ -55,12 +56,13 @@ func New(t *twin.Twin, opts ...Option) (http.Handler, error) {
 		return nil, fmt.Errorf("rest: %w", err)
 	}
 	c := &control{twin: t}
+	in := &injector{twin: t, authn: authn, reader: t.Reader(), clock: t.Clock()}
 
 	requests := new(int64) // counted under the twin's lock
 	mux := http.NewServeMux()
-	mux.Handle("/graphql", exclusive(t, gql, true, requests))
+	mux.Handle("/graphql", exclusive(t, gql, true, requests, in))
 	mux.Handle("/_twin/", c)
-	mux.Handle("/", exclusive(t, api, false, requests))
+	mux.Handle("/", exclusive(t, api, false, requests, in))
 	return limitBody(mux), nil
 }
 
@@ -80,11 +82,27 @@ type holder interface {
 // (githubHeaders), and writes what it produced after releasing it. A broken
 // twin answers 500 and says why: a consumer must not mistake its stale data
 // for GitHub's.
-func exclusive(t holder, next http.Handler, graphQL bool, requests *int64) http.Handler {
+//
+// If in is not nil, the request is first counted against the scripted fault
+// rules, and a rule that fires answers instead of the handler (faults.go).
+func exclusive(t holder, next http.Handler, graphQL bool, requests *int64, in *injector) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		buf := newBuffer()
+		var freq faultdomain.Request
+		if in != nil {
+			freq = faultRequest(r, graphQL)
+		}
 		err := t.Exclusive(func() error {
-			next.ServeHTTP(buf, r)
+			faulted := false
+			if in != nil {
+				var err error
+				if faulted, err = in.inject(buf, r, freq, requestID(*requests+1)); err != nil {
+					return err
+				}
+			}
+			if !faulted {
+				next.ServeHTTP(buf, r)
+			}
 			*requests++
 			status := buf.status
 			if status == 0 {
