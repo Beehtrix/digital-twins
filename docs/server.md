@@ -103,7 +103,7 @@ A GraphQL query runs its resolvers one at a time even though gqlgen would run th
 
 ## Control plane
 
-`/_twin` is the harness's way to read and change the twin. It isn't GitHub's API: no credentials, no GitHub error shapes. Faults (`/_twin/faults`) are a separate card.
+`/_twin` is the harness's way to read and change the twin. It isn't GitHub's API: no credentials, no GitHub error shapes. Faults (`/_twin/faults`) are [card 021](../tasks/ready/021-fault-control-plane.md).
 
 | Endpoint |  |
 | --- | --- |
@@ -132,6 +132,6 @@ If the projection fails on an event, the log is broken for good (`eventlog.ErrBr
 ## Not yet
 
 - Rate-limit, scope and cache headers on REST responses (`X-RateLimit-*`, `X-OAuth-Scopes`, `ETag`, `Cache-Control`). The organisation domain is served over GraphQL (card 010) and REST (card 011).
-- Fault injection (`/_twin/faults`, [backlog](../tasks/backlog/fault-control-plane.md)).
+- Fault injection (`/_twin/faults`, [card 021](../tasks/ready/021-fault-control-plane.md)).
 - Token expiry, revocation, scopes and Basic auth ([backlog](../tasks/backlog/token-lifecycle.md)); real App JWTs ([backlog](../tasks/backlog/github-app-auth.md)).
 - A request log, and a timer-driven release for a wall clock (reads release instead, so the twin has no goroutines of its own).
