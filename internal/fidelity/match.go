@@ -13,14 +13,15 @@ import (
 
 // Divergence kinds.
 const (
-	DivValue    = "value"    // a different value
-	DivMissing  = "missing"  // GitHub has it, the twin doesn't
-	DivExtra    = "extra"    // the twin has it, GitHub doesn't
-	DivType     = "type"     // a different JSON type
-	DivFormat   = "format"   // a placeholder's format (timestamp, node prefix)
-	DivIdentity = "identity" // one of GitHub's IDs is two twin values, or the reverse
-	DivOrder    = "order"    // timestamps stand in a different order
-	DivUnbound  = "unbound"  // a request needs a value the twin never gave
+	DivValue    = "value"     // a different value
+	DivMissing  = "missing"   // GitHub has it, the twin doesn't
+	DivExtra    = "extra"     // the twin has it, GitHub doesn't
+	DivType     = "type"      // a different JSON type
+	DivFormat   = "format"    // a placeholder's format (timestamp, node prefix)
+	DivIdentity = "identity"  // one of GitHub's IDs is two twin values, or the reverse
+	DivOrder    = "order"     // timestamps stand in a different order
+	DivUnbound  = "unbound"   // a request needs a value the twin never gave
+	DivTieOrder = "tie-order" // the same items, reordered only among equal timestamps
 )
 
 // A Divergence is one place where the twin's answer differs from GitHub's
@@ -42,6 +43,10 @@ type Divergence struct {
 	// NotImplemented is the operation or field the twin said "not
 	// implemented" for, when the divergence is under it.
 	NotImplemented string
+	// Repeats is where the divergence it repeats first was ("step 176
+	// body.updated_at"): the same twin time for the same moment of GitHub's,
+	// read again. A repeat is explained exactly when its first is.
+	Repeats string
 	// Cause and Reason come from the declaration that explains it; empty
 	// if none does.
 	Cause, Reason string
@@ -83,7 +88,15 @@ type binder struct {
 	firstAt map[string]string         // "class:key" → where first bound
 	cursors map[int]string
 	times   []boundTime // sorted by rank
+	// failed is, per rank that didn't fit, the twin time and where it first
+	// failed: the same time at the same rank later is a repeat of that
+	// divergence, not a new one (a moment shown on every later read).
+	failed map[int]boundTime
 }
+
+// repeatPrefix starts the message of a divergence that repeats an earlier
+// one; what follows is where the first was ("step 176 body.updated_at").
+const repeatPrefix = "repeats "
 
 type boundTime struct {
 	rank  int
@@ -94,7 +107,7 @@ type boundTime struct {
 func newBinder() *binder {
 	return &binder{
 		strict: map[string]map[int]string{}, owner: map[string]map[string]int{},
-		firstAt: map[string]string{}, cursors: map[int]string{},
+		firstAt: map[string]string{}, cursors: map[int]string{}, failed: map[int]boundTime{},
 	}
 }
 
@@ -132,6 +145,19 @@ func (b *binder) lookup(p placeholder) (string, bool) {
 // bindTime checks a twin timestamp against GitHub's rank: equal ranks must be
 // equal times, and a lower rank an earlier time. It says why not, or "".
 func (b *binder) bindTime(rank int, t time.Time, where string) string {
+	if f, ok := b.failed[rank]; ok && f.t.Equal(t) {
+		return repeatPrefix + f.where
+	}
+	msg := b.placeTime(rank, t, where)
+	if msg != "" {
+		if _, ok := b.failed[rank]; !ok {
+			b.failed[rank] = boundTime{rank: rank, t: t, where: where}
+		}
+	}
+	return msg
+}
+
+func (b *binder) placeTime(rank int, t time.Time, where string) string {
 	i := sort.Search(len(b.times), func(i int) bool { return b.times[i].rank >= rank })
 	if i < len(b.times) && b.times[i].rank == rank {
 		if !b.times[i].t.Equal(t) {
@@ -252,6 +278,15 @@ func (c *comparison) array(where string, rec []any, twin any) {
 		c.diverge(where, DivType, clip(show(rec)), show(twin), n)
 		return
 	}
+	if t2, perm, ok := c.untie(rec, t); ok {
+		for i, j := range perm {
+			if i != j {
+				c.compared++
+				c.diverge(fmt.Sprintf("%s[%d]", where, i), DivTieOrder, fmt.Sprintf("at %d", i), fmt.Sprintf("at %d", j), 1)
+			}
+		}
+		t = t2
+	}
 	for i := range min(len(rec), len(t)) {
 		c.value(fmt.Sprintf("%s[%d]", where, i), rec[i], t[i])
 	}
@@ -271,6 +306,9 @@ func (c *comparison) str(where, rec string, twin any) {
 	if p, ok := parseWhole(rec); ok {
 		if msg, kind := c.whole(where, p, twin); msg != "" {
 			c.diverge(where, kind, rec, show(twin)+": "+msg, 1)
+			if origin, ok := strings.CutPrefix(msg, repeatPrefix); ok {
+				c.divs[len(c.divs)-1].Repeats = origin
+			}
 		}
 		return
 	}
@@ -391,3 +429,98 @@ func submatches(s string, idx []int) []string {
 	}
 	return out
 }
+
+// untie puts the twin's list in GitHub's order when it holds the same items
+// (by IDs already bound) and differs only among items with an equal
+// timestamp: GitHub's item at i and the one at the twin item's place share a
+// created or updated moment. Then only the moves count (DivTieOrder), and
+// every field is still compared item by item. perm[i] is where the twin had
+// GitHub's item i.
+func (c *comparison) untie(rec, twin []any) ([]any, []int, bool) {
+	if len(rec) != len(twin) || len(rec) < 2 {
+		return nil, nil, false
+	}
+	at := map[string]int{}
+	for j, v := range twin {
+		id, ok := twinItemID(v)
+		if !ok {
+			return nil, nil, false
+		}
+		at[id] = j
+	}
+	perm := make([]int, len(rec))
+	moved := false
+	for i, v := range rec {
+		key, ok := recItemID(v)
+		if !ok {
+			return nil, nil, false
+		}
+		bound, ok := c.b.strict[clsID][key]
+		if !ok {
+			return nil, nil, false
+		}
+		j, ok := at[bound]
+		if !ok {
+			return nil, nil, false
+		}
+		perm[i] = j
+		moved = moved || i != j
+	}
+	if !moved {
+		return nil, nil, false
+	}
+	out := make([]any, len(rec))
+	for i, j := range perm {
+		if i != j && !shareMoment(rec[i], rec[j]) {
+			return nil, nil, false
+		}
+		out[i] = twin[j]
+	}
+	return out, perm, true
+}
+
+// item is a list element's own object: itself, or its node in an edge.
+func item(v any) map[string]any {
+	m, _ := v.(map[string]any)
+	if n, ok := m["node"].(map[string]any); ok {
+		return n
+	}
+	return m
+}
+
+func recItemID(v any) (int, bool) {
+	m := item(v)
+	for _, k := range idKeys {
+		if s, ok := m[k].(string); ok {
+			if p, ok := parseWhole(s); ok && p.class == clsID {
+				return p.key, true
+			}
+		}
+	}
+	return 0, false
+}
+
+func twinItemID(v any) (string, bool) {
+	m := item(v)
+	for _, k := range idKeys {
+		if n, ok := m[k].(json.Number); ok {
+			return n.String(), true
+		}
+	}
+	return "", false
+}
+
+// shareMoment says whether two recorded items have the same created or
+// updated moment (the same rank), so a sort on it can't tell them apart.
+func shareMoment(a, b any) bool {
+	ma, mb := item(a), item(b)
+	for _, k := range []string{"created_at", "updated_at", "createdAt", "updatedAt"} {
+		if x, ok := ma[k].(string); ok && x == mb[k] && strings.HasPrefix(x, "{{"+clsTime+":") {
+			return true
+		}
+	}
+	return false
+}
+
+// idKeys are the keys a list item's database ID is under, REST and GraphQL.
+var idKeys = []string{"id", keyDatabaseID} //nolint:gochecknoglobals // a constant list

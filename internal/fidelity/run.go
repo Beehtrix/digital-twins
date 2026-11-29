@@ -104,6 +104,7 @@ func Run(ctx context.Context, root string) (*Report, error) {
 				rep.Used[j] = rep.Used[j] || u
 			}
 		}
+		inherit(results)
 		rep.Scenarios = append(rep.Scenarios, ScenarioResult{Scenario: s, Steps: results})
 	}
 	return rep, nil

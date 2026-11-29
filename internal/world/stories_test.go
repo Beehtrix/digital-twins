@@ -352,9 +352,13 @@ func TestSyncWindowEdges(t *testing.T) {
 // Comments at the edge and in one second. `since` keeps a comment updated
 // at the edge and drops one a second before; a fraction of a second rounds up
 // (observed, docs/rest-pull-requests.md "Query parameters"). Five comments in
-// one second on one pull request come back by ascending ID on both APIs, and
-// pages of two split them without loss (captured:
-// captures/20261129T040123Z-ties/036–045 and 047).
+// one second on one pull request come back by ascending ID on the per-PR list
+// and in GraphQL, and pages of two split them without loss (captured:
+// captures/20261129T040123Z-ties/036–045). On this repository-wide list the
+// ID order of same-second comments is the twin's choice: GitHub's follows no
+// rule there (captured: captures/20261129T135213Z-edges/116–123; ties/047's
+// agreement with ID order was luck), a declared divergence in
+// internal/fidelity.
 func TestSyncWindowComments(t *testing.T) {
 	t.Parallel()
 	s := newStoryTwin(t, "sync-window")
@@ -368,7 +372,7 @@ func TestSyncWindowComments(t *testing.T) {
 		got := s.list(repoComments + since).items
 		wantList(t, "comments since "+since, field(got, "body"), append([]string{"Edge comment 2.", "Edge comment 3."}, sameSecond...))
 		if ids := field(got, "id"); !slices.IsSortedFunc(ids, cmpNumeric) {
-			t.Errorf("comments since %s are not in ID order: %v", since, ids)
+			t.Errorf("comments since %s are not in the twin's ID order: %v", since, ids)
 		}
 	}
 	before := field(s.list(repoComments+ts(world.SyncEdge().Add(-time.Second))).items, "body")

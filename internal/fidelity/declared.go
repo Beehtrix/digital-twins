@@ -17,7 +17,7 @@ type Declared struct {
 	Reason string // why it's accepted, and where it's tracked
 
 	// What it matches. Empty means any. Where and NotImplemented are globs
-	// where * is any run of characters.
+	// where * is any run of characters and | separates alternatives.
 	Scenario       string
 	Steps          []int
 	FromStep       int // the first step it applies to, when a cause starts mid-scenario
@@ -66,9 +66,18 @@ func (d Declared) String() string {
 	return d.Cause + " (" + strings.Join(parts, " ") + ")"
 }
 
-// glob matches s against a pattern where * is any run of characters and
-// everything else is literal.
+// glob matches s against a pattern where * is any run of characters, | separates
+// alternatives, and everything else is literal.
 func glob(pattern, s string) bool {
+	for alt := range strings.SplitSeq(pattern, "|") {
+		if globOne(alt, s) {
+			return true
+		}
+	}
+	return false
+}
+
+func globOne(pattern, s string) bool {
 	parts := strings.Split(pattern, "*")
 	for i := range parts {
 		parts[i] = regexp.QuoteMeta(parts[i])
@@ -77,10 +86,14 @@ func glob(pattern, s string) bool {
 }
 
 // explain fills Cause and Reason from the first declaration that matches each
-// divergence, and returns which declarations matched any.
+// divergence, and returns which declarations matched any. Repeats are left
+// to inherit.
 func explain(divs []Divergence, decls []Declared) []bool {
 	used := make([]bool, len(decls))
 	for i := range divs {
+		if divs[i].Repeats != "" {
+			continue
+		}
 		for j, d := range decls {
 			if d.matches(divs[i]) {
 				divs[i].Cause, divs[i].Reason = d.Cause, d.Reason
@@ -90,4 +103,22 @@ func explain(divs []Divergence, decls []Declared) []bool {
 		}
 	}
 	return used
+}
+
+// inherit gives each repeat its first divergence's explanation, if it has
+// one. results are one scenario's steps, in order.
+func inherit(results []StepResult) {
+	first := map[string]Divergence{}
+	for i := range results {
+		for j := range results[i].Divergences {
+			d := &results[i].Divergences[j]
+			if d.Repeats == "" {
+				first[fmt.Sprintf("step %03d %s", d.Step, d.Where)] = *d
+				continue
+			}
+			if o, ok := first[d.Repeats]; ok {
+				d.Cause, d.Reason, d.NotImplemented = o.Cause, o.Reason, o.NotImplemented
+			}
+		}
+	}
 }

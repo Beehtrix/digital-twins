@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
 )
@@ -220,5 +222,64 @@ func TestReplayScriptedFault(t *testing.T) {
 		if diverged := misplaced[n] != want; diverged != (n == 11) {
 			t.Errorf("step %d with the fault on the second Private call: diverged %v\n%s", n, diverged, misplaced[n])
 		}
+	}
+}
+
+// TestUntie checks that a list reordered only among equal timestamps counts
+// the moves alone, and that anything else is still compared.
+func TestUntie(t *testing.T) {
+	rec := []string{
+		`[{"id":"{{id:1:num}}","created_at":"{{time:1:iso}}","a":1},{"id":"{{id:2:num}}","created_at":"{{time:1:iso}}","a":2}]`,
+		`[{"id":"{{id:1:num}}","created_at":"{{time:1:iso}}","a":1},{"id":"{{id:2:num}}","created_at":"{{time:2:iso}}","a":2}]`,
+	}
+	for _, tc := range []struct {
+		name, rec, twin, want string
+	}{
+		{"tie swapped", rec[0], `[{"id":8,"created_at":"2026-01-01T00:00:01Z","a":2},{"id":7,"created_at":"2026-01-01T00:00:01Z","a":1}]`,
+			"body[0] tie-order; body[1] tie-order"},
+		{"tie swapped, a field wrong", rec[0], `[{"id":8,"created_at":"2026-01-01T00:00:01Z","a":3},{"id":7,"created_at":"2026-01-01T00:00:01Z","a":1}]`,
+			"body[0] tie-order; body[1] tie-order; body[1].a value"},
+		{"not a tie", rec[1], `[{"id":8,"created_at":"2026-01-01T00:00:02Z","a":2},{"id":7,"created_at":"2026-01-01T00:00:01Z","a":1}]`,
+			"body[0].a value; body[0].id identity; body[1].a value; body[1].created_at order; body[1].id identity"},
+	} {
+		c := &comparison{b: newBinder(), stepAt: "step 002"}
+		c.b.bind(clsID, 1, "7", "step 001")
+		c.b.bind(clsID, 2, "8", "step 001")
+		recV, err := decodeBody(json.RawMessage(tc.rec))
+		if err != nil {
+			t.Fatal(err)
+		}
+		twinV, err := decodeBody(json.RawMessage(tc.twin))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.value("body", recV, twinV)
+		got := make([]string, 0, len(c.divs))
+		for _, d := range c.divs {
+			got = append(got, d.Where+" "+d.Kind)
+		}
+		slices.Sort(got)
+		if strings.Join(got, "; ") != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestRepeat checks that a moment read again with the same twin time
+// repeats the first divergence, and a different time doesn't.
+func TestRepeat(t *testing.T) {
+	b := newBinder()
+	t1, t2 := time.Date(2026, 1, 1, 0, 0, 1, 0, time.UTC), time.Date(2026, 1, 1, 0, 0, 2, 0, time.UTC)
+	if msg := b.bindTime(2, t2, "step 001 a"); msg != "" {
+		t.Fatal(msg)
+	}
+	if msg := b.bindTime(3, t1, "step 002 b"); msg == "" || strings.HasPrefix(msg, repeatPrefix) {
+		t.Fatalf("first: %q", msg)
+	}
+	if msg := b.bindTime(3, t1, "step 003 b"); msg != repeatPrefix+"step 002 b" {
+		t.Errorf("repeat: %q", msg)
+	}
+	if msg := b.bindTime(3, t1.Add(-time.Second), "step 004 b"); strings.HasPrefix(msg, repeatPrefix) {
+		t.Errorf("a different time is not a repeat: %q", msg)
 	}
 }

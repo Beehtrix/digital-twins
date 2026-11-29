@@ -78,10 +78,10 @@ func pullDeclarations() []Declared {
 	var d []Declared
 	for _, sc := range []string{scPRBumps, scReviewDecision} {
 		d = append(d,
-			Declared{Cause: causeAsync, Reason: async, Scenario: sc, Kind: DivOrder},
 			Declared{Cause: causeMergeable, Reason: mergeable, Scenario: sc, Where: "body*mergeable", Kind: DivType},
 		)
 	}
+	d = append(d, lagDeclarations(async)...)
 	return append(d,
 		Declared{Cause: causeMergeable, Reason: mergeable, Scenario: scPRBumps, Where: "body*mergeable", Kind: DivValue},
 		Declared{Cause: causeTestMerge, Reason: testMerge, Where: "body*merge_commit_sha", Kind: DivType},
@@ -97,12 +97,12 @@ func pullDeclarations() []Declared {
 		// Read 3 s after the bump: GraphQL DESC put #5 last and REST asc put
 		// it first, by its creation time (docs/domain-pull-requests.md).
 		Declared{Cause: causeSortLag, Reason: "a list ordered by updated is ordered by a stale value for a few seconds after a bump; the twin orders by the true updatedAt by default, and the lag belongs to a toggle (backlog: delayed-updatedat-bumps)",
-			Scenario: scTies, Steps: []int{18, 19}},
+			Scenario: scTies, Steps: []int{18, 19}, Kind: DivTieOrder},
 		// Within a second, GitHub's order was neither by ID nor reversed by
 		// direction: 13:52:30 came back by descending ID in asc and ascending
 		// in desc, 13:53:44 ascending in both (edges 116, 117, 119, 123).
 		Declared{Cause: causeTieOrder, Reason: "on GET /repos/{o}/{r}/issues/comments with sort=created or sort=updated, comments created in the same second come back in an order that isn't by ID, isn't reversed by direction, and differs from second to second; the twin breaks ties by ID in the sort's direction, as GitHub does on the per-PR list and in GraphQL (docs/domain-pull-requests.md)",
-			Scenario: scEdges, Steps: []int{116, 117, 119, 123}, Where: "body[*"},
+			Scenario: scEdges, Steps: []int{116, 117, 119, 123}, Kind: DivTieOrder},
 		Declared{Cause: causeReviewEdit, Reason: reviewEdit, Scenario: scPRBumps, FromStep: 279, Where: "body*reviews.nodes[*].body", Kind: DivValue},
 	)
 }
@@ -112,4 +112,33 @@ func graphQLDeclarations() []Declared {
 	return []Declared{
 		{Cause: causeValidation, Reason: validation, Scenario: scReads, Where: "body.errors*"},
 	}
+}
+
+// lagDeclarations are the timestamp orders GitHub's asynchronous writes
+// change, each at the read steps where it first shows (a moment read again
+// later is a repeat, explained with its first). Only timestamps, only
+// these steps: a bump the twin makes where GitHub makes none, such as on a
+// reaction, still fails.
+func lagDeclarations(async string) []Declared {
+	const labelLag = "the lab can't delete a label (03:48:46), whose delayed bump moves the PR's updatedAt on GitHub (backlog: label-deletion-and-defaults)"
+	const times = "body*updatedAt|body*updated_at|body*pushed_at|body*submitted_at|body*createdAt|body*publishedAt|body*submittedAt"
+	lag := func(cause, reason, scenario string, steps ...int) []Declared {
+		return []Declared{{Cause: cause, Reason: reason, Scenario: scenario, Steps: steps, Where: times, Kind: DivOrder}}
+	}
+	return slices.Concat(
+		lag(causeLabels, labelLag, scPRBumps, 67, 70),
+		// Pushes reach the PR about 1 s after pushed_at (contents API, the
+		// 2021 fast-forward); the force push didn't bump it at all.
+		lag(causeAsync, async, scPRBumps, 151, 152, 167, 172, 176, 181, 184),
+		// The issue comment edit (03:50:50), read a second later, unseen.
+		lag(causeAsync, async, scPRBumps, 192),
+		// Reviews, the reply, the review body edit, the approval, the change
+		// request, the comment, the dismissal: delayed bumps.
+		lag(causeAsync, async, scPRBumps, 240, 248, 251, 253, 285, 293, 296, 301, 312, 317, 336, 341, 344, 349, 352, 357),
+		// The head branch deleted 8 s after the merge, read before it showed.
+		lag(causeAsync, async, scPRBumps, 397),
+		// Five reviews, then pushes with stale dismissal on and off, the
+		// dismissal and two more reviews.
+		lag(causeAsync, async, scReviewDecision, 16, 24, 29, 32, 37, 40, 45, 48, 53, 57, 69, 85, 89, 94, 97, 102, 106, 118, 122, 127),
+	)
 }

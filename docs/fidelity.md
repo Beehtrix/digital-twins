@@ -55,6 +55,8 @@ Each recording replays against **one fresh twin**, seeded with the [lab world](#
 
 - `id`, `node` and `sha` must be a **bijection**: one of GitHub's IDs is always the same twin value, and two never share one (`identity`).
 - `time` must keep GitHub's **order**: equal ranks equal times, lower ranks earlier times (`order`). Exact values are never compared, so same-second ties and "this bumped `updatedAt`" are checked, but not the second it landed.
+- A moment that didn't fit, read again later with the same twin time, is a **repeat**: it still counts, but is explained exactly when its first divergence is. So a declaration names the step where a lag first shows, not every later read that shows the same moment.
+- A list with the same items (by IDs already bound) in another order, where each moved item shares a created or updated moment with the one in its place, is put in GitHub's order first: each move is one `tie-order` divergence, and every field is then compared item by item. A declared tie order can't hide a missing item or a wrong field.
 - Format placeholders check the format only (`format`).
 - Everything else is compared exactly (`value`, `type`), with fields `missing` from or `extra` in the twin's answer, and every recorded header. Comma-separated header values compare with their whitespace normalised.
 
@@ -67,7 +69,7 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 ## Declared divergences
 
-`internal/fidelity/declarations.go` lists the divergences accepted for now, each with a **root cause**, a reason, and where the fix is tracked. A declaration matches by scenario, steps (or from a step on), a glob on where, and kind. Explained divergences still count against fidelity; they just don't fail. A declaration that explains nothing is **stale** and fails, so the list can't outlive the twin's bugs. Root causes now:
+`internal/fidelity/declarations.go` lists the divergences accepted for now, each with a **root cause**, a reason, and where the fix is tracked. A declaration matches by scenario, steps (or from a step on), a glob on where (`|` separates alternatives), and kind. Declarations are kept narrow: each names the steps and kinds its cause produces, so a new bug at other steps fails (checked by mutation: making reactions bump the PR's `updatedAt` gives 21 unexplained values). Explained divergences still count against fidelity; they just don't fail. A declaration that explains nothing is **stale** and fails, so the list can't outlive the twin's bugs. Root causes now:
 
 | Cause | Tracked in |
 | --- | --- |
@@ -94,11 +96,11 @@ Each recorded value counts as one comparison, and a missing object counts every 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
 | `reads`           | 83.2%    | 0           |
-| `ties`            | 85.6%    | 0           |
+| `ties`            | 86.7%    | 0           |
 | `pr-bumps`        | 80.6%    | 0           |
 | `review-decision` | 81.3%    | 0           |
-| `edges`           | 87.8%    | 0           |
-| total             | 82.9%    | 0           |
+| `edges`           | 93.5%    | 0           |
+| total             | 84.3%    | 0           |
 
 The rest is mostly not implemented (`issues/get`, nested fields) and declared causes; `mise run fidelity` prints it by area and cause.
 

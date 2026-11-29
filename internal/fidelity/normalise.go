@@ -79,9 +79,12 @@ func decodeBody(raw json.RawMessage) (any, error) {
 	return v, nil
 }
 
+// keyDatabaseID is GraphQL's name for a database ID.
+const keyDatabaseID = "databaseId"
+
 // isIDKey says whether a number under this key is a database ID.
 func isIDKey(key string) bool {
-	return key == "id" || strings.HasSuffix(key, "_id") || key == "databaseId" || strings.HasSuffix(key, "DatabaseId")
+	return key == "id" || strings.HasSuffix(key, "_id") || key == keyDatabaseID || strings.HasSuffix(key, "DatabaseId")
 }
 
 // isNodeKey says whether a string under this key may be a node ID.
