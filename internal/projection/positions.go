@@ -49,17 +49,19 @@ func DecodePosition(c string) (int, error) {
 //
 // The flags follow the same observations, and differ from the keyset ones:
 // forward, HasNext is whether the window holds more than the page and
-// HasPrevious whether After is positive; backward, HasPrevious is whether the
-// window holds more and HasNext whether Before was given. Offset is not
-// supported (ErrPageArgs).
+// HasPrevious whether After (or Offset) is positive; backward, HasPrevious is
+// whether the window holds more and HasNext whether Before was given. Offset,
+// for REST's page numbers, skips that many rows and can't be combined with
+// the cursors or Backward (ErrPageArgs).
 func PaginatePositions[T any](items []T, p PageArgs) (Paged[T], error) {
 	if p.Size < 0 {
 		return Paged[T]{}, fmt.Errorf("%w: %d", ErrPageSize, p.Size)
 	}
-	if p.Offset != 0 {
-		return Paged[T]{}, fmt.Errorf("%w: positions have no offset", ErrPageArgs)
+	if p.Offset < 0 || (p.Offset > 0 && (p.Backward || p.After != "" || p.Before != "")) {
+		return Paged[T]{}, fmt.Errorf("%w: offset %d with backward %v, after %q, before %q", ErrPageArgs, p.Offset, p.Backward, p.After, p.Before)
 	}
-	var after, before int
+	// An offset (REST's page) is a window after that many rows.
+	after, before := p.Offset, 0
 	if p.After != "" {
 		n, err := DecodePosition(p.After)
 		if err != nil {

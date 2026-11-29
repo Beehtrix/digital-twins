@@ -116,6 +116,356 @@ func (s *Server) handleAppsListReposAccessibleToInstallationRequest(args [0]stri
 	}
 }
 
+// handleIssuesGetCommentRequest handles issues/get-comment operation.
+//
+// You can use the REST API to get comments on issues and pull requests. Every pull request is an
+// issue, but not every issue is a pull request.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/issues/comments/{comment_id}
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesGetCommentRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesGetCommentOperation,
+			ID:   "issues/get-comment",
+		}
+	)
+	params, err := decodeIssuesGetCommentParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesGetCommentRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesGetCommentOperation,
+			OperationSummary: "Get an issue comment",
+			OperationID:      "issues/get-comment",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "comment_id",
+					In:   "path",
+				}: params.CommentID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesGetCommentParams
+			Response = IssuesGetCommentRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesGetCommentParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesGetComment(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesGetComment(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesGetCommentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesListCommentsRequest handles issues/list-comments operation.
+//
+// You can use the REST API to list comments on issues and pull requests. Every pull request is an
+// issue, but not every issue is a pull request.
+//
+// Issue comments are ordered by ascending ID.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/comments
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesListCommentsRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesListCommentsOperation,
+			ID:   "issues/list-comments",
+		}
+	)
+	params, err := decodeIssuesListCommentsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesListCommentsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesListCommentsOperation,
+			OperationSummary: "List issue comments",
+			OperationID:      "issues/list-comments",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "since",
+					In:   "query",
+				}: params.Since,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesListCommentsParams
+			Response = IssuesListCommentsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesListCommentsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesListComments(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesListComments(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesListCommentsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesListCommentsForRepoRequest handles issues/list-comments-for-repo operation.
+//
+// You can use the REST API to list comments on issues and pull requests for a repository. Every pull
+// request is an issue, but not every issue is a pull request.
+//
+// By default, issue comments are ordered by ascending ID.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/issues/comments
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesListCommentsForRepoRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesListCommentsForRepoOperation,
+			ID:   "issues/list-comments-for-repo",
+		}
+	)
+	params, err := decodeIssuesListCommentsForRepoParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesListCommentsForRepoRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesListCommentsForRepoOperation,
+			OperationSummary: "List issue comments for a repository",
+			OperationID:      "issues/list-comments-for-repo",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "sort",
+					In:   "query",
+				}: params.Sort,
+				{
+					Name: "direction",
+					In:   "query",
+				}: params.Direction,
+				{
+					Name: "since",
+					In:   "query",
+				}: params.Since,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesListCommentsForRepoParams
+			Response = IssuesListCommentsForRepoRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesListCommentsForRepoParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesListCommentsForRepo(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesListCommentsForRepo(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesListCommentsForRepoResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleOrgsCheckMembershipForUserRequest handles orgs/check-membership-for-user operation.
 //
 // Check if a user is, publicly or privately, a member of the organization.
@@ -1139,6 +1489,1624 @@ func (s *Server) handleOrgsListPublicMembersRequest(args [1]string, argsEscaped 
 	}
 
 	if err := encodeOrgsListPublicMembersResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsGetRequest handles pulls/get operation.
+//
+// Draft pull requests are available in public repositories with GitHub Free and GitHub Free for
+// organizations, GitHub Pro, and legacy per-repository billing plans, and in public and private
+// repositories with GitHub Team and GitHub Enterprise Cloud. For more information, see
+// [GitHub's products] in the GitHub Help documentation.
+//
+// Lists details of a pull request by providing its number.
+//
+// When you get, [create], or [edit] a pull request, GitHub creates a merge commit to test whether the
+// pull request can be automatically merged into the base branch. This test commit is not added to the
+// base branch or the head branch. You can review the status of the test commit using the `mergeable`
+// key. For more information, see "[Checking mergeability of pull requests]".
+//
+// The value of the `mergeable` attribute can be `true`, `false`, or `null`. If the value is `null`,
+// then GitHub has started a background job to compute the mergeability. After giving the job time to
+// complete, resubmit the request. When the job finishes, you will see a non-`null` value for the
+// `mergeable` attribute in the response. If `mergeable` is `true`, then `merge_commit_sha` will be the
+// SHA of the test merge commit.
+//
+// The value of the `merge_commit_sha` attribute changes depending on the state of the pull request.
+// Before merging a pull request, the `merge_commit_sha` attribute holds the SHA of the test merge
+// commit. After merging a pull request, the `merge_commit_sha` attribute changes depending on how you
+// merged the pull request:
+//
+//   - If merged as a [merge commit], `merge_commit_sha` represents the SHA of the merge commit.
+//   - If merged via a [squash], `merge_commit_sha` represents the SHA of the squashed commit on the
+//     base branch.
+//   - If [rebased], `merge_commit_sha` represents the commit that the base branch was updated to.
+//
+// Pass the appropriate [media type] to fetch diff and patch formats.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//   - `application/vnd.github.diff`: For more information, see "[git-diff]" in the Git documentation.
+//     If a diff is corrupt, contact us through the [GitHub Support portal]. Include the repository name
+//     and pull request ID in your message.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}
+//
+// [GitHub's products]: https://docs.github.com/github/getting-started-with-github/githubs-products
+// [create]: https://docs.github.com/rest/pulls/pulls/#create-a-pull-request
+// [edit]: https://docs.github.com/rest/pulls/pulls#update-a-pull-request
+// [Checking mergeability of pull requests]: https://docs.github.com/rest/guides/getting-started-with-the-git-database-api#checking-mergeability-of-pull-requests
+// [merge commit]: https://docs.github.com/articles/about-merge-methods-on-github/
+// [squash]: https://docs.github.com/articles/about-merge-methods-on-github/#squashing-your-merge-commits
+// [rebased]: https://docs.github.com/articles/about-merge-methods-on-github/#rebasing-and-merging-your-commits
+// [media type]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+// [git-diff]: https://git-scm.com/docs/git-diff
+// [GitHub Support portal]: https://support.github.com/
+func (s *Server) handlePullsGetRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsGetOperation,
+			ID:   "pulls/get",
+		}
+	)
+	params, err := decodePullsGetParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response PullsGetRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsGetOperation,
+			OperationSummary: "Get a pull request",
+			OperationID:      "pulls/get",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "pull_number",
+					In:   "path",
+				}: params.PullNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsGetParams
+			Response = PullsGetRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsGetParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsGet(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsGet(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsGetResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsGetReviewRequest handles pulls/get-review operation.
+//
+// Retrieves a pull request review by its ID.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+//     include `body`. This is the default if you do not pass any specific media type.
+//   - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+//     markdown body. Response will include `body_text`.
+//   - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+//     Response will include `body_html`.
+//   - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+//     Response will include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handlePullsGetReviewRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsGetReviewOperation,
+			ID:   "pulls/get-review",
+		}
+	)
+	params, err := decodePullsGetReviewParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response PullsGetReviewRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsGetReviewOperation,
+			OperationSummary: "Get a review for a pull request",
+			OperationID:      "pulls/get-review",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "pull_number",
+					In:   "path",
+				}: params.PullNumber,
+				{
+					Name: "review_id",
+					In:   "path",
+				}: params.ReviewID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsGetReviewParams
+			Response = PullsGetReviewRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsGetReviewParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsGetReview(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsGetReview(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsGetReviewResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsGetReviewCommentRequest handles pulls/get-review-comment operation.
+//
+// Provides details for a specified review comment.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+//     include `body`. This is the default if you do not pass any specific media type.
+//   - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+//     markdown body. Response will include `body_text`.
+//   - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+//     Response will include `body_html`.
+//   - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+//     Response will include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/pulls/comments/{comment_id}
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handlePullsGetReviewCommentRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsGetReviewCommentOperation,
+			ID:   "pulls/get-review-comment",
+		}
+	)
+	params, err := decodePullsGetReviewCommentParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response PullsGetReviewCommentRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsGetReviewCommentOperation,
+			OperationSummary: "Get a review comment for a pull request",
+			OperationID:      "pulls/get-review-comment",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "comment_id",
+					In:   "path",
+				}: params.CommentID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsGetReviewCommentParams
+			Response = PullsGetReviewCommentRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsGetReviewCommentParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsGetReviewComment(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsGetReviewComment(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsGetReviewCommentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsListRequest handles pulls/list operation.
+//
+// Lists pull requests in a specified repository.
+//
+// Draft pull requests are available in public repositories with GitHub Free and GitHub Free for
+// organizations, GitHub Pro, and legacy per-repository billing plans, and in public and private
+// repositories with GitHub Team and GitHub Enterprise Cloud. For more information, see
+// [GitHub's products] in the GitHub Help documentation.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/pulls
+//
+// [GitHub's products]: https://docs.github.com/github/getting-started-with-github/githubs-products
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handlePullsListRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsListOperation,
+			ID:   "pulls/list",
+		}
+	)
+	params, err := decodePullsListParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response PullsListRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsListOperation,
+			OperationSummary: "List pull requests",
+			OperationID:      "pulls/list",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "state",
+					In:   "query",
+				}: params.State,
+				{
+					Name: "head",
+					In:   "query",
+				}: params.Head,
+				{
+					Name: "base",
+					In:   "query",
+				}: params.Base,
+				{
+					Name: "sort",
+					In:   "query",
+				}: params.Sort,
+				{
+					Name: "direction",
+					In:   "query",
+				}: params.Direction,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsListParams
+			Response = PullsListRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsListParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsList(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsList(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsListResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsListCommentsForReviewRequest handles pulls/list-comments-for-review operation.
+//
+// Lists comments for a specific pull request review.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+//     include `body`. This is the default if you do not pass any specific media type.
+//   - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+//     markdown body. Response will include `body_text`.
+//   - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+//     Response will include `body_html`.
+//   - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+//     Response will include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handlePullsListCommentsForReviewRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsListCommentsForReviewOperation,
+			ID:   "pulls/list-comments-for-review",
+		}
+	)
+	params, err := decodePullsListCommentsForReviewParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response PullsListCommentsForReviewRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsListCommentsForReviewOperation,
+			OperationSummary: "List comments for a pull request review",
+			OperationID:      "pulls/list-comments-for-review",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "pull_number",
+					In:   "path",
+				}: params.PullNumber,
+				{
+					Name: "review_id",
+					In:   "path",
+				}: params.ReviewID,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsListCommentsForReviewParams
+			Response = PullsListCommentsForReviewRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsListCommentsForReviewParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsListCommentsForReview(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsListCommentsForReview(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsListCommentsForReviewResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsListCommitsRequest handles pulls/list-commits operation.
+//
+// Lists a maximum of 250 commits for a pull request. To receive a complete commit list for pull
+// requests with more than 250 commits, use the [List commits] endpoint.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}/commits
+//
+// [List commits]: https://docs.github.com/rest/commits/commits#list-commits
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handlePullsListCommitsRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsListCommitsOperation,
+			ID:   "pulls/list-commits",
+		}
+	)
+	params, err := decodePullsListCommitsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *PullsListCommitsOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsListCommitsOperation,
+			OperationSummary: "List commits on a pull request",
+			OperationID:      "pulls/list-commits",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "pull_number",
+					In:   "path",
+				}: params.PullNumber,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsListCommitsParams
+			Response = *PullsListCommitsOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsListCommitsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsListCommits(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsListCommits(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsListCommitsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsListFilesRequest handles pulls/list-files operation.
+//
+// Lists the files in a specified pull request.
+//
+//	[!NOTE] Responses include a maximum of 3000 files. The paginated response returns 30 files per page
+//	by default.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}/files
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handlePullsListFilesRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsListFilesOperation,
+			ID:   "pulls/list-files",
+		}
+	)
+	params, err := decodePullsListFilesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response PullsListFilesRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsListFilesOperation,
+			OperationSummary: "List pull requests files",
+			OperationID:      "pulls/list-files",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "pull_number",
+					In:   "path",
+				}: params.PullNumber,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsListFilesParams
+			Response = PullsListFilesRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsListFilesParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsListFiles(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsListFiles(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsListFilesResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsListRequestedReviewersRequest handles pulls/list-requested-reviewers operation.
+//
+// Gets the users or teams whose review is requested for a pull request. Once a requested reviewer
+// submits a review, they are no longer considered a requested reviewer. Their review will instead be
+// returned by the [List reviews for a pull request] operation.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers
+//
+// [List reviews for a pull request]: https://docs.github.com/rest/pulls/reviews#list-reviews-for-a-pull-request
+func (s *Server) handlePullsListRequestedReviewersRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsListRequestedReviewersOperation,
+			ID:   "pulls/list-requested-reviewers",
+		}
+	)
+	params, err := decodePullsListRequestedReviewersParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *PullRequestReviewRequestHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsListRequestedReviewersOperation,
+			OperationSummary: "Get all requested reviewers for a pull request",
+			OperationID:      "pulls/list-requested-reviewers",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "pull_number",
+					In:   "path",
+				}: params.PullNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsListRequestedReviewersParams
+			Response = *PullRequestReviewRequestHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsListRequestedReviewersParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsListRequestedReviewers(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsListRequestedReviewers(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsListRequestedReviewersResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsListReviewCommentsRequest handles pulls/list-review-comments operation.
+//
+// Lists all review comments for a specified pull request. By default, review comments are in ascending
+// order by ID.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+//     include `body`. This is the default if you do not pass any specific media type.
+//   - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+//     markdown body. Response will include `body_text`.
+//   - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+//     Response will include `body_html`.
+//   - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+//     Response will include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}/comments
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handlePullsListReviewCommentsRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsListReviewCommentsOperation,
+			ID:   "pulls/list-review-comments",
+		}
+	)
+	params, err := decodePullsListReviewCommentsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *PullsListReviewCommentsOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsListReviewCommentsOperation,
+			OperationSummary: "List review comments on a pull request",
+			OperationID:      "pulls/list-review-comments",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "pull_number",
+					In:   "path",
+				}: params.PullNumber,
+				{
+					Name: "sort",
+					In:   "query",
+				}: params.Sort,
+				{
+					Name: "direction",
+					In:   "query",
+				}: params.Direction,
+				{
+					Name: "since",
+					In:   "query",
+				}: params.Since,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsListReviewCommentsParams
+			Response = *PullsListReviewCommentsOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsListReviewCommentsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsListReviewComments(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsListReviewComments(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsListReviewCommentsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsListReviewCommentsForRepoRequest handles pulls/list-review-comments-for-repo operation.
+//
+// Lists review comments for all pull requests in a repository. By default, review comments are in
+// ascending order by ID.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+//     include `body`. This is the default if you do not pass any specific media type.
+//   - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+//     markdown body. Response will include `body_text`.
+//   - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+//     Response will include `body_html`.
+//   - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+//     Response will include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/pulls/comments
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handlePullsListReviewCommentsForRepoRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsListReviewCommentsForRepoOperation,
+			ID:   "pulls/list-review-comments-for-repo",
+		}
+	)
+	params, err := decodePullsListReviewCommentsForRepoParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *PullsListReviewCommentsForRepoOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsListReviewCommentsForRepoOperation,
+			OperationSummary: "List review comments in a repository",
+			OperationID:      "pulls/list-review-comments-for-repo",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "sort",
+					In:   "query",
+				}: params.Sort,
+				{
+					Name: "direction",
+					In:   "query",
+				}: params.Direction,
+				{
+					Name: "since",
+					In:   "query",
+				}: params.Since,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsListReviewCommentsForRepoParams
+			Response = *PullsListReviewCommentsForRepoOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsListReviewCommentsForRepoParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsListReviewCommentsForRepo(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsListReviewCommentsForRepo(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsListReviewCommentsForRepoResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handlePullsListReviewsRequest handles pulls/list-reviews operation.
+//
+// Lists all reviews for a specified pull request. The list of reviews returns in chronological order.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+//     include `body`. This is the default if you do not pass any specific media type.
+//   - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+//     markdown body. Response will include `body_text`.
+//   - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+//     Response will include `body_html`.
+//   - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+//     Response will include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handlePullsListReviewsRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsListReviewsOperation,
+			ID:   "pulls/list-reviews",
+		}
+	)
+	params, err := decodePullsListReviewsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *PullsListReviewsOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsListReviewsOperation,
+			OperationSummary: "List reviews for a pull request",
+			OperationID:      "pulls/list-reviews",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "pull_number",
+					In:   "path",
+				}: params.PullNumber,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsListReviewsParams
+			Response = *PullsListReviewsOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsListReviewsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsListReviews(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsListReviews(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsListReviewsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReactionsListForIssueRequest handles reactions/list-for-issue operation.
+//
+// List the reactions to an [issue].
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/reactions
+//
+// [issue]: https://docs.github.com/rest/issues/issues#get-an-issue
+func (s *Server) handleReactionsListForIssueRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReactionsListForIssueOperation,
+			ID:   "reactions/list-for-issue",
+		}
+	)
+	params, err := decodeReactionsListForIssueParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReactionsListForIssueRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReactionsListForIssueOperation,
+			OperationSummary: "List reactions for an issue",
+			OperationID:      "reactions/list-for-issue",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "content",
+					In:   "query",
+				}: params.Content,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReactionsListForIssueParams
+			Response = ReactionsListForIssueRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReactionsListForIssueParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReactionsListForIssue(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReactionsListForIssue(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReactionsListForIssueResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReactionsListForIssueCommentRequest handles reactions/list-for-issue-comment operation.
+//
+// List the reactions to an [issue comment].
+//
+// GET /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions
+//
+// [issue comment]: https://docs.github.com/rest/issues/comments#get-an-issue-comment
+func (s *Server) handleReactionsListForIssueCommentRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReactionsListForIssueCommentOperation,
+			ID:   "reactions/list-for-issue-comment",
+		}
+	)
+	params, err := decodeReactionsListForIssueCommentParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReactionsListForIssueCommentRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReactionsListForIssueCommentOperation,
+			OperationSummary: "List reactions for an issue comment",
+			OperationID:      "reactions/list-for-issue-comment",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "comment_id",
+					In:   "path",
+				}: params.CommentID,
+				{
+					Name: "content",
+					In:   "query",
+				}: params.Content,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReactionsListForIssueCommentParams
+			Response = ReactionsListForIssueCommentRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReactionsListForIssueCommentParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReactionsListForIssueComment(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReactionsListForIssueComment(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReactionsListForIssueCommentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReactionsListForPullRequestReviewCommentRequest handles reactions/list-for-pull-request-review-comment operation.
+//
+// List the reactions to a [pull request review comment].
+//
+// GET /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions
+//
+// [pull request review comment]: https://docs.github.com/rest/pulls/comments#get-a-review-comment-for-a-pull-request
+func (s *Server) handleReactionsListForPullRequestReviewCommentRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReactionsListForPullRequestReviewCommentOperation,
+			ID:   "reactions/list-for-pull-request-review-comment",
+		}
+	)
+	params, err := decodeReactionsListForPullRequestReviewCommentParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReactionsListForPullRequestReviewCommentRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReactionsListForPullRequestReviewCommentOperation,
+			OperationSummary: "List reactions for a pull request review comment",
+			OperationID:      "reactions/list-for-pull-request-review-comment",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "comment_id",
+					In:   "path",
+				}: params.CommentID,
+				{
+					Name: "content",
+					In:   "query",
+				}: params.Content,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReactionsListForPullRequestReviewCommentParams
+			Response = ReactionsListForPullRequestReviewCommentRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReactionsListForPullRequestReviewCommentParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReactionsListForPullRequestReviewComment(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReactionsListForPullRequestReviewComment(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReactionsListForPullRequestReviewCommentResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

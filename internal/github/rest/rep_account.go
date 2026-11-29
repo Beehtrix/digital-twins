@@ -1,6 +1,7 @@
 package rest
 
 import (
+	"strings"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
@@ -29,11 +30,21 @@ func optString(s *string) any {
 // simpleUser is the simple-user of an account: a member, an owner, a
 // collaborator's identity. type is "Organization" for an organisation (a
 // repository's owner) and "Bot" for an App's bot.
+//
+// A bot's login ends "[bot]", escaped in its API URLs, and its page and
+// avatar are its App's (observed 2026-11-29 on
+// copilot-pull-request-reviewer[bot]: url /users/copilot-pull-request-reviewer%5Bbot%5D,
+// html_url https://github.com/apps/copilot-pull-request-reviewer and avatar
+// /in/<app id>). The twin gives a bot its App's ID, so the avatar is by ID.
 func (x *exchange) simpleUser(a orgproj.Actor) *obj {
+	html, av := webURL+a.Login, avatar(a.ID)
+	if slug, ok := strings.CutSuffix(a.Login, orgdomain.BotSuffix); ok && a.Kind == orgproj.KindBot {
+		html, av = webURL+"apps/"+slug, urls.AppAvatar(a.ID, nil)
+	}
 	o := newObj().
 		set("login", a.Login).set("id", a.ID).set("node_id", a.NodeID()).
-		set("avatar_url", avatar(a.ID)).set("gravatar_id", gravatarID).
-		set("url", x.userAPI(a)).set("html_url", webURL+a.Login)
+		set("avatar_url", av).set("gravatar_id", gravatarID).
+		set("url", x.userAPI(a)).set("html_url", html)
 	for _, t := range accountTemplates() {
 		o.set(t.field, x.userAPI(a)+t.suffix)
 	}

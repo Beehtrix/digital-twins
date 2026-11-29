@@ -14,6 +14,70 @@ type Handler interface {
 	//
 	// GET /installation/repositories
 	AppsListReposAccessibleToInstallation(ctx context.Context, params AppsListReposAccessibleToInstallationParams) (AppsListReposAccessibleToInstallationRes, error)
+	// IssuesGetComment implements issues/get-comment operation.
+	//
+	// You can use the REST API to get comments on issues and pull requests. Every pull request is an
+	// issue, but not every issue is a pull request.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/issues/comments/{comment_id}
+	IssuesGetComment(ctx context.Context, params IssuesGetCommentParams) (IssuesGetCommentRes, error)
+	// IssuesListComments implements issues/list-comments operation.
+	//
+	// You can use the REST API to list comments on issues and pull requests. Every pull request is an
+	// issue, but not every issue is a pull request.
+	//
+	// Issue comments are ordered by ascending ID.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/comments
+	IssuesListComments(ctx context.Context, params IssuesListCommentsParams) (IssuesListCommentsRes, error)
+	// IssuesListCommentsForRepo implements issues/list-comments-for-repo operation.
+	//
+	// You can use the REST API to list comments on issues and pull requests for a repository. Every pull
+	// request is an issue, but not every issue is a pull request.
+	//
+	// By default, issue comments are ordered by ascending ID.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/issues/comments
+	IssuesListCommentsForRepo(ctx context.Context, params IssuesListCommentsForRepoParams) (IssuesListCommentsForRepoRes, error)
 	// OrgsCheckMembershipForUser implements orgs/check-membership-for-user operation.
 	//
 	// Check if a user is, publicly or privately, a member of the organization.
@@ -111,6 +175,284 @@ type Handler interface {
 	//
 	// GET /orgs/{org}/public_members
 	OrgsListPublicMembers(ctx context.Context, params OrgsListPublicMembersParams) (*OrgsListPublicMembersOKHeaders, error)
+	// PullsGet implements pulls/get operation.
+	//
+	// Draft pull requests are available in public repositories with GitHub Free and GitHub Free for
+	// organizations, GitHub Pro, and legacy per-repository billing plans, and in public and private
+	// repositories with GitHub Team and GitHub Enterprise Cloud. For more information, see
+	// [GitHub's products] in the GitHub Help documentation.
+	//
+	// Lists details of a pull request by providing its number.
+	//
+	// When you get, [create], or [edit] a pull request, GitHub creates a merge commit to test whether the
+	// pull request can be automatically merged into the base branch. This test commit is not added to the
+	// base branch or the head branch. You can review the status of the test commit using the `mergeable`
+	// key. For more information, see "[Checking mergeability of pull requests]".
+	//
+	// The value of the `mergeable` attribute can be `true`, `false`, or `null`. If the value is `null`,
+	// then GitHub has started a background job to compute the mergeability. After giving the job time to
+	// complete, resubmit the request. When the job finishes, you will see a non-`null` value for the
+	// `mergeable` attribute in the response. If `mergeable` is `true`, then `merge_commit_sha` will be the
+	// SHA of the test merge commit.
+	//
+	// The value of the `merge_commit_sha` attribute changes depending on the state of the pull request.
+	// Before merging a pull request, the `merge_commit_sha` attribute holds the SHA of the test merge
+	// commit. After merging a pull request, the `merge_commit_sha` attribute changes depending on how you
+	// merged the pull request:
+	//
+	//  - If merged as a [merge commit], `merge_commit_sha` represents the SHA of the merge commit.
+	//  - If merged via a [squash], `merge_commit_sha` represents the SHA of the squashed commit on the
+	//    base branch.
+	//  - If [rebased], `merge_commit_sha` represents the commit that the base branch was updated to.
+	//
+	// Pass the appropriate [media type] to fetch diff and patch formats.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//  - `application/vnd.github.diff`: For more information, see "[git-diff]" in the Git documentation.
+	//    If a diff is corrupt, contact us through the [GitHub Support portal]. Include the repository name
+	//    and pull request ID in your message.
+	//
+	// [GitHub's products]: https://docs.github.com/github/getting-started-with-github/githubs-products
+	// [create]: https://docs.github.com/rest/pulls/pulls/#create-a-pull-request
+	// [edit]: https://docs.github.com/rest/pulls/pulls#update-a-pull-request
+	// [Checking mergeability of pull requests]: https://docs.github.com/rest/guides/getting-started-with-the-git-database-api#checking-mergeability-of-pull-requests
+	// [merge commit]: https://docs.github.com/articles/about-merge-methods-on-github/
+	// [squash]: https://docs.github.com/articles/about-merge-methods-on-github/#squashing-your-merge-commits
+	// [rebased]: https://docs.github.com/articles/about-merge-methods-on-github/#rebasing-and-merging-your-commits
+	// [media type]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	// [git-diff]: https://git-scm.com/docs/git-diff
+	// [GitHub Support portal]: https://support.github.com/
+	//
+	// GET /repos/{owner}/{repo}/pulls/{pull_number}
+	PullsGet(ctx context.Context, params PullsGetParams) (PullsGetRes, error)
+	// PullsGetReview implements pulls/get-review operation.
+	//
+	// Retrieves a pull request review by its ID.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+	//    include `body`. This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+	//    markdown body. Response will include `body_text`.
+	//  - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+	//    Response will include `body_html`.
+	//  - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+	//    Response will include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}
+	PullsGetReview(ctx context.Context, params PullsGetReviewParams) (PullsGetReviewRes, error)
+	// PullsGetReviewComment implements pulls/get-review-comment operation.
+	//
+	// Provides details for a specified review comment.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+	//    include `body`. This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+	//    markdown body. Response will include `body_text`.
+	//  - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+	//    Response will include `body_html`.
+	//  - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+	//    Response will include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/pulls/comments/{comment_id}
+	PullsGetReviewComment(ctx context.Context, params PullsGetReviewCommentParams) (PullsGetReviewCommentRes, error)
+	// PullsList implements pulls/list operation.
+	//
+	// Lists pull requests in a specified repository.
+	//
+	// Draft pull requests are available in public repositories with GitHub Free and GitHub Free for
+	// organizations, GitHub Pro, and legacy per-repository billing plans, and in public and private
+	// repositories with GitHub Team and GitHub Enterprise Cloud. For more information, see
+	// [GitHub's products] in the GitHub Help documentation.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [GitHub's products]: https://docs.github.com/github/getting-started-with-github/githubs-products
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/pulls
+	PullsList(ctx context.Context, params PullsListParams) (PullsListRes, error)
+	// PullsListCommentsForReview implements pulls/list-comments-for-review operation.
+	//
+	// Lists comments for a specific pull request review.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+	//    include `body`. This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+	//    markdown body. Response will include `body_text`.
+	//  - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+	//    Response will include `body_html`.
+	//  - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+	//    Response will include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments
+	PullsListCommentsForReview(ctx context.Context, params PullsListCommentsForReviewParams) (PullsListCommentsForReviewRes, error)
+	// PullsListCommits implements pulls/list-commits operation.
+	//
+	// Lists a maximum of 250 commits for a pull request. To receive a complete commit list for pull
+	// requests with more than 250 commits, use the [List commits] endpoint.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [List commits]: https://docs.github.com/rest/commits/commits#list-commits
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/pulls/{pull_number}/commits
+	PullsListCommits(ctx context.Context, params PullsListCommitsParams) (*PullsListCommitsOKHeaders, error)
+	// PullsListFiles implements pulls/list-files operation.
+	//
+	// Lists the files in a specified pull request.
+	//
+	// 	[!NOTE] Responses include a maximum of 3000 files. The paginated response returns 30 files per page
+	// 	by default.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/pulls/{pull_number}/files
+	PullsListFiles(ctx context.Context, params PullsListFilesParams) (PullsListFilesRes, error)
+	// PullsListRequestedReviewers implements pulls/list-requested-reviewers operation.
+	//
+	// Gets the users or teams whose review is requested for a pull request. Once a requested reviewer
+	// submits a review, they are no longer considered a requested reviewer. Their review will instead be
+	// returned by the [List reviews for a pull request] operation.
+	//
+	// [List reviews for a pull request]: https://docs.github.com/rest/pulls/reviews#list-reviews-for-a-pull-request
+	//
+	// GET /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers
+	PullsListRequestedReviewers(ctx context.Context, params PullsListRequestedReviewersParams) (*PullRequestReviewRequestHeaders, error)
+	// PullsListReviewComments implements pulls/list-review-comments operation.
+	//
+	// Lists all review comments for a specified pull request. By default, review comments are in ascending
+	// order by ID.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+	//    include `body`. This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+	//    markdown body. Response will include `body_text`.
+	//  - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+	//    Response will include `body_html`.
+	//  - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+	//    Response will include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/pulls/{pull_number}/comments
+	PullsListReviewComments(ctx context.Context, params PullsListReviewCommentsParams) (*PullsListReviewCommentsOKHeaders, error)
+	// PullsListReviewCommentsForRepo implements pulls/list-review-comments-for-repo operation.
+	//
+	// Lists review comments for all pull requests in a repository. By default, review comments are in
+	// ascending order by ID.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+	//    include `body`. This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+	//    markdown body. Response will include `body_text`.
+	//  - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+	//    Response will include `body_html`.
+	//  - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+	//    Response will include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/pulls/comments
+	PullsListReviewCommentsForRepo(ctx context.Context, params PullsListReviewCommentsForRepoParams) (*PullsListReviewCommentsForRepoOKHeaders, error)
+	// PullsListReviews implements pulls/list-reviews operation.
+	//
+	// Lists all reviews for a specified pull request. The list of reviews returns in chronological order.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github-commitcomment.raw+json`: Returns the raw markdown body. Response will
+	//    include `body`. This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github-commitcomment.text+json`: Returns a text only representation of the
+	//    markdown body. Response will include `body_text`.
+	//  - `application/vnd.github-commitcomment.html+json`: Returns HTML rendered from the body's markdown.
+	//    Response will include `body_html`.
+	//  - `application/vnd.github-commitcomment.full+json`: Returns raw, text, and HTML representations.
+	//    Response will include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews
+	PullsListReviews(ctx context.Context, params PullsListReviewsParams) (*PullsListReviewsOKHeaders, error)
+	// ReactionsListForIssue implements reactions/list-for-issue operation.
+	//
+	// List the reactions to an [issue].
+	//
+	// [issue]: https://docs.github.com/rest/issues/issues#get-an-issue
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/reactions
+	ReactionsListForIssue(ctx context.Context, params ReactionsListForIssueParams) (ReactionsListForIssueRes, error)
+	// ReactionsListForIssueComment implements reactions/list-for-issue-comment operation.
+	//
+	// List the reactions to an [issue comment].
+	//
+	// [issue comment]: https://docs.github.com/rest/issues/comments#get-an-issue-comment
+	//
+	// GET /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions
+	ReactionsListForIssueComment(ctx context.Context, params ReactionsListForIssueCommentParams) (ReactionsListForIssueCommentRes, error)
+	// ReactionsListForPullRequestReviewComment implements reactions/list-for-pull-request-review-comment operation.
+	//
+	// List the reactions to a [pull request review comment].
+	//
+	// [pull request review comment]: https://docs.github.com/rest/pulls/comments#get-a-review-comment-for-a-pull-request
+	//
+	// GET /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions
+	ReactionsListForPullRequestReviewComment(ctx context.Context, params ReactionsListForPullRequestReviewCommentParams) (ReactionsListForPullRequestReviewCommentRes, error)
 	// ReposGet implements repos/get operation.
 	//
 	// The `parent` and `source` objects are present when the repository is a fork. `parent` is the

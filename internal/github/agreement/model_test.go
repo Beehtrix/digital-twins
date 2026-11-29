@@ -282,12 +282,12 @@ func restOne(c *client, v world.Viewer, p string, cols []column) result {
 // restMany reads a REST list as rows, one per element.
 func restMany(c *client, v world.Viewer, p string, cols []column) result {
 	c.t.Helper()
-	return restList(c, v, p, "", "", cols)
+	return restList(c, v, p, "", cols)
 }
 
 // restList is restMany for a body that is an object holding the list (under
-// listKey), or whose elements hold the row's object under key.
-func restList(c *client, v world.Viewer, p, listKey, key string, cols []column) result {
+// listKey).
+func restList(c *client, v world.Viewer, p, listKey string, cols []column) result {
 	c.t.Helper()
 	first, items := c.getPages(v, p, listKey)
 	if out := restOutcome(c.t, first); out != answered {
@@ -296,9 +296,6 @@ func restList(c *client, v world.Viewer, p, listKey, key string, cols []column) 
 	out := result{outcome: answered, rows: []fact{}, detail: first.raw}
 	for _, it := range items {
 		o := obj(it)
-		if key != "" {
-			o = obj(o[key])
-		}
 		out.rows = append(out.rows, restFact(cols, o))
 		out.keys = append(out.keys, keysOf(o)...)
 	}

@@ -1033,6 +1033,192 @@ type AppsListReposAccessibleToInstallationUnauthorized BasicError
 func (*AppsListReposAccessibleToInstallationUnauthorized) appsListReposAccessibleToInstallationRes() {
 }
 
+// How the author is associated with the repository.
+// Ref: #/components/schemas/author-association
+type AuthorAssociation string
+
+const (
+	AuthorAssociationCOLLABORATOR         AuthorAssociation = "COLLABORATOR"
+	AuthorAssociationCONTRIBUTOR          AuthorAssociation = "CONTRIBUTOR"
+	AuthorAssociationFIRSTTIMER           AuthorAssociation = "FIRST_TIMER"
+	AuthorAssociationFIRSTTIMECONTRIBUTOR AuthorAssociation = "FIRST_TIME_CONTRIBUTOR"
+	AuthorAssociationMANNEQUIN            AuthorAssociation = "MANNEQUIN"
+	AuthorAssociationMEMBER               AuthorAssociation = "MEMBER"
+	AuthorAssociationNONE                 AuthorAssociation = "NONE"
+	AuthorAssociationOWNER                AuthorAssociation = "OWNER"
+)
+
+// AllValues returns all AuthorAssociation values.
+func (AuthorAssociation) AllValues() []AuthorAssociation {
+	return []AuthorAssociation{
+		AuthorAssociationCOLLABORATOR,
+		AuthorAssociationCONTRIBUTOR,
+		AuthorAssociationFIRSTTIMER,
+		AuthorAssociationFIRSTTIMECONTRIBUTOR,
+		AuthorAssociationMANNEQUIN,
+		AuthorAssociationMEMBER,
+		AuthorAssociationNONE,
+		AuthorAssociationOWNER,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AuthorAssociation) MarshalText() ([]byte, error) {
+	switch s {
+	case AuthorAssociationCOLLABORATOR:
+		return []byte(s), nil
+	case AuthorAssociationCONTRIBUTOR:
+		return []byte(s), nil
+	case AuthorAssociationFIRSTTIMER:
+		return []byte(s), nil
+	case AuthorAssociationFIRSTTIMECONTRIBUTOR:
+		return []byte(s), nil
+	case AuthorAssociationMANNEQUIN:
+		return []byte(s), nil
+	case AuthorAssociationMEMBER:
+		return []byte(s), nil
+	case AuthorAssociationNONE:
+		return []byte(s), nil
+	case AuthorAssociationOWNER:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AuthorAssociation) UnmarshalText(data []byte) error {
+	switch AuthorAssociation(data) {
+	case AuthorAssociationCOLLABORATOR:
+		*s = AuthorAssociationCOLLABORATOR
+		return nil
+	case AuthorAssociationCONTRIBUTOR:
+		*s = AuthorAssociationCONTRIBUTOR
+		return nil
+	case AuthorAssociationFIRSTTIMER:
+		*s = AuthorAssociationFIRSTTIMER
+		return nil
+	case AuthorAssociationFIRSTTIMECONTRIBUTOR:
+		*s = AuthorAssociationFIRSTTIMECONTRIBUTOR
+		return nil
+	case AuthorAssociationMANNEQUIN:
+		*s = AuthorAssociationMANNEQUIN
+		return nil
+	case AuthorAssociationMEMBER:
+		*s = AuthorAssociationMEMBER
+		return nil
+	case AuthorAssociationNONE:
+		*s = AuthorAssociationNONE
+		return nil
+	case AuthorAssociationOWNER:
+		*s = AuthorAssociationOWNER
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The status of auto merging a pull request.
+// Ref: #/components/schemas/auto-merge
+type AutoMerge struct {
+	EnabledBy SimpleUser `json:"enabled_by"`
+	// The merge method to use.
+	MergeMethod AutoMergeMergeMethod `json:"merge_method"`
+	// Title for the merge commit message.
+	CommitTitle string `json:"commit_title"`
+	// Commit message for the merge commit.
+	CommitMessage string `json:"commit_message"`
+}
+
+// GetEnabledBy returns the value of EnabledBy.
+func (s *AutoMerge) GetEnabledBy() SimpleUser {
+	return s.EnabledBy
+}
+
+// GetMergeMethod returns the value of MergeMethod.
+func (s *AutoMerge) GetMergeMethod() AutoMergeMergeMethod {
+	return s.MergeMethod
+}
+
+// GetCommitTitle returns the value of CommitTitle.
+func (s *AutoMerge) GetCommitTitle() string {
+	return s.CommitTitle
+}
+
+// GetCommitMessage returns the value of CommitMessage.
+func (s *AutoMerge) GetCommitMessage() string {
+	return s.CommitMessage
+}
+
+// SetEnabledBy sets the value of EnabledBy.
+func (s *AutoMerge) SetEnabledBy(val SimpleUser) {
+	s.EnabledBy = val
+}
+
+// SetMergeMethod sets the value of MergeMethod.
+func (s *AutoMerge) SetMergeMethod(val AutoMergeMergeMethod) {
+	s.MergeMethod = val
+}
+
+// SetCommitTitle sets the value of CommitTitle.
+func (s *AutoMerge) SetCommitTitle(val string) {
+	s.CommitTitle = val
+}
+
+// SetCommitMessage sets the value of CommitMessage.
+func (s *AutoMerge) SetCommitMessage(val string) {
+	s.CommitMessage = val
+}
+
+// The merge method to use.
+type AutoMergeMergeMethod string
+
+const (
+	AutoMergeMergeMethodMerge  AutoMergeMergeMethod = "merge"
+	AutoMergeMergeMethodSquash AutoMergeMergeMethod = "squash"
+	AutoMergeMergeMethodRebase AutoMergeMergeMethod = "rebase"
+)
+
+// AllValues returns all AutoMergeMergeMethod values.
+func (AutoMergeMergeMethod) AllValues() []AutoMergeMergeMethod {
+	return []AutoMergeMergeMethod{
+		AutoMergeMergeMethodMerge,
+		AutoMergeMergeMethodSquash,
+		AutoMergeMergeMethodRebase,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AutoMergeMergeMethod) MarshalText() ([]byte, error) {
+	switch s {
+	case AutoMergeMergeMethodMerge:
+		return []byte(s), nil
+	case AutoMergeMergeMethodSquash:
+		return []byte(s), nil
+	case AutoMergeMergeMethodRebase:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AutoMergeMergeMethod) UnmarshalText(data []byte) error {
+	switch AutoMergeMergeMethod(data) {
+	case AutoMergeMergeMethodMerge:
+		*s = AutoMergeMergeMethodMerge
+		return nil
+	case AutoMergeMergeMethodSquash:
+		*s = AutoMergeMergeMethodSquash
+		return nil
+	case AutoMergeMergeMethodRebase:
+		*s = AutoMergeMergeMethodRebase
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // Basic Error.
 // Ref: #/components/schemas/basic-error
 type BasicError struct {
@@ -1082,11 +1268,19 @@ func (s *BasicError) SetStatus(val OptString) {
 	s.Status = val
 }
 
-func (*BasicError) orgsGetRes()                             {}
-func (*BasicError) orgsListPendingInvitationsRes()          {}
-func (*BasicError) reposGetCollaboratorPermissionLevelRes() {}
-func (*BasicError) reposListCollaboratorsRes()              {}
-func (*BasicError) usersGetByUsernameRes()                  {}
+func (*BasicError) issuesGetCommentRes()                         {}
+func (*BasicError) issuesListCommentsForRepoRes()                {}
+func (*BasicError) orgsGetRes()                                  {}
+func (*BasicError) orgsListPendingInvitationsRes()               {}
+func (*BasicError) pullsGetReviewCommentRes()                    {}
+func (*BasicError) pullsGetReviewRes()                           {}
+func (*BasicError) pullsListCommentsForReviewRes()               {}
+func (*BasicError) pullsListFilesRes()                           {}
+func (*BasicError) reactionsListForIssueCommentRes()             {}
+func (*BasicError) reactionsListForPullRequestReviewCommentRes() {}
+func (*BasicError) reposGetCollaboratorPermissionLevelRes()      {}
+func (*BasicError) reposListCollaboratorsRes()                   {}
+func (*BasicError) usersGetByUsernameRes()                       {}
 
 // Collaborator.
 // Ref: #/components/schemas/collaborator
@@ -1381,6 +1575,576 @@ func (s *CollaboratorPermissions) SetMaintain(val OptBool) {
 func (s *CollaboratorPermissions) SetAdmin(val bool) {
 	s.Admin = val
 }
+
+// Commit.
+// Ref: #/components/schemas/commit
+type Commit struct {
+	URL         string              `json:"url"`
+	Sha         string              `json:"sha"`
+	NodeID      string              `json:"node_id"`
+	HTMLURL     string              `json:"html_url"`
+	CommentsURL string              `json:"comments_url"`
+	Commit      CommitCommit        `json:"commit"`
+	Author      NilCommitAuthor     `json:"author"`
+	Committer   NilCommitCommitter  `json:"committer"`
+	Parents     []CommitParentsItem `json:"parents"`
+}
+
+// GetURL returns the value of URL.
+func (s *Commit) GetURL() string {
+	return s.URL
+}
+
+// GetSha returns the value of Sha.
+func (s *Commit) GetSha() string {
+	return s.Sha
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *Commit) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *Commit) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetCommentsURL returns the value of CommentsURL.
+func (s *Commit) GetCommentsURL() string {
+	return s.CommentsURL
+}
+
+// GetCommit returns the value of Commit.
+func (s *Commit) GetCommit() CommitCommit {
+	return s.Commit
+}
+
+// GetAuthor returns the value of Author.
+func (s *Commit) GetAuthor() NilCommitAuthor {
+	return s.Author
+}
+
+// GetCommitter returns the value of Committer.
+func (s *Commit) GetCommitter() NilCommitCommitter {
+	return s.Committer
+}
+
+// GetParents returns the value of Parents.
+func (s *Commit) GetParents() []CommitParentsItem {
+	return s.Parents
+}
+
+// SetURL sets the value of URL.
+func (s *Commit) SetURL(val string) {
+	s.URL = val
+}
+
+// SetSha sets the value of Sha.
+func (s *Commit) SetSha(val string) {
+	s.Sha = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *Commit) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *Commit) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetCommentsURL sets the value of CommentsURL.
+func (s *Commit) SetCommentsURL(val string) {
+	s.CommentsURL = val
+}
+
+// SetCommit sets the value of Commit.
+func (s *Commit) SetCommit(val CommitCommit) {
+	s.Commit = val
+}
+
+// SetAuthor sets the value of Author.
+func (s *Commit) SetAuthor(val NilCommitAuthor) {
+	s.Author = val
+}
+
+// SetCommitter sets the value of Committer.
+func (s *Commit) SetCommitter(val NilCommitCommitter) {
+	s.Committer = val
+}
+
+// SetParents sets the value of Parents.
+func (s *Commit) SetParents(val []CommitParentsItem) {
+	s.Parents = val
+}
+
+// CommitAuthor represents sum type.
+type CommitAuthor struct {
+	// Type selects the active sum variant, switch on this field.
+	Type        CommitAuthorType
+	SimpleUser  SimpleUser
+	EmptyObject EmptyObject
+}
+
+// CommitAuthorType is oneOf type of CommitAuthor.
+type CommitAuthorType string
+
+// Possible values for CommitAuthorType.
+const (
+	SimpleUserCommitAuthor  CommitAuthorType = "SimpleUser"
+	EmptyObjectCommitAuthor CommitAuthorType = "EmptyObject"
+)
+
+// IsSimpleUser reports whether CommitAuthor is SimpleUser.
+func (s CommitAuthor) IsSimpleUser() bool { return s.Type == SimpleUserCommitAuthor }
+
+// IsEmptyObject reports whether CommitAuthor is EmptyObject.
+func (s CommitAuthor) IsEmptyObject() bool { return s.Type == EmptyObjectCommitAuthor }
+
+// SetSimpleUser sets CommitAuthor to SimpleUser.
+func (s *CommitAuthor) SetSimpleUser(v SimpleUser) {
+	s.Type = SimpleUserCommitAuthor
+	s.SimpleUser = v
+}
+
+// GetSimpleUser returns SimpleUser and true boolean if CommitAuthor is SimpleUser.
+func (s CommitAuthor) GetSimpleUser() (v SimpleUser, ok bool) {
+	if !s.IsSimpleUser() {
+		return v, false
+	}
+	return s.SimpleUser, true
+}
+
+// NewSimpleUserCommitAuthor returns new CommitAuthor from SimpleUser.
+func NewSimpleUserCommitAuthor(v SimpleUser) CommitAuthor {
+	var s CommitAuthor
+	s.SetSimpleUser(v)
+	return s
+}
+
+// SetEmptyObject sets CommitAuthor to EmptyObject.
+func (s *CommitAuthor) SetEmptyObject(v EmptyObject) {
+	s.Type = EmptyObjectCommitAuthor
+	s.EmptyObject = v
+}
+
+// GetEmptyObject returns EmptyObject and true boolean if CommitAuthor is EmptyObject.
+func (s CommitAuthor) GetEmptyObject() (v EmptyObject, ok bool) {
+	if !s.IsEmptyObject() {
+		return v, false
+	}
+	return s.EmptyObject, true
+}
+
+// NewEmptyObjectCommitAuthor returns new CommitAuthor from EmptyObject.
+func NewEmptyObjectCommitAuthor(v EmptyObject) CommitAuthor {
+	var s CommitAuthor
+	s.SetEmptyObject(v)
+	return s
+}
+
+type CommitCommit struct {
+	URL          string             `json:"url"`
+	Author       NilNullableGitUser `json:"author"`
+	Committer    NilNullableGitUser `json:"committer"`
+	Message      string             `json:"message"`
+	CommentCount int                `json:"comment_count"`
+	Tree         CommitCommitTree   `json:"tree"`
+	Verification OptVerification    `json:"verification"`
+}
+
+// GetURL returns the value of URL.
+func (s *CommitCommit) GetURL() string {
+	return s.URL
+}
+
+// GetAuthor returns the value of Author.
+func (s *CommitCommit) GetAuthor() NilNullableGitUser {
+	return s.Author
+}
+
+// GetCommitter returns the value of Committer.
+func (s *CommitCommit) GetCommitter() NilNullableGitUser {
+	return s.Committer
+}
+
+// GetMessage returns the value of Message.
+func (s *CommitCommit) GetMessage() string {
+	return s.Message
+}
+
+// GetCommentCount returns the value of CommentCount.
+func (s *CommitCommit) GetCommentCount() int {
+	return s.CommentCount
+}
+
+// GetTree returns the value of Tree.
+func (s *CommitCommit) GetTree() CommitCommitTree {
+	return s.Tree
+}
+
+// GetVerification returns the value of Verification.
+func (s *CommitCommit) GetVerification() OptVerification {
+	return s.Verification
+}
+
+// SetURL sets the value of URL.
+func (s *CommitCommit) SetURL(val string) {
+	s.URL = val
+}
+
+// SetAuthor sets the value of Author.
+func (s *CommitCommit) SetAuthor(val NilNullableGitUser) {
+	s.Author = val
+}
+
+// SetCommitter sets the value of Committer.
+func (s *CommitCommit) SetCommitter(val NilNullableGitUser) {
+	s.Committer = val
+}
+
+// SetMessage sets the value of Message.
+func (s *CommitCommit) SetMessage(val string) {
+	s.Message = val
+}
+
+// SetCommentCount sets the value of CommentCount.
+func (s *CommitCommit) SetCommentCount(val int) {
+	s.CommentCount = val
+}
+
+// SetTree sets the value of Tree.
+func (s *CommitCommit) SetTree(val CommitCommitTree) {
+	s.Tree = val
+}
+
+// SetVerification sets the value of Verification.
+func (s *CommitCommit) SetVerification(val OptVerification) {
+	s.Verification = val
+}
+
+type CommitCommitTree struct {
+	Sha string `json:"sha"`
+	URL string `json:"url"`
+}
+
+// GetSha returns the value of Sha.
+func (s *CommitCommitTree) GetSha() string {
+	return s.Sha
+}
+
+// GetURL returns the value of URL.
+func (s *CommitCommitTree) GetURL() string {
+	return s.URL
+}
+
+// SetSha sets the value of Sha.
+func (s *CommitCommitTree) SetSha(val string) {
+	s.Sha = val
+}
+
+// SetURL sets the value of URL.
+func (s *CommitCommitTree) SetURL(val string) {
+	s.URL = val
+}
+
+// CommitCommitter represents sum type.
+type CommitCommitter struct {
+	// Type selects the active sum variant, switch on this field.
+	Type        CommitCommitterType
+	SimpleUser  SimpleUser
+	EmptyObject EmptyObject
+}
+
+// CommitCommitterType is oneOf type of CommitCommitter.
+type CommitCommitterType string
+
+// Possible values for CommitCommitterType.
+const (
+	SimpleUserCommitCommitter  CommitCommitterType = "SimpleUser"
+	EmptyObjectCommitCommitter CommitCommitterType = "EmptyObject"
+)
+
+// IsSimpleUser reports whether CommitCommitter is SimpleUser.
+func (s CommitCommitter) IsSimpleUser() bool { return s.Type == SimpleUserCommitCommitter }
+
+// IsEmptyObject reports whether CommitCommitter is EmptyObject.
+func (s CommitCommitter) IsEmptyObject() bool { return s.Type == EmptyObjectCommitCommitter }
+
+// SetSimpleUser sets CommitCommitter to SimpleUser.
+func (s *CommitCommitter) SetSimpleUser(v SimpleUser) {
+	s.Type = SimpleUserCommitCommitter
+	s.SimpleUser = v
+}
+
+// GetSimpleUser returns SimpleUser and true boolean if CommitCommitter is SimpleUser.
+func (s CommitCommitter) GetSimpleUser() (v SimpleUser, ok bool) {
+	if !s.IsSimpleUser() {
+		return v, false
+	}
+	return s.SimpleUser, true
+}
+
+// NewSimpleUserCommitCommitter returns new CommitCommitter from SimpleUser.
+func NewSimpleUserCommitCommitter(v SimpleUser) CommitCommitter {
+	var s CommitCommitter
+	s.SetSimpleUser(v)
+	return s
+}
+
+// SetEmptyObject sets CommitCommitter to EmptyObject.
+func (s *CommitCommitter) SetEmptyObject(v EmptyObject) {
+	s.Type = EmptyObjectCommitCommitter
+	s.EmptyObject = v
+}
+
+// GetEmptyObject returns EmptyObject and true boolean if CommitCommitter is EmptyObject.
+func (s CommitCommitter) GetEmptyObject() (v EmptyObject, ok bool) {
+	if !s.IsEmptyObject() {
+		return v, false
+	}
+	return s.EmptyObject, true
+}
+
+// NewEmptyObjectCommitCommitter returns new CommitCommitter from EmptyObject.
+func NewEmptyObjectCommitCommitter(v EmptyObject) CommitCommitter {
+	var s CommitCommitter
+	s.SetEmptyObject(v)
+	return s
+}
+
+type CommitParentsItem struct {
+	Sha     string    `json:"sha"`
+	URL     string    `json:"url"`
+	HTMLURL OptString `json:"html_url"`
+}
+
+// GetSha returns the value of Sha.
+func (s *CommitParentsItem) GetSha() string {
+	return s.Sha
+}
+
+// GetURL returns the value of URL.
+func (s *CommitParentsItem) GetURL() string {
+	return s.URL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *CommitParentsItem) GetHTMLURL() OptString {
+	return s.HTMLURL
+}
+
+// SetSha sets the value of Sha.
+func (s *CommitParentsItem) SetSha(val string) {
+	s.Sha = val
+}
+
+// SetURL sets the value of URL.
+func (s *CommitParentsItem) SetURL(val string) {
+	s.URL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *CommitParentsItem) SetHTMLURL(val OptString) {
+	s.HTMLURL = val
+}
+
+// Diff Entry.
+// Ref: #/components/schemas/diff-entry
+type DiffEntry struct {
+	Sha         NilString       `json:"sha"`
+	Filename    string          `json:"filename"`
+	Status      DiffEntryStatus `json:"status"`
+	Additions   int             `json:"additions"`
+	Deletions   int             `json:"deletions"`
+	Changes     int             `json:"changes"`
+	BlobURL     string          `json:"blob_url"`
+	RawURL      string          `json:"raw_url"`
+	ContentsURL string          `json:"contents_url"`
+	Patch       OptString       `json:"patch"`
+}
+
+// GetSha returns the value of Sha.
+func (s *DiffEntry) GetSha() NilString {
+	return s.Sha
+}
+
+// GetFilename returns the value of Filename.
+func (s *DiffEntry) GetFilename() string {
+	return s.Filename
+}
+
+// GetStatus returns the value of Status.
+func (s *DiffEntry) GetStatus() DiffEntryStatus {
+	return s.Status
+}
+
+// GetAdditions returns the value of Additions.
+func (s *DiffEntry) GetAdditions() int {
+	return s.Additions
+}
+
+// GetDeletions returns the value of Deletions.
+func (s *DiffEntry) GetDeletions() int {
+	return s.Deletions
+}
+
+// GetChanges returns the value of Changes.
+func (s *DiffEntry) GetChanges() int {
+	return s.Changes
+}
+
+// GetBlobURL returns the value of BlobURL.
+func (s *DiffEntry) GetBlobURL() string {
+	return s.BlobURL
+}
+
+// GetRawURL returns the value of RawURL.
+func (s *DiffEntry) GetRawURL() string {
+	return s.RawURL
+}
+
+// GetContentsURL returns the value of ContentsURL.
+func (s *DiffEntry) GetContentsURL() string {
+	return s.ContentsURL
+}
+
+// GetPatch returns the value of Patch.
+func (s *DiffEntry) GetPatch() OptString {
+	return s.Patch
+}
+
+// SetSha sets the value of Sha.
+func (s *DiffEntry) SetSha(val NilString) {
+	s.Sha = val
+}
+
+// SetFilename sets the value of Filename.
+func (s *DiffEntry) SetFilename(val string) {
+	s.Filename = val
+}
+
+// SetStatus sets the value of Status.
+func (s *DiffEntry) SetStatus(val DiffEntryStatus) {
+	s.Status = val
+}
+
+// SetAdditions sets the value of Additions.
+func (s *DiffEntry) SetAdditions(val int) {
+	s.Additions = val
+}
+
+// SetDeletions sets the value of Deletions.
+func (s *DiffEntry) SetDeletions(val int) {
+	s.Deletions = val
+}
+
+// SetChanges sets the value of Changes.
+func (s *DiffEntry) SetChanges(val int) {
+	s.Changes = val
+}
+
+// SetBlobURL sets the value of BlobURL.
+func (s *DiffEntry) SetBlobURL(val string) {
+	s.BlobURL = val
+}
+
+// SetRawURL sets the value of RawURL.
+func (s *DiffEntry) SetRawURL(val string) {
+	s.RawURL = val
+}
+
+// SetContentsURL sets the value of ContentsURL.
+func (s *DiffEntry) SetContentsURL(val string) {
+	s.ContentsURL = val
+}
+
+// SetPatch sets the value of Patch.
+func (s *DiffEntry) SetPatch(val OptString) {
+	s.Patch = val
+}
+
+type DiffEntryStatus string
+
+const (
+	DiffEntryStatusAdded     DiffEntryStatus = "added"
+	DiffEntryStatusRemoved   DiffEntryStatus = "removed"
+	DiffEntryStatusModified  DiffEntryStatus = "modified"
+	DiffEntryStatusRenamed   DiffEntryStatus = "renamed"
+	DiffEntryStatusCopied    DiffEntryStatus = "copied"
+	DiffEntryStatusChanged   DiffEntryStatus = "changed"
+	DiffEntryStatusUnchanged DiffEntryStatus = "unchanged"
+)
+
+// AllValues returns all DiffEntryStatus values.
+func (DiffEntryStatus) AllValues() []DiffEntryStatus {
+	return []DiffEntryStatus{
+		DiffEntryStatusAdded,
+		DiffEntryStatusRemoved,
+		DiffEntryStatusModified,
+		DiffEntryStatusRenamed,
+		DiffEntryStatusCopied,
+		DiffEntryStatusChanged,
+		DiffEntryStatusUnchanged,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s DiffEntryStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case DiffEntryStatusAdded:
+		return []byte(s), nil
+	case DiffEntryStatusRemoved:
+		return []byte(s), nil
+	case DiffEntryStatusModified:
+		return []byte(s), nil
+	case DiffEntryStatusRenamed:
+		return []byte(s), nil
+	case DiffEntryStatusCopied:
+		return []byte(s), nil
+	case DiffEntryStatusChanged:
+		return []byte(s), nil
+	case DiffEntryStatusUnchanged:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *DiffEntryStatus) UnmarshalText(data []byte) error {
+	switch DiffEntryStatus(data) {
+	case DiffEntryStatusAdded:
+		*s = DiffEntryStatusAdded
+		return nil
+	case DiffEntryStatusRemoved:
+		*s = DiffEntryStatusRemoved
+		return nil
+	case DiffEntryStatusModified:
+		*s = DiffEntryStatusModified
+		return nil
+	case DiffEntryStatusRenamed:
+		*s = DiffEntryStatusRenamed
+		return nil
+	case DiffEntryStatusCopied:
+		*s = DiffEntryStatusCopied
+		return nil
+	case DiffEntryStatusChanged:
+		*s = DiffEntryStatusChanged
+		return nil
+	case DiffEntryStatusUnchanged:
+		*s = DiffEntryStatusUnchanged
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// An object without any properties.
+// Ref: #/components/schemas/empty-object
+type EmptyObject struct{}
 
 // Full Repository.
 // Ref: #/components/schemas/full-repository
@@ -2329,6 +3093,217 @@ func (s *FullRepositoryPermissions) SetPull(val bool) {
 	s.Pull = val
 }
 
+// Comments provide a way for people to collaborate on an issue.
+// Ref: #/components/schemas/issue-comment
+type IssueComment struct {
+	// Unique identifier of the issue comment.
+	ID     int64  `json:"id"`
+	NodeID string `json:"node_id"`
+	// URL for the issue comment.
+	URL string `json:"url"`
+	// Contents of the issue comment.
+	Body              OptString             `json:"body"`
+	HTMLURL           string                `json:"html_url"`
+	User              NilNullableSimpleUser `json:"user"`
+	CreatedAt         time.Time             `json:"created_at"`
+	UpdatedAt         time.Time             `json:"updated_at"`
+	IssueURL          string                `json:"issue_url"`
+	AuthorAssociation OptAuthorAssociation  `json:"author_association"`
+	Reactions         OptReactionRollup     `json:"reactions"`
+}
+
+// GetID returns the value of ID.
+func (s *IssueComment) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *IssueComment) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *IssueComment) GetURL() string {
+	return s.URL
+}
+
+// GetBody returns the value of Body.
+func (s *IssueComment) GetBody() OptString {
+	return s.Body
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *IssueComment) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetUser returns the value of User.
+func (s *IssueComment) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *IssueComment) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *IssueComment) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetIssueURL returns the value of IssueURL.
+func (s *IssueComment) GetIssueURL() string {
+	return s.IssueURL
+}
+
+// GetAuthorAssociation returns the value of AuthorAssociation.
+func (s *IssueComment) GetAuthorAssociation() OptAuthorAssociation {
+	return s.AuthorAssociation
+}
+
+// GetReactions returns the value of Reactions.
+func (s *IssueComment) GetReactions() OptReactionRollup {
+	return s.Reactions
+}
+
+// SetID sets the value of ID.
+func (s *IssueComment) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *IssueComment) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *IssueComment) SetURL(val string) {
+	s.URL = val
+}
+
+// SetBody sets the value of Body.
+func (s *IssueComment) SetBody(val OptString) {
+	s.Body = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *IssueComment) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetUser sets the value of User.
+func (s *IssueComment) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *IssueComment) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *IssueComment) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetIssueURL sets the value of IssueURL.
+func (s *IssueComment) SetIssueURL(val string) {
+	s.IssueURL = val
+}
+
+// SetAuthorAssociation sets the value of AuthorAssociation.
+func (s *IssueComment) SetAuthorAssociation(val OptAuthorAssociation) {
+	s.AuthorAssociation = val
+}
+
+// SetReactions sets the value of Reactions.
+func (s *IssueComment) SetReactions(val OptReactionRollup) {
+	s.Reactions = val
+}
+
+func (*IssueComment) issuesGetCommentRes() {}
+
+// IssuesListCommentsForRepoOKHeaders wraps []IssueComment with response headers.
+type IssuesListCommentsForRepoOKHeaders struct {
+	Link     OptString
+	Response []IssueComment
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListCommentsForRepoOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListCommentsForRepoOKHeaders) GetResponse() []IssueComment {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListCommentsForRepoOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListCommentsForRepoOKHeaders) SetResponse(val []IssueComment) {
+	s.Response = val
+}
+
+func (*IssuesListCommentsForRepoOKHeaders) issuesListCommentsForRepoRes() {}
+
+type IssuesListCommentsGone BasicError
+
+func (*IssuesListCommentsGone) issuesListCommentsRes() {}
+
+type IssuesListCommentsNotFound BasicError
+
+func (*IssuesListCommentsNotFound) issuesListCommentsRes() {}
+
+// IssuesListCommentsOKHeaders wraps []IssueComment with response headers.
+type IssuesListCommentsOKHeaders struct {
+	Link     OptString
+	Response []IssueComment
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListCommentsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListCommentsOKHeaders) GetResponse() []IssueComment {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListCommentsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListCommentsOKHeaders) SetResponse(val []IssueComment) {
+	s.Response = val
+}
+
+func (*IssuesListCommentsOKHeaders) issuesListCommentsRes() {}
+
+// Hypermedia Link.
+// Ref: #/components/schemas/link
+type Link struct {
+	Href string `json:"href"`
+}
+
+// GetHref returns the value of Href.
+func (s *Link) GetHref() string {
+	return s.Href
+}
+
+// SetHref sets the value of Href.
+func (s *Link) SetHref(val string) {
+	s.Href = val
+}
+
 // Minimal Repository.
 // Ref: #/components/schemas/minimal-repository
 type MinimalRepository struct {
@@ -3239,6 +4214,51 @@ func (s *MinimalRepositoryPermissions) SetPull(val OptBool) {
 	s.Pull = val
 }
 
+// NewNilAutoMerge returns new NilAutoMerge with value set to v.
+func NewNilAutoMerge(v AutoMerge) NilAutoMerge {
+	return NilAutoMerge{
+		Value: v,
+	}
+}
+
+// NilAutoMerge is nullable AutoMerge.
+type NilAutoMerge struct {
+	Value AutoMerge
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilAutoMerge) SetTo(v AutoMerge) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilAutoMerge) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilAutoMerge) SetToNull() {
+	o.Null = true
+	var v AutoMerge
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilAutoMerge) Get() (v AutoMerge, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilAutoMerge) Or(d AutoMerge) AutoMerge {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewNilBool returns new NilBool with value set to v.
 func NewNilBool(v bool) NilBool {
 	return NilBool{
@@ -3278,6 +4298,96 @@ func (o NilBool) Get() (v bool, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o NilBool) Or(d bool) bool {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilCommitAuthor returns new NilCommitAuthor with value set to v.
+func NewNilCommitAuthor(v CommitAuthor) NilCommitAuthor {
+	return NilCommitAuthor{
+		Value: v,
+	}
+}
+
+// NilCommitAuthor is nullable CommitAuthor.
+type NilCommitAuthor struct {
+	Value CommitAuthor
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilCommitAuthor) SetTo(v CommitAuthor) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilCommitAuthor) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilCommitAuthor) SetToNull() {
+	o.Null = true
+	var v CommitAuthor
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilCommitAuthor) Get() (v CommitAuthor, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilCommitAuthor) Or(d CommitAuthor) CommitAuthor {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilCommitCommitter returns new NilCommitCommitter with value set to v.
+func NewNilCommitCommitter(v CommitCommitter) NilCommitCommitter {
+	return NilCommitCommitter{
+		Value: v,
+	}
+}
+
+// NilCommitCommitter is nullable CommitCommitter.
+type NilCommitCommitter struct {
+	Value CommitCommitter
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilCommitCommitter) SetTo(v CommitCommitter) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilCommitCommitter) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilCommitCommitter) SetToNull() {
+	o.Null = true
+	var v CommitCommitter
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilCommitCommitter) Get() (v CommitCommitter, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilCommitCommitter) Or(d CommitCommitter) CommitCommitter {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -3329,6 +4439,96 @@ func (o NilDateTime) Or(d time.Time) time.Time {
 	return d
 }
 
+// NewNilInt returns new NilInt with value set to v.
+func NewNilInt(v int) NilInt {
+	return NilInt{
+		Value: v,
+	}
+}
+
+// NilInt is nullable int.
+type NilInt struct {
+	Value int
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilInt) SetTo(v int) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilInt) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilInt) SetToNull() {
+	o.Null = true
+	var v int
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilInt) Get() (v int, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilInt) Or(d int) int {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilInt64 returns new NilInt64 with value set to v.
+func NewNilInt64(v int64) NilInt64 {
+	return NilInt64{
+		Value: v,
+	}
+}
+
+// NilInt64 is nullable int64.
+type NilInt64 struct {
+	Value int64
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilInt64) SetTo(v int64) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilInt64) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilInt64) SetToNull() {
+	o.Null = true
+	var v int64
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilInt64) Get() (v int64, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilInt64) Or(d int64) int64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewNilNullableCollaborator returns new NilNullableCollaborator with value set to v.
 func NewNilNullableCollaborator(v NullableCollaborator) NilNullableCollaborator {
 	return NilNullableCollaborator{
@@ -3374,6 +4574,96 @@ func (o NilNullableCollaborator) Or(d NullableCollaborator) NullableCollaborator
 	return d
 }
 
+// NewNilNullableGitUser returns new NilNullableGitUser with value set to v.
+func NewNilNullableGitUser(v NullableGitUser) NilNullableGitUser {
+	return NilNullableGitUser{
+		Value: v,
+	}
+}
+
+// NilNullableGitUser is nullable NullableGitUser.
+type NilNullableGitUser struct {
+	Value NullableGitUser
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilNullableGitUser) SetTo(v NullableGitUser) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilNullableGitUser) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilNullableGitUser) SetToNull() {
+	o.Null = true
+	var v NullableGitUser
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilNullableGitUser) Get() (v NullableGitUser, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilNullableGitUser) Or(d NullableGitUser) NullableGitUser {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilNullableMilestone returns new NilNullableMilestone with value set to v.
+func NewNilNullableMilestone(v NullableMilestone) NilNullableMilestone {
+	return NilNullableMilestone{
+		Value: v,
+	}
+}
+
+// NilNullableMilestone is nullable NullableMilestone.
+type NilNullableMilestone struct {
+	Value NullableMilestone
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilNullableMilestone) SetTo(v NullableMilestone) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilNullableMilestone) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilNullableMilestone) SetToNull() {
+	o.Null = true
+	var v NullableMilestone
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilNullableMilestone) Get() (v NullableMilestone, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilNullableMilestone) Or(d NullableMilestone) NullableMilestone {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewNilNullableSimpleUser returns new NilNullableSimpleUser with value set to v.
 func NewNilNullableSimpleUser(v NullableSimpleUser) NilNullableSimpleUser {
 	return NilNullableSimpleUser{
@@ -3413,6 +4703,51 @@ func (o NilNullableSimpleUser) Get() (v NullableSimpleUser, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o NilNullableSimpleUser) Or(d NullableSimpleUser) NullableSimpleUser {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilSimpleUser returns new NilSimpleUser with value set to v.
+func NewNilSimpleUser(v SimpleUser) NilSimpleUser {
+	return NilSimpleUser{
+		Value: v,
+	}
+}
+
+// NilSimpleUser is nullable SimpleUser.
+type NilSimpleUser struct {
+	Value SimpleUser
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilSimpleUser) SetTo(v SimpleUser) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilSimpleUser) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilSimpleUser) SetToNull() {
+	o.Null = true
+	var v SimpleUser
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilSimpleUser) Get() (v SimpleUser, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilSimpleUser) Or(d SimpleUser) SimpleUser {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -3470,6 +4805,9 @@ type NotModified struct{}
 func (*NotModified) appsListReposAccessibleToInstallationRes()   {}
 func (*NotModified) orgsListForAuthenticatedUserRes()            {}
 func (*NotModified) orgsListMembershipsForAuthenticatedUserRes() {}
+func (*NotModified) pullsGetRes()                                {}
+func (*NotModified) pullsGetReviewCommentRes()                   {}
+func (*NotModified) pullsListRes()                               {}
 func (*NotModified) reposListForAuthenticatedUserRes()           {}
 func (*NotModified) usersGetAuthenticatedRes()                   {}
 
@@ -3765,6 +5103,270 @@ func (s *NullableCollaboratorPermissions) SetMaintain(val OptBool) {
 // SetAdmin sets the value of Admin.
 func (s *NullableCollaboratorPermissions) SetAdmin(val bool) {
 	s.Admin = val
+}
+
+// Metaproperties for Git author/committer information.
+// Ref: #/components/schemas/nullable-git-user
+type NullableGitUser struct {
+	Name  OptString   `json:"name"`
+	Email OptString   `json:"email"`
+	Date  OptDateTime `json:"date"`
+}
+
+// GetName returns the value of Name.
+func (s *NullableGitUser) GetName() OptString {
+	return s.Name
+}
+
+// GetEmail returns the value of Email.
+func (s *NullableGitUser) GetEmail() OptString {
+	return s.Email
+}
+
+// GetDate returns the value of Date.
+func (s *NullableGitUser) GetDate() OptDateTime {
+	return s.Date
+}
+
+// SetName sets the value of Name.
+func (s *NullableGitUser) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetEmail sets the value of Email.
+func (s *NullableGitUser) SetEmail(val OptString) {
+	s.Email = val
+}
+
+// SetDate sets the value of Date.
+func (s *NullableGitUser) SetDate(val OptDateTime) {
+	s.Date = val
+}
+
+// A collection of related issues and pull requests.
+// Ref: #/components/schemas/nullable-milestone
+type NullableMilestone struct {
+	URL       string `json:"url"`
+	HTMLURL   string `json:"html_url"`
+	LabelsURL string `json:"labels_url"`
+	ID        int    `json:"id"`
+	NodeID    string `json:"node_id"`
+	// The number of the milestone.
+	Number int `json:"number"`
+	// The state of the milestone.
+	State NullableMilestoneState `json:"state"`
+	// The title of the milestone.
+	Title        string                `json:"title"`
+	Description  NilString             `json:"description"`
+	Creator      NilNullableSimpleUser `json:"creator"`
+	OpenIssues   int                   `json:"open_issues"`
+	ClosedIssues int                   `json:"closed_issues"`
+	CreatedAt    time.Time             `json:"created_at"`
+	UpdatedAt    time.Time             `json:"updated_at"`
+	ClosedAt     NilDateTime           `json:"closed_at"`
+	DueOn        NilDateTime           `json:"due_on"`
+}
+
+// GetURL returns the value of URL.
+func (s *NullableMilestone) GetURL() string {
+	return s.URL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *NullableMilestone) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetLabelsURL returns the value of LabelsURL.
+func (s *NullableMilestone) GetLabelsURL() string {
+	return s.LabelsURL
+}
+
+// GetID returns the value of ID.
+func (s *NullableMilestone) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *NullableMilestone) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetNumber returns the value of Number.
+func (s *NullableMilestone) GetNumber() int {
+	return s.Number
+}
+
+// GetState returns the value of State.
+func (s *NullableMilestone) GetState() NullableMilestoneState {
+	return s.State
+}
+
+// GetTitle returns the value of Title.
+func (s *NullableMilestone) GetTitle() string {
+	return s.Title
+}
+
+// GetDescription returns the value of Description.
+func (s *NullableMilestone) GetDescription() NilString {
+	return s.Description
+}
+
+// GetCreator returns the value of Creator.
+func (s *NullableMilestone) GetCreator() NilNullableSimpleUser {
+	return s.Creator
+}
+
+// GetOpenIssues returns the value of OpenIssues.
+func (s *NullableMilestone) GetOpenIssues() int {
+	return s.OpenIssues
+}
+
+// GetClosedIssues returns the value of ClosedIssues.
+func (s *NullableMilestone) GetClosedIssues() int {
+	return s.ClosedIssues
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *NullableMilestone) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *NullableMilestone) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetClosedAt returns the value of ClosedAt.
+func (s *NullableMilestone) GetClosedAt() NilDateTime {
+	return s.ClosedAt
+}
+
+// GetDueOn returns the value of DueOn.
+func (s *NullableMilestone) GetDueOn() NilDateTime {
+	return s.DueOn
+}
+
+// SetURL sets the value of URL.
+func (s *NullableMilestone) SetURL(val string) {
+	s.URL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *NullableMilestone) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetLabelsURL sets the value of LabelsURL.
+func (s *NullableMilestone) SetLabelsURL(val string) {
+	s.LabelsURL = val
+}
+
+// SetID sets the value of ID.
+func (s *NullableMilestone) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *NullableMilestone) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetNumber sets the value of Number.
+func (s *NullableMilestone) SetNumber(val int) {
+	s.Number = val
+}
+
+// SetState sets the value of State.
+func (s *NullableMilestone) SetState(val NullableMilestoneState) {
+	s.State = val
+}
+
+// SetTitle sets the value of Title.
+func (s *NullableMilestone) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetDescription sets the value of Description.
+func (s *NullableMilestone) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetCreator sets the value of Creator.
+func (s *NullableMilestone) SetCreator(val NilNullableSimpleUser) {
+	s.Creator = val
+}
+
+// SetOpenIssues sets the value of OpenIssues.
+func (s *NullableMilestone) SetOpenIssues(val int) {
+	s.OpenIssues = val
+}
+
+// SetClosedIssues sets the value of ClosedIssues.
+func (s *NullableMilestone) SetClosedIssues(val int) {
+	s.ClosedIssues = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *NullableMilestone) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *NullableMilestone) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetClosedAt sets the value of ClosedAt.
+func (s *NullableMilestone) SetClosedAt(val NilDateTime) {
+	s.ClosedAt = val
+}
+
+// SetDueOn sets the value of DueOn.
+func (s *NullableMilestone) SetDueOn(val NilDateTime) {
+	s.DueOn = val
+}
+
+// The state of the milestone.
+type NullableMilestoneState string
+
+const (
+	NullableMilestoneStateOpen   NullableMilestoneState = "open"
+	NullableMilestoneStateClosed NullableMilestoneState = "closed"
+)
+
+// AllValues returns all NullableMilestoneState values.
+func (NullableMilestoneState) AllValues() []NullableMilestoneState {
+	return []NullableMilestoneState{
+		NullableMilestoneStateOpen,
+		NullableMilestoneStateClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s NullableMilestoneState) MarshalText() ([]byte, error) {
+	switch s {
+	case NullableMilestoneStateOpen:
+		return []byte(s), nil
+	case NullableMilestoneStateClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *NullableMilestoneState) UnmarshalText(data []byte) error {
+	switch NullableMilestoneState(data) {
+	case NullableMilestoneStateOpen:
+		*s = NullableMilestoneStateOpen
+		return nil
+	case NullableMilestoneStateClosed:
+		*s = NullableMilestoneStateClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // A GitHub user.
@@ -4077,6 +5679,52 @@ func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) O
 	return d
 }
 
+// NewOptAuthorAssociation returns new OptAuthorAssociation with value set to v.
+func NewOptAuthorAssociation(v AuthorAssociation) OptAuthorAssociation {
+	return OptAuthorAssociation{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAuthorAssociation is optional AuthorAssociation.
+type OptAuthorAssociation struct {
+	Value AuthorAssociation
+	Set   bool
+}
+
+// IsSet returns true if OptAuthorAssociation was set.
+func (o OptAuthorAssociation) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAuthorAssociation) Reset() {
+	var v AuthorAssociation
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAuthorAssociation) SetTo(v AuthorAssociation) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAuthorAssociation) Get() (v AuthorAssociation, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAuthorAssociation) Or(d AuthorAssociation) AuthorAssociation {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptBool returns new OptBool with value set to v.
 func NewOptBool(v bool) OptBool {
 	return OptBool{
@@ -4163,6 +5811,52 @@ func (o OptCollaboratorPermissions) Get() (v CollaboratorPermissions, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptCollaboratorPermissions) Or(d CollaboratorPermissions) CollaboratorPermissions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptDateTime returns new OptDateTime with value set to v.
+func NewOptDateTime(v time.Time) OptDateTime {
+	return OptDateTime{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptDateTime is optional time.Time.
+type OptDateTime struct {
+	Value time.Time
+	Set   bool
+}
+
+// IsSet returns true if OptDateTime was set.
+func (o OptDateTime) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptDateTime) Reset() {
+	var v time.Time
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptDateTime) SetTo(v time.Time) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptDateTime) Get() (v time.Time, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptDateTime) Or(d time.Time) time.Time {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -4443,6 +6137,74 @@ func (o OptNilDateTime) Or(d time.Time) time.Time {
 	return d
 }
 
+// NewOptNilInt returns new OptNilInt with value set to v.
+func NewOptNilInt(v int) OptNilInt {
+	return OptNilInt{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilInt is optional nullable int.
+type OptNilInt struct {
+	Value int
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilInt was set.
+func (o OptNilInt) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilInt) Reset() {
+	var v int
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilInt) SetTo(v int) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilInt) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilInt) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v int
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilInt) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilInt) Get() (v int, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilInt) Or(d int) int {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilNullableSimpleUser returns new OptNilNullableSimpleUser with value set to v.
 func NewOptNilNullableSimpleUser(v NullableSimpleUser) OptNilNullableSimpleUser {
 	return OptNilNullableSimpleUser{
@@ -4505,6 +6267,210 @@ func (o OptNilNullableSimpleUser) Get() (v NullableSimpleUser, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilNullableSimpleUser) Or(d NullableSimpleUser) NullableSimpleUser {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilPullRequestReviewCommentCopilotCodeReviewSeverity returns new OptNilPullRequestReviewCommentCopilotCodeReviewSeverity with value set to v.
+func NewOptNilPullRequestReviewCommentCopilotCodeReviewSeverity(v PullRequestReviewCommentCopilotCodeReviewSeverity) OptNilPullRequestReviewCommentCopilotCodeReviewSeverity {
+	return OptNilPullRequestReviewCommentCopilotCodeReviewSeverity{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilPullRequestReviewCommentCopilotCodeReviewSeverity is optional nullable PullRequestReviewCommentCopilotCodeReviewSeverity.
+type OptNilPullRequestReviewCommentCopilotCodeReviewSeverity struct {
+	Value PullRequestReviewCommentCopilotCodeReviewSeverity
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilPullRequestReviewCommentCopilotCodeReviewSeverity was set.
+func (o OptNilPullRequestReviewCommentCopilotCodeReviewSeverity) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilPullRequestReviewCommentCopilotCodeReviewSeverity) Reset() {
+	var v PullRequestReviewCommentCopilotCodeReviewSeverity
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilPullRequestReviewCommentCopilotCodeReviewSeverity) SetTo(v PullRequestReviewCommentCopilotCodeReviewSeverity) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilPullRequestReviewCommentCopilotCodeReviewSeverity) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilPullRequestReviewCommentCopilotCodeReviewSeverity) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v PullRequestReviewCommentCopilotCodeReviewSeverity
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilPullRequestReviewCommentCopilotCodeReviewSeverity) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilPullRequestReviewCommentCopilotCodeReviewSeverity) Get() (v PullRequestReviewCommentCopilotCodeReviewSeverity, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilPullRequestReviewCommentCopilotCodeReviewSeverity) Or(d PullRequestReviewCommentCopilotCodeReviewSeverity) PullRequestReviewCommentCopilotCodeReviewSeverity {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilPullRequestReviewCommentStartSide returns new OptNilPullRequestReviewCommentStartSide with value set to v.
+func NewOptNilPullRequestReviewCommentStartSide(v PullRequestReviewCommentStartSide) OptNilPullRequestReviewCommentStartSide {
+	return OptNilPullRequestReviewCommentStartSide{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilPullRequestReviewCommentStartSide is optional nullable PullRequestReviewCommentStartSide.
+type OptNilPullRequestReviewCommentStartSide struct {
+	Value PullRequestReviewCommentStartSide
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilPullRequestReviewCommentStartSide was set.
+func (o OptNilPullRequestReviewCommentStartSide) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilPullRequestReviewCommentStartSide) Reset() {
+	var v PullRequestReviewCommentStartSide
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilPullRequestReviewCommentStartSide) SetTo(v PullRequestReviewCommentStartSide) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilPullRequestReviewCommentStartSide) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilPullRequestReviewCommentStartSide) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v PullRequestReviewCommentStartSide
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilPullRequestReviewCommentStartSide) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilPullRequestReviewCommentStartSide) Get() (v PullRequestReviewCommentStartSide, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilPullRequestReviewCommentStartSide) Or(d PullRequestReviewCommentStartSide) PullRequestReviewCommentStartSide {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilReviewCommentCopilotCodeReviewSeverity returns new OptNilReviewCommentCopilotCodeReviewSeverity with value set to v.
+func NewOptNilReviewCommentCopilotCodeReviewSeverity(v ReviewCommentCopilotCodeReviewSeverity) OptNilReviewCommentCopilotCodeReviewSeverity {
+	return OptNilReviewCommentCopilotCodeReviewSeverity{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilReviewCommentCopilotCodeReviewSeverity is optional nullable ReviewCommentCopilotCodeReviewSeverity.
+type OptNilReviewCommentCopilotCodeReviewSeverity struct {
+	Value ReviewCommentCopilotCodeReviewSeverity
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilReviewCommentCopilotCodeReviewSeverity was set.
+func (o OptNilReviewCommentCopilotCodeReviewSeverity) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilReviewCommentCopilotCodeReviewSeverity) Reset() {
+	var v ReviewCommentCopilotCodeReviewSeverity
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilReviewCommentCopilotCodeReviewSeverity) SetTo(v ReviewCommentCopilotCodeReviewSeverity) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilReviewCommentCopilotCodeReviewSeverity) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilReviewCommentCopilotCodeReviewSeverity) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v ReviewCommentCopilotCodeReviewSeverity
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilReviewCommentCopilotCodeReviewSeverity) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilReviewCommentCopilotCodeReviewSeverity) Get() (v ReviewCommentCopilotCodeReviewSeverity, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilReviewCommentCopilotCodeReviewSeverity) Or(d ReviewCommentCopilotCodeReviewSeverity) ReviewCommentCopilotCodeReviewSeverity {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -4665,6 +6631,144 @@ func (o OptOrganizationFullPlan) Get() (v OrganizationFullPlan, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptOrganizationFullPlan) Or(d OrganizationFullPlan) OrganizationFullPlan {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptPullRequestReviewCommentSide returns new OptPullRequestReviewCommentSide with value set to v.
+func NewOptPullRequestReviewCommentSide(v PullRequestReviewCommentSide) OptPullRequestReviewCommentSide {
+	return OptPullRequestReviewCommentSide{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptPullRequestReviewCommentSide is optional PullRequestReviewCommentSide.
+type OptPullRequestReviewCommentSide struct {
+	Value PullRequestReviewCommentSide
+	Set   bool
+}
+
+// IsSet returns true if OptPullRequestReviewCommentSide was set.
+func (o OptPullRequestReviewCommentSide) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptPullRequestReviewCommentSide) Reset() {
+	var v PullRequestReviewCommentSide
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptPullRequestReviewCommentSide) SetTo(v PullRequestReviewCommentSide) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptPullRequestReviewCommentSide) Get() (v PullRequestReviewCommentSide, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptPullRequestReviewCommentSide) Or(d PullRequestReviewCommentSide) PullRequestReviewCommentSide {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptPullRequestReviewCommentSubjectType returns new OptPullRequestReviewCommentSubjectType with value set to v.
+func NewOptPullRequestReviewCommentSubjectType(v PullRequestReviewCommentSubjectType) OptPullRequestReviewCommentSubjectType {
+	return OptPullRequestReviewCommentSubjectType{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptPullRequestReviewCommentSubjectType is optional PullRequestReviewCommentSubjectType.
+type OptPullRequestReviewCommentSubjectType struct {
+	Value PullRequestReviewCommentSubjectType
+	Set   bool
+}
+
+// IsSet returns true if OptPullRequestReviewCommentSubjectType was set.
+func (o OptPullRequestReviewCommentSubjectType) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptPullRequestReviewCommentSubjectType) Reset() {
+	var v PullRequestReviewCommentSubjectType
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptPullRequestReviewCommentSubjectType) SetTo(v PullRequestReviewCommentSubjectType) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptPullRequestReviewCommentSubjectType) Get() (v PullRequestReviewCommentSubjectType, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptPullRequestReviewCommentSubjectType) Or(d PullRequestReviewCommentSubjectType) PullRequestReviewCommentSubjectType {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReactionRollup returns new OptReactionRollup with value set to v.
+func NewOptReactionRollup(v ReactionRollup) OptReactionRollup {
+	return OptReactionRollup{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReactionRollup is optional ReactionRollup.
+type OptReactionRollup struct {
+	Value ReactionRollup
+	Set   bool
+}
+
+// IsSet returns true if OptReactionRollup was set.
+func (o OptReactionRollup) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReactionRollup) Reset() {
+	var v ReactionRollup
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReactionRollup) SetTo(v ReactionRollup) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReactionRollup) Get() (v ReactionRollup, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReactionRollup) Or(d ReactionRollup) ReactionRollup {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -4849,6 +6953,52 @@ func (o OptValidationErrorErrorsItemValue) Get() (v ValidationErrorErrorsItemVal
 
 // Or returns value if set, or given parameter if does not.
 func (o OptValidationErrorErrorsItemValue) Or(d ValidationErrorErrorsItemValue) ValidationErrorErrorsItemValue {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptVerification returns new OptVerification with value set to v.
+func NewOptVerification(v Verification) OptVerification {
+	return OptVerification{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptVerification is optional Verification.
+type OptVerification struct {
+	Value Verification
+	Set   bool
+}
+
+// IsSet returns true if OptVerification was set.
+func (o OptVerification) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptVerification) Reset() {
+	var v Verification
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptVerification) SetTo(v Verification) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptVerification) Get() (v Verification, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptVerification) Or(d Verification) Verification {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -6778,6 +8928,3097 @@ func (s *PublicUser) SetUpdatedAt(val time.Time) {
 	s.UpdatedAt = val
 }
 
+// Pull requests let you tell others about changes you've pushed to a repository on GitHub. Once a pull
+// request is sent, interested parties can review the set of changes, discuss potential modifications,
+// and even push follow-up commits if necessary.
+// Ref: #/components/schemas/pull-request
+type PullRequest struct {
+	URL               string `json:"url"`
+	ID                int64  `json:"id"`
+	NodeID            string `json:"node_id"`
+	HTMLURL           string `json:"html_url"`
+	DiffURL           string `json:"diff_url"`
+	PatchURL          string `json:"patch_url"`
+	IssueURL          string `json:"issue_url"`
+	CommitsURL        string `json:"commits_url"`
+	ReviewCommentsURL string `json:"review_comments_url"`
+	ReviewCommentURL  string `json:"review_comment_url"`
+	CommentsURL       string `json:"comments_url"`
+	StatusesURL       string `json:"statuses_url"`
+	// Number uniquely identifying the pull request within its repository.
+	Number int `json:"number"`
+	// State of this Pull Request. Either `open` or `closed`.
+	State  PullRequestState `json:"state"`
+	Locked bool             `json:"locked"`
+	// The title of the pull request.
+	Title              string                   `json:"title"`
+	User               SimpleUser               `json:"user"`
+	Body               NilString                `json:"body"`
+	Labels             []PullRequestLabelsItem  `json:"labels"`
+	Milestone          NilNullableMilestone     `json:"milestone"`
+	ActiveLockReason   OptNilString             `json:"active_lock_reason"`
+	CreatedAt          time.Time                `json:"created_at"`
+	UpdatedAt          time.Time                `json:"updated_at"`
+	ClosedAt           NilDateTime              `json:"closed_at"`
+	MergedAt           NilDateTime              `json:"merged_at"`
+	MergeCommitSha     OptNilString             `json:"merge_commit_sha"`
+	Assignee           OptNilNullableSimpleUser `json:"assignee"`
+	Assignees          []SimpleUser             `json:"assignees"`
+	RequestedReviewers []SimpleUser             `json:"requested_reviewers"`
+	RequestedTeams     []TeamSimple             `json:"requested_teams"`
+	Head               PullRequestHead          `json:"head"`
+	Base               PullRequestBase          `json:"base"`
+	Links              PullRequestLinks         `json:"_links"`
+	AuthorAssociation  AuthorAssociation        `json:"author_association"`
+	AutoMerge          NilAutoMerge             `json:"auto_merge"`
+	// Indicates whether or not the pull request is a draft.
+	Draft          OptBool               `json:"draft"`
+	Merged         bool                  `json:"merged"`
+	Mergeable      NilBool               `json:"mergeable"`
+	MergedBy       NilNullableSimpleUser `json:"merged_by"`
+	Comments       int                   `json:"comments"`
+	ReviewComments int                   `json:"review_comments"`
+	// Indicates whether maintainers can modify the pull request.
+	MaintainerCanModify bool `json:"maintainer_can_modify"`
+	Commits             int  `json:"commits"`
+	Additions           int  `json:"additions"`
+	Deletions           int  `json:"deletions"`
+	ChangedFiles        int  `json:"changed_files"`
+}
+
+// GetURL returns the value of URL.
+func (s *PullRequest) GetURL() string {
+	return s.URL
+}
+
+// GetID returns the value of ID.
+func (s *PullRequest) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *PullRequest) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *PullRequest) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetDiffURL returns the value of DiffURL.
+func (s *PullRequest) GetDiffURL() string {
+	return s.DiffURL
+}
+
+// GetPatchURL returns the value of PatchURL.
+func (s *PullRequest) GetPatchURL() string {
+	return s.PatchURL
+}
+
+// GetIssueURL returns the value of IssueURL.
+func (s *PullRequest) GetIssueURL() string {
+	return s.IssueURL
+}
+
+// GetCommitsURL returns the value of CommitsURL.
+func (s *PullRequest) GetCommitsURL() string {
+	return s.CommitsURL
+}
+
+// GetReviewCommentsURL returns the value of ReviewCommentsURL.
+func (s *PullRequest) GetReviewCommentsURL() string {
+	return s.ReviewCommentsURL
+}
+
+// GetReviewCommentURL returns the value of ReviewCommentURL.
+func (s *PullRequest) GetReviewCommentURL() string {
+	return s.ReviewCommentURL
+}
+
+// GetCommentsURL returns the value of CommentsURL.
+func (s *PullRequest) GetCommentsURL() string {
+	return s.CommentsURL
+}
+
+// GetStatusesURL returns the value of StatusesURL.
+func (s *PullRequest) GetStatusesURL() string {
+	return s.StatusesURL
+}
+
+// GetNumber returns the value of Number.
+func (s *PullRequest) GetNumber() int {
+	return s.Number
+}
+
+// GetState returns the value of State.
+func (s *PullRequest) GetState() PullRequestState {
+	return s.State
+}
+
+// GetLocked returns the value of Locked.
+func (s *PullRequest) GetLocked() bool {
+	return s.Locked
+}
+
+// GetTitle returns the value of Title.
+func (s *PullRequest) GetTitle() string {
+	return s.Title
+}
+
+// GetUser returns the value of User.
+func (s *PullRequest) GetUser() SimpleUser {
+	return s.User
+}
+
+// GetBody returns the value of Body.
+func (s *PullRequest) GetBody() NilString {
+	return s.Body
+}
+
+// GetLabels returns the value of Labels.
+func (s *PullRequest) GetLabels() []PullRequestLabelsItem {
+	return s.Labels
+}
+
+// GetMilestone returns the value of Milestone.
+func (s *PullRequest) GetMilestone() NilNullableMilestone {
+	return s.Milestone
+}
+
+// GetActiveLockReason returns the value of ActiveLockReason.
+func (s *PullRequest) GetActiveLockReason() OptNilString {
+	return s.ActiveLockReason
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *PullRequest) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *PullRequest) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetClosedAt returns the value of ClosedAt.
+func (s *PullRequest) GetClosedAt() NilDateTime {
+	return s.ClosedAt
+}
+
+// GetMergedAt returns the value of MergedAt.
+func (s *PullRequest) GetMergedAt() NilDateTime {
+	return s.MergedAt
+}
+
+// GetMergeCommitSha returns the value of MergeCommitSha.
+func (s *PullRequest) GetMergeCommitSha() OptNilString {
+	return s.MergeCommitSha
+}
+
+// GetAssignee returns the value of Assignee.
+func (s *PullRequest) GetAssignee() OptNilNullableSimpleUser {
+	return s.Assignee
+}
+
+// GetAssignees returns the value of Assignees.
+func (s *PullRequest) GetAssignees() []SimpleUser {
+	return s.Assignees
+}
+
+// GetRequestedReviewers returns the value of RequestedReviewers.
+func (s *PullRequest) GetRequestedReviewers() []SimpleUser {
+	return s.RequestedReviewers
+}
+
+// GetRequestedTeams returns the value of RequestedTeams.
+func (s *PullRequest) GetRequestedTeams() []TeamSimple {
+	return s.RequestedTeams
+}
+
+// GetHead returns the value of Head.
+func (s *PullRequest) GetHead() PullRequestHead {
+	return s.Head
+}
+
+// GetBase returns the value of Base.
+func (s *PullRequest) GetBase() PullRequestBase {
+	return s.Base
+}
+
+// GetLinks returns the value of Links.
+func (s *PullRequest) GetLinks() PullRequestLinks {
+	return s.Links
+}
+
+// GetAuthorAssociation returns the value of AuthorAssociation.
+func (s *PullRequest) GetAuthorAssociation() AuthorAssociation {
+	return s.AuthorAssociation
+}
+
+// GetAutoMerge returns the value of AutoMerge.
+func (s *PullRequest) GetAutoMerge() NilAutoMerge {
+	return s.AutoMerge
+}
+
+// GetDraft returns the value of Draft.
+func (s *PullRequest) GetDraft() OptBool {
+	return s.Draft
+}
+
+// GetMerged returns the value of Merged.
+func (s *PullRequest) GetMerged() bool {
+	return s.Merged
+}
+
+// GetMergeable returns the value of Mergeable.
+func (s *PullRequest) GetMergeable() NilBool {
+	return s.Mergeable
+}
+
+// GetMergedBy returns the value of MergedBy.
+func (s *PullRequest) GetMergedBy() NilNullableSimpleUser {
+	return s.MergedBy
+}
+
+// GetComments returns the value of Comments.
+func (s *PullRequest) GetComments() int {
+	return s.Comments
+}
+
+// GetReviewComments returns the value of ReviewComments.
+func (s *PullRequest) GetReviewComments() int {
+	return s.ReviewComments
+}
+
+// GetMaintainerCanModify returns the value of MaintainerCanModify.
+func (s *PullRequest) GetMaintainerCanModify() bool {
+	return s.MaintainerCanModify
+}
+
+// GetCommits returns the value of Commits.
+func (s *PullRequest) GetCommits() int {
+	return s.Commits
+}
+
+// GetAdditions returns the value of Additions.
+func (s *PullRequest) GetAdditions() int {
+	return s.Additions
+}
+
+// GetDeletions returns the value of Deletions.
+func (s *PullRequest) GetDeletions() int {
+	return s.Deletions
+}
+
+// GetChangedFiles returns the value of ChangedFiles.
+func (s *PullRequest) GetChangedFiles() int {
+	return s.ChangedFiles
+}
+
+// SetURL sets the value of URL.
+func (s *PullRequest) SetURL(val string) {
+	s.URL = val
+}
+
+// SetID sets the value of ID.
+func (s *PullRequest) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *PullRequest) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *PullRequest) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetDiffURL sets the value of DiffURL.
+func (s *PullRequest) SetDiffURL(val string) {
+	s.DiffURL = val
+}
+
+// SetPatchURL sets the value of PatchURL.
+func (s *PullRequest) SetPatchURL(val string) {
+	s.PatchURL = val
+}
+
+// SetIssueURL sets the value of IssueURL.
+func (s *PullRequest) SetIssueURL(val string) {
+	s.IssueURL = val
+}
+
+// SetCommitsURL sets the value of CommitsURL.
+func (s *PullRequest) SetCommitsURL(val string) {
+	s.CommitsURL = val
+}
+
+// SetReviewCommentsURL sets the value of ReviewCommentsURL.
+func (s *PullRequest) SetReviewCommentsURL(val string) {
+	s.ReviewCommentsURL = val
+}
+
+// SetReviewCommentURL sets the value of ReviewCommentURL.
+func (s *PullRequest) SetReviewCommentURL(val string) {
+	s.ReviewCommentURL = val
+}
+
+// SetCommentsURL sets the value of CommentsURL.
+func (s *PullRequest) SetCommentsURL(val string) {
+	s.CommentsURL = val
+}
+
+// SetStatusesURL sets the value of StatusesURL.
+func (s *PullRequest) SetStatusesURL(val string) {
+	s.StatusesURL = val
+}
+
+// SetNumber sets the value of Number.
+func (s *PullRequest) SetNumber(val int) {
+	s.Number = val
+}
+
+// SetState sets the value of State.
+func (s *PullRequest) SetState(val PullRequestState) {
+	s.State = val
+}
+
+// SetLocked sets the value of Locked.
+func (s *PullRequest) SetLocked(val bool) {
+	s.Locked = val
+}
+
+// SetTitle sets the value of Title.
+func (s *PullRequest) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetUser sets the value of User.
+func (s *PullRequest) SetUser(val SimpleUser) {
+	s.User = val
+}
+
+// SetBody sets the value of Body.
+func (s *PullRequest) SetBody(val NilString) {
+	s.Body = val
+}
+
+// SetLabels sets the value of Labels.
+func (s *PullRequest) SetLabels(val []PullRequestLabelsItem) {
+	s.Labels = val
+}
+
+// SetMilestone sets the value of Milestone.
+func (s *PullRequest) SetMilestone(val NilNullableMilestone) {
+	s.Milestone = val
+}
+
+// SetActiveLockReason sets the value of ActiveLockReason.
+func (s *PullRequest) SetActiveLockReason(val OptNilString) {
+	s.ActiveLockReason = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *PullRequest) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *PullRequest) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetClosedAt sets the value of ClosedAt.
+func (s *PullRequest) SetClosedAt(val NilDateTime) {
+	s.ClosedAt = val
+}
+
+// SetMergedAt sets the value of MergedAt.
+func (s *PullRequest) SetMergedAt(val NilDateTime) {
+	s.MergedAt = val
+}
+
+// SetMergeCommitSha sets the value of MergeCommitSha.
+func (s *PullRequest) SetMergeCommitSha(val OptNilString) {
+	s.MergeCommitSha = val
+}
+
+// SetAssignee sets the value of Assignee.
+func (s *PullRequest) SetAssignee(val OptNilNullableSimpleUser) {
+	s.Assignee = val
+}
+
+// SetAssignees sets the value of Assignees.
+func (s *PullRequest) SetAssignees(val []SimpleUser) {
+	s.Assignees = val
+}
+
+// SetRequestedReviewers sets the value of RequestedReviewers.
+func (s *PullRequest) SetRequestedReviewers(val []SimpleUser) {
+	s.RequestedReviewers = val
+}
+
+// SetRequestedTeams sets the value of RequestedTeams.
+func (s *PullRequest) SetRequestedTeams(val []TeamSimple) {
+	s.RequestedTeams = val
+}
+
+// SetHead sets the value of Head.
+func (s *PullRequest) SetHead(val PullRequestHead) {
+	s.Head = val
+}
+
+// SetBase sets the value of Base.
+func (s *PullRequest) SetBase(val PullRequestBase) {
+	s.Base = val
+}
+
+// SetLinks sets the value of Links.
+func (s *PullRequest) SetLinks(val PullRequestLinks) {
+	s.Links = val
+}
+
+// SetAuthorAssociation sets the value of AuthorAssociation.
+func (s *PullRequest) SetAuthorAssociation(val AuthorAssociation) {
+	s.AuthorAssociation = val
+}
+
+// SetAutoMerge sets the value of AutoMerge.
+func (s *PullRequest) SetAutoMerge(val NilAutoMerge) {
+	s.AutoMerge = val
+}
+
+// SetDraft sets the value of Draft.
+func (s *PullRequest) SetDraft(val OptBool) {
+	s.Draft = val
+}
+
+// SetMerged sets the value of Merged.
+func (s *PullRequest) SetMerged(val bool) {
+	s.Merged = val
+}
+
+// SetMergeable sets the value of Mergeable.
+func (s *PullRequest) SetMergeable(val NilBool) {
+	s.Mergeable = val
+}
+
+// SetMergedBy sets the value of MergedBy.
+func (s *PullRequest) SetMergedBy(val NilNullableSimpleUser) {
+	s.MergedBy = val
+}
+
+// SetComments sets the value of Comments.
+func (s *PullRequest) SetComments(val int) {
+	s.Comments = val
+}
+
+// SetReviewComments sets the value of ReviewComments.
+func (s *PullRequest) SetReviewComments(val int) {
+	s.ReviewComments = val
+}
+
+// SetMaintainerCanModify sets the value of MaintainerCanModify.
+func (s *PullRequest) SetMaintainerCanModify(val bool) {
+	s.MaintainerCanModify = val
+}
+
+// SetCommits sets the value of Commits.
+func (s *PullRequest) SetCommits(val int) {
+	s.Commits = val
+}
+
+// SetAdditions sets the value of Additions.
+func (s *PullRequest) SetAdditions(val int) {
+	s.Additions = val
+}
+
+// SetDeletions sets the value of Deletions.
+func (s *PullRequest) SetDeletions(val int) {
+	s.Deletions = val
+}
+
+// SetChangedFiles sets the value of ChangedFiles.
+func (s *PullRequest) SetChangedFiles(val int) {
+	s.ChangedFiles = val
+}
+
+func (*PullRequest) pullsGetRes() {}
+
+type PullRequestBase struct {
+	Label string     `json:"label"`
+	Ref   string     `json:"ref"`
+	Repo  Repository `json:"repo"`
+	Sha   string     `json:"sha"`
+	User  SimpleUser `json:"user"`
+}
+
+// GetLabel returns the value of Label.
+func (s *PullRequestBase) GetLabel() string {
+	return s.Label
+}
+
+// GetRef returns the value of Ref.
+func (s *PullRequestBase) GetRef() string {
+	return s.Ref
+}
+
+// GetRepo returns the value of Repo.
+func (s *PullRequestBase) GetRepo() Repository {
+	return s.Repo
+}
+
+// GetSha returns the value of Sha.
+func (s *PullRequestBase) GetSha() string {
+	return s.Sha
+}
+
+// GetUser returns the value of User.
+func (s *PullRequestBase) GetUser() SimpleUser {
+	return s.User
+}
+
+// SetLabel sets the value of Label.
+func (s *PullRequestBase) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetRef sets the value of Ref.
+func (s *PullRequestBase) SetRef(val string) {
+	s.Ref = val
+}
+
+// SetRepo sets the value of Repo.
+func (s *PullRequestBase) SetRepo(val Repository) {
+	s.Repo = val
+}
+
+// SetSha sets the value of Sha.
+func (s *PullRequestBase) SetSha(val string) {
+	s.Sha = val
+}
+
+// SetUser sets the value of User.
+func (s *PullRequestBase) SetUser(val SimpleUser) {
+	s.User = val
+}
+
+type PullRequestHead struct {
+	Label string     `json:"label"`
+	Ref   string     `json:"ref"`
+	Repo  Repository `json:"repo"`
+	Sha   string     `json:"sha"`
+	User  SimpleUser `json:"user"`
+}
+
+// GetLabel returns the value of Label.
+func (s *PullRequestHead) GetLabel() string {
+	return s.Label
+}
+
+// GetRef returns the value of Ref.
+func (s *PullRequestHead) GetRef() string {
+	return s.Ref
+}
+
+// GetRepo returns the value of Repo.
+func (s *PullRequestHead) GetRepo() Repository {
+	return s.Repo
+}
+
+// GetSha returns the value of Sha.
+func (s *PullRequestHead) GetSha() string {
+	return s.Sha
+}
+
+// GetUser returns the value of User.
+func (s *PullRequestHead) GetUser() SimpleUser {
+	return s.User
+}
+
+// SetLabel sets the value of Label.
+func (s *PullRequestHead) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetRef sets the value of Ref.
+func (s *PullRequestHead) SetRef(val string) {
+	s.Ref = val
+}
+
+// SetRepo sets the value of Repo.
+func (s *PullRequestHead) SetRepo(val Repository) {
+	s.Repo = val
+}
+
+// SetSha sets the value of Sha.
+func (s *PullRequestHead) SetSha(val string) {
+	s.Sha = val
+}
+
+// SetUser sets the value of User.
+func (s *PullRequestHead) SetUser(val SimpleUser) {
+	s.User = val
+}
+
+type PullRequestLabelsItem struct {
+	ID          int64     `json:"id"`
+	NodeID      string    `json:"node_id"`
+	URL         string    `json:"url"`
+	Name        string    `json:"name"`
+	Description NilString `json:"description"`
+	Color       string    `json:"color"`
+	Default     bool      `json:"default"`
+	// The user who archived the label, or `null` if it has not been archived.
+	ArchivedBy NilSimpleUser `json:"archived_by"`
+}
+
+// GetID returns the value of ID.
+func (s *PullRequestLabelsItem) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *PullRequestLabelsItem) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *PullRequestLabelsItem) GetURL() string {
+	return s.URL
+}
+
+// GetName returns the value of Name.
+func (s *PullRequestLabelsItem) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *PullRequestLabelsItem) GetDescription() NilString {
+	return s.Description
+}
+
+// GetColor returns the value of Color.
+func (s *PullRequestLabelsItem) GetColor() string {
+	return s.Color
+}
+
+// GetDefault returns the value of Default.
+func (s *PullRequestLabelsItem) GetDefault() bool {
+	return s.Default
+}
+
+// GetArchivedBy returns the value of ArchivedBy.
+func (s *PullRequestLabelsItem) GetArchivedBy() NilSimpleUser {
+	return s.ArchivedBy
+}
+
+// SetID sets the value of ID.
+func (s *PullRequestLabelsItem) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *PullRequestLabelsItem) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *PullRequestLabelsItem) SetURL(val string) {
+	s.URL = val
+}
+
+// SetName sets the value of Name.
+func (s *PullRequestLabelsItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *PullRequestLabelsItem) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetColor sets the value of Color.
+func (s *PullRequestLabelsItem) SetColor(val string) {
+	s.Color = val
+}
+
+// SetDefault sets the value of Default.
+func (s *PullRequestLabelsItem) SetDefault(val bool) {
+	s.Default = val
+}
+
+// SetArchivedBy sets the value of ArchivedBy.
+func (s *PullRequestLabelsItem) SetArchivedBy(val NilSimpleUser) {
+	s.ArchivedBy = val
+}
+
+type PullRequestLinks struct {
+	Comments       Link `json:"comments"`
+	Commits        Link `json:"commits"`
+	Statuses       Link `json:"statuses"`
+	HTML           Link `json:"html"`
+	Issue          Link `json:"issue"`
+	ReviewComments Link `json:"review_comments"`
+	ReviewComment  Link `json:"review_comment"`
+	Self           Link `json:"self"`
+}
+
+// GetComments returns the value of Comments.
+func (s *PullRequestLinks) GetComments() Link {
+	return s.Comments
+}
+
+// GetCommits returns the value of Commits.
+func (s *PullRequestLinks) GetCommits() Link {
+	return s.Commits
+}
+
+// GetStatuses returns the value of Statuses.
+func (s *PullRequestLinks) GetStatuses() Link {
+	return s.Statuses
+}
+
+// GetHTML returns the value of HTML.
+func (s *PullRequestLinks) GetHTML() Link {
+	return s.HTML
+}
+
+// GetIssue returns the value of Issue.
+func (s *PullRequestLinks) GetIssue() Link {
+	return s.Issue
+}
+
+// GetReviewComments returns the value of ReviewComments.
+func (s *PullRequestLinks) GetReviewComments() Link {
+	return s.ReviewComments
+}
+
+// GetReviewComment returns the value of ReviewComment.
+func (s *PullRequestLinks) GetReviewComment() Link {
+	return s.ReviewComment
+}
+
+// GetSelf returns the value of Self.
+func (s *PullRequestLinks) GetSelf() Link {
+	return s.Self
+}
+
+// SetComments sets the value of Comments.
+func (s *PullRequestLinks) SetComments(val Link) {
+	s.Comments = val
+}
+
+// SetCommits sets the value of Commits.
+func (s *PullRequestLinks) SetCommits(val Link) {
+	s.Commits = val
+}
+
+// SetStatuses sets the value of Statuses.
+func (s *PullRequestLinks) SetStatuses(val Link) {
+	s.Statuses = val
+}
+
+// SetHTML sets the value of HTML.
+func (s *PullRequestLinks) SetHTML(val Link) {
+	s.HTML = val
+}
+
+// SetIssue sets the value of Issue.
+func (s *PullRequestLinks) SetIssue(val Link) {
+	s.Issue = val
+}
+
+// SetReviewComments sets the value of ReviewComments.
+func (s *PullRequestLinks) SetReviewComments(val Link) {
+	s.ReviewComments = val
+}
+
+// SetReviewComment sets the value of ReviewComment.
+func (s *PullRequestLinks) SetReviewComment(val Link) {
+	s.ReviewComment = val
+}
+
+// SetSelf sets the value of Self.
+func (s *PullRequestLinks) SetSelf(val Link) {
+	s.Self = val
+}
+
+// Pull Request Reviews are reviews on pull requests.
+// Ref: #/components/schemas/pull-request-review
+type PullRequestReview struct {
+	// Unique identifier of the review.
+	ID     int64                 `json:"id"`
+	NodeID string                `json:"node_id"`
+	User   NilNullableSimpleUser `json:"user"`
+	// The text of the review.
+	Body  string `json:"body"`
+	State string `json:"state"`
+	// Whether this review was produced by Copilot code review. Bot authorship alone does not establish
+	// provenance.
+	IsCopilotCodeReview OptBool `json:"is_copilot_code_review"`
+	// The persisted effective effort used to produce this Copilot code review, or null if unavailable. For
+	// more information, see [Review effort level].
+	//
+	// [Review effort level]: https://docs.github.com/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level
+	CopilotCodeReviewEffort OptNilString           `json:"copilot_code_review_effort"`
+	HTMLURL                 string                 `json:"html_url"`
+	PullRequestURL          string                 `json:"pull_request_url"`
+	Links                   PullRequestReviewLinks `json:"_links"`
+	SubmittedAt             OptDateTime            `json:"submitted_at"`
+	// A commit SHA for the review. If the commit object was garbage collected or forcibly deleted, then it
+	// no longer exists in Git and this value will be `null`.
+	CommitID          NilString         `json:"commit_id"`
+	AuthorAssociation AuthorAssociation `json:"author_association"`
+}
+
+// GetID returns the value of ID.
+func (s *PullRequestReview) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *PullRequestReview) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetUser returns the value of User.
+func (s *PullRequestReview) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// GetBody returns the value of Body.
+func (s *PullRequestReview) GetBody() string {
+	return s.Body
+}
+
+// GetState returns the value of State.
+func (s *PullRequestReview) GetState() string {
+	return s.State
+}
+
+// GetIsCopilotCodeReview returns the value of IsCopilotCodeReview.
+func (s *PullRequestReview) GetIsCopilotCodeReview() OptBool {
+	return s.IsCopilotCodeReview
+}
+
+// GetCopilotCodeReviewEffort returns the value of CopilotCodeReviewEffort.
+func (s *PullRequestReview) GetCopilotCodeReviewEffort() OptNilString {
+	return s.CopilotCodeReviewEffort
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *PullRequestReview) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetPullRequestURL returns the value of PullRequestURL.
+func (s *PullRequestReview) GetPullRequestURL() string {
+	return s.PullRequestURL
+}
+
+// GetLinks returns the value of Links.
+func (s *PullRequestReview) GetLinks() PullRequestReviewLinks {
+	return s.Links
+}
+
+// GetSubmittedAt returns the value of SubmittedAt.
+func (s *PullRequestReview) GetSubmittedAt() OptDateTime {
+	return s.SubmittedAt
+}
+
+// GetCommitID returns the value of CommitID.
+func (s *PullRequestReview) GetCommitID() NilString {
+	return s.CommitID
+}
+
+// GetAuthorAssociation returns the value of AuthorAssociation.
+func (s *PullRequestReview) GetAuthorAssociation() AuthorAssociation {
+	return s.AuthorAssociation
+}
+
+// SetID sets the value of ID.
+func (s *PullRequestReview) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *PullRequestReview) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetUser sets the value of User.
+func (s *PullRequestReview) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+// SetBody sets the value of Body.
+func (s *PullRequestReview) SetBody(val string) {
+	s.Body = val
+}
+
+// SetState sets the value of State.
+func (s *PullRequestReview) SetState(val string) {
+	s.State = val
+}
+
+// SetIsCopilotCodeReview sets the value of IsCopilotCodeReview.
+func (s *PullRequestReview) SetIsCopilotCodeReview(val OptBool) {
+	s.IsCopilotCodeReview = val
+}
+
+// SetCopilotCodeReviewEffort sets the value of CopilotCodeReviewEffort.
+func (s *PullRequestReview) SetCopilotCodeReviewEffort(val OptNilString) {
+	s.CopilotCodeReviewEffort = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *PullRequestReview) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetPullRequestURL sets the value of PullRequestURL.
+func (s *PullRequestReview) SetPullRequestURL(val string) {
+	s.PullRequestURL = val
+}
+
+// SetLinks sets the value of Links.
+func (s *PullRequestReview) SetLinks(val PullRequestReviewLinks) {
+	s.Links = val
+}
+
+// SetSubmittedAt sets the value of SubmittedAt.
+func (s *PullRequestReview) SetSubmittedAt(val OptDateTime) {
+	s.SubmittedAt = val
+}
+
+// SetCommitID sets the value of CommitID.
+func (s *PullRequestReview) SetCommitID(val NilString) {
+	s.CommitID = val
+}
+
+// SetAuthorAssociation sets the value of AuthorAssociation.
+func (s *PullRequestReview) SetAuthorAssociation(val AuthorAssociation) {
+	s.AuthorAssociation = val
+}
+
+func (*PullRequestReview) pullsGetReviewRes() {}
+
+// Pull Request Review Comments are comments on a portion of the Pull Request's diff.
+// Ref: #/components/schemas/pull-request-review-comment
+type PullRequestReviewComment struct {
+	// Whether this comment was produced by Copilot code review. Not returned for issue timeline events.
+	IsCopilotCodeReview OptBool `json:"is_copilot_code_review"`
+	// The Copilot code review severity of this comment, or null if unavailable.
+	CopilotCodeReviewSeverity OptNilPullRequestReviewCommentCopilotCodeReviewSeverity `json:"copilot_code_review_severity"`
+	// Sources reported as contributing to this comment; may be incomplete. Not returned for issue timeline
+	// events.
+	CopilotCodeReviewSources []PullRequestReviewCommentCopilotCodeReviewSourcesItem `json:"copilot_code_review_sources"`
+	// URL for the pull request review comment.
+	URL string `json:"url"`
+	// The ID of the pull request review to which the comment belongs.
+	PullRequestReviewID NilInt64 `json:"pull_request_review_id"`
+	// The ID of the pull request review comment.
+	ID int64 `json:"id"`
+	// The node ID of the pull request review comment.
+	NodeID string `json:"node_id"`
+	// The diff of the line that the comment refers to.
+	DiffHunk string `json:"diff_hunk"`
+	// The relative path of the file to which the comment applies.
+	Path string `json:"path"`
+	// The line index in the diff to which the comment applies. This field is closing down; use `line`
+	// instead.
+	Position OptInt `json:"position"`
+	// The index of the original line in the diff to which the comment applies. This field is closing down;
+	// use `original_line` instead.
+	OriginalPosition OptInt `json:"original_position"`
+	// The SHA of the commit to which the comment applies.
+	CommitID string `json:"commit_id"`
+	// The SHA of the original commit to which the comment applies.
+	OriginalCommitID string `json:"original_commit_id"`
+	// The comment ID to reply to.
+	InReplyToID OptInt                `json:"in_reply_to_id"`
+	User        NilNullableSimpleUser `json:"user"`
+	// The text of the comment.
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	// HTML URL for the pull request review comment.
+	HTMLURL string `json:"html_url"`
+	// URL for the pull request that the review comment belongs to.
+	PullRequestURL    string                        `json:"pull_request_url"`
+	AuthorAssociation AuthorAssociation             `json:"author_association"`
+	Links             PullRequestReviewCommentLinks `json:"_links"`
+	// The first line of the range for a multi-line comment.
+	StartLine OptNilInt `json:"start_line"`
+	// The first line of the range for a multi-line comment.
+	OriginalStartLine OptNilInt `json:"original_start_line"`
+	// The side of the first line of the range for a multi-line comment.
+	StartSide OptNilPullRequestReviewCommentStartSide `json:"start_side"`
+	// The line of the blob to which the comment applies. The last line of the range for a multi-line
+	// comment.
+	Line OptNilInt `json:"line"`
+	// The line of the blob to which the comment applies. The last line of the range for a multi-line
+	// comment.
+	OriginalLine OptInt `json:"original_line"`
+	// The side of the diff to which the comment applies. The side of the last line of the range for a
+	// multi-line comment.
+	Side OptPullRequestReviewCommentSide `json:"side"`
+	// The level at which the comment is targeted, can be a diff line or a file.
+	SubjectType OptPullRequestReviewCommentSubjectType `json:"subject_type"`
+	Reactions   OptReactionRollup                      `json:"reactions"`
+}
+
+// GetIsCopilotCodeReview returns the value of IsCopilotCodeReview.
+func (s *PullRequestReviewComment) GetIsCopilotCodeReview() OptBool {
+	return s.IsCopilotCodeReview
+}
+
+// GetCopilotCodeReviewSeverity returns the value of CopilotCodeReviewSeverity.
+func (s *PullRequestReviewComment) GetCopilotCodeReviewSeverity() OptNilPullRequestReviewCommentCopilotCodeReviewSeverity {
+	return s.CopilotCodeReviewSeverity
+}
+
+// GetCopilotCodeReviewSources returns the value of CopilotCodeReviewSources.
+func (s *PullRequestReviewComment) GetCopilotCodeReviewSources() []PullRequestReviewCommentCopilotCodeReviewSourcesItem {
+	return s.CopilotCodeReviewSources
+}
+
+// GetURL returns the value of URL.
+func (s *PullRequestReviewComment) GetURL() string {
+	return s.URL
+}
+
+// GetPullRequestReviewID returns the value of PullRequestReviewID.
+func (s *PullRequestReviewComment) GetPullRequestReviewID() NilInt64 {
+	return s.PullRequestReviewID
+}
+
+// GetID returns the value of ID.
+func (s *PullRequestReviewComment) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *PullRequestReviewComment) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetDiffHunk returns the value of DiffHunk.
+func (s *PullRequestReviewComment) GetDiffHunk() string {
+	return s.DiffHunk
+}
+
+// GetPath returns the value of Path.
+func (s *PullRequestReviewComment) GetPath() string {
+	return s.Path
+}
+
+// GetPosition returns the value of Position.
+func (s *PullRequestReviewComment) GetPosition() OptInt {
+	return s.Position
+}
+
+// GetOriginalPosition returns the value of OriginalPosition.
+func (s *PullRequestReviewComment) GetOriginalPosition() OptInt {
+	return s.OriginalPosition
+}
+
+// GetCommitID returns the value of CommitID.
+func (s *PullRequestReviewComment) GetCommitID() string {
+	return s.CommitID
+}
+
+// GetOriginalCommitID returns the value of OriginalCommitID.
+func (s *PullRequestReviewComment) GetOriginalCommitID() string {
+	return s.OriginalCommitID
+}
+
+// GetInReplyToID returns the value of InReplyToID.
+func (s *PullRequestReviewComment) GetInReplyToID() OptInt {
+	return s.InReplyToID
+}
+
+// GetUser returns the value of User.
+func (s *PullRequestReviewComment) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// GetBody returns the value of Body.
+func (s *PullRequestReviewComment) GetBody() string {
+	return s.Body
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *PullRequestReviewComment) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *PullRequestReviewComment) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *PullRequestReviewComment) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetPullRequestURL returns the value of PullRequestURL.
+func (s *PullRequestReviewComment) GetPullRequestURL() string {
+	return s.PullRequestURL
+}
+
+// GetAuthorAssociation returns the value of AuthorAssociation.
+func (s *PullRequestReviewComment) GetAuthorAssociation() AuthorAssociation {
+	return s.AuthorAssociation
+}
+
+// GetLinks returns the value of Links.
+func (s *PullRequestReviewComment) GetLinks() PullRequestReviewCommentLinks {
+	return s.Links
+}
+
+// GetStartLine returns the value of StartLine.
+func (s *PullRequestReviewComment) GetStartLine() OptNilInt {
+	return s.StartLine
+}
+
+// GetOriginalStartLine returns the value of OriginalStartLine.
+func (s *PullRequestReviewComment) GetOriginalStartLine() OptNilInt {
+	return s.OriginalStartLine
+}
+
+// GetStartSide returns the value of StartSide.
+func (s *PullRequestReviewComment) GetStartSide() OptNilPullRequestReviewCommentStartSide {
+	return s.StartSide
+}
+
+// GetLine returns the value of Line.
+func (s *PullRequestReviewComment) GetLine() OptNilInt {
+	return s.Line
+}
+
+// GetOriginalLine returns the value of OriginalLine.
+func (s *PullRequestReviewComment) GetOriginalLine() OptInt {
+	return s.OriginalLine
+}
+
+// GetSide returns the value of Side.
+func (s *PullRequestReviewComment) GetSide() OptPullRequestReviewCommentSide {
+	return s.Side
+}
+
+// GetSubjectType returns the value of SubjectType.
+func (s *PullRequestReviewComment) GetSubjectType() OptPullRequestReviewCommentSubjectType {
+	return s.SubjectType
+}
+
+// GetReactions returns the value of Reactions.
+func (s *PullRequestReviewComment) GetReactions() OptReactionRollup {
+	return s.Reactions
+}
+
+// SetIsCopilotCodeReview sets the value of IsCopilotCodeReview.
+func (s *PullRequestReviewComment) SetIsCopilotCodeReview(val OptBool) {
+	s.IsCopilotCodeReview = val
+}
+
+// SetCopilotCodeReviewSeverity sets the value of CopilotCodeReviewSeverity.
+func (s *PullRequestReviewComment) SetCopilotCodeReviewSeverity(val OptNilPullRequestReviewCommentCopilotCodeReviewSeverity) {
+	s.CopilotCodeReviewSeverity = val
+}
+
+// SetCopilotCodeReviewSources sets the value of CopilotCodeReviewSources.
+func (s *PullRequestReviewComment) SetCopilotCodeReviewSources(val []PullRequestReviewCommentCopilotCodeReviewSourcesItem) {
+	s.CopilotCodeReviewSources = val
+}
+
+// SetURL sets the value of URL.
+func (s *PullRequestReviewComment) SetURL(val string) {
+	s.URL = val
+}
+
+// SetPullRequestReviewID sets the value of PullRequestReviewID.
+func (s *PullRequestReviewComment) SetPullRequestReviewID(val NilInt64) {
+	s.PullRequestReviewID = val
+}
+
+// SetID sets the value of ID.
+func (s *PullRequestReviewComment) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *PullRequestReviewComment) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetDiffHunk sets the value of DiffHunk.
+func (s *PullRequestReviewComment) SetDiffHunk(val string) {
+	s.DiffHunk = val
+}
+
+// SetPath sets the value of Path.
+func (s *PullRequestReviewComment) SetPath(val string) {
+	s.Path = val
+}
+
+// SetPosition sets the value of Position.
+func (s *PullRequestReviewComment) SetPosition(val OptInt) {
+	s.Position = val
+}
+
+// SetOriginalPosition sets the value of OriginalPosition.
+func (s *PullRequestReviewComment) SetOriginalPosition(val OptInt) {
+	s.OriginalPosition = val
+}
+
+// SetCommitID sets the value of CommitID.
+func (s *PullRequestReviewComment) SetCommitID(val string) {
+	s.CommitID = val
+}
+
+// SetOriginalCommitID sets the value of OriginalCommitID.
+func (s *PullRequestReviewComment) SetOriginalCommitID(val string) {
+	s.OriginalCommitID = val
+}
+
+// SetInReplyToID sets the value of InReplyToID.
+func (s *PullRequestReviewComment) SetInReplyToID(val OptInt) {
+	s.InReplyToID = val
+}
+
+// SetUser sets the value of User.
+func (s *PullRequestReviewComment) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+// SetBody sets the value of Body.
+func (s *PullRequestReviewComment) SetBody(val string) {
+	s.Body = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *PullRequestReviewComment) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *PullRequestReviewComment) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *PullRequestReviewComment) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetPullRequestURL sets the value of PullRequestURL.
+func (s *PullRequestReviewComment) SetPullRequestURL(val string) {
+	s.PullRequestURL = val
+}
+
+// SetAuthorAssociation sets the value of AuthorAssociation.
+func (s *PullRequestReviewComment) SetAuthorAssociation(val AuthorAssociation) {
+	s.AuthorAssociation = val
+}
+
+// SetLinks sets the value of Links.
+func (s *PullRequestReviewComment) SetLinks(val PullRequestReviewCommentLinks) {
+	s.Links = val
+}
+
+// SetStartLine sets the value of StartLine.
+func (s *PullRequestReviewComment) SetStartLine(val OptNilInt) {
+	s.StartLine = val
+}
+
+// SetOriginalStartLine sets the value of OriginalStartLine.
+func (s *PullRequestReviewComment) SetOriginalStartLine(val OptNilInt) {
+	s.OriginalStartLine = val
+}
+
+// SetStartSide sets the value of StartSide.
+func (s *PullRequestReviewComment) SetStartSide(val OptNilPullRequestReviewCommentStartSide) {
+	s.StartSide = val
+}
+
+// SetLine sets the value of Line.
+func (s *PullRequestReviewComment) SetLine(val OptNilInt) {
+	s.Line = val
+}
+
+// SetOriginalLine sets the value of OriginalLine.
+func (s *PullRequestReviewComment) SetOriginalLine(val OptInt) {
+	s.OriginalLine = val
+}
+
+// SetSide sets the value of Side.
+func (s *PullRequestReviewComment) SetSide(val OptPullRequestReviewCommentSide) {
+	s.Side = val
+}
+
+// SetSubjectType sets the value of SubjectType.
+func (s *PullRequestReviewComment) SetSubjectType(val OptPullRequestReviewCommentSubjectType) {
+	s.SubjectType = val
+}
+
+// SetReactions sets the value of Reactions.
+func (s *PullRequestReviewComment) SetReactions(val OptReactionRollup) {
+	s.Reactions = val
+}
+
+func (*PullRequestReviewComment) pullsGetReviewCommentRes() {}
+
+// The Copilot code review severity of this comment, or null if unavailable.
+type PullRequestReviewCommentCopilotCodeReviewSeverity string
+
+const (
+	PullRequestReviewCommentCopilotCodeReviewSeverityLow    PullRequestReviewCommentCopilotCodeReviewSeverity = "low"
+	PullRequestReviewCommentCopilotCodeReviewSeverityMedium PullRequestReviewCommentCopilotCodeReviewSeverity = "medium"
+	PullRequestReviewCommentCopilotCodeReviewSeverityHigh   PullRequestReviewCommentCopilotCodeReviewSeverity = "high"
+)
+
+// AllValues returns all PullRequestReviewCommentCopilotCodeReviewSeverity values.
+func (PullRequestReviewCommentCopilotCodeReviewSeverity) AllValues() []PullRequestReviewCommentCopilotCodeReviewSeverity {
+	return []PullRequestReviewCommentCopilotCodeReviewSeverity{
+		PullRequestReviewCommentCopilotCodeReviewSeverityLow,
+		PullRequestReviewCommentCopilotCodeReviewSeverityMedium,
+		PullRequestReviewCommentCopilotCodeReviewSeverityHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s PullRequestReviewCommentCopilotCodeReviewSeverity) MarshalText() ([]byte, error) {
+	switch s {
+	case PullRequestReviewCommentCopilotCodeReviewSeverityLow:
+		return []byte(s), nil
+	case PullRequestReviewCommentCopilotCodeReviewSeverityMedium:
+		return []byte(s), nil
+	case PullRequestReviewCommentCopilotCodeReviewSeverityHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *PullRequestReviewCommentCopilotCodeReviewSeverity) UnmarshalText(data []byte) error {
+	switch PullRequestReviewCommentCopilotCodeReviewSeverity(data) {
+	case PullRequestReviewCommentCopilotCodeReviewSeverityLow:
+		*s = PullRequestReviewCommentCopilotCodeReviewSeverityLow
+		return nil
+	case PullRequestReviewCommentCopilotCodeReviewSeverityMedium:
+		*s = PullRequestReviewCommentCopilotCodeReviewSeverityMedium
+		return nil
+	case PullRequestReviewCommentCopilotCodeReviewSeverityHigh:
+		*s = PullRequestReviewCommentCopilotCodeReviewSeverityHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type PullRequestReviewCommentCopilotCodeReviewSourcesItem struct {
+	// The kind of contributing source.
+	Kind PullRequestReviewCommentCopilotCodeReviewSourcesItemKind `json:"kind"`
+	// The reported source name, or "custom instructions" for CUSTOM_INSTRUCTIONS. Copilot Dreaming's
+	// reviewer agent and checks skill are reported as one SKILL source named "Copilot dreaming".
+	Name string `json:"name"`
+	// The validated repository-relative source path, if available. Commit OIDs are not exposed.
+	Path OptString `json:"path"`
+}
+
+// GetKind returns the value of Kind.
+func (s *PullRequestReviewCommentCopilotCodeReviewSourcesItem) GetKind() PullRequestReviewCommentCopilotCodeReviewSourcesItemKind {
+	return s.Kind
+}
+
+// GetName returns the value of Name.
+func (s *PullRequestReviewCommentCopilotCodeReviewSourcesItem) GetName() string {
+	return s.Name
+}
+
+// GetPath returns the value of Path.
+func (s *PullRequestReviewCommentCopilotCodeReviewSourcesItem) GetPath() OptString {
+	return s.Path
+}
+
+// SetKind sets the value of Kind.
+func (s *PullRequestReviewCommentCopilotCodeReviewSourcesItem) SetKind(val PullRequestReviewCommentCopilotCodeReviewSourcesItemKind) {
+	s.Kind = val
+}
+
+// SetName sets the value of Name.
+func (s *PullRequestReviewCommentCopilotCodeReviewSourcesItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetPath sets the value of Path.
+func (s *PullRequestReviewCommentCopilotCodeReviewSourcesItem) SetPath(val OptString) {
+	s.Path = val
+}
+
+// The kind of contributing source.
+type PullRequestReviewCommentCopilotCodeReviewSourcesItemKind string
+
+const (
+	PullRequestReviewCommentCopilotCodeReviewSourcesItemKindSKILL              PullRequestReviewCommentCopilotCodeReviewSourcesItemKind = "SKILL"
+	PullRequestReviewCommentCopilotCodeReviewSourcesItemKindMCP                PullRequestReviewCommentCopilotCodeReviewSourcesItemKind = "MCP"
+	PullRequestReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS PullRequestReviewCommentCopilotCodeReviewSourcesItemKind = "CUSTOM_INSTRUCTIONS"
+)
+
+// AllValues returns all PullRequestReviewCommentCopilotCodeReviewSourcesItemKind values.
+func (PullRequestReviewCommentCopilotCodeReviewSourcesItemKind) AllValues() []PullRequestReviewCommentCopilotCodeReviewSourcesItemKind {
+	return []PullRequestReviewCommentCopilotCodeReviewSourcesItemKind{
+		PullRequestReviewCommentCopilotCodeReviewSourcesItemKindSKILL,
+		PullRequestReviewCommentCopilotCodeReviewSourcesItemKindMCP,
+		PullRequestReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s PullRequestReviewCommentCopilotCodeReviewSourcesItemKind) MarshalText() ([]byte, error) {
+	switch s {
+	case PullRequestReviewCommentCopilotCodeReviewSourcesItemKindSKILL:
+		return []byte(s), nil
+	case PullRequestReviewCommentCopilotCodeReviewSourcesItemKindMCP:
+		return []byte(s), nil
+	case PullRequestReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *PullRequestReviewCommentCopilotCodeReviewSourcesItemKind) UnmarshalText(data []byte) error {
+	switch PullRequestReviewCommentCopilotCodeReviewSourcesItemKind(data) {
+	case PullRequestReviewCommentCopilotCodeReviewSourcesItemKindSKILL:
+		*s = PullRequestReviewCommentCopilotCodeReviewSourcesItemKindSKILL
+		return nil
+	case PullRequestReviewCommentCopilotCodeReviewSourcesItemKindMCP:
+		*s = PullRequestReviewCommentCopilotCodeReviewSourcesItemKindMCP
+		return nil
+	case PullRequestReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS:
+		*s = PullRequestReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type PullRequestReviewCommentLinks struct {
+	Self        PullRequestReviewCommentLinksSelf        `json:"self"`
+	HTML        PullRequestReviewCommentLinksHTML        `json:"html"`
+	PullRequest PullRequestReviewCommentLinksPullRequest `json:"pull_request"`
+}
+
+// GetSelf returns the value of Self.
+func (s *PullRequestReviewCommentLinks) GetSelf() PullRequestReviewCommentLinksSelf {
+	return s.Self
+}
+
+// GetHTML returns the value of HTML.
+func (s *PullRequestReviewCommentLinks) GetHTML() PullRequestReviewCommentLinksHTML {
+	return s.HTML
+}
+
+// GetPullRequest returns the value of PullRequest.
+func (s *PullRequestReviewCommentLinks) GetPullRequest() PullRequestReviewCommentLinksPullRequest {
+	return s.PullRequest
+}
+
+// SetSelf sets the value of Self.
+func (s *PullRequestReviewCommentLinks) SetSelf(val PullRequestReviewCommentLinksSelf) {
+	s.Self = val
+}
+
+// SetHTML sets the value of HTML.
+func (s *PullRequestReviewCommentLinks) SetHTML(val PullRequestReviewCommentLinksHTML) {
+	s.HTML = val
+}
+
+// SetPullRequest sets the value of PullRequest.
+func (s *PullRequestReviewCommentLinks) SetPullRequest(val PullRequestReviewCommentLinksPullRequest) {
+	s.PullRequest = val
+}
+
+type PullRequestReviewCommentLinksHTML struct {
+	Href string `json:"href"`
+}
+
+// GetHref returns the value of Href.
+func (s *PullRequestReviewCommentLinksHTML) GetHref() string {
+	return s.Href
+}
+
+// SetHref sets the value of Href.
+func (s *PullRequestReviewCommentLinksHTML) SetHref(val string) {
+	s.Href = val
+}
+
+type PullRequestReviewCommentLinksPullRequest struct {
+	Href string `json:"href"`
+}
+
+// GetHref returns the value of Href.
+func (s *PullRequestReviewCommentLinksPullRequest) GetHref() string {
+	return s.Href
+}
+
+// SetHref sets the value of Href.
+func (s *PullRequestReviewCommentLinksPullRequest) SetHref(val string) {
+	s.Href = val
+}
+
+type PullRequestReviewCommentLinksSelf struct {
+	Href string `json:"href"`
+}
+
+// GetHref returns the value of Href.
+func (s *PullRequestReviewCommentLinksSelf) GetHref() string {
+	return s.Href
+}
+
+// SetHref sets the value of Href.
+func (s *PullRequestReviewCommentLinksSelf) SetHref(val string) {
+	s.Href = val
+}
+
+// The side of the diff to which the comment applies. The side of the last line of the range for a
+// multi-line comment.
+type PullRequestReviewCommentSide string
+
+const (
+	PullRequestReviewCommentSideLEFT  PullRequestReviewCommentSide = "LEFT"
+	PullRequestReviewCommentSideRIGHT PullRequestReviewCommentSide = "RIGHT"
+)
+
+// AllValues returns all PullRequestReviewCommentSide values.
+func (PullRequestReviewCommentSide) AllValues() []PullRequestReviewCommentSide {
+	return []PullRequestReviewCommentSide{
+		PullRequestReviewCommentSideLEFT,
+		PullRequestReviewCommentSideRIGHT,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s PullRequestReviewCommentSide) MarshalText() ([]byte, error) {
+	switch s {
+	case PullRequestReviewCommentSideLEFT:
+		return []byte(s), nil
+	case PullRequestReviewCommentSideRIGHT:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *PullRequestReviewCommentSide) UnmarshalText(data []byte) error {
+	switch PullRequestReviewCommentSide(data) {
+	case PullRequestReviewCommentSideLEFT:
+		*s = PullRequestReviewCommentSideLEFT
+		return nil
+	case PullRequestReviewCommentSideRIGHT:
+		*s = PullRequestReviewCommentSideRIGHT
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The side of the first line of the range for a multi-line comment.
+type PullRequestReviewCommentStartSide string
+
+const (
+	PullRequestReviewCommentStartSideLEFT  PullRequestReviewCommentStartSide = "LEFT"
+	PullRequestReviewCommentStartSideRIGHT PullRequestReviewCommentStartSide = "RIGHT"
+)
+
+// AllValues returns all PullRequestReviewCommentStartSide values.
+func (PullRequestReviewCommentStartSide) AllValues() []PullRequestReviewCommentStartSide {
+	return []PullRequestReviewCommentStartSide{
+		PullRequestReviewCommentStartSideLEFT,
+		PullRequestReviewCommentStartSideRIGHT,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s PullRequestReviewCommentStartSide) MarshalText() ([]byte, error) {
+	switch s {
+	case PullRequestReviewCommentStartSideLEFT:
+		return []byte(s), nil
+	case PullRequestReviewCommentStartSideRIGHT:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *PullRequestReviewCommentStartSide) UnmarshalText(data []byte) error {
+	switch PullRequestReviewCommentStartSide(data) {
+	case PullRequestReviewCommentStartSideLEFT:
+		*s = PullRequestReviewCommentStartSideLEFT
+		return nil
+	case PullRequestReviewCommentStartSideRIGHT:
+		*s = PullRequestReviewCommentStartSideRIGHT
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level at which the comment is targeted, can be a diff line or a file.
+type PullRequestReviewCommentSubjectType string
+
+const (
+	PullRequestReviewCommentSubjectTypeLine PullRequestReviewCommentSubjectType = "line"
+	PullRequestReviewCommentSubjectTypeFile PullRequestReviewCommentSubjectType = "file"
+)
+
+// AllValues returns all PullRequestReviewCommentSubjectType values.
+func (PullRequestReviewCommentSubjectType) AllValues() []PullRequestReviewCommentSubjectType {
+	return []PullRequestReviewCommentSubjectType{
+		PullRequestReviewCommentSubjectTypeLine,
+		PullRequestReviewCommentSubjectTypeFile,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s PullRequestReviewCommentSubjectType) MarshalText() ([]byte, error) {
+	switch s {
+	case PullRequestReviewCommentSubjectTypeLine:
+		return []byte(s), nil
+	case PullRequestReviewCommentSubjectTypeFile:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *PullRequestReviewCommentSubjectType) UnmarshalText(data []byte) error {
+	switch PullRequestReviewCommentSubjectType(data) {
+	case PullRequestReviewCommentSubjectTypeLine:
+		*s = PullRequestReviewCommentSubjectTypeLine
+		return nil
+	case PullRequestReviewCommentSubjectTypeFile:
+		*s = PullRequestReviewCommentSubjectTypeFile
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type PullRequestReviewLinks struct {
+	HTML        PullRequestReviewLinksHTML        `json:"html"`
+	PullRequest PullRequestReviewLinksPullRequest `json:"pull_request"`
+}
+
+// GetHTML returns the value of HTML.
+func (s *PullRequestReviewLinks) GetHTML() PullRequestReviewLinksHTML {
+	return s.HTML
+}
+
+// GetPullRequest returns the value of PullRequest.
+func (s *PullRequestReviewLinks) GetPullRequest() PullRequestReviewLinksPullRequest {
+	return s.PullRequest
+}
+
+// SetHTML sets the value of HTML.
+func (s *PullRequestReviewLinks) SetHTML(val PullRequestReviewLinksHTML) {
+	s.HTML = val
+}
+
+// SetPullRequest sets the value of PullRequest.
+func (s *PullRequestReviewLinks) SetPullRequest(val PullRequestReviewLinksPullRequest) {
+	s.PullRequest = val
+}
+
+type PullRequestReviewLinksHTML struct {
+	Href string `json:"href"`
+}
+
+// GetHref returns the value of Href.
+func (s *PullRequestReviewLinksHTML) GetHref() string {
+	return s.Href
+}
+
+// SetHref sets the value of Href.
+func (s *PullRequestReviewLinksHTML) SetHref(val string) {
+	s.Href = val
+}
+
+type PullRequestReviewLinksPullRequest struct {
+	Href string `json:"href"`
+}
+
+// GetHref returns the value of Href.
+func (s *PullRequestReviewLinksPullRequest) GetHref() string {
+	return s.Href
+}
+
+// SetHref sets the value of Href.
+func (s *PullRequestReviewLinksPullRequest) SetHref(val string) {
+	s.Href = val
+}
+
+// Pull Request Review Request.
+// Ref: #/components/schemas/pull-request-review-request
+type PullRequestReviewRequest struct {
+	Users []SimpleUser `json:"users"`
+	Teams []Team       `json:"teams"`
+}
+
+// GetUsers returns the value of Users.
+func (s *PullRequestReviewRequest) GetUsers() []SimpleUser {
+	return s.Users
+}
+
+// GetTeams returns the value of Teams.
+func (s *PullRequestReviewRequest) GetTeams() []Team {
+	return s.Teams
+}
+
+// SetUsers sets the value of Users.
+func (s *PullRequestReviewRequest) SetUsers(val []SimpleUser) {
+	s.Users = val
+}
+
+// SetTeams sets the value of Teams.
+func (s *PullRequestReviewRequest) SetTeams(val []Team) {
+	s.Teams = val
+}
+
+// PullRequestReviewRequestHeaders wraps PullRequestReviewRequest with response headers.
+type PullRequestReviewRequestHeaders struct {
+	Link     OptString
+	Response PullRequestReviewRequest
+}
+
+// GetLink returns the value of Link.
+func (s *PullRequestReviewRequestHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *PullRequestReviewRequestHeaders) GetResponse() PullRequestReviewRequest {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *PullRequestReviewRequestHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *PullRequestReviewRequestHeaders) SetResponse(val PullRequestReviewRequest) {
+	s.Response = val
+}
+
+// Pull Request Simple.
+// Ref: #/components/schemas/pull-request-simple
+type PullRequestSimple struct {
+	URL                string                        `json:"url"`
+	ID                 int64                         `json:"id"`
+	NodeID             string                        `json:"node_id"`
+	HTMLURL            string                        `json:"html_url"`
+	DiffURL            string                        `json:"diff_url"`
+	PatchURL           string                        `json:"patch_url"`
+	IssueURL           string                        `json:"issue_url"`
+	CommitsURL         string                        `json:"commits_url"`
+	ReviewCommentsURL  string                        `json:"review_comments_url"`
+	ReviewCommentURL   string                        `json:"review_comment_url"`
+	CommentsURL        string                        `json:"comments_url"`
+	StatusesURL        string                        `json:"statuses_url"`
+	Number             int                           `json:"number"`
+	State              string                        `json:"state"`
+	Locked             bool                          `json:"locked"`
+	Title              string                        `json:"title"`
+	User               NilNullableSimpleUser         `json:"user"`
+	Body               NilString                     `json:"body"`
+	Labels             []PullRequestSimpleLabelsItem `json:"labels"`
+	Milestone          NilNullableMilestone          `json:"milestone"`
+	ActiveLockReason   OptNilString                  `json:"active_lock_reason"`
+	CreatedAt          time.Time                     `json:"created_at"`
+	UpdatedAt          time.Time                     `json:"updated_at"`
+	ClosedAt           NilDateTime                   `json:"closed_at"`
+	MergedAt           NilDateTime                   `json:"merged_at"`
+	MergeCommitSha     OptNilString                  `json:"merge_commit_sha"`
+	Assignee           OptNilNullableSimpleUser      `json:"assignee"`
+	Assignees          []SimpleUser                  `json:"assignees"`
+	RequestedReviewers []SimpleUser                  `json:"requested_reviewers"`
+	RequestedTeams     []Team                        `json:"requested_teams"`
+	Head               PullRequestSimpleHead         `json:"head"`
+	Base               PullRequestSimpleBase         `json:"base"`
+	Links              PullRequestSimpleLinks        `json:"_links"`
+	AuthorAssociation  AuthorAssociation             `json:"author_association"`
+	AutoMerge          NilAutoMerge                  `json:"auto_merge"`
+	// Indicates whether or not the pull request is a draft.
+	Draft OptBool `json:"draft"`
+}
+
+// GetURL returns the value of URL.
+func (s *PullRequestSimple) GetURL() string {
+	return s.URL
+}
+
+// GetID returns the value of ID.
+func (s *PullRequestSimple) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *PullRequestSimple) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *PullRequestSimple) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetDiffURL returns the value of DiffURL.
+func (s *PullRequestSimple) GetDiffURL() string {
+	return s.DiffURL
+}
+
+// GetPatchURL returns the value of PatchURL.
+func (s *PullRequestSimple) GetPatchURL() string {
+	return s.PatchURL
+}
+
+// GetIssueURL returns the value of IssueURL.
+func (s *PullRequestSimple) GetIssueURL() string {
+	return s.IssueURL
+}
+
+// GetCommitsURL returns the value of CommitsURL.
+func (s *PullRequestSimple) GetCommitsURL() string {
+	return s.CommitsURL
+}
+
+// GetReviewCommentsURL returns the value of ReviewCommentsURL.
+func (s *PullRequestSimple) GetReviewCommentsURL() string {
+	return s.ReviewCommentsURL
+}
+
+// GetReviewCommentURL returns the value of ReviewCommentURL.
+func (s *PullRequestSimple) GetReviewCommentURL() string {
+	return s.ReviewCommentURL
+}
+
+// GetCommentsURL returns the value of CommentsURL.
+func (s *PullRequestSimple) GetCommentsURL() string {
+	return s.CommentsURL
+}
+
+// GetStatusesURL returns the value of StatusesURL.
+func (s *PullRequestSimple) GetStatusesURL() string {
+	return s.StatusesURL
+}
+
+// GetNumber returns the value of Number.
+func (s *PullRequestSimple) GetNumber() int {
+	return s.Number
+}
+
+// GetState returns the value of State.
+func (s *PullRequestSimple) GetState() string {
+	return s.State
+}
+
+// GetLocked returns the value of Locked.
+func (s *PullRequestSimple) GetLocked() bool {
+	return s.Locked
+}
+
+// GetTitle returns the value of Title.
+func (s *PullRequestSimple) GetTitle() string {
+	return s.Title
+}
+
+// GetUser returns the value of User.
+func (s *PullRequestSimple) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// GetBody returns the value of Body.
+func (s *PullRequestSimple) GetBody() NilString {
+	return s.Body
+}
+
+// GetLabels returns the value of Labels.
+func (s *PullRequestSimple) GetLabels() []PullRequestSimpleLabelsItem {
+	return s.Labels
+}
+
+// GetMilestone returns the value of Milestone.
+func (s *PullRequestSimple) GetMilestone() NilNullableMilestone {
+	return s.Milestone
+}
+
+// GetActiveLockReason returns the value of ActiveLockReason.
+func (s *PullRequestSimple) GetActiveLockReason() OptNilString {
+	return s.ActiveLockReason
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *PullRequestSimple) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *PullRequestSimple) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetClosedAt returns the value of ClosedAt.
+func (s *PullRequestSimple) GetClosedAt() NilDateTime {
+	return s.ClosedAt
+}
+
+// GetMergedAt returns the value of MergedAt.
+func (s *PullRequestSimple) GetMergedAt() NilDateTime {
+	return s.MergedAt
+}
+
+// GetMergeCommitSha returns the value of MergeCommitSha.
+func (s *PullRequestSimple) GetMergeCommitSha() OptNilString {
+	return s.MergeCommitSha
+}
+
+// GetAssignee returns the value of Assignee.
+func (s *PullRequestSimple) GetAssignee() OptNilNullableSimpleUser {
+	return s.Assignee
+}
+
+// GetAssignees returns the value of Assignees.
+func (s *PullRequestSimple) GetAssignees() []SimpleUser {
+	return s.Assignees
+}
+
+// GetRequestedReviewers returns the value of RequestedReviewers.
+func (s *PullRequestSimple) GetRequestedReviewers() []SimpleUser {
+	return s.RequestedReviewers
+}
+
+// GetRequestedTeams returns the value of RequestedTeams.
+func (s *PullRequestSimple) GetRequestedTeams() []Team {
+	return s.RequestedTeams
+}
+
+// GetHead returns the value of Head.
+func (s *PullRequestSimple) GetHead() PullRequestSimpleHead {
+	return s.Head
+}
+
+// GetBase returns the value of Base.
+func (s *PullRequestSimple) GetBase() PullRequestSimpleBase {
+	return s.Base
+}
+
+// GetLinks returns the value of Links.
+func (s *PullRequestSimple) GetLinks() PullRequestSimpleLinks {
+	return s.Links
+}
+
+// GetAuthorAssociation returns the value of AuthorAssociation.
+func (s *PullRequestSimple) GetAuthorAssociation() AuthorAssociation {
+	return s.AuthorAssociation
+}
+
+// GetAutoMerge returns the value of AutoMerge.
+func (s *PullRequestSimple) GetAutoMerge() NilAutoMerge {
+	return s.AutoMerge
+}
+
+// GetDraft returns the value of Draft.
+func (s *PullRequestSimple) GetDraft() OptBool {
+	return s.Draft
+}
+
+// SetURL sets the value of URL.
+func (s *PullRequestSimple) SetURL(val string) {
+	s.URL = val
+}
+
+// SetID sets the value of ID.
+func (s *PullRequestSimple) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *PullRequestSimple) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *PullRequestSimple) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetDiffURL sets the value of DiffURL.
+func (s *PullRequestSimple) SetDiffURL(val string) {
+	s.DiffURL = val
+}
+
+// SetPatchURL sets the value of PatchURL.
+func (s *PullRequestSimple) SetPatchURL(val string) {
+	s.PatchURL = val
+}
+
+// SetIssueURL sets the value of IssueURL.
+func (s *PullRequestSimple) SetIssueURL(val string) {
+	s.IssueURL = val
+}
+
+// SetCommitsURL sets the value of CommitsURL.
+func (s *PullRequestSimple) SetCommitsURL(val string) {
+	s.CommitsURL = val
+}
+
+// SetReviewCommentsURL sets the value of ReviewCommentsURL.
+func (s *PullRequestSimple) SetReviewCommentsURL(val string) {
+	s.ReviewCommentsURL = val
+}
+
+// SetReviewCommentURL sets the value of ReviewCommentURL.
+func (s *PullRequestSimple) SetReviewCommentURL(val string) {
+	s.ReviewCommentURL = val
+}
+
+// SetCommentsURL sets the value of CommentsURL.
+func (s *PullRequestSimple) SetCommentsURL(val string) {
+	s.CommentsURL = val
+}
+
+// SetStatusesURL sets the value of StatusesURL.
+func (s *PullRequestSimple) SetStatusesURL(val string) {
+	s.StatusesURL = val
+}
+
+// SetNumber sets the value of Number.
+func (s *PullRequestSimple) SetNumber(val int) {
+	s.Number = val
+}
+
+// SetState sets the value of State.
+func (s *PullRequestSimple) SetState(val string) {
+	s.State = val
+}
+
+// SetLocked sets the value of Locked.
+func (s *PullRequestSimple) SetLocked(val bool) {
+	s.Locked = val
+}
+
+// SetTitle sets the value of Title.
+func (s *PullRequestSimple) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetUser sets the value of User.
+func (s *PullRequestSimple) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+// SetBody sets the value of Body.
+func (s *PullRequestSimple) SetBody(val NilString) {
+	s.Body = val
+}
+
+// SetLabels sets the value of Labels.
+func (s *PullRequestSimple) SetLabels(val []PullRequestSimpleLabelsItem) {
+	s.Labels = val
+}
+
+// SetMilestone sets the value of Milestone.
+func (s *PullRequestSimple) SetMilestone(val NilNullableMilestone) {
+	s.Milestone = val
+}
+
+// SetActiveLockReason sets the value of ActiveLockReason.
+func (s *PullRequestSimple) SetActiveLockReason(val OptNilString) {
+	s.ActiveLockReason = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *PullRequestSimple) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *PullRequestSimple) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetClosedAt sets the value of ClosedAt.
+func (s *PullRequestSimple) SetClosedAt(val NilDateTime) {
+	s.ClosedAt = val
+}
+
+// SetMergedAt sets the value of MergedAt.
+func (s *PullRequestSimple) SetMergedAt(val NilDateTime) {
+	s.MergedAt = val
+}
+
+// SetMergeCommitSha sets the value of MergeCommitSha.
+func (s *PullRequestSimple) SetMergeCommitSha(val OptNilString) {
+	s.MergeCommitSha = val
+}
+
+// SetAssignee sets the value of Assignee.
+func (s *PullRequestSimple) SetAssignee(val OptNilNullableSimpleUser) {
+	s.Assignee = val
+}
+
+// SetAssignees sets the value of Assignees.
+func (s *PullRequestSimple) SetAssignees(val []SimpleUser) {
+	s.Assignees = val
+}
+
+// SetRequestedReviewers sets the value of RequestedReviewers.
+func (s *PullRequestSimple) SetRequestedReviewers(val []SimpleUser) {
+	s.RequestedReviewers = val
+}
+
+// SetRequestedTeams sets the value of RequestedTeams.
+func (s *PullRequestSimple) SetRequestedTeams(val []Team) {
+	s.RequestedTeams = val
+}
+
+// SetHead sets the value of Head.
+func (s *PullRequestSimple) SetHead(val PullRequestSimpleHead) {
+	s.Head = val
+}
+
+// SetBase sets the value of Base.
+func (s *PullRequestSimple) SetBase(val PullRequestSimpleBase) {
+	s.Base = val
+}
+
+// SetLinks sets the value of Links.
+func (s *PullRequestSimple) SetLinks(val PullRequestSimpleLinks) {
+	s.Links = val
+}
+
+// SetAuthorAssociation sets the value of AuthorAssociation.
+func (s *PullRequestSimple) SetAuthorAssociation(val AuthorAssociation) {
+	s.AuthorAssociation = val
+}
+
+// SetAutoMerge sets the value of AutoMerge.
+func (s *PullRequestSimple) SetAutoMerge(val NilAutoMerge) {
+	s.AutoMerge = val
+}
+
+// SetDraft sets the value of Draft.
+func (s *PullRequestSimple) SetDraft(val OptBool) {
+	s.Draft = val
+}
+
+type PullRequestSimpleBase struct {
+	Label string                `json:"label"`
+	Ref   string                `json:"ref"`
+	Repo  Repository            `json:"repo"`
+	Sha   string                `json:"sha"`
+	User  NilNullableSimpleUser `json:"user"`
+}
+
+// GetLabel returns the value of Label.
+func (s *PullRequestSimpleBase) GetLabel() string {
+	return s.Label
+}
+
+// GetRef returns the value of Ref.
+func (s *PullRequestSimpleBase) GetRef() string {
+	return s.Ref
+}
+
+// GetRepo returns the value of Repo.
+func (s *PullRequestSimpleBase) GetRepo() Repository {
+	return s.Repo
+}
+
+// GetSha returns the value of Sha.
+func (s *PullRequestSimpleBase) GetSha() string {
+	return s.Sha
+}
+
+// GetUser returns the value of User.
+func (s *PullRequestSimpleBase) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// SetLabel sets the value of Label.
+func (s *PullRequestSimpleBase) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetRef sets the value of Ref.
+func (s *PullRequestSimpleBase) SetRef(val string) {
+	s.Ref = val
+}
+
+// SetRepo sets the value of Repo.
+func (s *PullRequestSimpleBase) SetRepo(val Repository) {
+	s.Repo = val
+}
+
+// SetSha sets the value of Sha.
+func (s *PullRequestSimpleBase) SetSha(val string) {
+	s.Sha = val
+}
+
+// SetUser sets the value of User.
+func (s *PullRequestSimpleBase) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+type PullRequestSimpleHead struct {
+	Label string                `json:"label"`
+	Ref   string                `json:"ref"`
+	Repo  Repository            `json:"repo"`
+	Sha   string                `json:"sha"`
+	User  NilNullableSimpleUser `json:"user"`
+}
+
+// GetLabel returns the value of Label.
+func (s *PullRequestSimpleHead) GetLabel() string {
+	return s.Label
+}
+
+// GetRef returns the value of Ref.
+func (s *PullRequestSimpleHead) GetRef() string {
+	return s.Ref
+}
+
+// GetRepo returns the value of Repo.
+func (s *PullRequestSimpleHead) GetRepo() Repository {
+	return s.Repo
+}
+
+// GetSha returns the value of Sha.
+func (s *PullRequestSimpleHead) GetSha() string {
+	return s.Sha
+}
+
+// GetUser returns the value of User.
+func (s *PullRequestSimpleHead) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// SetLabel sets the value of Label.
+func (s *PullRequestSimpleHead) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetRef sets the value of Ref.
+func (s *PullRequestSimpleHead) SetRef(val string) {
+	s.Ref = val
+}
+
+// SetRepo sets the value of Repo.
+func (s *PullRequestSimpleHead) SetRepo(val Repository) {
+	s.Repo = val
+}
+
+// SetSha sets the value of Sha.
+func (s *PullRequestSimpleHead) SetSha(val string) {
+	s.Sha = val
+}
+
+// SetUser sets the value of User.
+func (s *PullRequestSimpleHead) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+type PullRequestSimpleLabelsItem struct {
+	ID          int64     `json:"id"`
+	NodeID      string    `json:"node_id"`
+	URL         string    `json:"url"`
+	Name        string    `json:"name"`
+	Description NilString `json:"description"`
+	Color       string    `json:"color"`
+	Default     bool      `json:"default"`
+	// The user who archived the label, or `null` if it has not been archived.
+	ArchivedBy NilSimpleUser `json:"archived_by"`
+}
+
+// GetID returns the value of ID.
+func (s *PullRequestSimpleLabelsItem) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *PullRequestSimpleLabelsItem) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *PullRequestSimpleLabelsItem) GetURL() string {
+	return s.URL
+}
+
+// GetName returns the value of Name.
+func (s *PullRequestSimpleLabelsItem) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *PullRequestSimpleLabelsItem) GetDescription() NilString {
+	return s.Description
+}
+
+// GetColor returns the value of Color.
+func (s *PullRequestSimpleLabelsItem) GetColor() string {
+	return s.Color
+}
+
+// GetDefault returns the value of Default.
+func (s *PullRequestSimpleLabelsItem) GetDefault() bool {
+	return s.Default
+}
+
+// GetArchivedBy returns the value of ArchivedBy.
+func (s *PullRequestSimpleLabelsItem) GetArchivedBy() NilSimpleUser {
+	return s.ArchivedBy
+}
+
+// SetID sets the value of ID.
+func (s *PullRequestSimpleLabelsItem) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *PullRequestSimpleLabelsItem) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *PullRequestSimpleLabelsItem) SetURL(val string) {
+	s.URL = val
+}
+
+// SetName sets the value of Name.
+func (s *PullRequestSimpleLabelsItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *PullRequestSimpleLabelsItem) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetColor sets the value of Color.
+func (s *PullRequestSimpleLabelsItem) SetColor(val string) {
+	s.Color = val
+}
+
+// SetDefault sets the value of Default.
+func (s *PullRequestSimpleLabelsItem) SetDefault(val bool) {
+	s.Default = val
+}
+
+// SetArchivedBy sets the value of ArchivedBy.
+func (s *PullRequestSimpleLabelsItem) SetArchivedBy(val NilSimpleUser) {
+	s.ArchivedBy = val
+}
+
+type PullRequestSimpleLinks struct {
+	Comments       Link `json:"comments"`
+	Commits        Link `json:"commits"`
+	Statuses       Link `json:"statuses"`
+	HTML           Link `json:"html"`
+	Issue          Link `json:"issue"`
+	ReviewComments Link `json:"review_comments"`
+	ReviewComment  Link `json:"review_comment"`
+	Self           Link `json:"self"`
+}
+
+// GetComments returns the value of Comments.
+func (s *PullRequestSimpleLinks) GetComments() Link {
+	return s.Comments
+}
+
+// GetCommits returns the value of Commits.
+func (s *PullRequestSimpleLinks) GetCommits() Link {
+	return s.Commits
+}
+
+// GetStatuses returns the value of Statuses.
+func (s *PullRequestSimpleLinks) GetStatuses() Link {
+	return s.Statuses
+}
+
+// GetHTML returns the value of HTML.
+func (s *PullRequestSimpleLinks) GetHTML() Link {
+	return s.HTML
+}
+
+// GetIssue returns the value of Issue.
+func (s *PullRequestSimpleLinks) GetIssue() Link {
+	return s.Issue
+}
+
+// GetReviewComments returns the value of ReviewComments.
+func (s *PullRequestSimpleLinks) GetReviewComments() Link {
+	return s.ReviewComments
+}
+
+// GetReviewComment returns the value of ReviewComment.
+func (s *PullRequestSimpleLinks) GetReviewComment() Link {
+	return s.ReviewComment
+}
+
+// GetSelf returns the value of Self.
+func (s *PullRequestSimpleLinks) GetSelf() Link {
+	return s.Self
+}
+
+// SetComments sets the value of Comments.
+func (s *PullRequestSimpleLinks) SetComments(val Link) {
+	s.Comments = val
+}
+
+// SetCommits sets the value of Commits.
+func (s *PullRequestSimpleLinks) SetCommits(val Link) {
+	s.Commits = val
+}
+
+// SetStatuses sets the value of Statuses.
+func (s *PullRequestSimpleLinks) SetStatuses(val Link) {
+	s.Statuses = val
+}
+
+// SetHTML sets the value of HTML.
+func (s *PullRequestSimpleLinks) SetHTML(val Link) {
+	s.HTML = val
+}
+
+// SetIssue sets the value of Issue.
+func (s *PullRequestSimpleLinks) SetIssue(val Link) {
+	s.Issue = val
+}
+
+// SetReviewComments sets the value of ReviewComments.
+func (s *PullRequestSimpleLinks) SetReviewComments(val Link) {
+	s.ReviewComments = val
+}
+
+// SetReviewComment sets the value of ReviewComment.
+func (s *PullRequestSimpleLinks) SetReviewComment(val Link) {
+	s.ReviewComment = val
+}
+
+// SetSelf sets the value of Self.
+func (s *PullRequestSimpleLinks) SetSelf(val Link) {
+	s.Self = val
+}
+
+// State of this Pull Request. Either `open` or `closed`.
+type PullRequestState string
+
+const (
+	PullRequestStateOpen   PullRequestState = "open"
+	PullRequestStateClosed PullRequestState = "closed"
+)
+
+// AllValues returns all PullRequestState values.
+func (PullRequestState) AllValues() []PullRequestState {
+	return []PullRequestState{
+		PullRequestStateOpen,
+		PullRequestStateClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s PullRequestState) MarshalText() ([]byte, error) {
+	switch s {
+	case PullRequestStateOpen:
+		return []byte(s), nil
+	case PullRequestStateClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *PullRequestState) UnmarshalText(data []byte) error {
+	switch PullRequestState(data) {
+	case PullRequestStateOpen:
+		*s = PullRequestStateOpen
+		return nil
+	case PullRequestStateClosed:
+		*s = PullRequestStateClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type PullsGetInternalServerError BasicError
+
+func (*PullsGetInternalServerError) pullsGetRes() {}
+
+type PullsGetNotAcceptable BasicError
+
+func (*PullsGetNotAcceptable) pullsGetRes() {}
+
+type PullsGetNotFound BasicError
+
+func (*PullsGetNotFound) pullsGetRes() {}
+
+// PullsListCommentsForReviewOKHeaders wraps []ReviewComment with response headers.
+type PullsListCommentsForReviewOKHeaders struct {
+	Link     OptString
+	Response []ReviewComment
+}
+
+// GetLink returns the value of Link.
+func (s *PullsListCommentsForReviewOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *PullsListCommentsForReviewOKHeaders) GetResponse() []ReviewComment {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *PullsListCommentsForReviewOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *PullsListCommentsForReviewOKHeaders) SetResponse(val []ReviewComment) {
+	s.Response = val
+}
+
+func (*PullsListCommentsForReviewOKHeaders) pullsListCommentsForReviewRes() {}
+
+// PullsListCommitsOKHeaders wraps []Commit with response headers.
+type PullsListCommitsOKHeaders struct {
+	Link     OptString
+	Response []Commit
+}
+
+// GetLink returns the value of Link.
+func (s *PullsListCommitsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *PullsListCommitsOKHeaders) GetResponse() []Commit {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *PullsListCommitsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *PullsListCommitsOKHeaders) SetResponse(val []Commit) {
+	s.Response = val
+}
+
+// PullsListFilesOKHeaders wraps []DiffEntry with response headers.
+type PullsListFilesOKHeaders struct {
+	Link     OptString
+	Response []DiffEntry
+}
+
+// GetLink returns the value of Link.
+func (s *PullsListFilesOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *PullsListFilesOKHeaders) GetResponse() []DiffEntry {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *PullsListFilesOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *PullsListFilesOKHeaders) SetResponse(val []DiffEntry) {
+	s.Response = val
+}
+
+func (*PullsListFilesOKHeaders) pullsListFilesRes() {}
+
+// PullsListOKHeaders wraps []PullRequestSimple with response headers.
+type PullsListOKHeaders struct {
+	Link     OptString
+	Response []PullRequestSimple
+}
+
+// GetLink returns the value of Link.
+func (s *PullsListOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *PullsListOKHeaders) GetResponse() []PullRequestSimple {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *PullsListOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *PullsListOKHeaders) SetResponse(val []PullRequestSimple) {
+	s.Response = val
+}
+
+func (*PullsListOKHeaders) pullsListRes() {}
+
+// PullsListReviewCommentsForRepoOKHeaders wraps []PullRequestReviewComment with response headers.
+type PullsListReviewCommentsForRepoOKHeaders struct {
+	Link     OptString
+	Response []PullRequestReviewComment
+}
+
+// GetLink returns the value of Link.
+func (s *PullsListReviewCommentsForRepoOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *PullsListReviewCommentsForRepoOKHeaders) GetResponse() []PullRequestReviewComment {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *PullsListReviewCommentsForRepoOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *PullsListReviewCommentsForRepoOKHeaders) SetResponse(val []PullRequestReviewComment) {
+	s.Response = val
+}
+
+// PullsListReviewCommentsOKHeaders wraps []PullRequestReviewComment with response headers.
+type PullsListReviewCommentsOKHeaders struct {
+	Link     OptString
+	Response []PullRequestReviewComment
+}
+
+// GetLink returns the value of Link.
+func (s *PullsListReviewCommentsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *PullsListReviewCommentsOKHeaders) GetResponse() []PullRequestReviewComment {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *PullsListReviewCommentsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *PullsListReviewCommentsOKHeaders) SetResponse(val []PullRequestReviewComment) {
+	s.Response = val
+}
+
+// PullsListReviewsOKHeaders wraps []PullRequestReview with response headers.
+type PullsListReviewsOKHeaders struct {
+	Link     OptString
+	Response []PullRequestReview
+}
+
+// GetLink returns the value of Link.
+func (s *PullsListReviewsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *PullsListReviewsOKHeaders) GetResponse() []PullRequestReview {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *PullsListReviewsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *PullsListReviewsOKHeaders) SetResponse(val []PullRequestReview) {
+	s.Response = val
+}
+
+// Reactions to conversations provide a way to help people express their feelings more simply and
+// effectively.
+// Ref: #/components/schemas/reaction
+type Reaction struct {
+	ID     int                   `json:"id"`
+	NodeID string                `json:"node_id"`
+	User   NilNullableSimpleUser `json:"user"`
+	// The reaction to use.
+	Content   ReactionContent `json:"content"`
+	CreatedAt time.Time       `json:"created_at"`
+}
+
+// GetID returns the value of ID.
+func (s *Reaction) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *Reaction) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetUser returns the value of User.
+func (s *Reaction) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// GetContent returns the value of Content.
+func (s *Reaction) GetContent() ReactionContent {
+	return s.Content
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *Reaction) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// SetID sets the value of ID.
+func (s *Reaction) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *Reaction) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetUser sets the value of User.
+func (s *Reaction) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+// SetContent sets the value of Content.
+func (s *Reaction) SetContent(val ReactionContent) {
+	s.Content = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *Reaction) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// The reaction to use.
+type ReactionContent string
+
+const (
+	ReactionContentPlus1    ReactionContent = "+1"
+	ReactionContentMinus1   ReactionContent = "-1"
+	ReactionContentLaugh    ReactionContent = "laugh"
+	ReactionContentConfused ReactionContent = "confused"
+	ReactionContentHeart    ReactionContent = "heart"
+	ReactionContentHooray   ReactionContent = "hooray"
+	ReactionContentRocket   ReactionContent = "rocket"
+	ReactionContentEyes     ReactionContent = "eyes"
+)
+
+// AllValues returns all ReactionContent values.
+func (ReactionContent) AllValues() []ReactionContent {
+	return []ReactionContent{
+		ReactionContentPlus1,
+		ReactionContentMinus1,
+		ReactionContentLaugh,
+		ReactionContentConfused,
+		ReactionContentHeart,
+		ReactionContentHooray,
+		ReactionContentRocket,
+		ReactionContentEyes,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReactionContent) MarshalText() ([]byte, error) {
+	switch s {
+	case ReactionContentPlus1:
+		return []byte(s), nil
+	case ReactionContentMinus1:
+		return []byte(s), nil
+	case ReactionContentLaugh:
+		return []byte(s), nil
+	case ReactionContentConfused:
+		return []byte(s), nil
+	case ReactionContentHeart:
+		return []byte(s), nil
+	case ReactionContentHooray:
+		return []byte(s), nil
+	case ReactionContentRocket:
+		return []byte(s), nil
+	case ReactionContentEyes:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReactionContent) UnmarshalText(data []byte) error {
+	switch ReactionContent(data) {
+	case ReactionContentPlus1:
+		*s = ReactionContentPlus1
+		return nil
+	case ReactionContentMinus1:
+		*s = ReactionContentMinus1
+		return nil
+	case ReactionContentLaugh:
+		*s = ReactionContentLaugh
+		return nil
+	case ReactionContentConfused:
+		*s = ReactionContentConfused
+		return nil
+	case ReactionContentHeart:
+		*s = ReactionContentHeart
+		return nil
+	case ReactionContentHooray:
+		*s = ReactionContentHooray
+		return nil
+	case ReactionContentRocket:
+		*s = ReactionContentRocket
+		return nil
+	case ReactionContentEyes:
+		*s = ReactionContentEyes
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/reaction-rollup
+type ReactionRollup struct {
+	URL        string `json:"url"`
+	TotalCount int    `json:"total_count"`
+	Plus1      int    `json:"+1"`
+	Minus1     int    `json:"-1"`
+	Laugh      int    `json:"laugh"`
+	Confused   int    `json:"confused"`
+	Heart      int    `json:"heart"`
+	Hooray     int    `json:"hooray"`
+	Eyes       int    `json:"eyes"`
+	Rocket     int    `json:"rocket"`
+}
+
+// GetURL returns the value of URL.
+func (s *ReactionRollup) GetURL() string {
+	return s.URL
+}
+
+// GetTotalCount returns the value of TotalCount.
+func (s *ReactionRollup) GetTotalCount() int {
+	return s.TotalCount
+}
+
+// GetPlus1 returns the value of Plus1.
+func (s *ReactionRollup) GetPlus1() int {
+	return s.Plus1
+}
+
+// GetMinus1 returns the value of Minus1.
+func (s *ReactionRollup) GetMinus1() int {
+	return s.Minus1
+}
+
+// GetLaugh returns the value of Laugh.
+func (s *ReactionRollup) GetLaugh() int {
+	return s.Laugh
+}
+
+// GetConfused returns the value of Confused.
+func (s *ReactionRollup) GetConfused() int {
+	return s.Confused
+}
+
+// GetHeart returns the value of Heart.
+func (s *ReactionRollup) GetHeart() int {
+	return s.Heart
+}
+
+// GetHooray returns the value of Hooray.
+func (s *ReactionRollup) GetHooray() int {
+	return s.Hooray
+}
+
+// GetEyes returns the value of Eyes.
+func (s *ReactionRollup) GetEyes() int {
+	return s.Eyes
+}
+
+// GetRocket returns the value of Rocket.
+func (s *ReactionRollup) GetRocket() int {
+	return s.Rocket
+}
+
+// SetURL sets the value of URL.
+func (s *ReactionRollup) SetURL(val string) {
+	s.URL = val
+}
+
+// SetTotalCount sets the value of TotalCount.
+func (s *ReactionRollup) SetTotalCount(val int) {
+	s.TotalCount = val
+}
+
+// SetPlus1 sets the value of Plus1.
+func (s *ReactionRollup) SetPlus1(val int) {
+	s.Plus1 = val
+}
+
+// SetMinus1 sets the value of Minus1.
+func (s *ReactionRollup) SetMinus1(val int) {
+	s.Minus1 = val
+}
+
+// SetLaugh sets the value of Laugh.
+func (s *ReactionRollup) SetLaugh(val int) {
+	s.Laugh = val
+}
+
+// SetConfused sets the value of Confused.
+func (s *ReactionRollup) SetConfused(val int) {
+	s.Confused = val
+}
+
+// SetHeart sets the value of Heart.
+func (s *ReactionRollup) SetHeart(val int) {
+	s.Heart = val
+}
+
+// SetHooray sets the value of Hooray.
+func (s *ReactionRollup) SetHooray(val int) {
+	s.Hooray = val
+}
+
+// SetEyes sets the value of Eyes.
+func (s *ReactionRollup) SetEyes(val int) {
+	s.Eyes = val
+}
+
+// SetRocket sets the value of Rocket.
+func (s *ReactionRollup) SetRocket(val int) {
+	s.Rocket = val
+}
+
+// ReactionsListForIssueCommentOKHeaders wraps []Reaction with response headers.
+type ReactionsListForIssueCommentOKHeaders struct {
+	Link     OptString
+	Response []Reaction
+}
+
+// GetLink returns the value of Link.
+func (s *ReactionsListForIssueCommentOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ReactionsListForIssueCommentOKHeaders) GetResponse() []Reaction {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ReactionsListForIssueCommentOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ReactionsListForIssueCommentOKHeaders) SetResponse(val []Reaction) {
+	s.Response = val
+}
+
+func (*ReactionsListForIssueCommentOKHeaders) reactionsListForIssueCommentRes() {}
+
+type ReactionsListForIssueGone BasicError
+
+func (*ReactionsListForIssueGone) reactionsListForIssueRes() {}
+
+type ReactionsListForIssueNotFound BasicError
+
+func (*ReactionsListForIssueNotFound) reactionsListForIssueRes() {}
+
+// ReactionsListForIssueOKHeaders wraps []Reaction with response headers.
+type ReactionsListForIssueOKHeaders struct {
+	Link     OptString
+	Response []Reaction
+}
+
+// GetLink returns the value of Link.
+func (s *ReactionsListForIssueOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ReactionsListForIssueOKHeaders) GetResponse() []Reaction {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ReactionsListForIssueOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ReactionsListForIssueOKHeaders) SetResponse(val []Reaction) {
+	s.Response = val
+}
+
+func (*ReactionsListForIssueOKHeaders) reactionsListForIssueRes() {}
+
+// ReactionsListForPullRequestReviewCommentOKHeaders wraps []Reaction with response headers.
+type ReactionsListForPullRequestReviewCommentOKHeaders struct {
+	Link     OptString
+	Response []Reaction
+}
+
+// GetLink returns the value of Link.
+func (s *ReactionsListForPullRequestReviewCommentOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ReactionsListForPullRequestReviewCommentOKHeaders) GetResponse() []Reaction {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ReactionsListForPullRequestReviewCommentOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ReactionsListForPullRequestReviewCommentOKHeaders) SetResponse(val []Reaction) {
+	s.Response = val
+}
+
+func (*ReactionsListForPullRequestReviewCommentOKHeaders) reactionsListForPullRequestReviewCommentRes() {
+}
+
 type ReposGetForbidden BasicError
 
 func (*ReposGetForbidden) reposGetRes() {}
@@ -7872,6 +13113,480 @@ func (s *RepositoryPermissions) SetMaintain(val OptBool) {
 	s.Maintain = val
 }
 
+// Legacy Review Comment.
+// Ref: #/components/schemas/review-comment
+type ReviewComment struct {
+	// Whether this comment was produced by Copilot code review.
+	IsCopilotCodeReview OptBool `json:"is_copilot_code_review"`
+	// The Copilot code review severity of this comment, or null if unavailable.
+	CopilotCodeReviewSeverity OptNilReviewCommentCopilotCodeReviewSeverity `json:"copilot_code_review_severity"`
+	// Sources reported as contributing to this comment; may be incomplete.
+	CopilotCodeReviewSources []ReviewCommentCopilotCodeReviewSourcesItem `json:"copilot_code_review_sources"`
+	URL                      string                                      `json:"url"`
+	PullRequestReviewID      NilInt64                                    `json:"pull_request_review_id"`
+	ID                       int64                                       `json:"id"`
+	NodeID                   string                                      `json:"node_id"`
+	DiffHunk                 string                                      `json:"diff_hunk"`
+	Path                     string                                      `json:"path"`
+	Position                 NilInt                                      `json:"position"`
+	OriginalPosition         int                                         `json:"original_position"`
+	CommitID                 string                                      `json:"commit_id"`
+	OriginalCommitID         string                                      `json:"original_commit_id"`
+	InReplyToID              OptInt                                      `json:"in_reply_to_id"`
+	User                     NilNullableSimpleUser                       `json:"user"`
+	Body                     string                                      `json:"body"`
+	CreatedAt                time.Time                                   `json:"created_at"`
+	UpdatedAt                time.Time                                   `json:"updated_at"`
+	HTMLURL                  string                                      `json:"html_url"`
+	PullRequestURL           string                                      `json:"pull_request_url"`
+	AuthorAssociation        AuthorAssociation                           `json:"author_association"`
+	Links                    ReviewCommentLinks                          `json:"_links"`
+	Reactions                OptReactionRollup                           `json:"reactions"`
+}
+
+// GetIsCopilotCodeReview returns the value of IsCopilotCodeReview.
+func (s *ReviewComment) GetIsCopilotCodeReview() OptBool {
+	return s.IsCopilotCodeReview
+}
+
+// GetCopilotCodeReviewSeverity returns the value of CopilotCodeReviewSeverity.
+func (s *ReviewComment) GetCopilotCodeReviewSeverity() OptNilReviewCommentCopilotCodeReviewSeverity {
+	return s.CopilotCodeReviewSeverity
+}
+
+// GetCopilotCodeReviewSources returns the value of CopilotCodeReviewSources.
+func (s *ReviewComment) GetCopilotCodeReviewSources() []ReviewCommentCopilotCodeReviewSourcesItem {
+	return s.CopilotCodeReviewSources
+}
+
+// GetURL returns the value of URL.
+func (s *ReviewComment) GetURL() string {
+	return s.URL
+}
+
+// GetPullRequestReviewID returns the value of PullRequestReviewID.
+func (s *ReviewComment) GetPullRequestReviewID() NilInt64 {
+	return s.PullRequestReviewID
+}
+
+// GetID returns the value of ID.
+func (s *ReviewComment) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *ReviewComment) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetDiffHunk returns the value of DiffHunk.
+func (s *ReviewComment) GetDiffHunk() string {
+	return s.DiffHunk
+}
+
+// GetPath returns the value of Path.
+func (s *ReviewComment) GetPath() string {
+	return s.Path
+}
+
+// GetPosition returns the value of Position.
+func (s *ReviewComment) GetPosition() NilInt {
+	return s.Position
+}
+
+// GetOriginalPosition returns the value of OriginalPosition.
+func (s *ReviewComment) GetOriginalPosition() int {
+	return s.OriginalPosition
+}
+
+// GetCommitID returns the value of CommitID.
+func (s *ReviewComment) GetCommitID() string {
+	return s.CommitID
+}
+
+// GetOriginalCommitID returns the value of OriginalCommitID.
+func (s *ReviewComment) GetOriginalCommitID() string {
+	return s.OriginalCommitID
+}
+
+// GetInReplyToID returns the value of InReplyToID.
+func (s *ReviewComment) GetInReplyToID() OptInt {
+	return s.InReplyToID
+}
+
+// GetUser returns the value of User.
+func (s *ReviewComment) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// GetBody returns the value of Body.
+func (s *ReviewComment) GetBody() string {
+	return s.Body
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *ReviewComment) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *ReviewComment) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *ReviewComment) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetPullRequestURL returns the value of PullRequestURL.
+func (s *ReviewComment) GetPullRequestURL() string {
+	return s.PullRequestURL
+}
+
+// GetAuthorAssociation returns the value of AuthorAssociation.
+func (s *ReviewComment) GetAuthorAssociation() AuthorAssociation {
+	return s.AuthorAssociation
+}
+
+// GetLinks returns the value of Links.
+func (s *ReviewComment) GetLinks() ReviewCommentLinks {
+	return s.Links
+}
+
+// GetReactions returns the value of Reactions.
+func (s *ReviewComment) GetReactions() OptReactionRollup {
+	return s.Reactions
+}
+
+// SetIsCopilotCodeReview sets the value of IsCopilotCodeReview.
+func (s *ReviewComment) SetIsCopilotCodeReview(val OptBool) {
+	s.IsCopilotCodeReview = val
+}
+
+// SetCopilotCodeReviewSeverity sets the value of CopilotCodeReviewSeverity.
+func (s *ReviewComment) SetCopilotCodeReviewSeverity(val OptNilReviewCommentCopilotCodeReviewSeverity) {
+	s.CopilotCodeReviewSeverity = val
+}
+
+// SetCopilotCodeReviewSources sets the value of CopilotCodeReviewSources.
+func (s *ReviewComment) SetCopilotCodeReviewSources(val []ReviewCommentCopilotCodeReviewSourcesItem) {
+	s.CopilotCodeReviewSources = val
+}
+
+// SetURL sets the value of URL.
+func (s *ReviewComment) SetURL(val string) {
+	s.URL = val
+}
+
+// SetPullRequestReviewID sets the value of PullRequestReviewID.
+func (s *ReviewComment) SetPullRequestReviewID(val NilInt64) {
+	s.PullRequestReviewID = val
+}
+
+// SetID sets the value of ID.
+func (s *ReviewComment) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *ReviewComment) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetDiffHunk sets the value of DiffHunk.
+func (s *ReviewComment) SetDiffHunk(val string) {
+	s.DiffHunk = val
+}
+
+// SetPath sets the value of Path.
+func (s *ReviewComment) SetPath(val string) {
+	s.Path = val
+}
+
+// SetPosition sets the value of Position.
+func (s *ReviewComment) SetPosition(val NilInt) {
+	s.Position = val
+}
+
+// SetOriginalPosition sets the value of OriginalPosition.
+func (s *ReviewComment) SetOriginalPosition(val int) {
+	s.OriginalPosition = val
+}
+
+// SetCommitID sets the value of CommitID.
+func (s *ReviewComment) SetCommitID(val string) {
+	s.CommitID = val
+}
+
+// SetOriginalCommitID sets the value of OriginalCommitID.
+func (s *ReviewComment) SetOriginalCommitID(val string) {
+	s.OriginalCommitID = val
+}
+
+// SetInReplyToID sets the value of InReplyToID.
+func (s *ReviewComment) SetInReplyToID(val OptInt) {
+	s.InReplyToID = val
+}
+
+// SetUser sets the value of User.
+func (s *ReviewComment) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+// SetBody sets the value of Body.
+func (s *ReviewComment) SetBody(val string) {
+	s.Body = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *ReviewComment) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *ReviewComment) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *ReviewComment) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetPullRequestURL sets the value of PullRequestURL.
+func (s *ReviewComment) SetPullRequestURL(val string) {
+	s.PullRequestURL = val
+}
+
+// SetAuthorAssociation sets the value of AuthorAssociation.
+func (s *ReviewComment) SetAuthorAssociation(val AuthorAssociation) {
+	s.AuthorAssociation = val
+}
+
+// SetLinks sets the value of Links.
+func (s *ReviewComment) SetLinks(val ReviewCommentLinks) {
+	s.Links = val
+}
+
+// SetReactions sets the value of Reactions.
+func (s *ReviewComment) SetReactions(val OptReactionRollup) {
+	s.Reactions = val
+}
+
+// The Copilot code review severity of this comment, or null if unavailable.
+type ReviewCommentCopilotCodeReviewSeverity string
+
+const (
+	ReviewCommentCopilotCodeReviewSeverityLow    ReviewCommentCopilotCodeReviewSeverity = "low"
+	ReviewCommentCopilotCodeReviewSeverityMedium ReviewCommentCopilotCodeReviewSeverity = "medium"
+	ReviewCommentCopilotCodeReviewSeverityHigh   ReviewCommentCopilotCodeReviewSeverity = "high"
+)
+
+// AllValues returns all ReviewCommentCopilotCodeReviewSeverity values.
+func (ReviewCommentCopilotCodeReviewSeverity) AllValues() []ReviewCommentCopilotCodeReviewSeverity {
+	return []ReviewCommentCopilotCodeReviewSeverity{
+		ReviewCommentCopilotCodeReviewSeverityLow,
+		ReviewCommentCopilotCodeReviewSeverityMedium,
+		ReviewCommentCopilotCodeReviewSeverityHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReviewCommentCopilotCodeReviewSeverity) MarshalText() ([]byte, error) {
+	switch s {
+	case ReviewCommentCopilotCodeReviewSeverityLow:
+		return []byte(s), nil
+	case ReviewCommentCopilotCodeReviewSeverityMedium:
+		return []byte(s), nil
+	case ReviewCommentCopilotCodeReviewSeverityHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReviewCommentCopilotCodeReviewSeverity) UnmarshalText(data []byte) error {
+	switch ReviewCommentCopilotCodeReviewSeverity(data) {
+	case ReviewCommentCopilotCodeReviewSeverityLow:
+		*s = ReviewCommentCopilotCodeReviewSeverityLow
+		return nil
+	case ReviewCommentCopilotCodeReviewSeverityMedium:
+		*s = ReviewCommentCopilotCodeReviewSeverityMedium
+		return nil
+	case ReviewCommentCopilotCodeReviewSeverityHigh:
+		*s = ReviewCommentCopilotCodeReviewSeverityHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type ReviewCommentCopilotCodeReviewSourcesItem struct {
+	// The kind of contributing source.
+	Kind ReviewCommentCopilotCodeReviewSourcesItemKind `json:"kind"`
+	// The reported source name, or "custom instructions" for CUSTOM_INSTRUCTIONS. Copilot Dreaming's
+	// reviewer agent and checks skill are reported as one SKILL source named "Copilot dreaming".
+	Name string `json:"name"`
+	// The validated repository-relative source path, if available. Commit OIDs are not exposed.
+	Path OptString `json:"path"`
+}
+
+// GetKind returns the value of Kind.
+func (s *ReviewCommentCopilotCodeReviewSourcesItem) GetKind() ReviewCommentCopilotCodeReviewSourcesItemKind {
+	return s.Kind
+}
+
+// GetName returns the value of Name.
+func (s *ReviewCommentCopilotCodeReviewSourcesItem) GetName() string {
+	return s.Name
+}
+
+// GetPath returns the value of Path.
+func (s *ReviewCommentCopilotCodeReviewSourcesItem) GetPath() OptString {
+	return s.Path
+}
+
+// SetKind sets the value of Kind.
+func (s *ReviewCommentCopilotCodeReviewSourcesItem) SetKind(val ReviewCommentCopilotCodeReviewSourcesItemKind) {
+	s.Kind = val
+}
+
+// SetName sets the value of Name.
+func (s *ReviewCommentCopilotCodeReviewSourcesItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetPath sets the value of Path.
+func (s *ReviewCommentCopilotCodeReviewSourcesItem) SetPath(val OptString) {
+	s.Path = val
+}
+
+// The kind of contributing source.
+type ReviewCommentCopilotCodeReviewSourcesItemKind string
+
+const (
+	ReviewCommentCopilotCodeReviewSourcesItemKindSKILL              ReviewCommentCopilotCodeReviewSourcesItemKind = "SKILL"
+	ReviewCommentCopilotCodeReviewSourcesItemKindMCP                ReviewCommentCopilotCodeReviewSourcesItemKind = "MCP"
+	ReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS ReviewCommentCopilotCodeReviewSourcesItemKind = "CUSTOM_INSTRUCTIONS"
+)
+
+// AllValues returns all ReviewCommentCopilotCodeReviewSourcesItemKind values.
+func (ReviewCommentCopilotCodeReviewSourcesItemKind) AllValues() []ReviewCommentCopilotCodeReviewSourcesItemKind {
+	return []ReviewCommentCopilotCodeReviewSourcesItemKind{
+		ReviewCommentCopilotCodeReviewSourcesItemKindSKILL,
+		ReviewCommentCopilotCodeReviewSourcesItemKindMCP,
+		ReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReviewCommentCopilotCodeReviewSourcesItemKind) MarshalText() ([]byte, error) {
+	switch s {
+	case ReviewCommentCopilotCodeReviewSourcesItemKindSKILL:
+		return []byte(s), nil
+	case ReviewCommentCopilotCodeReviewSourcesItemKindMCP:
+		return []byte(s), nil
+	case ReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReviewCommentCopilotCodeReviewSourcesItemKind) UnmarshalText(data []byte) error {
+	switch ReviewCommentCopilotCodeReviewSourcesItemKind(data) {
+	case ReviewCommentCopilotCodeReviewSourcesItemKindSKILL:
+		*s = ReviewCommentCopilotCodeReviewSourcesItemKindSKILL
+		return nil
+	case ReviewCommentCopilotCodeReviewSourcesItemKindMCP:
+		*s = ReviewCommentCopilotCodeReviewSourcesItemKindMCP
+		return nil
+	case ReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS:
+		*s = ReviewCommentCopilotCodeReviewSourcesItemKindCUSTOMINSTRUCTIONS
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type ReviewCommentLinks struct {
+	Self        Link `json:"self"`
+	HTML        Link `json:"html"`
+	PullRequest Link `json:"pull_request"`
+}
+
+// GetSelf returns the value of Self.
+func (s *ReviewCommentLinks) GetSelf() Link {
+	return s.Self
+}
+
+// GetHTML returns the value of HTML.
+func (s *ReviewCommentLinks) GetHTML() Link {
+	return s.HTML
+}
+
+// GetPullRequest returns the value of PullRequest.
+func (s *ReviewCommentLinks) GetPullRequest() Link {
+	return s.PullRequest
+}
+
+// SetSelf sets the value of Self.
+func (s *ReviewCommentLinks) SetSelf(val Link) {
+	s.Self = val
+}
+
+// SetHTML sets the value of HTML.
+func (s *ReviewCommentLinks) SetHTML(val Link) {
+	s.HTML = val
+}
+
+// SetPullRequest sets the value of PullRequest.
+func (s *ReviewCommentLinks) SetPullRequest(val Link) {
+	s.PullRequest = val
+}
+
+type ServiceUnavailable struct {
+	Code             OptString `json:"code"`
+	Message          OptString `json:"message"`
+	DocumentationURL OptString `json:"documentation_url"`
+}
+
+// GetCode returns the value of Code.
+func (s *ServiceUnavailable) GetCode() OptString {
+	return s.Code
+}
+
+// GetMessage returns the value of Message.
+func (s *ServiceUnavailable) GetMessage() OptString {
+	return s.Message
+}
+
+// GetDocumentationURL returns the value of DocumentationURL.
+func (s *ServiceUnavailable) GetDocumentationURL() OptString {
+	return s.DocumentationURL
+}
+
+// SetCode sets the value of Code.
+func (s *ServiceUnavailable) SetCode(val OptString) {
+	s.Code = val
+}
+
+// SetMessage sets the value of Message.
+func (s *ServiceUnavailable) SetMessage(val OptString) {
+	s.Message = val
+}
+
+// SetDocumentationURL sets the value of DocumentationURL.
+func (s *ServiceUnavailable) SetDocumentationURL(val OptString) {
+	s.DocumentationURL = val
+}
+
+func (*ServiceUnavailable) pullsGetRes()       {}
+func (*ServiceUnavailable) pullsListFilesRes() {}
+
 // A GitHub user.
 // Ref: #/components/schemas/simple-user
 type SimpleUser struct {
@@ -8086,6 +13801,295 @@ func (s *SimpleUser) SetUserViewType(val OptString) {
 	s.UserViewType = val
 }
 
+// Groups of organization members that gives permissions on specified repositories.
+// Ref: #/components/schemas/team
+type Team struct {
+	ID              int       `json:"id"`
+	NodeID          string    `json:"node_id"`
+	Name            string    `json:"name"`
+	Slug            string    `json:"slug"`
+	Description     NilString `json:"description"`
+	Permission      string    `json:"permission"`
+	URL             string    `json:"url"`
+	HTMLURL         string    `json:"html_url"`
+	MembersURL      string    `json:"members_url"`
+	RepositoriesURL string    `json:"repositories_url"`
+	// The ownership type of the team.
+	Type TeamType `json:"type"`
+}
+
+// GetID returns the value of ID.
+func (s *Team) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *Team) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetName returns the value of Name.
+func (s *Team) GetName() string {
+	return s.Name
+}
+
+// GetSlug returns the value of Slug.
+func (s *Team) GetSlug() string {
+	return s.Slug
+}
+
+// GetDescription returns the value of Description.
+func (s *Team) GetDescription() NilString {
+	return s.Description
+}
+
+// GetPermission returns the value of Permission.
+func (s *Team) GetPermission() string {
+	return s.Permission
+}
+
+// GetURL returns the value of URL.
+func (s *Team) GetURL() string {
+	return s.URL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *Team) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetMembersURL returns the value of MembersURL.
+func (s *Team) GetMembersURL() string {
+	return s.MembersURL
+}
+
+// GetRepositoriesURL returns the value of RepositoriesURL.
+func (s *Team) GetRepositoriesURL() string {
+	return s.RepositoriesURL
+}
+
+// GetType returns the value of Type.
+func (s *Team) GetType() TeamType {
+	return s.Type
+}
+
+// SetID sets the value of ID.
+func (s *Team) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *Team) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetName sets the value of Name.
+func (s *Team) SetName(val string) {
+	s.Name = val
+}
+
+// SetSlug sets the value of Slug.
+func (s *Team) SetSlug(val string) {
+	s.Slug = val
+}
+
+// SetDescription sets the value of Description.
+func (s *Team) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetPermission sets the value of Permission.
+func (s *Team) SetPermission(val string) {
+	s.Permission = val
+}
+
+// SetURL sets the value of URL.
+func (s *Team) SetURL(val string) {
+	s.URL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *Team) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetMembersURL sets the value of MembersURL.
+func (s *Team) SetMembersURL(val string) {
+	s.MembersURL = val
+}
+
+// SetRepositoriesURL sets the value of RepositoriesURL.
+func (s *Team) SetRepositoriesURL(val string) {
+	s.RepositoriesURL = val
+}
+
+// SetType sets the value of Type.
+func (s *Team) SetType(val TeamType) {
+	s.Type = val
+}
+
+// Groups of organization members that gives permissions on specified repositories.
+// Ref: #/components/schemas/team-simple
+type TeamSimple struct {
+	// Unique identifier of the team.
+	ID     int    `json:"id"`
+	NodeID string `json:"node_id"`
+	// URL for the team.
+	URL        string `json:"url"`
+	MembersURL string `json:"members_url"`
+	// Name of the team.
+	Name string `json:"name"`
+	// Description of the team.
+	Description NilString `json:"description"`
+	// Permission that the team will have for its repositories.
+	Permission      string `json:"permission"`
+	HTMLURL         string `json:"html_url"`
+	RepositoriesURL string `json:"repositories_url"`
+	Slug            string `json:"slug"`
+}
+
+// GetID returns the value of ID.
+func (s *TeamSimple) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *TeamSimple) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *TeamSimple) GetURL() string {
+	return s.URL
+}
+
+// GetMembersURL returns the value of MembersURL.
+func (s *TeamSimple) GetMembersURL() string {
+	return s.MembersURL
+}
+
+// GetName returns the value of Name.
+func (s *TeamSimple) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *TeamSimple) GetDescription() NilString {
+	return s.Description
+}
+
+// GetPermission returns the value of Permission.
+func (s *TeamSimple) GetPermission() string {
+	return s.Permission
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *TeamSimple) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetRepositoriesURL returns the value of RepositoriesURL.
+func (s *TeamSimple) GetRepositoriesURL() string {
+	return s.RepositoriesURL
+}
+
+// GetSlug returns the value of Slug.
+func (s *TeamSimple) GetSlug() string {
+	return s.Slug
+}
+
+// SetID sets the value of ID.
+func (s *TeamSimple) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *TeamSimple) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *TeamSimple) SetURL(val string) {
+	s.URL = val
+}
+
+// SetMembersURL sets the value of MembersURL.
+func (s *TeamSimple) SetMembersURL(val string) {
+	s.MembersURL = val
+}
+
+// SetName sets the value of Name.
+func (s *TeamSimple) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *TeamSimple) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetPermission sets the value of Permission.
+func (s *TeamSimple) SetPermission(val string) {
+	s.Permission = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *TeamSimple) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetRepositoriesURL sets the value of RepositoriesURL.
+func (s *TeamSimple) SetRepositoriesURL(val string) {
+	s.RepositoriesURL = val
+}
+
+// SetSlug sets the value of Slug.
+func (s *TeamSimple) SetSlug(val string) {
+	s.Slug = val
+}
+
+// The ownership type of the team.
+type TeamType string
+
+const (
+	TeamTypeEnterprise   TeamType = "enterprise"
+	TeamTypeOrganization TeamType = "organization"
+)
+
+// AllValues returns all TeamType values.
+func (TeamType) AllValues() []TeamType {
+	return []TeamType{
+		TeamTypeEnterprise,
+		TeamTypeOrganization,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamType) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamTypeEnterprise:
+		return []byte(s), nil
+	case TeamTypeOrganization:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamType) UnmarshalText(data []byte) error {
+	switch TeamType(data) {
+	case TeamTypeEnterprise:
+		*s = TeamTypeEnterprise
+		return nil
+	case TeamTypeOrganization:
+		*s = TeamTypeOrganization
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 type UsersGetAuthenticatedForbidden BasicError
 
 func (*UsersGetAuthenticatedForbidden) usersGetAuthenticatedRes() {}
@@ -8270,8 +14274,12 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 	s.Errors = val
 }
 
+func (*ValidationError) issuesListCommentsForRepoRes()               {}
 func (*ValidationError) orgsListMembersRes()                         {}
 func (*ValidationError) orgsListMembershipsForAuthenticatedUserRes() {}
+func (*ValidationError) pullsGetRes()                                {}
+func (*ValidationError) pullsListFilesRes()                          {}
+func (*ValidationError) pullsListRes()                               {}
 func (*ValidationError) reposListForAuthenticatedUserRes()           {}
 
 type ValidationErrorErrorsItem struct {
@@ -8507,3 +14515,62 @@ func (s *ValidationErrorSimple) SetErrors(val []string) {
 }
 
 func (*ValidationErrorSimple) appsListReposAccessibleToInstallationRes() {}
+
+// Ref: #/components/schemas/verification
+type Verification struct {
+	Verified   bool      `json:"verified"`
+	Reason     string    `json:"reason"`
+	Payload    NilString `json:"payload"`
+	Signature  NilString `json:"signature"`
+	VerifiedAt NilString `json:"verified_at"`
+}
+
+// GetVerified returns the value of Verified.
+func (s *Verification) GetVerified() bool {
+	return s.Verified
+}
+
+// GetReason returns the value of Reason.
+func (s *Verification) GetReason() string {
+	return s.Reason
+}
+
+// GetPayload returns the value of Payload.
+func (s *Verification) GetPayload() NilString {
+	return s.Payload
+}
+
+// GetSignature returns the value of Signature.
+func (s *Verification) GetSignature() NilString {
+	return s.Signature
+}
+
+// GetVerifiedAt returns the value of VerifiedAt.
+func (s *Verification) GetVerifiedAt() NilString {
+	return s.VerifiedAt
+}
+
+// SetVerified sets the value of Verified.
+func (s *Verification) SetVerified(val bool) {
+	s.Verified = val
+}
+
+// SetReason sets the value of Reason.
+func (s *Verification) SetReason(val string) {
+	s.Reason = val
+}
+
+// SetPayload sets the value of Payload.
+func (s *Verification) SetPayload(val NilString) {
+	s.Payload = val
+}
+
+// SetSignature sets the value of Signature.
+func (s *Verification) SetSignature(val NilString) {
+	s.Signature = val
+}
+
+// SetVerifiedAt sets the value of VerifiedAt.
+func (s *Verification) SetVerifiedAt(val NilString) {
+	s.VerifiedAt = val
+}

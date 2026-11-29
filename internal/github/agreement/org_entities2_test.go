@@ -482,7 +482,7 @@ func installationRepositories() entity {
 		// GraphQL has no installation endpoint. An installation on every
 		// repository of an organisation sees exactly what the bot sees there.
 		rest: func(c *client, v world.Viewer, _ string, _ variant) result {
-			return restList(c, v, "/installation/repositories", "repositories", "", repoCols)
+			return restList(c, v, "/installation/repositories", "repositories", repoCols)
 		},
 		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
 			return gqlMany(c, v, connection{gqlOrg(s), "repositories", ""}, repoCols)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,7 +43,7 @@ func newBase(t *testing.T) *fixture {
 			t.Error(err)
 		}
 	})
-	h, err := New(tw.Clock(), auth.New(tw.Reader(), tw.Clock()), tw.Reader(), "")
+	h, err := New(tw.Clock(), auth.New(tw.Reader(), tw.Clock()), tw.Reader(), tw.Pulls(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,6 +86,15 @@ func (f *fixture) get(login, path string, headers ...string) reply {
 		f.t.Fatal(err)
 	}
 	return reply{Status: w.Code, Header: w.Header(), Raw: w.Body.String()}
+}
+
+// append adds events (JSONL, no "at": the clock stamps them), as the control
+// plane does.
+func (f *fixture) append(jsonl string) {
+	f.t.Helper()
+	if _, line, err := f.tw.Append(strings.NewReader(jsonl)); err != nil {
+		f.t.Fatalf("append (line %d): %v", line, err)
+	}
 }
 
 // json decodes the body into any.

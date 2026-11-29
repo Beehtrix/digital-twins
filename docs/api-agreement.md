@@ -25,7 +25,7 @@ Also: both REST versions give the same facts (`TestRESTVersionsAgree`); a REST `
 
 The entities, in `org_entities_test.go` and `org_entities2_test.go`: user, viewer, organization (profile, owner-only settings, private count), viewer's membership, repository, organization / user / viewer repositories, members, public members, member check, membership role, pending members, collaborators, outside collaborators, collaborator permission, viewer's organisations and memberships, installation repositories.
 
-**Agreement under change** (`change_test.go`): events are appended through `POST /_twin/events` and the clock moved through `POST /_twin/clock`, and after each (a repository created, made private, forked, archived; a grant; the base permission dropped to none; a member joining; a profile change) the whole comparison runs again and the change itself is asserted visible in both. `TestAgreementAtTheSameClockTime` dates events in the future: neither API shows them until the clock reaches them, and both do the second it does.
+**Agreement under change** (`change_test.go`): events are appended through `POST /_twin/events` and the clock moved through `POST /_twin/clock`, and after each (a repository created, made private, forked, archived; a grant; the base permission dropped to none; a member joining; a profile change) the whole comparison runs again, for every entity, viewer and subject but with each entity's first variant in pages of 100 (the base world has covered the other orders, filters and page sizes; running them all on every step took the suite from under a minute to over seven once the pull request entities had REST reads), and the change itself is asserted visible in both. `TestAgreementAtTheSameClockTime` dates events in the future: neither API shows them until the clock reaches them, and both do the second it does.
 
 ## Declared differences
 
@@ -48,11 +48,23 @@ A difference is declared once, on the entity (or in `globalDifferences`), with i
 
 Everything REST-only (plan, URL templates, constants) is a named `restOnly` glob with a reason; see `columns_test.go`.
 
-## Pull requests: the GraphQL half
+## Pull requests
 
-Card 018 added the pull request entities (`pr_entities_test.go`): the pull request, a repository's pull requests (with state and order variants), and its labels, files, commits, comments, reviews, reactions, assignees and review requests. Each has its columns with both sides' names, taken from [domain-pull-requests.md](domain-pull-requests.md), and a GraphQL read, but no REST read: `restPending: "019"`. Until then `checkGraphQLAlone` checks the GraphQL side by itself, for every viewer and pull request (including a missing number and a missing repository): every column resolves, and the thing is visible exactly when its repository is. `PullRequest` is in `gqlChecked`, so a served field must be a column or declared; `reviewDecision` and `reviewThreads` are GraphQL-only, and `reactionGroups` waits for REST's rollup.
+Card 018 added the pull request entities with their GraphQL reads (`pr_entities_test.go`); card 019 gave each its REST read and `ops`, so `restPending` is gone and `checkGraphQLAlone` no longer runs for them. The entities: the pull request, a repository's pull requests (variants for every state, REST's default of open newest first, closed, created and updated in both directions, and a base branch), its labels, files, commits, issue comments, reviews, reactions, assignees and review requests, and (`pr_rest_test.go`) what REST reads by ID or across a repository: a review, a review comment and an issue comment by ID, each review's comments, a pull request's and a repository's review comments, a repository's issue comments, and the reactions on each comment. REST's comment lists have variants for every order and `since` (both a time and a date alone).
 
-**TODO for card 019**: give each entity its `ops`, `rest` (and drop `restPending`), its `restOnly` keys, and the declared differences of [Where REST and GraphQL disagree](domain-pull-requests.md#where-rest-and-graphql-disagree) (state and `merged`, `body` null against empty, `active_lock_reason` case, `removed` against `DELETED`, reaction contents, list items without counts). A review request's column is its `type`, because a column's path can't hold GraphQL's inline fragment.
+GraphQL has no root for a review or comment by database ID, nor for a repository's comments, so its side reads them nested (`reviews { comments }`, `pullRequests { comments }`, through `gqlNodes`) and puts them in REST's order; the REST side lists and then asks for **every ID the list names** (`restEach`), so each by-ID route is exercised on every row.
+
+The pull request differences, each with its reason in the code:
+
+| Difference | Declared as |
+| --- | --- |
+| REST `state` is `open`/`closed` with `merged`; GraphQL has `MERGED` | `mergedIsClosed` |
+| REST `body` null where GraphQL has `""` | `bodyNullIsEmpty` |
+| GraphQL `isCrossRepository` is REST's `head.repo` against `base.repo` | `crossRepository` |
+| A REST list's `pull-request-simple` has no `merged`, `mergeable`, `merged_by` or counts | `listWithoutCounts` |
+| A bot's login is `slug[bot]` on REST and `slug` on GraphQL | `botLogin` |
+
+Value mappings that aren't differences are `restMap`s on the columns: `mergeable`, file status, reaction content, lock reason. A review request's column is its `type`, because a column's path can't hold GraphQL's inline fragment. `PullRequest.reactionGroups` is in `gqlUnmatched`: REST's counterpart is the rollup of `GET /issues/{n}`, which isn't served yet; the comments' rollups are compared, as `rollupCols`, with GraphQL's `reactions(content:)` counts.
 
 ## Adding a domain
 

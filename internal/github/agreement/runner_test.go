@@ -145,15 +145,22 @@ type outcomeReport struct {
 
 // check compares the entity over both APIs for every viewer, subject, variant
 // and page size, and fails on any difference that isn't declared. With
-// requireUsed it also fails on a declared difference that never applied.
+// requireUsed (the base world) it also fails on a declared difference that
+// never applied. Without it (after each change), it reads the first variant
+// in one page of 100: the base world has compared every order, filter and
+// page size, and a change is about what each viewer sees, which the first
+// variant shows. Every variant on every step made the suite take minutes.
 func (e entity) check(t *testing.T, en *env, c cast, requireUsed bool) {
 	t.Helper()
 	rep := outcomeReport{fired: map[int]int{}, restKeys: map[string]bool{}}
-	variants := e.variants
+	variants, sizes := e.variants, pageSizes
 	if len(variants) == 0 {
 		variants = []variant{{}}
 	}
-	for _, size := range pageSizes {
+	if !requireUsed {
+		variants, sizes = variants[:1], pageSizes[:1]
+	}
+	for _, size := range sizes {
 		cl := en.client(t, "", size)
 		for _, v := range world.Viewers() {
 			if e.viewers != nil && !e.viewers(v) {

@@ -129,8 +129,8 @@ func TestBotNode(t *testing.T) {
 		t.Errorf("bot: %v", b)
 	}
 	id := fmt.Sprint(b["databaseId"])
-	if b["avatarUrl"] != "https://avatars.githubusercontent.com/u/"+id+"?v=4" ||
-		b["a64"] != "https://avatars.githubusercontent.com/u/"+id+"?s=64&v=4" {
+	if b["avatarUrl"] != "https://avatars.githubusercontent.com/in/"+id+"?v=4" ||
+		b["a64"] != "https://avatars.githubusercontent.com/in/"+id+"?s=64&v=4" {
 		t.Errorf("avatars: %v %v", b["avatarUrl"], b["a64"])
 	}
 }

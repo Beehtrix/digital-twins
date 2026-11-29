@@ -189,8 +189,17 @@ func TestPaginatePositions(t *testing.T) {
 			t.Errorf("after %q: %v; want ErrCursor", bad, err)
 		}
 	}
-	if _, err := projection.PaginatePositions(ten, projection.PageArgs{Size: 1, Offset: 1}); !errors.Is(err, projection.ErrPageArgs) {
-		t.Errorf("offset: %v", err)
+	// An offset is REST's page: rows after it, with HasPrevious; it can't be
+	// mixed with a cursor.
+	got, err := projection.PaginatePositions(ten, projection.PageArgs{Size: 3, Offset: 8})
+	if err != nil || !slices.Equal(got.Items, []int{9, 10}) || !got.HasPrevious || got.HasNext || got.Total != 10 {
+		t.Errorf("offset 8: %+v, %v", got, err)
+	}
+	if got, err := projection.PaginatePositions(ten, projection.PageArgs{Size: 3, Offset: 20}); err != nil || len(got.Items) != 0 {
+		t.Errorf("offset past the end: %+v, %v", got, err)
+	}
+	if _, err := projection.PaginatePositions(ten, projection.PageArgs{Size: 1, Offset: 1, After: c(2)}); !errors.Is(err, projection.ErrPageArgs) {
+		t.Errorf("offset with after: %v", err)
 	}
 }
 

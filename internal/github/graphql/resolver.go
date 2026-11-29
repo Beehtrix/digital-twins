@@ -14,6 +14,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
@@ -415,8 +416,10 @@ func (u userResolver) Repositories(ctx context.Context, obj *model.User, affilia
 
 type botResolver struct{ UnimplementedBot }
 
+// AvatarURL is the App's avatar, by its ID, which is the bot's in the twin
+// (observed: a bot's avatar is /in/<app id>, as on REST).
 func (botResolver) AvatarURL(_ context.Context, obj *model.Bot, size *int) (string, error) {
-	return avatar(int64(*obj.DatabaseID), size), nil
+	return urls.AppAvatar(int64(*obj.DatabaseID), size), nil
 }
 
 // ---- Repository ----

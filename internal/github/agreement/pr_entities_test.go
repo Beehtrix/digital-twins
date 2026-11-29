@@ -1,18 +1,19 @@
 package agreement
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
-// prEntities are the pull request domain's entities (docs/domain-pull-requests.md).
-// Card 018 served them over GraphQL; card 019 serves them over REST. Until
-// then each has its columns with both sides' names, its GraphQL read and no
-// REST read (restPending), so the GraphQL side is checked alone: every column
-// resolves, for every viewer, and a pull request is visible exactly when its
-// repository is. Card 019 adds ops, rest, restOnly and the declared
-// differences that table "Where REST and GraphQL disagree" lists.
+// prEntities are the pull request domain's entities (docs/domain-pull-requests.md):
+// card 018 served them over GraphQL and card 019 over REST. Each compares a
+// REST operation with the GraphQL read of the same thing, for every viewer and
+// pull request (a missing number and a missing repository included), with
+// the differences "Where REST and GraphQL disagree" lists declared. The
+// operations that read one thing by ID (a review, a comment) are compared by
+// reading every one the list names (pr_rest_test.go).
 
 func pulls(c cast) []string { return c.pulls }
 
@@ -21,6 +22,18 @@ func pulls(c cast) []string { return c.pulls }
 func pullRoots(s string) (root, inner string) {
 	repo, number, _ := strings.Cut(s, "#")
 	return gqlRepoRoot(repo), "pullRequest(number: " + number + ")"
+}
+
+// pullREST is the REST path of a pull request subject, with suffix.
+func pullREST(s, suffix string) string {
+	repo, number, _ := strings.Cut(s, "#")
+	return "/repos/" + repo + "/pulls/" + number + suffix
+}
+
+// issueREST is the REST issue path of a pull request subject, with suffix.
+func issueREST(s, suffix string) string {
+	repo, number, _ := strings.Cut(s, "#")
+	return "/repos/" + repo + "/issues/" + number + suffix
 }
 
 // pullCols are a pull request's core fields (docs/domain-pull-requests.md,
@@ -33,11 +46,11 @@ var pullCols = []column{
 	{name: "title", rest: "title", gql: "title"},
 	{name: "body", rest: "body", gql: "body"},
 	{name: "state", rest: "state", gql: "state", restMap: upper},
-	{name: "closed", rest: "state", gql: "closed"},
+	{name: "closed", rest: "state", gql: "closed", restMap: isClosed},
 	{name: "merged", rest: "merged", gql: "merged"},
 	{name: "draft", rest: "draft", gql: "isDraft"},
 	{name: "locked", rest: "locked", gql: "locked"},
-	{name: "active_lock_reason", rest: "active_lock_reason", gql: "activeLockReason"},
+	{name: "active_lock_reason", rest: "active_lock_reason", gql: "activeLockReason", restMap: lockReason},
 	{name: "user", rest: "user.login", gql: "author.login"},
 	{name: "author_association", rest: "author_association", gql: "authorAssociation"},
 	{name: "created_at", rest: "created_at", gql: "createdAt"},
@@ -47,8 +60,8 @@ var pullCols = []column{
 	{name: "head_ref", rest: "head.ref", gql: "headRefName"},
 	{name: "head_sha", rest: "head.sha", gql: "headRefOid"},
 	{name: "head_repo", rest: "head.repo.full_name", gql: "headRepository.nameWithOwner"},
-	// REST says it only as head.repo.id differing from base.repo.id, which a
-	// column can't, so it is compared on GraphQL's side alone.
+	// REST says it only as head.repo differing from base.repo, which a
+	// column can't: crossRepository compares it.
 	{name: "cross_repository", gql: "isCrossRepository"},
 	{name: "base_ref", rest: "base.ref", gql: "baseRefName"},
 	{name: "base_sha", rest: "base.sha", gql: "baseRefOid"},
@@ -56,9 +69,12 @@ var pullCols = []column{
 	{name: "repo", rest: "base.repo.full_name", gql: "repository.nameWithOwner"},
 	{name: "merged_by", rest: "merged_by.login", gql: "mergedBy.login"},
 	{name: "merge_commit_sha", rest: "merge_commit_sha", gql: "mergeCommit.oid"},
-	{name: "mergeable", rest: "mergeable", gql: "mergeable"},
+	{name: "mergeable", rest: "mergeable", gql: "mergeable", restMap: mergeable},
 	{name: "milestone", rest: "milestone.number", gql: "milestone.number"},
 	{name: "milestone_title", rest: "milestone.title", gql: "milestone.title"},
+	{name: "milestone_id", rest: "milestone.node_id", gql: "milestone.id"},
+	{name: "milestone_state", rest: "milestone.state", gql: "milestone.state", restMap: upper},
+	{name: "milestone_due_on", rest: "milestone.due_on", gql: "milestone.dueOn"},
 	{name: "additions", rest: "additions", gql: "additions"},
 	{name: "deletions", rest: "deletions", gql: "deletions"},
 	{name: "changed_files", rest: "changed_files", gql: "changedFiles"},
@@ -67,6 +83,22 @@ var pullCols = []column{
 	{name: "html_url", rest: "html_url", gql: "url"},
 	{name: "permalink", rest: "html_url", gql: "permalink"},
 	{name: "path", rest: "html_url", gql: "resourcePath", restMap: webPath},
+}
+
+var pullOnlyREST = []reasoned{
+	{"url", "the API URL"},
+	{"*_url", "API and web URLs GraphQL has no field for (diff_url, patch_url, statuses_url, ...)"},
+	{"_links", "REST's links, the URLs again"},
+	{"labels", "compared by the pull request labels entity"},
+	{"assignees", "compared by the pull request assignees entity"},
+	{"assignee", "the first assignee, 2022-11-28 only; compared through assignees"},
+	{"requested_reviewers", "compared by the pull request review requests entity"},
+	{"requested_teams", "documented empty constant: no teams"},
+	{"auto_merge", "documented constant: nothing enables auto-merge"},
+	{"maintainer_can_modify", "documented constant: no forks"},
+	{"review_comments", "REST counts review comments; GraphQL has no such count (count them from the review comments entity)"},
+	{"head", "its ref, sha and repository are compared; label and user are REST-only"},
+	{"base", "its ref, sha and repository are compared; label and user are REST-only"},
 }
 
 var labelCols = []column{
@@ -79,26 +111,48 @@ var labelCols = []column{
 
 var fileCols = []column{
 	{name: "filename", rest: "filename", gql: "path"},
-	{name: "status", rest: "status", gql: "changeType", restMap: upper},
+	{name: "status", rest: "status", gql: "changeType", restMap: changeType},
 	{name: "additions", rest: "additions", gql: "additions"},
 	{name: "deletions", rest: "deletions", gql: "deletions"},
 }
 
 var pullCommitCols = []column{
 	{name: "sha", rest: "sha", gql: "commit.oid"},
+	{name: "node_id", rest: "node_id", gql: "commit.id"},
 	{name: "message", rest: "commit.message", gql: "commit.message"},
 	{name: "author_name", rest: "commit.author.name", gql: "commit.author.name"},
 	{name: "author_email", rest: "commit.author.email", gql: "commit.author.email"},
 	{name: "author_date", rest: "commit.author.date", gql: "commit.author.date"},
 	{name: "committer_name", rest: "commit.committer.name", gql: "commit.committer.name"},
+	{name: "committer_email", rest: "commit.committer.email", gql: "commit.committer.email"},
 	{name: "committer_date", rest: "commit.committer.date", gql: "commit.committer.date"},
 	{name: "author", rest: "author.login", gql: "commit.author.user.login"},
 	{name: "committer", rest: "committer.login", gql: "commit.committer.user.login"},
-	{name: "parents", rest: "parents", gql: "commit.parents.totalCount"},
+	{name: "parents", rest: "parents", gql: "commit.parents.totalCount", restMap: count},
 	{name: "html_url", rest: "html_url", gql: "commit.url"},
 }
 
-var issueCommentCols = []column{
+var commitOnlyREST = []reasoned{
+	{"url", "the API URL"},
+	{"comments_url", "an API URL"},
+	{"commit", "its message and git identities are compared; tree, comment_count and verification are REST-only"},
+	{"parents", "compared as a count"},
+}
+
+// rollupCols are a comment's reactions rollup against GraphQL's counts.
+var rollupCols = []column{
+	{name: "reactions", rest: "reactions.total_count", gql: "reactions.totalCount"},
+	{name: "+1", rest: "reactions.+1", gql: "thumbsUp:reactions(content: THUMBS_UP).totalCount"},
+	{name: "-1", rest: "reactions.-1", gql: "thumbsDown:reactions(content: THUMBS_DOWN).totalCount"},
+	{name: "laugh", rest: "reactions.laugh", gql: "laugh:reactions(content: LAUGH).totalCount"},
+	{name: "hooray", rest: "reactions.hooray", gql: "hooray:reactions(content: HOORAY).totalCount"},
+	{name: "confused", rest: "reactions.confused", gql: "confused:reactions(content: CONFUSED).totalCount"},
+	{name: "heart", rest: "reactions.heart", gql: "heart:reactions(content: HEART).totalCount"},
+	{name: "rocket", rest: "reactions.rocket", gql: "rocket:reactions(content: ROCKET).totalCount"},
+	{name: "eyes", rest: "reactions.eyes", gql: "eyes:reactions(content: EYES).totalCount"},
+}
+
+var issueCommentCols = append([]column{
 	{name: "id", rest: "id", gql: "databaseId"},
 	{name: "node_id", rest: "node_id", gql: "id"},
 	{name: "body", rest: "body", gql: "body"},
@@ -107,6 +161,19 @@ var issueCommentCols = []column{
 	{name: "created_at", rest: "created_at", gql: "createdAt"},
 	{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
 	{name: "html_url", rest: "html_url", gql: "url"},
+	{name: "issue", rest: "issue_url", gql: "pullRequest.number", restMap: lastSegment},
+}, rollupCols...)
+
+var commentOnlyREST = []reasoned{
+	{"url", "the API URL"},
+	{"*_url", "API URLs"},
+	{"_links", "REST's links, the URLs again"},
+	{"reactions", "compared as counts"},
+	{"is_copilot_code_review", "documented constant: no Copilot reviews"},
+	{"copilot_code_review_*", "documented constants: no Copilot reviews"},
+	{"subject_type", "documented constant: every thread is on a line"},
+	{"side", "on the thread in GraphQL (diffSide), compared by the GraphQL tests"},
+	{"start_side", "on the thread in GraphQL (startDiffSide), compared by the GraphQL tests"},
 }
 
 var reviewCols = []column{
@@ -119,18 +186,58 @@ var reviewCols = []column{
 	{name: "submitted_at", rest: "submitted_at", gql: "submittedAt"},
 	{name: "commit_id", rest: "commit_id", gql: "commit.oid"},
 	{name: "html_url", rest: "html_url", gql: "url"},
+	{name: "pull", rest: "pull_request_url", gql: "pullRequest.number", restMap: lastSegment},
 }
+
+var reviewOnlyREST = []reasoned{
+	{"_links", "REST's links, the URLs again"},
+	{"is_copilot_code_review", "documented constant: no Copilot reviews"},
+	{"copilot_code_review_effort", "documented constant: no Copilot reviews"},
+}
+
+// reviewCommentCols are what both APIs say of a review comment in a review's
+// list (REST's review-comment, which has no line fields: observed).
+var reviewCommentCols = []column{
+	{name: "id", rest: "id", gql: "databaseId"},
+	{name: "node_id", rest: "node_id", gql: "id"},
+	{name: "body", rest: "body", gql: "body"},
+	{name: "user", rest: "user.login", gql: "author.login"},
+	{name: "author_association", rest: "author_association", gql: "authorAssociation"},
+	{name: "path", rest: "path", gql: "path"},
+	{name: "position", rest: "position", gql: "position"},
+	{name: "original_position", rest: "original_position", gql: "originalPosition"},
+	{name: "diff_hunk", rest: "diff_hunk", gql: "diffHunk"},
+	{name: "in_reply_to", rest: "in_reply_to_id", gql: "replyTo.databaseId", absentIsNull: true},
+	{name: "review", rest: "pull_request_review_id", gql: "pullRequestReview.databaseId"},
+	{name: "commit_id", rest: "commit_id", gql: "commit.oid"},
+	{name: "original_commit_id", rest: "original_commit_id", gql: "originalCommit.oid"},
+	{name: "created_at", rest: "created_at", gql: "createdAt"},
+	{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
+	{name: "html_url", rest: "html_url", gql: "url"},
+	{name: "pull", rest: "pull_request_url", gql: "pullRequest.number", restMap: lastSegment},
+}
+
+// reviewCommentWhereCols add where a comment is: pull-request-review-comment.
+var reviewCommentWhereCols = append(append(append([]column{}, reviewCommentCols...),
+	column{name: "line", rest: "line", gql: "line"},
+	column{name: "original_line", rest: "original_line", gql: "originalLine"},
+	column{name: "start_line", rest: "start_line", gql: "startLine"},
+	column{name: "original_start_line", rest: "original_start_line", gql: "originalStartLine"},
+), rollupCols...)
+
+var reviewCommentListCols = append(append([]column{}, reviewCommentCols...), rollupCols...)
 
 var reactionCols = []column{
 	{name: "id", rest: "id", gql: "databaseId"},
 	{name: "node_id", rest: "node_id", gql: "id"},
-	{name: "content", rest: "content", gql: "content"},
+	{name: "content", rest: "content", gql: "content", restMap: reactionContent},
 	{name: "user", rest: "user.login", gql: "user.login"},
 	{name: "created_at", rest: "created_at", gql: "createdAt"},
 }
 
 var assigneeCols = []column{
 	{name: "id", rest: "id", gql: "databaseId"},
+	{name: "node_id", rest: "node_id", gql: "id"},
 	{name: "login", rest: "login", gql: "login"},
 }
 
@@ -141,11 +248,128 @@ var reviewRequestCols = []column{
 	{name: "type", rest: "type", gql: "requestedReviewer.__typename"},
 }
 
-// pullChild is an entity for one of a pull request's connections.
-func pullChild(name, field, nodeType string, cols []column) entity {
+// pullDifferences are the pull request's declared differences.
+var pullDifferences = []difference{mergedIsClosed, bodyNullIsEmpty, crossRepository}
+
+// crossRepository is GraphQL's isCrossRepository, which REST says as head.repo
+// differing from base.repo.
+var crossRepository = difference{
+	reason: "REST has no isCrossRepository: it is head.repo against base.repo.",
+	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+		return eachRow(rest, gql, func(r, g fact) bool {
+			if _, ok := r["cross_repository"]; ok {
+				return false
+			}
+			if g["cross_repository"] == (r["head_repo"] != r["base_repo"]) {
+				r["cross_repository"] = g["cross_repository"]
+				return true
+			}
+			return false
+		})
+	},
+}
+
+var mergedIsClosed = difference{
+	reason: "REST's state is open or closed, with merged a boolean (on a single GET) and merged_at; GraphQL's state has MERGED (docs/domain-pull-requests.md).",
+	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+		return eachRow(rest, gql, func(r, g fact) bool {
+			if r["state"] == "CLOSED" && g["state"] == "MERGED" {
+				r["state"] = "MERGED"
+				return true
+			}
+			return false
+		})
+	},
+}
+
+var bodyNullIsEmpty = difference{
+	reason: "A pull request without a description has body null on REST and \"\" on GraphQL, whose body is non-null.",
+	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+		return eachRow(rest, gql, func(r, g fact) bool {
+			if v, ok := r["body"]; ok && v == nil && g["body"] == "" {
+				r["body"] = ""
+				return true
+			}
+			return false
+		})
+	},
+}
+
+// listWithoutCounts is the pull-request-simple of a REST list: no counts,
+// merged or mergeable (observed, as the schema says).
+var listWithoutCounts = difference{
+	reason: "REST lists give pull-request-simple, without merged, mergeable, merged_by or the counts, which only the single GET has (observed).",
+	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+		return eachRow(rest, gql, func(r, g fact) bool {
+			fired := false
+			for _, k := range []string{"merged", "mergeable", "merged_by", "additions", "deletions", "changed_files", "commits", "comments"} {
+				if _, ok := r[k]; !ok {
+					delete(g, k)
+					fired = true
+				}
+			}
+			return fired
+		})
+	},
+}
+
+// botLogin is a bot's login, "slug[bot]" on REST and "slug" on GraphQL
+// (observed).
+var botLogin = difference{
+	reason: "A bot's login is \"<slug>[bot]\" on REST and \"<slug>\" on GraphQL (observed on copilot-pull-request-reviewer).",
+	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+		return eachRow(rest, gql, func(r, g fact) bool {
+			fired := false
+			for k, v := range r {
+				s, ok := v.(string)
+				if slug, bot := strings.CutSuffix(s, "[bot]"); ok && bot && g[k] == slug {
+					r[k] = slug
+					fired = true
+				}
+			}
+			return fired
+		})
+	},
+}
+
+// botReactionUser is a bot's reaction: REST's user is the bot, GraphQL's
+// Reaction.user is a User, which a bot isn't, so null (believed:
+// docs/graphql-pull-requests.md).
+var botReactionUser = difference{
+	reason: "A bot's reaction has REST user \"<slug>[bot]\" and GraphQL user null, as Reaction.user is a User (believed).",
+	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+		return eachRow(rest, gql, func(r, g fact) bool {
+			if s, ok := r["user"].(string); ok && strings.HasSuffix(s, "[bot]") && g["user"] == nil {
+				r["user"] = nil
+				return true
+			}
+			return false
+		})
+	},
+}
+
+// eachRow runs fn on each pair of rows, when both sides have as many, and
+// reports whether it changed any.
+func eachRow(rest, gql *result, fn func(r, g fact) bool) bool {
+	if len(rest.rows) != len(gql.rows) {
+		return false
+	}
+	fired := false
+	for i := range rest.rows {
+		if fn(rest.rows[i], gql.rows[i]) {
+			fired = true
+		}
+	}
+	return fired
+}
+
+// pullChild is an entity for one of a pull request's connections, read over
+// REST from path (a suffix of the pull request's REST path).
+func pullChild(name, field, nodeType string, cols []column, rest func(c *client, v world.Viewer, s string) result) entity {
 	return entity{
 		name: name, nodeType: nodeType, gqlCovers: []string{"PullRequest." + field},
-		columns: cols, subjects: pulls, restPending: "019",
+		columns: cols, subjects: pulls,
+		rest: func(c *client, v world.Viewer, s string, _ variant) result { return rest(c, v, s) },
 		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
 			root, inner := pullRoots(s)
 			return gqlManyIn(c, v, connection{root: root, field: field}, inner, cols)
@@ -153,38 +377,183 @@ func pullChild(name, field, nodeType string, cols []column) entity {
 	}
 }
 
+// prChildEntities are the lists under a pull request.
+func prChildEntities() []entity {
+	labels := pullChild("pull request labels", "labels", "Label", labelCols, func(c *client, v world.Viewer, s string) result {
+		return restList(c, v, pullREST(s, ""), "labels", labelCols)
+	})
+	labels.ops = []string{"pulls/get"}
+	labels.restOnly = []reasoned{
+		{"id", "GraphQL's Label has no databaseId"}, {"url", "the API URL"},
+		{"archived_by", "documented constant: nothing archives a label"},
+	}
+
+	files := pullChild("pull request files", "files", "PullRequestChangedFile", fileCols, func(c *client, v world.Viewer, s string) result {
+		return restMany(c, v, pullREST(s, "/files"), fileCols)
+	})
+	files.ops = []string{"pulls/list-files"}
+	files.restOnly = []reasoned{
+		{"sha", "the blob: GraphQL's changed file has none"}, {"changes", "additions plus deletions"},
+		{"*_url", "web and API URLs"}, {"patch", "GraphQL has no patch (docs/domain-pull-requests.md)"},
+	}
+
+	commits := pullChild("pull request commits", "commits", "PullRequestCommit", pullCommitCols, func(c *client, v world.Viewer, s string) result {
+		return restMany(c, v, pullREST(s, "/commits"), pullCommitCols)
+	})
+	commits.ops = []string{"pulls/list-commits"}
+	commits.restOnly = commitOnlyREST
+
+	comments := pullChild("pull request comments", "comments", "IssueComment", issueCommentCols, func(c *client, v world.Viewer, s string) result {
+		return restMany(c, v, issueREST(s, "/comments"), issueCommentCols)
+	})
+	comments.ops = []string{"issues/list-comments"}
+	comments.restOnly = commentOnlyREST
+
+	reviews := pullChild("pull request reviews", "reviews", "PullRequestReview", reviewCols, func(c *client, v world.Viewer, s string) result {
+		return restMany(c, v, pullREST(s, "/reviews"), reviewCols)
+	})
+	reviews.ops = []string{"pulls/list-reviews"}
+	reviews.restOnly = reviewOnlyREST
+	reviews.differences = []difference{botLogin}
+
+	reactions := pullChild("pull request reactions", "reactions", "Reaction", reactionCols, func(c *client, v world.Viewer, s string) result {
+		return restMany(c, v, issueREST(s, "/reactions"), reactionCols)
+	})
+	reactions.ops = []string{"reactions/list-for-issue"}
+	reactions.differences = []difference{botReactionUser}
+
+	assignees := pullChild("pull request assignees", "assignees", "User", assigneeCols, func(c *client, v world.Viewer, s string) result {
+		return restList(c, v, pullREST(s, ""), "assignees", assigneeCols)
+	})
+	assignees.ops = []string{"pulls/get"}
+	assignees.restOnly = simpleUserOnlyREST
+
+	requests := pullChild("pull request review requests", "reviewRequests", "ReviewRequest", reviewRequestCols, func(c *client, v world.Viewer, s string) result {
+		return restList(c, v, pullREST(s, "/requested_reviewers"), "users", reviewRequestCols)
+	})
+	requests.ops = []string{"pulls/list-requested-reviewers"}
+	requests.restOnly = append([]reasoned{{"id", "compared by the GraphQL tests (a union's login needs a fragment)"}, {"login", "as id"}, {"node_id", "as id"}}, simpleUserOnlyREST...)
+
+	return []entity{labels, files, commits, comments, reviews, reactions, assignees, requests}
+}
+
 func prEntities() []entity {
-	return []entity{
+	children := append(prChildEntities(), prReviewEntities()...)
+	return append([]entity{
 		{
-			name: "pull request", nodeType: "PullRequest", gqlCovers: []string{"Repository.pullRequest"},
-			columns: pullCols, subjects: pulls, restPending: "019",
+			name: "pull request", ops: []string{"pulls/get"}, nodeType: "PullRequest", gqlCovers: []string{"Repository.pullRequest"},
+			columns: pullCols, restOnly: pullOnlyREST, subjects: pulls,
+			rest: func(c *client, v world.Viewer, s string, _ variant) result {
+				return restOne(c, v, pullREST(s, ""), pullCols)
+			},
 			graphql: func(c *client, v world.Viewer, s string, _ variant) result {
 				root, inner := pullRoots(s)
 				return gqlIn(c, v, root, inner, pullCols)
 			},
+			differences: pullDifferences,
 		},
 		{
-			name: "repository pull requests", nodeType: "PullRequest", gqlCovers: []string{"Repository.pullRequests"},
-			columns: pullCols, subjects: repos, restPending: "019",
+			name: "repository pull requests", ops: []string{"pulls/list"}, nodeType: "PullRequest", gqlCovers: []string{"Repository.pullRequests"},
+			columns: pullCols, restOnly: pullOnlyREST, subjects: repos,
+			// REST's default is open pull requests, newest first; GraphQL's
+			// every state, by ID. Each variant asks both for the same list.
 			variants: []variant{
-				{name: "default order"},
-				{name: "open", rest: "state=open", gql: "states: [OPEN]"},
-				{name: "closed", rest: "state=closed", gql: "states: [CLOSED, MERGED]"},
-				{name: "created desc", rest: "sort=created&direction=desc", gql: "orderBy: {field: CREATED_AT, direction: DESC}"},
-				{name: "updated asc", rest: "sort=updated&direction=asc", gql: "orderBy: {field: UPDATED_AT, direction: ASC}"},
-				{name: "updated desc", rest: "sort=updated&direction=desc", gql: "orderBy: {field: UPDATED_AT, direction: DESC}"},
+				{name: "every state, oldest first", rest: "state=all&direction=asc"},
+				{name: "REST's default (open, newest first)", rest: "", gql: "states: [OPEN], orderBy: {field: CREATED_AT, direction: DESC}"},
+				{name: "closed", rest: "state=closed&direction=asc", gql: "states: [CLOSED, MERGED]"},
+				{name: "created desc", rest: "state=all&sort=created&direction=desc", gql: "orderBy: {field: CREATED_AT, direction: DESC}"},
+				{name: "updated asc", rest: "state=all&sort=updated", gql: "orderBy: {field: UPDATED_AT, direction: ASC}"},
+				{name: "updated desc", rest: "state=all&sort=updated&direction=desc", gql: "orderBy: {field: UPDATED_AT, direction: DESC}"},
+				{name: "base branch", rest: "state=all&direction=asc&base=release", gql: "baseRefName: \"release\""},
+			},
+			rest: func(c *client, v world.Viewer, s string, vr variant) result {
+				return restMany(c, v, "/repos/"+s+"/pulls?"+vr.rest, pullCols)
 			},
 			graphql: func(c *client, v world.Viewer, s string, vr variant) result {
 				return gqlMany(c, v, connection{root: gqlRepoRoot(s), field: "pullRequests", args: vr.gql}, pullCols)
 			},
+			differences: append([]difference{listWithoutCounts}, pullDifferences...),
 		},
-		pullChild("pull request labels", "labels", "Label", labelCols),
-		pullChild("pull request files", "files", "PullRequestChangedFile", fileCols),
-		pullChild("pull request commits", "commits", "PullRequestCommit", pullCommitCols),
-		pullChild("pull request comments", "comments", "IssueComment", issueCommentCols),
-		pullChild("pull request reviews", "reviews", "PullRequestReview", reviewCols),
-		pullChild("pull request reactions", "reactions", "Reaction", reactionCols),
-		pullChild("pull request assignees", "assignees", "User", assigneeCols),
-		pullChild("pull request review requests", "reviewRequests", "ReviewRequest", reviewRequestCols),
+	}, append(append(children, prCommentEntities()...), prRepoCommentEntities()...)...)
+}
+
+var simpleUserOnlyREST = []reasoned{
+	{"url", "the API URL"}, {"*_url", "URL templates"}, {"avatar_url", "compared by the organisation entities"},
+	{"gravatar_id", "REST-only constant"}, {"type", "compared by the organisation entities"},
+	{"user_view_type", "REST-only"}, {"site_admin", "compared by the organisation entities"},
+}
+
+// mergeable reads REST's mergeable (true, false or null) as GraphQL's enum.
+func mergeable(v any, present bool) (any, bool) {
+	if !present {
+		return nil, false
 	}
+	switch v {
+	case true:
+		return "MERGEABLE", true
+	case false:
+		return "CONFLICTING", true
+	}
+	return "UNKNOWN", true
+}
+
+// isClosed reads REST's state as GraphQL's closed.
+func isClosed(v any, present bool) (any, bool) {
+	if !present {
+		return nil, false
+	}
+	return v != "open", true
+}
+
+// lockReason reads REST's active_lock_reason ("too heated") as GraphQL's
+// enum (TOO_HEATED).
+func lockReason(v any, present bool) (any, bool) {
+	s, ok := v.(string)
+	if !ok {
+		return v, present
+	}
+	return strings.ToUpper(strings.NewReplacer(" ", "_", "-", "_").Replace(s)), present
+}
+
+// changeType reads REST's file status as GraphQL's PatchStatus: removed is
+// DELETED.
+func changeType(v any, present bool) (any, bool) {
+	if v == "removed" {
+		return "DELETED", present
+	}
+	return upper(v, present)
+}
+
+// reactionContent reads REST's content ("+1") as GraphQL's enum (THUMBS_UP).
+func reactionContent(v any, present bool) (any, bool) {
+	s, _ := v.(string)
+	switch s {
+	case "+1":
+		return "THUMBS_UP", present
+	case "-1":
+		return "THUMBS_DOWN", present
+	}
+	return upper(v, present)
+}
+
+// count reads a REST array as its length.
+func count(v any, present bool) (any, bool) {
+	if !present {
+		return nil, false
+	}
+	return float64(len(list(v))), true
+}
+
+// lastSegment reads an API URL's last segment as a number: the pull request
+// of an issue_url or pull_request_url.
+func lastSegment(v any, present bool) (any, bool) {
+	s, ok := v.(string)
+	if !ok {
+		return v, present
+	}
+	var n float64
+	if _, err := fmt.Sscanf(s[strings.LastIndex(s, "/")+1:], "%g", &n); err != nil {
+		return s, present
+	}
+	return n, present
 }

@@ -70,25 +70,68 @@ func trim(src *object, later []*object, routes []route, ids []string, fields []f
 // is also made optional, so a handler can leave it out for that version
 // instead of sending a field the version no longer has.
 func applyFields(src *object, later []*object, fields []fieldSet) error {
-	components, err := src.child("components")
-	if err != nil {
-		return err
-	}
-	schemas, err := components.child("schemas")
-	if err != nil {
-		return err
-	}
 	for _, f := range fields {
 		if f.schema == unservedKey {
 			continue
 		}
-		schema, err := schemas.child(f.schema)
+		schema, err := resolveSet(src, f.schema)
 		if err != nil {
 			return fmt.Errorf("%s: %w", f.schema, err)
 		}
 		if err := cutSchema(schema, f, later); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// resolveSet finds the object a fields.txt set names in a description: a
+// component schema, or an inline object inside one ("pull-request.head"),
+// stepping through properties and into an array's items.
+func resolveSet(doc *object, set string) (*object, error) {
+	components, err := doc.child("components")
+	if err != nil {
+		return nil, err
+	}
+	schemas, err := components.child("schemas")
+	if err != nil {
+		return nil, err
+	}
+	steps := strings.Split(set, ".")
+	cur, err := schemas.child(steps[0])
+	if err != nil {
+		return nil, err
+	}
+	for _, step := range steps[1:] {
+		props, err := cur.child("properties")
+		if err != nil {
+			return nil, err
+		}
+		if cur, err = props.child(step); err != nil {
+			return nil, err
+		}
+		if items, err := cur.child("items"); err == nil {
+			cur = items
+		}
+	}
+	return cur, nil
+}
+
+// hasProperties says whether a schema has properties (empty-object has none).
+func hasProperties(schema *object) bool {
+	props, err := schema.child("properties")
+	return err == nil && len(props.keys) > 0
+}
+
+// inlineObject is the inline object a property is, directly or as an array's
+// items, or nil if it is a scalar or a $ref to a component (which fields.txt
+// lists under its own name).
+func inlineObject(p *object) *object {
+	if items, err := p.child("items"); err == nil {
+		p = items
+	}
+	if hasProperties(p) {
+		return p
 	}
 	return nil
 }
@@ -112,6 +155,12 @@ func cutSchema(schema *object, f fieldSet, later []*object) error {
 		}
 		if p, err := props.child(name); err == nil {
 			tidyProperty(p)
+			if slices.Contains(f.nullable, name) {
+				if _, isRef := p.get("$ref"); isRef || p.str("type") == "" {
+					return fmt.Errorf("%w: %s.%s", ErrNullableRef, f.schema, name)
+				}
+				p.set("nullable", true)
+			}
 		}
 	}
 	if req, ok := schema.get("required"); ok {
@@ -147,15 +196,7 @@ func tidyProperty(p *object) {
 // property of a schema.
 func removedLater(later []*object, schema, property string) bool {
 	for _, doc := range later {
-		components, err := doc.child("components")
-		if err != nil {
-			continue
-		}
-		schemas, err := components.child("schemas")
-		if err != nil {
-			continue
-		}
-		s, err := schemas.child(schema)
+		s, err := resolveSet(doc, schema)
 		if err != nil {
 			continue
 		}
@@ -217,10 +258,41 @@ func checkServed(spec *object, fields []fieldSet) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", ref, err)
 		}
-		if _, ok := schema.get("properties"); ok && !slices.ContainsFunc(fields, func(f fieldSet) bool { return f.schema == name }) {
+		if hasProperties(schema) && !slices.ContainsFunc(fields, func(f fieldSet) bool { return f.schema == name }) {
 			return fmt.Errorf("%w: %s", ErrUnlisted, name)
 		}
+		if err := checkInline(schema, name, fields); err != nil {
+			return err
+		}
 		queue = append(queue, refs(schema)...)
+	}
+	return nil
+}
+
+// checkInline fails if an inline object among a served schema's properties
+// (pull-request's head, commit's commit) isn't listed in fields.txt under its
+// path, at any depth: an inline object is cut down like a component.
+func checkInline(schema *object, path string, fields []fieldSet) error {
+	props, err := schema.child("properties")
+	if err != nil {
+		return nil //nolint:nilerr // a schema without properties holds no inline object
+	}
+	for _, name := range props.keys {
+		p, err := props.child(name)
+		if err != nil {
+			continue
+		}
+		inline := inlineObject(p)
+		if inline == nil {
+			continue
+		}
+		sub := path + "." + name
+		if !slices.ContainsFunc(fields, func(f fieldSet) bool { return f.schema == sub }) {
+			return fmt.Errorf("%w: %s", ErrUnlisted, sub)
+		}
+		if err := checkInline(inline, sub, fields); err != nil {
+			return err
+		}
 	}
 	return nil
 }

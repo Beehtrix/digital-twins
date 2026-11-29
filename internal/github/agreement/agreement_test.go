@@ -28,9 +28,57 @@ func TestBaseWorldAgrees(t *testing.T) { //nolint:tparallel // checkAll runs eac
 	checkAll(t, newEnv(t), true)
 }
 
+// removedIn20260310 are the columns REST 2026-03-10 removes (docs/domain.md,
+// REST API versions).
+var removedIn20260310 = []string{"merge_commit_sha"}
+
+// compareVersions compares an entity's REST rows under the two versions.
+func compareVersions(t *testing.T, en *env, e entity, c cast) {
+	t.Helper()
+	old, next := en.client(t, "2022-11-28", 100), en.client(t, "2026-03-10", 100)
+	variants := e.variants
+	if len(variants) == 0 {
+		variants = []variant{{}}
+	}
+	for _, v := range world.Viewers() {
+		if e.viewers != nil && !e.viewers(v) {
+			continue
+		}
+		for _, s := range e.subjects(c) {
+			for _, vr := range variants {
+				a, b := e.rest(old, v, s, vr), e.rest(next, v, s, vr)
+				if k := dropRemoved(a, b); k != "" {
+					t.Errorf("%s as %s of %s [%s]: 2026-03-10 has %s", e.name, v.Login, s, vr.name, k)
+				}
+				if d := diffResults(a, b); d != "" {
+					t.Errorf("%s as %s of %s [%s]: %s", e.name, v.Login, s, vr.name, d)
+				}
+			}
+		}
+	}
+}
+
+// dropRemoved takes the columns 2026-03-10 removes out of the 2022-11-28
+// rows, and names one the 2026-03-10 rows still have.
+func dropRemoved(old, next result) string {
+	for _, row := range next.rows {
+		for _, k := range removedIn20260310 {
+			if _, ok := row[k]; ok {
+				return k
+			}
+		}
+	}
+	for _, row := range old.rows {
+		for _, k := range removedIn20260310 {
+			delete(row, k)
+		}
+	}
+	return ""
+}
+
 // TestRESTVersionsAgree: both REST versions render the same projection, so
-// every column is the same under 2022-11-28 and 2026-03-10 (the fields a
-// later version removes are not columns).
+// every column is the same under 2022-11-28 and 2026-03-10, except those the
+// later version removes, which it must not have.
 func TestRESTVersionsAgree(t *testing.T) {
 	t.Parallel()
 	en := newEnv(t)
@@ -44,24 +92,7 @@ func TestRESTVersionsAgree(t *testing.T) {
 		}
 		t.Run(e.name, func(t *testing.T) {
 			t.Parallel()
-			old, next := en.client(t, "2022-11-28", 100), en.client(t, "2026-03-10", 100)
-			variants := e.variants
-			if len(variants) == 0 {
-				variants = []variant{{}}
-			}
-			for _, v := range world.Viewers() {
-				if e.viewers != nil && !e.viewers(v) {
-					continue
-				}
-				for _, s := range e.subjects(c) {
-					for _, vr := range variants {
-						a, b := e.rest(old, v, s, vr), e.rest(next, v, s, vr)
-						if d := diffResults(a, b); d != "" {
-							t.Errorf("%s as %s of %s [%s]: %s", e.name, v.Login, s, vr.name, d)
-						}
-					}
-				}
-			}
+			compareVersions(t, en, e, c)
 		})
 	}
 }

@@ -37,6 +37,7 @@ var (
 	ErrUnknownField     = errors.New("field is not in GitHub's schema")
 	ErrUnlisted         = errors.New("schema reached by a served response is not in fields.txt")
 	ErrBadFieldsLine    = errors.New("fields.txt line is not `schema: a b c`")
+	ErrNullableRef      = errors.New("only a scalar property can be marked nullable")
 )
 
 // versions are the REST API versions whose descriptions are pinned in
@@ -233,12 +234,20 @@ func readOperations(path string) ([]string, error) {
 // fieldSet is a schema's served properties, in the order fields.txt lists them
 // (which isn't used: the schema keeps GitHub's order).
 type fieldSet struct {
+	// schema is a component schema's name, or a path into one to an inline
+	// object ("pull-request.head", "commit.commit.tree"): each step is a
+	// property, and an array's items are stepped into.
 	schema string
 	names  []string
+	// nullable are the names marked `name?`: GitHub sends null where its
+	// description says the value can't be (observed), so the trimmed
+	// description allows it.
+	nullable []string
 }
 
-// readFields reads fields.txt: one `schema: a b c` per line; blank
-// lines and # comments are ignored.
+// readFields reads fields.txt: one `schema: a b c` per line, where schema may
+// be a dotted path to an inline object and a name may end in `?` (nullable);
+// blank lines and # comments are ignored.
 func readFields(path string) ([]fieldSet, error) {
 	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a generator flag, not user input
 	if err != nil {
@@ -260,7 +269,15 @@ func readFields(path string) ([]fieldSet, error) {
 		if slices.ContainsFunc(out, func(f fieldSet) bool { return f.schema == schema }) {
 			return nil, fmt.Errorf("%w: %s listed twice", ErrDuplicate, schema)
 		}
-		out = append(out, fieldSet{schema: schema, names: names})
+		f := fieldSet{schema: schema}
+		for _, name := range names {
+			if n, ok := strings.CutSuffix(name, "?"); ok {
+				f.nullable = append(f.nullable, n)
+				name = n
+			}
+			f.names = append(f.names, name)
+		}
+		out = append(out, f)
 	}
 	return out, nil
 }

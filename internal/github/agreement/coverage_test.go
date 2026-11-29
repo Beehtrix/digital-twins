@@ -24,7 +24,7 @@ var gqlUnmatched = []reasoned{
 	{"Query.repositoryOwner", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"PullRequest.reviewDecision", "GraphQL only: REST has no review decision (docs/domain-pull-requests.md)"},
 	{"PullRequest.reviewThreads", "GraphQL only: REST has review comments with in_reply_to_id and no thread (docs/domain-pull-requests.md)"},
-	{"PullRequest.reactionGroups", "REST's counterpart is the reactions rollup on the issue route, which card 019 serves; it compares the two then"},
+	{"PullRequest.reactionGroups", "REST's counterpart is the reactions rollup of GET /issues/{n}, which the twin doesn't serve yet (backlog: rest-pull-request-extras); the comments' rollups are compared with GraphQL's reactions(content:) counts by the comment entities"},
 }
 
 // gqlChecked are the types whose served fields must all be accounted for.

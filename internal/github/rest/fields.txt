@@ -4,6 +4,13 @@
 # twin doesn't model isn't in the generated Go type at all: it can't be
 # zero-filled, and the response simply doesn't have it.
 #
+# A schema may also be a dotted path to an inline object inside one
+# (`pull-request.head`, `commit.commit.tree`; an array's items are stepped
+# into), which is cut down the same way: gen fails if an inline object a
+# served schema keeps isn't listed. A name ending in `?` is made nullable,
+# for a field GitHub sends as null where its description says it can't be
+# (observed: a review comment's `line` once it is outdated).
+#
 # Every field here is one of:
 #   - modelled: read from the projection;
 #   - derived: a function of identity (a URL from a login or full name);
@@ -25,9 +32,10 @@ public-user: login id user_view_type node_id avatar_url gravatar_id url html_url
 # extra fields out.
 private-user: login id user_view_type node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin name company blog location email notification_email hireable bio twitter_username public_repos public_gists followers following created_at updated_at
 
-unserved: private-user
-
 organization-simple: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description
+collaborator.permissions: pull triage push maintain admin
+nullable-collaborator.permissions: pull triage push maintain admin
+organization-full.plan: name space private_repos filled_seats seats
 organization-full: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description name company blog location email twitter_username is_verified public_repos public_gists followers following html_url created_at updated_at archived_at type total_private_repos owned_private_repos plan default_repository_permission members_can_create_repositories two_factor_requirement_enabled members_can_change_repo_visibility members_can_fork_private_repositories
 org-membership: url state role direct_membership enterprise_teams_providing_indirect_membership organization_url organization user
 organization-invitation: id login email role created_at failed_at failed_reason inviter team_count node_id invitation_teams_url invitation_source
@@ -36,3 +44,54 @@ repository-collaborator-permission: permission role_name user
 minimal-repository: id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at permissions forks open_issues watchers
 repository: id node_id name full_name forks permissions owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at open_issues watchers
 full-repository: id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at permissions organization parent source forks open_issues watchers
+minimal-repository.permissions: admin maintain push triage pull
+repository.permissions: admin maintain push triage pull
+full-repository.permissions: admin maintain push triage pull
+
+# The pull request domain (docs/rest-pull-requests.md). Not served: a pull
+# request's `stack` and `rebaseable`, an issue comment's
+# `performed_via_github_app`, `minimized`, `pin` and the body_html/body_text
+# media types, a commit's `stats` and `files`.
+pull-request: url id node_id html_url diff_url patch_url issue_url commits_url review_comments_url review_comment_url comments_url statuses_url number state locked title user body labels milestone active_lock_reason created_at updated_at closed_at merged_at merge_commit_sha assignee assignees requested_reviewers requested_teams head base _links author_association auto_merge draft merged mergeable merged_by comments review_comments maintainer_can_modify commits additions deletions changed_files
+pull-request.labels: id node_id url name description color default archived_by
+pull-request.head: label ref repo sha user
+pull-request.base: label ref repo sha user
+pull-request._links: comments commits statuses html issue review_comments review_comment self
+pull-request-simple: url id node_id html_url diff_url patch_url issue_url commits_url review_comments_url review_comment_url comments_url statuses_url number state locked title user body labels milestone active_lock_reason created_at updated_at closed_at merged_at merge_commit_sha assignee assignees requested_reviewers requested_teams head base _links author_association auto_merge draft
+pull-request-simple.labels: id node_id url name description? color default archived_by
+pull-request-simple.head: label ref repo sha user
+pull-request-simple.base: label ref repo sha user
+pull-request-simple._links: comments commits statuses html issue review_comments review_comment self
+link: href
+nullable-milestone: url html_url labels_url id node_id number state title description creator open_issues closed_issues created_at updated_at closed_at due_on
+# Never produced: the twin has no auto-merge and no teams, so auto_merge is
+# null and requested_teams empty. Listed (with what GitHub requires) so the
+# generated types exist.
+auto-merge: enabled_by merge_method commit_title commit_message
+team-simple: id node_id url members_url name description permission html_url repositories_url slug
+team: id node_id url members_url name description permission html_url repositories_url slug type
+unserved: private-user auto-merge team-simple team
+diff-entry: sha filename status additions deletions changes blob_url raw_url contents_url patch
+commit: url sha node_id html_url comments_url commit author committer parents
+commit.commit: url author committer message comment_count tree verification
+commit.commit.tree: sha url
+commit.parents: sha url html_url
+nullable-git-user: name email date
+verification: verified reason payload signature verified_at
+issue-comment: id node_id url body html_url user created_at updated_at issue_url author_association reactions
+reaction-rollup: url total_count +1 -1 laugh confused heart hooray eyes rocket
+pull-request-review: id node_id user body state is_copilot_code_review copilot_code_review_effort html_url pull_request_url _links submitted_at commit_id author_association
+pull-request-review._links: html pull_request
+pull-request-review._links.html: href
+pull-request-review._links.pull_request: href
+pull-request-review-comment: is_copilot_code_review copilot_code_review_severity copilot_code_review_sources url pull_request_review_id id node_id diff_hunk path position original_position commit_id original_commit_id in_reply_to_id user body created_at updated_at html_url pull_request_url author_association _links start_line original_start_line start_side line? original_line side subject_type reactions
+pull-request-review-comment.copilot_code_review_sources: kind name path
+pull-request-review-comment._links: self html pull_request
+pull-request-review-comment._links.self: href
+pull-request-review-comment._links.html: href
+pull-request-review-comment._links.pull_request: href
+review-comment: is_copilot_code_review copilot_code_review_severity copilot_code_review_sources url pull_request_review_id id node_id diff_hunk path position original_position commit_id original_commit_id in_reply_to_id user body created_at updated_at html_url pull_request_url author_association _links reactions
+review-comment.copilot_code_review_sources: kind name path
+review-comment._links: self html pull_request
+reaction: id node_id user content created_at
+pull-request-review-request: users teams

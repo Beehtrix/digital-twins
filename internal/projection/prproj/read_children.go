@@ -29,6 +29,10 @@ type Milestone struct {
 	DueOn, ClosedAt      *time.Time
 	CreatedAt, UpdatedAt time.Time
 	Creator              orgproj.Account
+	// OpenIssues and ClosedIssues count the pull requests in it by state (a
+	// merged one is closed): GitHub counts issues too (believed), and the twin
+	// has none.
+	OpenIssues, ClosedIssues int
 }
 
 // NodeID is the milestone's node ID.
@@ -45,8 +49,12 @@ func (e *env) milestone(ctx context.Context, ref PullRef, id int64) (*Milestone,
 	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (row, error) {
 		var x row
 		x.m.RepoID, x.m.Repo = ref.RepoID, ref.Repo
-		return x, scanErr(rows.Scan(&x.m.ID, &x.m.Number, &x.m.Title, &x.desc, &x.state, &x.due, &x.creatorID, &x.created, &x.updated, &x.closed))
-	}, `SELECT id, number, title, description, state, due_on, creator_id, created_at, updated_at, closed_at FROM milestones WHERE id = ?`, id)
+		return x, scanErr(rows.Scan(&x.m.ID, &x.m.Number, &x.m.Title, &x.desc, &x.state, &x.due, &x.creatorID, &x.created, &x.updated, &x.closed,
+			&x.m.OpenIssues, &x.m.ClosedIssues))
+	}, `SELECT m.id, m.number, m.title, m.description, m.state, m.due_on, m.creator_id, m.created_at, m.updated_at, m.closed_at,
+		(SELECT COUNT(*) FROM pulls p WHERE p.milestone_id = m.id AND p.state = 'open'),
+		(SELECT COUNT(*) FROM pulls p WHERE p.milestone_id = m.id AND p.state != 'open')
+		FROM milestones m WHERE m.id = ?`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -232,6 +240,9 @@ type File struct {
 	Status               string
 	Additions, Deletions int
 	Patch                string
+	// BlobSHA is the file's blob: at the head, or for a removed file at the
+	// merge base (REST's sha; observed: a removed file's is the old blob).
+	BlobSHA string
 }
 
 // Files lists the changed files of a pull request by path, by position (a
@@ -248,10 +259,18 @@ func (r *Reader) Files(ctx context.Context, v Viewer, pullID int64, page project
 	}
 	all, err := queryAll(ctx, e.db, func(rows *sql.Rows) (File, error) {
 		f := File{PullRef: ref}
-		return f, scanErr(rows.Scan(&f.Path, &f.Status, &f.Additions, &f.Deletions, &f.Patch))
-	}, `SELECT path, status, additions, deletions, patch FROM pull_files WHERE pull_id = ? ORDER BY path`, pullID)
+		return f, scanErr(rows.Scan(&f.Path, &f.Status, &f.Additions, &f.Deletions, &f.Patch, &f.BlobSHA))
+	}, `SELECT f.path, f.status, f.additions, f.deletions, f.patch,
+		COALESCE((SELECT g.blob_sha FROM git_files g WHERE g.repo_id = p.repo_id AND g.path = f.path
+			AND g.sha = CASE f.status WHEN 'removed' THEN p.merge_base_sha ELSE p.head_sha END), '')
+		FROM pull_files f JOIN pulls p ON p.id = f.pull_id WHERE f.pull_id = ? ORDER BY f.path`, pullID)
 	if err != nil {
 		return projection.Paged[File]{}, err
+	}
+	for _, f := range all {
+		if f.BlobSHA == "" {
+			return projection.Paged[File]{}, fmt.Errorf("%w: changed file %s of pull request %d has no blob", ErrInconsistent, f.Path, pullID)
+		}
 	}
 	return paginatePositions(all, page)
 }
@@ -276,6 +295,10 @@ type Commit struct {
 	Author      GitIdentity
 	Committer   GitIdentity
 	ParentCount int
+	// TreeSHA is the commit's tree, and ParentSHAs its parents, first parent
+	// first (REST's commit.tree and parents).
+	TreeSHA    string
+	ParentSHAs []string
 }
 
 // NodeID is the commit's node ID.
@@ -284,7 +307,7 @@ func (c Commit) NodeID() string { return ids.NodeCommit(c.RepoID, c.SHA) }
 const commitColumns = `c.sha, c.message, c.author_name, c.author_email, c.authored_at,
 	c.committer_name, c.committer_email, c.committed_at,
 	(SELECT COUNT(*) FROM git_parents gp WHERE gp.repo_id = c.repo_id AND gp.sha = c.sha),
-	o.login || '/' || r.name, c.repo_id`
+	o.login || '/' || r.name, c.repo_id, c.tree_sha`
 
 const commitFrom = `FROM git_commits c JOIN repos r ON r.id = c.repo_id JOIN actors o ON o.id = r.owner_id`
 
@@ -296,7 +319,7 @@ func scanCommit(scan func(dest ...any) error) (commitScan, error) {
 	var c Commit
 	var authored, committed string
 	if err := scan(&c.SHA, &c.Message, &c.Author.Name, &c.Author.Email, &authored,
-		&c.Committer.Name, &c.Committer.Email, &committed, &c.ParentCount, &c.Repo, &c.RepoID); err != nil {
+		&c.Committer.Name, &c.Committer.Email, &committed, &c.ParentCount, &c.Repo, &c.RepoID, &c.TreeSHA); err != nil {
 		return commitScan{}, scanErr(err)
 	}
 	var err error
@@ -309,10 +332,17 @@ func scanCommit(scan func(dest ...any) error) (commitScan, error) {
 	return commitScan{Commit: c}, nil
 }
 
-// withUsers maps a commit's two emails to the accounts they belong to.
+// withUsers maps a commit's two emails to the accounts they belong to, and
+// reads its parents.
 func (e *env) withUsers(ctx context.Context, x commitScan) (Commit, error) {
 	c := x.Commit
 	var err error
+	if c.ParentSHAs, err = queryAll(ctx, e.db, func(rows *sql.Rows) (string, error) {
+		var s string
+		return s, scanErr(rows.Scan(&s))
+	}, `SELECT parent_sha FROM git_parents WHERE repo_id = ? AND sha = ? ORDER BY pos`, c.RepoID, c.SHA); err != nil {
+		return Commit{}, err
+	}
 	if c.Author.User, err = e.userOfEmail(ctx, c.Author.Email); err != nil {
 		return Commit{}, err
 	}
@@ -475,39 +505,67 @@ func (r *Reader) IssueCommentByID(ctx context.Context, v Viewer, id int64) (Issu
 }
 
 func (e *env) issueComments(ctx context.Context, ref PullRef, cond string, args []any, page projection.PageArgs) (projection.Paged[IssueComment], error) {
+	return e.issueCommentsIn(ctx, commentScope{repoID: ref.RepoID, cond: cond, args: args, ref: func(int64) (PullRef, error) { return ref, nil }}, CommentQuery{Page: page})
+}
+
+// commentScope is which comments a listing reads, all in one repository:
+// the condition on comment c (and pull request p for review comments) with
+// its arguments, and the pull request of a row.
+type commentScope struct {
+	repoID int64
+	cond   string
+	args   []any
+	ref    func(pullID int64) (PullRef, error)
+}
+
+func (e *env) issueCommentsIn(ctx context.Context, sc commentScope, q CommentQuery) (projection.Paged[IssueComment], error) {
 	type row struct {
 		c                IssueComment
-		author           int64
+		pull, author     int64
 		created, updated string
 	}
-	paged, err := projection.Paginate(ctx, e.db, projection.Spec[row]{
-		Select: `c.id, c.author_id, c.body, c.created_at, c.updated_at`, From: `FROM issue_comments c`, Where: []string{cond}, Args: args,
-		ID: `c.id`, Page: page,
+	conds, args := q.where(sc)
+	spec := projection.Spec[row]{
+		Select: `c.id, c.pull_id, c.author_id, c.body, c.created_at, c.updated_at`, From: `FROM issue_comments c`, Where: conds, Args: args,
+		ID: `c.id`, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
-			x := row{c: IssueComment{PullRef: ref}}
-			return x, scanErr(scan(&x.c.ID, &x.author, &x.c.Body, &x.created, &x.updated))
+			var x row
+			return x, scanErr(scan(&x.c.ID, &x.pull, &x.author, &x.c.Body, &x.created, &x.updated))
 		},
-	})
+	}
+	if err := q.key(&spec.Key, &spec.CheckKey, `c.created_at`, `c.updated_at`); err != nil {
+		return projection.Paged[IssueComment]{}, err
+	}
+	paged, err := projection.Paginate(ctx, e.db, spec)
 	if err != nil {
 		return projection.Paged[IssueComment]{}, fmt.Errorf("list issue comments: %w", err)
 	}
-	assoc, err := e.associations(ctx, ref.RepoID, authorsOf(paged.Items, func(x row) int64 { return x.author }))
+	assoc, err := e.associations(ctx, sc.repoID, authorsOf(paged.Items, func(x row) int64 { return x.author }))
 	if err != nil {
 		return projection.Paged[IssueComment]{}, err
 	}
 	return mapPaged(paged, func(x row) (IssueComment, error) {
 		c := x.c
 		var err error
+		if c.PullRef, err = sc.ref(x.pull); err != nil {
+			return IssueComment{}, err
+		}
 		if c.Author, err = e.account(ctx, x.author); err != nil {
 			return IssueComment{}, err
 		}
 		c.AuthorAssociation = assoc[x.author]
-		if c.CreatedAt, err = parseTime(x.created, "created_at", c.ID); err != nil {
-			return IssueComment{}, err
-		}
-		c.UpdatedAt, err = parseTime(x.updated, "updated_at", c.ID)
+		c.CreatedAt, c.UpdatedAt, err = commentTimes(x.created, x.updated, c.ID)
 		return c, err
 	})
+}
+
+// commentTimes parses a comment's stored created_at and updated_at.
+func commentTimes(created, updated string, id int64) (createdAt, updatedAt time.Time, err error) {
+	if createdAt, err = parseTime(created, "created_at", id); err != nil {
+		return createdAt, updatedAt, err
+	}
+	updatedAt, err = parseTime(updated, "updated_at", id)
+	return createdAt, updatedAt, err
 }
 
 func authorsOf[T any](items []T, id func(T) int64) []int64 {
@@ -855,41 +913,56 @@ func (r *Reader) reviewComments(ctx context.Context, v Viewer, table string, id 
 }
 
 func (e *env) reviewComments(ctx context.Context, ref PullRef, cond string, args []any, page projection.PageArgs) (projection.Paged[ReviewComment], error) {
+	return e.reviewCommentsIn(ctx, commentScope{
+		repoID: ref.RepoID, cond: `c.pull_id = ? AND ` + cond, args: append([]any{ref.ID}, args...),
+		ref: func(int64) (PullRef, error) { return ref, nil },
+	}, CommentQuery{Page: page, byCreated: true})
+}
+
+func (e *env) reviewCommentsIn(ctx context.Context, sc commentScope, q CommentQuery) (projection.Paged[ReviewComment], error) {
 	type row struct {
 		c                        ReviewComment
-		author                   int64
+		pull, author             int64
 		replyTo                  sql.NullInt64
 		created, updated         string
 		start, curLine, curStart sql.NullInt64
 		outdated                 int
 		mergeBase, head          string
 	}
-	paged, err := projection.Paginate(ctx, e.db, projection.Spec[row]{
-		Select: `c.id, c.thread_id, c.review_id, c.author_id, c.reply_to_id, c.body, c.created_at, c.updated_at,
+	conds, args := q.where(sc)
+	spec := projection.Spec[row]{
+		Select: `c.id, c.pull_id, c.thread_id, c.review_id, c.author_id, c.reply_to_id, c.body, c.created_at, c.updated_at,
 			t.path, t.side, t.line, t.start_line, t.original_commit_sha, t.is_outdated, t.current_line, t.current_start_line,
 			p.merge_base_sha, p.head_sha`,
 		From:  `FROM review_comments c JOIN review_threads t ON t.id = c.thread_id JOIN pulls p ON p.id = c.pull_id`,
-		Where: []string{`c.pull_id = ?`, cond}, Args: append([]any{ref.ID}, args...),
-		Key: `c.created_at`, ID: `c.id`, CheckKey: isTimestamp, Page: page,
+		Where: conds, Args: args, ID: `c.id`, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
-			x := row{c: ReviewComment{PullRef: ref}}
+			var x row
 			var mb, head sql.NullString
-			err := scan(&x.c.ID, &x.c.ThreadID, &x.c.ReviewID, &x.author, &x.replyTo, &x.c.Body, &x.created, &x.updated,
+			err := scan(&x.c.ID, &x.pull, &x.c.ThreadID, &x.c.ReviewID, &x.author, &x.replyTo, &x.c.Body, &x.created, &x.updated,
 				&x.c.Path, &x.c.Side, &x.c.OriginalLine, &x.start, &x.c.OriginalCommitSHA, &x.outdated, &x.curLine, &x.curStart, &mb, &head)
 			x.mergeBase, x.head = mb.String, head.String
 			return x, scanErr(err)
 		},
-	})
+	}
+	// GraphQL's order and cursors are [createdAt, databaseId] (observed).
+	if err := q.key(&spec.Key, &spec.CheckKey, `c.created_at`, `c.updated_at`); err != nil {
+		return projection.Paged[ReviewComment]{}, err
+	}
+	paged, err := projection.Paginate(ctx, e.db, spec)
 	if err != nil {
 		return projection.Paged[ReviewComment]{}, fmt.Errorf("list review comments: %w", err)
 	}
-	assoc, err := e.associations(ctx, ref.RepoID, authorsOf(paged.Items, func(x row) int64 { return x.author }))
+	assoc, err := e.associations(ctx, sc.repoID, authorsOf(paged.Items, func(x row) int64 { return x.author }))
 	if err != nil {
 		return projection.Paged[ReviewComment]{}, err
 	}
 	return mapPaged(paged, func(x row) (ReviewComment, error) {
 		c := x.c
 		var err error
+		if c.PullRef, err = sc.ref(x.pull); err != nil {
+			return ReviewComment{}, err
+		}
 		if c.Author, err = e.account(ctx, x.author); err != nil {
 			return ReviewComment{}, err
 		}
@@ -907,10 +980,7 @@ func (e *env) reviewComments(ctx context.Context, ref PullRef, cond string, args
 		if c.Outdated {
 			c.CommitSHA = c.OriginalCommitSHA
 		}
-		if c.CreatedAt, err = parseTime(x.created, "created_at", c.ID); err != nil {
-			return ReviewComment{}, err
-		}
-		if c.UpdatedAt, err = parseTime(x.updated, "updated_at", c.ID); err != nil {
+		if c.CreatedAt, c.UpdatedAt, err = commentTimes(x.created, x.updated, c.ID); err != nil {
 			return ReviewComment{}, err
 		}
 		return c, e.place(ctx, &c, x.mergeBase, x.head)

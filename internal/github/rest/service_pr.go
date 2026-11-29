@@ -1,0 +1,673 @@
+package rest
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+)
+
+// The pull request domain over REST (docs/rest-pull-requests.md). As for the
+// organisation domain, prproj.Reader decides who sees what: a pull request,
+// and everything under it, is visible exactly when its repository is, and a
+// hidden one is the same 404 as a missing one. What lives here is REST's own:
+// the query parameters, their quirks (observed 2026-11-29), Link headers and
+// the 404 for an ID that is real but not under the path's pull request or
+// repository.
+
+// GitHub's caps on a pull request's lists (believed, from the docs: "a
+// maximum of 250 commits", "a maximum of 3000 files").
+const (
+	maxPullCommits = 250
+	maxPullFiles   = 3000
+)
+
+// sortUpdated is the sort parameter's value for update order.
+const sortUpdated = "updated"
+
+// errSince is GitHub's 422 for a since that isn't a time (observed).
+const errSince = "Time values must be in ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ"
+
+// pull finds a pull request by repository and number, or answers 404 (also
+// for a hidden repository: observed).
+func (s *service) pull(ctx context.Context, x *exchange, v auth.Viewer, owner, repo string, number int) (prproj.Pull, error) {
+	p, err := s.pulls.Pull(ctx, v, owner+"/"+repo, number)
+	if errors.Is(err, prproj.ErrNotFound) {
+		return prproj.Pull{}, x.notFound()
+	}
+	if err != nil {
+		return prproj.Pull{}, fmt.Errorf("pull request: %w", err)
+	}
+	return p, nil
+}
+
+// pullPath is the Link path of a pull request's list: GitHub's
+// /repositories/{id}/... form (observed on every list here).
+func pullPath(p prproj.Pull, suffix string) string {
+	return fmt.Sprintf("/repositories/%d/pulls/%d%s", p.RepoID, p.Number, suffix)
+}
+
+// capped is a page of a list GitHub cuts at limit rows: the window, and the
+// total the Link header counts.
+func capped(p pagination, total, limit int) (projection.PageArgs, int) {
+	a := p.args()
+	if a.Offset >= limit {
+		a.Offset, a.Size = limit, 0
+	} else {
+		a.Size = min(a.Size, limit-a.Offset)
+	}
+	return a, min(total, limit)
+}
+
+// desc reads a direction as GitHub does for the comment lists and pulls
+// (observed): "asc" is ascending, no value is the list's default, and any
+// other value, "bogus" included, is descending.
+func desc(direction string, byDefault bool) bool {
+	switch direction {
+	case "":
+		return byDefault
+	case "asc":
+		return false
+	}
+	return true
+}
+
+// since reads the since parameter into q: an ISO 8601 time, a date alone
+// (observed: accepted, as midnight UTC) or no value (no filter); anything
+// else is GitHub's 422.
+func (x *exchange) since(value string, q *prproj.CommentQuery) error {
+	if value == "" {
+		return nil
+	}
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05", "2006-01-02"} {
+		if t, err := time.Parse(layout, value); err == nil {
+			t = t.UTC()
+			q.Since = &t
+			return nil
+		}
+	}
+	return x.fail(http.StatusUnprocessableEntity, errSince)
+}
+
+// commentQuery reads sort, direction and since for a comment list.
+// directionNeedsSort is pulls/comments' rule: without a sort the order is by
+// ID ascending whatever the direction (observed); issues/comments honours a
+// direction alone.
+func (x *exchange) commentQuery(sort, direction, since string, directionNeedsSort bool) (prproj.CommentQuery, error) {
+	var q prproj.CommentQuery
+	if err := x.since(since, &q); err != nil {
+		return q, err
+	}
+	if sort == sortUpdated {
+		q.Sort = prproj.CommentsByUpdated
+	} else {
+		q.Sort = prproj.CommentsByCreated // created, and anything else (observed for "bogus")
+	}
+	if sort != "" || !directionNeedsSort {
+		q.Descending = desc(direction, false)
+	}
+	return q, nil
+}
+
+// PullsList is GET /repos/{owner}/{repo}/pulls. Observed 2026-11-29:
+//
+//   - state is open (also for an unknown value), closed (closed and merged)
+//     or all;
+//   - sort is created (the default, newest first), updated, popularity or
+//     long-running (oldest first by default), and an unknown sort is created,
+//     oldest first; popularity and long-running aren't implemented (501);
+//   - head is "owner:branch" and keeps nothing for another owner; a value
+//     without a colon is ignored;
+//   - base is a branch name.
+func (s *service) PullsList(ctx context.Context, params oas.PullsListParams) (oas.PullsListRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)
+	if err != nil {
+		return nil, err
+	}
+	q, empty, err := pullQuery(x, params, r.Owner.Login)
+	if err != nil {
+		return nil, err
+	}
+	p, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	if empty {
+		return &oas.PullsListOKHeaders{Response: []oas.PullRequestSimple{}}, nil
+	}
+	q.Page = p.args()
+	page, err := s.pulls.Pulls(ctx, v, r.FullName(), q)
+	if err != nil {
+		return nil, fmt.Errorf("pull requests: %w", err)
+	}
+	objs := make([]*obj, len(page.Items))
+	for i, pr := range page.Items {
+		if objs[i], err = s.pullObj(ctx, x, v, pr, false); err != nil {
+			return nil, err
+		}
+	}
+	items, err := decodeAll[oas.PullRequestSimple](objs)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/repositories/%d/pulls", r.ID)
+	return &oas.PullsListOKHeaders{Link: optLink(x.link(path, p, page.Total)), Response: items}, nil
+}
+
+// pullQuery reads PullsList's filters and order. empty is a head on another
+// owner, which keeps nothing: the twin has no forks.
+func pullQuery(x *exchange, params oas.PullsListParams, owner string) (q prproj.PullQuery, empty bool, err error) {
+	q = prproj.PullQuery{Base: params.Base.Value}
+	switch params.State.Value {
+	case stateClosed:
+		q.States = []prdomain.State{prdomain.Closed, prdomain.Merged}
+	case "all":
+	default:
+		q.States = []prdomain.State{prdomain.Open}
+	}
+	byDefault := false
+	switch params.Sort.Value {
+	case "", "created":
+		q.Sort, byDefault = prproj.SortCreated, true
+	case sortUpdated:
+		q.Sort = prproj.SortUpdated
+	case "popularity", "long-running":
+		return q, false, x.notImplemented("sort=" + params.Sort.Value)
+	default:
+		q.Sort = prproj.SortCreated
+	}
+	q.Descending = desc(params.Direction.Value, byDefault)
+	if headOwner, branch, ok := strings.Cut(params.Head.Value, ":"); ok {
+		q.Head = branch
+		empty = !strings.EqualFold(headOwner, owner)
+	}
+	return q, empty, nil
+}
+
+// PullsGet is GET /repos/{owner}/{repo}/pulls/{pull_number}.
+func (s *service) PullsGet(ctx context.Context, params oas.PullsGetParams) (oas.PullsGetRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.PullNumber)
+	if err != nil {
+		return nil, err
+	}
+	o, err := s.pullObj(ctx, x, v, p, true)
+	if err != nil {
+		return nil, err
+	}
+	var out oas.PullRequest
+	if err := decodeInto(o, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PullsListFiles is GET /repos/{owner}/{repo}/pulls/{pull_number}/files, by
+// path, at most 3000.
+func (s *service) PullsListFiles(ctx context.Context, params oas.PullsListFilesParams) (oas.PullsListFilesRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.PullNumber)
+	if err != nil {
+		return nil, err
+	}
+	pg, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	args, total := capped(pg, p.ChangedFiles, maxPullFiles)
+	page, err := s.pulls.Files(ctx, v, p.ID, args)
+	if err != nil {
+		return nil, fmt.Errorf("files: %w", err)
+	}
+	objs := make([]*obj, len(page.Items))
+	for i, f := range page.Items {
+		objs[i] = x.file(p, f)
+	}
+	items, err := decodeAll[oas.DiffEntry](objs)
+	if err != nil {
+		return nil, err
+	}
+	return &oas.PullsListFilesOKHeaders{Link: optLink(x.link(pullPath(p, "/files"), pg, total)), Response: items}, nil
+}
+
+// PullsListCommits is GET /repos/{owner}/{repo}/pulls/{pull_number}/commits,
+// oldest first, at most 250.
+func (s *service) PullsListCommits(ctx context.Context, params oas.PullsListCommitsParams) (*oas.PullsListCommitsOKHeaders, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.PullNumber)
+	if err != nil {
+		return nil, err
+	}
+	pg, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	args, total := capped(pg, p.Commits, maxPullCommits)
+	page, err := s.pulls.Commits(ctx, v, p.ID, args)
+	if err != nil {
+		return nil, fmt.Errorf("commits: %w", err)
+	}
+	objs := make([]*obj, len(page.Items))
+	for i, c := range page.Items {
+		objs[i] = x.commit(c.Commit)
+	}
+	items, err := decodeAll[oas.Commit](objs)
+	if err != nil {
+		return nil, err
+	}
+	return &oas.PullsListCommitsOKHeaders{Link: optLink(x.link(pullPath(p, "/commits"), pg, total)), Response: items}, nil
+}
+
+// PullsListRequestedReviewers is GET
+// /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers: the users
+// asked and not yet reviewed, and no teams (the twin has none). It isn't
+// paginated (observed: no Link).
+func (s *service) PullsListRequestedReviewers(ctx context.Context, params oas.PullsListRequestedReviewersParams) (*oas.PullRequestReviewRequestHeaders, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.PullNumber)
+	if err != nil {
+		return nil, err
+	}
+	requests, err := s.pulls.ReviewRequests(ctx, v, p.ID, childPage())
+	if err != nil {
+		return nil, fmt.Errorf("review requests: %w", err)
+	}
+	users := make([]*obj, len(requests.Items))
+	for i, r := range requests.Items {
+		users[i] = x.simpleUser(r.Reviewer.Actor)
+	}
+	var out oas.PullRequestReviewRequest
+	if err := decodeInto(newObj().set("users", users).set("teams", requestedTeams(p)), &out); err != nil {
+		return nil, err
+	}
+	return &oas.PullRequestReviewRequestHeaders{Response: out}, nil
+}
+
+// PullsListReviews is GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews,
+// in submission order.
+func (s *service) PullsListReviews(ctx context.Context, params oas.PullsListReviewsParams) (*oas.PullsListReviewsOKHeaders, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.PullNumber)
+	if err != nil {
+		return nil, err
+	}
+	pg, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	page, err := s.pulls.Reviews(ctx, v, p.ID, prproj.ReviewQuery{Page: pg.args()})
+	if err != nil {
+		return nil, fmt.Errorf("reviews: %w", err)
+	}
+	objs := make([]*obj, len(page.Items))
+	for i, r := range page.Items {
+		objs[i] = x.review(r)
+	}
+	items, err := decodeAll[oas.PullRequestReview](objs)
+	if err != nil {
+		return nil, err
+	}
+	return &oas.PullsListReviewsOKHeaders{Link: optLink(x.link(pullPath(p, "/reviews"), pg, page.Total)), Response: items}, nil
+}
+
+// review finds a review of the path's pull request: one that exists on
+// another is the same 404 (observed).
+func (s *service) review(ctx context.Context, x *exchange, v auth.Viewer, p prproj.Pull, id int) (prproj.Review, error) {
+	r, err := s.pulls.ReviewByID(ctx, v, int64(id))
+	if errors.Is(err, prproj.ErrNotFound) || (err == nil && r.PullRef.ID != p.ID) {
+		return prproj.Review{}, x.notFound()
+	}
+	if err != nil {
+		return prproj.Review{}, fmt.Errorf("review: %w", err)
+	}
+	return r, nil
+}
+
+// PullsGetReview is GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}.
+func (s *service) PullsGetReview(ctx context.Context, params oas.PullsGetReviewParams) (oas.PullsGetReviewRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.PullNumber)
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.review(ctx, x, v, p, params.ReviewID)
+	if err != nil {
+		return nil, err
+	}
+	var out oas.PullRequestReview
+	if err := decodeInto(x.review(r), &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PullsListCommentsForReview is GET
+// /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments:
+// the review's comments as review-comment, oldest first.
+func (s *service) PullsListCommentsForReview(ctx context.Context, params oas.PullsListCommentsForReviewParams) (oas.PullsListCommentsForReviewRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.PullNumber)
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.review(ctx, x, v, p, params.ReviewID)
+	if err != nil {
+		return nil, err
+	}
+	pg, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	page, err := s.pulls.ReviewComments(ctx, v, r.ID, pg.args())
+	if err != nil {
+		return nil, fmt.Errorf("review comments: %w", err)
+	}
+	items, err := reviewComments[oas.ReviewComment](ctx, s, x, v, page.Items, false)
+	if err != nil {
+		return nil, err
+	}
+	path := pullPath(p, fmt.Sprintf("/reviews/%d/comments", r.ID))
+	return &oas.PullsListCommentsForReviewOKHeaders{Link: optLink(x.link(path, pg, page.Total)), Response: items}, nil
+}
+
+// reviewComments builds a list of review comments as T.
+func reviewComments[T any, P interface {
+	*T
+	coder
+}](ctx context.Context, s *service, x *exchange, v auth.Viewer, comments []prproj.ReviewComment, where bool) ([]T, error) {
+	objs := make([]*obj, len(comments))
+	for i, c := range comments {
+		var err error
+		if objs[i], err = s.reviewComment(ctx, x, v, c, where); err != nil {
+			return nil, err
+		}
+	}
+	return decodeAll[T, P](objs)
+}
+
+// PullsListReviewComments is GET /repos/{owner}/{repo}/pulls/{pull_number}/comments:
+// every review comment, replies and outdated ones included.
+func (s *service) PullsListReviewComments(ctx context.Context, params oas.PullsListReviewCommentsParams) (*oas.PullsListReviewCommentsOKHeaders, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.PullNumber)
+	if err != nil {
+		return nil, err
+	}
+	q, err := x.commentQuery(params.Sort.Value, params.Direction.Value, params.Since.Value, true)
+	if err != nil {
+		return nil, err
+	}
+	pg, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	q.Page = pg.args()
+	page, err := s.pulls.PullReviewComments(ctx, v, p.ID, q)
+	if err != nil {
+		return nil, fmt.Errorf("review comments: %w", err)
+	}
+	items, err := reviewComments[oas.PullRequestReviewComment](ctx, s, x, v, page.Items, true)
+	if err != nil {
+		return nil, err
+	}
+	return &oas.PullsListReviewCommentsOKHeaders{Link: optLink(x.link(pullPath(p, "/comments"), pg, page.Total)), Response: items}, nil
+}
+
+// PullsListReviewCommentsForRepo is GET /repos/{owner}/{repo}/pulls/comments.
+func (s *service) PullsListReviewCommentsForRepo(ctx context.Context, params oas.PullsListReviewCommentsForRepoParams) (*oas.PullsListReviewCommentsForRepoOKHeaders, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)
+	if err != nil {
+		return nil, err
+	}
+	q, err := x.commentQuery(params.Sort.Value, params.Direction.Value, params.Since.Value, true)
+	if err != nil {
+		return nil, err
+	}
+	pg, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	q.Page = pg.args()
+	page, err := s.pulls.RepoReviewComments(ctx, v, r.FullName(), q)
+	if err != nil {
+		return nil, fmt.Errorf("review comments: %w", err)
+	}
+	items, err := reviewComments[oas.PullRequestReviewComment](ctx, s, x, v, page.Items, true)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/repositories/%d/pulls/comments", r.ID)
+	return &oas.PullsListReviewCommentsForRepoOKHeaders{Link: optLink(x.link(path, pg, page.Total)), Response: items}, nil
+}
+
+// reviewCommentIn finds a review comment of the path's repository: one in
+// another is the same 404 (observed).
+func (s *service) reviewCommentIn(ctx context.Context, x *exchange, v auth.Viewer, owner, repo string, id int64) (prproj.ReviewComment, error) {
+	r, err := s.repo(ctx, x, v, owner, repo)
+	if err != nil {
+		return prproj.ReviewComment{}, err
+	}
+	c, err := s.pulls.ReviewCommentByID(ctx, v, id)
+	if errors.Is(err, prproj.ErrNotFound) || (err == nil && c.RepoID != r.ID) {
+		return prproj.ReviewComment{}, x.notFound()
+	}
+	if err != nil {
+		return prproj.ReviewComment{}, fmt.Errorf("review comment: %w", err)
+	}
+	return c, nil
+}
+
+// PullsGetReviewComment is GET /repos/{owner}/{repo}/pulls/comments/{comment_id}.
+func (s *service) PullsGetReviewComment(ctx context.Context, params oas.PullsGetReviewCommentParams) (oas.PullsGetReviewCommentRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	c, err := s.reviewCommentIn(ctx, x, v, params.Owner, params.Repo, params.CommentID)
+	if err != nil {
+		return nil, err
+	}
+	o, err := s.reviewComment(ctx, x, v, c, true)
+	if err != nil {
+		return nil, err
+	}
+	var out oas.PullRequestReviewComment
+	if err := decodeInto(o, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// issueComments builds a list of issue comments.
+func (s *service) issueComments(ctx context.Context, x *exchange, v auth.Viewer, comments []prproj.IssueComment) ([]oas.IssueComment, error) {
+	objs := make([]*obj, len(comments))
+	for i, c := range comments {
+		var err error
+		if objs[i], err = s.issueComment(ctx, x, v, c); err != nil {
+			return nil, err
+		}
+	}
+	return decodeAll[oas.IssueComment](objs)
+}
+
+// IssuesListComments is GET /repos/{owner}/{repo}/issues/{issue_number}/comments,
+// by ID, with since. The twin has no issues, so the number is a pull
+// request's, and any other is a 404.
+func (s *service) IssuesListComments(ctx context.Context, params oas.IssuesListCommentsParams) (oas.IssuesListCommentsRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.IssueNumber)
+	if err != nil {
+		return nil, err
+	}
+	var q prproj.CommentQuery
+	if err := x.since(params.Since.Value, &q); err != nil {
+		return nil, err
+	}
+	pg, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	q.Page = pg.args()
+	page, err := s.pulls.PullIssueComments(ctx, v, p.ID, q)
+	if err != nil {
+		return nil, fmt.Errorf("issue comments: %w", err)
+	}
+	items, err := s.issueComments(ctx, x, v, page.Items)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/repositories/%d/issues/%d/comments", p.RepoID, p.Number)
+	return &oas.IssuesListCommentsOKHeaders{Link: optLink(x.link(path, pg, page.Total)), Response: items}, nil
+}
+
+// IssuesListCommentsForRepo is GET /repos/{owner}/{repo}/issues/comments: the
+// issue comments of every pull request (the twin has no issues).
+func (s *service) IssuesListCommentsForRepo(ctx context.Context, params oas.IssuesListCommentsForRepoParams) (oas.IssuesListCommentsForRepoRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)
+	if err != nil {
+		return nil, err
+	}
+	q, err := x.commentQuery(params.Sort.Value, params.Direction.Value, params.Since.Value, false)
+	if err != nil {
+		return nil, err
+	}
+	pg, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	q.Page = pg.args()
+	page, err := s.pulls.RepoIssueComments(ctx, v, r.FullName(), q)
+	if err != nil {
+		return nil, fmt.Errorf("issue comments: %w", err)
+	}
+	items, err := s.issueComments(ctx, x, v, page.Items)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/repositories/%d/issues/comments", r.ID)
+	return &oas.IssuesListCommentsForRepoOKHeaders{Link: optLink(x.link(path, pg, page.Total)), Response: items}, nil
+}
+
+// issueCommentIn finds an issue comment of the path's repository: one in
+// another is the same 404 (observed).
+func (s *service) issueCommentIn(ctx context.Context, x *exchange, v auth.Viewer, owner, repo string, id int64) (prproj.IssueComment, error) {
+	r, err := s.repo(ctx, x, v, owner, repo)
+	if err != nil {
+		return prproj.IssueComment{}, err
+	}
+	c, err := s.pulls.IssueCommentByID(ctx, v, id)
+	if errors.Is(err, prproj.ErrNotFound) || (err == nil && c.RepoID != r.ID) {
+		return prproj.IssueComment{}, x.notFound()
+	}
+	if err != nil {
+		return prproj.IssueComment{}, fmt.Errorf("issue comment: %w", err)
+	}
+	return c, nil
+}
+
+// IssuesGetComment is GET /repos/{owner}/{repo}/issues/comments/{comment_id}.
+func (s *service) IssuesGetComment(ctx context.Context, params oas.IssuesGetCommentParams) (oas.IssuesGetCommentRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	c, err := s.issueCommentIn(ctx, x, v, params.Owner, params.Repo, params.CommentID)
+	if err != nil {
+		return nil, err
+	}
+	o, err := s.issueComment(ctx, x, v, c)
+	if err != nil {
+		return nil, err
+	}
+	var out oas.IssueComment
+	if err := decodeInto(o, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// reactionsParams are a reactions list's parameters.
+type reactionsParams struct{ content, perPage, page string }
+
+// reactionList lists the reactions on one subject, oldest first, with the
+// Link header for path. An unknown content is ignored (observed:
+// content=bogus lists every reaction).
+func (s *service) reactionList(ctx context.Context, x *exchange, v auth.Viewer, pullID int64, subject prdomain.Subject, id int64, params reactionsParams, path string) ([]oas.Reaction, oas.OptString, error) {
+	q := prproj.ReactionQuery{}
+	for _, c := range prproj.ReactionContents() {
+		if string(c) == params.content {
+			q.Content = c
+		}
+	}
+	pg, err := x.paginate(params.perPage, params.page)
+	if err != nil {
+		return nil, oas.OptString{}, err
+	}
+	q.Page = pg.args()
+	page, err := s.pulls.Reactions(ctx, v, pullID, subject, id, q)
+	if err != nil {
+		return nil, oas.OptString{}, fmt.Errorf("reactions: %w", err)
+	}
+	objs := make([]*obj, len(page.Items))
+	for i, r := range page.Items {
+		objs[i] = x.reaction(r)
+	}
+	items, err := decodeAll[oas.Reaction](objs)
+	return items, optLink(x.link(path, pg, page.Total)), err
+}
+
+// ReactionsListForIssue is GET /repos/{owner}/{repo}/issues/{issue_number}/reactions:
+// the reactions on a pull request.
+func (s *service) ReactionsListForIssue(ctx context.Context, params oas.ReactionsListForIssueParams) (oas.ReactionsListForIssueRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.IssueNumber)
+	if err != nil {
+		return nil, err
+	}
+	items, link, err := s.reactionList(ctx, x, v, p.ID, prdomain.OnPullRequest, 0,
+		reactionsParams{params.Content.Value, params.PerPage.Value, params.Page.Value},
+		fmt.Sprintf("/repositories/%d/issues/%d/reactions", p.RepoID, p.Number))
+	if err != nil {
+		return nil, err
+	}
+	return &oas.ReactionsListForIssueOKHeaders{Link: link, Response: items}, nil
+}
+
+// ReactionsListForIssueComment is GET
+// /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions.
+func (s *service) ReactionsListForIssueComment(ctx context.Context, params oas.ReactionsListForIssueCommentParams) (oas.ReactionsListForIssueCommentRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	c, err := s.issueCommentIn(ctx, x, v, params.Owner, params.Repo, params.CommentID)
+	if err != nil {
+		return nil, err
+	}
+	items, link, err := s.reactionList(ctx, x, v, c.PullRef.ID, prdomain.OnIssueComment, c.ID,
+		reactionsParams{params.Content.Value, params.PerPage.Value, params.Page.Value},
+		fmt.Sprintf("/repositories/%d/issues/comments/%d/reactions", c.RepoID, c.ID))
+	if err != nil {
+		return nil, err
+	}
+	return &oas.ReactionsListForIssueCommentOKHeaders{Link: link, Response: items}, nil
+}
+
+// ReactionsListForPullRequestReviewComment is GET
+// /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions.
+func (s *service) ReactionsListForPullRequestReviewComment(ctx context.Context, params oas.ReactionsListForPullRequestReviewCommentParams) (oas.ReactionsListForPullRequestReviewCommentRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	c, err := s.reviewCommentIn(ctx, x, v, params.Owner, params.Repo, params.CommentID)
+	if err != nil {
+		return nil, err
+	}
+	items, link, err := s.reactionList(ctx, x, v, c.PullRef.ID, prdomain.OnReviewComment, c.ID,
+		reactionsParams{params.Content.Value, params.PerPage.Value, params.Page.Value},
+		fmt.Sprintf("/repositories/%d/pulls/comments/%d/reactions", c.RepoID, c.ID))
+	if err != nil {
+		return nil, err
+	}
+	return &oas.ReactionsListForPullRequestReviewCommentOKHeaders{Link: link, Response: items}, nil
+}

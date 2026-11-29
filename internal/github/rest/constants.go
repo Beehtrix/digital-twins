@@ -1,6 +1,9 @@
 package rest
 
-import "github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+import (
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+)
 
 // The documented constants of the REST representations: fields GitHub always
 // sends whose true value, for every account and repository the model can
@@ -109,3 +112,41 @@ func hasDownloads(orgproj.Repo) bool { return false }
 
 // topics is empty: nothing sets one.
 func topics(orgproj.Repo) []string { return []string{} }
+
+// The pull request domain's constants (docs/rest-pull-requests.md). prSafe
+// lists the events reviewed for them: none adds a fork, a team, auto-merge, a
+// default label, an archived label, a Copilot review, a commit comment or a
+// signature.
+
+// maintainerCanModify is false: maintainers may only modify a pull request
+// from a fork, and the twin has no cross-repository pull requests (observed
+// false on a same-repository pull request).
+func maintainerCanModify(prproj.Pull) bool { return false }
+
+// requestedTeams is empty: the twin has no teams.
+func requestedTeams(prproj.Pull) []any { return []any{} }
+
+// autoMerge is null: nothing enables auto-merge.
+func autoMerge(prproj.Pull) any { return nil }
+
+// isDefaultLabel is false: the twin makes no default labels (as GraphQL's
+// isDefault).
+func isDefaultLabel(prproj.Label) bool { return false }
+
+// labelArchivedBy is null: nothing archives a label.
+func labelArchivedBy(prproj.Label) any { return nil }
+
+// copilotReview is false: no review or comment is Copilot's, so the
+// copilot_code_review_* fields are null and [] (observed for a human's).
+func copilotReview() bool { return false }
+
+// commitCommentCount is 0: nothing comments on a commit.
+func commitCommentCount(prproj.Commit) int { return 0 }
+
+// verification is a commit's signature check: unsigned, as nothing signs a
+// commit (observed for an unsigned one: verified false, reason "unsigned",
+// the rest null).
+func verification(prproj.Commit) *obj {
+	return newObj().set("verified", false).set("reason", "unsigned").set("signature", nil).
+		set("payload", nil).set("verified_at", nil)
+}

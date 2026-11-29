@@ -53,7 +53,7 @@ Key order is kept from GitHub's description, so the generated types list fields 
 - `default` is dropped, because ogen's decoder would fill a field the twin left out (`has_downloads: true`);
 - a property that `2026-03-10` no longer has is made optional (`has_downloads`), so a handler can leave it out for that version.
 
-`gen` fails if a listed property isn't in the schema, or if a schema that a 2xx response of a served operation reaches has properties but isn't listed. Adding a field is adding its name to `fields.txt` and setting it in the handler; a test pins each representation's keys.
+`gen` fails if a listed property isn't in the schema, or if a schema that a 2xx response of a served operation reaches has properties but isn't listed. Card 019 added two forms: a dotted name (`pull-request.head`, `commit.commit.tree`, stepping into an array's items) cuts an inline object inside a schema the same way, and `gen` fails on a kept inline object that isn't listed; and a property ending in `?` is made nullable, for a field GitHub sends as `null` where its description says it can't be (a review comment's `line` once outdated, observed). An object schema without properties (`empty-object`) needs no listing. Adding a field is adding its name to `fields.txt` and setting it in the handler; a test pins each representation's keys.
 
 ## Routing
 

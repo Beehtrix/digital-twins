@@ -21,7 +21,7 @@ func (c fixedClock) Now() time.Time { return time.Time(c) }
 func newHandler(t *testing.T, now time.Time) (*Handler, *fixture) {
 	t.Helper()
 	f := newBase(t)
-	h, err := New(fixedClock(now), auth.New(f.tw.Reader(), fixedClock(now)), f.tw.Reader(), "")
+	h, err := New(fixedClock(now), auth.New(f.tw.Reader(), fixedClock(now)), f.tw.Reader(), f.tw.Pulls(), "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,5 +1,5 @@
 # Operations the twin generates a typed server for, by GitHub operationId: the
-# REST side of the organisation domain (docs/domain.md). Every other operation
+# REST side of the organisation and pull request domains. Every other operation
 # in GitHub's REST API still routes, and answers "not implemented".
 #
 # Add an operation here when a card starts implementing it, then run
@@ -30,3 +30,22 @@ repos/list-for-authenticated-user
 repos/list-collaborators
 repos/get-collaborator-permission-level
 apps/list-repos-accessible-to-installation
+
+# Pull requests (docs/rest-pull-requests.md)
+pulls/list
+pulls/get
+pulls/list-files
+pulls/list-commits
+pulls/list-requested-reviewers
+pulls/list-reviews
+pulls/get-review
+pulls/list-comments-for-review
+pulls/list-review-comments
+pulls/list-review-comments-for-repo
+pulls/get-review-comment
+issues/list-comments
+issues/list-comments-for-repo
+issues/get-comment
+reactions/list-for-issue
+reactions/list-for-issue-comment
+reactions/list-for-pull-request-review-comment

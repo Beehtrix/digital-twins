@@ -400,19 +400,13 @@ func (r *Reader) Pulls(ctx context.Context, v Viewer, repo string, q PullQuery) 
 	}
 	// The repository decides visibility, and a listing of an empty repository
 	// is not the same answer as a hidden one.
-	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (int64, error) {
-		var id int64
-		return id, scanErr(rows.Scan(&id))
-	}, `SELECT r.id FROM repos r`+orgproj.ViewerJoin+` WHERE r.full_name_key = ? AND`+orgproj.RepoVisible, orgproj.ViewerKey(v), strings.ToLower(repo))
+	repoID, err := e.visibleRepo(ctx, repo)
 	if err != nil {
 		return projection.Paged[Pull]{}, err
 	}
-	if len(rows) == 0 {
-		return projection.Paged[Pull]{}, fmt.Errorf("%w: repository %q", ErrNotFound, repo)
-	}
 	filters, filterArgs := q.filters()
 	conds := append([]string{orgproj.RepoVisible, `p.repo_id = ?`}, filters...)
-	args := append([]any{orgproj.ViewerKey(v), rows[0]}, filterArgs...)
+	args := append([]any{orgproj.ViewerKey(v), repoID}, filterArgs...)
 	spec := projection.Spec[pullRow]{
 		Select: pullColumns, From: pullFrom, Where: conds, Args: args, ID: "p.id",
 		Descending: q.Descending, Page: q.Page, Scan: scanPull,

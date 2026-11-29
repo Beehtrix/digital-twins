@@ -24,8 +24,10 @@ import (
 const (
 	Web    = "https://github.com/"
 	avatar = "https://avatars.githubusercontent.com/u/"
-	Git    = "git://github.com/"
-	SSH    = "git@github.com:"
+	// appAvatar is where an App's (and so its bot's) avatar is.
+	appAvatar = "https://avatars.githubusercontent.com/in/"
+	Git       = "git://github.com/"
+	SSH       = "git@github.com:"
 )
 
 // Origin is the origin API URLs are rooted at: override if it isn't empty
@@ -46,6 +48,19 @@ func Origin(r *http.Request, override string) string {
 // (observed 2026-11-29: "?v=4", and "?s=64&v=4" for size 64).
 func Avatar(id int64, size *int) string {
 	u := avatar + strconv.FormatInt(id, 10) + "?"
+	if size != nil {
+		u += "s=" + strconv.Itoa(*size) + "&"
+	}
+	return u + "v=4"
+}
+
+// AppAvatar is the avatar URL of an App's bot: the App's, by the App's ID,
+// with the requested size as Avatar's (observed 2026-11-29 on
+// copilot-pull-request-reviewer[bot] and kubernetes-prow[bot], REST and
+// GraphQL: "https://avatars.githubusercontent.com/in/<app id>?v=4", and
+// "?s=64&v=4" for size 64).
+func AppAvatar(appID int64, size *int) string {
+	u := appAvatar + strconv.FormatInt(appID, 10) + "?"
 	if size != nil {
 		u += "s=" + strconv.Itoa(*size) + "&"
 	}

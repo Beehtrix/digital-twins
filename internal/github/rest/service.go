@@ -13,6 +13,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
 
 // service is the organisation domain over REST: one method per operation in
@@ -26,6 +27,7 @@ import (
 // Operations only run inside twin.Exclusive, so reading is safe.
 type service struct {
 	reader *orgproj.Reader
+	pulls  *prproj.Reader
 }
 
 var _ oas.Handler = (*service)(nil)

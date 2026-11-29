@@ -1,6 +1,8 @@
 package rest
 
 import (
+	"net/url"
+
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
@@ -95,6 +97,10 @@ const (
 // template is a URL field and the suffix of the account or repository API URL it is.
 type template struct{ field, suffix string }
 
-func (x *exchange) userAPI(a orgproj.Actor) string { return x.api + "/users/" + a.Login }
+// userAPI is an account's API URL, its login escaped as a path segment (a
+// bot's "[bot]" is "%5Bbot%5D", observed).
+func (x *exchange) userAPI(a orgproj.Actor) string {
+	return x.api + "/users/" + url.PathEscape(a.Login)
+}
 func (x *exchange) orgAPI(a orgproj.Actor) string  { return x.api + "/orgs/" + a.Login }
 func (x *exchange) repoAPI(fullName string) string { return x.api + "/repos/" + fullName }

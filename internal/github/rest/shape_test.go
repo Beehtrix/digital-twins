@@ -332,7 +332,7 @@ func TestOmittedFieldsHeader(t *testing.T) {
 
 func TestAPIURLOverride(t *testing.T) {
 	f := newBase(t)
-	h, err := New(f.tw.Clock(), auth.New(f.tw.Reader(), f.tw.Clock()), f.tw.Reader(), "https://twin.example/")
+	h, err := New(f.tw.Clock(), auth.New(f.tw.Reader(), f.tw.Clock()), f.tw.Reader(), f.tw.Pulls(), "https://twin.example/")
 	if err != nil {
 		t.Fatal(err)
 	}

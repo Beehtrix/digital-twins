@@ -5,6 +5,18 @@ type AppsListReposAccessibleToInstallationRes interface {
 	appsListReposAccessibleToInstallationRes()
 }
 
+type IssuesGetCommentRes interface {
+	issuesGetCommentRes()
+}
+
+type IssuesListCommentsForRepoRes interface {
+	issuesListCommentsForRepoRes()
+}
+
+type IssuesListCommentsRes interface {
+	issuesListCommentsRes()
+}
+
 type OrgsCheckMembershipForUserRes interface {
 	orgsCheckMembershipForUserRes()
 }
@@ -39,6 +51,42 @@ type OrgsListMembershipsForAuthenticatedUserRes interface {
 
 type OrgsListPendingInvitationsRes interface {
 	orgsListPendingInvitationsRes()
+}
+
+type PullsGetRes interface {
+	pullsGetRes()
+}
+
+type PullsGetReviewCommentRes interface {
+	pullsGetReviewCommentRes()
+}
+
+type PullsGetReviewRes interface {
+	pullsGetReviewRes()
+}
+
+type PullsListCommentsForReviewRes interface {
+	pullsListCommentsForReviewRes()
+}
+
+type PullsListFilesRes interface {
+	pullsListFilesRes()
+}
+
+type PullsListRes interface {
+	pullsListRes()
+}
+
+type ReactionsListForIssueCommentRes interface {
+	reactionsListForIssueCommentRes()
+}
+
+type ReactionsListForIssueRes interface {
+	reactionsListForIssueRes()
+}
+
+type ReactionsListForPullRequestReviewCommentRes interface {
+	reactionsListForPullRequestReviewCommentRes()
 }
 
 type ReposGetCollaboratorPermissionLevelRes interface {

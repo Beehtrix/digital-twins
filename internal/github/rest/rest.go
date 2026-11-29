@@ -4,8 +4,9 @@
 // (routes_gen.go). A path GitHub doesn't have gets GitHub's 404. A known
 // operation gets the REST API version checks, then either the typed server
 // ogen generates for the operations in operations.txt (the organisation
-// domain: service.go) or, for everything else, the twin's "not implemented"
-// response. See docs/rest-codegen.md and docs/rest-organisation.md.
+// domain: service.go; pull requests: service_pr.go) or, for everything else,
+// the twin's "not implemented" response. See docs/rest-codegen.md,
+// docs/rest-organisation.md and docs/rest-pull-requests.md.
 package rest
 
 import (
@@ -24,6 +25,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
 
 // ErrRouting means the route table and ogen's router disagree about a
@@ -43,6 +45,7 @@ type Handler struct {
 	authn  *auth.Authenticator
 	routes *router
 	reader *orgproj.Reader
+	pulls  *prproj.Reader
 	api    *oas.Server
 	// apiURL overrides the origin of API URLs (urls.Origin).
 	apiURL string
@@ -50,11 +53,12 @@ type Handler struct {
 
 // New returns the REST handler. authn resolves the viewer of every request to
 // a known route; an operation reads it with auth.ViewerFrom. Every read goes
-// through reader, which decides what each viewer may see. apiURL, if not
-// empty, is the origin API URLs are rooted at instead of the request's.
-func New(clock Clock, authn *auth.Authenticator, reader *orgproj.Reader, apiURL string) (*Handler, error) {
-	h := &Handler{clock: clock, authn: authn, routes: newRouter(operations), reader: reader, apiURL: apiURL}
-	api, err := oas.NewServer(&service{reader: reader},
+// through reader and pulls (the organisation and pull request domains), which
+// decide what each viewer may see. apiURL, if not empty, is the origin API
+// URLs are rooted at instead of the request's.
+func New(clock Clock, authn *auth.Authenticator, reader *orgproj.Reader, pulls *prproj.Reader, apiURL string) (*Handler, error) {
+	h := &Handler{clock: clock, authn: authn, routes: newRouter(operations), reader: reader, pulls: pulls, apiURL: apiURL}
+	api, err := oas.NewServer(&service{reader: reader, pulls: pulls},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
 		oas.WithMethodNotAllowed(func(w http.ResponseWriter, r *http.Request, _ string) { h.routingBug(w, r) }),
