@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -115,10 +116,10 @@ func TestGitReadsWhatWasWritten(t *testing.T) {
 	// git reads them.
 	for _, sha := range s.Commits() {
 		c, _ := s.Commit(sha)
-		got := git(t, dir, "log", "-1", "--format=%H|%P|%an <%ae> %aI|%cn <%ce> %cI|%B", sha)
+		got := git(t, dir, "log", "-1", "--date=raw", "--format=%H|%P|%an <%ae> %ad|%cn <%ce> %cd|%B", sha)
 		parents := strings.Join(c.Parents, " ")
-		want := c.SHA + "|" + parents + "|" + c.Author.Name + " <" + c.Author.Email + "> " + isoDate(c.Author.When) +
-			"|" + c.Committer.Name + " <" + c.Committer.Email + "> " + isoDate(c.Committer.When) + "|" + c.Message + "\n\n"
+		want := c.SHA + "|" + parents + "|" + c.Author.Name + " <" + c.Author.Email + "> " + rawDate(c.Author.When) +
+			"|" + c.Committer.Name + " <" + c.Committer.Email + "> " + rawDate(c.Committer.When) + "|" + c.Message + "\n\n"
 		if got != want {
 			t.Errorf("commit:\n%q\nwant:\n%q", got, want)
 		}
@@ -237,9 +238,10 @@ func TestSnapshotIsChecked(t *testing.T) {
 	}
 }
 
-// isoDate is a date as git's %aI writes it: strict ISO 8601 with the zone as
-// an offset, +00:00 for UTC.
-func isoDate(t time.Time) string { return t.Format("2006-01-02T15:04:05-07:00") }
+// rawDate is a date as git's --date=raw writes it: Unix seconds and the zone
+// as an offset, +0000 for UTC. Raw, unlike %aI, is the same in every git
+// version (2.54 writes UTC as Z in %aI, older versions +00:00).
+func rawDate(t time.Time) string { return strconv.FormatInt(t.Unix(), 10) + " " + t.Format("-0700") }
 
 // files reads every file in a repository, by path relative to it.
 func files(t *testing.T, dir string) map[string][]byte {
