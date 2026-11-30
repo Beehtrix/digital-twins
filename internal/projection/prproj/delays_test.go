@@ -1,0 +1,206 @@
+package prproj_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/consistdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/story"
+)
+
+// timeline is a story's events, to be read at any moment as the twin would
+// show them then: the events up to that moment applied, read at it.
+type timeline struct {
+	t      *testing.T
+	events []eventlog.Event
+}
+
+func newTimeline(t *testing.T, w *story.World) timeline {
+	t.Helper()
+	events, err := w.Events()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return timeline{t: t, events: events}
+}
+
+// twinAt is a twin holding the events up to now, read at now.
+func (tl timeline) twinAt(now time.Time) *twin {
+	tl.t.Helper()
+	n := 0
+	for n < len(tl.events) && !tl.events[n].At.After(now) {
+		n++
+	}
+	tw := newTwin(tl.t)
+	tw.replay(tl.events[:n], nil)
+	tw.now = now
+	return tw
+}
+
+// first reads acme/api#1 as alice with the clock at now.
+func (tl timeline) first(now time.Time) prproj.Pull {
+	tl.t.Helper()
+	tw := tl.twinAt(now)
+	p, err := prproj.NewReader(tw.proj, orgproj.NewReader(tw.proj)).Pull(tl.t.Context(), "alice", "acme/api", 1)
+	if err != nil {
+		tl.t.Fatal(err)
+	}
+	return p
+}
+
+// With updated_at_delay on, a delayed cause's bump is readable that long
+// after it, a second one while it is pending is dropped (captured on GitHub,
+// docs/domain-pull-requests.md "updatedAt"), a bump at once supersedes a
+// pending one, and lists sort on the readable value.
+func TestDelayedBumpsWaitAndCoalesce(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	w.Delays(consistdomain.Settings{UpdatedAtDelay: 10})
+	api := w.Repo("acme/api").By("bob")
+	api.Branch("second").From("main").Push(story.Commit("Add b").File("b.txt", "b\n"))
+	opened := w.Now()
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	api.OpenPR("bob", "Add b").Head("second").Number()
+
+	review := opened.Add(time.Minute)
+	pr.At(review).By("alice").Review(prdomain.Commented, "first")
+	pr.At(review.Add(4*time.Second)).By("alice").Review(prdomain.Commented, "dropped")
+	again := review.Add(30 * time.Second)
+	pr.At(again).By("alice").Review(prdomain.Commented, "pending")
+	comment := again.Add(2 * time.Second)
+	pr.At(comment).By("alice").Comment("at once")
+	tl := newTimeline(t, w)
+
+	for _, c := range []struct {
+		now  time.Time
+		want time.Time
+		why  string
+	}{
+		{review, opened, "the review's bump isn't readable yet"},
+		{review.Add(9 * time.Second), opened, "nor 9 s later"},
+		{review.Add(10 * time.Second), review, "10 s later it is"},
+		{review.Add(20 * time.Second), review, "the review 4 s after it was dropped"},
+		{again.Add(time.Second), review, "the next review is pending"},
+		{comment, comment, "a comment bumps at once, over the pending review"},
+		{comment.Add(time.Minute), comment, "and the pending review never comes back"},
+	} {
+		if got := tl.first(c.now).UpdatedAt; !got.Equal(c.want) {
+			t.Errorf("at %s: updatedAt %s, want %s: %s", c.now.Format(time.TimeOnly), got.Format(time.TimeOnly), c.want.Format(time.TimeOnly), c.why)
+		}
+	}
+
+	// Ordered by updated, #1 sorts by its stale value while its bump waits.
+	order := func(now time.Time) []int {
+		t.Helper()
+		tw := tl.twinAt(now)
+		r := prproj.NewReader(tw.proj, orgproj.NewReader(tw.proj))
+		page, err := r.Pulls(t.Context(), "alice", "acme/api", prproj.PullQuery{Sort: prproj.SortUpdated, Descending: true, Page: projection.PageArgs{Size: 10}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := make([]int, 0, len(page.Items))
+		for _, p := range page.Items {
+			out = append(out, p.Number)
+		}
+		return out
+	}
+	if got := order(review.Add(time.Second)); len(got) != 2 || got[0] != 2 {
+		t.Errorf("while #1's bump waits, updated desc = %v, want #2 first", got)
+	}
+	if got := order(review.Add(10 * time.Second)); len(got) != 2 || got[0] != 1 {
+		t.Errorf("once it is readable, updated desc = %v, want #1 first", got)
+	}
+}
+
+// Off (the default), every delayed cause bumps at once and none is dropped.
+func TestDelayedBumpsAreAtOnceByDefault(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	pr := w.Repo("acme/api").By("bob").OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	first := w.Now()
+	pr.By("alice").Review(prdomain.Commented, "first")
+	second := w.Now()
+	pr.By("alice").Review(prdomain.Commented, "second")
+	tl := newTimeline(t, w)
+	if got := tl.first(first).UpdatedAt; !got.Equal(first) {
+		t.Errorf("after the first review: %s, want %s", got, first)
+	}
+	if got := tl.first(second).UpdatedAt; !got.Equal(second) {
+		t.Errorf("after the second review: %s, want %s (not dropped)", got, second)
+	}
+}
+
+// With mergeable_delay on, mergeable reads null (UNKNOWN) for that long after
+// an open or a reopen, and with mergeable_push_delay after a head push, then
+// the last calculated value again (docs/domain-pull-requests.md "Mergeability").
+func TestMergeableIsUnknownAfterAChange(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	w.Delays(consistdomain.Settings{MergeableDelay: 5, MergeablePushDelay: 7})
+	api := w.Repo("acme/api").By("bob")
+	opened := w.Now()
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	pr.Mergeability(false)
+	pushed := opened.Add(time.Minute)
+	api.Branch("feature").At(pushed).Push(story.Commit("More").File("a.txt", "one\ntwo\nthree\nfour\n"))
+	closed := pushed.Add(time.Minute)
+	pr.At(closed).Close()
+	reopened := closed.Add(time.Minute)
+	pr.At(reopened).Reopen()
+	tl := newTimeline(t, w)
+
+	for _, c := range []struct {
+		now   time.Time
+		known bool
+		why   string
+	}{
+		{opened.Add(4 * time.Second), false, "4 s after opening"},
+		{opened.Add(5 * time.Second), true, "5 s after opening"},
+		{pushed.Add(6 * time.Second), false, "6 s after a push to the head"},
+		{pushed.Add(7 * time.Second), true, "7 s after the push"},
+		{reopened.Add(4 * time.Second), false, "4 s after a reopen"},
+		{reopened.Add(5 * time.Second), true, "5 s after the reopen"},
+	} {
+		known, mergeable := tl.first(c.now).Mergeable()
+		if known != c.known || (known && !mergeable) {
+			t.Errorf("%s: known %v mergeable %v, want known %v", c.why, known, mergeable, c.known)
+		}
+	}
+}
+
+// A delay is fixed in the tick of the event it delays: turning the setting
+// off later doesn't make a pending bump readable early, and a rebuild from
+// the log is the same projection.
+func TestDelaysAreFixedWhenTheEventHappens(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	w.Delays(consistdomain.Settings{UpdatedAtDelay: 10})
+	pr := w.Repo("acme/api").By("bob").OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	opened := w.Now().Add(-time.Second)
+	review := w.Now()
+	pr.By("alice").Review(prdomain.Commented, "delayed")
+	w.Delays(consistdomain.Settings{})
+	tl := newTimeline(t, w)
+	if got := tl.first(review.Add(5 * time.Second)).UpdatedAt; !got.Equal(opened) {
+		t.Errorf("5 s after the review, with the delay since turned off: %s, want %s", got, opened)
+	}
+	if got := tl.first(review.Add(10 * time.Second)).UpdatedAt; !got.Equal(review) {
+		t.Errorf("10 s after: %s, want %s", got, review)
+	}
+	if tw := tl.twinAt(review.Add(time.Hour)); tw.rebuilt() != tw.dump() {
+		t.Error("a rebuild differs from the projection built event by event")
+	}
+}

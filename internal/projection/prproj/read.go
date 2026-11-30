@@ -99,7 +99,7 @@ type Pull struct {
 	// every review comment.
 	Commits, Comments, Reviews, ReviewComments int
 	// conflicting is what mergeability_calculated last said, nil if it never
-	// has.
+	// has or mergeable is hidden at the clock's now (mergeable.go).
 	conflicting *bool
 	// RequiresReview says the base branch has a review rule requiring at
 	// least one approval.
@@ -109,9 +109,8 @@ type Pull struct {
 // Mergeable says what GitHub's mergeable reads: known is false for UNKNOWN,
 // which a merged pull request always is (observed) and a pull request is
 // until a mergeability calculation has been seeded. A closed one keeps its
-// last value. The "unknown for N seconds after a change" visibility rule and
-// the reset when the head moves are not modelled yet (backlog:
-// mergeable-timing-toggles).
+// last value. For the consistency setting mergeable_delay after it is opened,
+// reopened or its head moves, it is unknown again (mergeable.go).
 func (p Pull) Mergeable() (known, mergeable bool) {
 	if p.State == prdomain.Merged || p.conflicting == nil {
 		return false, false
@@ -153,10 +152,16 @@ type PullQuery struct {
 // on pulls p, repos r and the repository's owner o.
 const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, p.author_id, p.title, p.body, p.state,
 	p.is_draft, p.locked, p.lock_reason, p.base_branch, p.head_branch, p.head_sha, p.base_sha,
-	p.merge_commit_sha, p.merged_by_id, p.milestone_id, p.created_at, p.updated_at, p.closed_at, p.merged_at,
+	p.merge_commit_sha, p.merged_by_id, p.milestone_id, p.created_at, ` + pullUpdatedAt + `, p.closed_at, p.merged_at,
 	p.additions, p.deletions, p.changed_files, p.commit_count, p.comment_count, p.review_count, p.review_comment_count,
-	p.conflicting,
+	CASE WHEN p.mergeable_hidden_until > ` + projection.ReadNow + ` THEN NULL ELSE p.conflicting END,
 	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch AND rr.required_approvals > 0)`
+
+// pullUpdatedAt is a pull request's updatedAt as read at the clock's now: a
+// pending (delayed) bump once the clock has reached it, else the last one
+// (bump.go). Lists ordered by updated sort on it too, so for a delayed bump's
+// window they sort and build cursors on the stale value, as GitHub's do.
+const pullUpdatedAt = `(CASE WHEN p.pending_visible_at <= ` + projection.ReadNow + ` THEN p.pending_updated_at ELSE p.updated_at END)`
 
 // pullFrom joins a viewer to the pull requests of the repositories they may
 // see. It has one bind argument, orgproj.ViewerKey.
@@ -416,7 +421,7 @@ func (r *Reader) Pulls(ctx context.Context, v Viewer, repo string, q PullQuery) 
 	case SortCreated:
 		spec.Key, spec.CheckKey = "p.created_at", isTimestamp
 	case SortUpdated:
-		spec.Key, spec.CheckKey = "p.updated_at", isTimestamp
+		spec.Key, spec.CheckKey = pullUpdatedAt, isTimestamp
 	default:
 		return projection.Paged[Pull]{}, fmt.Errorf("%w: %q", orgproj.ErrSort, q.Sort)
 	}

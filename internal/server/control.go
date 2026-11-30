@@ -29,6 +29,8 @@ import (
 //	GET  /_twin/faults    the fault rules in force, and what each has done
 //	POST /_twin/faults    script a fault rule (a fault_scripted event)
 //	DELETE /_twin/faults  clear the rules (a faults_cleared event)
+//	GET  /_twin/consistency  the consistency settings in force
+//	POST /_twin/consistency  change them (a consistency_set event)
 //
 // Every write is the same as a seed line or, later, an API write: it goes
 // through twin.Append or the log's clock methods.
@@ -38,11 +40,12 @@ type control struct {
 
 func (c *control) routes() map[string]map[string]http.HandlerFunc {
 	return map[string]map[string]http.HandlerFunc{
-		"/_twin/status":  {http.MethodGet: c.status},
-		"/_twin/events":  {http.MethodGet: c.events, http.MethodPost: c.appendEvents},
-		"/_twin/clock":   {http.MethodGet: c.getClock, http.MethodPost: c.moveClock},
-		"/_twin/dropped": {http.MethodGet: c.dropped},
-		"/_twin/faults":  {http.MethodGet: c.faults, http.MethodPost: c.scriptFault, http.MethodDelete: c.clearFaults},
+		"/_twin/status":      {http.MethodGet: c.status},
+		"/_twin/events":      {http.MethodGet: c.events, http.MethodPost: c.appendEvents},
+		"/_twin/clock":       {http.MethodGet: c.getClock, http.MethodPost: c.moveClock},
+		"/_twin/dropped":     {http.MethodGet: c.dropped},
+		"/_twin/faults":      {http.MethodGet: c.faults, http.MethodPost: c.scriptFault, http.MethodDelete: c.clearFaults},
+		"/_twin/consistency": {http.MethodGet: c.consistency, http.MethodPost: c.setConsistency},
 	}
 }
 

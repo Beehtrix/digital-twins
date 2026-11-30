@@ -25,6 +25,8 @@ flowchart LR
 
 The projection holds exactly what the log has admitted. The log keeps future-dated events in its schedule and admits them (sequence, validation, observers) only when the clock reaches them, so nothing the clock hasn't reached is in the database. There is no visibility filter in SQL to forget. A wall clock moves unannounced, so the log must release due events before a read, and the projection makes that impossible to forget: the database is reachable only through `Projection.Read`, which runs the function given to `Projection.Bind` first (the server binds `Log.Release`) and fails with `ErrUnbound` or `ErrStale` rather than serve a read it could not make current. `Reader` reads only through it. `TestReadsNeedTheLog` covers a clock moved behind the log's back. A scheduled event dropped when due never reaches the projection. `TestReadsSeeOnlyWhatIsVisible` and `TestDroppedScheduledEventLeavesNoTrace` cover it.
 
+A value a tick computes but GitHub shows late ([consistency settings](consistency.md), card 023) is the one exception, and it is still not a filter on events: the tick writes down when the value becomes readable, and `Read` sets the temporary table `read_clock` to the clock's now (the time `Bind`'s function returns), which SQL reads as `projection.ReadNow`. Only reads use it; a system uses the event's time.
+
 ## Callers
 
 The `tokens` table (orgproj) holds each bearer token and the user or bot it acts as, from `token_issued` events. `Reader.ViewerForToken` resolves one (a miss is `ErrNotFound`), through `Projection.Read` like every read, so a token dated in the future isn't a credential yet. The server's `auth` package builds the viewer on it ([server](server.md#callers)).
@@ -32,6 +34,10 @@ The `tokens` table (orgproj) holds each bearer token and the user or bot it acts
 ## Pull requests
 
 The pull request module (`prproj`, [pull request events](pull-request-events.md)) runs beside the organisation module: tables for pull requests, comments, reviews, threads, reactions, labels, milestones and the commits they are made of; one apply function per event type; and the systems `initial_commits`, `pull_git`, `threads`, `counts` and `updated_at`. Reads go through `prproj.Reader` (`read*.go`, card 018), shared by GraphQL and REST: it resolves the viewer, checks the repository through `orgproj.Reader` once per read (a hidden pull request, and anything on it, is `ErrNotFound`, as a missing one), and computes what is derived at read time (`authorAssociation`, a review comment's place in the current diff, which commit email maps to an account). Keyed lists page with `projection.Paginate`, which takes an optional second sort key (`Spec.Key2`, for reviews' `[submittedAt, createdAt, id]`); files, commits, labels, assignees and parents page by position with `projection.PaginatePositions`, as GitHub does ([GraphQL pull requests](graphql-pull-requests.md#connections)).
+
+## Consistency
+
+The consistency module (`consistproj`) holds the [consistency settings](consistency.md) in force in one row of `consistency`, from `consistency_set` events. It has no systems; prproj's `updated_at` and `mergeable` systems read it with `consistproj.Load` in the tick of the event they delay.
 
 ## Faults
 
@@ -84,7 +90,7 @@ The tests: `TestEveryEventTypeHasABumpRule` in each module; `TestUpdatedAtFollow
 
 ### Where later systems go
 
-- **Delayed bumps** ([backlog](../tasks/backlog/delayed-updatedat-bumps.md)) read the `Delayed` flag of the pull request module's entries.
+- **Delayed bumps** (card 023) read the `Delayed` flag of the pull request module's entries, and the `updated_at_delay` setting ([consistency](consistency.md)).
 - **A new domain** (the pull request module, `internal/projection/prproj`, is the model: [pull request events](pull-request-events.md#projection)) is a package with a `projection.Module`: its schema (tables after the ones they reference, and foreign keys to the organisation tables for repositories and actors), an apply function per event type, and its systems. Wire it with `projection.New(orgproj.New(), prproj.New())`, as `internal/twin` does. Event types must be unique across modules (`ErrDuplicateType`). Its systems see every event, so an organisation event that changes who can read a repository can invalidate pull request reads: PR reads should join `repo_permissions` for visibility rather than copy it.
 
 ## Who owns `repos.pushed_at` and `is_empty`

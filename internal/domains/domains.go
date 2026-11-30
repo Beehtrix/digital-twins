@@ -1,11 +1,13 @@
 // Package domains is the one list of event-log domains the twin runs. The
 // twin, the story builder and anything else that needs a log built like the
-// twin's call All, so a new domain is added here (the pull request
-// domain was, in card 017) and nowhere else. It imports only the domains, so it is cheap to depend on.
+// twin's call All, so a new domain is added here (the pull request domain
+// was, in card 017) and nowhere else. It imports only the domains, so it is
+// cheap to depend on.
 package domains
 
 import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/consistdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
@@ -16,8 +18,9 @@ import (
 //
 // The pull request domain asks the organisation domain who may do what, so it
 // is built on the same instance the log feeds. The fault domain (card 021) is
-// the harness's scripted faults, which depend on nothing.
+// the harness's scripted faults, and the consistency domain (card 023) its
+// consistency settings; both depend on nothing.
 func All() []eventlog.Domain {
 	org := orgdomain.New()
-	return []eventlog.Domain{org, prdomain.New(org), faultdomain.New()}
+	return []eventlog.Domain{org, prdomain.New(org), faultdomain.New(), consistdomain.New()}
 }

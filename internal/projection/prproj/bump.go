@@ -5,24 +5,38 @@ import (
 	"database/sql"
 	"fmt"
 	"maps"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/consistproj"
 )
 
 // bump is one statement that moves updated_at to the event's time: a fixed
-// query (never built from an event) and its arguments after the time.
+// query (never built from an event) and its arguments after the time. later,
+// for a pull request's bump, is the statement that delays it instead: its
+// arguments are the time, when it becomes readable, then args.
 type bump struct {
 	query string
 	args  []any
+	later string
 }
 
 const (
-	bumpPull = `UPDATE pulls SET updated_at = ? WHERE number = ?
+	// A bump at once supersedes a pending one, which is no later than it, so
+	// the readable updatedAt never goes back.
+	bumpPull = `UPDATE pulls SET updated_at = ?, pending_updated_at = NULL, pending_visible_at = NULL WHERE number = ?
 		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
-	bumpHeadPulls = `UPDATE pulls SET updated_at = ? WHERE state = 'open' AND head_branch = ?
+	// A delayed bump while one is pending is dropped (captured).
+	bumpPullLater = `UPDATE pulls SET pending_updated_at = ?, pending_visible_at = ? WHERE pending_visible_at IS NULL AND number = ?
 		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+	bumpHeadPulls = `UPDATE pulls SET updated_at = ?, pending_updated_at = NULL, pending_visible_at = NULL WHERE state = 'open' AND head_branch = ?
+		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+	// settlePending makes the pending bumps the event's time has reached
+	// plain ones, so a delayed bump after one has become readable is kept.
+	settlePending = `UPDATE pulls SET updated_at = pending_updated_at, pending_updated_at = NULL, pending_visible_at = NULL
+		WHERE pending_visible_at <= ?`
 	bumpLabel = `UPDATE labels SET updated_at = ? WHERE name_key = ?
 		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
 	bumpMilestone = `UPDATE milestones SET updated_at = ? WHERE number = ?
@@ -32,12 +46,14 @@ const (
 	bumpReview        = `UPDATE reviews SET updated_at = ? WHERE id = ?`
 )
 
-func pullBump(repo string, number int) bump { return bump{bumpPull, []any{number, key(repo)}} }
+func pullBump(repo string, number int) bump {
+	return bump{query: bumpPull, args: []any{number, key(repo)}, later: bumpPullLater}
+}
 
 // headPullsBump is every open pull request whose head is the branch: what a
 // push to it bumps.
 func headPullsBump(repo, branch string) bump {
-	return bump{bumpHeadPulls, []any{branch, key(repo)}}
+	return bump{query: bumpHeadPulls, args: []any{branch, key(repo)}}
 }
 
 // rule is a bump rule and the rows it names. rows is nil for a rule that
@@ -59,9 +75,12 @@ type rule struct {
 // A bump sets updated_at to the event's time, a whole second in UTC; the log
 // keeps timestamps from decreasing as the sequence rises, so it never goes
 // backwards. Creating something sets its updated_at to created_at, without a
-// bump. Rows marked Delayed are bumped at once all the same: GitHub makes them
-// readable about 10 s late and drops a second one while one is pending, which
-// is a toggle for later (tasks/backlog/delayed-updatedat-bumps.md).
+// bump. Rows marked Delayed are GitHub's delayed path: it makes the pull
+// request's bump readable about 10 s late and drops a second one while one is
+// pending. The twin bumps them at once unless the consistency setting
+// updated_at_delay is on (card 023), when the pull request's bump waits that
+// long and coalesces the same way; a child's own bump in the same rule (a
+// dismissed review's) is at once either way, as captured.
 func bumpRules() map[eventlog.Type]rule {
 	rules := repoBumpRules()
 	maps.Copy(rules, pullBumpRules())
@@ -82,7 +101,7 @@ func repoBumpRules() map[eventlog.Type]rule {
 				if p.Name != nil {
 					name = *p.Name
 				}
-				return []bump{{bumpLabel, []any{key(name), key(p.Repo)}}}
+				return []bump{{query: bumpLabel, args: []any{key(name), key(p.Repo)}}}
 			}),
 		},
 		prdomain.TypeMilestoneCreated: none(projection.Believed, "creation sets it"),
@@ -90,7 +109,7 @@ func repoBumpRules() map[eventlog.Type]rule {
 			Bumps: "the milestone, not its pull requests", Status: projection.Believed,
 			Source: "domain-pull-requests.md updatedAt: children (a milestone's own is its last change)",
 			rows: rowsOf(func(p prdomain.MilestoneChanged) []bump {
-				return []bump{{bumpMilestone, []any{p.Number, key(p.Repo)}}}
+				return []bump{{query: bumpMilestone, args: []any{p.Number, key(p.Repo)}}}
 			}),
 		},
 		prdomain.TypeReviewRuleSet: none(projection.Captured, "domain-pull-requests.md updatedAt: a branch protection change"),
@@ -155,7 +174,7 @@ func commentBumpRules() map[eventlog.Type]rule {
 			Bumps: "the pull request and the comment", Status: projection.Captured,
 			Source: "domain-pull-requests.md updatedAt: issue_comment_edited; the comment's own is its last edit",
 			rows: rowsOf(func(p prdomain.IssueCommentEdited) []bump {
-				return []bump{pullBump(p.Repo, p.Number), {bumpIssueComment, []any{p.Comment}}}
+				return []bump{pullBump(p.Repo, p.Number), {query: bumpIssueComment, args: []any{p.Comment}}}
 			}),
 		},
 		prdomain.TypeIssueCommentDeleted: pull(false, "issue_comment_deleted"),
@@ -164,7 +183,7 @@ func commentBumpRules() map[eventlog.Type]rule {
 			Bumps: "the pull request (delayed) and the review", Delayed: true, Status: projection.Captured,
 			Source: "domain-pull-requests.md updatedAt: review_dismissed; the review's updatedAt becomes the dismissal's time",
 			rows: rowsOf(func(p prdomain.ReviewDismissed) []bump {
-				return []bump{pullBump(p.Repo, p.Number), {bumpReview, []any{p.Review}}}
+				return []bump{pullBump(p.Repo, p.Number), {query: bumpReview, args: []any{p.Review}}}
 			}),
 		},
 		prdomain.TypeReviewThreadResolved:   none(projection.Captured, "domain-pull-requests.md updatedAt: review_thread_resolved (30 s)"),
@@ -173,7 +192,7 @@ func commentBumpRules() map[eventlog.Type]rule {
 			Bumps: "the comment, not the pull request", Status: projection.Captured,
 			Source: "domain-pull-requests.md updatedAt: review_comment_edited (no bump, 30 s); the comment's own is its last edit",
 			rows: rowsOf(func(p prdomain.ReviewCommentEdited) []bump {
-				return []bump{{bumpReviewComment, []any{p.Comment}}}
+				return []bump{{query: bumpReviewComment, args: []any{p.Comment}}}
 			}),
 		},
 		prdomain.TypeReviewCommentDeleted: pull(true, "review_comment_deleted"),
@@ -237,14 +256,30 @@ func runBumps(table map[eventlog.Type]rule) func(context.Context, *sql.Tx, event
 		if err != nil {
 			return err
 		}
-		return applyBumps(ctx, tx, ev, rows)
+		var delay time.Duration
+		if r.Delayed {
+			s, err := consistproj.Load(ctx, tx)
+			if err != nil {
+				return fmt.Errorf("delayed bump: %w", err)
+			}
+			delay = time.Duration(s.UpdatedAtDelay) * time.Second
+		}
+		return applyBumps(ctx, tx, ev, rows, delay)
 	}
 }
 
-// applyBumps runs the bumps a rule named.
-func applyBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event, rows []bump) error {
+// applyBumps runs the bumps a rule named, delaying the pull requests' by
+// delay if it isn't 0.
+func applyBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event, rows []bump, delay time.Duration) error {
+	if err := exec(ctx, tx, settlePending, ts(ev)); err != nil {
+		return err
+	}
 	for _, b := range rows {
-		if err := exec(ctx, tx, b.query, append([]any{ts(ev)}, b.args...)...); err != nil {
+		query, args := b.query, append([]any{ts(ev)}, b.args...)
+		if delay > 0 && b.later != "" {
+			query, args = b.later, append([]any{ts(ev), projection.FormatTime(ev.At.Add(delay))}, b.args...)
+		}
+		if err := exec(ctx, tx, query, args...); err != nil {
 			return err
 		}
 	}

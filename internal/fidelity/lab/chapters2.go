@@ -13,6 +13,16 @@ import (
 // the first read after (about 2 s; docs/domain-pull-requests.md).
 const mergeableAfter = 2 * time.Second
 
+// bumpDelay is how many seconds after a review, a reply or a dismissal
+// GitHub's bump of the pull request's updatedAt became readable in the
+// captures, and the window in which a second one is dropped: about 10 s
+// (docs/domain-pull-requests.md "updatedAt").
+const bumpDelay = 10
+
+// mergeableAfterPush is how many seconds mergeable read null after a push to
+// the head in the captures: null from 2 to 6 s, known by 9 s (once by 5 s).
+const mergeableAfterPush = 7
+
 // reviewDecision is captures/20261129T035127Z-review-decision: sandbox-b #1
 // under branch protection, through the review decision rules.
 func reviewDecision() []act {

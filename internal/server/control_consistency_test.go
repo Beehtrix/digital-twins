@@ -1,0 +1,46 @@
+package server
+
+import (
+	"net/http"
+	"testing"
+)
+
+func TestConsistency(t *testing.T) {
+	t.Parallel()
+
+	f := newStep(t)
+	if r := f.do(http.MethodGet, "/_twin/consistency", "", ""); r.status != http.StatusOK || r.body != `{"updated_at_delay":0,"mergeable_delay":0,"mergeable_push_delay":0}` {
+		t.Errorf("default: %d %s, want consistent", r.status, r.body)
+	}
+	// A setting is an event; a field left out keeps its value.
+	r := f.do(http.MethodPost, "/_twin/consistency", "", `{"updated_at_delay":10}`)
+	want := `{"appended":[{"seq":10,"at":"2026-01-01T00:01:00Z","actor":"twin","type":"consistency_set","payload":{"updated_at_delay":10}}]}`
+	if r.status != http.StatusOK || r.body != want {
+		t.Errorf("set: %d %s\nwant %s", r.status, r.body, want)
+	}
+	f.do(http.MethodPost, "/_twin/consistency", "", `{"mergeable_delay":2}`)
+	if r := f.do(http.MethodGet, "/_twin/consistency", "", ""); r.body != `{"updated_at_delay":10,"mergeable_delay":2,"mergeable_push_delay":0}` {
+		t.Errorf("after two changes: %s", r.body)
+	}
+	// A change scheduled for later isn't in force yet.
+	f.do(http.MethodPost, "/_twin/consistency", "", `{"at":"2026-02-01T00:00:00Z","updated_at_delay":0}`)
+	if r := f.do(http.MethodGet, "/_twin/consistency", "", ""); r.body != `{"updated_at_delay":10,"mergeable_delay":2,"mergeable_push_delay":0}` {
+		t.Errorf("with a later change scheduled: %s", r.body)
+	}
+
+	for body, status := range map[string]int{
+		`{}`:                        http.StatusUnprocessableEntity,
+		`{"updated_at_delay":-1}`:   http.StatusUnprocessableEntity,
+		`{"mergeable_delay":86400}`: http.StatusUnprocessableEntity,
+		`{"search_lag":3}`:          http.StatusBadRequest,
+	} {
+		if r := f.do(http.MethodPost, "/_twin/consistency", "", body); r.status != status {
+			t.Errorf("%s: %d %s, want %d", body, r.status, r.body, status)
+		}
+	}
+	// Only the harness sets consistency.
+	r = f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"consistency_set","payload":{"updated_at_delay":1}}`)
+	if r.status != http.StatusUnprocessableEntity {
+		t.Errorf("bob setting consistency: %d %s", r.status, r.body)
+	}
+}

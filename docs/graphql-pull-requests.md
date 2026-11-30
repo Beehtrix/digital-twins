@@ -42,7 +42,7 @@ Keyed cursors are made by `projection.Paginate` (now with an optional second key
 
 ## Derived fields and constants
 
-- **`mergeable`** is `UNKNOWN` until a `mergeability_calculated` event says otherwise, and always for a merged pull request (observed). The "unknown for N seconds" rule is backlog (`mergeable-timing-toggles`).
+- **`mergeable`** is `UNKNOWN` until a `mergeability_calculated` event says otherwise, and always for a merged pull request (observed). It is also `UNKNOWN` for the `mergeable_delay` and `mergeable_push_delay` [consistency settings](consistency.md) after an open, a reopen or a head move (card 023).
 - **`reviewDecision`** is the projection's `reviews` system's (card 014), by the rules in [domain-pull-requests.md](domain-pull-requests.md#review-decision): each writer's latest approval or change request is their vote, a change request wins, a rule's count decides between `APPROVED` and `REVIEW_REQUIRED`, and without a rule it is null until someone gives a verdict (captured). Stale approvals read `DISMISSED`, with the push's time as their `updatedAt`.
 - **`authorAssociation`** is computed at read time from membership, grants and merged commits (`read_assoc.go`).
 - **Threads**: `isCollapsed` equals `isResolved` (observed); `line` and `startLine` are null when outdated, and a current one-line thread's `startLine` equals its `line` (observed).

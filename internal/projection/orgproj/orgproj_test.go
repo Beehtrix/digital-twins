@@ -57,7 +57,7 @@ func newWorld(t *testing.T, step time.Duration) *world {
 	})
 	l.Subscribe(p)
 	// Reads release what the clock has reached, as the server will.
-	p.Bind(func() error { _, err := l.Release(); return err }) //nolint:wrapcheck // a test
+	p.Bind(func() (time.Time, error) { _, err := l.Release(); return clk.Now(), err })
 	return &world{t: t, log: l, org: d, proj: p, clock: clk}
 }
 

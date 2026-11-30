@@ -25,6 +25,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/consistdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/story"
 )
@@ -77,6 +78,10 @@ func Tell() (*story.World, error) {
 	slices.SortStableFunc(acts, func(a, b act) int { return a.at.Compare(b.at) })
 	// Every event of an act happens at the act's moment.
 	w := story.New(acts[0].at, story.WithStep(0))
+	// GitHub's delays, as captured (docs/domain-pull-requests.md).
+	w.Delays(consistdomain.Settings{
+		UpdatedAtDelay: bumpDelay, MergeableDelay: int(mergeableAfter / time.Second), MergeablePushDelay: mergeableAfterPush,
+	})
 	for _, a := range acts {
 		w.At(a.at)
 		a.do(w)

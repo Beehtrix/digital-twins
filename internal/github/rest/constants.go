@@ -62,9 +62,10 @@ func orgSafe() []string {
 // list must change.
 func repoSafe() []string { return slices.Concat(orgSafe(), prSafe(), faultSafe()) }
 
-// faultSafe are the fault domain's event types (card 021): harness rules about
-// how the twin answers, which change nothing GitHub stores.
-func faultSafe() []string { return []string{"fault_scripted", "faults_cleared"} }
+// faultSafe are the harness's event types that change how the twin answers
+// but nothing GitHub stores: the fault domain's rules (card 021) and the
+// consistency settings (card 023), which delay only pull request fields.
+func faultSafe() []string { return []string{"fault_scripted", "faults_cleared", "consistency_set"} }
 
 // prSafe are the pull request domain's event types, reviewed for both groups.
 func prSafe() []string {

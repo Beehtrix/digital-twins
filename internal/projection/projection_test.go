@@ -62,7 +62,7 @@ func newProjection(t *testing.T, modules ...projection.Module) *projection.Proje
 	if err != nil {
 		t.Fatal(err)
 	}
-	p.Bind(func() error { return nil })
+	p.Bind(func() (time.Time, error) { return time.Time{}, nil })
 	return p
 }
 
@@ -253,11 +253,11 @@ func TestReadNeedsAFreshnessFunction(t *testing.T) {
 		t.Errorf("read before Bind: %v, want ErrUnbound", err)
 	}
 	calls := 0
-	p.Bind(func() error { calls++; return nil })
+	p.Bind(func() (time.Time, error) { calls++; return time.Time{}, nil })
 	if _, err := p.Read(ctx); err != nil || calls != 1 {
 		t.Errorf("read: %v after %d freshness calls, want 1", err, calls)
 	}
-	p.Bind(func() error { return errBoom })
+	p.Bind(func() (time.Time, error) { return time.Time{}, errBoom })
 	if _, err := p.Read(ctx); !errors.Is(err, projection.ErrStale) || !errors.Is(err, errBoom) {
 		t.Errorf("read with a failing freshness function: %v, want ErrStale", err)
 	}

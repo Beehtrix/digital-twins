@@ -10,6 +10,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/consistproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/faultproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
@@ -27,17 +28,17 @@ func newLog(t *testing.T, t0 time.Time) (*eventlog.Log, *projection.Projection) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := projection.New(orgproj.New(), prproj.New(), faultproj.New())
+	p, err := projection.New(orgproj.New(), consistproj.New(), prproj.New(), faultproj.New())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = p.Close() })
 	l.Subscribe(p)
-	p.Bind(func() error {
+	p.Bind(func() (time.Time, error) {
 		if _, err := l.Release(); err != nil {
-			return fmt.Errorf("release: %w", err)
+			return time.Time{}, fmt.Errorf("release: %w", err)
 		}
-		return nil
+		return clk.Now(), nil
 	})
 	return l, p
 }

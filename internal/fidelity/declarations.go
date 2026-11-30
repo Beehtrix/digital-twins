@@ -15,7 +15,7 @@ const (
 	causeLabels      = "label deletion and default labels are not modelled"
 	causeReviewEdit  = "review body edits are not modelled"
 	causeAsync       = "GitHub's asynchronous writes and bumps"
-	causeMergeable   = "mergeable doesn't reset to null after a push or reopen"
+	causeMergeable   = "GitHub's mergeable window after a push varies"
 	causeValidation  = "GraphQL validation errors are gqlgen's, not GitHub's"
 	causeSortLag     = "GitHub's sort key lags updatedAt for a few seconds"
 	causeEdge        = "some errors come from GitHub's edge, with its headers"
@@ -72,18 +72,17 @@ func pullDeclarations() []Declared {
 		labels     = "the lab deletes a label (03:48:46) and labels with GitHub's default \"bug\"; the twin has no label deletion and creates no default labels, so the renamed label stays on the pull request and \"bug\" isn't default (backlog: label-deletion-and-defaults)"
 		specGap    = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
 		reviewEdit = "the lab edits a review's body (03:52:04); there is no event for it, so the twin keeps the old body (backlog: review-body-edits)"
-		async      = "GitHub applies some writes after it answers them: a review bumps the pull request's updatedAt about 10 s late, a push reaches the pull request about 1 s after pushed_at, a force push didn't bump it at all, and some writes straddle a second; the twin applies each cause in its tick (bump-timing is out of scope; backlog: delayed-updatedat-bumps)"
-		mergeable  = "GitHub's mergeable reads null for a few seconds after a push or a reopen; the twin computes it once, from the seeded event, and never resets it (backlog: mergeable-timing-toggles)"
+		async      = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023): a push reaches the pull request about 1 s after pushed_at, a force push didn't bump it at all, and some writes straddle a second; the twin applies each cause in its tick (backlog: push-visibility-lag)"
+		mergeable  = "after a push to the head GitHub's mergeable read null from 2 to 6 s and was known by 9 s, but once known again at 5 s; the lab's mergeable_push_delay is 7 s, which fits every other read (card 023)"
 	)
 	var d []Declared
-	for _, sc := range []string{scPRBumps, scReviewDecision} {
-		d = append(d,
-			Declared{Cause: causeMergeable, Reason: mergeable, Scenario: sc, Where: "body*mergeable", Kind: DivType},
-		)
-	}
 	d = append(d, lagDeclarations(async)...)
 	return append(d,
-		Declared{Cause: causeMergeable, Reason: mergeable, Scenario: scPRBumps, Where: "body*mergeable", Kind: DivValue},
+		Declared{Cause: causeMergeable, Reason: mergeable, Scenario: scPRBumps, Steps: []int{153}, Where: "body.mergeable", Kind: DivType},
+		// Read within a second of a push, before it reached the pull request
+		// on GitHub, mergeable still had the old head's value; the twin has
+		// the push, so it reads null.
+		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167, 176}, Where: "body.mergeable", Kind: DivType},
 		Declared{Cause: causeTestMerge, Reason: testMerge, Where: "body*merge_commit_sha", Kind: DivType},
 		Declared{Cause: causeSpecGap, Reason: specGap, Where: "body*labels[*].archived_at", Kind: DivMissing},
 		Declared{Cause: causeLabels, Reason: labels, Where: "body*labels*", Kind: DivExtra},
@@ -132,13 +131,15 @@ func lagDeclarations(async string) []Declared {
 		lag(causeAsync, async, scPRBumps, 151, 152, 167, 172, 176, 181, 184),
 		// The issue comment edit (03:50:50), read a second later, unseen.
 		lag(causeAsync, async, scPRBumps, 192),
-		// Reviews, the reply, the review body edit, the approval, the change
-		// request, the comment, the dismissal: delayed bumps.
-		lag(causeAsync, async, scPRBumps, 240, 248, 251, 253, 285, 293, 296, 301, 312, 317, 336, 341, 344, 349, 352, 357),
+		// Writes that straddle a second: the review whose updatedAt is a
+		// second after its createdAt (251), the reply's bump a second after
+		// the reply (253), the review body edit's (285). The reviews' 10 s
+		// delay itself is modelled (the lab's updated_at_delay).
+		lag(causeAsync, async, scPRBumps, 251, 253, 285),
 		// The head branch deleted 8 s after the merge, read before it showed.
 		lag(causeAsync, async, scPRBumps, 397),
-		// Five reviews, then pushes with stale dismissal on and off, the
-		// dismissal and two more reviews.
-		lag(causeAsync, async, scReviewDecision, 16, 24, 29, 32, 37, 40, 45, 48, 53, 57, 69, 85, 89, 94, 97, 102, 106, 118, 122, 127),
+		// A review created a second before it was submitted (29), and the
+		// pushes that reached the PR a second after pushed_at (57, 106).
+		lag(causeAsync, async, scReviewDecision, 29, 57, 106),
 	)
 }

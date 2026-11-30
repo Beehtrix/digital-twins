@@ -158,16 +158,24 @@ func pullTables() []string {
 		frozen_merge_base_sha TEXT,
 		milestone_id INTEGER REFERENCES milestones (id),
 		created_at TEXT NOT NULL,
+		-- updated_at is the last bump readable once any pending one is; a
+		-- delayed bump (bump.go, consistency's updated_at_delay) waits in
+		-- pending_updated_at until the clock reaches pending_visible_at.
 		updated_at TEXT NOT NULL,
+		pending_updated_at TEXT,
+		pending_visible_at TEXT,
 		closed_at TEXT,
 		merged_at TEXT,
 		merged_by_id INTEGER REFERENCES actors (id),
 		merge_commit_sha TEXT,
 		merge_method TEXT,
 		-- seeded by mergeability_calculated; NULL until the first one. The read
-		-- side hides it for N seconds (docs/domain-pull-requests.md).
+		-- side hides it until mergeable_hidden_until (docs/domain-pull-requests.md).
 		conflicting INTEGER,
 		mergeability_at TEXT,
+		-- mergeable reads null until the clock reaches this: the last open,
+		-- reopen or head move plus consistency's mergeable_delay.
+		mergeable_hidden_until TEXT,
 		-- derived
 		head_sha TEXT,
 		base_sha TEXT,

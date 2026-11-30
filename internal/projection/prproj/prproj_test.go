@@ -11,6 +11,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/consistproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
@@ -23,6 +24,9 @@ type twin struct {
 	org  *orgdomain.Domain
 	pr   *prdomain.Domain
 	proj *projection.Projection
+	// now is the moment reads are made at, if set; otherwise the time of the
+	// last event (the log has no clock).
+	now time.Time
 }
 
 func newTwin(t *testing.T) *twin {
@@ -44,7 +48,7 @@ func newTwin(t *testing.T) *twin {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := projection.New(orgproj.New(), prproj.New())
+	p, err := projection.New(orgproj.New(), consistproj.New(), prproj.New())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,8 +58,18 @@ func newTwin(t *testing.T) *twin {
 		}
 	})
 	l.Subscribe(p)
-	p.Bind(func() error { _, err := l.Release(); return err }) //nolint:wrapcheck // a test
-	return &twin{t: t, log: l, org: org, pr: pr, proj: p}
+	w := &twin{t: t, log: l, org: org, pr: pr, proj: p}
+	p.Bind(func() (time.Time, error) {
+		if !w.now.IsZero() {
+			return w.now, nil
+		}
+		var last time.Time
+		if evs := l.Events(); len(evs) > 0 {
+			last = evs[len(evs)-1].At
+		}
+		return last, nil
+	})
+	return w
 }
 
 // replay appends events (a story's) to the twin one by one, calling after for
@@ -97,7 +111,7 @@ func (w *twin) db() projection.ReadDB {
 // rebuilt is the dump of a fresh projection built from the log's events.
 func (w *twin) rebuilt() string {
 	w.t.Helper()
-	p, err := projection.New(orgproj.New(), prproj.New())
+	p, err := projection.New(orgproj.New(), consistproj.New(), prproj.New())
 	if err != nil {
 		w.t.Fatal(err)
 	}

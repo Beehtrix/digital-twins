@@ -1,0 +1,134 @@
+// Package consistdomain is the event-log domain of the twin's consistency
+// settings (card 023): the toggles that turn on real GitHub's
+// inconsistencies, which the twin leaves off by default ("consistent by
+// default, inconsistent on request", AGENTS.md). Its events are the twin's
+// own, not GitHub's, so only the harness ("twin") causes them.
+//
+// A setting is an event so that it goes through the one append function: a
+// seed can carry it, GET /_twin/events saves it, and a future-dated one takes
+// effect when the clock reaches it. A setting applies to the events after it:
+// a delay is fixed in the tick of the event it delays, so changing a setting
+// never changes what an earlier event did.
+package consistdomain
+
+import (
+	"fmt"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+)
+
+// TypeConsistencySet is the one event type.
+const TypeConsistencySet eventlog.Type = "consistency_set"
+
+// MaxDelay is the longest delay a setting takes, in seconds: an hour, far
+// beyond anything observed (about 10 s), so a typo in a seed fails loudly
+// rather than hiding a pull request's updates for a day.
+const MaxDelay = 3600
+
+// Settings are the inconsistencies in force. Zero is consistent: every
+// value is readable in the tick that computes it.
+type Settings struct {
+	// UpdatedAtDelay is how many seconds after a delayed cause (a review, a
+	// reply, a dismissal, a review comment deleted: the rows marked delayed
+	// in docs/domain-pull-requests.md "updatedAt") the pull request's
+	// updatedAt bump becomes readable; a delayed bump arriving while one is
+	// pending is dropped. Lists ordered by updated sort, and build cursors,
+	// on the readable value. 0 bumps at once.
+	UpdatedAtDelay int `json:"updated_at_delay"`
+	// MergeableDelay is how many seconds mergeable reads null (UNKNOWN)
+	// after a pull request is opened or reopened (captured: null at once,
+	// known 2 s later).
+	MergeableDelay int `json:"mergeable_delay"`
+	// MergeablePushDelay is the same after its head moves, a push to its head
+	// branch: longer on GitHub, which first takes the push to the pull
+	// request (captured: null from 2 to 6 s, known by 9 s, once by 5 s).
+	MergeablePushDelay int `json:"mergeable_push_delay"`
+}
+
+// ConsistencySet changes the settings. A field left out keeps its value.
+type ConsistencySet struct {
+	UpdatedAtDelay     *int `json:"updated_at_delay,omitempty"`
+	MergeableDelay     *int `json:"mergeable_delay,omitempty"`
+	MergeablePushDelay *int `json:"mergeable_push_delay,omitempty"`
+}
+
+// EventType implements eventlog.Payload.
+func (ConsistencySet) EventType() eventlog.Type { return TypeConsistencySet }
+
+// Unstepped implements eventlog.Unstepped: a setting isn't a GitHub write, so
+// it doesn't move a step clock.
+func (ConsistencySet) Unstepped() {}
+
+// fields pairs each of the event's fields with its name and the setting it
+// changes, in a fixed order.
+func (c ConsistencySet) fields(s *Settings) []struct {
+	name    string
+	v       *int
+	setting *int
+} {
+	return []struct {
+		name    string
+		v       *int
+		setting *int
+	}{
+		{"updated_at_delay", c.UpdatedAtDelay, &s.UpdatedAtDelay},
+		{"mergeable_delay", c.MergeableDelay, &s.MergeableDelay},
+		{"mergeable_push_delay", c.MergeablePushDelay, &s.MergeablePushDelay},
+	}
+}
+
+// Apply returns s with the event's fields changed.
+func (c ConsistencySet) Apply(s Settings) Settings {
+	for _, f := range c.fields(&s) {
+		if f.v != nil {
+			*f.setting = *f.v
+		}
+	}
+	return s
+}
+
+// Validate reports what is wrong with the event, wrapping eventlog.ErrInvalid.
+func (c ConsistencySet) Validate() error {
+	var s Settings
+	given := false
+	for _, f := range c.fields(&s) {
+		if f.v == nil {
+			continue
+		}
+		given = true
+		if *f.v < 0 || *f.v > MaxDelay {
+			return fmt.Errorf("%w: consistency_set: %s must be 0 to %d seconds, not %d", eventlog.ErrInvalid, f.name, MaxDelay, *f.v)
+		}
+	}
+	if !given {
+		return fmt.Errorf("%w: consistency_set: give at least one of updated_at_delay, mergeable_delay and mergeable_push_delay", eventlog.ErrInvalid)
+	}
+	return nil
+}
+
+// Domain implements eventlog.Domain. A setting depends on nothing, so it
+// keeps no state.
+type Domain struct{}
+
+var _ eventlog.Domain = Domain{}
+
+// New returns the domain.
+func New() Domain { return Domain{} }
+
+// Payloads implements eventlog.Domain.
+func (Domain) Payloads() []eventlog.Payload { return []eventlog.Payload{ConsistencySet{}} }
+
+// Check implements eventlog.Domain.
+func (Domain) Check(ev eventlog.Event) error {
+	if ev.Actor != orgdomain.HarnessActor {
+		return fmt.Errorf("%w: only the harness (%q) sets consistency, not %q", eventlog.ErrNotAllowed, orgdomain.HarnessActor, ev.Actor)
+	}
+	if p, ok := ev.Payload.(ConsistencySet); ok {
+		return p.Validate()
+	}
+	return nil
+}
+
+// Apply implements eventlog.Domain.
+func (Domain) Apply(eventlog.Event) {}

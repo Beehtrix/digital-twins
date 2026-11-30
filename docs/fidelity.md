@@ -80,27 +80,27 @@ Each recorded value counts as one comparison, and a missing object counts every 
 | `auto_init`'s commit 2 s after the repository | [auto-init-commit-time](../tasks/backlog/auto-init-commit-time.md) |
 | No test merge commit | [test-merge-commits](../tasks/backlog/test-merge-commits.md) |
 | Label deletion, default labels; review body edits | [label-deletion-and-defaults](../tasks/backlog/label-deletion-and-defaults.md), [review-body-edits](../tasks/backlog/review-body-edits.md) |
-| Asynchronous writes and bumps; the lagging sort key | [delayed-updatedat-bumps](../tasks/backlog/delayed-updatedat-bumps.md) |
-| `mergeable` doesn't reset to `null` after a push | [mergeable-timing-toggles](../tasks/backlog/mergeable-timing-toggles.md) |
+| Asynchronous writes beyond the modelled delays: a push reaching the PR about 1 s late, writes straddling a second; the lagging sort key | [push-visibility-lag](../tasks/backlog/push-visibility-lag.md), [consistency](consistency.md#evidence-and-what-isnt-modelled) |
+| GitHub's `mergeable` window after a push varies (one of four known at 5 s) | [consistency](consistency.md#evidence-and-what-isnt-modelled) (nothing to fix: the lab's 7 s fits the rest) |
 | gqlgen's validation errors | [graphql-validation-errors](../tasks/backlog/graphql-validation-errors.md) |
 | Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
 
 ## The lab world
 
-`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`), each act at the time GitHub's response gave. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
+`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`), each act at the time GitHub's response gave. It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 2 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
 
 ## Scenarios and scores
 
-`internal/fidelity/scenarios.go` maps each scenario to its capture. `bump-timing` is not replayed (the seconds of delayed bumps are out of scope), nor `page-cap` (it reads `cli/cli`, which the lab doesn't hold; `edges` covers the cap).
+`internal/fidelity/scenarios.go` maps each scenario to its capture. `bump-timing` is not replayed yet (the delays it measured are what `updated_at_delay` models: [consistency](consistency.md)), nor `page-cap` (it reads `cli/cli`, which the lab doesn't hold; `edges` covers the cap).
 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
 | `reads`           | 83.2%    | 0           |
 | `ties`            | 86.7%    | 0           |
 | `pr-bumps`        | 80.6%    | 0           |
-| `review-decision` | 81.3%    | 0           |
+| `review-decision` | 82.0%    | 0           |
 | `edges`           | 93.5%    | 0           |
-| total             | 84.3%    | 0           |
+| total             | 84.4%    | 0           |
 
 The rest is mostly not implemented (`issues/get`, nested fields) and declared causes; `mise run fidelity` prints it by area and cause.
 

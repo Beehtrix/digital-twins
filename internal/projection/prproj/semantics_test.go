@@ -13,6 +13,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/consistproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/story"
@@ -227,7 +228,7 @@ func TestApplyFailsWhenItHitsNoRow(t *testing.T) {
 		prdomain.LabelChanged{Repo: "acme/api", Label: "bug", Name: new("x")},
 		prdomain.ReviewCommentDeleted{Repo: "acme/api", Number: 1, Comment: 5},
 	} {
-		proj, err := projection.New(orgproj.New(), prproj.New())
+		proj, err := projection.New(orgproj.New(), consistproj.New(), prproj.New())
 		if err != nil {
 			t.Fatal(err)
 		}

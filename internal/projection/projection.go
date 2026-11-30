@@ -31,6 +31,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 
@@ -94,7 +95,7 @@ type Projection struct {
 	byType  map[eventlog.Type]Module
 	db      *sql.DB
 	applied int64
-	fresh   func() error
+	fresh   func() (time.Time, error)
 }
 
 var _ eventlog.Observer = (*Projection)(nil)
@@ -140,6 +141,15 @@ func (p *Projection) open(ctx context.Context) (*sql.DB, error) {
 	}
 	if err := p.createSchema(ctx, tx); err != nil {
 		return nil, errors.Join(err, tx.Rollback(), db.Close())
+	}
+	// The read clock is the moment the current read is made at, set by Read.
+	// It is a temporary table, so it is not part of the projection's state:
+	// a rebuild doesn't carry it and nothing a tick writes depends on it.
+	for _, s := range []string{`CREATE TEMP TABLE read_clock (now TEXT NOT NULL) STRICT`,
+		`INSERT INTO temp.read_clock (now) VALUES ('')`} {
+		if _, err := tx.ExecContext(ctx, s); err != nil {
+			return nil, errors.Join(fmt.Errorf("%w: read clock: %w", ErrDatabase, err), tx.Rollback(), db.Close())
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, errors.Join(fmt.Errorf("%w: commit schema: %w", ErrDatabase, err), db.Close())
@@ -239,10 +249,19 @@ type ReadDB interface {
 }
 
 // Bind gives the projection the function that makes it current: the server
-// passes one that releases the log's due events (Log.Release), so a read can
-// never see a projection that is behind the clock. It must not be called from
-// inside a tick.
-func (p *Projection) Bind(fresh func() error) { p.fresh = fresh }
+// passes one that releases the log's due events (Log.Release) and returns the
+// clock's now, so a read can never see a projection that is behind the clock,
+// and a read-side visibility rule (ReadNow) knows the moment it is read at.
+// It must not be called from inside a tick.
+func (p *Projection) Bind(fresh func() (time.Time, error)) { p.fresh = fresh }
+
+// ReadNow is SQL for the moment the current read is made at, the clock's now
+// as Read last saw it, stored as FormatTime does. Reads use it for GitHub's
+// "visible N seconds later" rules (a delayed updatedAt bump, mergeable read
+// as null), which hide what a tick already computed until the clock reaches
+// a time the tick wrote down. Systems must not use it: a tick depends only on
+// its event.
+const ReadNow = `(SELECT now FROM temp.read_clock)`
 
 // Read makes the projection current and returns the database for one read.
 // It is the only way to reach the database, so a read can't skip the
@@ -256,8 +275,12 @@ func (p *Projection) Read(ctx context.Context) (ReadDB, error) {
 	if p.fresh == nil {
 		return nil, ErrUnbound
 	}
-	if err := p.fresh(); err != nil {
+	now, err := p.fresh()
+	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrStale, err)
+	}
+	if _, err := p.db.ExecContext(ctx, `UPDATE temp.read_clock SET now = ?`, FormatTime(now)); err != nil {
+		return nil, fmt.Errorf("%w: set the read clock: %w", ErrDatabase, err)
 	}
 	return p.db, nil
 }

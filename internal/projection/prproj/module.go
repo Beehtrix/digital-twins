@@ -75,7 +75,10 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 //     reviewDecision (decision.go). It runs for every event, because a
 //     reviewer's permission, which the organisation domain changes, decides
 //     whether their review counts.
-//  6. updated_at: bumps, by the table in bump.go (one rule per event type).
+//  6. updated_at: bumps, by the table in bump.go (one rule per event type),
+//     delayed when the consistency settings say so.
+//  7. mergeable: when mergeable reads null after an open, reopen or head move
+//     (mergeable.go).
 func (m *Module) Systems() []projection.System {
 	own := func(ev eventlog.Event) bool { _, ok := m.handlers[ev.Type()]; return ok }
 	return []projection.System{
@@ -85,6 +88,7 @@ func (m *Module) Systems() []projection.System {
 		{Name: "counts", Run: ifOwn(own, runCounts)},
 		{Name: "reviews", Run: runReviews},
 		{Name: "updated_at", Run: runBumps(m.bumps)},
+		{Name: "mergeable", Run: ifOwn(own, runMergeableTiming)},
 	}
 }
 

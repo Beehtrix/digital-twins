@@ -48,6 +48,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/domains"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/consistproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/faultproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
@@ -88,7 +89,9 @@ type Twin struct {
 	reader *orgproj.Reader
 	pulls  *prproj.Reader
 	faults *faultproj.Reader
-	logger *slog.Logger
+	// consistency reads the consistency settings (card 023).
+	consistency *consistproj.Reader
+	logger      *slog.Logger
 
 	// hits counts what each fault rule has matched and faulted, by rule ID.
 	// It depends on requests, not events, so it isn't in the log (faults.go).
@@ -122,7 +125,7 @@ func New(cfg Config) (*Twin, error) {
 		return nil, fmt.Errorf("event log: %w", err)
 	}
 
-	p, err := projection.New(orgproj.New(), prproj.New(), faultproj.New())
+	p, err := projection.New(orgproj.New(), consistproj.New(), prproj.New(), faultproj.New())
 	if err != nil {
 		return nil, fmt.Errorf("projection: %w", err)
 	}
@@ -135,10 +138,16 @@ func New(cfg Config) (*Twin, error) {
 	t.reader = orgproj.NewReader(p)
 	t.pulls = prproj.NewReader(p, t.reader)
 	t.faults = faultproj.NewReader(p)
+	t.consistency = consistproj.NewReader(p)
 	// Every read goes through Projection.Read, which releases what the clock
 	// has reached first, so a read can't see a projection that is behind a
 	// wall clock. There is no way around it.
-	p.Bind(t.release)
+	p.Bind(func() (time.Time, error) {
+		if err := t.release(); err != nil {
+			return time.Time{}, err
+		}
+		return t.clock.Now(), nil
+	})
 	return t, nil
 }
 

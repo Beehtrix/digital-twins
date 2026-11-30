@@ -68,7 +68,7 @@ Don't emulate git: write real repos and serve them with real git.
 
 ## Seeding
 
-- A JSONL seed file loaded at startup, and control endpoints (`/_twin/events`, `/_twin/clock`, `/_twin/faults`), all through the one append function.
+- A JSONL seed file loaded at startup, and control endpoints (`/_twin/events`, `/_twin/clock`, `/_twin/faults`, `/_twin/consistency`), all through the one append function.
 - Stories are written with a Go fluent builder, e.g. `w.Repo("acme/api").PR(42).By("alice").At(t0).Review(...)`, serialised to JSONL. A seeded random generator for volume comes later.
 - A small, curated base world you can talk about (2–3 repos, about 20 PRs, a few named users, fixed dates), plus small targeted stories layered on top for boundaries: 100 vs 101 items at page edges and in nested connections, sync window edges, same-second updates, empty backfill windows, items updated during pagination, and commits with old author or committer dates.
 
@@ -154,6 +154,7 @@ Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and check
 - [GraphQL organisation domain](docs/graphql-organisation.md): which GraphQL fields resolve for the organisation domain, what each viewer sees, how connections, cursors and errors behave, and what of it was observed on real GitHub.
 - [REST pull requests](docs/rest-pull-requests.md): the pull request domain over REST: the 17 operations, where each field comes from (modelled, derived or a documented constant), the query parameter quirks, `Link` headers and 404s, what was observed on real GitHub, and what is deferred.
 - [Faults](docs/faults.md): the `/_twin/faults` control plane: rules as events, matching and counting calls, each effect's shape (rate limits, 502, 503, timeouts) with its evidence, and what replay means when firings depend on requests.
+- [Consistency settings](docs/consistency.md): the `/_twin/consistency` delays (a late, coalescing `updatedAt` bump, `mergeable` null after a change), fixed in the tick and hidden at read time, with their evidence and what isn't modelled.
 - [GraphQL pull requests](docs/graphql-pull-requests.md): which GraphQL fields resolve for the pull request domain, visibility, the keyed and positional cursors, derived fields and constants, what is not implemented, and what was observed on real GitHub.
 - [Git](docs/git.md): how clones are served over smart HTTP at GitHub's paths: bare repositories written from the projection, `git http-backend`, the refs (`refs/pull/N/head`), who may clone what with GitHub's observed answers, how to point a consumer at it (`insteadOf`), and why not go-git.
 - [Fidelity replay](docs/fidelity.md): how captures become recordings, how they replay against the `ghtwin-lab` lab world, how values are matched and scored, and the declared divergences by root cause; `mise run fidelity`.
