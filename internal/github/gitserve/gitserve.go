@@ -1,0 +1,329 @@
+// Package gitserve serves the twin's repositories to git over smart HTTP, at
+// GitHub's paths (https://github.com/owner/repo.git), with real git: each
+// request writes the repository's visible state into a bare repository
+// (internal/gitrepo) and hands the request to `git http-backend`. See
+// docs/git.md.
+//
+// What GitHub answers, observed 2026-11-30 against github.com with curl,
+// anonymous and read-only:
+//
+//   - A public repository is served to anyone: v0 and v2 advertisements, the
+//     ".git" suffix optional, owner and name case-insensitive.
+//   - A repository that doesn't exist, asked anonymously: 401 with
+//     WWW-Authenticate: Basic realm="git", charset="UTF-8", Cache-Control:
+//     no-store, the service's content type, and the body "Repository not
+//     found." (no newline). Git then asks for credentials.
+//   - A token nobody issued, as Basic's password: 401 with WWW-Authenticate:
+//     Basic realm="GitHub", text/plain, "Invalid username or token. Password
+//     authentication is not supported for Git operations."
+//   - info/refs without a service (dumb HTTP): 403 text/plain, "Please
+//     upgrade your git client." and a line about dumb HTTP, CRLF-terminated.
+//
+// Believed: a private repository the caller can't see answers as one that
+// doesn't exist (anonymously the 401 above; with a token, a 404 with the same
+// body), as REST's 404 does; and Authorization schemes other than Basic are
+// refused as a bad token.
+package gitserve
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"net/http"
+	"net/http/cgi" //nolint:gosec // G504: httpoxy (CVE-2016-5386) is fixed since Go 1.6.3, which drops the Proxy header; the module needs a far later Go
+	"net/url"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitrepo"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+)
+
+// Sentinel errors.
+var (
+	// ErrNoGit means the git binary isn't installed, so nothing can be served.
+	ErrNoGit = errors.New("git is not installed")
+	// ErrServe means a git request failed in the twin.
+	ErrServe = errors.New("serve git")
+)
+
+// Services, as git names them.
+const (
+	uploadPack  = "git-upload-pack"
+	receivePack = "git-receive-pack"
+	infoRefs    = "info/refs"
+)
+
+// Twin is what the handler needs of the twin: *twin.Twin.
+type Twin interface {
+	Exclusive(fn func() error) error
+}
+
+// Handler serves git requests. Create one with New.
+type Handler struct {
+	twin  Twin
+	authn *auth.Authenticator
+	pulls *prproj.Reader
+	dir   string
+	git   string
+	// maxBody caps a request body; the server's own cap applies first.
+	maxBody int64
+}
+
+// New returns a handler that writes repositories under dir (one bare
+// repository per repository ID) and serves them with the git binary on PATH.
+// If git isn't installed every request answers 500 saying so.
+func New(t Twin, authn *auth.Authenticator, pulls *prproj.Reader, dir string) *Handler {
+	git, err := exec.LookPath("git")
+	if err != nil {
+		git = ""
+	}
+	return &Handler{twin: t, authn: authn, pulls: pulls, dir: dir, git: git, maxBody: 32 << 20}
+}
+
+// Request is a git request's parts, from its path.
+type Request struct {
+	// Repo is "owner/name" as the path spells it, without ".git".
+	Repo string
+	// Rest is what follows the repository: "info/refs", "git-upload-pack" or
+	// "git-receive-pack".
+	Rest string
+}
+
+// Match reports whether a path is one of git's smart HTTP endpoints for a
+// repository: /owner/name[.git]/info/refs, /git-upload-pack or
+// /git-receive-pack. Anything else is not git's, and the caller serves it as
+// it would.
+func Match(path string) (Request, bool) {
+	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	var rest string
+	switch {
+	case len(parts) == 4 && parts[2] == "info" && parts[3] == "refs":
+		rest = infoRefs
+	case len(parts) == 3 && (parts[2] == uploadPack || parts[2] == receivePack):
+		rest = parts[2]
+	default:
+		return Request{}, false
+	}
+	owner, name := parts[0], strings.TrimSuffix(parts[1], ".git")
+	if owner == "" || name == "" {
+		return Request{}, false
+	}
+	return Request{Repo: owner + "/" + name, Rest: rest}, true
+}
+
+// ServeHTTP serves one git request. The body is read before the twin is
+// held, so a slow client can't hold it; the response is buffered and written
+// after it is released.
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	req, ok := Match(r.URL.Path)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	service := req.Rest
+	if req.Rest == infoRefs {
+		service = r.URL.Query().Get("service")
+		if service == "" {
+			writeText(w, http.StatusForbidden, "text/plain", "Please upgrade your git client.\r\n"+
+				"GitHub.com no longer supports git over dumb-http: https://github.com/blog/809-git-dumb-http-transport-to-be-turned-off-in-90-days\r\n")
+			return
+		}
+	}
+	var body []byte
+	if r.Body != nil {
+		var err error
+		if body, err = io.ReadAll(io.LimitReader(r.Body, h.maxBody)); err != nil {
+			writeText(w, http.StatusBadRequest, "text/plain", "read request body: "+err.Error()+"\n")
+			return
+		}
+	}
+	out := newBuffer()
+	err := h.twin.Exclusive(func() error { return h.serve(out, r, req, service, body) })
+	if err != nil {
+		writeText(w, http.StatusInternalServerError, "text/plain", "twin error: "+err.Error()+"\n")
+		return
+	}
+	out.writeTo(w)
+}
+
+// serve runs holding the twin.
+func (h *Handler) serve(w *buffer, r *http.Request, req Request, service string, body []byte) error {
+	ctx := r.Context()
+	v, err := h.viewer(ctx, r)
+	if errors.Is(err, auth.ErrBadCredentials) {
+		w.Header().Set("WWW-Authenticate", `Basic realm="GitHub"`)
+		writeText(w, http.StatusUnauthorized, "text/plain; charset=UTF-8",
+			"Invalid username or token. Password authentication is not supported for Git operations.")
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	snap, err := h.pulls.GitSnapshot(ctx, v, req.Repo)
+	if errors.Is(err, orgproj.ErrNotFound) {
+		notFound(w, v, service, req.Rest)
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrServe, err)
+	}
+	if service == receivePack {
+		writeText(w, http.StatusNotImplemented, "text/plain",
+			"not implemented: pushes (git-receive-pack). The twin is read-only for now (docs/git.md).\n")
+		return nil
+	}
+	if h.git == "" {
+		return ErrNoGit
+	}
+	repoDir := filepath.Join(h.dir, strconv.FormatInt(snap.Repo.ID, 10)+".git")
+	if err := gitrepo.Write(repoDir, toGitrepo(snap)); err != nil {
+		return fmt.Errorf("%w: %s: %w", ErrServe, req.Repo, err)
+	}
+	h.backend(w, r, snap.Repo.ID, req.Rest, body)
+	return nil
+}
+
+// viewer is who the request's credentials name: git sends a token as Basic's
+// password (any user name), and no Authorization header until a 401 asks.
+func (h *Handler) viewer(ctx context.Context, r *http.Request) (auth.Viewer, error) {
+	header := r.Header.Get("Authorization")
+	if header == "" {
+		return "", nil
+	}
+	scheme, cred, _ := strings.Cut(header, " ")
+	if !strings.EqualFold(scheme, "basic") {
+		return "", auth.ErrBadCredentials // believed
+	}
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(cred))
+	if err != nil {
+		return "", auth.ErrBadCredentials
+	}
+	_, token, _ := strings.Cut(string(raw), ":")
+	v, err := h.authn.Token(ctx, token)
+	if err != nil {
+		return "", fmt.Errorf("git credentials: %w", err)
+	}
+	return v, nil
+}
+
+// notFound answers a repository the viewer can't see as GitHub does one that
+// doesn't exist: anonymously a 401 that makes git ask for credentials
+// (observed), with credentials a 404 (believed).
+func notFound(w *buffer, v auth.Viewer, service, rest string) {
+	contentType := "text/plain; charset=UTF-8"
+	if service == uploadPack || service == receivePack {
+		kind := "result"
+		if rest == infoRefs {
+			kind = "advertisement"
+		}
+		contentType = "application/x-" + service + "-" + kind
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	status := http.StatusNotFound
+	if v == "" {
+		w.Header().Set("WWW-Authenticate", `Basic realm="git", charset="UTF-8"`)
+		status = http.StatusUnauthorized
+	}
+	writeText(w, status, contentType, "Repository not found.")
+}
+
+// backend runs git http-backend on the repository. The request is rewritten
+// to the repository's directory, and the body is the one read before the
+// twin was held. Its cache headers are made GitHub's (observed: no-store,
+// no-cache, nosniff, and no Expires).
+func (h *Handler) backend(w *buffer, r *http.Request, repoID int64, rest string, body []byte) {
+	inner := r.Clone(r.Context())
+	inner.URL = &url.URL{Path: "/" + strconv.FormatInt(repoID, 10) + ".git/" + rest, RawQuery: r.URL.RawQuery}
+	inner.RequestURI = inner.URL.RequestURI()
+	inner.Body = io.NopCloser(bytes.NewReader(body))
+	inner.ContentLength = int64(len(body))
+	inner.Header.Del("Authorization")
+	cg := &cgi.Handler{
+		Path: h.git,
+		Args: []string{"http-backend"},
+		Dir:  h.dir,
+		Env: []string{
+			"GIT_PROJECT_ROOT=" + h.dir,
+			"GIT_HTTP_EXPORT_ALL=1",
+			"GIT_CONFIG_NOSYSTEM=1",
+			"GIT_CONFIG_GLOBAL=/dev/null",
+			"HOME=" + h.dir,
+		},
+		InheritEnv: []string{"PATH"},
+		Stderr:     io.Discard,
+	}
+	cg.ServeHTTP(w, inner)
+	if w.status == 0 || w.status == http.StatusOK {
+		w.Header().Del("Expires")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+	}
+}
+
+// toGitrepo is the snapshot as refs: refs/heads/<branch> and
+// refs/pull/<n>/head, with HEAD naming the default branch.
+func toGitrepo(s prproj.GitSnapshot) gitrepo.Snapshot {
+	out := gitrepo.Snapshot{Head: s.Repo.DefaultBranch, Commits: s.Commits}
+	for name, sha := range s.Branches {
+		out.Refs = append(out.Refs, gitrepo.Ref{Name: "refs/heads/" + name, SHA: sha})
+	}
+	for n, sha := range s.PullHeads {
+		out.Refs = append(out.Refs, gitrepo.Ref{Name: "refs/pull/" + strconv.Itoa(n) + "/head", SHA: sha})
+	}
+	return out // gitrepo sorts the refs
+}
+
+func writeText(w http.ResponseWriter, status int, contentType, text string) {
+	w.Header().Set("Content-Type", contentType)
+	w.WriteHeader(status)
+	_, _ = io.WriteString(w, text)
+}
+
+// buffer holds a response until the twin is released.
+type buffer struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+}
+
+func newBuffer() *buffer { return &buffer{header: http.Header{}} }
+
+func (b *buffer) Header() http.Header { return b.header }
+
+func (b *buffer) Write(p []byte) (int, error) {
+	if b.status == 0 {
+		b.status = http.StatusOK
+	}
+	n, err := b.body.Write(p)
+	if err != nil {
+		return n, fmt.Errorf("buffer: %w", err)
+	}
+	return n, nil
+}
+
+func (b *buffer) WriteHeader(status int) {
+	if b.status == 0 {
+		b.status = status
+	}
+}
+
+func (b *buffer) writeTo(w http.ResponseWriter) {
+	maps.Copy(w.Header(), b.header)
+	status := b.status
+	if status == 0 {
+		status = http.StatusOK
+	}
+	w.WriteHeader(status)
+	_, _ = w.Write(b.body.Bytes())
+}

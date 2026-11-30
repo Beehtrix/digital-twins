@@ -16,6 +16,7 @@
 | `-clock-step` | `GITHUB_TWIN_CLOCK_STEP` | `1s` | Step per recorded event, `0s` for same-second ties |
 | `-api-url` | `GITHUB_TWIN_API_URL` | the origin each request reached | Origin API URLs in REST bodies and `Link` headers are rooted at, such as `http://twin:8080`, for a twin behind a proxy that rewrites the host ([REST organisation domain](rest-organisation.md#decisions)) |
 | `-random-seed` | `GITHUB_TWIN_RANDOM_SEED` | `1` | Seed of the random source, printed at startup |
+| `-git-dir` | `GITHUB_TWIN_GIT_DIR` | a temporary directory, removed on exit | Where the bare repositories that [git clones](git.md) are served from are written; made if need be and kept when given |
 
 A flag beats the environment, which beats the default. Nothing reads the wall clock except `-clock wall`: the default start is derived from the seed, never from the machine, so a run replays exactly from its seed file, flags and the requests it receives. The binary is `github-twin` (`cmd/github-twin`), named for the service so a Buildkite twin on the same engine is `buildkite-twin` ([backlog](../tasks/backlog/buildkite-twin.md)).
 
@@ -25,11 +26,13 @@ A flag beats the environment, which beats the default. Nothing reads the wall cl
 flowchart TD
     req[HTTP request] --> mux{path}
     mux -->|"/_twin/..."| ctl["control (control.go)<br/>no credentials"]
+    mux -->|"/o/r.git/info/refs, git-upload-pack"| git["gitserve: lock, write the repository,<br/>git http-backend (git.md)"]
     mux -->|/graphql| gx["exclusive: lock, release, buffer"]
     mux -->|"everything else"| rx["exclusive: lock, release, buffer"]
     gx --> gq["graphql: authenticate, then the field gate"]
     rx --> rt["rest: route table, authenticate, version, handler"]
     ctl --> tw
+    git --> tw
     gq --> tw
     rt --> tw
     tw["twin.Twin: one mutex<br/>Log + Clock + Projection + Rand"]
@@ -37,6 +40,7 @@ flowchart TD
 
 - `internal/twin` assembles the log, clock, projection and random source, and owns the lock.
 - `internal/server` is the HTTP surface: routing, the `exclusive` wrapper, the control plane.
+- `internal/github/gitserve` serves git's smart HTTP endpoints ([git](git.md)).
 - `internal/github/auth` turns credentials into a viewer for both APIs.
 - `cmd/github-twin` is flags, seed file and graceful shutdown.
 

@@ -12,7 +12,7 @@ The twin is scoped by **GitHub domains**, not by any consumer's calls. A domain 
 
 - Within a domain, v1 models the **core fields**. Every other field, operation and endpoint returns an explicit "not implemented" error. Never a plausible-looking `null`, empty list or default: a silent default is how a twin turns into a fake.
 - v1 is read-only. The first domain is organisations: organisations, repositories, actors, membership and repository permissions, including what each kind of viewer can see. The second is pull requests: pull requests, changed files, issue comments, reviews, review threads and comments, reactions, and commits. [domain.md](docs/domain.md), once written, is the model; see [the decision](docs/organisation-domain-first.md).
-- Later: git clones, Copilot data, writes and webhooks, and a Buildkite twin on the same engine. See `tasks/backlog/`.
+- Later: Copilot data, writes and webhooks, and a Buildkite twin on the same engine. See `tasks/backlog/`.
 
 Keep the door open: no decision should block a read-write twin (e.g. an agent posting PR comments for another team) or an open-source release.
 
@@ -60,7 +60,7 @@ Generate the API's shape from GitHub's published specs; write behaviour by hand 
 
 Don't emulate git: write real repos and serve them with real git.
 
-- `go-git` writes bare repos from events, with exact author and committer dates.
+- Bare repos are written from the projection with exact author and committer dates: `gitmodel`'s objects, which it hashes as git does, as loose objects (not go-git; [git](docs/git.md#decisions)).
 - `git http-backend` (shelling out is not cgo) serves clones, so protocol details (v2, shallow and partial clones) are faithful. sshd only if SSH clones are needed.
 - Later, pushes come in through a `post-receive` hook that turns ref updates into events.
 - Fidelity check: the clone and the API agree on SHAs and dates.
@@ -154,6 +154,7 @@ Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and check
 - [REST pull requests](docs/rest-pull-requests.md): the pull request domain over REST: the 17 operations, where each field comes from (modelled, derived or a documented constant), the query parameter quirks, `Link` headers and 404s, what was observed on real GitHub, and what is deferred.
 - [Faults](docs/faults.md): the `/_twin/faults` control plane: rules as events, matching and counting calls, each effect's shape (rate limits, 502, 503, timeouts) with its evidence, and what replay means when firings depend on requests.
 - [GraphQL pull requests](docs/graphql-pull-requests.md): which GraphQL fields resolve for the pull request domain, visibility, the keyed and positional cursors, derived fields and constants, what is not implemented, and what was observed on real GitHub.
+- [Git](docs/git.md): how clones are served over smart HTTP at GitHub's paths: bare repositories written from the projection, `git http-backend`, the refs (`refs/pull/N/head`), who may clone what with GitHub's observed answers, how to point a consumer at it (`insteadOf`), and why not go-git.
 - [Fidelity replay](docs/fidelity.md): how captures become recordings, how they replay against the `ghtwin-lab` lab world, how values are matched and scored, and the declared divergences by root cause; `mise run fidelity`.
 - Put new docs in `docs/` and link them here. Be concise, describe how things work now, use mermaid for diagrams, and start each doc with a `#` heading and a one-line `>` summary.
 - Record decisions that change direction as short notes in `docs/`, so the brief isn't the only record of intent.

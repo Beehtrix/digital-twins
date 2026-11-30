@@ -3,6 +3,7 @@
 //
 //	/graphql   GraphQL (internal/github/graphql)
 //	/_twin/    the control plane (control.go): events, clock, status, dropped, faults
+//	/o/r.git/  git's smart HTTP endpoints (internal/github/gitserve), at github.com's paths
 //	/          everything else is REST (internal/github/rest)
 //
 // Every API request runs inside twin.Twin.Exclusive, so the twin is one
@@ -22,6 +23,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/gitserve"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest"
 	"github.com/jay-aye-see-kay/digital-twins/internal/twin"
@@ -34,11 +36,15 @@ const maxBody = 32 << 20
 // Option configures New.
 type Option func(*config)
 
-type config struct{ apiURL string }
+type config struct{ apiURL, gitDir string }
 
 // WithAPIURL roots API URLs (REST's url fields and Link headers) at origin
 // instead of the one each request reached (internal/github/urls).
 func WithAPIURL(origin string) Option { return func(c *config) { c.apiURL = origin } }
+
+// WithGitDir serves git clones, writing the bare repositories under dir
+// (docs/git.md). Without it, git's endpoints answer 501.
+func WithGitDir(dir string) Option { return func(c *config) { c.gitDir = dir } }
 
 // New returns the twin's HTTP handler.
 func New(t *twin.Twin, opts ...Option) (http.Handler, error) {
@@ -62,8 +68,27 @@ func New(t *twin.Twin, opts ...Option) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.Handle("/graphql", exclusive(t, gql, true, requests, in))
 	mux.Handle("/_twin/", c)
-	mux.Handle("/", exclusive(t, api, false, requests, in))
+	mux.Handle("/", gitOr(cfg.gitDir, gitserve.New(t, authn, t.Pulls(), cfg.gitDir), exclusive(t, api, false, requests, in)))
 	return limitBody(mux), nil
+}
+
+// gitOr sends git's smart HTTP requests to git and everything else to next.
+// Git requests are not counted against the fault rules (git clone faults are
+// a later card) and carry none of the API's headers.
+func gitOr(dir string, git, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := gitserve.Match(r.URL.Path); !ok {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if dir == "" {
+			w.Header().Set("Content-Type", "text/plain")
+			w.WriteHeader(http.StatusNotImplemented)
+			_, _ = w.Write([]byte("not implemented: git serving is off; start the twin with a git directory (-git-dir)\n"))
+			return
+		}
+		git.ServeHTTP(w, r)
+	})
 }
 
 func limitBody(next http.Handler) http.Handler {

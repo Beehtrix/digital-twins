@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -39,12 +40,13 @@ func TestFlagsBeatEnvironmentWhichBeatsDefaults(t *testing.T) {
 	e := env(map[string]string{
 		"GITHUB_TWIN_ADDR": ":9999", "GITHUB_TWIN_SEED_FILE": "/env/seed.jsonl", "GITHUB_TWIN_CLOCK": "manual",
 		"GITHUB_TWIN_CLOCK_START": "2030-01-01T00:00:00Z", "GITHUB_TWIN_CLOCK_STEP": "0s", "GITHUB_TWIN_RANDOM_SEED": "42",
+		"GITHUB_TWIN_GIT_DIR": "/env/git",
 	})
 	o, err := parseOptions([]string{"-addr", ":1234", "-random-seed", "7"}, e, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := options{addr: ":1234", seedFile: "/env/seed.jsonl", clockMode: "manual", clockStart: "2030-01-01T00:00:00Z", clockStep: 0, randomSeed: 7}
+	want := options{addr: ":1234", seedFile: "/env/seed.jsonl", clockMode: "manual", clockStart: "2030-01-01T00:00:00Z", clockStep: 0, randomSeed: 7, gitDir: "/env/git"}
 	if o != want {
 		t.Errorf("options = %+v, want %+v", o, want)
 	}
@@ -239,5 +241,29 @@ func TestRunServesTheBaseWorld(t *testing.T) {
 	}
 	if out := stderr.String(); !strings.Contains(out, strconv.Itoa(len(events))+" events, 0 scheduled") {
 		t.Errorf("startup line:\n%s", out)
+	}
+}
+
+// The binary serves clones from -git-dir, and keeps the repositories there.
+func TestRunServesClones(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+
+	gitDir := filepath.Join(t.TempDir(), "repos")
+	addr, _, stop := runInBackground(t, "-seed-file", "../../internal/world/base.jsonl", "-clock", "manual", "-git-dir", gitDir)
+	cmd := exec.CommandContext(t.Context(), "git", "ls-remote", "http://"+addr+"/acme/api.git") //nolint:gosec // G204: a test running git against its own twin
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0"}
+	out, err := cmd.CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "refs/heads/main") {
+		t.Errorf("git ls-remote: %v\n%s", err, out)
+	}
+	if err := stop(); err != nil {
+		t.Errorf("run returned %v on shutdown", err)
+	}
+	repos, err := filepath.Glob(filepath.Join(gitDir, "*.git", "HEAD"))
+	if err != nil || len(repos) != 1 {
+		t.Errorf("repositories kept in -git-dir: %v %v", repos, err)
 	}
 }

@@ -29,7 +29,7 @@ func actorIDOf(ctx context.Context, tx *sql.Tx, login string) (int64, error) {
 // loadStore reads a repository's commits and branches into the git model, the
 // same type the domain's index uses, so a push or merge is planned by one
 // implementation.
-func loadStore(ctx context.Context, tx *sql.Tx, repoID int64) (*gitmodel.Store, error) {
+func loadStore(ctx context.Context, tx projection.Querier, repoID int64) (*gitmodel.Store, error) {
 	files, err := loadFiles(ctx, tx, repoID)
 	if err != nil {
 		return nil, err
@@ -56,7 +56,7 @@ func loadStore(ctx context.Context, tx *sql.Tx, repoID int64) (*gitmodel.Store, 
 }
 
 // loadFiles reads every commit's tree: SHA to path to content.
-func loadFiles(ctx context.Context, tx *sql.Tx, repoID int64) (map[string]map[string]string, error) {
+func loadFiles(ctx context.Context, tx projection.Querier, repoID int64) (map[string]map[string]string, error) {
 	rows, err := queryAll(ctx, tx, func(r *sql.Rows) ([3]string, error) {
 		var x [3]string
 		return x, scanErr(r.Scan(&x[0], &x[1], &x[2]))
@@ -75,7 +75,7 @@ func loadFiles(ctx context.Context, tx *sql.Tx, repoID int64) (map[string]map[st
 }
 
 // loadParents reads every commit's parents, in order.
-func loadParents(ctx context.Context, tx *sql.Tx, repoID int64) (map[string][]string, error) {
+func loadParents(ctx context.Context, tx projection.Querier, repoID int64) (map[string][]string, error) {
 	rows, err := queryAll(ctx, tx, func(r *sql.Rows) ([2]string, error) {
 		var x [2]string
 		return x, scanErr(r.Scan(&x[0], &x[1]))
@@ -96,7 +96,7 @@ type commitRow struct {
 	cn, ce, cd         string
 }
 
-func loadCommits(ctx context.Context, tx *sql.Tx, repoID int64, store *gitmodel.Store, files map[string]map[string]string, parents map[string][]string) error {
+func loadCommits(ctx context.Context, tx projection.Querier, repoID int64, store *gitmodel.Store, files map[string]map[string]string, parents map[string][]string) error {
 	commits, err := queryAll(ctx, tx, func(r *sql.Rows) (commitRow, error) {
 		var x commitRow
 		return x, scanErr(r.Scan(&x.sha, &x.tree, &x.message, &x.an, &x.ae, &x.ad, &x.cn, &x.ce, &x.cd))

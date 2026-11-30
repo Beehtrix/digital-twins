@@ -1,0 +1,688 @@
+package gitserve_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/gitserve"
+	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
+	"github.com/jay-aye-see-kay/digital-twins/internal/server"
+	"github.com/jay-aye-see-kay/digital-twins/internal/twin"
+	"github.com/jay-aye-see-kay/digital-twins/internal/world"
+)
+
+// These tests run the real git client against the twin over HTTP, as a
+// consumer does, and use REST and GraphQL as the oracle for what the clone
+// must hold. They skip when git isn't installed.
+
+// afterBase is when the tests' clocks start: after the whole base world, so
+// it is all visible and events a test schedules come later.
+func afterBase() time.Time { return time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC) }
+
+type gitTwin struct {
+	t      *testing.T
+	srv    *httptest.Server
+	gitDir string
+}
+
+// newGitTwin serves the base world, with git, on a manual clock.
+func newGitTwin(t *testing.T) *gitTwin {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	return serveSeed(t, world.BaseJSONL(), t.TempDir(), true)
+}
+
+func serveSeed(t *testing.T, seed []byte, gitDir string, withGit bool) *gitTwin {
+	t.Helper()
+	clk, err := clock.NewManual(afterBase())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tw, err := twin.New(twin.Config{Clock: clk, Rand: rng.New(1), Seed: bytes.NewReader(seed)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var opts []server.Option
+	if withGit {
+		opts = append(opts, server.WithGitDir(gitDir))
+	}
+	h, err := server.New(tw, opts...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	t.Cleanup(func() {
+		srv.Close()
+		if err := tw.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return &gitTwin{t: t, srv: srv, gitDir: gitDir}
+}
+
+// remote is a repository's clone URL with a token as git sends one (Basic,
+// any user name), or none.
+func (g *gitTwin) remote(repo, token string) string {
+	u := strings.TrimPrefix(g.srv.URL, "http://")
+	if token != "" {
+		u = "x-access-token:" + token + "@" + u
+	}
+	return "http://" + u + "/" + repo + ".git"
+}
+
+// git runs the git client with no configuration of the machine's and no
+// prompts, and returns its output and error.
+func runGit(t *testing.T, dir string, args ...string) (string, error) {
+	t.Helper()
+	cmd := exec.CommandContext(context.Background(), "git", args...) //nolint:gosec // G204: a test running git with arguments it chose
+	cmd.Dir = dir
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0"}
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	err := cmd.Run()
+	if err != nil {
+		return out.String() + errb.String(), fmt.Errorf("git %s: %w\n%s", strings.Join(args, " "), err, errb.String())
+	}
+	return out.String(), nil
+}
+
+func mustGit(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	out, err := runGit(t, dir, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// mirror clones every ref of a repository (refs/pull/* included) into a bare
+// repository and returns its directory.
+func (g *gitTwin) mirror(repo, token string) string {
+	g.t.Helper()
+	dir := g.t.TempDir()
+	mustGit(g.t, dir, "clone", "--quiet", "--mirror", g.remote(repo, token), "m")
+	return filepath.Join(dir, "m")
+}
+
+// refs reads a repository's refs: name to SHA.
+func refs(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	for line := range strings.Lines(mustGit(t, dir, "for-each-ref", "--format=%(refname) %(objectname)")) {
+		name, sha, _ := strings.Cut(strings.TrimSpace(line), " ")
+		out[name] = sha
+	}
+	return out
+}
+
+// do sends a request with a bearer token (or none) and decodes the JSON.
+func (g *gitTwin) do(method, path, token string, body []byte) (int, any) {
+	g.t.Helper()
+	req, err := http.NewRequestWithContext(g.t.Context(), method, g.srv.URL+path, bytes.NewReader(body))
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	res, err := g.srv.Client().Do(req)
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	defer res.Body.Close() //nolint:errcheck // a test's response
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	var v any
+	if len(data) > 0 && json.Unmarshal(data, &v) != nil {
+		v = string(data)
+	}
+	return res.StatusCode, v
+}
+
+func (g *gitTwin) rest(path, token string) any {
+	g.t.Helper()
+	status, v := g.do(http.MethodGet, path, token, nil)
+	if status != http.StatusOK {
+		g.t.Fatalf("GET %s: %d %v", path, status, v)
+	}
+	return v
+}
+
+func (g *gitTwin) gql(query, token string) map[string]any {
+	g.t.Helper()
+	body, err := json.Marshal(map[string]any{"query": query})
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	status, v := g.do(http.MethodPost, "/graphql", token, body)
+	m, _ := v.(map[string]any)
+	if status != http.StatusOK || m["errors"] != nil {
+		g.t.Fatalf("graphql: %d %v", status, v)
+	}
+	data, _ := m["data"].(map[string]any)
+	return data
+}
+
+func obj(v any, path ...string) any {
+	for _, p := range path {
+		m, _ := v.(map[string]any)
+		v = m[p]
+	}
+	return v
+}
+
+func str(v any, path ...string) string { s, _ := obj(v, path...).(string); return s }
+
+func list(v any, path ...string) []any { l, _ := obj(v, path...).([]any); return l }
+
+// commitInGit is a commit as git reads it from a clone.
+type commitInGit struct {
+	parents             []string
+	author, committer   string // "name <email>"
+	authored, committed time.Time
+	message             string
+}
+
+func readCommit(t *testing.T, dir, sha string) commitInGit {
+	t.Helper()
+	out := mustGit(t, dir, "log", "-1", "--format=%P%x00%an <%ae>%x00%cn <%ce>%x00%aI%x00%cI%x00%B", sha)
+	parts := strings.SplitN(out, "\x00", 6)
+	if len(parts) != 6 {
+		t.Fatalf("commit %s: %q", sha, out)
+	}
+	parse := func(s string) time.Time {
+		v, err := time.Parse(time.RFC3339, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	return commitInGit{
+		parents: strings.Fields(parts[0]), author: parts[1], committer: parts[2],
+		authored: parse(parts[3]), committed: parse(parts[4]), message: strings.TrimRight(parts[5], "\n"),
+	}
+}
+
+func parseTime(t *testing.T, s string) time.Time {
+	t.Helper()
+	v, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		t.Fatalf("time %q: %v", s, err)
+	}
+	return v
+}
+
+type cloneCase struct{ repo, viewer string }
+
+// cloneable is every base world repository and a viewer who may read it.
+func cloneable() []cloneCase {
+	return []cloneCase{
+		{"acme/api", world.Owner},
+		{"acme/ops", world.Owner},
+		{"acme/billing", world.Owner},
+		{"frank/dotfiles", world.Frank},
+		{"frank/notes", world.Frank},
+	}
+}
+
+// TestCloneAgreesWithAPIs clones every base world repository, and the
+// old-commit-dates story's (authors and committers years apart), and checks
+// that the clone and both APIs agree: the default branch, every pull
+// request's head (refs/pull/N/head, headRefOid), an open one's branches, a
+// merged one's merge commit, and every commit of every pull request and every
+// merge commit (SHA, parents, author and committer, their dates, the message).
+func TestCloneAgreesWithAPIs(t *testing.T) {
+	g := newGitTwin(t)
+	if checked := g.agree(cloneable()); checked < 30 {
+		t.Errorf("only %d commits compared; the base world has more", checked)
+	}
+	story, err := world.StoryJSONL("old-commit-dates")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := serveSeed(t, story, t.TempDir(), true).agree([]cloneCase{{"acme/history", world.Owner}}); n < 4 {
+		t.Errorf("only %d commits compared in acme/history", n)
+	}
+}
+
+// clone is one repository cloned for the agreement checks.
+type clone struct {
+	repo, token, dir string
+	refs             map[string]string
+}
+
+// agree clones each repository and compares it with the APIs, returning how
+// many commits it compared.
+func (g *gitTwin) agree(cases []cloneCase) int {
+	checked := 0
+	for _, c := range cases {
+		token := world.Token(c.viewer)
+		dir := g.mirror(c.repo, token)
+		mustGit(g.t, dir, "fsck", "--strict")
+		cl := clone{repo: c.repo, token: token, dir: dir, refs: refs(g.t, dir)}
+		n, pulls := g.agreeREST(cl)
+		checked += n + g.agreeGraphQL(cl, pulls)
+	}
+	return checked
+}
+
+// head is the branch the clone's HEAD names.
+func (g *gitTwin) head(cl clone) string {
+	g.t.Helper()
+	return strings.TrimPrefix(strings.TrimSpace(mustGit(g.t, cl.dir, "symbolic-ref", "HEAD")), "refs/heads/")
+}
+
+// agreeREST compares the clone with REST, returning how many commits it
+// compared and how many pull requests REST lists.
+func (g *gitTwin) agreeREST(cl clone) (int, int) {
+	t := g.t
+	t.Helper()
+	repo := g.rest("/repos/"+cl.repo, cl.token)
+	if def := str(repo, "default_branch"); g.head(cl) != def || cl.refs["refs/heads/"+def] == "" {
+		t.Errorf("%s: HEAD names %s, default_branch %s (in the clone: %v)", cl.repo, g.head(cl), def, cl.refs["refs/heads/"+def] != "")
+	}
+	checked := 0
+	pulls := list(map[string]any{"l": g.rest("/repos/"+cl.repo+"/pulls?state=all&per_page=100", cl.token)}, "l")
+	for _, p := range pulls {
+		n := fmt.Sprint(obj(p, "number"))
+		if sha := str(p, "head", "sha"); cl.refs["refs/pull/"+n+"/head"] != sha {
+			t.Errorf("%s#%s: refs/pull/%s/head = %s, REST head.sha %s", cl.repo, n, n, cl.refs["refs/pull/"+n+"/head"], sha)
+		}
+		for _, side := range []string{"head", "base"} {
+			if sha, ok := cl.refs["refs/heads/"+str(p, side, "ref")]; ok && str(p, "state") == "open" && sha != str(p, side, "sha") {
+				t.Errorf("%s#%s: %s branch %s at %s, REST %s.sha %s", cl.repo, n, side, str(p, side, "ref"), sha, side, str(p, side, "sha"))
+			}
+		}
+		if mc := str(p, "merge_commit_sha"); str(p, "merged_at") != "" && !hasCommit(t, cl.dir, mc) {
+			t.Errorf("%s#%s: merge commit %s isn't in the clone", cl.repo, n, mc)
+		}
+		for _, rc := range list(map[string]any{"l": g.rest("/repos/"+cl.repo+"/pulls/"+n+"/commits?per_page=100", cl.token)}, "l") {
+			parents := make([]string, 0, len(list(rc, "parents")))
+			for _, pp := range list(rc, "parents") {
+				parents = append(parents, str(pp, "sha"))
+			}
+			g.agreeOne(cl, "REST", str(rc, "sha"), apiCommit{
+				parents:   parents,
+				author:    str(rc, "commit", "author", "name") + " <" + str(rc, "commit", "author", "email") + ">",
+				committer: str(rc, "commit", "committer", "name") + " <" + str(rc, "commit", "committer", "email") + ">",
+				authored:  str(rc, "commit", "author", "date"), committed: str(rc, "commit", "committer", "date"),
+				message: str(rc, "commit", "message"),
+			})
+			checked++
+		}
+	}
+	return checked, len(pulls)
+}
+
+// agreeGraphQL compares the clone with GraphQL, returning how many merge
+// commits it compared (the pull requests' own commits REST has counted).
+func (g *gitTwin) agreeGraphQL(cl clone, restPulls int) int {
+	t := g.t
+	t.Helper()
+	owner, name, _ := strings.Cut(cl.repo, "/")
+	data := g.gql(`{ repository(owner: "`+owner+`", name: "`+name+`") {
+		defaultBranchRef { name }
+		pullRequests(first: 100) { nodes { number headRefOid mergeCommit { ...C }
+			commits(first: 100) { nodes { commit { ...C } } } } } } }
+		fragment C on Commit { oid authoredDate committedDate message
+			author { name email } committer { name email } parents(first: 10) { nodes { oid } } }`, cl.token)
+	if def := str(data, "repository", "defaultBranchRef", "name"); g.head(cl) != def {
+		t.Errorf("%s: HEAD names %s, defaultBranchRef %s", cl.repo, g.head(cl), def)
+	}
+	pulls := list(data, "repository", "pullRequests", "nodes")
+	if len(pulls) != restPulls {
+		t.Errorf("%s: %d pull requests in GraphQL, %d in REST", cl.repo, len(pulls), restPulls)
+	}
+	checked := 0
+	for _, p := range pulls {
+		n := fmt.Sprint(obj(p, "number"))
+		if cl.refs["refs/pull/"+n+"/head"] != str(p, "headRefOid") {
+			t.Errorf("%s#%s: refs/pull/%s/head = %s, headRefOid %s", cl.repo, n, n, cl.refs["refs/pull/"+n+"/head"], str(p, "headRefOid"))
+		}
+		if mc := obj(p, "mergeCommit"); mc != nil {
+			g.agreeCommit(cl, mc)
+			checked++
+		}
+		for _, node := range list(p, "commits", "nodes") {
+			g.agreeCommit(cl, obj(node, "commit"))
+		}
+	}
+	return checked
+}
+
+// apiCommit is a commit as an API describes it.
+type apiCommit struct {
+	parents                                         []string
+	author, committer, authored, committed, message string
+}
+
+// agreeOne compares what an API says of a commit with the clone's.
+func (g *gitTwin) agreeOne(cl clone, api, sha string, want apiCommit) {
+	t := g.t
+	t.Helper()
+	if !hasCommit(t, cl.dir, sha) {
+		t.Errorf("%s: commit %s isn't in the clone", cl.repo, sha)
+		return
+	}
+	gc := readCommit(t, cl.dir, sha)
+	for _, x := range []struct{ what, git, api string }{
+		{"parents", strings.Join(gc.parents, " "), strings.Join(want.parents, " ")},
+		{"author", gc.author, want.author},
+		{"committer", gc.committer, want.committer},
+		{"message", gc.message, want.message},
+	} {
+		if x.git != x.api {
+			t.Errorf("%s %s: %s %q in git, %q in %s", cl.repo, sha, x.what, x.git, x.api, api)
+		}
+	}
+	if !parseTime(t, want.authored).Equal(gc.authored) || !parseTime(t, want.committed).Equal(gc.committed) {
+		t.Errorf("%s %s: dates %s %s in git, %s %s in %s", cl.repo, sha, gc.authored, gc.committed, want.authored, want.committed, api)
+	}
+}
+
+func hasCommit(t *testing.T, dir, sha string) bool {
+	t.Helper()
+	_, err := runGit(t, dir, "cat-file", "-e", sha+"^{commit}")
+	return err == nil
+}
+
+// agreeCommit compares a GraphQL Commit with the clone's.
+func (g *gitTwin) agreeCommit(cl clone, cm any) {
+	g.t.Helper()
+	parents := make([]string, 0, len(list(cm, "parents", "nodes")))
+	for _, pp := range list(cm, "parents", "nodes") {
+		parents = append(parents, str(pp, "oid"))
+	}
+	g.agreeOne(cl, "GraphQL", str(cm, "oid"), apiCommit{
+		parents:   parents,
+		author:    str(cm, "author", "name") + " <" + str(cm, "author", "email") + ">",
+		committer: str(cm, "committer", "name") + " <" + str(cm, "committer", "email") + ">",
+		authored:  str(cm, "authoredDate"), committed: str(cm, "committedDate"),
+		message: str(cm, "message"),
+	})
+}
+
+// TestProtocolsAndPartialClones checks what real git asks of GitHub: both
+// protocol versions, a shallow clone, a blobless partial clone, and fetching
+// a pull request's head by its ref.
+func TestProtocolsAndPartialClones(t *testing.T) {
+	g := newGitTwin(t)
+	remote := g.remote("acme/api", "")
+	dir := t.TempDir()
+	for _, v := range []string{"0", "2"} {
+		mustGit(t, dir, "-c", "protocol.version="+v, "clone", "--quiet", remote, "v"+v)
+	}
+	if a, b := mustGit(t, filepath.Join(dir, "v0"), "rev-parse", "HEAD"), mustGit(t, filepath.Join(dir, "v2"), "rev-parse", "HEAD"); a != b {
+		t.Errorf("v0 and v2 clones disagree: %s %s", a, b)
+	}
+	mustGit(t, dir, "clone", "--quiet", "--depth", "1", remote, "shallow")
+	if n := strings.TrimSpace(mustGit(t, filepath.Join(dir, "shallow"), "rev-list", "--count", "HEAD")); n != "1" {
+		t.Errorf("a depth 1 clone has %s commits", n)
+	}
+	mustGit(t, dir, "clone", "--quiet", "--filter=blob:none", remote, "partial")
+	if out := mustGit(t, filepath.Join(dir, "partial"), "config", "remote.origin.promisor"); strings.TrimSpace(out) != "true" {
+		t.Errorf("the partial clone isn't one: promisor %q", out)
+	}
+	pull := g.rest("/repos/acme/api/pulls/1", "")
+	mustGit(t, filepath.Join(dir, "v2"), "fetch", "--quiet", "origin", "refs/pull/1/head:pr1")
+	if sha := strings.TrimSpace(mustGit(t, filepath.Join(dir, "v2"), "rev-parse", "pr1")); sha != str(pull, "head", "sha") {
+		t.Errorf("fetched refs/pull/1/head is %s, REST head.sha %s", sha, str(pull, "head", "sha"))
+	}
+}
+
+// TestWhoMayClone checks who may clone what, with the client.
+func TestWhoMayClone(t *testing.T) {
+	g := newGitTwin(t)
+	for _, c := range []struct {
+		name, repo, token string
+		ok                bool
+		says              string // in git's error output
+	}{
+		{"anonymous, public", "acme/api", "", true, ""},
+		{"non-member, public", "acme/api", world.Token(world.Erin), true, ""},
+		{"member, private", "acme/ops", world.Token(world.Dana), true, ""},
+		{"collaborator, private", "acme/billing", world.Token(world.Dave), true, ""},
+		{"the App's bot", "acme/ops", world.AppToken, true, ""},
+		{"anonymous, private: git asks for credentials", "acme/ops", "", false, "could not read Username"},
+		{"non-member, private: not found", "acme/ops", world.Token(world.Erin), false, "not found"},
+		{"outside collaborator elsewhere: not found", "acme/ops", world.Token(world.Dave), false, "not found"},
+		{"no such repository: not found", "acme/nope", world.Token(world.Alice), false, "not found"},
+		{"a token nobody issued, private", "acme/ops", "fake-token-nobody", false, "Authentication failed"},
+	} {
+		out, err := runGit(t, t.TempDir(), "ls-remote", g.remote(c.repo, c.token))
+		if (err == nil) != c.ok || !strings.Contains(out, c.says) {
+			t.Errorf("%s: ok %v, output:\n%s", c.name, err == nil, out)
+		}
+	}
+}
+
+// TestGitHubsAnswers checks the twin's answers byte for byte where GitHub's
+// were observed (package comment), and the believed ones.
+// answer is one request to the twin's git endpoints and GitHub's answer.
+type answer struct {
+	name, method, path, auth string
+	status                   int
+	header                   map[string]string
+	body                     string // exact, or a prefix if it ends in "..."
+}
+
+// answers are the observed and believed answers TestGitHubsAnswers checks.
+func answers() []answer {
+	basic := func(token string) string {
+		return "Basic " + base64.StdEncoding.EncodeToString([]byte("x-access-token:"+token))
+	}
+	const notFound = "Repository not found."
+	return []answer{
+		{"public advertisement", "GET", "/acme/api.git/info/refs?service=git-upload-pack", "", 200,
+			map[string]string{"Content-Type": "application/x-git-upload-pack-advertisement", "Cache-Control": "no-store", "Pragma": "no-cache", "X-Content-Type-Options": "nosniff", "Expires": ""},
+			"001e# service=git-upload-pack\n0000..."},
+		{"no .git, other case", "GET", "/ACME/Api/info/refs?service=git-upload-pack", "", 200,
+			map[string]string{"Content-Type": "application/x-git-upload-pack-advertisement"}, "001e# service=git-upload-pack\n0000..."},
+		{"anonymous, private", "GET", "/acme/ops.git/info/refs?service=git-upload-pack", "", 401,
+			map[string]string{"WWW-Authenticate": `Basic realm="git", charset="UTF-8"`, "Content-Type": "application/x-git-upload-pack-advertisement", "Cache-Control": "no-store"}, notFound},
+		{"anonymous, missing", "GET", "/acme/nope.git/info/refs?service=git-upload-pack", "", 401,
+			map[string]string{"WWW-Authenticate": `Basic realm="git", charset="UTF-8"`}, notFound},
+		{"anonymous upload-pack, private", "POST", "/acme/ops.git/git-upload-pack", "", 401,
+			map[string]string{"Content-Type": "application/x-git-upload-pack-result"}, notFound},
+		{"token that can't see it", "GET", "/acme/ops.git/info/refs?service=git-upload-pack", basic(world.Token(world.Erin)), 404,
+			map[string]string{"WWW-Authenticate": "", "Content-Type": "application/x-git-upload-pack-advertisement"}, notFound},
+		{"token that can", "GET", "/acme/ops.git/info/refs?service=git-upload-pack", basic(world.Token(world.Alice)), 200, nil, "001e# service=git-upload-pack\n0000..."},
+		{"bad token", "GET", "/acme/api.git/info/refs?service=git-upload-pack", basic("fake-token-nobody"), 401,
+			map[string]string{"WWW-Authenticate": `Basic realm="GitHub"`, "Content-Type": "text/plain; charset=UTF-8"},
+			"Invalid username or token. Password authentication is not supported for Git operations."},
+		{"bearer scheme", "GET", "/acme/api.git/info/refs?service=git-upload-pack", "Bearer " + world.Token(world.Alice), 401,
+			map[string]string{"WWW-Authenticate": `Basic realm="GitHub"`}, "Invalid username or token..."},
+		{"dumb HTTP", "GET", "/acme/api.git/info/refs", "", 403, map[string]string{"Content-Type": "text/plain"},
+			"Please upgrade your git client.\r\nGitHub.com no longer supports git over dumb-http: https://github.com/blog/809-git-dumb-http-transport-to-be-turned-off-in-90-days\r\n"},
+		{"push", "GET", "/acme/api.git/info/refs?service=git-receive-pack", basic(world.Token(world.Alice)), 501, nil, "not implemented: pushes..."},
+		{"push to a repository it can't see", "POST", "/acme/ops.git/git-receive-pack", basic(world.Token(world.Erin)), 404, nil, notFound},
+		{"not a git path", "GET", "/acme/api.git/HEAD", "", 404, map[string]string{"Content-Type": "application/json; charset=utf-8"}, "..."},
+	}
+}
+
+func TestGitHubsAnswers(t *testing.T) {
+	g := newGitTwin(t)
+	for _, c := range answers() {
+		req, err := http.NewRequestWithContext(t.Context(), c.method, g.srv.URL+c.path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.auth != "" {
+			req.Header.Set("Authorization", c.auth)
+		}
+		res, err := g.srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.StatusCode != c.status {
+			t.Errorf("%s: status %d, want %d (%s)", c.name, res.StatusCode, c.status, data)
+		}
+		for k, v := range c.header {
+			if got := res.Header.Get(k); got != v {
+				t.Errorf("%s: %s = %q, want %q", c.name, k, got, v)
+			}
+		}
+		if prefix, ok := strings.CutSuffix(c.body, "..."); ok {
+			if !strings.HasPrefix(string(data), prefix) {
+				t.Errorf("%s: body %q, want it to start %q", c.name, data, prefix)
+			}
+		} else if string(data) != c.body {
+			t.Errorf("%s: body %q, want %q", c.name, data, c.body)
+		}
+	}
+}
+
+// TestCloneFollowsTheClock checks that a clone shows what is visible at the
+// clock's now: a push scheduled for later appears when the clock reaches it,
+// and a force push and a deleted head branch move and remove refs.
+func TestCloneFollowsTheClock(t *testing.T) {
+	g := newGitTwin(t)
+	alice := world.Token(world.Alice)
+	var open map[string]any
+	for _, p := range list(map[string]any{"l": g.rest("/repos/acme/api/pulls?state=open", alice)}, "l") {
+		open, _ = p.(map[string]any)
+		break
+	}
+	if open == nil {
+		t.Fatal("the base world has no open pull request in acme/api")
+	}
+	n, headRef := fmt.Sprint(open["number"]), str(open, "head", "ref")
+	at := func(h int) string { return afterBase().Add(time.Duration(h) * time.Hour).Format(time.RFC3339) }
+	events := strings.Join([]string{
+		`{"at":"` + at(1) + `","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"later","from":"main","commits":[{"message":"Later","files":[{"path":"later.txt","content":"later\n"}]}]}}`,
+		`{"at":"` + at(2) + `","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"later","from":"main","force":true,"commits":[{"message":"Rewritten","files":[{"path":"later.txt","content":"rewritten\n"}]}]}}`,
+		`{"at":"` + at(3) + `","actor":"alice","type":"head_ref_deleted","payload":{"repo":"acme/api","number":` + n + `}}`,
+	}, "\n")
+	if status, v := g.do(http.MethodPost, "/_twin/events", "", []byte(events)); status != http.StatusOK {
+		t.Fatalf("schedule events: %d %v", status, v)
+	}
+	dir := g.mirror("acme/api", alice)
+	before := refs(t, dir)
+	if _, ok := before["refs/heads/later"]; ok {
+		t.Fatal("a push scheduled for later is already in the clone")
+	}
+	setClock := func(h int) map[string]string {
+		t.Helper()
+		if status, v := g.do(http.MethodPost, "/_twin/clock", "", []byte(`{"set":"`+at(h)+`"}`)); status != http.StatusOK {
+			t.Fatalf("set the clock: %d %v", status, v)
+		}
+		mustGit(t, dir, "fetch", "--quiet", "--prune", "origin")
+		return refs(t, dir)
+	}
+
+	first := setClock(1)["refs/heads/later"]
+	if first == "" || readCommit(t, dir, first).message != "Later" {
+		t.Fatalf("after the push, refs/heads/later = %q", first)
+	}
+	second := setClock(2)["refs/heads/later"]
+	if second == first || readCommit(t, dir, second).message != "Rewritten" {
+		t.Errorf("after the force push, refs/heads/later = %s (was %s)", second, first)
+	}
+	if mb := strings.TrimSpace(mustGit(t, dir, "merge-base", second, "refs/heads/main")); mb != before["refs/heads/main"] {
+		t.Errorf("the force push isn't on main: merge base %s", mb)
+	}
+	after := setClock(3)
+	if _, ok := after["refs/heads/"+headRef]; ok {
+		t.Errorf("#%s's head branch %s is still in the clone after it was deleted", n, headRef)
+	}
+	if after["refs/pull/"+n+"/head"] != before["refs/pull/"+n+"/head"] {
+		t.Errorf("refs/pull/%s/head moved when its branch was deleted: %s, was %s", n, after["refs/pull/"+n+"/head"], before["refs/pull/"+n+"/head"])
+	}
+}
+
+// TestSameSeedSameRepositories checks that two twins from one seed write the
+// same bytes: the repositories depend on nothing but the log.
+func TestSameSeedSameRepositories(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	trees := make([]map[string][]byte, 0, 2)
+	for range 2 {
+		g := serveSeed(t, world.BaseJSONL(), t.TempDir(), true)
+		for _, c := range cloneable() {
+			mustGit(t, t.TempDir(), "ls-remote", g.remote(c.repo, world.Token(c.viewer)))
+		}
+		trees = append(trees, files(t, g.gitDir))
+	}
+	if len(trees[0]) == 0 || len(trees[0]) != len(trees[1]) {
+		t.Fatalf("%d files and %d", len(trees[0]), len(trees[1]))
+	}
+	for name, data := range trees[0] {
+		if !bytes.Equal(trees[1][name], data) {
+			t.Errorf("%s differs", name)
+		}
+	}
+}
+
+// TestGitOff checks that a twin built without a git directory says so.
+func TestGitOff(t *testing.T) {
+	g := serveSeed(t, world.BaseJSONL(), "", false)
+	status, v := g.do(http.MethodGet, "/acme/api.git/info/refs?service=git-upload-pack", "", nil)
+	if status != http.StatusNotImplemented || !strings.HasPrefix(fmt.Sprint(v), "not implemented: git serving is off") {
+		t.Errorf("got %d %v", status, v)
+	}
+}
+
+func TestMatch(t *testing.T) {
+	for path, want := range map[string]*gitserve.Request{
+		"/acme/api.git/info/refs":        {Repo: "acme/api", Rest: "info/refs"},
+		"/acme/api/info/refs":            {Repo: "acme/api", Rest: "info/refs"},
+		"/acme/api.git/git-upload-pack":  {Repo: "acme/api", Rest: "git-upload-pack"},
+		"/acme/api.git/git-receive-pack": {Repo: "acme/api", Rest: "git-receive-pack"},
+		"/acme/api.git/HEAD":             nil,
+		"/repos/acme/api":                nil,
+		"/acme/info/refs":                nil,
+		"//api.git/info/refs":            nil,
+		"/acme/.git/info/refs":           nil,
+	} {
+		got, ok := gitserve.Match(path)
+		if (want == nil) == ok || (want != nil && got != *want) {
+			t.Errorf("Match(%q) = %+v, %v; want %+v", path, got, ok, want)
+		}
+	}
+}
+
+// files reads every file under dir, by path relative to it.
+func files(t *testing.T, dir string) map[string][]byte {
+	t.Helper()
+	out := map[string][]byte{}
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		data, err := os.ReadFile(path) //nolint:gosec // G304: a test reading the repositories the twin wrote
+		if err != nil {
+			return fmt.Errorf("read %s: %w", path, err)
+		}
+		rel, _ := filepath.Rel(dir, path)
+		out[filepath.ToSlash(rel)] = data
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}

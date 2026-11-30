@@ -61,11 +61,13 @@ type options struct {
 	clockStep  time.Duration
 	randomSeed uint64
 	apiURL     string
+	gitDir     string
 }
 
 // parseOptions reads flags, each defaulting to its environment variable
 // (GITHUB_TWIN_ADDR, GITHUB_TWIN_SEED_FILE, GITHUB_TWIN_CLOCK,
-// GITHUB_TWIN_CLOCK_START, GITHUB_TWIN_CLOCK_STEP, GITHUB_TWIN_RANDOM_SEED)
+// GITHUB_TWIN_CLOCK_START, GITHUB_TWIN_CLOCK_STEP, GITHUB_TWIN_RANDOM_SEED,
+// GITHUB_TWIN_API_URL, GITHUB_TWIN_GIT_DIR)
 // when set. A flag beats the environment.
 func parseOptions(args []string, getenv func(string) string, stderr io.Writer) (options, error) {
 	env := func(name, fallback string) string {
@@ -82,6 +84,7 @@ func parseOptions(args []string, getenv func(string) string, stderr io.Writer) (
 	fs.StringVar(&o.clockMode, "clock", env("CLOCK", defaultClock), "clock mode: step, manual or wall (env GITHUB_TWIN_CLOCK)")
 	fs.StringVar(&o.clockStart, "clock-start", env("CLOCK_START", ""), "start time of a step or manual clock, RFC 3339, whole seconds; default the time of the seed's last event, so a seed is fully visible, or "+defaultClockStart+" with no seed; start earlier to schedule the seed's later events (env GITHUB_TWIN_CLOCK_START)")
 	fs.StringVar(&o.apiURL, "api-url", env("API_URL", ""), "origin API URLs in REST bodies and Link headers are rooted at, such as http://twin:8080, for a twin behind a proxy that rewrites the host; default the origin each request reached (env GITHUB_TWIN_API_URL)")
+	fs.StringVar(&o.gitDir, "git-dir", env("GIT_DIR", ""), "directory the bare repositories git clones are served from are written to; default a temporary directory removed on exit (env GITHUB_TWIN_GIT_DIR)")
 	step := fs.String("clock-step", env("CLOCK_STEP", defaultClockStep.String()), "how far a step clock moves per recorded event, such as 1s, or 0 for same-second ties (env GITHUB_TWIN_CLOCK_STEP)")
 	seed := fs.String("random-seed", env("RANDOM_SEED", strconv.Itoa(defaultRandomSeed)), "seed of the random source, printed at startup so a run can be replayed (env GITHUB_TWIN_RANDOM_SEED)")
 	if err := fs.Parse(args); err != nil {
@@ -199,6 +202,22 @@ func (o options) newTwin(stderr io.Writer) (*twin.Twin, error) {
 	return t, nil
 }
 
+// repositories is the directory git clones are written to: -git-dir, made if
+// need be and kept, or a temporary one removed by cleanup.
+func (o options) repositories() (dir string, cleanup func(), err error) {
+	if o.gitDir != "" {
+		if err := os.MkdirAll(o.gitDir, 0o750); err != nil {
+			return "", nil, fmt.Errorf("git directory: %w", err)
+		}
+		return o.gitDir, func() {}, nil
+	}
+	dir, err = os.MkdirTemp("", "github-twin-git-")
+	if err != nil {
+		return "", nil, fmt.Errorf("git directory: %w", err)
+	}
+	return dir, func() { _ = os.RemoveAll(dir) }, nil
+}
+
 // run starts the twin and serves until ctx is cancelled. If ready is not nil
 // it is called with the address once the server is listening (tests use it
 // with port 0).
@@ -212,7 +231,12 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		return err
 	}
 	defer t.Close() //nolint:errcheck // shutting down; nothing to do about a failure
-	handler, err := server.New(t, server.WithAPIURL(o.apiURL))
+	gitDir, cleanup, err := o.repositories()
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+	handler, err := server.New(t, server.WithAPIURL(o.apiURL), server.WithGitDir(gitDir))
 	if err != nil {
 		return fmt.Errorf("build the server: %w", err)
 	}

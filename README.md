@@ -19,7 +19,11 @@ It serves GraphQL (`/graphql`) and REST (everything else) on one host like `api.
     curl -s -X POST localhost:8080/_twin/clock -d '{"advance":"1h"}'
     curl -s localhost:8080/_twin/events                                         # the log, as a seed
 
-Flags (each also an environment variable) choose the listen address, the seed file, the clock (`step`, `manual` or `wall`), its start and step, and the random seed. `github-twin -h` lists them, and [docs/server.md](docs/server.md) explains them and the control plane. Point a consumer at it by setting its API base URL (Octokit's `baseUrl`, for example).
+It serves `git clone` too, at GitHub's paths, with a token as the password ([docs/git.md](docs/git.md)):
+
+    git clone http://x-access-token:alice-token@localhost:8080/acme/api.git
+
+Flags (each also an environment variable) choose the listen address, the seed file, the clock (`step`, `manual` or `wall`), its start and step, the random seed, and where the served repositories are written. `github-twin -h` lists them, and [docs/server.md](docs/server.md) explains them and the control plane. Point a consumer at it by setting its API base URL (Octokit's `baseUrl`, for example).
 
 ## Layout
 
@@ -28,9 +32,10 @@ Flags (each also an environment variable) choose the listen address, the seed fi
 | `cmd/github-twin/` | The binary: flags, seed file, graceful shutdown |
 | `internal/server/` | HTTP routing, the lock around API requests, `/_twin` |
 | `internal/twin/` | The twin: log, clock, projection and the one mutex |
-| `internal/github/` | The generated GraphQL and REST APIs, and authentication |
+| `internal/github/` | The generated GraphQL and REST APIs, git serving, and authentication |
 | `internal/eventlog/`, `internal/projection/` | The event log and the SQLite projection, one package per domain (organisations, pull requests) |
 | `internal/gitmodel/` | The git the pull request domain needs: commits with real SHAs, merge bases, diffs, merges |
+| `internal/gitrepo/` | Writes a repository's commits and refs into a real bare repository for git to serve |
 | `internal/story/`, `internal/world/` | The story builder, and the base world it tells |
 | `docs/` | Design notes; `initial-brief.md` |
 | `tasks/` | Task cards; see [tasks/README.md](tasks/README.md) |

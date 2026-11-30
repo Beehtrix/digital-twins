@@ -1,0 +1,71 @@
+# Git
+
+> How the twin serves `git clone` and `git fetch` over smart HTTP at GitHub's paths: real bare repositories written from the projection, served by `git http-backend`, with GitHub's answers for who may clone what (card 022).
+
+A consumer clones from the twin as it would from `github.com`, and the clone agrees with REST and GraphQL on every SHA, parent and date, because all three come from the same commits: the ones [`gitmodel`](pull-request-events.md#git) hashes the way git does. The twin doesn't emulate git's protocol. Real git serves real repositories.
+
+```mermaid
+flowchart LR
+    client[git client] -->|"GET /o/r.git/info/refs<br/>POST /o/r.git/git-upload-pack"| match{gitserve.Match}
+    match -->|not git's| rest[REST]
+    match --> body[read the body]
+    body --> lock["Twin.Exclusive"]
+    subgraph lock [one lock]
+        auth["viewer from Basic<br/>(token as password)"] --> snap["prproj GitSnapshot<br/>(visible at the clock's now)"]
+        snap --> write["gitrepo.Write<br/>&lt;git-dir&gt;/&lt;repo id&gt;.git"]
+        write --> backend["git http-backend<br/>(net/http/cgi)"]
+    end
+    backend --> buf[buffered response] --> client
+```
+
+## Pointing a consumer at it
+
+Git's endpoints are on the twin's one host, at the paths `github.com` uses: `http://127.0.0.1:8080/acme/api.git`, with `.git` optional and the owner and name in any case. A token goes where git puts it, as Basic's password with any user name:
+
+    git clone http://x-access-token:fake-token-alice@127.0.0.1:8080/acme/ops.git
+
+Response bodies keep GitHub's `clone_url` (`https://github.com/acme/api.git`), like every other web URL ([`urls`](../internal/github/urls/urls.go)). A consumer that clones the `clone_url` it was given, or builds `https://github.com/...` itself, is pointed at the twin by git's own configuration, unmodified:
+
+    git config --global url."http://127.0.0.1:8080/".insteadOf https://github.com/
+
+The binary writes the repositories to `-git-dir` (default a temporary directory removed on exit; [server](server.md#running-it)). A twin built without one (`server.New` without `WithGitDir`) answers git's endpoints 501.
+
+## Repositories
+
+`internal/gitrepo` writes a snapshot of one repository into a bare repository, and each request writes the snapshot again before git reads it:
+
+- **Objects** are loose, zlib-compressed, exactly the bytes `gitmodel` hashed (`Commit.Objects`). Only missing ones are written, and a commit after its tree, so a commit on disk means a complete one. Nothing is ever removed: a force push's old commits stay, as on GitHub until its gc.
+- **Refs** are rewritten whole into `packed-refs` each time, so moved and deleted branches follow the twin. `HEAD` names the default branch, which needn't exist: an empty repository clones as empty, as on GitHub.
+- **Which refs**: `refs/heads/<branch>` for every branch, and `refs/pull/<n>/head` for every pull request: the head branch's tip while it is open, else the head it was frozen at (closed, merged, or its branch deleted). GitHub advertises `refs/pull/<n>/head` for every pull request (observed 2026-11-30 on `octocat/Hello-World`, 2,281 of them). It also advertises `refs/pull/<n>/merge` for some, its test merges, which the twin doesn't make yet ([backlog](../tasks/backlog/test-merge-commits.md)). There are no tags: no event makes one.
+- **Config** makes git advertise what GitHub does where git can: `allow-tip-sha1-in-want`, `allow-reachable-sha1-in-want` and `filter` (v0), `ls-refs=unborn` and `fetch=shallow wait-for-done filter` (v2), all observed. Git's own agent string differs (`git/2.x` where GitHub sends `git/github-…`). `pack.threads = 1` makes a pack's bytes depend only on its objects.
+- **One directory per repository ID** (`<git-dir>/<id>.git`), so a name doesn't matter, and nothing in it depends on the clock or map order: two twins from one seed write the same bytes (`TestSameSeedSameRepositories`).
+
+What a clone holds is what the viewer may see at the clock's now, because the snapshot is a read of the projection (`prproj.Reader.GitSnapshot`). A push scheduled for later appears when the clock reaches it (`TestCloneFollowsTheClock`).
+
+## Who may clone what
+
+| Request | GitHub's answer | Evidence |
+| --- | --- | --- |
+| A repository the caller can read (public to anyone, private to a reader) | 200, `Cache-Control: no-store`, `Pragma: no-cache`, `X-Content-Type-Options: nosniff` and the advertisement | observed (public, anonymous) |
+| A repository that doesn't exist, or that the caller can't see, with no credentials | 401, `WWW-Authenticate: Basic realm="git", charset="UTF-8"`, the service's content type, body `Repository not found.` (no newline). Git then asks for credentials | observed for one that doesn't exist; believed to be the same for a private one, as REST answers both 404 |
+| The same with a token | 404, body `Repository not found.` (git says "repository … not found") | believed |
+| A token nobody issued, as Basic's password | 401, `WWW-Authenticate: Basic realm="GitHub"`, `text/plain; charset=UTF-8`, `Invalid username or token. Password authentication is not supported for Git operations.` | observed |
+| Another scheme (Bearer) | the same 401 | believed |
+| `info/refs` with no `service` (dumb HTTP) | 403 `text/plain`, `Please upgrade your git client.` and a line about dumb HTTP, CRLF-terminated | observed |
+| A push (`git-receive-pack`) to a repository the caller can see | 501 `not implemented: pushes`: the twin is read-only | the twin's own; GitHub would take or refuse it |
+
+Git sends no credentials until a 401 asks, so a public repository is always served anonymously, and a bad token in the URL only shows on a private one. Observations are from 2026-11-30, `curl` against `github.com`, anonymous and read-only; the authenticated rows wait for a recording on the [test org](test-org.md).
+
+## Decisions
+
+- **No go-git.** AGENTS.md planned go-git to write the repositories. `gitmodel` already is git's object format, checked against the git binary since card 017, so writing its bytes is the whole job, and a second implementation would be a second model to keep in step (and a large dependency). The check that matters is unchanged: real git reads the repositories (`git fsck --strict`) and the clone agrees with both APIs (`TestCloneAgreesWithAPIs`).
+- **Written when asked, inside the lock.** Each git request writes the snapshot and runs the backend holding the twin, so refs can't move while git reads them and the repository is never behind the clock. Writing after every tick instead would cost every event a file write, for the few repositories anyone clones. The body is read before the lock and the response buffered, as for the APIs, so a slow client can't hold the twin. At test scale a clone takes milliseconds.
+- **GitHub's URLs stay in bodies.** Rooting `clone_url` at the twin, as API URLs are, would diverge from every recording and from `html_url + ".git"`, and wouldn't help a consumer that builds its own URL. git's `insteadOf` points both kinds at the twin.
+- **No faults on git yet.** Git requests aren't counted against `/_twin/faults` rules and carry none of the API's headers ([backlog](../tasks/backlog/git-clone-faults.md)).
+
+## Not yet
+
+- Pushes through `git-receive-pack`, and the `post-receive` hook that turns them into events ([writes and webhooks](../tasks/backlog/writes-and-webhooks.md)).
+- `refs/pull/<n>/merge` ([test merge commits](../tasks/backlog/test-merge-commits.md)), tags, and SSH.
+- Git clone faults: failing or cut-off clones ([backlog](../tasks/backlog/git-clone-faults.md)).
+- Recordings of the authenticated answers and of a private repository.

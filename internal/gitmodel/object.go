@@ -3,9 +3,10 @@
 // bases, line diffs and merges. It is pure and knows nothing about GitHub.
 //
 // The twin keeps commits as data (docs/domain-pull-requests.md "Commits on a
-// PR") until the git cards write real repositories (AGENTS.md "Git"). It
-// hashes them the way git does, so a SHA the twin reports is the one a clone
-// will show, and a test checks that against the real git binary. Dates come
+// PR") and hashes them the way git does, so a SHA the twin reports is the one
+// a clone shows; a test checks that against the real git binary. Objects
+// yields the bytes, which internal/gitrepo writes into the real repositories
+// clones are served from (docs/git.md). Dates come
 // from the caller, never the clock: a commit pushed today can be years old.
 //
 // The pull request domain's validation index and the projection both use a
@@ -166,7 +167,10 @@ func finish(parents []string, files map[string]string, author, committer Signatu
 	return c
 }
 
-func (c *Commit) hash() string {
+func (c *Commit) hash() string { return objectSHA("commit", c.body()) }
+
+// body is the commit object's bytes.
+func (c *Commit) body() []byte {
 	var b strings.Builder
 	b.WriteString("tree " + c.Tree + "\n")
 	for _, p := range c.Parents {
@@ -175,7 +179,7 @@ func (c *Commit) hash() string {
 	b.WriteString("author " + c.Author.line() + "\n")
 	b.WriteString("committer " + c.Committer.line() + "\n\n")
 	b.WriteString(c.Message + "\n")
-	return objectSHA("commit", []byte(b.String()))
+	return []byte(b.String())
 }
 
 // RootCommit is the initial commit GitHub makes when a repository is created
@@ -203,12 +207,39 @@ func BlobSHA(content string) string { return objectSHA("blob", []byte(content)) 
 // TreeSHA is the git object ID of the root tree holding files (path to
 // content), with directories as nested trees. The empty tree is git's.
 func TreeSHA(files map[string]string) string {
-	return treeSHA(files, "")
+	return buildTree(files, "", nil)
 }
 
-// treeSHA hashes the tree for the paths under prefix (which ends in "/" or is
-// empty).
-func treeSHA(files map[string]string, prefix string) string {
+// Object is a git object as git stores it: its kind ("blob", "tree" or
+// "commit"), its ID, and its body (without the "kind size\x00" header).
+type Object struct {
+	Kind string
+	SHA  string
+	Body []byte
+}
+
+// Objects yields every object the commit needs that its tree holds and then
+// the commit itself, last: blobs before the trees that name them and trees
+// before their parents, so a writer that stops part way never leaves an
+// object naming one that isn't written. An object may be yielded more than
+// once (two paths with the same content). The bytes are the ones the SHAs
+// were computed from, so a written object has the ID the APIs report.
+func (c *Commit) Objects(yield func(Object) bool) {
+	stopped := false
+	emit := func(o Object) {
+		if !stopped && !yield(o) {
+			stopped = true
+		}
+	}
+	buildTree(c.Files, "", emit)
+	if !stopped {
+		yield(Object{Kind: "commit", SHA: c.SHA, Body: c.body()})
+	}
+}
+
+// buildTree hashes the tree for the paths under prefix (which ends in "/" or
+// is empty), passing each blob and tree it makes to emit if emit isn't nil.
+func buildTree(files map[string]string, prefix string, emit func(Object)) string {
 	type entry struct {
 		name string
 		dir  bool
@@ -224,11 +255,14 @@ func treeSHA(files map[string]string, prefix string) string {
 		if dir, _, isDir := strings.Cut(rest, "/"); isDir {
 			if !dirs[dir] {
 				dirs[dir] = true
-				entries = append(entries, entry{name: dir, dir: true, sha: treeSHA(files, prefix+dir+"/")})
+				entries = append(entries, entry{name: dir, dir: true})
 			}
 			continue
 		}
 		entries = append(entries, entry{name: rest, sha: BlobSHA(content)})
+		if emit != nil {
+			emit(Object{Kind: "blob", SHA: BlobSHA(content), Body: []byte(content)})
+		}
 	}
 	key := func(e entry) string {
 		if e.dir {
@@ -242,6 +276,7 @@ func treeSHA(files map[string]string, prefix string) string {
 		mode := "100644"
 		if e.dir {
 			mode = "40000"
+			e.sha = buildTree(files, prefix+e.name+"/", emit)
 		}
 		raw, err := hex.DecodeString(e.sha)
 		if err != nil {
@@ -250,5 +285,9 @@ func treeSHA(files map[string]string, prefix string) string {
 		body = append(body, mode+" "+e.name+"\x00"...)
 		body = append(body, raw...)
 	}
-	return objectSHA("tree", body)
+	sha := objectSHA("tree", body)
+	if emit != nil {
+		emit(Object{Kind: "tree", SHA: sha, Body: body})
+	}
+	return sha
 }

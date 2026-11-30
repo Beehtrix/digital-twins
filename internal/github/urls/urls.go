@@ -9,8 +9,10 @@
 //     rel="next" verbatim) must come back to the twin. GraphQL has no API-URL
 //     fields today; anything that adds one uses Origin.
 //   - Web, avatar and git URLs are GitHub's, because the twin serves no
-//     website or avatars and clones arrive with the git cards. A consumer that
-//     follows one leaves the twin, as it would with a real GitHub's CDN.
+//     website or avatars. A consumer that follows one leaves the twin, as it
+//     would with a real GitHub's CDN. Clones are served at github.com's paths
+//     on the twin's own host (docs/git.md), and git's url.<twin>.insteadOf
+//     points clone_url there without changing what the APIs say.
 package urls
 
 import (

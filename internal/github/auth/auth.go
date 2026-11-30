@@ -102,7 +102,14 @@ func (a *Authenticator) Resolve(r *http.Request) (Viewer, error) {
 	if !strings.EqualFold(scheme, "bearer") && !strings.EqualFold(scheme, "token") {
 		return "", ErrRequiresAuthentication
 	}
-	v, err := a.tokens.ViewerForToken(r.Context(), strings.TrimSpace(token))
+	return a.Token(r.Context(), strings.TrimSpace(token))
+}
+
+// Token is the viewer a token was issued to, or ErrBadCredentials if nobody
+// issued it (an empty token included). Git sends its token another way
+// (internal/github/gitserve), so it looks the token up here.
+func (a *Authenticator) Token(ctx context.Context, token string) (Viewer, error) {
+	v, err := a.tokens.ViewerForToken(ctx, token)
 	switch {
 	case errors.Is(err, orgproj.ErrNotFound):
 		return "", ErrBadCredentials

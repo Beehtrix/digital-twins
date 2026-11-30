@@ -35,6 +35,21 @@ Observed 2026-11-30 against `github.com` with `curl`, anonymous and read-only: a
 
 ## Done when
 
-- [ ] A clone of every base world repository agrees with REST and GraphQL on SHAs, parents and dates.
-- [ ] Each git answer cites an observation or is marked believed.
-- [ ] `mise run check` passes.
+- [x] A clone of every base world repository agrees with REST and GraphQL on SHAs, parents and dates.
+- [x] Each git answer cites an observation or is marked believed.
+- [x] `mise run check` passes.
+
+## Outcome
+
+Built as planned, described in [docs/git.md](../../docs/git.md) (linked from AGENTS.md):
+
+- **`gitmodel.Commit.Objects`** yields each commit's blobs, nested trees and the commit as git's bytes, from the same code that hashes them (`buildTree`, `Commit.body`), commit last.
+- **`internal/gitrepo.Write`** syncs a snapshot into a bare repository: missing loose objects only (commit after its tree), refs rewritten whole into `packed-refs`, `HEAD` naming the default branch (which may not exist: an empty repository), config matching GitHub's advertised capabilities, `pack.threads = 1`. Checked with the git binary: `fsck --strict`, refs, every commit's SHA, parents, identities and dates with zones, trees, a checkout; a rewrite moves and deletes refs and adds only new objects; same snapshot, same bytes.
+- **`prproj.Reader.GitSnapshot`**: viewer-checked branches, `refs/pull/N/head` (frozen head for closed, merged or branch-deleted pull requests) and every commit, from the projection, so a clone is what is visible at the clock's now. `loadStore` now takes a `projection.Querier`.
+- **`internal/github/gitserve`**: `/{owner}/{repo}[.git]/info/refs` and `git-upload-pack` through `git http-backend` (`net/http/cgi`), inside `Twin.Exclusive`, body read before and response buffered after; Basic with the token as password (`auth.Authenticator.Token`, new). Pushes answer 501 not implemented. `server.WithGitDir`, `-git-dir` (default a temporary directory removed on exit).
+- **Evidence**: observed 2026-11-30 with `curl` against `github.com`, anonymous: the public advertisement and headers (v0 and v2), `.git` optional and case-insensitive, the 401 `realm="git"` "Repository not found." for a missing repository (content type by service), the 401 `realm="GitHub"` for a bad token, the dumb-HTTP 403, and `refs/pull/N/head` for every pull request. Believed: a private repository answers as a missing one, a token that can't see it gets 404, other schemes are a bad token. Some answers seen from this machine came from the session's own proxy, not GitHub, and were left out.
+- **Tests** (`gitserve_test.go`, real git over HTTP): every base world repository and the `old-commit-dates` story cloned and compared with REST (pulls, heads, open branches, merge commits, every pull request commit) and GraphQL (`headRefOid`, `mergeCommit` and every commit in full); v0, v2, shallow, blobless partial, fetching `refs/pull/1/head`; who may clone (ten cases with the client) and the answers byte for byte (thirteen cases); a scheduled push appearing when the clock reaches it, a force push, a deleted head branch keeping `refs/pull/N/head`; two twins writing identical bytes; git off; `Match`. A deliberate committer-date bug was not caught by the base world alone (its pull request commits all have committer = author), which is why merge commits and the story are compared too.
+
+**Decisions** (docs/git.md): no go-git (AGENTS.md updated: `gitmodel`'s bytes are written directly); repositories written on demand inside the lock rather than after every tick; GitHub's `clone_url` stays in bodies and a consumer uses git's `insteadOf`; git requests aren't matched by fault rules and carry no API headers.
+
+**Deferred**: pushes and the `post-receive` hook (`writes-and-webhooks`), `refs/pull/N/merge` (`test-merge-commits`, which can now write its merge into these repositories), tags, SSH, clone faults (new backlog idea: `git-clone-faults`), recordings of the authenticated answers. The `repository-contents-api` idea's "depends on git repos existing" is now met.
