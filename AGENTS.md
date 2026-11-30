@@ -6,7 +6,7 @@ A digital twin is an ambitious, high-fidelity behavioural clone of a service, ve
 
 ## Goal
 
-A single hermetic binary that consumers can point at instead of `api.github.com`, and can't tell the difference for what's in scope, with time, data and faults under the test's control. We judge the twin by its **fidelity score against real GitHub**, not by reading its code.
+A single hermetic binary (shipped with the pinned `git` it shells out to) that consumers can point at instead of `api.github.com`, and can't tell the difference for what's in scope, with time, data and faults under the test's control. We judge the twin by its **fidelity score against real GitHub**, not by reading its code.
 
 The twin is scoped by **GitHub domains**, not by any consumer's calls. A domain in scope is modelled from GitHub's own specs and docs and served over **both GraphQL and REST** from the one projection, because consumers can and will switch between them. No single consumer is the spec.
 
@@ -62,7 +62,8 @@ Don't emulate git: write real repos and serve them with real git.
 
 - Bare repos are written from the projection with exact author and committer dates: `gitmodel`'s objects, which it hashes as git does, as loose objects (not go-git; [git](docs/git.md#decisions)).
 - `git http-backend` (shelling out is not cgo) serves clones, so protocol details (v2, shallow and partial clones) are faithful. sshd only if SSH clones are needed.
-- Later, pushes come in through a `post-receive` hook that turns ref updates into events.
+- The `git` binary is a runtime dependency, never linked in: git isn't a library, and libgit2 has no server side and needs cgo ([git](docs/git.md#decisions)).
+- Later, pushes come in through a hook that turns ref updates into events. Pushed commits must keep their exact bytes, which `gitmodel` can't represent yet ([git push groundwork](tasks/backlog/git-push-groundwork.md)).
 - Fidelity check: the clone and the API agree on SHAs and dates.
 
 ## Seeding
