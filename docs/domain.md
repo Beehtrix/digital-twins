@@ -319,12 +319,12 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `GET /orgs/{org}/members` | 200, all (public and concealed; observed) | 200, all (observed) | 200, public only (?) | 200, public only: an empty list (observed) | 200, public only: an empty list (observed) | 200, all (?) | 200, public only (?) |
 | `GET /orgs/{org}/public_members` | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
-| `GET /orgs/{org}/members/{user}` | 204 or 404 (observed) | 204 or 404 (observed) | 302 to `/organizations/{id}/public_members/{user}` (?) | **302** to the same, even for a user that exists and is no member (observed) | **302** (observed) | 204 or 404 (?) | 302 (?) |
+| `GET /orgs/{org}/members/{user}` | 204 or 404 (observed) | 204 or 404 (observed) | 302 to `/organizations/{id}/public_members/{user}` (?) | **302** to the same, even for a user that exists and is no member (observed); about themselves, the 404 (captured 2026-12-01) | **302** (observed) | 204 or 404 (?) | 302 (?) |
 | `GET /orgs/{org}/memberships/{user}` | 200 (observed) | 200 (observed) | 403 (?) | **403** "You must be a member of `{org}` to see membership information for `{user}`." for a user that exists, 404 for one that doesn't (observed) | **401** `Requires authentication` (observed) | 200 (?) | 403 (?) |
 | `GET /orgs/{org}/invitations` (pending) | 200 (observed) | **403** "You must be an admin to view organization pending invitations." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
 | `GET /orgs/{org}/outside_collaborators` | 200 (observed) | **403** "You must be an owner of this organization to list outside collaborators." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
 | GraphQL `membersWithRole` | all, `hasTwoFactorEnabled` set | all (observed 2026-11-29, as a plain member), `hasTwoFactorEnabled` null | public only (?) | public only: an empty connection, not an error (observed; no membership of the test org is public) | 403 | all, with the `members` permission (?) | public only (?) |
-| GraphQL `pendingMembers` | list | `FORBIDDEN` (?) | `FORBIDDEN` (?) | `FORBIDDEN` (?) | 403 | `FORBIDDEN` (?) | `FORBIDDEN` (?) |
+| GraphQL `pendingMembers` | list | `INSUFFICIENT_SCOPES` without `admin:org` (captured); behind an abstract fragment a connection, not an error (captured; the same list, believed) | as a member (?) | as a member (?) | 403 | `FORBIDDEN` (?) | as a member (?) |
 
 **Repositories**
 
@@ -406,7 +406,8 @@ Observed 2026-11-29 with the persona accounts against `ghtwin-lab` (four reposit
 - **`repositoryOwner(login:)`** for a login that doesn't exist is `null` with **no error**, unlike `organization` and `user`.
 - **A repository the viewer can't see** is `NOT_FOUND`, "Could not resolve to a Repository with the name 'ghtwin-lab/private-sandbox'.", the same text as for one that doesn't exist, for a non-member (observed). So are `organization { repository(name:) }` and a node ID.
 - **`affiliations` and `ownerAffiliations`** make no difference on `Organization.repositories` (every combination, including `[]`, listed the same repositories for an owner, a member and a non-member). On `User.repositories` (and `viewer.repositories`, `repositoryOwner`) they do; see [what the twin does](graphql-organisation.md#a-users-repositories).
-- **Token scopes are enforced**, which the twin doesn't model: `viewer { email }`, `Organization.requiresTwoFactorAuthentication` and `pendingMembers` answer `INSUFFICIENT_SCOPES` (no `path`, and no `data`) to a token without `user:email` or `read:user`, or `admin:org` ([backlog](../tasks/backlog/token-scopes.md)).
+- **Token scopes are enforced** before the query runs: `User.email`, `Organization.requiresTwoFactorAuthentication` and `pendingMembers` answer `INSUFFICIENT_SCOPES` (no `path`, and no `data`) to a token without `user:email` or `read:user`, or `admin:org`, except behind a fragment that narrows an interface or union (captured 2026-12-01; modelled, card 028: [server](server.md#token-scopes)). What a token without `repo` or `read:org` gets isn't known ([backlog](../tasks/backlog/token-scopes.md)).
+- **`Organization.name`** is the login when the organisation has no profile name, where REST's `name` is null (captured 2026-12-01). A user's `name` stays null.
 
 #### REST lists (observed, not yet a recording)
 
@@ -521,7 +522,7 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 37. An unknown REST API version without a token, from a URL that isn't cached.
 38. A repository created with an initial commit: is `pushed_at` equal to `created_at`, a moment later, or null? (The projection sets it to `created_at`, believed.)
 39. A fork: is its `pushed_at` the source's, its own creation time, or null, and does it start non-empty? (The projection copies the source's, believed.)
-40. `filled_seats` in the organisation's `plan`: active members only, or also pending invitations and outside collaborators? (The projection counts active members, believed.)
+40. `filled_seats` in the organisation's `plan`: active members only, or also pending invitations and outside collaborators? **Captured 2026-12-01: pending invitations count** (3 members and charlie's invitation filled 4). Outside collaborators: open.
 
 ## Pull request domain
 

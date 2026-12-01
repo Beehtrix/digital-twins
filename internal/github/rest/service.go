@@ -90,6 +90,7 @@ func (s *service) UsersGetAuthenticated(ctx context.Context) (oas.UsersGetAuthen
 	if err != nil {
 		return nil, fmt.Errorf("public repos: %w", err)
 	}
+	x.lastModified = a.UpdatedAt // captured: its updated_at
 	var u oas.PublicUser
 	if err := decodeInto(x.publicUser(a, n, true), &u); err != nil {
 		return nil, err
@@ -115,6 +116,7 @@ func (s *service) UsersGetByUsername(ctx context.Context, params oas.UsersGetByU
 	if err != nil {
 		return nil, fmt.Errorf("public repos: %w", err)
 	}
+	x.lastModified = a.UpdatedAt // captured: its updated_at
 	var u oas.PublicUser
 	if err := decodeInto(x.publicUser(a, n, false), &u); err != nil {
 		return nil, err
@@ -142,6 +144,7 @@ func (s *service) OrgsGet(ctx context.Context, params oas.OrgsGetParams) (oas.Or
 	if err != nil {
 		return nil, err
 	}
+	x.lastModified = o.UpdatedAt // captured: its updated_at
 	var out oas.OrganizationFull
 	if err := decodeInto(x.orgFull(o), &out); err != nil {
 		return nil, err
@@ -276,9 +279,10 @@ func (s *service) OrgsListPublicMembers(ctx context.Context, params oas.OrgsList
 }
 
 // OrgsCheckMembershipForUser is GET /orgs/{org}/members/{username}. A viewer
-// who sees concealed members gets 204 or 404; anyone else a 302 to the public
-// list (observed 2026-11-29 for a non-member, a pending invitee and an
-// anonymous caller). The 404's message differs between a user who exists and
+// who sees concealed members, or asks about themselves, gets 204 or 404;
+// anyone else a 302 to the public list (observed 2026-11-29 for a
+// non-member, a pending invitee and an anonymous caller; captured 2026-12-01
+// for a pending invitee asking about themselves). The 404's message differs between a user who exists and
 // one who doesn't (observed).
 func (s *service) OrgsCheckMembershipForUser(ctx context.Context, params oas.OrgsCheckMembershipForUserParams) (oas.OrgsCheckMembershipForUserRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)

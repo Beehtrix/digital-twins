@@ -1,0 +1,126 @@
+package graphql
+
+import (
+	"fmt"
+	"net/http"
+	"strings"
+
+	gqlgen "github.com/99designs/gqlgen/graphql"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/gqlerror"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+)
+
+// typeInsufficientScopes is GitHub's error for a field the token's scopes
+// don't reach.
+const typeInsufficientScopes = "INSUFFICIENT_SCOPES"
+
+// fieldScopes are the implemented fields that need a scope, any one of the
+// list, in the order GitHub's message names them. Captured
+// (captures/20261201T131250Z-scopes) for the scopes the persona tokens lack:
+// user, read:user and user:email for all of them, admin:org for a member.
+// Every other implemented field answered tokens with gist, read:org and repo,
+// so a field that needs only repo or read:org would not show here: what a
+// token without them gets is not captured (backlog: token-scopes).
+func fieldScopes() map[string][]orgdomain.Scope {
+	return map[string][]orgdomain.Scope{
+		"User.email": {"user:email", "read:user"},
+		"Organization.requiresTwoFactorAuthentication": {"admin:org"},
+		"Organization.pendingMembers":                  {"admin:org"},
+	}
+}
+
+// setScopeHeaders adds GitHub's OAuth headers for a user's token. /graphql
+// accepts repo, whatever the query (captured on every GraphQL answer).
+func setScopeHeaders(h http.Header, c auth.Credential) {
+	if !c.OAuth {
+		return
+	}
+	h.Set("X-OAuth-Scopes", strings.Join(c.Scopes, ", ")) //nolint:canonicalheader // GitHub's spelling, as it sends it
+	h.Set("X-Accepted-OAuth-Scopes", "repo")              //nolint:canonicalheader // GitHub's spelling
+	if c.ClientID != "" {
+		h.Set("X-OAuth-Client-Id", c.ClientID) //nolint:canonicalheader // GitHub's spelling
+	}
+}
+
+// scopeErrors checks the operation against the token's scopes before it
+// runs, as GitHub does (captured): a query that selects a field its token
+// can't reach gets one INSUFFICIENT_SCOPES error for each place the document
+// selects one (viewer { email } user { email } is two), in document order,
+// with no path and no data at all, even beside fields it could read. The
+// check is by the type a selection is written on, so a
+// fragment on its own type (viewer { ...on User { email } }) is checked, but
+// one that narrows an interface or union (repositoryOwner { ... on User {
+// email } }, node(id:)) is not, and GitHub resolves the field. Believed: that
+// everything under such a fragment goes unchecked, not just its own fields.
+//
+// An App's bot has no scopes to check (it has permissions, not modelled).
+func scopeErrors(oc *gqlgen.OperationContext, c auth.Credential) gqlerror.List {
+	if !c.OAuth {
+		return nil
+	}
+	gated := fieldScopes()
+	var errs gqlerror.List
+	var walk func(set ast.SelectionSet)
+	walk = func(set ast.SelectionSet) {
+		for _, sel := range set {
+			switch s := sel.(type) {
+			case *ast.Field:
+				if s.ObjectDefinition != nil {
+					coord := s.ObjectDefinition.Name + "." + s.Name
+					if need, ok := gated[coord]; ok && !granted(c.Scopes, need) {
+						errs = append(errs, insufficientScopes(s, need, c.Scopes))
+					}
+				}
+				walk(s.SelectionSet)
+			case *ast.InlineFragment:
+				if concrete(s.ObjectDefinition) {
+					walk(s.SelectionSet)
+				}
+			case *ast.FragmentSpread:
+				if concrete(s.ObjectDefinition) && s.Definition != nil {
+					walk(s.Definition.SelectionSet)
+				}
+			}
+		}
+	}
+	walk(oc.Operation.SelectionSet)
+	return errs
+}
+
+func concrete(d *ast.Definition) bool { return d != nil && d.Kind == ast.Object }
+
+func granted(have []string, need []orgdomain.Scope) bool {
+	for _, s := range need {
+		if orgdomain.Grants(have, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// insufficientScopes is GitHub's error, word for word (captured).
+func insufficientScopes(f *ast.Field, need []orgdomain.Scope, have []string) *gqlerror.Error {
+	var loc []gqlerror.Location
+	if f.Position != nil {
+		loc = []gqlerror.Location{{Line: f.Position.Line, Column: f.Position.Column}}
+	}
+	return &gqlerror.Error{
+		Message: fmt.Sprintf("Your token has not been granted the required scopes to execute this query. "+
+			"The '%s' field requires one of the following scopes: [%s], but your token has only been granted the: [%s] scopes. "+
+			"Please modify your token's scopes at: https://github.com/settings/tokens.",
+			f.Name, quoted(need), quoted(have)),
+		Locations:  loc,
+		Extensions: map[string]any{extType: typeInsufficientScopes},
+	}
+}
+
+func quoted[S ~string](list []S) string {
+	q := make([]string, len(list))
+	for i, s := range list {
+		q[i] = "'" + string(s) + "'"
+	}
+	return strings.Join(q, ", ")
+}

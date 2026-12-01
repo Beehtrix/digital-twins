@@ -72,6 +72,9 @@ func newFixture(t *testing.T, limits *ratelimit.Limiter) *fixture {
 // token is the base world's token for a viewer: a user's login, the App's bot
 // login, or empty for anonymous.
 func token(login string) string {
+	if tok, ok := strings.CutPrefix(login, "token:"); ok {
+		return tok // a token the test issued itself
+	}
 	switch login {
 	case "":
 		return ""
@@ -88,7 +91,8 @@ type reply struct {
 	Raw    string
 }
 
-// get asks for a path as a viewer (a login; "" is anonymous). Extra headers
+// get asks for a path as a viewer (a login; "" is anonymous; "token:T" sends
+// the bearer token T). Extra headers
 // come as name, value pairs.
 func (f *fixture) get(login, path string, headers ...string) reply {
 	f.t.Helper()

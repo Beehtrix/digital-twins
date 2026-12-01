@@ -45,7 +45,7 @@ Not served: `permissionSources`, `hasTwoFactorEnabled` (nothing models two-facto
 | `Organization.viewerIsAMember`, `viewerCanAdminister` | An active member; an active owner. An invitee and an outside collaborator are neither. |
 | `Organization.membersCanForkPrivateRepositories`, `requiresTwoFactorAuthentication` | Owners only; `FORBIDDEN` "`<login>` does not have the right permission to view `<field>`." |
 | `membersWithRole` | A member sees everyone. Anyone else sees public memberships. An App's bot sees everyone with the `members` permission on its installation. Ordered by user ID. |
-| `pendingMembers` | Owners only; `FORBIDDEN` otherwise (believed). |
+| `pendingMembers` | Needs `admin:org`: a user's token without it is refused before the query runs, with `INSUFFICIENT_SCOPES` ([token scopes](server.md#token-scopes)). Past the check (behind a fragment on an interface), a user who isn't an owner gets the list (captured: a connection, not an error; that it is the owner's list is believed). An App's bot that isn't an owner gets `FORBIDDEN` (believed). |
 | `Repository.collaborators` | Write access or above; otherwise the field is `null` with `FORBIDDEN` "You do not have permission to view repository collaborators." and the repository is still served. |
 | `User.organizations` | A user's active memberships the viewer may see: public ones, their own, and those of an organisation the viewer is a member of. |
 
@@ -81,4 +81,4 @@ Observed 2026-11-29 and not yet a recording: node ID formats and prefix behaviou
 
 Believed (and labelled `believed:` in the code): the order of the argument checks, the position and cursor key of a never-pushed repository in the `PUSHED_AT` order (null sorts first, key empty), `NAME` order for non-ASCII names (SQLite folds ASCII only; GitHub names are ASCII), everything about an App's bot (its `viewer`, its `members` permission), `pendingMembers` for non-owners, public-only `membersWithRole` for a non-member when some memberships are public, the owner and base-permission rows of `collaborators` beyond the owner, the `ORGANIZATION_MEMBER` rule, every other connection's argument-error wording, and the order the argument checks run in.
 
-Deferred: legacy node IDs ([backlog](../tasks/backlog/graphql-legacy-node-ids.md)), token scopes ([backlog](../tasks/backlog/token-scopes.md)), `permissionSources` ([backlog](../tasks/backlog/graphql-permission-sources.md)).
+Deferred: legacy node IDs ([backlog](../tasks/backlog/graphql-legacy-node-ids.md)), token scopes beyond the persona tokens ([backlog](../tasks/backlog/token-scopes.md)), `permissionSources` ([backlog](../tasks/backlog/graphql-permission-sources.md)).

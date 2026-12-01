@@ -24,11 +24,11 @@ func (c fixedClock) Now() time.Time { return time.Time(c) }
 // tokens knows one token, "alice-token".
 type tokens struct{}
 
-func (tokens) ViewerForToken(_ context.Context, token string) (auth.Viewer, error) {
+func (tokens) CredentialForToken(_ context.Context, token string) (auth.Credential, error) {
 	if token == "alice-token" {
-		return "alice", nil
+		return auth.Credential{Viewer: "alice"}, nil
 	}
-	return "", fmt.Errorf("%w: token", orgproj.ErrNotFound)
+	return auth.Credential{}, fmt.Errorf("%w: token", orgproj.ErrNotFound)
 }
 
 func newAuth() *auth.Authenticator {

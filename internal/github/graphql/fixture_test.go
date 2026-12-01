@@ -65,6 +65,9 @@ func newFixture(t *testing.T, limits *ratelimit.Limiter) *fixture {
 // token is the base world's token for a viewer: a user's login, the App's bot
 // login, or empty for anonymous.
 func token(login string) string {
+	if tok, ok := strings.CutPrefix(login, "token:"); ok {
+		return tok // a token the test issued itself
+	}
 	switch login {
 	case "":
 		return ""
@@ -82,7 +85,8 @@ type reply struct {
 	Errors []map[string]any
 }
 
-// ask runs a query as a viewer (a login; "" is anonymous).
+// ask runs a query as a viewer (a login; "" is anonymous; "token:T" sends
+// the bearer token T).
 func (f *fixture) ask(login, query string) reply {
 	f.t.Helper()
 	body, err := json.Marshal(map[string]string{"query": query})

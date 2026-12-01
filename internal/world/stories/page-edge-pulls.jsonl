@@ -30,14 +30,14 @@
 {"seq":30,"at":"2025-04-08T09:00:07Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/billing","user":"dave","permission":"write"}}
 {"seq":31,"at":"2025-04-14T09:00:00Z","actor":"owen","type":"app_registered","payload":{"slug":"acme-reader","name":"Acme Reader","description":"Reads everything in acme","owner":"acme"}}
 {"seq":32,"at":"2025-04-14T09:00:01Z","actor":"owen","type":"app_installed","payload":{"app":"acme-reader","org":"acme","repository_selection":"all","permissions":{"contents":"read","issues":"read","members":"read","metadata":"read","pull_requests":"read"}}}
-{"seq":33,"at":"2025-04-15T09:00:00Z","actor":"owen","type":"token_issued","payload":{"token":"fake-token-owen","login":"owen"}}
-{"seq":34,"at":"2025-04-15T09:00:01Z","actor":"alice","type":"token_issued","payload":{"token":"fake-token-alice","login":"alice"}}
-{"seq":35,"at":"2025-04-15T09:00:02Z","actor":"bob","type":"token_issued","payload":{"token":"fake-token-bob","login":"bob"}}
-{"seq":36,"at":"2025-04-15T09:00:03Z","actor":"dana","type":"token_issued","payload":{"token":"fake-token-dana","login":"dana"}}
-{"seq":37,"at":"2025-04-15T09:00:04Z","actor":"carol","type":"token_issued","payload":{"token":"fake-token-carol","login":"carol"}}
-{"seq":38,"at":"2025-04-15T09:00:05Z","actor":"dave","type":"token_issued","payload":{"token":"fake-token-dave","login":"dave"}}
-{"seq":39,"at":"2025-04-15T09:00:06Z","actor":"erin","type":"token_issued","payload":{"token":"fake-token-erin","login":"erin"}}
-{"seq":40,"at":"2025-04-15T09:00:07Z","actor":"frank","type":"token_issued","payload":{"token":"fake-token-frank","login":"frank"}}
+{"seq":33,"at":"2025-04-15T09:00:00Z","actor":"owen","type":"token_issued","payload":{"token":"fake-token-owen","login":"owen","scopes":["admin:org","delete_repo","gist","repo","user"]}}
+{"seq":34,"at":"2025-04-15T09:00:01Z","actor":"alice","type":"token_issued","payload":{"token":"fake-token-alice","login":"alice","scopes":["gist","read:org","repo","user"]}}
+{"seq":35,"at":"2025-04-15T09:00:02Z","actor":"bob","type":"token_issued","payload":{"token":"fake-token-bob","login":"bob","scopes":["gist","read:org","repo","user"]}}
+{"seq":36,"at":"2025-04-15T09:00:03Z","actor":"dana","type":"token_issued","payload":{"token":"fake-token-dana","login":"dana","scopes":["gist","read:org","repo","user"]}}
+{"seq":37,"at":"2025-04-15T09:00:04Z","actor":"carol","type":"token_issued","payload":{"token":"fake-token-carol","login":"carol","scopes":["gist","read:org","repo","user"]}}
+{"seq":38,"at":"2025-04-15T09:00:05Z","actor":"dave","type":"token_issued","payload":{"token":"fake-token-dave","login":"dave","scopes":["gist","read:org","repo","user"]}}
+{"seq":39,"at":"2025-04-15T09:00:06Z","actor":"erin","type":"token_issued","payload":{"token":"fake-token-erin","login":"erin","scopes":["gist","read:org","repo","user"]}}
+{"seq":40,"at":"2025-04-15T09:00:07Z","actor":"frank","type":"token_issued","payload":{"token":"fake-token-frank","login":"frank","scopes":["gist","read:org","repo","user"]}}
 {"seq":41,"at":"2025-04-15T09:00:08Z","actor":"twin","type":"token_issued","payload":{"token":"fake-token-acme-reader-installation","login":"acme-reader[bot]"}}
 {"seq":42,"at":"2025-04-16T10:00:00Z","actor":"alice","type":"label_created","payload":{"repo":"acme/api","name":"bug","color":"d73a4a","description":"Something isn't working"}}
 {"seq":43,"at":"2025-04-16T10:00:01Z","actor":"alice","type":"label_created","payload":{"repo":"acme/api","name":"feature","color":"a2eeef","description":"New feature or request"}}

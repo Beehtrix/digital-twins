@@ -1,0 +1,164 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-01T13:14:41Z",
+  "persona": "admin",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query OrgFields { organization(login: \"ghtwin-lab\") { id databaseId login name description email location url resourcePath avatarUrl createdAt updatedAt archivedAt requiresTwoFactorAuthentication membersCanForkPrivateRepositories viewerIsAMember viewerCanAdminister repositories(first: 1) { totalCount } membersWithRole(first: 1) { totalCount } pendingMembers(first: 1) { totalCount } } }",
+      "variables": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Tue, 01 Dec 2026 13:14:42 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4997"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796134175"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "3"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "F70F:C2B48:41A836:65F9A8:6B0EC841"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "organization": {
+          "id": "O_kgDOFZhgGw",
+          "databaseId": 362307611,
+          "login": "ghtwin-lab",
+          "name": "ghtwin-lab",
+          "description": "Test org for jay-aye-see-kay/digital-twins. Test data only, automation only.",
+          "email": null,
+          "location": null,
+          "url": "https://github.com/ghtwin-lab",
+          "resourcePath": "/ghtwin-lab",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/362307611?v=4",
+          "createdAt": "2026-11-28T11:31:45Z",
+          "updatedAt": "2026-11-28T12:26:09Z",
+          "archivedAt": null,
+          "requiresTwoFactorAuthentication": true,
+          "membersCanForkPrivateRepositories": false,
+          "viewerIsAMember": true,
+          "viewerCanAdminister": true,
+          "repositories": {
+            "totalCount": 4
+          },
+          "membersWithRole": {
+            "totalCount": 3
+          },
+          "pendingMembers": {
+            "totalCount": 0
+          }
+        }
+      }
+    }
+  }
+}

@@ -119,8 +119,8 @@ func story() []step {
 		// A fork of a private repository is private, and only its owner sees it.
 		{"bob", orgdomain.RepoForked{Source: "acme/api", Owner: "bob", Name: "api"}},
 		// Tokens: a user's own, one the harness issues for a user, and a bot's.
-		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob"}},
-		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice"}},
+		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
+		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
 	}
 }
@@ -350,8 +350,8 @@ func TestDerivedOrgState(t *testing.T) {
 	}
 	w.do("alice", orgdomain.RepoVisibilityChanged{Repo: "acme/web", Visibility: orgdomain.Private})
 	w.do("alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleMember})
-	if pub, priv, seats := counts(); pub != 0 || priv != 2 || seats != 2 {
-		t.Errorf("counts after going private and inviting: %d, %d, %d; want 0, 2, 2 (a pending invitation takes no seat)", pub, priv, seats)
+	if pub, priv, seats := counts(); pub != 0 || priv != 2 || seats != 3 {
+		t.Errorf("counts after going private and inviting: %d, %d, %d; want 0, 2, 3 (a pending invitation takes a seat)", pub, priv, seats)
 	}
 	w.do("carol", orgdomain.InvitationAccepted{Org: "acme", Invitee: "carol"})
 	w.do("bob", orgdomain.RepoForked{Source: "acme/web", Owner: "bob", Name: "web"})
@@ -584,7 +584,7 @@ func (w *world) checkCounts(ctx context.Context, db projection.ReadDB, step int,
 			}
 		}
 	}
-	seats, err := projection.QueryAll(ctx, db, str, `SELECT o.login FROM memberships m JOIN actors o ON o.id = m.org_id WHERE m.state = 'active'`)
+	seats, err := projection.QueryAll(ctx, db, str, `SELECT o.login FROM memberships m JOIN actors o ON o.id = m.org_id WHERE m.state IN ('active', 'pending')`)
 	if err != nil {
 		w.t.Fatal(err)
 	}

@@ -112,8 +112,8 @@ func story() []step {
 		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
 		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
 		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
-		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob"}},
-		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice"}},
+		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
+		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
 	}
 }
@@ -301,15 +301,47 @@ func appRejections() []rejection {
 
 func tokenRejections() []rejection {
 	return []rejection{
-		{"empty token", "alice", orgdomain.TokenIssued{Token: "", Login: "alice"}, eventlog.ErrInvalid},
-		{"a token with a space", "alice", orgdomain.TokenIssued{Token: "two words", Login: "alice"}, eventlog.ErrInvalid},
-		{"an unknown holder", "alice", orgdomain.TokenIssued{Token: "t", Login: "nobody"}, eventlog.ErrReference},
-		{"an organisation can't hold one", "alice", orgdomain.TokenIssued{Token: "t", Login: "acme"}, eventlog.ErrReference},
+		{"empty token", "alice", orgdomain.TokenIssued{Token: "", Login: "alice", Scopes: []string{"repo"}}, eventlog.ErrInvalid},
+		{"a token with a space", "alice", orgdomain.TokenIssued{Token: "two words", Login: "alice", Scopes: []string{"repo"}}, eventlog.ErrInvalid},
+		{"an unknown holder", "alice", orgdomain.TokenIssued{Token: "t", Login: "nobody", Scopes: []string{"repo"}}, eventlog.ErrReference},
+		{"an organisation can't hold one", "alice", orgdomain.TokenIssued{Token: "t", Login: "acme", Scopes: []string{"repo"}}, eventlog.ErrReference},
 		{"the harness can't hold one", orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "t", Login: orgdomain.HarnessActor}, eventlog.ErrReference},
 		{"an unknown bot", orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "t", Login: "nope[bot]"}, eventlog.ErrReference},
-		{"a token for someone else", "bob", orgdomain.TokenIssued{Token: "t", Login: "alice"}, eventlog.ErrNotAllowed},
+		{"a token for someone else", "bob", orgdomain.TokenIssued{Token: "t", Login: "alice", Scopes: []string{"repo"}}, eventlog.ErrNotAllowed},
 		{"a user issuing a bot's token", "alice", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]"}, eventlog.ErrNotAllowed},
-		{"an unknown actor", "nobody", orgdomain.TokenIssued{Token: "t", Login: "alice"}, eventlog.ErrReference},
+		{"an unknown actor", "nobody", orgdomain.TokenIssued{Token: "t", Login: "alice", Scopes: []string{"repo"}}, eventlog.ErrReference},
+		{"a user's token without scopes", "alice", orgdomain.TokenIssued{Token: "t", Login: "alice"}, eventlog.ErrInvalid},
+		{"a scope GitHub doesn't have", "alice", orgdomain.TokenIssued{Token: "t", Login: "alice", Scopes: []string{"repo", "admin"}}, eventlog.ErrInvalid},
+		{"a scope twice", "alice", orgdomain.TokenIssued{Token: "t", Login: "alice", Scopes: []string{"repo", "repo"}}, eventlog.ErrInvalid},
+		{"a bad client ID", "alice", orgdomain.TokenIssued{Token: "t", Login: "alice", Scopes: []string{}, OAuthClientID: "not an id"}, eventlog.ErrInvalid},
+		{"a bot's token with scopes", orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Scopes: []string{"repo"}}, eventlog.ErrInvalid},
+		{"a bot's token with a client ID", orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", OAuthClientID: "178c6fc778ccc68e1d6a"}, eventlog.ErrInvalid},
+	}
+}
+
+// believed, from GitHub's docs: a scope includes the narrower ones beneath it.
+func TestScopeGrants(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		granted []string
+		need    orgdomain.Scope
+		want    bool
+	}{
+		{[]string{"repo"}, "public_repo", true},
+		{[]string{"public_repo"}, "repo", false},
+		{[]string{"admin:org"}, "read:org", true},
+		{[]string{"write:org"}, "read:org", true},
+		{[]string{"read:org"}, "admin:org", false},
+		{[]string{"user"}, "user:email", true},
+		{[]string{"gist", "read:org", "repo"}, "read:user", false},
+		{[]string{}, "repo", false},
+	} {
+		if got := orgdomain.Grants(tt.granted, tt.need); got != tt.want {
+			t.Errorf("Grants(%v, %s) = %v, want %v", tt.granted, tt.need, got, tt.want)
+		}
+	}
+	if orgdomain.Scope("admin").Valid() || !orgdomain.Scope("user:email").Valid() {
+		t.Error("Valid: admin is not a scope, user:email is")
 	}
 }
 
@@ -322,14 +354,15 @@ func TestTokenRules(t *testing.T) {
 			t.Errorf("%s: error = %v, want %v", tt.name, err, tt.want)
 		}
 	}
-	w.do("alice", orgdomain.TokenIssued{Token: "alice-token", Login: "ALICE"})
-	if err := w.try("bob", orgdomain.TokenIssued{Token: "alice-token", Login: "bob"}); !errors.Is(err, eventlog.ErrExists) {
+	w.do("alice", orgdomain.TokenIssued{Token: "alice-token", Login: "ALICE", Scopes: []string{"repo"}})
+	if err := w.try("bob", orgdomain.TokenIssued{Token: "alice-token", Login: "bob", Scopes: []string{"repo"}}); !errors.Is(err, eventlog.ErrExists) {
 		t.Errorf("a token held by someone else: error = %v, want ErrExists", err)
 	}
-	if err := w.try("alice", orgdomain.TokenIssued{Token: "Alice-Token", Login: "alice"}); err != nil {
+	if err := w.try("alice", orgdomain.TokenIssued{Token: "Alice-Token", Login: "alice", Scopes: []string{"repo"}}); err != nil {
 		t.Errorf("tokens are case-sensitive, so a different case is another token: %v", err)
 	}
-	w.do("alice", orgdomain.TokenIssued{Token: "second", Login: "alice"})
+	w.do("alice", orgdomain.TokenIssued{Token: "second", Login: "alice", Scopes: []string{"repo"}})
+	w.do("alice", orgdomain.TokenIssued{Token: "none", Login: "alice", Scopes: []string{}, OAuthClientID: "178c6fc778ccc68e1d6a"})
 }
 
 func TestRejectedEvents(t *testing.T) {

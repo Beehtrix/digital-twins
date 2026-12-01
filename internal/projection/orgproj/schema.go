@@ -46,7 +46,11 @@ func accountTables() []string {
 		`CREATE TABLE tokens (
 		token TEXT PRIMARY KEY,
 		actor_id INTEGER NOT NULL REFERENCES actors (id),
-		created_at TEXT NOT NULL
+		created_at TEXT NOT NULL,
+		-- A user's OAuth scopes, sorted, joined by ", " as X-OAuth-Scopes
+		-- sends them ('' for none); NULL for a bot's token, which has none.
+		scopes TEXT,
+		oauth_client_id TEXT NOT NULL
 	) STRICT, WITHOUT ROWID`,
 
 		// Organisation-only columns.

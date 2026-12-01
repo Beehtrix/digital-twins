@@ -31,10 +31,10 @@ const seed = `{"at":"2026-01-01T00:00:00Z","actor":"alice","type":"user_created"
 {"at":"2026-01-01T00:00:03Z","actor":"bob","type":"invitation_accepted","payload":{"org":"acme","invitee":"bob"}}
 {"at":"2026-01-01T00:00:04Z","actor":"alice","type":"repo_created","payload":{"owner":"acme","name":"api","visibility":"private"}}
 {"at":"2026-01-01T00:00:05Z","actor":"alice","type":"repo_created","payload":{"owner":"acme","name":"web","visibility":"public"}}
-{"at":"2026-01-01T00:00:06Z","actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice"}}
-{"at":"2026-01-01T00:00:06Z","actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob"}}
+{"at":"2026-01-01T00:00:06Z","actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice","scopes":["repo"]}}
+{"at":"2026-01-01T00:00:06Z","actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob","scopes":["repo"]}}
 {"at":"2026-01-01T01:01:00Z","actor":"carol","type":"user_created","payload":{"login":"carol"}}
-{"at":"2026-01-01T01:01:01Z","actor":"carol","type":"token_issued","payload":{"token":"carol-token","login":"carol"}}
+{"at":"2026-01-01T01:01:01Z","actor":"carol","type":"token_issued","payload":{"token":"carol-token","login":"carol","scopes":["repo"]}}
 `
 
 // fixture is a twin served over real HTTP.
@@ -182,7 +182,7 @@ func TestEndToEnd(t *testing.T) {
 	}
 
 	// A token issued through the control plane works at once.
-	r := f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"token_issued","payload":{"token":"bob-new","login":"bob"}}`)
+	r := f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"token_issued","payload":{"token":"bob-new","login":"bob","scopes":["repo"]}}`)
 	if r.status != http.StatusOK {
 		t.Fatalf("issue a token: %d %s", r.status, r.body)
 	}
@@ -216,12 +216,12 @@ func TestHandlerSeesViewerAndReader(t *testing.T) {
 	f := newManual(t)
 	authn := auth.New(f.twin.Reader(), f.twin.Clock())
 	h := exclusive(f.twin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		viewer, ok := authn.Authenticate(w, r)
+		cred, ok := authn.Authenticate(w, r)
 		if !ok {
 			return
 		}
-		r = r.WithContext(auth.WithViewer(r.Context(), viewer))
-		viewer = auth.ViewerFrom(r.Context())
+		r = r.WithContext(auth.WithCredential(r.Context(), cred))
+		viewer := auth.ViewerFrom(r.Context())
 		repo, err := f.twin.Reader().Repo(r.Context(), viewer, r.URL.Query().Get("repo"))
 		switch {
 		case errors.Is(err, orgproj.ErrNotFound):
@@ -326,7 +326,7 @@ func TestConcurrentRequests(t *testing.T) {
 	for c := range clients {
 		wg.Go(func() {
 			for i := range rounds {
-				line := fmt.Sprintf(`{"actor":"bob","type":"token_issued","payload":{"token":"bob-%d-%d","login":"bob"}}`, c, i)
+				line := fmt.Sprintf(`{"actor":"bob","type":"token_issued","payload":{"token":"bob-%d-%d","login":"bob","scopes":["repo"]}}`, c, i)
 				if r := f.do(http.MethodPost, "/_twin/events", "", line); r.status != http.StatusOK {
 					t.Errorf("append: %d %s", r.status, r.body)
 				}
@@ -393,5 +393,41 @@ func TestGitHubHeaders(t *testing.T) {
 	}
 	if got := gql.Get("X-Github-Request-Id"); got != "0000:000000:0000000:0000000:00000002" {
 		t.Errorf("second request ID = %q", got)
+	}
+}
+
+// Captured 2026-12-01 (the scopes capture): a 204 doesn't vary on who asks,
+// and a redirect is an empty text/html body with no media type.
+func TestNoContentAndRedirectHeaders(t *testing.T) {
+	t.Parallel()
+	f := newManual(t)
+	h, err := New(f.twin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	get := func(token, path string) (int, http.Header) {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		res, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		return res.StatusCode, res.Header
+	}
+	if status, h := get("alice-token", "/orgs/acme/members/bob"); status != http.StatusNoContent || h.Get("Vary") != varyOther {
+		t.Errorf("204: %d, Vary %q", status, h.Get("Vary"))
+	}
+	status, hd := get("", "/orgs/acme/members/bob")
+	if status != http.StatusFound || hd.Get("Content-Type") != "text/html;charset=utf-8" || hd.Get("X-Github-Media-Type") != "" {
+		t.Errorf("302: %d, %v", status, hd)
 	}
 }

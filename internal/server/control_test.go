@@ -36,7 +36,7 @@ func TestStatus(t *testing.T) {
 	}
 
 	// Writes move the sequence and, on a step clock, the clock.
-	f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"token_issued","payload":{"token":"b","login":"bob"}}`)
+	f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"token_issued","payload":{"token":"b","login":"bob","scopes":["repo"]}}`)
 	r = f.do(http.MethodGet, "/_twin/status", "", "")
 	if !strings.HasPrefix(r.body, `{"seq":10,"now":"2026-01-01T00:01:01Z"`) {
 		t.Errorf("status after a write: %s", r.body)
@@ -48,15 +48,15 @@ func TestAppendEvents(t *testing.T) {
 
 	f := newStep(t)
 	r := f.do(http.MethodPost, "/_twin/events", "", strings.Join([]string{
-		`{"actor":"bob","type":"token_issued","payload":{"token":"one","login":"bob"}}`,
+		`{"actor":"bob","type":"token_issued","payload":{"token":"one","login":"bob","scopes":["repo"]}}`,
 		``,
-		`{"actor":"bob","at":"2026-01-01T00:01:01Z","type":"token_issued","payload":{"token":"two","login":"bob"}}`,
-		`{"actor":"bob","at":"2026-01-02T00:00:00Z","type":"token_issued","payload":{"token":"later","login":"bob"}}`,
+		`{"actor":"bob","at":"2026-01-01T00:01:01Z","type":"token_issued","payload":{"token":"two","login":"bob","scopes":["repo"]}}`,
+		`{"actor":"bob","at":"2026-01-02T00:00:00Z","type":"token_issued","payload":{"token":"later","login":"bob","scopes":["repo"]}}`,
 	}, "\n"))
 	want := `{"appended":[` +
-		`{"seq":10,"at":"2026-01-01T00:01:00Z","actor":"bob","type":"token_issued","payload":{"token":"one","login":"bob"}},` +
-		`{"seq":11,"at":"2026-01-01T00:01:01Z","actor":"bob","type":"token_issued","payload":{"token":"two","login":"bob"}},` +
-		`{"seq":0,"at":"2026-01-02T00:00:00Z","actor":"bob","type":"token_issued","payload":{"token":"later","login":"bob"}}]}`
+		`{"seq":10,"at":"2026-01-01T00:01:00Z","actor":"bob","type":"token_issued","payload":{"token":"one","login":"bob","scopes":["repo"]}},` +
+		`{"seq":11,"at":"2026-01-01T00:01:01Z","actor":"bob","type":"token_issued","payload":{"token":"two","login":"bob","scopes":["repo"]}},` +
+		`{"seq":0,"at":"2026-01-02T00:00:00Z","actor":"bob","type":"token_issued","payload":{"token":"later","login":"bob","scopes":["repo"]}}]}`
 	if r.status != http.StatusOK || r.body != want {
 		t.Errorf("append: %d %s\nwant %s", r.status, r.body, want)
 	}
@@ -73,7 +73,7 @@ func TestAppendEvents(t *testing.T) {
 func TestAppendEventsFailures(t *testing.T) {
 	t.Parallel()
 
-	good := `{"actor":"bob","type":"token_issued","payload":{"token":"ok","login":"bob"}}`
+	good := `{"actor":"bob","type":"token_issued","payload":{"token":"ok","login":"bob","scopes":["repo"]}}`
 	tests := []struct {
 		name   string
 		body   string
@@ -82,12 +82,12 @@ func TestAppendEventsFailures(t *testing.T) {
 		kept   int
 		in     string
 	}{
-		{"an unknown actor", good + "\n" + `{"actor":"nobody","type":"token_issued","payload":{"token":"x","login":"bob"}}`, 422, 2, 0, "unknown reference"},
-		{"a rule broken", `{"actor":"bob","type":"token_issued","payload":{"token":"x","login":"alice"}}`, 422, 1, 0, "not allowed"},
+		{"an unknown actor", good + "\n" + `{"actor":"nobody","type":"token_issued","payload":{"token":"x","login":"bob","scopes":["repo"]}}`, 422, 2, 0, "unknown reference"},
+		{"a rule broken", `{"actor":"bob","type":"token_issued","payload":{"token":"x","login":"alice","scopes":["repo"]}}`, 422, 1, 0, "not allowed"},
 		{"an unknown type", `{"actor":"bob","type":"nope","payload":{}}`, 422, 1, 0, "unknown event type"},
 		{"not JSON", good + "\n" + `nope`, 400, 2, 0, "cannot decode event"},
 		{"a field the payload doesn't have", `{"actor":"bob","type":"token_issued","payload":{"tok":"x"}}`, 400, 1, 0, "cannot decode event"},
-		{"a sequence number", `{"seq":3,"actor":"bob","type":"token_issued","payload":{"token":"x","login":"bob"}}`, 400, 1, 0, "the log assigns sequence numbers"},
+		{"a sequence number", `{"seq":3,"actor":"bob","type":"token_issued","payload":{"token":"x","login":"bob","scopes":["repo"]}}`, 400, 1, 0, "the log assigns sequence numbers"},
 		{"a duplicate", good + "\n\n" + good, 422, 3, 0, "already exists"},
 	}
 	for _, tt := range tests {
@@ -115,7 +115,7 @@ func TestEventsRoundTripAsASeed(t *testing.T) {
 	t.Parallel()
 
 	f := newStep(t)
-	f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"token_issued","payload":{"token":"one","login":"bob"}}`)
+	f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"token_issued","payload":{"token":"one","login":"bob","scopes":["repo"]}}`)
 	r := f.do(http.MethodGet, "/_twin/events", "", "")
 	if r.status != http.StatusOK || r.header.Get("Content-Type") != "application/x-ndjson" {
 		t.Fatalf("%d %q", r.status, r.header.Get("Content-Type"))
@@ -202,8 +202,8 @@ func TestDropped(t *testing.T) {
 	}
 	// Alice schedules a token for later; bob takes the name now. When alice's
 	// is due it is refused, and the clock move that released it says so.
-	f.do(http.MethodPost, "/_twin/events", "", `{"actor":"alice","at":"2026-01-01T00:30:00Z","type":"token_issued","payload":{"token":"shared","login":"alice"}}`)
-	f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"token_issued","payload":{"token":"shared","login":"bob"}}`)
+	f.do(http.MethodPost, "/_twin/events", "", `{"actor":"alice","at":"2026-01-01T00:30:00Z","type":"token_issued","payload":{"token":"shared","login":"alice","scopes":["repo"]}}`)
+	f.do(http.MethodPost, "/_twin/events", "", `{"actor":"bob","type":"token_issued","payload":{"token":"shared","login":"bob","scopes":["repo"]}}`)
 
 	r := f.do(http.MethodPost, "/_twin/clock", "", `{"advance":"30m"}`)
 	var move struct {
@@ -216,7 +216,7 @@ func TestDropped(t *testing.T) {
 		!strings.Contains(move.Dropped[0].Error, "already exists") {
 		t.Fatalf("clock move: %v: %s", err, r.body)
 	}
-	want := `{"dropped":[{"event":{"seq":0,"at":"2026-01-01T00:30:00Z","actor":"alice","type":"token_issued","payload":{"token":"shared","login":"alice"}},` +
+	want := `{"dropped":[{"event":{"seq":0,"at":"2026-01-01T00:30:00Z","actor":"alice","type":"token_issued","payload":{"token":"shared","login":"alice","scopes":["repo"]}},` +
 		`"error":"scheduled event refused: event 11 (token_issued): already exists: token \"shared\""}]}`
 	if r := f.do(http.MethodGet, "/_twin/dropped", "", ""); r.status != 200 || r.body != want {
 		t.Errorf("dropped: %d %s\nwant %s", r.status, r.body, want)

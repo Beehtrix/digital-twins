@@ -58,9 +58,16 @@ func userModel(a orgproj.Account) *model.User {
 	}
 }
 
+// orgModel is an organisation. Its name is its login until it has a profile
+// name: GraphQL answered "ghtwin-lab" where REST's name was null, in the same
+// capture (2026-12-01). A user's name stays null (captured).
 func orgModel(o orgproj.Org) *model.Organization {
+	name := o.Name
+	if name == nil {
+		name = &o.Login
+	}
 	return &model.Organization{
-		ID: o.NodeID(), DatabaseID: intp(o.ID), Login: o.Login, Name: o.Name, Description: o.Description,
+		ID: o.NodeID(), DatabaseID: intp(o.ID), Login: o.Login, Name: name, Description: o.Description,
 		Email: o.Email, Location: o.Location, URL: webURL + o.Login, ResourcePath: "/" + o.Login,
 		CreatedAt: timestamp(o.CreatedAt), UpdatedAt: timestamp(o.UpdatedAt),
 		ArchivedAt: archivedAt(o), ViewerIsAMember: o.ViewerIsMember, ViewerCanAdminister: o.ViewerIsOwner,

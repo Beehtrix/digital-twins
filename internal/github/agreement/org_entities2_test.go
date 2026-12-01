@@ -32,6 +32,22 @@ func dropFor(reason string, when func(v world.Viewer, subject string, rest, gql 
 	}}
 }
 
+// adminOrgScope: GraphQL refuses a field that needs admin:org to a token
+// without it, before it resolves anything, so even for an organisation that
+// doesn't exist (captured 2026-12-01, the scopes capture). REST checks no
+// scope on these operations (captured: alpha's orgs/get answered), so what
+// it says is moot: both read as the scope refusal.
+var adminOrgScope = difference{
+	reason: "GraphQL refuses a field needing admin:org to a token without it before running anything (INSUFFICIENT_SCOPES, captured); REST's answer to the same token is its usual one, so both read as the refusal.",
+	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+		if gql.outcome != scopeRefused {
+			return false
+		}
+		*rest = result{outcome: scopeRefused, detail: rest.detail}
+		return true
+	},
+}
+
 // restHidesBelowPush: listing collaborators needs push. GitHub answers a
 // reader of a private repository 404 (observed) where GraphQL says FORBIDDEN.
 var restHidesBelowPush = difference{
@@ -56,7 +72,7 @@ func orgSettings() entity {
 		subjects: orgs,
 		rest:     func(c *client, v world.Viewer, s string, _ variant) result { return restOne(c, v, "/orgs/"+s, cols) },
 		graphql:  func(c *client, v world.Viewer, s string, _ variant) result { return gqlOne(c, v, gqlOrg(s), cols) },
-		differences: []difference{{
+		differences: []difference{adminOrgScope, {
 			reason: "GraphQL refuses the owner-only settings to everyone else (FORBIDDEN, which nulls the organisation, observed). REST gives a member `members_can_fork_private_repositories` and a null two-factor flag, and a non-member neither (observed); all of them read as FORBIDDEN here.",
 			reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
 				if gql.outcome != forbidden || rest.outcome != answered || rest.rows[0]["two_factor_required"] != nil {
@@ -308,6 +324,7 @@ func pendingMembers() entity {
 		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
 			return gqlMany(c, v, connection{gqlOrg(s), "pendingMembers", ""}, cols)
 		},
+		differences: []difference{adminOrgScope},
 	}
 }
 

@@ -47,6 +47,8 @@ Every viewer has a bearer token, issued by a `token_issued` event at the end of 
 | `acme-reader[bot]` | `fake-token-acme-reader-installation` |
 | anonymous | none: send no `Authorization` header |
 
+A user's token has gh's default scopes plus `user` (`gist, read:org, repo, user`), and the owner's also `admin:org` and `delete_repo` (`world.Scopes`), so every implemented field reads for the viewer it's meant for, and only the owner passes GraphQL's `admin:org` check ([token scopes](server.md#token-scopes)). A test that needs a narrower token issues its own. The bot's token has none.
+
 `world.Viewers()` lists them with their kinds, and `world.Token(login)` builds one, so tests don't spell them out:
 
     curl -H "Authorization: Bearer fake-token-erin" http://127.0.0.1:8080/orgs/acme

@@ -24,6 +24,7 @@ const (
 	scDiffLines      = "diff-lines"
 	scLimits         = "limits"
 	scIssues         = "issues"
+	scScopes         = "scopes"
 )
 
 // Scenarios lists every capture, in the order the report shows them.
@@ -38,6 +39,7 @@ func Scenarios() []Scenario {
 		{Name: scDiffLines, Capture: "20261201T082222Z-diff-lines"},
 		{Name: scLimits, Capture: "20261201T083900Z-limits"},
 		{Name: scIssues, Capture: "20261201T093815Z-issues"},
+		{Name: scScopes, Capture: "20261201T131250Z-scopes"},
 		{Name: "bump-timing", Capture: "20261129T035539Z-bump-timing",
 			Skip: "out of scope: it measures how late GitHub's delayed updatedAt bumps land, which the twin doesn't model (backlog: delayed-updatedat-bumps); its causes are in the lab story"},
 		{Name: "page-cap", Capture: "20261129T125854Z-page-cap",

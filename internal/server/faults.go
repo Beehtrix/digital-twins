@@ -62,14 +62,14 @@ func (in *injector) inject(w http.ResponseWriter, r *http.Request, req faultdoma
 // are treated as none: the fault replaces the request before GitHub's 401
 // could be written (a choice, not observed).
 func (in *injector) meter(r *http.Request) (*budget.Meter, error) {
-	v, err := in.authn.Resolve(r)
+	c, err := in.authn.Resolve(r)
 	if err != nil && !errors.Is(err, auth.ErrBadCredentials) && !errors.Is(err, auth.ErrRequiresAuthentication) {
 		return nil, fmt.Errorf("fault caller: %w", err)
 	}
 	if err != nil {
-		v = ""
+		c = auth.Credential{}
 	}
-	m, err := in.meters.For(r.Context(), r, v)
+	m, err := in.meters.For(r.Context(), r, c.Viewer)
 	if err != nil {
 		return nil, fmt.Errorf("fault caller: %w", err)
 	}

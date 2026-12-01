@@ -101,7 +101,7 @@ func (x *exchange) publicUser(a orgproj.Account, publicRepos int, withNotificati
 	o := x.simpleUser(a.Actor).
 		set("name", optString(a.Name)).set("company", nil).set("blog", userBlog).
 		set("location", optString(a.Location)).set("email", optString(a.Email)).
-		set("hireable", nil).set("bio", nil).set("twitter_username", nil).
+		set("hireable", nil).set("bio", optString(a.Description)).set("twitter_username", nil).
 		set("public_repos", publicRepos).set("public_gists", accountCount(a.Actor)).
 		set("followers", accountCount(a.Actor)).set("following", accountCount(a.Actor)).
 		set("created_at", timestamp(a.CreatedAt)).set("updated_at", timestamp(a.UpdatedAt))

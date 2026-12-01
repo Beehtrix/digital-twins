@@ -213,6 +213,7 @@ const (
 	forbidden       outcome = "forbidden"       // REST 403, GraphQL FORBIDDEN
 	unauthenticated outcome = "unauthenticated" // REST 401
 	refused         outcome = "refused"         // GraphQL 403 for a caller with no token
+	scopeRefused    outcome = "scopes"          // GraphQL INSUFFICIENT_SCOPES, before anything runs
 )
 
 // result is what one API says about one subject for one viewer.
@@ -263,6 +264,8 @@ func gqlOutcome(t *testing.T, r gqlResponse) outcome {
 		return notFound
 	case "FORBIDDEN":
 		return forbidden
+	case "INSUFFICIENT_SCOPES":
+		return scopeRefused
 	}
 	t.Fatalf("GraphQL error %q, which no agreement can be reached about: %s\nquery: %s", first, r.raw, r.query)
 	return ""

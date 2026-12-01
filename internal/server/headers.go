@@ -51,14 +51,23 @@ func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, n i
 	if graphQL && status < http.StatusBadRequest {
 		media = "github.v4; format=json"
 	}
-	// A token's 304 has no body to type; an anonymous one, from GitHub's
-	// cache, keeps the cached response's types (observed). REST keeps
-	// Content-Type for exactly the 304s that keep the media type.
-	if status != http.StatusNotModified || h.Get("Content-Type") != "" {
+	redirect := status >= http.StatusMultipleChoices && status < http.StatusBadRequest && status != http.StatusNotModified
+	switch {
+	case redirect:
+		// A redirect (a non-member's 302 to public_members) is an empty
+		// text/html body with no media type (captured).
+		set("Content-Type", "text/html;charset=utf-8")
+	case status != http.StatusNotModified || h.Get("Content-Type") != "":
+		// A token's 304 has no body to type; an anonymous one, from
+		// GitHub's cache, keeps the cached response's types (observed).
+		// REST keeps Content-Type for exactly the 304s that keep the
+		// media type.
 		set("X-GitHub-Media-Type", media)
 	}
 	vary := varyOther
-	if !graphQL && r.Method == http.MethodGet && status < http.StatusMultipleChoices {
+	// Only a read with a body varies on who asks: a 204 (a membership
+	// check) doesn't (captured).
+	if !graphQL && r.Method == http.MethodGet && status == http.StatusOK {
 		vary = varyRead
 	}
 	set("Vary", vary)

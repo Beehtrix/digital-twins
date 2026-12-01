@@ -58,11 +58,13 @@ func New(authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reade
 		return nil, err
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		viewer, ok := authn.Authenticate(w, r)
-		if !ok || !authn.RequireToken(w, r, viewer) {
+		cred, ok := authn.Authenticate(w, r)
+		if !ok || !authn.RequireToken(w, r, cred.Viewer) {
 			return
 		}
-		ctx := auth.WithViewer(r.Context(), viewer)
+		viewer := cred.Viewer
+		ctx := auth.WithCredential(r.Context(), cred)
+		setScopeHeaders(w.Header(), cred)
 		if meters != nil {
 			m, err := meters.For(ctx, r, viewer)
 			if err != nil {
@@ -173,6 +175,13 @@ func (postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.GraphE
 	if c.tooBig != nil {
 		// Refused before it runs: no data at all (observed).
 		writeResponse(w, &gqlgen.Response{Errors: gqlerror.List{c.tooBig}})
+		return
+	}
+	if errs := scopeErrors(oc, auth.CredentialFrom(ctx)); errs != nil {
+		// Refused before it runs: no data at all (captured). Believed: it
+		// costs what the query would, and comes after the node limit; every
+		// refused query captured cost 1, as it would have.
+		writeResponse(w, &gqlgen.Response{Errors: errs})
 		return
 	}
 	responses, ctx := ex.DispatchOperation(withSpent(ctx, spent{cost: c, budget: b}), oc)

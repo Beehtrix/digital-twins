@@ -58,7 +58,7 @@ Every successful REST `GET` (`internal/github/rest/conditional.go`):
 | Header | Value |
 | --- | --- |
 | `ETag` | Strong: a hash of the body, the viewer, the API version and `Accept`. It changes exactly when the body does and differs between viewers, as GitHub's does |
-| `Last-Modified` | The resource's `updated_at`: a pull request (also on its `/files`), a repository (not `pushed_at`). Lists have none |
+| `Last-Modified` | The resource's `updated_at`: a pull request (also on its `/files` and `/commits`), a repository (not `pushed_at`), a user (`/user`, `/users/{user}`) and an organisation (captured 2026-12-01). Other lists have none |
 | `Cache-Control` | `private, max-age=60, s-maxage=60`; `public, ...` anonymous; `no-cache` on `/rate_limit`, which has no ETag |
 | `Vary` | `Accept, Authorization, Cookie, X-GitHub-OTP, Accept-Encoding, Accept, X-Requested-With`; anonymous `Accept, Accept-Encoding, Accept, X-Requested-With` |
 | `Accept-Ranges` | `bytes`, anonymous only (from GitHub's shared cache) |

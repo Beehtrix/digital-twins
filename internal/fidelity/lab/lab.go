@@ -50,6 +50,19 @@ var ErrTell = errors.New("lab story")
 // fake, accepted by the twin and nothing else.
 func Token(login string) string { return "fake-token-" + login }
 
+// GHClientID is the GitHub CLI's OAuth app, which minted the personas'
+// tokens (`gh auth login`): GitHub names it in X-OAuth-Client-Id.
+const GHClientID = "178c6fc778ccc68e1d6a"
+
+// Scopes are the scopes of a persona's token, as X-OAuth-Scopes shows them
+// (captured): gh's defaults, and for admin the ones docs/test-org.md asked for.
+func Scopes(login string) []string {
+	if login == Admin {
+		return []string{"admin:org", "delete_repo", "gist", "repo"}
+	}
+	return []string{"gist", "read:org", "repo"}
+}
+
 // InvalidToken is what the capture library sends as the "invalid" persona: a
 // well-formed token GitHub doesn't know, and neither does the twin.
 const InvalidToken = "ghp_000000000000000000000000000000000000"
@@ -105,6 +118,12 @@ func JSONL() ([]byte, error) {
 	return seed, nil
 }
 
+// The profile text GitHub shows (the scopes capture).
+const (
+	personaBio     = "Test account for ghtwin-lab. Automation only, not a person."
+	orgDescription = "Test org for jay-aye-see-kay/digital-twins. Test data only, automation only."
+)
+
 // on is a moment on a day of the lab, UTC, to the second.
 func on(day, hour, minute, second int) time.Time {
 	return time.Date(2026, time.November, day, hour, minute, second, 0, time.UTC)
@@ -116,32 +135,16 @@ func at29(hour, minute, second int) time.Time { return on(29, hour, minute, seco
 // setup is the test org as docs/test-org.md describes it, on 2026-11-28.
 // Repository times are their created_at; GitHub's auto_init commit lands two
 // seconds later (updated_at and pushed_at), which the twin doesn't model (a
-// declared divergence). Account times are estimated from their IDs, which
-// GitHub hands out in order (admin < the org < alpha < bravo < charlie).
+// declared divergence). Account times are GitHub's created_at and
+// updated_at (the scopes capture): each persona's bio, and the org's
+// description and repository visibility setting, were set by hand a few
+// minutes after it was created.
 func setup() []act {
-	read, no, yes := orgdomain.Read, false, true
-	repo := func(name, description string, visibility orgdomain.Visibility) func(w *story.World) {
-		return func(w *story.World) {
-			w.Do(Admin, orgdomain.RepoCreated{Owner: Org, Name: name, Visibility: visibility, AutoInit: true, Description: description})
-			if visibility == orgdomain.Private {
-				// GitHub Free has no wikis for private repositories, so GitHub
-				// answers has_wiki false for them; the twin has no plans, so
-				// the story turns it off (backlog: plan-derived-features).
-				w.Do(Admin, orgdomain.RepoSettingsChanged{Repo: Org + "/" + name, HasWiki: &no})
-			}
-		}
-	}
-	user := func(login string) func(w *story.World) {
-		return func(w *story.World) { w.Do(login, orgdomain.UserCreated{Login: login}) }
-	}
+	yes := true
 	return []act{
-		{on(28, 11, 17, 0), user(Admin)},
-		{on(28, 11, 24, 0), func(w *story.World) {
-			w.Do(Admin, orgdomain.OrgCreated{Login: Org})
-			w.Do(Admin, orgdomain.OrgSettingChanged{
-				Org: Org, DefaultRepositoryPermission: &read, TwoFactorRequired: &yes, MembersCanCreateRepositories: &no,
-			})
-		}},
+		{on(28, 11, 25, 11), user(Admin)},
+		{on(28, 11, 28, 25), bio(Admin)},
+		{on(28, 11, 31, 45), createOrg},
 		{on(28, 11, 44, 42), repo("sandbox-a", "", orgdomain.Public)},
 		// "bug" is one of the labels GitHub gives every new repository. The
 		// twin doesn't (backlog: default-labels), and pr-bumps labels with it.
@@ -150,12 +153,19 @@ func setup() []act {
 		}},
 		{on(28, 11, 45, 10), repo("sandbox-b", "", orgdomain.Public)},
 		{on(28, 11, 45, 29), repo("private-sandbox", "", orgdomain.Private)},
-		{on(28, 12, 1, 0), user(Alpha)},
+		{on(28, 12, 5, 57), user(Alpha)},
+		{on(28, 12, 8, 31), bio(Alpha)},
+		{on(28, 12, 26, 9), func(w *story.World) {
+			w.Do(Admin, orgdomain.OrgProfileChanged{Org: Org, Description: new(orgDescription)})
+			w.Do(Admin, orgdomain.OrgSettingChanged{Org: Org, MembersCanChangeRepoVisibility: &yes})
+		}},
 		{on(28, 12, 44, 19), repo("private-collab", "Test data only. Outside collaborator cases.", orgdomain.Private)},
-		{on(28, 12, 45, 0), user(Bravo)},
+		{on(28, 12, 45, 59), user(Bravo)},
 		{on(28, 12, 48, 0), invite(Alpha)},
+		{on(28, 12, 48, 29), bio(Bravo)},
 		{on(28, 12, 49, 3), invite(Bravo)},
-		{on(28, 12, 52, 0), user(Charlie)},
+		{on(28, 12, 52, 7), user(Charlie)},
+		{on(28, 12, 52, 38), bio(Charlie)},
 		{on(28, 13, 0, 0), invite(Charlie)},
 		{on(28, 13, 10, 0), func(w *story.World) {
 			w.Do(Alpha, orgdomain.InvitationAccepted{Org: Org, Invitee: Alpha})
@@ -170,10 +180,43 @@ func setup() []act {
 		}},
 		{on(28, 13, 30, 0), func(w *story.World) {
 			for _, u := range []string{Admin, Alpha, Bravo, Charlie} {
-				w.Do(u, orgdomain.TokenIssued{Token: Token(u), Login: u})
+				w.Do(u, orgdomain.TokenIssued{Token: Token(u), Login: u, Scopes: Scopes(u), OAuthClientID: GHClientID})
 			}
 		}},
 	}
+}
+
+// createOrg is the organisation as admin created and configured it.
+func createOrg(w *story.World) {
+	read, no, yes := orgdomain.Read, false, true
+	w.Do(Admin, orgdomain.OrgCreated{Login: Org})
+	w.Do(Admin, orgdomain.OrgSettingChanged{
+		Org: Org, DefaultRepositoryPermission: &read, TwoFactorRequired: &yes, MembersCanCreateRepositories: &no,
+	})
+	// GitHub Free, as a member's GET /orgs/{org} shows it.
+	w.Do(orgdomain.HarnessActor, orgdomain.OrgPlanSet{Org: Org, Name: "free", Space: 976562499, PrivateRepos: 10000, Seats: 0})
+}
+
+func repo(name, description string, visibility orgdomain.Visibility) func(w *story.World) {
+	return func(w *story.World) {
+		w.Do(Admin, orgdomain.RepoCreated{Owner: Org, Name: name, Visibility: visibility, AutoInit: true, Description: description})
+		if visibility == orgdomain.Private {
+			// GitHub Free has no wikis for private repositories, so GitHub
+			// answers has_wiki false for them; the twin has no plans, so the
+			// story turns it off (backlog: plan-derived-features).
+			no := false
+			w.Do(Admin, orgdomain.RepoSettingsChanged{Repo: Org + "/" + name, HasWiki: &no})
+		}
+	}
+}
+
+func user(login string) func(w *story.World) {
+	return func(w *story.World) { w.Do(login, orgdomain.UserCreated{Login: login}) }
+}
+
+// bio is a persona setting its bio, by hand after signing up.
+func bio(login string) func(w *story.World) {
+	return func(w *story.World) { w.Do(login, orgdomain.UserProfileChanged{Login: login, Bio: new(personaBio)}) }
 }
 
 func invite(login string) func(w *story.World) {

@@ -80,7 +80,8 @@ func TestOrgFullDetailFieldsByViewer(t *testing.T) { // GET /orgs/{org}, full-de
 		owner["members_can_create_repositories"] != false || owner["total_private_repos"] != 2.0 || owner["owned_private_repos"] != 2.0 {
 		t.Errorf("owner: %v", owner)
 	}
-	wantPlan := map[string]any{"name": "free", "space": 976562499.0, "private_repos": 10000.0, "filled_seats": 4.0, "seats": 0.0}
+	// Four members and carol's pending invitation fill five seats (captured).
+	wantPlan := map[string]any{"name": "free", "space": 976562499.0, "private_repos": 10000.0, "filled_seats": 5.0, "seats": 0.0}
 	if !reflect.DeepEqual(owner["plan"], wantPlan) {
 		t.Errorf("plan = %v, want %v", owner["plan"], wantPlan)
 	}

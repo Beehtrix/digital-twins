@@ -15,16 +15,19 @@ const insertActor = `INSERT INTO actors (id, kind, login, login_key, name, descr
 	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 func applyUserCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.UserCreated) error {
-	return execOne(ctx, tx, insertActor, ev.Seq, "User", p.Login, key(p.Login), null(p.Name), nil, null(p.Email), nil, ts(ev), ts(ev))
+	// A user's bio is their description.
+	return execOne(ctx, tx, insertActor, ev.Seq, "User", p.Login, key(p.Login), null(p.Name), null(p.Bio), null(p.Email), nil, ts(ev), ts(ev))
 }
 
 func applyUserProfileChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.UserProfileChanged) error {
 	setName, name := optStr(p.Name)
 	setEmail, email := optStr(p.Email)
+	setBio, bio := optStr(p.Bio)
 	return execOne(ctx, tx, `UPDATE actors SET
 			name = CASE WHEN ? THEN ? ELSE name END,
-			email = CASE WHEN ? THEN ? ELSE email END
-		WHERE login_key = ?`, setName, name, setEmail, email, key(p.Login))
+			email = CASE WHEN ? THEN ? ELSE email END,
+			description = CASE WHEN ? THEN ? ELSE description END
+		WHERE login_key = ?`, setName, name, setEmail, email, setBio, bio, key(p.Login))
 }
 
 func applyOrgCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.OrgCreated) error {

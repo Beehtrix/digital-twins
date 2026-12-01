@@ -171,7 +171,7 @@ func TestRunServesTheSeedAndStopsCleanly(t *testing.T) {
 
 	seed := filepath.Join(t.TempDir(), "seed.jsonl")
 	lines := `{"at":"2026-01-01T00:00:00Z","actor":"alice","type":"user_created","payload":{"login":"alice"}}` + "\n" +
-		`{"at":"2026-01-01T00:00:01Z","actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice"}}` + "\n"
+		`{"at":"2026-01-01T00:00:01Z","actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice","scopes":["repo"]}}` + "\n"
 	if err := os.WriteFile(seed, []byte(lines), 0o600); err != nil {
 		t.Fatal(err)
 	}

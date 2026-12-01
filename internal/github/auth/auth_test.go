@@ -21,14 +21,14 @@ func (clock) Now() time.Time { return time.Date(2026, 11, 29, 0, 0, 0, 0, time.U
 
 type tokens map[string]auth.Viewer
 
-func (tk tokens) ViewerForToken(_ context.Context, token string) (auth.Viewer, error) {
+func (tk tokens) CredentialForToken(_ context.Context, token string) (auth.Credential, error) {
 	if token == "boom" {
-		return "", errDatabase
+		return auth.Credential{}, errDatabase
 	}
 	if v, ok := tk[token]; ok {
-		return v, nil
+		return auth.Credential{Viewer: v}, nil
 	}
-	return "", fmt.Errorf("%w: token", orgproj.ErrNotFound)
+	return auth.Credential{}, fmt.Errorf("%w: token", orgproj.ErrNotFound)
 }
 
 func authenticator() *auth.Authenticator {
@@ -67,7 +67,8 @@ func TestResolve(t *testing.T) {
 		{"Bearer boom", "", errDatabase},
 	}
 	for _, tt := range tests {
-		got, err := authenticator().Resolve(request(t, tt.header))
+		c, err := authenticator().Resolve(request(t, tt.header))
+		got := c.Viewer
 		if got != tt.want || !errors.Is(err, tt.err) {
 			t.Errorf("%q = %q, %v; want %q, %v", tt.header, got, err, tt.want, tt.err)
 		}
@@ -79,15 +80,15 @@ func TestAuthenticateResolvesTheViewer(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	v, ok := authenticator().Authenticate(rec, request(t, "Bearer alice-token"))
-	if !ok || v != "alice" {
-		t.Fatalf("ok %v, viewer %q", ok, v)
+	if !ok || v.Viewer != "alice" {
+		t.Fatalf("ok %v, viewer %q", ok, v.Viewer)
 	}
-	if got := auth.ViewerFrom(auth.WithViewer(t.Context(), v)); got != "alice" {
+	if got := auth.ViewerFrom(auth.WithCredential(t.Context(), v)); got != "alice" {
 		t.Errorf("the viewer in the context = %q, want alice", got)
 	}
 	v, ok = authenticator().Authenticate(rec, request(t, ""))
-	if !ok || v != "" {
-		t.Errorf("anonymous: ok %v, viewer %q", ok, v)
+	if !ok || v.Viewer != "" || v.OAuth {
+		t.Errorf("anonymous: ok %v, credential %+v", ok, v)
 	}
 	if got := auth.ViewerFrom(t.Context()); got != "" {
 		t.Errorf("a context nobody authenticated has viewer %q, want anonymous", got)

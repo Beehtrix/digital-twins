@@ -254,6 +254,7 @@ func (s *service) PullsListCommits(ctx context.Context, params oas.PullsListComm
 	if err != nil {
 		return nil, err
 	}
+	x.lastModified = p.UpdatedAt // captured: the pull request's updated_at
 	args, total := capped(pg, p.Commits, maxPullCommits)
 	page, err := s.pulls.Commits(ctx, v, p.ID, args)
 	if err != nil {

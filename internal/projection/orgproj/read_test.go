@@ -108,7 +108,7 @@ func TestViewerForToken(t *testing.T) {
 
 	w := newWorld(t, time.Second).base()
 	rd := orgproj.NewReader(w.proj)
-	w.do("bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob"})
+	w.do("bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}})
 	w.do(orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "Builder[bot]"})
 
 	for token, want := range map[string]orgproj.Viewer{"bob-token": "bob", "builder-token": "builder[bot]"} {
@@ -131,7 +131,7 @@ func TestFutureTokenIsNoCredentialYet(t *testing.T) {
 	w := newWorld(t, time.Second).base()
 	rd := orgproj.NewReader(w.proj)
 	later := w.clock.Now().Add(time.Hour)
-	if _, err := w.log.Append(eventlog.Draft{Actor: "bob", At: later, Payload: orgdomain.TokenIssued{Token: "later", Login: "bob"}}); err != nil {
+	if _, err := w.log.Append(eventlog.Draft{Actor: "bob", At: later, Payload: orgdomain.TokenIssued{Token: "later", Login: "bob", Scopes: []string{"repo"}}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := rd.ViewerForToken(context.Background(), "later"); !errors.Is(err, orgproj.ErrNotFound) {

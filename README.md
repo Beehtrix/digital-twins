@@ -12,7 +12,7 @@ It serves GraphQL (`/graphql`) and REST (everything else) on one host like `api.
 
     curl -s localhost:8080/_twin/status
     curl -s -X POST localhost:8080/_twin/events -d '{"actor":"alice","type":"user_created","payload":{"login":"alice"}}'
-    curl -s -X POST localhost:8080/_twin/events -d '{"actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice"}}'
+    curl -s -X POST localhost:8080/_twin/events -d '{"actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice","scopes":["repo"]}}'
     curl -s -H 'Authorization: Bearer alice-token' localhost:8080/users/alice    # REST: the profile, with URLs back to this twin
     curl -s -H 'Authorization: Bearer alice-token' localhost:8080/graphql \
       -d '{"query":"{ viewer { login } organization(login: \"acme\") { repositories(first: 5) { nodes { name } } } }"}'

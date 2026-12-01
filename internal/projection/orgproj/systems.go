@@ -15,13 +15,14 @@ import (
 // visibility, and its filled seats. Brute force: one statement over all
 // organisations.
 //
-// believed: filled_seats counts active members. Whether pending invitations
-// and outside collaborators take a seat is open (docs/domain.md, plan).
+// filled_seats counts members and pending invitations: the lab's 3 members
+// and charlie's pending invitation filled 4 (captured 2026-12-01). Whether an
+// outside collaborator takes one is open (docs/domain.md, plan).
 func runOrgCounts(ctx context.Context, tx *sql.Tx, _ eventlog.Event) error {
 	return exec(ctx, tx, `UPDATE orgs SET
 		public_repos = (SELECT COUNT(*) FROM repos WHERE owner_id = orgs.actor_id AND visibility = 'public'),
 		private_repos = (SELECT COUNT(*) FROM repos WHERE owner_id = orgs.actor_id AND visibility = 'private'),
-		filled_seats = (SELECT COUNT(*) FROM memberships WHERE org_id = orgs.actor_id AND state = 'active')`)
+		filled_seats = (SELECT COUNT(*) FROM memberships WHERE org_id = orgs.actor_id AND state IN ('active', 'pending'))`)
 }
 
 type (

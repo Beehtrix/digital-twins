@@ -24,6 +24,7 @@ type UserCreated struct {
 	Name  string `json:"name,omitempty"`
 	// Email is the public email, empty if private.
 	Email string `json:"email,omitempty"`
+	Bio   string `json:"bio,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -52,6 +53,7 @@ type UserProfileChanged struct {
 	Login string  `json:"login"`
 	Name  *string `json:"name,omitempty"`
 	Email *string `json:"email,omitempty"`
+	Bio   *string `json:"bio,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -64,7 +66,7 @@ func (p UserProfileChanged) check(d *Domain, ev eventlog.Event) error {
 	if fold(ev.Actor) != fold(p.Login) {
 		return fmt.Errorf("%w: only %q can edit their profile, not %q", eventlog.ErrNotAllowed, p.Login, ev.Actor)
 	}
-	if p.Name == nil && p.Email == nil {
+	if p.Name == nil && p.Email == nil && p.Bio == nil {
 		return fmt.Errorf("%w: changes nothing", eventlog.ErrInvalid)
 	}
 	return nil

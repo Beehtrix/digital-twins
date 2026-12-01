@@ -113,7 +113,11 @@ func TestOrganizationViewerFields(t *testing.T) {
 
 // Observed 2026-11-29 against ghtwin-lab: membersCanForkPrivateRepositories is
 // FORBIDDEN to a member and a non-member, and as it is non-null it nulls the
-// organisation. The owner reads it.
+// organisation. The owner reads it. requiresTwoFactorAuthentication needs
+// admin:org, which only the owner's token has, so anyone else's query is
+// refused before it runs (captured 2026-12-01; scopes_test.go); behind a
+// fragment on an abstract type the check is skipped, and the field is
+// FORBIDDEN (believed), nullable, so the organisation survives.
 func TestOrganizationSettingsAreForTheOwner(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
@@ -124,9 +128,16 @@ func TestOrganizationSettingsAreForTheOwner(t *testing.T) {
 		r.wantData(t, `{"organization":null}`)
 		r.wantError(t, "FORBIDDEN", `["organization","membersCanForkPrivateRepositories"]`,
 			v+" does not have the right permission to view membersCanForkPrivateRepositories.")
-		// requiresTwoFactorAuthentication is nullable, so the organisation survives.
-		r = f.ask(v, `{ organization(login: "acme") { login requiresTwoFactorAuthentication } }`)
-		r.wantData(t, `{"organization":{"login":"acme","requiresTwoFactorAuthentication":null}}`)
+		q := `{ organization(login: "acme") { login requiresTwoFactorAuthentication } }`
+		if v != world.AppBot {
+			q = `{ repositoryOwner(login: "acme") { login ... on Organization { requiresTwoFactorAuthentication } } }`
+		}
+		r = f.ask(v, q)
+		key := "repositoryOwner"
+		if v == world.AppBot {
+			key = "organization"
+		}
+		r.wantData(t, `{"`+key+`":{"login":"acme","requiresTwoFactorAuthentication":null}}`)
 		if len(r.Errors) != 1 || r.Errors[0]["type"] != "FORBIDDEN" {
 			t.Errorf("%s: %s", v, r.Raw)
 		}
@@ -188,8 +199,12 @@ func TestAnAppWithoutPermissionSeesWhatAnOutsiderDoes(t *testing.T) {
 	f.ask(world.AppBot, `{ repository(owner: "acme", name: "api") { name } }`).want(t, `{"repository":{"name":"api"}}`)
 }
 
-// believed: pendingMembers is the owners' alone. Anyone else is refused the
-// field, and as the connection is non-null the organisation goes null.
+// pendingMembers needs admin:org: a user's token without it is refused
+// before the query runs (captured 2026-12-01). Behind a fragment the check is
+// skipped and a member gets the connection, not an error (captured; that it
+// holds what the owner sees is believed). An App's bot that isn't an owner is
+// refused the field (believed), and as the connection is non-null the
+// organisation goes null.
 func TestPendingMembersAreTheOwners(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
@@ -197,11 +212,16 @@ func TestPendingMembersAreTheOwners(t *testing.T) {
 	id := num(lookup(carol.Data, "user", "databaseId"))
 	f.ask("owen", `{ organization(login: "acme") { pendingMembers(first: 10) { totalCount nodes { login } edges { cursor } } } }`).
 		want(t, fmt.Sprintf(`{"organization":{"pendingMembers":{"totalCount":1,"nodes":[{"login":"carol"}],"edges":[{"cursor":%q}]}}}`, idCursor(int64(id))))
-	for _, v := range []string{"alice", "dana", "dave", "erin", world.AppBot} {
+	for _, v := range []string{"alice", "dana", "dave", "erin"} {
 		r := f.ask(v, `{ organization(login: "acme") { pendingMembers(first: 10) { totalCount } } }`)
-		r.wantData(t, `{"organization":null}`)
-		r.wantError(t, "FORBIDDEN", `["organization","pendingMembers"]`, v+" does not have the right permission to view pendingMembers.")
+		r.wantData(t, `null`)
+		r.wantError(t, "INSUFFICIENT_SCOPES", `null`, scopeMessage("pendingMembers", "['admin:org']", "['gist', 'read:org', 'repo', 'user']"))
+		f.ask(v, `{ repositoryOwner(login: "acme") { ... on Organization { pendingMembers(first: 10) { totalCount } } } }`).
+			want(t, `{"repositoryOwner":{"pendingMembers":{"totalCount":1}}}`)
 	}
+	r := f.ask(world.AppBot, `{ organization(login: "acme") { pendingMembers(first: 10) { totalCount } } }`)
+	r.wantData(t, `{"organization":null}`)
+	r.wantError(t, "FORBIDDEN", `["organization","pendingMembers"]`, world.AppBot+" does not have the right permission to view pendingMembers.")
 }
 
 // ---- Repositories ----

@@ -51,10 +51,14 @@ var (
 // the projection's reads take.
 type Viewer = orgproj.Viewer
 
+// Credential is the caller's token: the viewer, and a user's OAuth scopes.
+// The anonymous caller's is the zero Credential.
+type Credential = orgproj.Credential
+
 // Tokens looks a bearer token up. *orgproj.Reader implements it. It returns
 // an error wrapping orgproj.ErrNotFound for a token nobody issued.
 type Tokens interface {
-	ViewerForToken(ctx context.Context, token string) (Viewer, error)
+	CredentialForToken(ctx context.Context, token string) (Credential, error)
 }
 
 // Clock gives the simulated time, which dates a rate-limit reset.
@@ -75,62 +79,79 @@ func New(tokens Tokens, clock Clock) *Authenticator {
 	return &Authenticator{tokens: tokens, clock: clock}
 }
 
-type viewerKey struct{}
+type credentialKey struct{}
 
-// WithViewer returns ctx carrying v.
+// WithViewer returns ctx carrying v, with no scopes: for a caller the twin
+// knows only by login (tests, and git, which needs no scopes).
 func WithViewer(ctx context.Context, v Viewer) context.Context {
-	return context.WithValue(ctx, viewerKey{}, v)
+	return WithCredential(ctx, Credential{Viewer: v})
+}
+
+// WithCredential returns ctx carrying c.
+func WithCredential(ctx context.Context, c Credential) context.Context {
+	return context.WithValue(ctx, credentialKey{}, c)
 }
 
 // ViewerFrom is the viewer an Authenticator put in the request's context. A
 // context without one is anonymous, so a handler can't be given more access
 // than the request earned.
-func ViewerFrom(ctx context.Context) Viewer {
-	v, _ := ctx.Value(viewerKey{}).(Viewer)
-	return v
+func ViewerFrom(ctx context.Context) Viewer { return CredentialFrom(ctx).Viewer }
+
+// CredentialFrom is the credential in the request's context: the zero one,
+// anonymous, if there is none.
+func CredentialFrom(ctx context.Context) Credential {
+	c, _ := ctx.Value(credentialKey{}).(Credential)
+	return c
 }
 
-// Resolve is the viewer for a request's Authorization header: empty (anonymous)
-// if there is none, ErrBadCredentials for an unknown token, and
-// ErrRequiresAuthentication for a scheme other than Bearer or token.
-func (a *Authenticator) Resolve(r *http.Request) (Viewer, error) {
+// Resolve is the credential for a request's Authorization header: the zero
+// one (anonymous) if there is none, ErrBadCredentials for an unknown token,
+// and ErrRequiresAuthentication for a scheme other than Bearer or token.
+func (a *Authenticator) Resolve(r *http.Request) (Credential, error) {
 	header := r.Header.Get("Authorization")
 	if header == "" {
-		return "", nil
+		return Credential{}, nil
 	}
 	scheme, token, _ := strings.Cut(header, " ")
 	if !strings.EqualFold(scheme, "bearer") && !strings.EqualFold(scheme, "token") {
-		return "", ErrRequiresAuthentication
+		return Credential{}, ErrRequiresAuthentication
 	}
-	return a.Token(r.Context(), strings.TrimSpace(token))
+	return a.Credential(r.Context(), strings.TrimSpace(token))
 }
 
 // Token is the viewer a token was issued to, or ErrBadCredentials if nobody
 // issued it (an empty token included). Git sends its token another way
 // (internal/github/gitserve), so it looks the token up here.
 func (a *Authenticator) Token(ctx context.Context, token string) (Viewer, error) {
-	v, err := a.tokens.ViewerForToken(ctx, token)
-	switch {
-	case errors.Is(err, orgproj.ErrNotFound):
-		return "", ErrBadCredentials
-	case err != nil:
-		return "", fmt.Errorf("resolve token: %w", err)
-	}
-	return v, nil
+	c, err := a.Credential(ctx, token)
+	return c.Viewer, err
 }
 
-// Authenticate resolves the request's viewer. If the credentials are refused
-// it writes GitHub's 401 and returns false, and the caller must stop. On
-// success the caller puts the viewer in the context with WithViewer, for the
-// handler to read with ViewerFrom. An error that isn't a refusal (the
-// projection failing) is a 500 in the twin's own shape.
-func (a *Authenticator) Authenticate(w http.ResponseWriter, r *http.Request) (Viewer, bool) {
-	v, err := a.Resolve(r)
+// Credential is the token's credential, or ErrBadCredentials if nobody
+// issued it.
+func (a *Authenticator) Credential(ctx context.Context, token string) (Credential, error) {
+	c, err := a.tokens.CredentialForToken(ctx, token)
+	switch {
+	case errors.Is(err, orgproj.ErrNotFound):
+		return Credential{}, ErrBadCredentials
+	case err != nil:
+		return Credential{}, fmt.Errorf("resolve token: %w", err)
+	}
+	return c, nil
+}
+
+// Authenticate resolves the request's credential. If the credentials are
+// refused it writes GitHub's 401 and returns false, and the caller must stop.
+// On success the caller puts it in the context with WithCredential, for the
+// handler to read with ViewerFrom and CredentialFrom. An error that isn't a
+// refusal (the projection failing) is a 500 in the twin's own shape.
+func (a *Authenticator) Authenticate(w http.ResponseWriter, r *http.Request) (Credential, bool) {
+	c, err := a.Resolve(r)
 	if err != nil {
 		writeFailure(w, err)
-		return "", false
+		return Credential{}, false
 	}
-	return v, true
+	return c, true
 }
 
 // RequireToken is for /graphql, which has no anonymous access: if the viewer

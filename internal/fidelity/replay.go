@@ -103,8 +103,28 @@ func firstRead(rec *Recording) (time.Time, bool) {
 type replayer struct {
 	tw     *twin.Twin
 	srv    *httptest.Server
+	client *http.Client
 	tokens map[string]string
 	now    time.Time // the twin's clock, as this replayer last set it
+}
+
+// ErrOffline means the replay was about to send a request somewhere other
+// than the twin: it never calls GitHub.
+var ErrOffline = errors.New("the replay only talks to the twin")
+
+// twinOnly is the replay's transport: the twin's, refusing any other host.
+// The twin's URLs name api.github.com, so a client that followed one would
+// otherwise call real GitHub.
+type twinOnly struct {
+	host string
+	next http.RoundTripper
+}
+
+func (t twinOnly) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.URL.Host != t.host {
+		return nil, fmt.Errorf("%w: %s", ErrOffline, req.URL)
+	}
+	return t.next.RoundTrip(req) //nolint:wrapcheck // the twin's own answer, passed through
 }
 
 func newReplayer(world World, start time.Time) (*replayer, error) {
@@ -120,7 +140,15 @@ func newReplayer(world World, start time.Time) (*replayer, error) {
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("%w: server: %w", ErrReplay, err), tw.Close())
 	}
-	return &replayer{tw: tw, srv: httptest.NewServer(h), tokens: world.Tokens, now: start}, nil
+	srv := httptest.NewServer(h)
+	base := srv.Client()
+	// A recording compares the twin's own answer, so redirects (a 302 to
+	// public_members) are compared, never followed.
+	client := &http.Client{
+		Transport:     twinOnly{host: srv.Listener.Addr().String(), next: base.Transport},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	return &replayer{tw: tw, srv: srv, client: client, tokens: world.Tokens, now: start}, nil
 }
 
 func (r *replayer) close() {
@@ -170,7 +198,7 @@ type answer struct {
 }
 
 func (r *replayer) do(req *http.Request) (answer, []byte, error) {
-	got, err := r.srv.Client().Do(req)
+	got, err := r.client.Do(req)
 	if err != nil {
 		return answer{}, nil, fmt.Errorf("%w: %w", ErrReplay, err)
 	}
@@ -241,7 +269,7 @@ func (r *replayer) control(ctx context.Context, path, body string) error {
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrReplay, err)
 	}
-	res, err := r.srv.Client().Do(req)
+	res, err := r.client.Do(req)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrReplay, err)
 	}

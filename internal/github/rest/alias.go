@@ -27,10 +27,11 @@ func (h *Handler) aliased(w http.ResponseWriter, r *http.Request) (path string, 
 	if !ok {
 		return r.URL.EscapedPath(), false
 	}
-	viewer, ok := h.authn.Authenticate(w, r)
+	cred, ok := h.authn.Authenticate(w, r)
 	if !ok {
 		return "", true
 	}
+	viewer := cred.Viewer
 	id, err := strconv.ParseInt(rest.id, 10, 64)
 	if err != nil {
 		return r.URL.EscapedPath(), false

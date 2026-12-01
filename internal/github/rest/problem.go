@@ -37,6 +37,7 @@ type exchange struct {
 	rawQuery string
 	problem  *problem
 	viewer   auth.Viewer
+	cred     auth.Credential
 	// lastModified is the Last-Modified of a single resource, set by its
 	// operation: when it was last updated (conditional.go).
 	lastModified time.Time

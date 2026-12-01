@@ -53,6 +53,17 @@ type Viewer struct {
 	Token string
 }
 
+// Scopes are the OAuth scopes of a base-world user's token: gh's defaults
+// (gist, read:org, repo) and user, so every field's visibility can be read,
+// and admin:org for the owner, as on the test org. Tokens that lack a scope
+// are told by the stories that test them (docs/base-world.md).
+func Scopes(login string) []string {
+	if login == Owner {
+		return []string{"admin:org", "delete_repo", "gist", "repo", "user"}
+	}
+	return []string{"gist", "read:org", "repo", "user"}
+}
+
 // Viewers are the base world's viewer kinds, in a fixed order, each with its
 // token. Anonymous is last and has no token.
 func Viewers() []Viewer {
@@ -140,7 +151,7 @@ func Base() *story.World {
 		case v.Login == AppBot:
 			reader.Token(v.Token)
 		default:
-			w.Do(v.Login, orgdomain.TokenIssued{Token: v.Token, Login: v.Login})
+			w.Do(v.Login, orgdomain.TokenIssued{Token: v.Token, Login: v.Login, Scopes: Scopes(v.Login)})
 		}
 	}
 	tellPulls(w)

@@ -49,12 +49,12 @@ func (u *User) At(t time.Time) *User {
 	return u
 }
 
-// Token has the user issue themselves a bearer token, so a request that
-// presents it acts as them (docs/server.md). Tokens are fixtures, never real
-// credentials.
-func (u *User) Token(token string) *User {
+// Token has the user issue themselves a classic token with the given OAuth
+// scopes, none if none are given, so a request that presents it acts as them
+// (docs/server.md). Tokens are fixtures, never real credentials.
+func (u *User) Token(token string, scopes ...string) *User {
 	u.w.settle()
-	u.w.emit(u.login, orgdomain.TokenIssued{Token: token, Login: u.login})
+	u.w.emit(u.login, orgdomain.TokenIssued{Token: token, Login: u.login, Scopes: append([]string{}, scopes...)})
 	return u
 }
 

@@ -24,7 +24,7 @@ const seed = `{"at":"2026-01-01T00:00:00Z","actor":"alice","type":"user_created"
 {"at":"2026-01-01T00:00:00Z","actor":"bob","type":"user_created","payload":{"login":"bob"}}
 {"at":"2026-01-01T00:00:01Z","actor":"alice","type":"org_created","payload":{"login":"acme"}}
 {"at":"2026-01-01T00:00:02Z","actor":"alice","type":"repo_created","payload":{"owner":"acme","name":"api","visibility":"private"}}
-{"at":"2026-01-01T00:00:03Z","actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice"}}
+{"at":"2026-01-01T00:00:03Z","actor":"alice","type":"token_issued","payload":{"token":"alice-token","login":"alice","scopes":["repo"]}}
 {"at":"2026-01-01T01:01:00Z","actor":"carol","type":"user_created","payload":{"login":"carol"}}
 `
 
@@ -121,8 +121,8 @@ func TestAppendStampsFromTheClock(t *testing.T) {
 	t.Parallel()
 
 	tw := newTwin(t, clock.Step, nil)
-	evs := appendLines(t, tw, `{"actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob"}}`+"\n\n"+
-		`{"actor":"bob","type":"token_issued","payload":{"token":"bob-2","login":"bob"}}`)
+	evs := appendLines(t, tw, `{"actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob","scopes":["repo"]}}`+"\n\n"+
+		`{"actor":"bob","type":"token_issued","payload":{"token":"bob-2","login":"bob","scopes":["repo"]}}`)
 	if len(evs) != 2 || evs[0].Seq != 6 || evs[1].Seq != 7 || !evs[1].At.Equal(start().Add(time.Second)) {
 		t.Errorf("appended %+v, want seq 6 and 7 a second apart", evs)
 	}
@@ -135,12 +135,12 @@ func TestAppendBatchIsAtomic(t *testing.T) {
 	t.Parallel()
 
 	tw := newTwin(t, clock.Step, nil)
-	good := `{"actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob"}}` + "\n"
+	good := `{"actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob","scopes":["repo"]}}` + "\n"
 	for name, tc := range map[string]struct {
 		bad  string
 		want error
 	}{
-		"a reference":      {`{"actor":"nobody","type":"token_issued","payload":{"token":"t","login":"bob"}}`, eventlog.ErrReference},
+		"a reference":      {`{"actor":"nobody","type":"token_issued","payload":{"token":"t","login":"bob","scopes":["repo"]}}`, eventlog.ErrReference},
 		"a decode failure": {`{"actor":"bob","type":"token_issued","payload":{"tok":"t"}}`, eventlog.ErrDecode},
 		"a duplicate":      {strings.TrimSpace(good), eventlog.ErrExists}, // of line 1, in the same batch
 	} {
@@ -170,8 +170,8 @@ func TestClockMovesReleaseScheduledEventsAndReportDrops(t *testing.T) {
 	tw := newTwin(t, clock.Manual, nil)
 	// Alice's token "shared" is valid when scheduled, but bob takes the name
 	// first with a live write, so it is refused when it comes due.
-	appendLines(t, tw, `{"at":"2026-01-01T01:00:00Z","actor":"alice","type":"token_issued","payload":{"token":"shared","login":"alice"}}`)
-	appendLines(t, tw, `{"actor":"bob","type":"token_issued","payload":{"token":"shared","login":"bob"}}`)
+	appendLines(t, tw, `{"at":"2026-01-01T01:00:00Z","actor":"alice","type":"token_issued","payload":{"token":"shared","login":"alice","scopes":["repo"]}}`)
+	appendLines(t, tw, `{"actor":"bob","type":"token_issued","payload":{"token":"shared","login":"bob","scopes":["repo"]}}`)
 	if got := tw.Status(); got.Pending != 2 || got.Seq != 6 {
 		t.Fatalf("status = %+v, want 2 pending and bob's token recorded", got)
 	}
@@ -206,7 +206,7 @@ func TestSaveRebuildsTheSameTwin(t *testing.T) {
 	t.Parallel()
 
 	tw := newTwin(t, clock.Step, nil)
-	appendLines(t, tw, `{"actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob"}}`)
+	appendLines(t, tw, `{"actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob","scopes":["repo"]}}`)
 	var saved bytes.Buffer
 	if err := tw.Save(&saved); err != nil {
 		t.Fatal(err)
@@ -244,7 +244,7 @@ func TestConcurrentUseIsSerialised(t *testing.T) {
 	for w := range workers {
 		wg.Go(func() {
 			for i := range rounds {
-				line := fmt.Sprintf(`{"actor":"bob","type":"token_issued","payload":{"token":"bob-%d-%d","login":"bob"}}`, w, i)
+				line := fmt.Sprintf(`{"actor":"bob","type":"token_issued","payload":{"token":"bob-%d-%d","login":"bob","scopes":["repo"]}}`, w, i)
 				if _, _, err := tw.Append(strings.NewReader(line)); err != nil {
 					t.Errorf("append: %v", err)
 					return
@@ -284,7 +284,7 @@ func TestBrokenTwinRefusesAndSaysSo(t *testing.T) {
 	if err := tw.proj.Close(); err != nil {
 		t.Fatal(err)
 	}
-	_, line, err := tw.Append(strings.NewReader(`{"actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob"}}`))
+	_, line, err := tw.Append(strings.NewReader(`{"actor":"bob","type":"token_issued","payload":{"token":"bob-token","login":"bob","scopes":["repo"]}}`))
 	if !errors.Is(err, ErrBroken) || !errors.Is(err, eventlog.ErrObserver) || line != 1 {
 		t.Fatalf("append on a failing projection: line %d, error %v; want ErrBroken wrapping ErrObserver", line, err)
 	}

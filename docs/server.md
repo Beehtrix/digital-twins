@@ -67,7 +67,12 @@ A token is declared by an event, so it goes through the one append function like
   "at": "2026-01-01T00:00:03Z",
   "actor": "alice",
   "type": "token_issued",
-  "payload": { "token": "alice-token", "login": "alice" }
+  "payload": {
+    "token": "alice-token",
+    "login": "alice",
+    "scopes": ["gist", "read:org", "repo"],
+    "oauth_client_id": "178c6fc778ccc68e1d6a"
+  }
 }
 ```
 
@@ -75,6 +80,20 @@ A token is declared by an event, so it goes through the one append function like
 - A token is 1 to 255 letters, digits, `_`, `.` or `-`; it is unique and case-sensitive, and kept as it is. They are fixtures, never real credentials.
 - The projection stores it in `tokens` (orgproj), so a token dated in the future isn't a credential until the clock reaches it, and the control plane can issue one mid-test.
 - Believed, and simpler than GitHub: a token never expires or is revoked, and a bot's token still works after its App is uninstalled. See [token lifecycle](../tasks/backlog/token-lifecycle.md).
+- A user's token is a classic OAuth token and must list its `scopes` (`[]` for none), each one of GitHub's classic scopes, none twice. `oauth_client_id` is optional: the OAuth app that minted it (gh's is `178c6fc778ccc68e1d6a`). A bot's token has neither: an installation token has permissions, not scopes.
+
+### Token scopes
+
+Card 028, from the `scopes` capture (`scripts/capture/scopes.sh`, 2026-12-01: every implemented REST operation as alpha, admin and charlie, and GraphQL as alpha and admin). The persona tokens have `gist, read:org, repo` (admin: `admin:org, delete_repo, gist, repo`), so this is what those sets show. Captured, and replayed by the `scopes` scenario:
+
+- **REST headers.** A user's answer has `X-OAuth-Scopes` (the token's scopes, sorted, joined with `, `), `X-Accepted-OAuth-Scopes` and `X-OAuth-Client-Id` (when the token has one). An anonymous caller, a 304 and a redirect get none of them. `X-Accepted-OAuth-Scopes` depends on the operation (`internal/github/rest/accepted_scopes.txt`, one line per implemented operation, checked against `operations.txt` at start-up), and for a few on a 404: `users/get-by-username` accepts nothing but its 404 says `repo`.
+- **GraphQL headers.** The same `X-OAuth-Scopes` and client ID, and `X-Accepted-OAuth-Scopes: repo` on every answer.
+- **GraphQL refusal.** `User.email` needs `user:email` or `read:user`; `Organization.requiresTwoFactorAuthentication` and `pendingMembers` need `admin:org`. A query selecting one, with a token whose scopes don't include it, is refused before it runs: no `data` key, one `INSUFFICIENT_SCOPES` error for each place the field is selected, in document order, at its location, with no `path`, and GitHub's message word for word. Fields beside it don't run. A fragment on the field's own type and an alias are checked; a fragment that narrows an interface or union (`repositoryOwner { ... on User { email } }`, `node(id:)`) is not, and the field resolves.
+- **What a member gets past the check.** Behind such a fragment, alpha's `pendingMembers` was a connection, not FORBIDDEN, so the twin shows it to any user (believed: the same list the owner sees). A bot that isn't an owner still gets FORBIDDEN (believed).
+
+Believed, not captured: the scope implications (`repo` includes `public_repo`, `admin:org` includes `read:org`, `user` includes `user:email`), from GitHub's docs (`orgdomain.Grants`); that a refused query costs what it would have (every captured one cost 1) and comes after the node limit. Not modelled, because the persona tokens can't show it: REST scope enforcement, fields gated by `repo` or `read:org`, `X-Accepted-OAuth-Scopes` on a 404 never captured (the twin sends none), fine-grained PATs and App permissions. See [token-scopes](../tasks/backlog/token-scopes.md), [fine-grained-tokens](../tasks/backlog/fine-grained-tokens.md) and [github-app-auth](../tasks/backlog/github-app-auth.md).
+
+GitHub sends `X-OAuth-Client-Id` twice on most pull request reads, but not every time for the same persona and operation; no rule fits, so the twin sends it once (a declared divergence).
 
 ### What GitHub returns (observed, not yet a recording)
 
@@ -90,7 +109,7 @@ Observed 2026-11-29 against `api.github.com` with `curl` and the `ghtwin-alpha` 
 | No credential on REST `/user` | 401 `Requires authentication` | The same: the twin passes an anonymous caller through to the operation, which answers 401 (with that operation's `documentation_url`) where GitHub does and serves the public reads |
 | `POST /graphql` with a bad token, with or without a valid body | the same REST-shaped 401 | the same, before the body is read |
 | `POST /graphql` with no credential | 403, `{"message": "API rate limit exceeded for <ip>. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.)", "documentation_url": "https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting"}` with no `status` key, and `X-RateLimit-Limit: 0`, `Remaining: 0`, `Used: 0`, `Resource: graphql`, `Reset` an hour away | the same, with the caller's address from the connection |
-| Valid token | 200 with `X-RateLimit-Limit: 5000` and `X-OAuth-Scopes` | the budget's headers ([rate limits](rate-limits.md)); scope headers aren't modelled ([backlog](../tasks/backlog/token-scopes.md)) |
+| Valid token | 200 with `X-RateLimit-Limit: 5000` and `X-OAuth-Scopes` | the budget's headers ([rate limits](rate-limits.md)) and the [scope headers](#token-scopes) |
 
 domain.md and its open question 26 said an anonymous GraphQL call is a 401; what was observed is the 403 above. A 5xx from the twin itself (the projection failing while it looks a token up) is a 500 in the twin's own shape.
 
@@ -140,6 +159,6 @@ If the projection fails on an event, the log is broken for good (`eventlog.ErrBr
 
 ## Not yet
 
-- Scope headers (`X-OAuth-Scopes`). Rate-limit and cache headers are [rate limits](rate-limits.md).
-- Token expiry, revocation, scopes and Basic auth ([backlog](../tasks/backlog/token-lifecycle.md)); real App JWTs ([backlog](../tasks/backlog/github-app-auth.md)).
+- Scope enforcement beyond what the persona tokens show ([token scopes](#token-scopes)). Rate-limit and cache headers are [rate limits](rate-limits.md).
+- Token expiry, revocation and Basic auth ([backlog](../tasks/backlog/token-lifecycle.md)); real App JWTs ([backlog](../tasks/backlog/github-app-auth.md)).
 - A request log (which would put fault firings in the record too), and a timer-driven release for a wall clock (reads release instead, so the twin has no goroutines of its own).

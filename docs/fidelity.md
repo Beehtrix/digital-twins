@@ -50,7 +50,7 @@ Requests get the same placeholders, so a request that sends back a GitHub ID, SH
 
 ## Replaying
 
-Each recording replays against **one fresh twin**, seeded with the [lab world](#the-lab-world), with a manual clock. Before each step the replay sets the clock to the step's `at` through `POST /_twin/clock` (it never moves back). Writes are skipped: the lab story holds each as an event at GitHub's time, so the twin's state at a read is GitHub's. Each persona sends its lab token; `anon` sends none, `invalid` a token the twin doesn't know.
+Each recording replays against **one fresh twin**, seeded with the [lab world](#the-lab-world), with a manual clock. Before each step the replay sets the clock to the step's `at` through `POST /_twin/clock` (it never moves back). Writes are skipped: the lab story holds each as an event at GitHub's time, so the twin's state at a read is GitHub's. Each persona sends its lab token, with the persona's real scopes and gh's client ID; `anon` sends none, `invalid` a token the twin doesn't know. The replay never follows a redirect (a 302 is compared as the twin's answer) and refuses any host but the twin's, so it can't call GitHub through a URL the twin wrote.
 
 **Matching.** A shared binder carries what each placeholder stood for through the recording:
 
@@ -74,12 +74,15 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 | Cause | Tracked in |
 | --- | --- |
-| Token scopes | [token-scopes](../tasks/backlog/token-scopes.md) |
+| GitHub repeats `X-OAuth-Client-Id` on pull request reads, inconsistently | [server](server.md#token-scopes) (nothing to fix: no rule fits) |
+| `ghtwin-charlie` is flagged: lower limits on the minor rate-limit resources, its invitation hidden from `pendingMembers` | [test org](test-org.md) (nothing to fix: no new accounts can be made) |
+| A commit with an old date gets a legacy node ID | [graphql-legacy-node-ids](../tasks/backlog/graphql-legacy-node-ids.md) |
+| An invitation's `created_at` has milliseconds and a local offset | [REST organisation](rest-organisation.md) |
 | GitHub's rate-limit counts include traffic outside the capture, in two sharded counters | [rate limits](rate-limits.md#windows-observed) (nothing to fix: the twin counts its own requests) |
 | Weak ETags on streamed bodies; `Last-Modified` lagging `updated_at`; Go drops `Content-Type` from a 304 | [rate limits](rate-limits.md#conditional-requests-observed) |
 | Edge errors' headers (401, unknown route, Varnish, fasthttp) | [edge-error-headers](../tasks/backlog/edge-error-headers.md) |
 | Nested repository fields `fields.txt` leaves out | [REST organisation](rest-organisation.md) |
-| GitHub sends `archived_at` on labels; the spec lacks it | [spec-gaps](../tasks/backlog/spec-gaps.md) |
+| GitHub sends `archived_at` on labels and `secret_scanning_validity_checks_enabled` on an owner's organisation; the spec lacks them | [spec-gaps](../tasks/backlog/spec-gaps.md) |
 | `auto_init`'s commit 2 s after the repository | [auto-init-commit-time](../tasks/backlog/auto-init-commit-time.md) |
 | No test merge commit | [test-merge-commits](../tasks/backlog/test-merge-commits.md) |
 | Label deletion, default labels; review body edits | [label-deletion-and-defaults](../tasks/backlog/label-deletion-and-defaults.md), [review-body-edits](../tasks/ready/027-graphql-pull-extras.md) |
@@ -90,7 +93,7 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 ## The lab world
 
-`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`), each act at the time GitHub's response gave. `limits` only reads, so it has no chapter. It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 2 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
+`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`), each act at the time GitHub's response gave. `limits` and `scopes` only read, so they have no chapter; the setup carries the profile edits and plan `scopes` shows (bios, the org's description, real account times). It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 2 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
 
 ## Scenarios and scores
 
@@ -98,18 +101,19 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
-| `reads`           | 89.7%    | 0           |
-| `ties`            | 95.3%    | 0           |
-| `pr-bumps`        | 94.9%    | 0           |
-| `review-decision` | 95.6%    | 0           |
-| `edges`           | 98.5%    | 0           |
-| `diffs`           | 90.9%    | 0           |
-| `diff-lines`      | 88.0%    | 0           |
-| `limits`          | 92.9%    | 0           |
-| `issues`          | 98.2%    | 0           |
-| total             | 95.6%    | 0           |
+| `reads`           | 92.0%    | 0           |
+| `ties`            | 96.9%    | 0           |
+| `pr-bumps`        | 96.9%    | 0           |
+| `review-decision` | 97.4%    | 0           |
+| `edges`           | 98.7%    | 0           |
+| `diffs`           | 92.1%    | 0           |
+| `diff-lines`      | 89.4%    | 0           |
+| `limits`          | 94.6%    | 0           |
+| `issues`          | 99.4%    | 0           |
+| `scopes`          | 96.5%    | 0           |
+| total             | 97.0%    | 0           |
 
-The rest is mostly token scopes, nested repository fields, declared causes; `mise run fidelity` prints it by area and cause.
+The rest is mostly nested repository fields, `auto_init`'s commit time, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
 
 ## Adding a scenario
 

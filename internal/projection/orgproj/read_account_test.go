@@ -155,15 +155,31 @@ func TestMembersAndPendingMembers(t *testing.T) {
 		t.Errorf("a user has no members: %v", err)
 	}
 
+}
+
+func TestPendingMembers(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	w.do("alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleMember})
+	w.do("alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"members": "read"}})
+	rd := orgproj.NewReader(w.proj)
 	pending := func(a orgproj.Account) string { return a.Login }
 	pp, err := rd.PendingMembers(ctx, "alice", "acme", projection.PageArgs{Size: 10})
 	if err != nil || !slices.Equal(logins(pp, pending), []string{"carol"}) {
 		t.Errorf("pending members for the owner: %v, %v", logins(pp, pending), err)
 	}
-	for _, v := range []orgproj.Viewer{"bob", "carol", "builder[bot]", ""} {
-		if _, err := rd.PendingMembers(ctx, v, "acme", projection.PageArgs{Size: 10}); !errors.Is(err, orgproj.ErrForbidden) {
-			t.Errorf("pending members for %q: %v, want ErrForbidden", v, err)
+	// A user who isn't an owner sees them too (captured: a member got a
+	// connection, not an error); an App's bot without ownership doesn't
+	// (believed).
+	for _, v := range []orgproj.Viewer{"bob", "carol", ""} {
+		if pp, err := rd.PendingMembers(ctx, v, "acme", projection.PageArgs{Size: 10}); err != nil || !slices.Equal(logins(pp, pending), []string{"carol"}) {
+			t.Errorf("pending members for %q: %v, %v", v, logins(pp, pending), err)
 		}
+	}
+	if _, err := rd.PendingMembers(ctx, "builder[bot]", "acme", projection.PageArgs{Size: 10}); !errors.Is(err, orgproj.ErrForbidden) {
+		t.Errorf("pending members for the bot: %v, want ErrForbidden", err)
 	}
 }
 

@@ -1,0 +1,159 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-01T13:13:07Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/1/files?per_page=3",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Tue, 01 Dec 2026 13:13:08 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "651"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"4fe2e4ada96dd5ac614f41adfb63ce3befa7fcd8728e6930e2df7887d9960c4e\""
+      ],
+      [
+        "last-modified",
+        "Sun, 29 Nov 2026 03:54:08 GMT"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4933"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796133692"
+      ],
+      [
+        "x-ratelimit-used",
+        "67"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "F689:2C16D:15B46:23F3F:6B0EC7E3"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "sha": "b5660615986901aceae1450e10650892e191f8dc",
+        "filename": "capture/bumps-20261129T034738Z.txt",
+        "status": "added",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "blob_url": "https://github.com/ghtwin-lab/sandbox-a/blob/9bb65a27ef5b4f307180fc36e522c7183819557e/capture%2Fbumps-20261129T034738Z.txt",
+        "raw_url": "https://github.com/ghtwin-lab/sandbox-a/raw/9bb65a27ef5b4f307180fc36e522c7183819557e/capture%2Fbumps-20261129T034738Z.txt",
+        "contents_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture%2Fbumps-20261129T034738Z.txt?ref=9bb65a27ef5b4f307180fc36e522c7183819557e",
+        "patch": "@@ -0,0 +1,6 @@\n+one\n+two\n+three\n+four\n+five\n+six"
+      }
+    ]
+  }
+}

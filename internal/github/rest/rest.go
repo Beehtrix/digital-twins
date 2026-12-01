@@ -50,6 +50,8 @@ type Handler struct {
 	reader *orgproj.Reader
 	pulls  *prproj.Reader
 	api    *oas.Server
+	// accepted is each operation's X-Accepted-OAuth-Scopes.
+	accepted map[string]accepted
 	// apiURL overrides the origin of API URLs (urls.Origin).
 	apiURL string
 }
@@ -61,7 +63,11 @@ type Handler struct {
 // decide what each viewer may see. apiURL, if not empty, is the origin API
 // URLs are rooted at instead of the request's.
 func New(clock Clock, authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader, apiURL string) (*Handler, error) {
-	h := &Handler{clock: clock, authn: authn, meters: meters, routes: newRouter(operations), reader: reader, pulls: pulls, apiURL: apiURL}
+	acc, err := parseAcceptedScopes(acceptedScopesTxt, operationsTxt)
+	if err != nil {
+		return nil, err
+	}
+	h := &Handler{clock: clock, authn: authn, meters: meters, routes: newRouter(operations), reader: reader, pulls: pulls, accepted: acc, apiURL: apiURL}
 	api, err := oas.NewServer(&service{reader: reader, pulls: pulls},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
@@ -91,11 +97,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Then the credentials, before the version: observed 2026-11-29, a bad
 	// token with a bad version is a 401, and the 401 has no
 	// X-GitHub-Api-Version-Selected.
-	viewer, ok := h.authn.Authenticate(w, r)
+	cred, ok := h.authn.Authenticate(w, r)
 	if !ok {
 		return
 	}
-	h.metered(w, r, op, path, viewer)
+	h.metered(w, r, op, path, cred)
 }
 
 // metered serves a known operation to an authenticated caller, spending its
@@ -105,7 +111,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // with nothing left gets GitHub's primary rate limit instead, and every
 // answer carries the budget in X-RateLimit-* (observed on every API
 // response after authentication; a 401 and an unknown route have none).
-func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, path string, viewer auth.Viewer) {
+func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, path string, cred auth.Credential) {
+	viewer := cred.Viewer
 	m, err := h.meters.For(r.Context(), r, viewer)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: op.id, Status: "500"})
@@ -121,7 +128,7 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 		}
 	}
 	c := newCaptured()
-	x := &exchange{op: op, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery, viewer: viewer}
+	x := &exchange{op: op, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery, viewer: viewer, cred: cred}
 	h.serve(c, r, x, path, m)
 	if c.finish(r, x, m) && !m.Anonymous() {
 		free = true
@@ -136,13 +143,18 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 		return
 	}
 	ratelimit.SetHeaders(c.header, b)
+	status := c.status
+	if status == 0 {
+		status = http.StatusOK
+	}
+	h.setScopeHeaders(c.header, op.id, status, cred)
 	c.writeTo(w)
 }
 
 // serve answers an operation: the version checks, then the generated server
 // or the twin's own answer.
 func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, path string, m *budget.Meter) {
-	op, viewer := x.op, x.viewer
+	op := x.op
 	header := r.Header.Get(versionHeader)
 	now := h.clock.Now()
 	version, err := selectVersion(header, now)
@@ -172,7 +184,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 		return
 	}
 	w = &omittedWriter{ResponseWriter: w, fields: omittedFieldsTable[version][op.id]}
-	ctx := context.WithValue(auth.WithViewer(r.Context(), viewer), exchangeKey{}, x)
+	ctx := context.WithValue(auth.WithCredential(r.Context(), x.cred), exchangeKey{}, x)
 	req := r.WithContext(ctx)
 	if path != r.URL.EscapedPath() {
 		// Served as the named route the by-ID URL stands for.

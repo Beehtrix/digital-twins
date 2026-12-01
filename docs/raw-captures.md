@@ -36,6 +36,7 @@ A scenario's PR number, branch names and IDs are in its files; nothing outside t
 | `diffs.sh` | A pull request's changed files (docs/diffs.md): two branches of one commit each, written through the Git Data API from `go run ./cmd/fidelity trees`, then the file list on both APIs and three review comments' `diff_hunk`. `diffs.sh diff-lines` does the same around the line cap, with no review | Blobs, two commits, two branches, a PR (closed) and a review, per run |
 | `limits.sh` | Rate limits and conditional requests (card 025): what each REST request and GraphQL query spends (`/rate_limit` before and after), GraphQL `rateLimit` for flat, nested, sibling, fragment, dry-run and erroring queries, the 500,000-node limit both ways, `If-None-Match` and `If-Modified-Since` variants on a pull request, its files and lists, another viewer's ETag, and anonymous reads. `HEADER=` sends the conditional headers | Nothing (it reads the closed PR #7 of `diffs`) |
 | `issues.sh` | Pull requests read through the issues API (card 026), on `sandbox-a`'s existing PRs: `state`, each `sort` and `direction`, `since`, the filters (`creator`, `assignee`, `labels`, `milestone`, `mentioned`), pages and the `after`/`before` cursors its `Link` gives (followed next, next, prev), each viewer, the 2026-03-10 version, and `issues/{n}` | Nothing |
+| `scopes.sh` | Token scopes as the persona tokens show them (card 028): every implemented REST operation but the App's, as alpha, admin and charlie, with a 404 where one is easy to reach, and five reads anonymously; then GraphQL as alpha and admin: every implemented field of `User`, `Organization` and `Repository`, and the scope-gated fields alone, mixed, twice, aliased and behind fragments | Nothing |
 | `page-cap.sh` | The REST page-size cap, on a public listing of more than 200 rows outside the test org (`cli/cli`'s tags): `per_page` 100, 101 and 1000, and GraphQL `first: 100` on its tags (card 015) | Nothing |
 
 The **probe** (`probe` in `pr.sh`) reads one PR the ways a sync does: REST `pulls/{n}`, `issues/{n}`, `issues/{n}/comments`, `pulls/{n}/comments`, `pulls/{n}/reviews`, and one GraphQL query for the PR with its reviews, comments, threads, reaction groups, `reviewDecision` and `mergeable`. Scenarios pause two seconds before each cause, so a bump shows as a change of second.
@@ -75,6 +76,7 @@ The runs of 2026-11-29, all as the personas with gh OAuth tokens and `X-GitHub-A
 | `20261129T135213Z-edges`           | `sandbox-a` #6 (closed)         | 135   |
 | `20261201T082010Z-diffs`           | `sandbox-a` #7 (closed)         | 65    |
 | `20261201T082222Z-diff-lines`      | `sandbox-a` #8 (closed)         | 44    |
+| `20261201T131250Z-scopes`          | none                            | 184   |
 
 The rules they settle are written into the domain docs, each row marked **captured**:
 
@@ -115,6 +117,12 @@ From `limits` (2026-12-01, replayed as the `limits` scenario; the rules are in [
 - **The node limit** (500,000) has two messages, one naming the first connection over by itself (with its location), one the total; neither has data.
 - **Conditional requests**: `If-None-Match` is exact (`W/` on a strong tag is a 200, a list or `*` matches); `If-Modified-Since` is a 304 for the same second or later. A 304 keeps `ETag`, `Last-Modified`, `Cache-Control` and `Vary`, drops `Link`, and drops `Content-Type` except anonymous. ETags differ per viewer; an ETag is weak exactly when the response had no `Content-Length`.
 - **Anonymous**: `public` caching, `Accept-Ranges: bytes`, and `authorAssociation` `COLLABORATOR` for `alpha`, a concealed member with a grant (`MEMBER` to members).
+
+From `scopes` (`20261201T131250Z-scopes`, 2026-12-01, 184 files, replayed as the `scopes` scenario; the rules are in [server](server.md#token-scopes)):
+
+- **OAuth headers**: `X-OAuth-Scopes` is the token's scopes; `X-Accepted-OAuth-Scopes` is per operation (and per 404 for a few); `X-OAuth-Client-Id` is gh's app. A 302, a 304 and an anonymous caller get none; GraphQL always accepts `repo`.
+- **`INSUFFICIENT_SCOPES`**: one error for each selection of `User.email` (without `user:email` or `read:user`) or the two `admin:org` fields, no data and no path; a fragment narrowing an interface or union skips the check, and alpha then got `pendingMembers` (an empty connection, as GitHub hides flagged charlie's invitation even from the owner).
+- **Profiles and counts**: the personas' bio, the org's description, real account times, `Last-Modified` on accounts, `Organization.name` defaulting to the login in GraphQL, `filled_seats` counting a pending invitation, and charlie asking about its own membership getting the 404, not the 302. Charlie's lower rate limits on the minor resources come from the flag.
 
 From `issues` (2026-12-01, replayed as the `issues` scenario; the rules are in [REST pull requests](rest-pull-requests.md#issues)):
 

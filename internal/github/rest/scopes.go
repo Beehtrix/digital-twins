@@ -1,0 +1,104 @@
+package rest
+
+import (
+	_ "embed"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+)
+
+// ErrAcceptedScopes means accepted_scopes.txt is malformed, or doesn't match
+// operations.txt.
+var ErrAcceptedScopes = errors.New("bad accepted_scopes.txt")
+
+//go:embed accepted_scopes.txt
+var acceptedScopesTxt string
+
+// operations.txt is the codegen's list of implemented operations.
+//
+//go:embed operations.txt
+var operationsTxt string
+
+// accepted is an operation's X-Accepted-OAuth-Scopes (accepted_scopes.txt).
+type accepted struct {
+	ok string
+	// notFound is the value on a 404, if one was captured; nil means no 404
+	// was, and the twin sends no header rather than guess.
+	notFound *string
+}
+
+// installationOnly are the implemented operations with no scopes: they need
+// an installation token.
+const installationOnly = "apps/list-repos-accessible-to-installation"
+
+// parseAcceptedScopes reads accepted_scopes.txt, and fails unless it has
+// exactly one line for each implemented operation (operations.txt, and
+// GET /rate_limit, which the twin serves by hand) but the installation's.
+func parseAcceptedScopes(table, implementedTxt string) (map[string]accepted, error) {
+	out := map[string]accepted{}
+	for line := range strings.Lines(table) {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		cols := strings.Split(line, "|")
+		if len(cols) != 3 {
+			return nil, fmt.Errorf("%w: %q has %d columns, want 3", ErrAcceptedScopes, line, len(cols))
+		}
+		op, ok, nf := strings.TrimSpace(cols[0]), strings.TrimSpace(cols[1]), strings.TrimSpace(cols[2])
+		if _, dup := out[op]; dup {
+			return nil, fmt.Errorf("%w: %s listed twice", ErrAcceptedScopes, op)
+		}
+		a := accepted{ok: ok}
+		switch nf {
+		case "-":
+		case "=":
+			a.notFound = &a.ok
+		default:
+			a.notFound = &nf
+		}
+		out[op] = a
+	}
+	want := []string{rateLimitOp} // served by hand, not generated
+	for line := range strings.Lines(implementedTxt) {
+		if op := strings.TrimSpace(line); op != "" && !strings.HasPrefix(op, "#") && op != installationOnly {
+			want = append(want, op)
+		}
+	}
+	var got []string
+	for op := range out {
+		got = append(got, op)
+	}
+	slices.Sort(want)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		return nil, fmt.Errorf("%w: it lists %v, operations.txt implements %v", ErrAcceptedScopes, got, want)
+	}
+	return out, nil
+}
+
+// setScopeHeaders adds GitHub's OAuth headers to an answer for a user's token
+// (captured on every such answer but a 304 and a redirect): the token's
+// scopes, the OAuth app that minted it, and what the operation accepts. An
+// anonymous caller and an App's bot get none.
+func (h *Handler) setScopeHeaders(hd http.Header, op string, status int, c auth.Credential) {
+	if !c.OAuth || status == http.StatusNotModified || (status >= 300 && status < 400) {
+		return
+	}
+	hd.Set("X-OAuth-Scopes", strings.Join(c.Scopes, ", ")) //nolint:canonicalheader // GitHub's spelling, as it sends it
+	if a, ok := h.accepted[op]; ok {
+		switch {
+		case status != http.StatusNotFound:
+			hd.Set("X-Accepted-OAuth-Scopes", a.ok) //nolint:canonicalheader // GitHub's spelling
+		case a.notFound != nil:
+			hd.Set("X-Accepted-OAuth-Scopes", *a.notFound) //nolint:canonicalheader // GitHub's spelling
+		}
+	}
+	if c.ClientID != "" {
+		hd.Set("X-OAuth-Client-Id", c.ClientID) //nolint:canonicalheader // GitHub's spelling
+	}
+}

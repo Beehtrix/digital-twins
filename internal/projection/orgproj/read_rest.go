@@ -167,7 +167,8 @@ func (r *Reader) UserMemberships(ctx context.Context, user Account, state string
 }
 
 // CheckMember answers whether a user is a member of an organisation, for a
-// viewer who can see concealed members (MemberYes or MemberNo); anyone else
+// viewer who can see concealed members or asks about themselves (MemberYes
+// or MemberNo); anyone else
 // gets MemberUnseen. A pending invitee is no member. An unknown organisation
 // or user is ErrNotFound (observed 2026-11-29: also for a viewer who is sent
 // to the public list).
@@ -184,7 +185,10 @@ func (r *Reader) CheckMember(ctx context.Context, v Viewer, org, user string) (M
 	if err != nil {
 		return 0, err
 	}
-	if !sees {
+	// Anyone may ask about themselves: a non-member asking whether they are
+	// a member gets the 404, not the redirect (captured 2026-12-01, charlie,
+	// a pending invitee).
+	if !sees && key(string(v)) != key(user) {
 		return MemberUnseen, nil
 	}
 	ms, err := r.memberships(ctx, `m.org_id = ? AND m.user_id = ? AND m.state = 'active'`, o.ID, u.ID)

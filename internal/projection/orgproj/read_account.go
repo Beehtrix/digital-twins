@@ -17,7 +17,7 @@ import (
 type Account struct {
 	Actor
 	// Name, Description, Email and Location are NULL until set. Email is the
-	// public email.
+	// public email. A user's Description is their bio.
 	Name, Description, Email, Location *string
 	CreatedAt, UpdatedAt               time.Time
 }
@@ -139,7 +139,7 @@ type OrgMemberDetail struct {
 	PrivateRepos int
 	// Plan is nil until the harness sets one (org_plan_set).
 	Plan *Plan
-	// FilledSeats is derived: active members (believed).
+	// FilledSeats is derived: members and pending invitations (captured).
 	FilledSeats                                                                       int
 	MembersCanCreateRepos, MembersCanForkPrivateRepos, MembersCanChangeRepoVisibility bool
 }
