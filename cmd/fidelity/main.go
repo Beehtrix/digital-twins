@@ -8,6 +8,9 @@
 //	                  or stale declarations
 //	fidelity diff SCENARIO [STEP]
 //	                  print every divergence in a scenario, or one step
+//	fidelity trees SCENARIO DIR
+//	                  write a diff capture's two trees (diffs, diff-lines) to
+//	                  DIR/base and DIR/head (scripts/capture/diffs.sh)
 //
 // Run it from the repository root.
 package main
@@ -18,13 +21,15 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity"
+	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
 )
 
 var (
-	errUsage  = errors.New("usage: fidelity record | report | diff SCENARIO [STEP]")
+	errUsage  = errors.New("usage: fidelity record | report | diff SCENARIO [STEP] | trees SCENARIO DIR")
 	errFailed = errors.New("unexplained divergences or stale declarations")
 )
 
@@ -41,6 +46,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	}
 	if args[0] == "diff" {
 		return diff(ctx, args[1:], out)
+	}
+	if args[0] == "trees" && len(args) == 3 {
+		return writeTrees(args[1], args[2])
 	}
 	if len(args) != 1 {
 		return errUsage
@@ -60,6 +68,29 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	}
 	return errUsage
+}
+
+// writeTrees writes a diff capture's trees as files, for the capture script
+// to upload byte for byte.
+func writeTrees(scenario, dir string) error {
+	trees, ok := lab.DiffTreeSets()[scenario]
+	if !ok {
+		return errUsage
+	}
+	for side, files := range map[string]map[string]string{"base": trees[0], "head": trees[1]} {
+		for path, content := range files {
+			full := filepath.Join(dir, side, filepath.FromSlash(path))
+			//nolint:gosec // G703: a developer's own directory, and the lab's fixed relative paths
+			if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+				return fmt.Errorf("trees: %w", err)
+			}
+			//nolint:gosec // G703: as above
+			if err := os.WriteFile(full, []byte(content), 0o600); err != nil {
+				return fmt.Errorf("trees: %w", err)
+			}
+		}
+	}
+	return nil
 }
 
 func diff(ctx context.Context, args []string, out io.Writer) error {

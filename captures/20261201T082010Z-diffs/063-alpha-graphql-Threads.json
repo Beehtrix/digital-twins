@@ -1,0 +1,196 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-01T08:21:28Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Threads($owner: String!, $name: String!, $number: Int!) {\n  repository(owner: $owner, name: $name) {\n    pullRequest(number: $number) {\n      reviewThreads(first: 10) { nodes { path line diffSide comments(first: 5) { nodes { databaseId path diffHunk line originalLine } } } }\n    }\n  }\n}",
+      "variables": {
+        "owner": "ghtwin-lab",
+        "name": "sandbox-a",
+        "number": 7
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Tue, 01 Dec 2026 08:21:29 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4997"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796116868"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "3"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "D3FC:2F6481:276F9:3D034:6B0E8388"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "reviewThreads": {
+              "nodes": [
+                {
+                  "path": "diffs/code.go",
+                  "line": 21,
+                  "diffSide": "RIGHT",
+                  "comments": {
+                    "nodes": [
+                      {
+                        "databaseId": 4751136196,
+                        "path": "diffs/code.go",
+                        "diffHunk": "@@ -11,14 +11,14 @@ func f0() int {\n func f1() int {\n \t_ = 10\n \t_ = 11\n-\t_ = 12\n+\treturn 140\n \t_ = 13\n \treturn 1\n }\n \n func f2() int {\n \t_ = 20\n-\t_ = 21\n+\treturn 210",
+                        "line": 21,
+                        "originalLine": 21
+                      }
+                    ]
+                  }
+                },
+                {
+                  "path": "diffs/code.go",
+                  "line": 49,
+                  "diffSide": "RIGHT",
+                  "comments": {
+                    "nodes": [
+                      {
+                        "databaseId": 4751136210,
+                        "path": "diffs/code.go",
+                        "diffHunk": "@@ -46,7 +46,7 @@ func f5() int {\n \t_ = 52\n \t_ = 53\n \treturn 5\n-}\n+\treturn 490",
+                        "line": 49,
+                        "originalLine": 49
+                      }
+                    ]
+                  }
+                },
+                {
+                  "path": "diffs/crlf.txt",
+                  "line": 4,
+                  "diffSide": "RIGHT",
+                  "comments": {
+                    "nodes": [
+                      {
+                        "databaseId": 4751136214,
+                        "path": "diffs/crlf.txt",
+                        "diffHunk": "@@ -1,7 +1,7 @@\n crlf 01 ................................\r\n crlf 02 ................................\r\n crlf 03 ................................\r\n-crlf 04 ................................\r\n+CRLF 04 ................................\r",
+                        "line": 4,
+                        "originalLine": 4
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

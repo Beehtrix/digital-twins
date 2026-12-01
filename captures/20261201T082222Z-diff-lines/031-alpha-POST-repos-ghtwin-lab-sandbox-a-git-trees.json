@@ -1,0 +1,284 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-01T08:22:49Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "base_tree": "d8d26938bd3871cc4458d40b1463d6312fbef344",
+      "tree": [
+        {
+          "path": "diff-lines/add/01500.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ef20769b2fa0183c3cc03278fffa57d7ba6e1ebe"
+        },
+        {
+          "path": "diff-lines/add/02000.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4c3bd825440d94011843214c8e2b1bf9acb6ecaa"
+        },
+        {
+          "path": "diff-lines/add/02500.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f4f2ecc1ef708dae4311e07b075f4a5a034beeb8"
+        },
+        {
+          "path": "diff-lines/add/02999.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cc5561be5471589ca834c14773be409bab82dedb"
+        },
+        {
+          "path": "diff-lines/add/03000.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "342bea276614e54c7910e14e81e7ba6fa708acad"
+        },
+        {
+          "path": "diff-lines/add/03001.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "db8f999a1ac601724af714a282dd4d616b47df8a"
+        },
+        {
+          "path": "diff-lines/add/03500.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "606da1f22418caa9ab77ed9de2aed1b6c9794036"
+        },
+        {
+          "path": "diff-lines/add/04000.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ef6cd34c5c4f10968d7634878635cd719e426821"
+        },
+        {
+          "path": "diff-lines/add/05000.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a5c74e6a1f7ac3acf0765300c239644285d5d58e"
+        },
+        {
+          "path": "diff-lines/add/06000.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c1a94334bfbc56b3d29746575c2ac39c5d4c6243"
+        },
+        {
+          "path": "diff-lines/add/08000.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d73f4e7a11b29628a6b88d0b26aa4f84103da258"
+        },
+        {
+          "path": "diff-lines/add/10000.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d69a5e088f0f0d4e0532a5368384c60adf2066c4"
+        },
+        {
+          "path": "diff-lines/rewrite/01000.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "84f48f9579ebea02497545da4744e544fef81118"
+        },
+        {
+          "path": "diff-lines/rewrite/01499.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2f31d021edb5f833f9b4e137a60c7f896f62b1c8"
+        },
+        {
+          "path": "diff-lines/rewrite/01500.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "226173623673fa37f5ccff85b136bcbca1f73eda"
+        },
+        {
+          "path": "diff-lines/rewrite/01501.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "06188915a0a5c79e3cdaadce9987fc41bbc970b2"
+        },
+        {
+          "path": "diff-lines/rewrite/02000.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f3331e92e1ad7b10d7c1c2741c5e9a7d8de7e1e1"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Tue, 01 Dec 2026 08:22:50 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "822"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"cac0c108611df761f03c9a8f8e50561105872e2f29351a67b851b7e4831890e2\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "location",
+        "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/0e58fc448270056d0e580e9fa33eb251ee2720c1"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4978"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796116433"
+      ],
+      [
+        "x-ratelimit-used",
+        "22"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D428:170DB1:2F33C:4886F:6B0E83D9"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "sha": "0e58fc448270056d0e580e9fa33eb251ee2720c1",
+      "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/0e58fc448270056d0e580e9fa33eb251ee2720c1",
+      "tree": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "633c0fa57f48f5cf260e9485d7da3b011750cd87",
+          "size": 11,
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/633c0fa57f48f5cf260e9485d7da3b011750cd87"
+        },
+        {
+          "path": "capture",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "a24304f9e8ba997d3b70e928cb9d2d58b9b1d888",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/a24304f9e8ba997d3b70e928cb9d2d58b9b1d888"
+        },
+        {
+          "path": "diff-lines",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "e850df786924c49f394c340c5d6fd1d12ddb69c5",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/e850df786924c49f394c340c5d6fd1d12ddb69c5"
+        }
+      ],
+      "truncated": false
+    }
+  }
+}

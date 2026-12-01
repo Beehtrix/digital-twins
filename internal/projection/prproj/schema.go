@@ -239,7 +239,7 @@ func attachmentTables() []string {
 		additions INTEGER NOT NULL,
 		deletions INTEGER NOT NULL,
 		-- patch is what GitHub shows: empty for a binary file, a rename
-		-- without changes and a patch over maxShownPatch.
+		-- without changes and a patch over a cap (shownPatch).
 		patch TEXT NOT NULL,
 		PRIMARY KEY (pull_id, path)
 	) STRICT, WITHOUT ROWID`,

@@ -1,0 +1,156 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-01T08:20:24Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "content": "c2ltaWxhciBzaXh0eSAwMSAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpzaW1pbGFyIHNpeHR5IDAyIC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCnNpbWlsYXIgc2l4dHkgMDMgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4Kc2ltaWxhciBzaXh0eSAwNCAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpzaW1pbGFyIHNpeHR5IDA1IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCnNpbWlsYXIgc2l4dHkgMDYgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4Kc2ltaWxhciBzaXh0eSAwNyAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpzaW1pbGFyIHNpeHR5IDA4IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCnNpbWlsYXIgc2l4dHkgMDkgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4Kc2ltaWxhciBzaXh0eSAxMCAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgo=",
+      "encoding": "base64"
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Tue, 01 Dec 2026 08:20:24 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "159"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"313b67f471801b1fcd576d376ae6a3b75c7486150b8359da5189d4a732efd654\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "location",
+        "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/0101e961180bb490fb0cf1363d8faf757fb548ad"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4986"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796116813"
+      ],
+      [
+        "x-ratelimit-used",
+        "14"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D3CD:170DB1:23D5A:37211:6B0E8348"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "sha": "0101e961180bb490fb0cf1363d8faf757fb548ad",
+      "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/0101e961180bb490fb0cf1363d8faf757fb548ad"
+    }
+  }
+}

@@ -87,7 +87,7 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 ## The lab world
 
-`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`), each act at the time GitHub's response gave. It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 2 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
+`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`), each act at the time GitHub's response gave. It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 2 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
 
 ## Scenarios and scores
 
@@ -100,7 +100,9 @@ Each recorded value counts as one comparison, and a missing object counts every 
 | `pr-bumps`        | 80.6%    | 0           |
 | `review-decision` | 82.0%    | 0           |
 | `edges`           | 93.5%    | 0           |
-| total             | 84.4%    | 0           |
+| `diffs`           | 87.7%    | 0           |
+| `diff-lines`      | 84.6%    | 0           |
+| total             | 84.5%    | 0           |
 
 The rest is mostly not implemented (`issues/get`, nested fields) and declared causes; `mise run fidelity` prints it by area and cause.
 

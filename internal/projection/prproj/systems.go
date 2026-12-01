@@ -94,16 +94,23 @@ func writePullGit(ctx context.Context, tx *sql.Tx, id int64, store *gitmodel.Sto
 	return nil
 }
 
-// maxShownPatch is the largest patch GitHub shows on a changed file; past it
-// the file has its counts and no patch. Believed: 100 KiB, from cli/cli's
-// pull requests, where patches of up to 101,994 bytes were shown and none
-// from 105,175 bytes, whatever their line counts (docs/diffs.md).
-const maxShownPatch = 100 << 10
+// GitHub shows a changed file's patch only under both caps: fewer than 3000
+// changed lines (additions and deletions) and fewer than 100 KiB of patch.
+// Past either the file has its counts and no patch (observed 2026-12-01 in
+// the diffs and diff-lines captures: 2999 changes and 102,399 bytes shown,
+// 3000 and 102,400 not; docs/diffs.md).
+const (
+	maxShownChanges    = 3000
+	maxShownPatchBytes = 100 << 10
+)
 
-// shownPatch is a file's patch as GitHub shows it: none for a binary file
-// (observed) or a patch over maxShownPatch.
+// shownPatch is a file's patch as GitHub shows it: none for a binary file or
+// one over a cap.
 func shownPatch(f gitmodel.FileDiff) string {
-	if p := f.Patch(); len(p) <= maxShownPatch {
+	if f.Additions+f.Deletions >= maxShownChanges {
+		return ""
+	}
+	if p := f.Patch(); len(p) < maxShownPatchBytes {
 		return p
 	}
 	return ""

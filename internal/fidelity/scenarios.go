@@ -20,6 +20,8 @@ const (
 	scPRBumps        = "pr-bumps"
 	scReviewDecision = "review-decision"
 	scEdges          = "edges"
+	scDiffs          = "diffs"
+	scDiffLines      = "diff-lines"
 )
 
 // Scenarios lists every capture, in the order the report shows them.
@@ -30,6 +32,8 @@ func Scenarios() []Scenario {
 		{Name: scPRBumps, Capture: "20261129T034738Z-pr-bumps"},
 		{Name: scReviewDecision, Capture: "20261129T035127Z-review-decision"},
 		{Name: scEdges, Capture: "20261129T135213Z-edges"},
+		{Name: scDiffs, Capture: "20261201T082010Z-diffs"},
+		{Name: scDiffLines, Capture: "20261201T082222Z-diff-lines"},
 		{Name: "bump-timing", Capture: "20261129T035539Z-bump-timing",
 			Skip: "out of scope: it measures how late GitHub's delayed updatedAt bumps land, which the twin doesn't model (backlog: delayed-updatedat-bumps); its causes are in the lab story"},
 		{Name: "page-cap", Capture: "20261129T125854Z-page-cap",

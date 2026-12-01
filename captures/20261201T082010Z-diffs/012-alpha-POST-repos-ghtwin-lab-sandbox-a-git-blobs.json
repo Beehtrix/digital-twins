@@ -1,0 +1,156 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-01T08:20:20Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "content": "bG9uZ2VyIDAxIC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMDIgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAwMyAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDA0IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMDUgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAwNiAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDA3IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMDggLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAwOSAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDEwIC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMTEgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAxMiAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDEzIC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMTQgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAxNSAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDE2IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMTcgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAxOCAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDE5IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMjAgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAyMSAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDIyIC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMjMgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAyNCAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDI1IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMjYgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAyNyAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDI4IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMjkgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAzMCAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDMxIC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMzIgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAzMyAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDM0IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMzUgLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAzNiAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDM3IC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgpsb25nZXIgMzggLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uCmxvbmdlciAzOSAuLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4KbG9uZ2VyIDQwIC4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgo=",
+      "encoding": "base64"
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Tue, 01 Dec 2026 08:20:21 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "159"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"a18852f9f8e3fd10129201b89bd8d8b51b82e414487057d0f824299c233f8080\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "location",
+        "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/d50c907cc106ca76161b47cd7619f45580f20877"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4990"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796116813"
+      ],
+      [
+        "x-ratelimit-used",
+        "10"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D3C9:306E4F:21931:344F6:6B0E8344"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "sha": "d50c907cc106ca76161b47cd7619f45580f20877",
+      "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/d50c907cc106ca76161b47cd7619f45580f20877"
+    }
+  }
+}

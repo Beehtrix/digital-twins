@@ -33,6 +33,7 @@ A scenario's PR number, branch names and IDs are in its files; nothing outside t
 | `ties.sh` | Same-second ties (P3): three PRs bumped in one second, five comments in one second, and the orders, cursors and `Link` headers a sync pages through | Three branches (deleted), three PRs (closed) |
 | `reads.sh` | Read-only shapes: 404 against 403 on private repositories for each viewer, bad credentials, unknown routes, page-size edges, rate-limit headers, REST version headers, GraphQL validation errors | Nothing |
 | `edges.sh` | Page edges and pagination under change (card 020): 101 issue comments on one PR, in same-second batches of ten, read at the 100 cap on both APIs; the repository-wide list sorted by `created` both ways; an edit between REST pages sorted by `updated`; a delete between pages of the PR's list, by page number and by cursor | A branch (deleted), a PR (closed), 101 comments (one edited, one deleted) |
+| `diffs.sh` | A pull request's changed files (docs/diffs.md): two branches of one commit each, written through the Git Data API from `go run ./cmd/fidelity trees`, then the file list on both APIs and three review comments' `diff_hunk`. `diffs.sh diff-lines` does the same around the line cap, with no review | Blobs, two commits, two branches, a PR (closed) and a review, per run |
 | `page-cap.sh` | The REST page-size cap, on a public listing of more than 200 rows outside the test org (`cli/cli`'s tags): `per_page` 100, 101 and 1000, and GraphQL `first: 100` on its tags (card 015) | Nothing |
 
 The **probe** (`probe` in `pr.sh`) reads one PR the ways a sync does: REST `pulls/{n}`, `issues/{n}`, `issues/{n}/comments`, `pulls/{n}/comments`, `pulls/{n}/reviews`, and one GraphQL query for the PR with its reviews, comments, threads, reaction groups, `reviewDecision` and `mergeable`. Scenarios pause two seconds before each cause, so a bump shows as a change of second.
@@ -70,6 +71,8 @@ The runs of 2026-11-29, all as the personas with gh OAuth tokens and `X-GitHub-A
 | `20261129T040123Z-ties`            | `sandbox-a` #3, #4, #5 (closed) | 72    |
 | `20261129T125854Z-page-cap`        | none                            | 6     |
 | `20261129T135213Z-edges`           | `sandbox-a` #6 (closed)         | 135   |
+| `20261201T082010Z-diffs`           | `sandbox-a` #7 (closed)         | 65    |
+| `20261201T082222Z-diff-lines`      | `sandbox-a` #8 (closed)         | 44    |
 
 The rules they settle are written into the domain docs, each row marked **captured**:
 
@@ -95,5 +98,12 @@ From `edges` (replayed as the `edges` scenario of the [fidelity replay](fidelity
 - **The nested page edge at 100**: 101 comments read with `per_page=100` gave 100 and a `Link` of `next` and `last` (page 2), and page 2 the one left with `prev` and `first`; GraphQL `comments(first: 100)` gave 100 with `hasNextPage: true` and `totalCount` 101, and `after` its `endCursor` the last one with `hasNextPage: false`, `hasPreviousPage: true`. The `Link` URLs use `/repositories/{id}/`.
 - **REST pages are offsets.** Deleting the fifth comment between reading page 1 and page 2 (50 a page) **skipped** the comment that was 51st: page 2 started at the old 52nd, and had no `next` (100 left). Editing the tenth comment between pages of the repository list sorted by `updated` moved it to the end: page 2 skipped the old 51st, and page 3 held only the edited comment, **a duplicate**. GraphQL `after` the page-1 cursor, after the delete, gave the old 51st onwards: **keyset, no gap**, `totalCount` 100.
 - **Ties on the repository-wide lists follow no rule.** On `GET /repos/{o}/{r}/issues/comments?sort=created` (both directions) and `sort=updated`, comments created in the same second came back in an order that isn't by ID, isn't reversed by `direction`, and differs between seconds (13:52:30 by descending ID in `asc` and ascending in `desc`; 13:53:44 ascending in both, bar one). The per-PR list and GraphQL broke the same ties by ID. So the ID tie-break holds for the per-PR list, not the repository-wide sorted ones.
+
+From `diffs` and `diff-lines` (2026-12-01, replayed as scenarios of the same names):
+
+- **Every patch GitHub showed is the twin's, byte for byte**, headings and inter-hunk joins included, and so are the review comments' `diff_hunk`s, CRLF lines with their `\r`, a last line without a newline, and control characters (literal `\u0000` text and real ESC and SOH bytes all came back as written).
+- **Renames** as git finds them: unchanged, edited (different basename), 60% similar (renamed) and 40% (a removal and an addition), and two identical sources (the first in path order taken).
+- **Two caps on the patch**, both strict: under 3000 changes (additions plus deletions: 2999 added lines and 1499 rewritten shown, 3000 of either not) and under 102,400 bytes (102,399 shown, 102,400 not). Past either, the file keeps its counts.
+- A binary file (added or modified) and an empty file have no patch.
 
 **Next captures**, in order of value: the finer timing run in [push visibility lag](../tasks/backlog/push-visibility-lag.md); the rest of P1, P4, P5 and P8 listed under [open questions](domain-pull-requests.md#open-questions); whether the repository-wide tie order is stable between two reads; the reader App's view of the same PRs.

@@ -51,6 +51,10 @@ type StepResult struct {
 // with the twin's clock set to the moment GitHub answered each, and compares
 // every response with GitHub's. Writes are skipped: the world's seed holds
 // them as events. topic names a step's area from its cause.
+
+// WhereRequest is where an unbound divergence is: the request itself.
+const WhereRequest = "request"
+
 func Replay(ctx context.Context, rec *Recording, world World, topic func(Step) string) ([]StepResult, error) {
 	first, ok := firstRead(rec)
 	if !ok {
@@ -136,7 +140,7 @@ func (r *replayer) step(ctx context.Context, b *binder, s Step) (StepResult, err
 	if missing != "" {
 		n := 1 + len(s.Response.Headers) + leaves(s.Response.Body)
 		res.Compared = n
-		res.Divergences = []Divergence{{Where: "request", Kind: DivUnbound, GitHub: missing, Values: n}}
+		res.Divergences = []Divergence{{Where: WhereRequest, Kind: DivUnbound, GitHub: missing, Values: n}}
 		return res, nil
 	}
 	got, raw, err := r.do(req)

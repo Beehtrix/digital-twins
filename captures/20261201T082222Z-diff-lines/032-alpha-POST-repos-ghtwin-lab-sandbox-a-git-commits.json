@@ -1,0 +1,190 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-01T08:22:50Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Change the diff-lines",
+      "tree": "0e58fc448270056d0e580e9fa33eb251ee2720c1",
+      "parents": [
+        "73324094cbf0b6df121a122687fc5ba77fe533c0"
+      ]
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Tue, 01 Dec 2026 08:22:50 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "1170"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"21790079bed24edcaa3cdefcc108f476fa2980608ac18016be118722cd6b557b\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "location",
+        "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/875f90886f7455318cb2946e97116f7ecf563880"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4977"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796116433"
+      ],
+      [
+        "x-ratelimit-used",
+        "23"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D429:2F6481:2DBBB:46A25:6B0E83DA"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "sha": "875f90886f7455318cb2946e97116f7ecf563880",
+      "node_id": "C_kwDOV_KiMdoAKDg3NWY5MDg4NmY3NDU1MzE4Y2IyOTQ2ZTk3MTE2ZjdlY2Y1NjM4ODA",
+      "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/875f90886f7455318cb2946e97116f7ecf563880",
+      "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/875f90886f7455318cb2946e97116f7ecf563880",
+      "author": {
+        "name": "ghtwin-alpha",
+        "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+        "date": "2026-12-01T08:22:50Z"
+      },
+      "committer": {
+        "name": "ghtwin-alpha",
+        "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+        "date": "2026-12-01T08:22:50Z"
+      },
+      "tree": {
+        "sha": "0e58fc448270056d0e580e9fa33eb251ee2720c1",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/0e58fc448270056d0e580e9fa33eb251ee2720c1"
+      },
+      "message": "Change the diff-lines",
+      "parents": [
+        {
+          "sha": "73324094cbf0b6df121a122687fc5ba77fe533c0",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/73324094cbf0b6df121a122687fc5ba77fe533c0",
+          "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/73324094cbf0b6df121a122687fc5ba77fe533c0"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    }
+  }
+}

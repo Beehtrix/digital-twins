@@ -72,7 +72,7 @@ type act struct {
 // Tell tells the lab's history from its setup to the last capture.
 func Tell() (*story.World, error) {
 	var acts []act
-	for _, chapter := range [][]act{setup(), prBumps(), reviewDecision(), bumpTiming(), ties(), edges()} {
+	for _, chapter := range [][]act{setup(), prBumps(), reviewDecision(), bumpTiming(), ties(), edges(), diffs(), diffLines()} {
 		acts = append(acts, chapter...)
 	}
 	slices.SortStableFunc(acts, func(a, b act) int { return a.at.Compare(b.at) })

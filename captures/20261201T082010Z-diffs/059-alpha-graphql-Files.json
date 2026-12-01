@@ -1,0 +1,314 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-01T08:21:20Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Files($owner: String!, $name: String!, $number: Int!) {\n  repository(owner: $owner, name: $name) {\n    pullRequest(number: $number) {\n      changedFiles additions deletions\n      files(first: 100) { totalCount nodes { path changeType additions deletions } }\n    }\n  }\n}",
+      "variables": {
+        "owner": "ghtwin-lab",
+        "name": "sandbox-a",
+        "number": 7
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Tue, 01 Dec 2026 08:21:21 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4998"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796116868"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "2"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "D3F9:BF03:4D683:7CC9D:6B0E8380"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "changedFiles": 27,
+            "additions": 23212,
+            "deletions": 39,
+            "files": {
+              "totalCount": 27,
+              "nodes": [
+                {
+                  "path": "diffs/b/dup.txt",
+                  "changeType": "DELETED",
+                  "additions": 0,
+                  "deletions": 12
+                },
+                {
+                  "path": "diffs/big/101995.txt",
+                  "changeType": "ADDED",
+                  "additions": 1009,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/102200.txt",
+                  "changeType": "ADDED",
+                  "additions": 1011,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/102350.txt",
+                  "changeType": "ADDED",
+                  "additions": 1013,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/102399.txt",
+                  "changeType": "ADDED",
+                  "additions": 1013,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/102400.txt",
+                  "changeType": "ADDED",
+                  "additions": 1013,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/102401.txt",
+                  "changeType": "ADDED",
+                  "additions": 1013,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/102450.txt",
+                  "changeType": "ADDED",
+                  "additions": 1014,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/102600.txt",
+                  "changeType": "ADDED",
+                  "additions": 1015,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/103000.txt",
+                  "changeType": "ADDED",
+                  "additions": 1019,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/104000.txt",
+                  "changeType": "ADDED",
+                  "additions": 1029,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/big/105100.txt",
+                  "changeType": "ADDED",
+                  "additions": 1040,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/c/dup.txt",
+                  "changeType": "RENAMED",
+                  "additions": 0,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/code.go",
+                  "changeType": "MODIFIED",
+                  "additions": 4,
+                  "deletions": 4
+                },
+                {
+                  "path": "diffs/crlf.txt",
+                  "changeType": "MODIFIED",
+                  "additions": 1,
+                  "deletions": 1
+                },
+                {
+                  "path": "diffs/ctrl.txt",
+                  "changeType": "MODIFIED",
+                  "additions": 1,
+                  "deletions": 1
+                },
+                {
+                  "path": "diffs/docs/edited.md",
+                  "changeType": "RENAMED",
+                  "additions": 2,
+                  "deletions": 2
+                },
+                {
+                  "path": "diffs/empty",
+                  "changeType": "ADDED",
+                  "additions": 0,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/gone.txt",
+                  "changeType": "DELETED",
+                  "additions": 0,
+                  "deletions": 4
+                },
+                {
+                  "path": "diffs/logo.png",
+                  "changeType": "MODIFIED",
+                  "additions": 0,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/longer.txt",
+                  "changeType": "MODIFIED",
+                  "additions": 12000,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/moved/same.txt",
+                  "changeType": "RENAMED",
+                  "additions": 0,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/new.bin",
+                  "changeType": "ADDED",
+                  "additions": 0,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/nonl.txt",
+                  "changeType": "MODIFIED",
+                  "additions": 1,
+                  "deletions": 1
+                },
+                {
+                  "path": "diffs/sim40.txt",
+                  "changeType": "DELETED",
+                  "additions": 0,
+                  "deletions": 10
+                },
+                {
+                  "path": "diffs/w/sim40b.txt",
+                  "changeType": "ADDED",
+                  "additions": 10,
+                  "deletions": 0
+                },
+                {
+                  "path": "diffs/w/sim60b.txt",
+                  "changeType": "RENAMED",
+                  "additions": 4,
+                  "deletions": 4
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,254 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-01T08:23:02Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Files($owner: String!, $name: String!, $number: Int!) {\n  repository(owner: $owner, name: $name) {\n    pullRequest(number: $number) {\n      changedFiles additions deletions\n      files(first: 100) { totalCount nodes { path changeType additions deletions } }\n    }\n  }\n}",
+      "variables": {
+        "owner": "ghtwin-lab",
+        "name": "sandbox-a",
+        "number": 8
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Tue, 01 Dec 2026 08:23:03 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4999"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796116983"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "1"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "D42E:176DF9:29A9D:427F8:6B0E83E7"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "changedFiles": 17,
+            "additions": 59000,
+            "deletions": 7500,
+            "files": {
+              "totalCount": 17,
+              "nodes": [
+                {
+                  "path": "diff-lines/add/01500.txt",
+                  "changeType": "ADDED",
+                  "additions": 1500,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/02000.txt",
+                  "changeType": "ADDED",
+                  "additions": 2000,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/02500.txt",
+                  "changeType": "ADDED",
+                  "additions": 2500,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/02999.txt",
+                  "changeType": "ADDED",
+                  "additions": 2999,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/03000.txt",
+                  "changeType": "ADDED",
+                  "additions": 3000,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/03001.txt",
+                  "changeType": "ADDED",
+                  "additions": 3001,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/03500.txt",
+                  "changeType": "ADDED",
+                  "additions": 3500,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/04000.txt",
+                  "changeType": "ADDED",
+                  "additions": 4000,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/05000.txt",
+                  "changeType": "ADDED",
+                  "additions": 5000,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/06000.txt",
+                  "changeType": "ADDED",
+                  "additions": 6000,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/08000.txt",
+                  "changeType": "ADDED",
+                  "additions": 8000,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/add/10000.txt",
+                  "changeType": "ADDED",
+                  "additions": 10000,
+                  "deletions": 0
+                },
+                {
+                  "path": "diff-lines/rewrite/01000.txt",
+                  "changeType": "MODIFIED",
+                  "additions": 1000,
+                  "deletions": 1000
+                },
+                {
+                  "path": "diff-lines/rewrite/01499.txt",
+                  "changeType": "MODIFIED",
+                  "additions": 1499,
+                  "deletions": 1499
+                },
+                {
+                  "path": "diff-lines/rewrite/01500.txt",
+                  "changeType": "MODIFIED",
+                  "additions": 1500,
+                  "deletions": 1500
+                },
+                {
+                  "path": "diff-lines/rewrite/01501.txt",
+                  "changeType": "MODIFIED",
+                  "additions": 1501,
+                  "deletions": 1501
+                },
+                {
+                  "path": "diff-lines/rewrite/02000.txt",
+                  "changeType": "MODIFIED",
+                  "additions": 2000,
+                  "deletions": 2000
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -20,6 +20,7 @@ const (
 	causeSortLag     = "GitHub's sort key lags updatedAt for a few seconds"
 	causeEdge        = "some errors come from GitHub's edge, with its headers"
 	causeTieOrder    = "GitHub's same-second order on repository-wide comment lists follows no rule"
+	causeGitData     = "the Git Data API is not implemented"
 )
 
 // Declarations is every accepted divergence, grouped by root cause. Each one
@@ -27,14 +28,14 @@ const (
 // first match explains a divergence. A declaration that explains nothing is
 // stale and fails TestReplay.
 func Declarations() []Declared {
-	return slices.Concat(headerDeclarations(), repoDeclarations(), pullDeclarations(), graphQLDeclarations())
+	return slices.Concat(headerDeclarations(), repoDeclarations(), pullDeclarations(), gitDataDeclarations(), graphQLDeclarations())
 }
 
 func headerDeclarations() []Declared {
 	const (
-		rate  = "the twin has no rate limiter, so it sends no X-RateLimit-* headers rather than invented ones (backlog: rate-limit-modelling)"
+		rate  = "the twin has no rate limiter, so it sends no X-RateLimit-* headers rather than invented ones (card 025)"
 		scope = "the twin's tokens have no scopes or OAuth app, so it sends no X-OAuth-* headers rather than invented ones (backlog: token-scopes)"
-		cond  = "the twin sends no ETag, Last-Modified or Cache-Control and answers no If-None-Match (backlog: conditional-requests)"
+		cond  = "the twin sends no ETag, Last-Modified or Cache-Control and answers no If-None-Match (card 025)"
 	)
 	return []Declared{
 		{Cause: causeRateLimit, Reason: rate, Where: "header x-ratelimit-*", Kind: DivMissing},
@@ -71,7 +72,7 @@ func pullDeclarations() []Declared {
 		testMerge  = "GitHub sends the SHA of its test merge for an open pull request; the twin makes no test merge and sends null (docs/rest-pull-requests.md; backlog: test-merge-commits)"
 		labels     = "the lab deletes a label (03:48:46) and labels with GitHub's default \"bug\"; the twin has no label deletion and creates no default labels, so the renamed label stays on the pull request and \"bug\" isn't default (backlog: label-deletion-and-defaults)"
 		specGap    = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
-		reviewEdit = "the lab edits a review's body (03:52:04); there is no event for it, so the twin keeps the old body (backlog: review-body-edits)"
+		reviewEdit = "the lab edits a review's body (03:52:04); there is no event for it, so the twin keeps the old body (card 027)"
 		async      = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023): a push reaches the pull request about 1 s after pushed_at, a force push didn't bump it at all, and some writes straddle a second; the twin applies each cause in its tick (backlog: push-visibility-lag)"
 		mergeable  = "after a push to the head GitHub's mergeable read null from 2 to 6 s and was known by 9 s, but once known again at 5 s; the lab's mergeable_push_delay is 7 s, which fits every other read (card 023)"
 	)
@@ -104,6 +105,19 @@ func pullDeclarations() []Declared {
 			Scenario: scEdges, Steps: []int{116, 117, 119, 123}, Kind: DivTieOrder},
 		Declared{Cause: causeReviewEdit, Reason: reviewEdit, Scenario: scPRBumps, FromStep: 279, Where: "body*reviews.nodes[*].body", Kind: DivValue},
 	)
+}
+
+// gitDataDeclarations are the diff captures' setup: they build each commit
+// through the Git Data API, reading the parent commit by a SHA that came from
+// git/get-ref. The twin doesn't implement those reads, so it never gave the
+// SHA the request sends. Only these steps, so an unbound request elsewhere
+// still fails.
+func gitDataDeclarations() []Declared {
+	const reason = "the diff captures read git/commits/{sha} with the SHA git/get-ref answered; the twin implements neither (both answer not implemented), so it has no value to bind (backlog: repository-contents-api)"
+	return []Declared{
+		{Cause: causeGitData, Reason: reason, Scenario: scDiffs, Steps: []int{17, 47}, Where: WhereRequest, Kind: DivUnbound},
+		{Cause: causeGitData, Reason: reason, Scenario: scDiffLines, Steps: []int{8, 30}, Where: WhereRequest, Kind: DivUnbound},
+	}
 }
 
 func graphQLDeclarations() []Declared {
@@ -141,5 +155,9 @@ func lagDeclarations(async string) []Declared {
 		// A review created a second before it was submitted (29), and the
 		// pushes that reached the PR a second after pushed_at (57, 106).
 		lag(causeAsync, async, scReviewDecision, 29, 57, 106),
+		// A review of three comments that straddled a second: the first's
+		// updated_at and the third's created_at a second after the first's
+		// created_at and the review's submitted_at.
+		[]Declared{{Cause: causeAsync, Reason: async, Scenario: scDiffs, Steps: []int{62}, Where: "body[*].created_at|body[*].updated_at", Kind: DivOrder}},
 	)
 }
