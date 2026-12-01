@@ -23,6 +23,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/gitserve"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest"
@@ -53,16 +54,17 @@ func New(t *twin.Twin, opts ...Option) (http.Handler, error) {
 		o(&cfg)
 	}
 	authn := auth.New(t.Reader(), t.Clock())
-	gql, err := graphql.New(authn, t.Reader(), t.Pulls())
+	meters := budget.New(t.Reader(), t.Limits(), t.Clock())
+	gql, err := graphql.New(authn, meters, t.Reader(), t.Pulls())
 	if err != nil {
 		return nil, fmt.Errorf("graphql: %w", err)
 	}
-	api, err := rest.New(t.Clock(), authn, t.Reader(), t.Pulls(), cfg.apiURL)
+	api, err := rest.New(t.Clock(), authn, meters, t.Reader(), t.Pulls(), cfg.apiURL)
 	if err != nil {
 		return nil, fmt.Errorf("rest: %w", err)
 	}
 	c := &control{twin: t}
-	in := &injector{twin: t, authn: authn, reader: t.Reader(), clock: t.Clock()}
+	in := &injector{twin: t, authn: authn, meters: meters, clock: t.Clock()}
 
 	requests := new(int64) // counted under the twin's lock
 	mux := http.NewServeMux()
@@ -119,9 +121,11 @@ func exclusive(t holder, next http.Handler, graphQL bool, requests *int64, in *i
 		}
 		err := t.Exclusive(func() error {
 			faulted := false
+			id := requestID(*requests + 1)
+			r := r.WithContext(budget.WithRequestID(r.Context(), id))
 			if in != nil {
 				var err error
-				if faulted, err = in.inject(buf, r, freq, requestID(*requests+1)); err != nil {
+				if faulted, err = in.inject(buf, r, freq, id); err != nil {
 					return err
 				}
 			}

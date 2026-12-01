@@ -22,18 +22,23 @@ func twinOnlyHeader(name string) bool {
 // status, every recorded header, extra headers, and the body. first is the
 // twin's first answer when the query was asked again without its
 // unimplemented fields (pruneQuery), whose errors say what was pruned.
+//
+// The body is compared before the headers, so its timestamps place GitHub's
+// moments first: a Last-Modified that lags the body's updated_at on GitHub
+// then diverges on its own, instead of binding the moment to the twin's
+// updated_at and failing every later use of it.
 func compareResponse(c *comparison, rec StepResponse, got answer, raw, first []byte) {
 	c.compared++
 	if rec.Status != got.status {
 		c.diverge("status", DivValue, strconv.Itoa(rec.Status), strconv.Itoa(got.status), 1)
 	}
-	compareHeaders(c, rec.Headers, got.header)
 
 	body, err := decodeBody(raw)
 	if err != nil {
 		n := leaves(rec.Body)
 		c.compared += n
 		c.diverge("body", DivType, clip(show(rec.Body)), clip(string(raw)), n)
+		compareHeaders(c, rec.Headers, got.header)
 		return
 	}
 	ni, body := notImplemented(got.status, body, rec.Body)
@@ -51,6 +56,7 @@ func compareResponse(c *comparison, rec StepResponse, got answer, raw, first []b
 	}
 	attribute(c.divs[before:], ni)
 	omitted(c.divs[before:], got.header.Get("X-Twin-Omitted-Fields"))
+	compareHeaders(c, rec.Headers, got.header)
 	if ni.rest != "" {
 		for i := range c.divs {
 			c.divs[i].NotImplemented = ni.rest

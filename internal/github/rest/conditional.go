@@ -1,0 +1,194 @@
+package rest
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"maps"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
+)
+
+// GitHub's caching headers on a successful read (observed, captures/; see
+// docs/rate-limits.md). A read varies on who asks, except an anonymous one,
+// which every anonymous caller shares.
+const (
+	cacheMaxAge    = "max-age=60, s-maxage=60"
+	cachePrivate   = "private, " + cacheMaxAge
+	cachePublic    = "public, " + cacheMaxAge
+	cacheNone      = "no-cache" // GET /rate_limit
+	varyViewer     = "Accept, Authorization, Cookie, X-GitHub-OTP, Accept-Encoding, Accept, X-Requested-With"
+	varyAnonymous  = "Accept, Accept-Encoding, Accept, X-Requested-With"
+	varyEncoding   = "Accept-Encoding, Accept, X-Requested-With"
+	rateLimitOp    = "rate-limit/get"
+	ifNoneMatch    = "If-None-Match"
+	ifModifiedSnce = "If-Modified-Since"
+)
+
+// captured holds an operation's response, so the twin can tag it, answer a
+// conditional request with 304, and report the budget the request spent
+// before anything is written.
+type captured struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+}
+
+func newCaptured() *captured { return &captured{header: http.Header{}} }
+
+func (c *captured) Header() http.Header { return c.header }
+
+func (c *captured) WriteHeader(status int) {
+	if c.status == 0 {
+		c.status = status
+	}
+}
+
+func (c *captured) Write(p []byte) (int, error) {
+	c.WriteHeader(http.StatusOK)
+	return c.body.Write(p) //nolint:wrapcheck // a bytes.Buffer never fails
+}
+
+func (c *captured) writeTo(w http.ResponseWriter) {
+	maps.Copy(w.Header(), c.header)
+	if c.status == 0 {
+		c.status = http.StatusOK
+	}
+	w.WriteHeader(c.status)
+	_, _ = w.Write(c.body.Bytes())
+}
+
+// finish tags a successful read with GitHub's caching headers and, if the
+// request's conditions hold, turns it into a 304 with no body (observed:
+// the 304 keeps ETag, Last-Modified, Cache-Control and Vary, drops Link,
+// and drops Content-Type unless anonymous). It reports whether the answer
+// is a 304.
+//
+// The ETag is a hash of the representation and what it varies on (the
+// viewer, the API version, Accept), so it changes exactly when the body
+// does, and differs between viewers as GitHub's does (observed: alpha's and
+// bravo's ETags for one pull request differ). It is always strong: GitHub
+// marks it weak when it streams the body without a Content-Length, which
+// depends on its servers, not the resource (a declared divergence).
+func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
+	if r.Method != http.MethodGet || c.status != http.StatusOK {
+		return false
+	}
+	h := c.header
+	if x.op.id == rateLimitOp {
+		h.Set("Cache-Control", cacheNone)
+		h.Set("Vary", varyEncoding)
+		return false
+	}
+	cache, vary := cachePrivate, varyViewer
+	if m.Anonymous() {
+		// Served through GitHub's shared cache (observed).
+		cache, vary = cachePublic, varyAnonymous
+		h.Set("Accept-Ranges", "bytes")
+	}
+	h.Set("Cache-Control", cache)
+	h.Set("Vary", vary)
+	tag := etag(x, r, c.body.Bytes())
+	h.Set("ETag", tag)
+	if !x.lastModified.IsZero() {
+		h.Set("Last-Modified", x.lastModified.UTC().Format(http.TimeFormat))
+	}
+	if !notModified(r, tag, x.lastModified) {
+		return false
+	}
+	c.status = http.StatusNotModified
+	c.body.Reset()
+	h.Del("Link") // observed: a 304 of a page has none
+	h.Del(omittedHeader)
+	if !m.Anonymous() {
+		// A token's 304 has no body to type; an anonymous one, from the
+		// shared cache, keeps the cached response's (observed).
+		h.Del("Content-Type")
+	}
+	return true
+}
+
+// etag is a strong ETag for a representation as the viewer sees it.
+func etag(x *exchange, r *http.Request, body []byte) string {
+	sum := sha256.New()
+	for _, part := range []string{string(x.viewer), string(x.version), r.Header.Get("Accept")} {
+		sum.Write([]byte(part))
+		sum.Write([]byte{0})
+	}
+	sum.Write(body)
+	return `"` + hex.EncodeToString(sum.Sum(nil)) + `"`
+}
+
+// notModified reports whether a request's conditions say the client's copy
+// is current. If-None-Match decides when it is sent: a 304 for "*" or a tag
+// equal to the response's, compared exactly (observed: W/ in front of a
+// strong ETag is a 200, and a list of tags with the current one is a 304).
+// Otherwise If-Modified-Since, on a resource with a Last-Modified: a 304 if
+// it wasn't modified after that date (observed: the same second and a date
+// in the future are 304s, an earlier date a 200). Precedence of the two is
+// RFC 9110's (believed: not recorded with both sent).
+func notModified(r *http.Request, tag string, modified time.Time) bool {
+	if inm := r.Header.Values(ifNoneMatch); len(inm) > 0 {
+		for _, v := range inm {
+			for t := range strings.SplitSeq(v, ",") {
+				if t = strings.TrimSpace(t); t == "*" || t == tag {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	ims := r.Header.Get(ifModifiedSnce)
+	if ims == "" || modified.IsZero() {
+		return false
+	}
+	since, err := http.ParseTime(ims)
+	return err == nil && !modified.Truncate(time.Second).After(since)
+}
+
+// writeRateLimit is GET /rate_limit, written by hand: GitHub's body has
+// resources its REST description lacks (audit_log, audit_log_streaming,
+// enterprise_token_inventory) and lists them in its own order, which the
+// generated type can't. 2022-11-28 repeats core as "rate"; 2026-03-10 drops
+// it (GitHub's changelog). Reading it costs nothing (observed).
+func writeRateLimit(w http.ResponseWriter, m *budget.Meter, version Version) {
+	var b bytes.Buffer
+	budgetJSON := func(x ratelimit.Budget) {
+		limit, used := `{"limit":`+strconv.Itoa(x.Limit), `"used":`+strconv.Itoa(x.Used)
+		rest := `"remaining":` + strconv.Itoa(x.Remaining()) + `,"reset":` + strconv.FormatInt(x.Reset.Unix(), 10)
+		// GitHub's key order differs between callers (observed): sorted for
+		// an anonymous one, used second for a token.
+		if m.Anonymous() {
+			b.WriteString(limit + "," + rest + "," + used + "}")
+			return
+		}
+		b.WriteString(limit + "," + used + "," + rest + "}")
+	}
+	b.WriteString(`{"resources":{`)
+	var core ratelimit.Budget
+	for i, x := range m.Overview() {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(strconv.Quote(string(x.Resource))) // a plain identifier: JSON's quoting is Go's
+		b.WriteByte(':')
+		budgetJSON(x)
+		if x.Resource == ratelimit.Core {
+			core = x
+		}
+	}
+	b.WriteByte('}')
+	if version == Version20221128 {
+		b.WriteString(`,"rate":`)
+		budgetJSON(core)
+	}
+	b.WriteByte('}')
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(b.Bytes())
+}

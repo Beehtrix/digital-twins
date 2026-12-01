@@ -22,10 +22,12 @@ import (
 	ht "github.com/ogen-go/ogen/http"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 )
 
 // ErrRouting means the route table and ogen's router disagree about a
@@ -43,6 +45,7 @@ type Clock interface {
 type Handler struct {
 	clock  Clock
 	authn  *auth.Authenticator
+	meters *budget.Meters
 	routes *router
 	reader *orgproj.Reader
 	pulls  *prproj.Reader
@@ -52,12 +55,13 @@ type Handler struct {
 }
 
 // New returns the REST handler. authn resolves the viewer of every request to
-// a known route; an operation reads it with auth.ViewerFrom. Every read goes
+// a known route; an operation reads it with auth.ViewerFrom. meters are the
+// rate-limit budgets every such request spends. Every read goes
 // through reader and pulls (the organisation and pull request domains), which
 // decide what each viewer may see. apiURL, if not empty, is the origin API
 // URLs are rooted at instead of the request's.
-func New(clock Clock, authn *auth.Authenticator, reader *orgproj.Reader, pulls *prproj.Reader, apiURL string) (*Handler, error) {
-	h := &Handler{clock: clock, authn: authn, routes: newRouter(operations), reader: reader, pulls: pulls, apiURL: apiURL}
+func New(clock Clock, authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader, apiURL string) (*Handler, error) {
+	h := &Handler{clock: clock, authn: authn, meters: meters, routes: newRouter(operations), reader: reader, pulls: pulls, apiURL: apiURL}
 	api, err := oas.NewServer(&service{reader: reader, pulls: pulls},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
@@ -91,7 +95,54 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	h.metered(w, r, op, path, viewer)
+}
 
+// metered serves a known operation to an authenticated caller, spending its
+// core budget: one request each, a 404 or a 400 included, except
+// GET /rate_limit and a token's 304, which are free; an anonymous caller's
+// 304 costs one (all observed, captures/20261201T083900Z-limits). A caller
+// with nothing left gets GitHub's primary rate limit instead, and every
+// answer carries the budget in X-RateLimit-* (observed on every API
+// response after authentication; a 401 and an unknown route have none).
+func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, path string, viewer auth.Viewer) {
+	m, err := h.meters.For(r.Context(), r, viewer)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: op.id, Status: "500"})
+		return
+	}
+	free := op.id == rateLimitOp
+	if !free {
+		if refused, err := m.RefuseExhausted(w, ratelimit.Core, 1); refused || err != nil {
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: op.id, Status: "500"})
+			}
+			return
+		}
+	}
+	c := newCaptured()
+	x := &exchange{op: op, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery, viewer: viewer}
+	h.serve(c, r, x, path, m)
+	if c.finish(r, x, m) && !m.Anonymous() {
+		free = true
+	}
+	cost := 1
+	if free {
+		cost = 0
+	}
+	b, err := m.Spend(ratelimit.Core, cost)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: op.id, Status: "500"})
+		return
+	}
+	ratelimit.SetHeaders(c.header, b)
+	c.writeTo(w)
+}
+
+// serve answers an operation: the version checks, then the generated server
+// or the twin's own answer.
+func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, path string, m *budget.Meter) {
+	op, viewer := x.op, x.viewer
 	header := r.Header.Get(versionHeader)
 	now := h.clock.Now()
 	version, err := selectVersion(header, now)
@@ -110,12 +161,16 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set(versionSelectedHeader, string(version))
+	x.version = version
 
+	if op.id == rateLimitOp {
+		writeRateLimit(w, m, version)
+		return
+	}
 	if !op.generated {
 		writeNotImplemented(w, op)
 		return
 	}
-	x := &exchange{op: op, version: version, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery}
 	w = &omittedWriter{ResponseWriter: w, fields: omittedFieldsTable[version][op.id]}
 	ctx := context.WithValue(auth.WithViewer(r.Context(), viewer), exchangeKey{}, x)
 	req := r.WithContext(ctx)

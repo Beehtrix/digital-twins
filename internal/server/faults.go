@@ -14,19 +14,20 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/faults"
-	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 	"github.com/jay-aye-see-kay/digital-twins/internal/twin"
 )
 
 // injector answers an API request with a scripted fault when a rule says so
 // (docs/faults.md). It runs inside the twin's lock, before the handler, so a
 // fault replaces the request entirely: nothing the handler would read or do
-// happens.
+// happens, and no budget is spent.
 type injector struct {
 	twin   *twin.Twin
 	authn  *auth.Authenticator
-	reader *orgproj.Reader
+	meters *budget.Meters
 	clock  *clock.Clock
 }
 
@@ -37,38 +38,42 @@ func (in *injector) inject(w http.ResponseWriter, r *http.Request, req faultdoma
 	if err != nil || rule == nil {
 		return false, err //nolint:wrapcheck // the twin's error already says it was matching faults
 	}
-	caller, err := in.caller(r)
+	m, err := in.meter(r)
 	if err != nil {
 		return false, err
 	}
+	graphQL := req.Path == faultdomain.GraphQLPath
+	resource := ratelimit.Core
+	if graphQL {
+		resource = ratelimit.GraphQL
+	}
+	b, err := m.Budget(resource)
+	if err != nil {
+		return false, fmt.Errorf("fault budget: %w", err)
+	}
 	faults.Write(w, rule.Rule, faults.Request{
-		GraphQL: req.Path == faultdomain.GraphQLPath, Caller: caller, Now: in.clock.Now(), RequestID: requestID,
+		GraphQL: graphQL, Caller: m.Caller(), Now: in.clock.Now(), RequestID: requestID,
+		Limit: m.Limit(resource), Budget: &b,
 	})
 	return true, nil
 }
 
-// caller is who the fault's message names. Credentials the twin refuses are
-// treated as none: the fault replaces the request before GitHub's 401 could
-// be written (a choice, not observed).
-func (in *injector) caller(r *http.Request) (faults.Caller, error) {
-	anon := faults.Caller{Kind: faults.KindAnonymous, IP: auth.ClientIP(r)}
+// meter is the budget of who the fault answers. Credentials the twin refuses
+// are treated as none: the fault replaces the request before GitHub's 401
+// could be written (a choice, not observed).
+func (in *injector) meter(r *http.Request) (*budget.Meter, error) {
 	v, err := in.authn.Resolve(r)
-	if err != nil || v == "" {
-		if err != nil && !errors.Is(err, auth.ErrBadCredentials) && !errors.Is(err, auth.ErrRequiresAuthentication) {
-			return faults.Caller{}, fmt.Errorf("fault caller: %w", err)
-		}
-		return anon, nil
+	if err != nil && !errors.Is(err, auth.ErrBadCredentials) && !errors.Is(err, auth.ErrRequiresAuthentication) {
+		return nil, fmt.Errorf("fault caller: %w", err)
 	}
-	kind, id, err := in.reader.RateLimitSubject(r.Context(), v)
-	switch {
-	case errors.Is(err, orgproj.ErrNotFound):
-		return anon, nil
-	case err != nil:
-		return faults.Caller{}, fmt.Errorf("fault caller: %w", err)
-	case kind == orgproj.KindBot:
-		return faults.Caller{Kind: faults.KindBot, ID: id}, nil
+	if err != nil {
+		v = ""
 	}
-	return faults.Caller{Kind: faults.KindUser, ID: id}, nil
+	m, err := in.meters.For(r.Context(), r, v)
+	if err != nil {
+		return nil, fmt.Errorf("fault caller: %w", err)
+	}
+	return m, nil
 }
 
 // faultRequest is what rules match the request by. For GraphQL it reads the

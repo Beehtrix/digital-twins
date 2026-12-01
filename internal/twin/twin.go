@@ -52,6 +52,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/faultproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
 )
 
@@ -74,6 +75,9 @@ type Config struct {
 	// Seed is JSONL events to load at startup, or nil. A line dated after
 	// the clock's now is scheduled until the clock reaches it.
 	Seed io.Reader
+	// RateLimits replaces GitHub's rate limits for some callers and
+	// resources (docs/rate-limits.md). Nil keeps GitHub's.
+	RateLimits []ratelimit.Override
 	// Logger gets the twin's own diagnostics (a dropped scheduled event, the
 	// twin breaking). Nil discards them.
 	Logger *slog.Logger
@@ -96,6 +100,9 @@ type Twin struct {
 	// hits counts what each fault rule has matched and faulted, by rule ID.
 	// It depends on requests, not events, so it isn't in the log (faults.go).
 	hits map[int64]*FaultHits
+	// limits are the rate-limit budgets, which requests spend; like hits,
+	// they aren't in the log (internal/ratelimit).
+	limits *ratelimit.Limiter
 
 	reportedBroken bool
 }
@@ -134,7 +141,7 @@ func New(cfg Config) (*Twin, error) {
 	}
 	l.Subscribe(p)
 
-	t := &Twin{clock: cfg.Clock, rand: cfg.Rand, log: l, proj: p, logger: logger, hits: map[int64]*FaultHits{}}
+	t := &Twin{clock: cfg.Clock, rand: cfg.Rand, log: l, proj: p, logger: logger, hits: map[int64]*FaultHits{}, limits: ratelimit.New(cfg.RateLimits...)}
 	t.reader = orgproj.NewReader(p)
 	t.pulls = prproj.NewReader(p, t.reader)
 	t.faults = faultproj.NewReader(p)
@@ -173,6 +180,10 @@ func (t *Twin) Clock() *clock.Clock { return t.clock }
 
 // Rand is the seeded random source. Only draw from it inside Exclusive.
 func (t *Twin) Rand() *rng.Source { return t.rand }
+
+// Limits are the rate-limit budgets. Only use them inside Exclusive: requests
+// spend them in the order the twin serialises them.
+func (t *Twin) Limits() *ratelimit.Limiter { return t.limits }
 
 // Exclusive runs fn holding the twin, so nothing else reads or writes it
 // meanwhile. It first makes the twin current (releasing what the clock has

@@ -365,13 +365,13 @@ How a PR's, comment's or review's author relates to the **repository**, as a str
 **Rule (believed), first match wins**, built on [the organisation domain](domain.md#repository-permissions):
 
 1. `OWNER`: the account owns the repository (a user-owned repo). **Whether an organisation's owners read `OWNER` or `MEMBER` on its repositories is open**; the sample shows `MEMBER` for an organisation's staff, not for a known owner.
-2. `MEMBER`: the author has an active membership of the organisation that owns the repo, **whether or not it is public** (believed; concealed membership is private to others only through `members` listings).
+2. `MEMBER`: the author has an active membership of the organisation that owns the repo **that the viewer can see**: public, the viewer's own, or the viewer is a member too, as in [membership](domain.md#membership). Otherwise the next rule decides: an anonymous viewer read `COLLABORATOR` for `alpha`, a concealed member with a direct grant (observed 2026-12-01, `captures/20261201T083900Z-limits`).
 3. `COLLABORATOR`: the author holds a direct collaborator grant on the repository and is not a member.
 4. `CONTRIBUTOR`: the author has commits in the repository's history (believed: merged to the default branch; observed: two commenters on one `kubernetes` PR read `NONE` and `CONTRIBUTOR`).
 5. `FIRST_TIME_CONTRIBUTOR`: the author has opened a PR here before, with no merged commit (believed); `FIRST_TIMER` has no commits anywhere on GitHub and is unreachable with our accounts.
 6. `NONE`.
 
-An App's bot reads `CONTRIBUTOR` or `NONE`: the sample's Copilot reviewer was `CONTRIBUTOR` on a PR (observed). **Is it live or fixed at the time?** GitHub is believed to compute it on read, so a comment's association changes when its author joins the org or a grant is removed. The twin computes on read from the same permission rows as [`repo_permissions`](projection.md), never stores it. A member removed from an org who keeps a direct grant becomes `COLLABORATOR` (see [membership](domain.md#membership)). Neither the viewer nor the token changes it (believed, open: see below). Test-org coverage: `admin` (owner), `alpha`, `bravo` (members, with write or base read), `charlie` (non-member: `NONE` or `FIRST_TIME_CONTRIBUTOR`), the bot; `COLLABORATOR` needs `charlie` granted on `private-collab`, and `CONTRIBUTOR` a person who is no member with a merged commit, which `bravo` removed from the org can be.
+An App's bot reads `CONTRIBUTOR` or `NONE`: the sample's Copilot reviewer was `CONTRIBUTOR` on a PR (observed). **Is it live or fixed at the time?** GitHub is believed to compute it on read, so a comment's association changes when its author joins the org or a grant is removed. The twin computes on read from the same permission rows as [`repo_permissions`](projection.md), never stores it. A member removed from an org who keeps a direct grant becomes `COLLABORATOR` (see [membership](domain.md#membership)). The viewer changes it only through rule 2 (observed for an anonymous viewer; believed for a signed-in non-member). Test-org coverage: `admin` (owner), `alpha`, `bravo` (members, with write or base read), `charlie` (non-member: `NONE` or `FIRST_TIME_CONTRIBUTOR`), the bot; `COLLABORATOR` needs `charlie` granted on `private-collab`, and `CONTRIBUTOR` a person who is no member with a merged commit, which `bravo` removed from the org can be.
 
 ## updatedAt
 
@@ -447,7 +447,7 @@ Conventions, as the [organisation matrix](domain.md#visibility-matrix): a hidden
 | GraphQL `node(id: PR_...)` of a hidden PR | the PR | the PR | the PR if granted, else `NOT_FOUND` "Could not resolve to a node with the global id of '...'." | `NOT_FOUND` (believed) | 403 | the PR | `NOT_FOUND` (?) |
 | `GET .../issues/comments/{id}`, `.../pulls/comments/{id}`, a comment in a hidden repo | 200 | 200 | granted, else 404 | 404 | 404 | 200 | 404 (?) |
 | `GET .../pulls/{n}/reviews`, `/comments`, `/commits`, `/files` on a PR the viewer can see | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
-| `reviewDecision`, `mergeable`, `authorAssociation` | the value | the value | the value | the value (believed: not viewer-dependent) | REST: no `reviewDecision` | the value | the value |
+| `reviewDecision`, `mergeable`, `authorAssociation` | the value | the value | the value | the value; `authorAssociation` hides a concealed membership (believed) | REST: no `reviewDecision`; `authorAssociation` hides a concealed membership (observed: `COLLABORATOR`) | the value | the value |
 
 The author of a PR in a private repository can lose access (removed from the org) and the PR stays, with their `authorAssociation` changing under the [rule](#authorassociation); an author who is a deleted user reads as null (GraphQL) or `ghost` (REST): not v1. REST reads need the repository's permission and the **same status as the repository read**: the PR routes add no 403 of their own (believed), apart from the write-only ones.
 

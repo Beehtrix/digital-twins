@@ -51,8 +51,9 @@ func parseNoReply(email string) (id int64, login string, ok bool) {
 //  1. OWNER: the account owns the repository (a user-owned one: whether an
 //     organisation's owners read OWNER or MEMBER is open, and MEMBER is what
 //     was observed for its staff);
-//  2. MEMBER: an active member of the organisation that owns it, public
-//     membership or not;
+//  2. MEMBER: an active member of the organisation that owns it, if the
+//     viewer can see the membership (public, their own, or the viewer is a
+//     member too);
 //  3. COLLABORATOR: a direct grant;
 //  4. CONTRIBUTOR: the author of a commit in the default branch's history
 //     (identified by the account's noreply address);
@@ -67,7 +68,15 @@ func (e *env) associations(ctx context.Context, repoID int64, authors []int64) (
 	if err != nil {
 		return nil, err
 	}
-	members, err := e.idSet(ctx, `SELECT user_id FROM memberships WHERE org_id = ? AND state = 'active'`, owner)
+	// A membership the viewer can't see doesn't make MEMBER: a concealed
+	// member with a grant reads COLLABORATOR to an anonymous viewer
+	// (observed, captures/20261201T083900Z-limits). Visible as everywhere
+	// else: public, the member themself, or the viewer a member too.
+	const viewer = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`
+	members, err := e.idSet(ctx, `SELECT m.user_id FROM memberships m WHERE m.org_id = ? AND m.state = 'active'
+		AND (m.public = 1 OR m.user_id = `+viewer+` OR EXISTS (SELECT 1 FROM memberships vm
+			WHERE vm.org_id = m.org_id AND vm.user_id = `+viewer+` AND vm.state = 'active'))`,
+		owner, key(string(e.v)), key(string(e.v)))
 	if err != nil {
 		return nil, err
 	}

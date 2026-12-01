@@ -5,22 +5,24 @@ import "slices"
 // Root causes of declared divergences. Each names where the fix is tracked:
 // a card in tasks/backlog/ or a decision in docs/.
 const (
-	causeRateLimit   = "rate limits are not modelled"
-	causeScopes      = "token scopes are not modelled"
-	causeConditional = "conditional requests are not modelled"
-	causeNested      = "fields.txt leaves out nested repository fields"
-	causeSpecGap     = "GitHub sends fields its REST description doesn't have"
-	causeAutoInit    = "auto_init's commit lands 2 s after the repository on GitHub"
-	causeTestMerge   = "no test merge commit for an open pull request"
-	causeLabels      = "label deletion and default labels are not modelled"
-	causeReviewEdit  = "review body edits are not modelled"
-	causeAsync       = "GitHub's asynchronous writes and bumps"
-	causeMergeable   = "GitHub's mergeable window after a push varies"
-	causeValidation  = "GraphQL validation errors are gqlgen's, not GitHub's"
-	causeSortLag     = "GitHub's sort key lags updatedAt for a few seconds"
-	causeEdge        = "some errors come from GitHub's edge, with its headers"
-	causeTieOrder    = "GitHub's same-second order on repository-wide comment lists follows no rule"
-	causeGitData     = "the Git Data API is not implemented"
+	causeBudgets    = "GitHub's rate-limit counters count traffic outside the capture"
+	causeScopes     = "token scopes are not modelled"
+	causeWeakETag   = "GitHub's ETag is weak when it streams the body"
+	causeLastMod    = "GitHub's Last-Modified lags updated_at"
+	cause304Type    = "Go's net/http drops Content-Type from a 304"
+	causeNested     = "fields.txt leaves out nested repository fields"
+	causeSpecGap    = "GitHub sends fields its REST description doesn't have"
+	causeAutoInit   = "auto_init's commit lands 2 s after the repository on GitHub"
+	causeTestMerge  = "no test merge commit for an open pull request"
+	causeLabels     = "label deletion and default labels are not modelled"
+	causeReviewEdit = "review body edits are not modelled"
+	causeAsync      = "GitHub's asynchronous writes and bumps"
+	causeMergeable  = "GitHub's mergeable window after a push varies"
+	causeValidation = "GraphQL validation errors are gqlgen's, not GitHub's"
+	causeSortLag    = "GitHub's sort key lags updatedAt for a few seconds"
+	causeEdge       = "some errors come from GitHub's edge, with its headers"
+	causeTieOrder   = "GitHub's same-second order on repository-wide comment lists follows no rule"
+	causeGitData    = "the Git Data API is not implemented"
 )
 
 // Declarations is every accepted divergence, grouped by root cause. Each one
@@ -33,21 +35,32 @@ func Declarations() []Declared {
 
 func headerDeclarations() []Declared {
 	const (
-		rate  = "the twin has no rate limiter, so it sends no X-RateLimit-* headers rather than invented ones (card 025)"
-		scope = "the twin's tokens have no scopes or OAuth app, so it sends no X-OAuth-* headers rather than invented ones (backlog: token-scopes)"
-		cond  = "the twin sends no ETag, Last-Modified or Cache-Control and answers no If-None-Match (card 025)"
+		scope   = "the twin's tokens have no scopes or OAuth app, so it sends no X-OAuth-* headers rather than invented ones (backlog: token-scopes)"
+		budgets = "the lab's personas and the capture machine's address spend GitHub's budgets outside the capture (gh, earlier captures), and GitHub keeps two sharded counters per resource with their own windows; the twin's budgets start full when the replay starts and count only its requests, so used, remaining and reset differ while the headers' presence, limits and resources match (docs/rate-limits.md)"
+		weak    = "GitHub marks an ETag weak when it streams the body without a Content-Length, which depends on its servers, not the resource; the twin's are always strong, so a weak one sent back (W/) is a 200 on the twin where GitHub's own weak tag is a 304 (docs/rate-limits.md)"
+		lastMod = "on GitHub a pull request's Last-Modified sometimes stays at an earlier updated_at for a while after a bump the body already shows; the twin's is the body's updated_at (docs/rate-limits.md)"
+		ct304   = "GitHub's cache keeps Content-Type on an anonymous 304; Go's net/http server deletes it from every 304, so the twin can't send it (docs/rate-limits.md)"
 	)
+	const etag = "header etag"
 	return []Declared{
-		{Cause: causeRateLimit, Reason: rate, Where: "header x-ratelimit-*", Kind: DivMissing},
 		{Cause: causeScopes, Reason: scope, Where: "header x-oauth-*", Kind: DivMissing},
 		{Cause: causeScopes, Reason: scope, Where: "header x-accepted-oauth-scopes", Kind: DivMissing},
-		{Cause: causeConditional, Reason: cond, Where: "header etag", Kind: DivMissing},
-		{Cause: causeConditional, Reason: cond, Where: "header last-modified", Kind: DivMissing},
-		{Cause: causeConditional, Reason: cond, Where: "header cache-control", Kind: DivMissing},
+		{Cause: causeBudgets, Reason: budgets, Scenario: scReads, Steps: []int{48, 49, 50}, Where: "body.rate.*|body.resources.*|body.data.rateLimit.*", Kind: DivValue},
+		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.rate.*|body.resources.*", Kind: DivValue},
+		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.data.rateLimit.used|body.data.rateLimit.remaining", Kind: DivValue},
+		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.data.rateLimit.resetAt", Kind: DivOrder},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scReads, Steps: []int{42}, Where: etag, Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scTies, Steps: []int{17, 19, 22, 23, 24}, Where: etag, Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scLimits, Steps: []int{23}, Where: etag, Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scLimits, Steps: []int{24}, Where: "status|body|header content-type|header link|header x-github-media-type"},
+		{Cause: causeLastMod, Reason: lastMod, Scenario: scPRBumps, Steps: []int{22, 30, 38, 46, 86, 94, 134, 167, 184, 360, 405}, Where: "header last-modified", Kind: DivOrder},
+		{Cause: cause304Type, Reason: ct304, Scenario: scLimits, Steps: []int{33}, Where: "header content-type", Kind: DivMissing},
 		// Bad credentials (401), an unknown route (404), anonymous GraphQL
 		// (403, from Varnish) and anonymous GET /rate_limit (fasthttp).
 		{Cause: causeEdge, Reason: "GitHub answers these before its API does, with another Access-Control-Expose-Headers list and, from Varnish or fasthttp, other security headers; the twin sends the API's constant headers on every response (backlog: edge-error-headers)",
 			Scenario: scReads, Steps: []int{6, 7, 8, 9, 10, 11, 28, 49, 65}, Where: "header *"},
+		{Cause: causeEdge, Reason: "GitHub answers an anonymous GET /rate_limit from fasthttp, with its own headers (backlog: edge-error-headers)",
+			Scenario: scLimits, Steps: []int{35}, Where: "header *"},
 	}
 }
 
@@ -159,5 +172,7 @@ func lagDeclarations(async string) []Declared {
 		// updated_at and the third's created_at a second after the first's
 		// created_at and the review's submitted_at.
 		[]Declared{{Cause: causeAsync, Reason: async, Scenario: scDiffs, Steps: []int{62}, Where: "body[*].created_at|body[*].updated_at", Kind: DivOrder}},
+		// The same review's comments, read again by the limits capture.
+		[]Declared{{Cause: causeAsync, Reason: async, Scenario: scLimits, Steps: []int{21}, Where: "body[*].created_at|body[*].updated_at", Kind: DivOrder}},
 	)
 }

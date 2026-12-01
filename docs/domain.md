@@ -429,7 +429,7 @@ Observed 2026-11-29 with the persona accounts against `ghtwin-lab` (four reposit
 - **Same projection, two APIs.** REST and GraphQL read the same rows. The [agreement tests](api-agreement.md) (card 012) assert that the same viewer gets the same facts from both.
 - **REST tolerates bad query values.** Malformed or out-of-range values (`per_page=abc`, `page=abc`, `type=bogus`) are ignored with a 200 and the defaults, and `per_page` above 100 is capped (observed 2026-11-29). Unknown paths, and methods a path doesn't have, are 404s.
 - **REST JSON formatting depends on the client.** curl's user agent gets indented JSON; other clients (Go's default, `gh`) get compact JSON (observed 2026-11-29). The twin always sends compact JSON.
-- **Rate limits are per viewer** (observed for installation tokens: 5000 an hour core, with `X-Accepted-GitHub-Permissions`). Modelling them is [a backlog card](../tasks/ready/025-rate-limit-headers.md).
+- **Rate limits are per viewer** (observed for installation tokens: 5000 an hour core, with `X-Accepted-GitHub-Permissions`). The twin models them per caller and resource: [rate limits](rate-limits.md).
 
 ### REST API versions
 

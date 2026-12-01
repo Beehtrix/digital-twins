@@ -204,6 +204,7 @@ func (s *service) PullsGet(ctx context.Context, params oas.PullsGetParams) (oas.
 	if err != nil {
 		return nil, err
 	}
+	x.lastModified = p.UpdatedAt // observed: its updated_at
 	var out oas.PullRequest
 	if err := decodeInto(o, &out); err != nil {
 		return nil, err
@@ -223,6 +224,8 @@ func (s *service) PullsListFiles(ctx context.Context, params oas.PullsListFilesP
 	if err != nil {
 		return nil, err
 	}
+	// Observed: the pull request's updated_at, though it is a list.
+	x.lastModified = p.UpdatedAt
 	args, total := capped(pg, p.ChangedFiles, maxPullFiles)
 	page, err := s.pulls.Files(ctx, v, p.ID, args)
 	if err != nil {

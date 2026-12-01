@@ -55,13 +55,17 @@ func Normalise(c *Capture, dir string) (*Recording, error) {
 
 type normaliser struct {
 	ids, nodes, shas, cursors map[string]int
-	moments                   map[int64]bool
-	ranks                     map[int64]int
+	// etags numbers GitHub's ETags by their opaque tag (without W/), in the
+	// order responses gave them, so a later conditional request can send
+	// the twin's tag for the same representation.
+	etags   map[string]int
+	moments map[int64]bool
+	ranks   map[int64]int
 }
 
 func newNormaliser() *normaliser {
 	return &normaliser{
-		ids: map[string]int{}, nodes: map[string]int{}, shas: map[string]int{}, cursors: map[string]int{},
+		ids: map[string]int{}, nodes: map[string]int{}, shas: map[string]int{}, cursors: map[string]int{}, etags: map[string]int{},
 		moments: map[int64]bool{}, ranks: map[int64]int{},
 	}
 }
@@ -304,7 +308,13 @@ func (n *normaliser) request(r CaptureRequest) (StepRequest, error) {
 		return out, err
 	}
 	for _, h := range r.Headers {
-		if h[0] != "authorization" {
+		switch h[0] {
+		case "authorization":
+		case "if-none-match":
+			out.Headers = append(out.Headers, [2]string{h[0], n.sentETags(h[1])})
+		case "if-modified-since":
+			out.Headers = append(out.Headers, [2]string{h[0], n.sentDate(h[1])})
+		default:
 			out.Headers = append(out.Headers, h)
 		}
 	}
@@ -388,7 +398,7 @@ func (n *normaliser) header(name, v string) (string, bool, error) {
 		if strings.HasPrefix(v, "W/") {
 			tag = "weak"
 		}
-		return placeholder{class: clsETag, tag: tag}.String(), true, nil
+		return placeholder{class: clsETag, key: number(n.etags, opaqueTag(v)), tag: tag}.String(), true, nil
 	case "last-modified":
 		s, err := n.moment(v)
 		return s, true, err
@@ -397,4 +407,42 @@ func (n *normaliser) header(name, v string) (string, bool, error) {
 		return s, true, err
 	}
 	return v, true, nil
+}
+
+// opaqueTag is an ETag without its weakness mark.
+func opaqueTag(v string) string { return strings.TrimPrefix(v, "W/") }
+
+// sentETags replaces, in an If-None-Match a capture sent, each ETag a
+// response gave with its placeholder, keeping W/ and anything else ("*", a
+// tag GitHub never gave).
+func (n *normaliser) sentETags(v string) string {
+	parts := strings.Split(v, ",")
+	for i, p := range parts {
+		t := strings.TrimSpace(p)
+		weak := strings.HasPrefix(t, "W/")
+		k, ok := n.etags[opaqueTag(t)]
+		if !ok {
+			parts[i] = t
+			continue
+		}
+		parts[i] = placeholder{class: clsETag, key: k}.String()
+		if weak {
+			parts[i] = "W/" + parts[i]
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+// sentDate replaces an If-Modified-Since that is one of the capture's
+// moments (a Last-Modified it was given) with that moment's placeholder.
+// Other dates are kept: they compare the same against any history.
+func (n *normaliser) sentDate(v string) string {
+	t, err := parseTime(v)
+	if err != nil {
+		return v
+	}
+	if k, ok := n.ranks[t.Unix()]; ok {
+		return placeholder{class: clsTime, key: k, tag: timeFormat(v)}.String()
+	}
+	return v
 }

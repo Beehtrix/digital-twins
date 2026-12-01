@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -37,7 +38,13 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tw, err := twin.New(twin.Config{Clock: clk, Rand: rng.New(1), Seed: bytes.NewReader(world.BaseJSONL())})
+	tw, err := twin.New(twin.Config{
+		Clock: clk, Rand: rng.New(1), Seed: bytes.NewReader(world.BaseJSONL()),
+		// The tests read the whole world through both APIs as every viewer,
+		// far more than GitHub allows in the hour the clock never leaves;
+		// TestRateLimitAgrees and the rest and graphql packages test budgets.
+		RateLimits: ratelimit.Raised(1 << 30),
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

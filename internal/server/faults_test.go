@@ -89,7 +89,8 @@ func TestFaultEffects(t *testing.T) {
 		{"REST secondary", "secondary_rate_limit", `,"retry_after":30`, false, "bob-token", func(n int64) faultWant {
 			return faultWant{http.StatusForbidden,
 				`{"message":"` + fmt.Sprintf(secondaryMessage, n) + `","documentation_url":"https://docs.github.com/free-pro-team@latest/rest/overview/rate-limits-for-the-rest-api#about-secondary-rate-limits","status":"403"}`,
-				map[string]string{"Retry-After": "30", "X-Ratelimit-Remaining": ""}}
+				// The budget as it stands, which a secondary limit doesn't touch.
+				map[string]string{"Retry-After": "30", "X-Ratelimit-Limit": "5000", "X-Ratelimit-Resource": "core"}}
 		}},
 		{"REST timeout", "timeout", "", false, "alice-token", func(int64) faultWant {
 			return faultWant{http.StatusBadGateway, `{"message":"Server Error"}`, nil}

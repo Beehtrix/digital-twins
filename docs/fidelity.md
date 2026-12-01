@@ -42,10 +42,11 @@ Values GitHub chose become placeholders `{{class:key:tag}}`, numbered by first a
 | `sha` | Any 40-hex string, whole or inside a string |
 | `time` | A timestamp; the key is its **dense rank** among every moment in the capture (ties share a rank), the tag its format (`iso`, `iso-ms`, `http`) |
 | `cursor` | A `cursor`, `startCursor` or `endCursor` |
-| `date`, `request-id`, `int`, `etag` | Format-only headers: `Date`, `X-GitHub-Request-Id`, the changing rate-limit numbers, `ETag` (weak or strong) |
+| `date`, `request-id`, `int` | Format-only headers: `Date`, `X-GitHub-Request-Id`, the changing rate-limit numbers |
+| `etag` | An `ETag`, keyed by its tag without `W/`, tagged weak or strong; in a recorded `If-None-Match`, the tag the twin last gave for it ([rate limits](rate-limits.md#replay)) |
 | `ip` | The capture library's `<client ip>` redaction (any address matches) |
 
-Requests get the same placeholders, so a request that sends back a GitHub ID, SHA or cursor sends the twin's. `content-length` and `x-github-edge-region` are dropped. A capture that already contains `{{` fails loudly.
+Requests get the same placeholders, so a request that sends back a GitHub ID, SHA, cursor, ETag or `Last-Modified` sends the twin's. `content-length` and `x-github-edge-region` are dropped. A capture that already contains `{{` fails loudly.
 
 ## Replaying
 
@@ -73,8 +74,10 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 | Cause | Tracked in |
 | --- | --- |
-| Rate limits, token scopes, conditional requests | [rate-limit-modelling](../tasks/ready/025-rate-limit-headers.md), [token-scopes](../tasks/backlog/token-scopes.md), [conditional-requests](../tasks/ready/025-rate-limit-headers.md) |
-| Edge errors' headers (401, unknown route, Varnish) | [edge-error-headers](../tasks/backlog/edge-error-headers.md) |
+| Token scopes | [token-scopes](../tasks/backlog/token-scopes.md) |
+| GitHub's rate-limit counts include traffic outside the capture, in two sharded counters | [rate limits](rate-limits.md#windows-observed) (nothing to fix: the twin counts its own requests) |
+| Weak ETags on streamed bodies; `Last-Modified` lagging `updated_at`; Go drops `Content-Type` from a 304 | [rate limits](rate-limits.md#conditional-requests-observed) |
+| Edge errors' headers (401, unknown route, Varnish, fasthttp) | [edge-error-headers](../tasks/backlog/edge-error-headers.md) |
 | Nested repository fields `fields.txt` leaves out | [REST organisation](rest-organisation.md) |
 | GitHub sends `archived_at` on labels; the spec lacks it | [spec-gaps](../tasks/backlog/spec-gaps.md) |
 | `auto_init`'s commit 2 s after the repository | [auto-init-commit-time](../tasks/backlog/auto-init-commit-time.md) |
@@ -87,7 +90,7 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 ## The lab world
 
-`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`), each act at the time GitHub's response gave. It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 2 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
+`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`), each act at the time GitHub's response gave. `limits` only reads, so it has no chapter. It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 2 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
 
 ## Scenarios and scores
 
@@ -95,14 +98,15 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
-| `reads`           | 83.2%    | 0           |
-| `ties`            | 86.7%    | 0           |
-| `pr-bumps`        | 80.6%    | 0           |
-| `review-decision` | 82.0%    | 0           |
-| `edges`           | 93.5%    | 0           |
-| `diffs`           | 87.7%    | 0           |
-| `diff-lines`      | 84.6%    | 0           |
-| total             | 84.5%    | 0           |
+| `reads`           | 89.7%    | 0           |
+| `ties`            | 90.5%    | 0           |
+| `pr-bumps`        | 85.1%    | 0           |
+| `review-decision` | 86.1%    | 0           |
+| `edges`           | 93.9%    | 0           |
+| `diffs`           | 90.9%    | 0           |
+| `diff-lines`      | 88.0%    | 0           |
+| `limits`          | 92.9%    | 0           |
+| total             | 88.3%    | 0           |
 
 The rest is mostly not implemented (`issues/get`, nested fields) and declared causes; `mise run fidelity` prints it by area and cause.
 

@@ -2,6 +2,7 @@ package rest
 
 import (
 	"encoding/json"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
 )
 
 type fixedClock time.Time
@@ -21,7 +23,7 @@ func (c fixedClock) Now() time.Time { return time.Time(c) }
 func newHandler(t *testing.T, now time.Time) (*Handler, *fixture) {
 	t.Helper()
 	f := newBase(t)
-	h, err := New(fixedClock(now), auth.New(f.tw.Reader(), fixedClock(now)), f.tw.Reader(), f.tw.Pulls(), "")
+	h, err := New(fixedClock(now), auth.New(f.tw.Reader(), fixedClock(now)), budget.New(f.tw.Reader(), ratelimit.New(ratelimit.Raised(1<<30)...), fixedClock(now)), f.tw.Reader(), f.tw.Pulls(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,9 +60,15 @@ func serve(t *testing.T, h *Handler, f *fixture, method, path string, header map
 	if ct := rec.Header().Get("Content-Type"); ct != "application/json; charset=utf-8" {
 		t.Errorf("%s %s: Content-Type %q", method, path, ct)
 	}
-	var body map[string]string
-	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+	var raw map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
 		t.Fatalf("%s %s: body %q: %v", method, path, rec.Body.String(), err)
+	}
+	body := map[string]string{}
+	for k, v := range raw {
+		if s, ok := v.(string); ok {
+			body[k] = s
+		}
 	}
 	return response{status: rec.Code, selected: rec.Header().Get(versionSelectedHeader), body: body}
 }
@@ -91,7 +99,7 @@ func TestEveryOperationRoutes(t *testing.T) {
 	for _, op := range operations {
 		path := param.ReplaceAllString(op.path, "1")
 		got := serve(t, h, f, op.method, path, nil)
-		if op.generated {
+		if op.generated || op.id == rateLimitOp { // GET /rate_limit is written by hand
 			generated++
 			if got.status >= 500 {
 				t.Errorf("%s %s (%s): status %d, body %v", op.method, path, op.id, got.status, got.body)

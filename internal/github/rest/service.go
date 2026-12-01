@@ -532,6 +532,7 @@ func (s *service) ReposGet(ctx context.Context, params oas.ReposGetParams) (oas.
 	if err != nil {
 		return nil, err
 	}
+	x.lastModified = r.UpdatedAt // observed: updated_at, not pushed_at
 	var out oas.FullRepository
 	if err := decodeInto(o, &out); err != nil {
 		return nil, err

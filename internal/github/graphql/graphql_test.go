@@ -61,7 +61,7 @@ func postAs(t *testing.T, h http.Handler, token, query string) (int, string) {
 
 func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
-	h, err := New(newAuth(), nil, nil) // these tests never reach a resolver that reads
+	h, err := New(newAuth(), nil, nil, nil) // these tests never reach a resolver that reads
 	if err != nil {
 		t.Fatal(err)
 	}

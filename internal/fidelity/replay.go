@@ -277,7 +277,11 @@ func (r *replayer) request(ctx context.Context, b *binder, s Step) (*http.Reques
 		return nil, "", fmt.Errorf("%w: %w", ErrReplay, err)
 	}
 	for _, h := range s.Request.Headers {
-		req.Header.Add(h[0], h[1])
+		v, missing := fill(b, h[1])
+		if missing != "" {
+			return nil, missing, nil
+		}
+		req.Header.Add(h[0], v)
 	}
 	if tok := r.tokens[s.Persona]; tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)

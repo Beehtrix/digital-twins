@@ -20,11 +20,22 @@ import (
 // (and inner, if set), 100 at a time at each level: these entities compare
 // what is read, and the paging of each connection is compared by its own
 // entity. sel is the selection of the last level.
+// nestedPage is the page size of the connection at depth i of a nested
+// read: 100 at the top, 40 below it, so three levels and a page of reactions
+// stay under GitHub's 500,000-node limit (docs/rate-limits.md), as they must
+// on GitHub.
+func nestedPage(i int) int {
+	if i == 0 {
+		return 100
+	}
+	return 40
+}
+
 func gqlNodes(c *client, v world.Viewer, root, inner string, path []string, sel string) ([]map[string]any, result) {
 	c.t.Helper()
 	body := sel
-	for _, field := range slices.Backward(path) {
-		body = fmt.Sprintf("%s(first: 100) { totalCount nodes { %s } }", field, body)
+	for i, field := range slices.Backward(path) {
+		body = fmt.Sprintf("%s(first: %d) { totalCount nodes { %s } }", field, nestedPage(i), body)
 	}
 	if inner != "" {
 		body = inner + " { " + body + " }"
@@ -38,12 +49,12 @@ func gqlNodes(c *client, v world.Viewer, root, inner string, path []string, sel 
 		holder = obj(holder[segmentKey(inner)])
 	}
 	level := []map[string]any{holder}
-	for _, field := range path {
+	for i, field := range path {
 		var next []map[string]any
 		for _, h := range level {
 			cn := obj(h[field])
-			if n := int(num(cn["totalCount"])); n > 100 {
-				c.t.Fatalf("%s: %d nodes, more than one page of 100: %s", field, n, r.raw)
+			if n, page := int(num(cn["totalCount"])), nestedPage(i); n > page {
+				c.t.Fatalf("%s: %d nodes, more than one page of %d: %s", field, n, page, r.raw)
 			}
 			for _, n := range list(cn["nodes"]) {
 				next = append(next, obj(n))

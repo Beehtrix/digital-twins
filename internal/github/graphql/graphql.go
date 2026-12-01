@@ -25,9 +25,11 @@ import (
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 )
 
 // ErrNotImplemented is wrapped by the error for a field the twin doesn't
@@ -45,10 +47,12 @@ const typeNotImplemented = "NOT_IMPLEMENTED"
 
 // New returns the GraphQL handler, to be served at /graphql. Like GitHub it
 // authenticates before it reads the query: a token nobody issued is a 401 and
-// no token is a 403 (see package auth). A resolver reads the viewer with
-// auth.ViewerFrom, and the projection through reader. The handler must run
-// inside twin.Exclusive, like every read.
-func New(authn *auth.Authenticator, reader *orgproj.Reader, pulls *prproj.Reader) (http.Handler, error) {
+// no token is a 403 (see package auth). Every query then spends its cost
+// from the viewer's GraphQL budget in meters (cost.go; nil spends nothing,
+// for tests that never reach a resolver that reads). A resolver reads the
+// viewer with auth.ViewerFrom, and the projection through reader. The
+// handler must run inside twin.Exclusive, like every read.
+func New(authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader) (http.Handler, error) {
 	srv, err := newHandler(&Resolver{reader: reader, pulls: pulls}, implementedFields())
 	if err != nil {
 		return nil, err
@@ -58,7 +62,16 @@ func New(authn *auth.Authenticator, reader *orgproj.Reader, pulls *prproj.Reader
 		if !ok || !authn.RequireToken(w, r, viewer) {
 			return
 		}
-		srv.ServeHTTP(w, r.WithContext(auth.WithViewer(r.Context(), viewer)))
+		ctx := auth.WithViewer(r.Context(), viewer)
+		if meters != nil {
+			m, err := meters.For(ctx, r, viewer)
+			if err != nil {
+				http.Error(w, "twin error: "+err.Error(), http.StatusInternalServerError)
+				return
+			}
+			ctx = budget.With(ctx, m)
+		}
+		srv.ServeHTTP(w, r.WithContext(ctx))
 	}), nil
 }
 
@@ -121,9 +134,13 @@ type postTransport struct{}
 
 func (postTransport) Supports(r *http.Request) bool { return r.Method == http.MethodPost }
 
+// It spends the query's cost before running it (cost.go): a query that
+// doesn't parse or validate costs 1 (observed), and one the budget can't pay
+// for gets GitHub's RATE_LIMITED instead (believed: GitHub's docs).
 func (postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.GraphExecutor) {
 	ctx := r.Context()
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	pay := payer{w: w, m: budget.From(ctx)}
 
 	var params gqlgen.RawParams
 	// Numbers stay json.Number, as in gqlgen's own transport: decoded as
@@ -131,6 +148,9 @@ func (postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.GraphE
 	dec := json.NewDecoder(r.Body)
 	dec.UseNumber()
 	if err := dec.Decode(&params); err != nil {
+		if _, ok := pay.spend(1); !ok {
+			return
+		}
 		// GitHub answers malformed JSON with a REST-shaped 400 (believed).
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = w.Write([]byte(`{"message":"Problems parsing JSON","documentation_url":"https://docs.github.com/graphql","status":"400"}`))
@@ -140,11 +160,55 @@ func (postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.GraphE
 
 	oc, errs := ex.CreateOperationContext(ctx, &params)
 	if errs != nil {
-		writeResponse(w, ex.DispatchError(gqlgen.WithOperationContext(ctx, oc), errs))
+		if _, ok := pay.spend(1); ok {
+			writeResponse(w, ex.DispatchError(gqlgen.WithOperationContext(ctx, oc), errs))
+		}
 		return
 	}
-	responses, ctx := ex.DispatchOperation(ctx, oc)
-	writeResponse(w, responses(ctx))
+	c := queryCost(oc)
+	b, ok := pay.spend(c.charge())
+	if !ok {
+		return
+	}
+	if c.tooBig != nil {
+		// Refused before it runs: no data at all (observed).
+		writeResponse(w, &gqlgen.Response{Errors: gqlerror.List{c.tooBig}})
+		return
+	}
+	responses, ctx := ex.DispatchOperation(withSpent(ctx, spent{cost: c, budget: b}), oc)
+	resp := responses(ctx)
+	if c.dryRun {
+		resp = rateLimitOnly(resp, oc)
+	}
+	writeResponse(w, resp)
+}
+
+// payer spends a query's cost from the viewer's budget and reports it in the
+// response's headers. Without a meter (a handler built without one, in
+// tests) nothing is spent or reported.
+type payer struct {
+	w http.ResponseWriter
+	m *budget.Meter
+}
+
+// spend takes cost from the GraphQL budget, or writes GitHub's rate limit
+// (or the twin's error) and returns false.
+func (p payer) spend(cost int) (ratelimit.Budget, bool) {
+	if p.m == nil {
+		return ratelimit.Budget{}, true
+	}
+	refused, err := p.m.RefuseExhausted(p.w, ratelimit.GraphQL, cost)
+	if err == nil && !refused {
+		var b ratelimit.Budget
+		if b, err = p.m.Spend(ratelimit.GraphQL, cost); err == nil {
+			ratelimit.SetHeaders(p.w.Header(), b)
+			return b, true
+		}
+	}
+	if err != nil {
+		http.Error(p.w, "twin error: "+err.Error(), http.StatusInternalServerError)
+	}
+	return ratelimit.Budget{}, false
 }
 
 // response is a GraphQL response as GitHub writes it. Data is absent when the

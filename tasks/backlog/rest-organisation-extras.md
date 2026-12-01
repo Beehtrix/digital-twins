@@ -18,4 +18,4 @@ Fields and parameters of the organisation REST endpoints that card 011 left out,
 - **`GET /users/{user}/repos?type=member`** for a user: 501 today; the rule (direct grants, organisation membership, concealed memberships) needs observing.
 - **`GET /user/repos` `since` and `before`**, and `GET /orgs/{org}/members?filter=2fa_disabled` (needs per-user two-factor state).
 - **Invitation timestamps** with GitHub's milliseconds and offset (`2026-11-28T23:54:52.000+11:00`), which the generated type's `date-time` can't carry.
-- **The `Link` header's `X-GitHub-*` companions**: `X-GitHub-Request-Id`, `X-OAuth-Scopes`, `X-Accepted-GitHub-Permissions`, ETag and conditional requests ([rate limit modelling](../ready/025-rate-limit-headers.md) covers the rate-limit headers).
+- **The `Link` header's `X-GitHub-*` companions**: `X-GitHub-Request-Id`, `X-OAuth-Scopes` and `X-Accepted-GitHub-Permissions` (rate-limit headers, ETags and conditional requests are done: [rate limits](../../docs/rate-limits.md)).

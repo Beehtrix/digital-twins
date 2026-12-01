@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 )
 
 // Caller is who a fault answers, as far as its message needs.
@@ -41,6 +42,12 @@ type Request struct {
 	// RequestID is the X-GitHub-Request-Id the response will carry, which
 	// GitHub quotes in some messages.
 	RequestID string
+	// Limit is the caller's limit for the resource the call spends, which a
+	// primary rate limit reports as used up.
+	Limit int
+	// Budget is the caller's budget as it stands, which a secondary rate
+	// limit reports (nil: no headers).
+	Budget *ratelimit.Budget
 }
 
 // Documentation URLs GitHub's rate-limit bodies point at.
@@ -53,24 +60,17 @@ const (
 	docsSecondaryRateLimit = "https://docs.github.com/free-pro-team@latest/rest/overview/rate-limits-for-the-rest-api#about-secondary-rate-limits"
 )
 
-// Rate-limit budgets the headers report. The twin doesn't model a budget
-// (backlog: rate-limit-modelling), so a primary limit reports the documented
-// size of the one that ran out, all used.
-const (
-	// limitAuthenticated is a personal access token's hourly budget, REST's
-	// and GraphQL's: X-RateLimit-Limit 5000 is captured on every
-	// authenticated read in captures/. An App installation's is believed.
-	limitAuthenticated = 5000
-	// limitAnonymousREST is believed: GitHub's docs give unauthenticated
-	// REST 60 requests an hour.
-	limitAnonymousREST = 60
-)
-
 // Write answers req with the rule's effect.
 func Write(w http.ResponseWriter, rule faultdomain.Rule, req Request) {
 	switch rule.Effect {
 	case faultdomain.PrimaryRateLimit:
-		writePrimary(w, rule, req)
+		// The caller's real limit, all used, resetting when the rule says.
+		resource := ratelimit.Core
+		if req.GraphQL {
+			resource = ratelimit.GraphQL
+		}
+		reset := req.Now.Add(time.Duration(rule.ResetAfterOr()) * time.Second)
+		WritePrimary(w, req, ratelimit.Exhausted(req.Limit, resource, reset), rule.StatusOr())
 	case faultdomain.SecondaryRateLimit:
 		writeSecondary(w, rule, req)
 	case faultdomain.Timeout:
@@ -94,20 +94,21 @@ func Write(w http.ResponseWriter, rule faultdomain.Rule, req Request) {
 	}
 }
 
-// writePrimary is the hourly budget run out. X-RateLimit-Remaining 0 and a
-// Reset to wait for are GitHub's documented signal, on 403 or 429 for REST.
-func writePrimary(w http.ResponseWriter, rule faultdomain.Rule, req Request) {
-	reset := req.Now.Add(time.Duration(rule.ResetAfterOr()) * time.Second)
+// WritePrimary is a budget run out: what a scripted primary rate limit
+// answers, and what the twin answers once a caller has spent its budget
+// (b, whose headers it carries). X-RateLimit-Remaining 0 and a Reset to wait
+// for are GitHub's documented signal, on 403 or 429 (status) for REST.
+func WritePrimary(w http.ResponseWriter, req Request, b ratelimit.Budget, status int) {
 	if req.Caller.Kind == KindAnonymous {
 		if req.GraphQL {
 			// captured: the anonymous GraphQL 403.
-			WriteAnonymousGraphQL(w, req.Caller.IP, reset)
+			WriteAnonymousGraphQL(w, req.Caller.IP, b.Reset)
 			return
 		}
 		// believed: REST's anonymous limit, with the captured GraphQL
-		// message and documentation URL and REST's documented budget.
-		rateLimitHeaders(w.Header(), limitAnonymousREST, "core", reset)
-		writeBody(w, rule.StatusOr(), body{Message: anonymousMessage(req.Caller.IP), DocumentationURL: docsRateLimitAnonymous})
+		// message and documentation URL.
+		ratelimit.SetHeaders(w.Header(), b)
+		writeBody(w, status, body{Message: anonymousMessage(req.Caller.IP), DocumentationURL: docsRateLimitAnonymous})
 		return
 	}
 	who := fmt.Sprintf("user ID %d", req.Caller.ID)
@@ -118,7 +119,7 @@ func writePrimary(w http.ResponseWriter, rule faultdomain.Rule, req Request) {
 		// believed: GitHub's GraphQL docs say a primary limit is still a 200,
 		// with an error and X-RateLimit-Remaining 0; the RATE_LIMITED type is
 		// GraphQL's documented error type. No data: the query didn't run.
-		rateLimitHeaders(w.Header(), limitAuthenticated, "graphql", reset)
+		ratelimit.SetHeaders(w.Header(), b)
 		type gqlError struct {
 			Type    string `json:"type"`
 			Message string `json:"message"`
@@ -131,8 +132,7 @@ func writePrimary(w http.ResponseWriter, rule faultdomain.Rule, req Request) {
 	}
 	// believed: REST's authenticated primary limit, as public client issues
 	// quote it.
-	rateLimitHeaders(w.Header(), limitAuthenticated, "core", reset)
-	status := rule.StatusOr()
+	ratelimit.SetHeaders(w.Header(), b)
 	writeBody(w, status, body{
 		Message:          fmt.Sprintf("API rate limit exceeded for %s. If you reach out to GitHub Support for help, please include the request ID %s.", who, req.RequestID),
 		DocumentationURL: docsRateLimit, Status: strconv.Itoa(status),
@@ -141,9 +141,13 @@ func writePrimary(w http.ResponseWriter, rule faultdomain.Rule, req Request) {
 
 // writeSecondary is an abuse limit: 403 or 429 with a message that names the
 // secondary limit, and Retry-After (GitHub's docs). Both APIs answer the same
-// way (believed: GraphQL's docs allow 200 or 403). No X-RateLimit-* headers:
-// on GitHub they report the primary budget, which the twin doesn't model.
+// way (believed: GraphQL's docs allow 200 or 403). The X-RateLimit-* headers
+// report the primary budget, unspent by the refused call (believed: GitHub
+// sends them on every API response it serves).
 func writeSecondary(w http.ResponseWriter, rule faultdomain.Rule, req Request) {
+	if req.Budget != nil {
+		ratelimit.SetHeaders(w.Header(), *req.Budget)
+	}
 	w.Header().Set("Retry-After", strconv.Itoa(rule.RetryAfterOr()))
 	status := rule.StatusOr()
 	// believed: the message as public client issues quote it; clients such
@@ -159,25 +163,12 @@ func writeSecondary(w http.ResponseWriter, rule faultdomain.Rule, req Request) {
 // 403, a message naming the caller's address, no "status" key, and
 // X-RateLimit-Limit, Remaining and Used all 0 with resource graphql.
 func WriteAnonymousGraphQL(w http.ResponseWriter, ip string, reset time.Time) {
-	h := w.Header()
-	rateLimitHeaders(h, 0, "graphql", reset)
-	h.Set("X-Ratelimit-Used", "0")
+	ratelimit.SetHeaders(w.Header(), ratelimit.Exhausted(0, ratelimit.GraphQL, reset))
 	writeBody(w, http.StatusForbidden, body{Message: anonymousMessage(ip), DocumentationURL: docsRateLimitAnonymous})
 }
 
 func anonymousMessage(ip string) string {
 	return fmt.Sprintf("API rate limit exceeded for %s. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.)", ip)
-}
-
-// rateLimitHeaders reports a budget of limit, all used. GitHub writes these as
-// X-RateLimit-*; Go canonicalises header names, so they go out as
-// X-Ratelimit-*, which clients read the same.
-func rateLimitHeaders(h http.Header, limit int, resource string, reset time.Time) {
-	h.Set("X-Ratelimit-Limit", strconv.Itoa(limit))
-	h.Set("X-Ratelimit-Remaining", "0")
-	h.Set("X-Ratelimit-Used", strconv.Itoa(limit))
-	h.Set("X-Ratelimit-Resource", resource)
-	h.Set("X-Ratelimit-Reset", strconv.FormatInt(reset.Unix(), 10))
 }
 
 // body is GitHub's REST error shape, in its key order.

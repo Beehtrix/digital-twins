@@ -12,6 +12,13 @@ Query.repositoryOwner
 Query.repository
 Query.node
 Query.nodes
+Query.rateLimit
+RateLimit.cost
+RateLimit.limit
+RateLimit.nodeCount
+RateLimit.remaining
+RateLimit.resetAt
+RateLimit.used
 
 # Organization
 Organization.id

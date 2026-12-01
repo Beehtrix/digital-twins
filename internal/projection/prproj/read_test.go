@@ -697,3 +697,42 @@ func TestCommitsAndIdentities(t *testing.T) {
 		t.Errorf("a commit that isn't there: %v", err)
 	}
 }
+
+// MEMBER needs a membership the viewer can see: alice's is public, dana's
+// concealed, so only acme's members read dana as MEMBER (observed for an
+// anonymous viewer: COLLABORATOR for a concealed member with a grant).
+func TestAuthorAssociationHidesConcealedMembership(t *testing.T) {
+	t.Parallel()
+	r, _ := reader(t)
+	all := projection.PageArgs{Size: 100}
+	byViewer := func(v prproj.Viewer) map[string]prproj.Association {
+		out := map[string]prproj.Association{}
+		for n := 1; ; n++ {
+			p, err := r.Pull(t.Context(), v, world.RepoAPI, n)
+			if err != nil {
+				break
+			}
+			out["pull "+p.Author.Login] = p.AuthorAssociation
+			for _, c := range must(r.IssueComments(t.Context(), v, p.ID, all))(t).Items {
+				out[c.Author.Login] = c.AuthorAssociation
+			}
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		viewer     prproj.Viewer
+		danaMember bool
+	}{
+		{prproj.Viewer(world.Bob), true},
+		{prproj.Viewer(world.Erin), false},
+		{"", false},
+	} {
+		seen := byViewer(tc.viewer)
+		if seen["pull alice"] != prproj.AssociationMember {
+			t.Errorf("%q: alice %q, want MEMBER (her membership is public)", tc.viewer, seen["pull alice"])
+		}
+		if got, ok := seen["dana"]; !ok || (got == prproj.AssociationMember) != tc.danaMember {
+			t.Errorf("%q: dana %q (found %v), MEMBER %v", tc.viewer, got, ok, tc.danaMember)
+		}
+	}
+}

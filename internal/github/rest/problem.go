@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 )
@@ -35,6 +36,10 @@ type exchange struct {
 	api      string
 	rawQuery string
 	problem  *problem
+	viewer   auth.Viewer
+	// lastModified is the Last-Modified of a single resource, set by its
+	// operation: when it was last updated (conditional.go).
+	lastModified time.Time
 }
 
 type problem struct {

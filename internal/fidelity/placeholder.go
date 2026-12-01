@@ -19,12 +19,13 @@ import (
 //	{{time:17:iso}}    the 17th distinct moment, in chronological order, as
 //	                   ISO 8601 with Z and whole seconds
 //	{{cursor:4}}       the 4th distinct connection cursor
-//	{{etag:strong}}    an ETag (format only)
+//	{{etag:2:strong}}  the 2nd distinct ETag (by its tag without W/), strong
+//	                   or weak; {{etag:2}} in an If-None-Match a capture sent
 //	{{date}}           an HTTP date header (format only)
 //	{{int}}            an integer that varies per request (format only)
 //	{{request-id}}     GitHub's request ID (format only)
 //
-// Keys of id, node, sha and cursor are numbered by first appearance in the
+// Keys of id, node, sha, cursor and etag are numbered by first appearance in the
 // capture, so "the same ID in two places" survives normalisation. Time keys
 // are dense ranks, so order and equality survive and values don't.
 type placeholder struct {

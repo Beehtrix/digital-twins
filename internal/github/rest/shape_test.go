@@ -2,6 +2,7 @@ package rest
 
 import (
 	"encoding/json"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 	"maps"
 	"os"
 	"reflect"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/domains"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
 )
 
 // TestConstantsNameTheirLimit fails on any event type that isn't on the lists
@@ -332,7 +334,7 @@ func TestOmittedFieldsHeader(t *testing.T) {
 
 func TestAPIURLOverride(t *testing.T) {
 	f := newBase(t)
-	h, err := New(f.tw.Clock(), auth.New(f.tw.Reader(), f.tw.Clock()), f.tw.Reader(), f.tw.Pulls(), "https://twin.example/")
+	h, err := New(f.tw.Clock(), auth.New(f.tw.Reader(), f.tw.Clock()), budget.New(f.tw.Reader(), ratelimit.New(ratelimit.Raised(1<<30)...), f.tw.Clock()), f.tw.Reader(), f.tw.Pulls(), "https://twin.example/")
 	if err != nil {
 		t.Fatal(err)
 	}

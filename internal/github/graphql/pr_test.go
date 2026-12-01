@@ -424,9 +424,10 @@ func TestPullRequestConnectionArgumentErrors(t *testing.T) {
 		}
 	}
 	// 100 is allowed, whatever the data holds, and the cap is per connection:
-	// 100 of everything nested is accepted.
+	// 100 nested in 100 is accepted. Three levels of 100 are over the node
+	// limit (cost_test.go).
 	f.ask("alice", files(`first: 100`)).want(t, `{"repository":{"pullRequest":{"number":3,"files":{"totalCount":2,"nodes":[{"path":"config.go"},{"path":"config_test.go"}]}}}}`)
-	if r := f.ask("alice", `{ `+apiPRs+`(first: 100) { nodes { reviews(first: 100) { nodes { comments(first: 100) { totalCount } } } reviewThreads(first: 100) { nodes { comments(first: 100) { totalCount } } } commits(first: 100) { totalCount } } } } }`); len(r.Errors) != 0 {
+	if r := f.ask("alice", `{ `+apiPRs+`(first: 100) { nodes { reviews(first: 100) { nodes { comments(first: 10) { totalCount } } } reviewThreads(first: 100) { nodes { comments(first: 10) { totalCount } } } commits(first: 100) { totalCount } } } } }`); len(r.Errors) != 0 {
 		t.Errorf("100 at every level: %s", r.Raw)
 	}
 	// Only totalCount needs no page size.

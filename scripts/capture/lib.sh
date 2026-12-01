@@ -17,7 +17,8 @@
 # Persona tokens come from gh (GH_CONFIG_DIR=~/.config/gh-ghtwin/<persona>);
 # `anon` sends no token and `invalid` a well-formed token GitHub won't know.
 # Prefix a call with API_VERSION=... to send another REST API version, or
-# API_VERSION= to send none.
+# API_VERSION= to send none, and with HEADER="Name: value" to send one more
+# request header (a conditional request's If-None-Match, say).
 #
 # Tokens reach curl on stdin, never on a command line, and the saved request
 # names the persona instead of the token.
@@ -80,10 +81,12 @@ _exchange() {
   local hdr="$t.headers" out="$t.body" req="$t.request"
   local at
   at=$(date -u +%FT%TZ)
+  : >"$out" # a 304 has no body, and curl writes no file for it
   local args=(-sS -K - -X "$method" -D "$hdr" -o "$out"
     -H "Accept: application/vnd.github+json"
     -H "User-Agent: $USER_AGENT")
   [ -z "$API_VERSION" ] || args+=(-H "X-GitHub-Api-Version: $API_VERSION")
+  [ -z "${HEADER:-}" ] || args+=(-H "$HEADER")
   if [ -n "$body" ]; then
     printf '%s' "$body" >"$req"
     args+=(-H "Content-Type: application/json" --data-binary "@$req")
@@ -101,7 +104,7 @@ _exchange() {
   # ordered [name, value] pairs, names lowercased, values as sent.
   jq -n \
     --arg persona "$persona" --arg method "$method" --arg url "$url" \
-    --arg version "$API_VERSION" --arg ua "$USER_AGENT" --arg at "$at" \
+    --arg version "$API_VERSION" --arg ua "$USER_AGENT" --arg at "$at" --arg extra "${HEADER:-}" \
     --rawfile reqbody "$req" --rawfile resbody "$out" --rawfile rawhdr "$hdr" '
     def parse: . as $s | try fromjson catch $s;
     ($rawhdr | gsub("\r"; "") | split("\n\n") | map(select(length > 0)) | last | split("\n")) as $lines
@@ -113,6 +116,7 @@ _exchange() {
           method: $method, url: $url,
           headers: ([["accept", "application/vnd.github+json"], ["user-agent", $ua]]
                     + (if $version == "" then [] else [["x-github-api-version", $version]] end)
+                    + (if $extra == "" then [] else [$extra | capture("^(?<n>[^:]+):[ ]?(?<v>.*)$") | [(.n | ascii_downcase), .v]] end)
                     + (if $persona == "anon" then []
                        elif $persona == "invalid" then [["authorization", "Bearer <an invalid token>"]]
                        else [["authorization", "Bearer <\($persona) token>"]] end)

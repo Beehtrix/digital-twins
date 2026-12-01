@@ -3,6 +3,7 @@ package graphql
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
 	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
 	"github.com/jay-aye-see-kay/digital-twins/internal/twin"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
@@ -28,6 +30,13 @@ type fixture struct {
 
 func newBase(t *testing.T) *fixture {
 	t.Helper()
+	return newFixture(t, ratelimit.New(ratelimit.Raised(1<<30)...))
+}
+
+// newFixture spends from limits, or the twin's own (GitHub's) if nil. Most
+// tests raise the budgets: they ask more than an hour allows.
+func newFixture(t *testing.T, limits *ratelimit.Limiter) *fixture {
+	t.Helper()
 	// A step clock starting after the seed's last event (2025-04-15), so the
 	// whole base world is visible and events appended by a test come later.
 	clk, err := clock.NewStep(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), time.Second)
@@ -43,7 +52,10 @@ func newBase(t *testing.T) *fixture {
 			t.Error(err)
 		}
 	})
-	h, err := New(auth.New(tw.Reader(), tw.Clock()), tw.Reader(), tw.Pulls())
+	if limits == nil {
+		limits = tw.Limits()
+	}
+	h, err := New(auth.New(tw.Reader(), tw.Clock()), budget.New(tw.Reader(), limits, tw.Clock()), tw.Reader(), tw.Pulls())
 	if err != nil {
 		t.Fatal(err)
 	}

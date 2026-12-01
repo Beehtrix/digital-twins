@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/http"
 	"regexp"
 	"slices"
 	"sort"
@@ -87,7 +88,8 @@ type binder struct {
 	owner   map[string]map[string]int // class → twin value → key
 	firstAt map[string]string         // "class:key" → where first bound
 	cursors map[int]string
-	times   []boundTime // sorted by rank
+	etags   map[int]string // GitHub's ETag key → the twin's latest tag
+	times   []boundTime    // sorted by rank
 	// failed is, per rank that didn't fit, the twin time and where it first
 	// failed: the same time at the same rank later is a repeat of that
 	// divergence, not a new one (a moment shown on every later read).
@@ -107,7 +109,7 @@ type boundTime struct {
 func newBinder() *binder {
 	return &binder{
 		strict: map[string]map[int]string{}, owner: map[string]map[string]int{},
-		firstAt: map[string]string{}, cursors: map[int]string{}, failed: map[int]boundTime{},
+		firstAt: map[string]string{}, cursors: map[int]string{}, etags: map[int]string{}, failed: map[int]boundTime{},
 	}
 }
 
@@ -134,9 +136,22 @@ func (b *binder) bind(class string, key int, twin, where string) string {
 
 // lookup is the twin's value for a placeholder, for a request.
 func (b *binder) lookup(p placeholder) (string, bool) {
-	if p.class == clsCursor {
+	switch p.class {
+	case clsCursor:
 		v, ok := b.cursors[p.key]
 		return v, ok
+	case clsETag:
+		v, ok := b.etags[p.key]
+		return v, ok
+	case clsTime:
+		// The twin's moment for GitHub's, in the placeholder's format (an
+		// If-Modified-Since): only HTTP dates are sent.
+		for _, t := range b.times {
+			if t.rank == p.key && p.tag == fmtHTTP {
+				return t.t.UTC().Format(http.TimeFormat), true
+			}
+		}
+		return "", false
 	}
 	v, ok := b.strict[p.class][p.key]
 	return v, ok
@@ -378,6 +393,13 @@ func (c *comparison) bindOne(where string, p placeholder, s string) (string, str
 		}
 		return c.b.bindTime(p.key, t, c.at(where)), DivOrder
 	case clsETag:
+		// The twin's latest tag for GitHub's is remembered for a later
+		// If-None-Match, which is how an ETag is checked: the 304 or 200 it
+		// gets. Tags aren't bound strictly like IDs, since GitHub's change
+		// with fields the twin doesn't serve.
+		if p.key > 0 {
+			c.b.etags[p.key] = opaqueTag(s)
+		}
 		if (p.tag == "weak") != strings.HasPrefix(s, "W/") {
 			return "a " + p.tag + " ETag was expected", DivFormat
 		}

@@ -27,9 +27,11 @@ const (
 // own headers win, except Access-Control-Expose-Headers, which the generated
 // REST server sets to its operation's headers only and GitHub doesn't.
 //
-// Not here, on purpose: rate-limit, OAuth scope and conditional-request
-// (ETag, Last-Modified, Cache-Control) headers, which would need modelling
-// rather than a constant (declared divergences in internal/fidelity).
+// Not here: rate-limit and conditional-request headers (ETag, Last-Modified,
+// Cache-Control, and Vary on a REST read), which the handlers write from the
+// budget and the representation (docs/rate-limits.md), and OAuth scope
+// headers, which would need modelling rather than a constant (a declared
+// divergence in internal/fidelity).
 func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, n int64) {
 	set := func(name, value string) {
 		if h.Get(name) == "" {
@@ -49,7 +51,12 @@ func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, n i
 	if graphQL && status < http.StatusBadRequest {
 		media = "github.v4; format=json"
 	}
-	set("X-GitHub-Media-Type", media)
+	// A token's 304 has no body to type; an anonymous one, from GitHub's
+	// cache, keeps the cached response's types (observed). REST keeps
+	// Content-Type for exactly the 304s that keep the media type.
+	if status != http.StatusNotModified || h.Get("Content-Type") != "" {
+		set("X-GitHub-Media-Type", media)
+	}
 	vary := varyOther
 	if !graphQL && r.Method == http.MethodGet && status < http.StatusMultipleChoices {
 		vary = varyRead
