@@ -196,6 +196,13 @@ PullRequest.reactions
 PullRequest.reactionGroups
 PullRequest.assignees
 PullRequest.reviewRequests
+# Card 027: from the reviews and total_comments systems and the edit events;
+# mergeStateStatus from mergeable, the base's rule and reviewDecision.
+PullRequest.latestReviews
+PullRequest.latestOpinionatedReviews
+PullRequest.lastEditedAt
+PullRequest.totalCommentsCount
+PullRequest.mergeStateStatus
 
 PullRequestConnection.edges
 PullRequestConnection.nodes
@@ -266,6 +273,9 @@ Commit.author
 Commit.committer
 Commit.authoredDate
 Commit.committedDate
+# pushedDate is deprecated on GitHub, which answers null (captured on every
+# commit read, card 027).
+Commit.pushedDate
 Commit.parents
 Commit.url
 Commit.resourcePath
@@ -288,6 +298,8 @@ IssueComment.authorAssociation
 IssueComment.body
 IssueComment.createdAt
 IssueComment.updatedAt
+IssueComment.lastEditedAt
+IssueComment.publishedAt
 IssueComment.pullRequest
 IssueComment.url
 IssueComment.resourcePath
@@ -311,6 +323,7 @@ PullRequestReview.submittedAt
 PullRequestReview.createdAt
 PullRequestReview.updatedAt
 PullRequestReview.publishedAt
+PullRequestReview.lastEditedAt
 PullRequestReview.commit
 PullRequestReview.comments
 PullRequestReview.pullRequest
@@ -367,6 +380,8 @@ PullRequestReviewComment.commit
 PullRequestReviewComment.originalCommit
 PullRequestReviewComment.createdAt
 PullRequestReviewComment.updatedAt
+PullRequestReviewComment.lastEditedAt
+PullRequestReviewComment.publishedAt
 PullRequestReviewComment.pullRequest
 PullRequestReviewComment.url
 PullRequestReviewComment.resourcePath

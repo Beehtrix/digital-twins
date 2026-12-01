@@ -16,6 +16,7 @@ const (
 	TypeIssueCommentDeleted    eventlog.Type = "issue_comment_deleted"
 	TypeReviewSubmitted        eventlog.Type = "review_submitted"
 	TypeReviewDismissed        eventlog.Type = "review_dismissed"
+	TypeReviewEdited           eventlog.Type = "review_edited"
 	TypeReviewThreadResolved   eventlog.Type = "review_thread_resolved"
 	TypeReviewThreadUnresolved eventlog.Type = "review_thread_unresolved"
 	TypeReviewCommentEdited    eventlog.Type = "review_comment_edited"
@@ -293,6 +294,42 @@ func (p ReviewDismissed) check(d *Domain, ev eventlog.Event) error {
 
 func (p ReviewDismissed) apply(d *Domain, _ eventlog.Event) {
 	d.state(p.Repo).prs[p.Number].reviews[p.Review].dismissed = true
+}
+
+// ReviewEdited is a review's author changing its body (card 027), as REST's
+// PUT /pulls/{n}/reviews/{id} does (captured 2026-11-29: the review's
+// updatedAt and lastEditedAt become the edit's time, and the pull request's
+// updatedAt moves late, as for a review). believed: a dismissed review can be
+// edited too, and the body can't be emptied (the operation requires one).
+type ReviewEdited struct {
+	Repo   string `json:"repo"`
+	Number int    `json:"number"`
+	Review int64  `json:"review"`
+	Body   string `json:"body"`
+}
+
+// EventType implements eventlog.Payload.
+func (ReviewEdited) EventType() eventlog.Type { return TypeReviewEdited }
+
+func (p ReviewEdited) check(d *Domain, ev eventlog.Event) error {
+	_, pr, err := d.pullAccess(ev, p.Repo, p.Number, orgdomain.Read)
+	if err != nil {
+		return err
+	}
+	r := pr.reviews[p.Review]
+	switch {
+	case r == nil:
+		return fmt.Errorf("%w: review %d on #%d", eventlog.ErrReference, p.Review, p.Number)
+	case fold(r.author) != fold(ev.Actor):
+		return fmt.Errorf("%w: %q didn't write review %d", eventlog.ErrNotAllowed, ev.Actor, p.Review)
+	case p.Body == "":
+		return fmt.Errorf("%w: a review edit needs a body", eventlog.ErrInvalid)
+	}
+	return nil
+}
+
+func (p ReviewEdited) apply(d *Domain, _ eventlog.Event) {
+	d.state(p.Repo).prs[p.Number].reviews[p.Review].body = p.Body
 }
 
 // threadAccess finds a thread for a resolve or unresolve.

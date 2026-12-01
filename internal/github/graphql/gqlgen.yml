@@ -69,6 +69,8 @@ models:
       assignees: { resolver: true }
       reviewRequests: { resolver: true }
       reviewDecision: { resolver: true }
+      latestReviews: { resolver: true }
+      latestOpinionatedReviews: { resolver: true }
   IssueComment:
     fields:
       reactions: { resolver: true }

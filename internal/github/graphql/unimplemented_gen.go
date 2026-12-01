@@ -1296,6 +1296,14 @@ func (UnimplementedPullRequest) Labels(ctx context.Context, obj *model.PullReque
 	var zero *model.LabelConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedPullRequest) LatestOpinionatedReviews(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, writersOnly *bool) (*model.PullRequestReviewConnection, error) {
+	var zero *model.PullRequestReviewConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedPullRequest) LatestReviews(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.PullRequestReviewConnection, error) {
+	var zero *model.PullRequestReviewConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedPullRequest) ReactionGroups(ctx context.Context, obj *model.PullRequest) ([]*model.ReactionGroup, error) {
 	var zero []*model.ReactionGroup
 	return zero, notImplemented(ctx)

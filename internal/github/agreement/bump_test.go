@@ -362,6 +362,11 @@ func commentCases() []bumpCase {
 		}, want: func(b *bumpRun) []string {
 			return []string{"acme/api#3", fmt.Sprintf("review %d", b.ids["approval"])}
 		}},
+		{name: "review edited", typ: "review_edited", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"owen","type":"review_edited","payload":{`+p3+`,"review":%d,"body":"One more look, edited."}}`, b.ids["owen's review"])
+		}, want: func(b *bumpRun) []string {
+			return []string{"acme/api#3", fmt.Sprintf("review %d", b.ids["owen's review"])}
+		}},
 
 		// Threads and review comments: resolving and editing don't bump the
 		// pull request (captured); an edit bumps the comment; deleting a

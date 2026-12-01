@@ -5,26 +5,26 @@ import "slices"
 // Root causes of declared divergences. Each names where the fix is tracked:
 // a card in tasks/backlog/ or a decision in docs/.
 const (
-	causeBudgets    = "GitHub's rate-limit counters count traffic outside the capture"
-	causeScopes     = "token scopes are not modelled"
-	causeWeakETag   = "GitHub's ETag is weak when it streams the body"
-	causeLastMod    = "GitHub's Last-Modified lags updated_at"
-	cause304Type    = "Go's net/http drops Content-Type from a 304"
-	causeNested     = "fields.txt leaves out nested repository fields"
-	causeSpecGap    = "GitHub sends fields its REST description doesn't have"
-	causeAutoInit   = "auto_init's commit lands 2 s after the repository on GitHub"
-	causeTestMerge  = "no test merge commit for an open pull request"
-	causeLabels     = "label deletion and default labels are not modelled"
-	causeReviewEdit = "review body edits are not modelled"
-	causeAsync      = "GitHub's asynchronous writes and bumps"
-	causeMergeable  = "GitHub's mergeable window after a push varies"
-	causeValidation = "GraphQL validation errors are gqlgen's, not GitHub's"
-	causeSortLag    = "GitHub's sort key lags updatedAt for a few seconds"
-	causeEdge       = "some errors come from GitHub's edge, with its headers"
-	causeTieOrder   = "GitHub's same-second order on repository-wide comment lists follows no rule"
-	causeCountTie   = "GitHub's order among issues with the same comment count follows no rule"
-	causeMilestones = "milestone deletion is not modelled"
-	causeGitData    = "the Git Data API is not implemented"
+	causeBudgets     = "GitHub's rate-limit counters count traffic outside the capture"
+	causeScopes      = "token scopes are not modelled"
+	causeWeakETag    = "GitHub's ETag is weak when it streams the body"
+	causeLastMod     = "GitHub's Last-Modified lags updated_at"
+	cause304Type     = "Go's net/http drops Content-Type from a 304"
+	causeNested      = "fields.txt leaves out nested repository fields"
+	causeSpecGap     = "GitHub sends fields its REST description doesn't have"
+	causeAutoInit    = "auto_init's commit lands 2 s after the repository on GitHub"
+	causeTestMerge   = "no test merge commit for an open pull request"
+	causeLabels      = "label deletion and default labels are not modelled"
+	causeAsync       = "GitHub's asynchronous writes and bumps"
+	causeMergeable   = "GitHub's mergeable window after a push varies"
+	causeValidation  = "GraphQL validation errors are gqlgen's, not GitHub's"
+	causeSortLag     = "GitHub's sort key lags updatedAt for a few seconds"
+	causeLatestOrder = "GitHub's latestReviews order once followed no rule"
+	causeEdge        = "some errors come from GitHub's edge, with its headers"
+	causeTieOrder    = "GitHub's same-second order on repository-wide comment lists follows no rule"
+	causeCountTie    = "GitHub's order among issues with the same comment count follows no rule"
+	causeMilestones  = "milestone deletion is not modelled"
+	causeGitData     = "the Git Data API is not implemented"
 )
 
 // Declarations is every accepted divergence, grouped by root cause. Each one
@@ -87,12 +87,11 @@ func repoDeclarations() []Declared {
 
 func pullDeclarations() []Declared {
 	const (
-		testMerge  = "GitHub sends the SHA of its test merge for an open pull request; the twin makes no test merge and sends null (docs/rest-pull-requests.md; backlog: test-merge-commits)"
-		labels     = "the lab deletes a label (03:48:46) and labels with GitHub's default \"bug\"; the twin has no label deletion and creates no default labels, so the renamed label stays on the pull request and \"bug\" isn't default (backlog: label-deletion-and-defaults)"
-		specGap    = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
-		reviewEdit = "the lab edits a review's body (03:52:04); there is no event for it, so the twin keeps the old body (card 027)"
-		async      = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023): a push reaches the pull request about 1 s after pushed_at, a force push didn't bump it at all, and some writes straddle a second; the twin applies each cause in its tick (backlog: push-visibility-lag)"
-		mergeable  = "after a push to the head GitHub's mergeable read null from 2 to 6 s and was known by 9 s, but once known again at 5 s; the lab's mergeable_push_delay is 7 s, which fits every other read (card 023)"
+		testMerge = "GitHub sends the SHA of its test merge for an open pull request; the twin makes no test merge and sends null (docs/rest-pull-requests.md; backlog: test-merge-commits)"
+		labels    = "the lab deletes a label (03:48:46) and labels with GitHub's default \"bug\"; the twin has no label deletion and creates no default labels, so the renamed label stays on the pull request and \"bug\" isn't default (backlog: label-deletion-and-defaults)"
+		specGap   = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
+		async     = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023): a push reaches the pull request about 1 s after pushed_at, a force push didn't bump it at all, and some writes straddle a second; the twin applies each cause in its tick (backlog: push-visibility-lag)"
+		mergeable = "after a push to the head GitHub's mergeable read null from 2 to 6 s and was known by 9 s, but once known again at 5 s; the lab's mergeable_push_delay is 7 s, which fits every other read (card 023)"
 	)
 	var d []Declared
 	d = append(d, lagDeclarations(async)...)
@@ -111,7 +110,6 @@ func pullDeclarations() []Declared {
 		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Where: "body*statuses*", Kind: DivValue},
 		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167}, Where: "body.commits", Kind: DivValue},
 		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167}, Where: "body.additions", Kind: DivValue},
-		Declared{Cause: causeReviewEdit, Reason: reviewEdit, Scenario: scPRBumps, FromStep: 279, Where: "body[*].body", Kind: DivValue},
 		// Read 3 s after the bump: GraphQL DESC put #5 last and REST asc put
 		// it first, by its creation time (docs/domain-pull-requests.md).
 		Declared{Cause: causeSortLag, Reason: "a list ordered by updated is ordered by a stale value for a few seconds after a bump; the twin orders by the true updatedAt by default, and the lag belongs to a toggle (backlog: delayed-updatedat-bumps)",
@@ -128,9 +126,13 @@ func pullDeclarations() []Declared {
 			Scenario: scIssues, Steps: []int{13}, Where: "body*"},
 		// The lab can't delete pr-bumps' milestone #1, which GitHub deleted
 		// in its cleanup, so milestone=1 still finds it.
+		// review-decision 127 and 135: admin's approval (03:52:48) came before
+		// bravo's (03:53:28), though every other latestReviews and every
+		// latestOpinionatedReviews read was newest first.
+		Declared{Cause: causeLatestOrder, Reason: "latestReviews twice put an older review first (review-decision 127 and 135), where its other reads and every latestOpinionatedReviews read were newest first by submission; the twin orders newest first (prproj.LatestReviews)",
+			Scenario: scReviewDecision, Steps: []int{127, 135}, Where: "body.data.repository.pullRequest.latestReviews.nodes*"},
 		Declared{Cause: causeMilestones, Reason: "the twin has no milestone_deleted event, so a milestone GitHub deleted (pr-bumps' cleanup) still exists in the lab world and milestone=1 is a 200, not GitHub's 422 (backlog: label-deletion-and-defaults)",
 			Scenario: scIssues, Steps: []int{31}, Where: "status|body|header cache-control|header etag|header vary"},
-		Declared{Cause: causeReviewEdit, Reason: reviewEdit, Scenario: scPRBumps, FromStep: 279, Where: "body*reviews.nodes[*].body", Kind: DivValue},
 	)
 }
 

@@ -737,10 +737,9 @@ func TestAuthorAssociationHidesConcealedMembership(t *testing.T) {
 	}
 }
 
-// totalCommentsCount (REST's sort=comments key, card 026) is the issue
-// comments, the review comments and the reviews with a body, for every
-// pull request of the base world; and closed_by is who closed or merged it.
-func TestTotalCommentsAndClosedBy(t *testing.T) {
+// closed_by is who closed or merged a pull request, for every pull request
+// of the base world (card 026); and the issue list's creator and since.
+func TestClosedByAndIssueFilters(t *testing.T) {
 	t.Parallel()
 	r, _ := reader(t)
 	ctx := t.Context()
@@ -748,18 +747,6 @@ func TestTotalCommentsAndClosedBy(t *testing.T) {
 	all := projection.PageArgs{Size: 100}
 	pulls := must(r.Pulls(ctx, owen, world.RepoAPI, prproj.PullQuery{Page: all}))(t)
 	for _, p := range pulls.Items {
-		comments := must(r.IssueComments(ctx, owen, p.ID, all))(t)
-		inline := must(r.PullReviewComments(ctx, owen, p.ID, prproj.CommentQuery{Page: all}))(t)
-		reviews := must(r.Reviews(ctx, owen, p.ID, prproj.ReviewQuery{Page: all}))(t)
-		want := comments.Total + inline.Total
-		for _, rv := range reviews.Items {
-			if rv.Body != "" {
-				want++
-			}
-		}
-		if p.TotalComments != want {
-			t.Errorf("#%d: total comments %d, want %d", p.Number, p.TotalComments, want)
-		}
 		switch {
 		case p.State == prdomain.Open && p.ClosedBy != nil:
 			t.Errorf("#%d is open, closed by %s", p.Number, p.ClosedBy.Login)

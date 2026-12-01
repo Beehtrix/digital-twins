@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
@@ -481,6 +482,8 @@ type IssueComment struct {
 	AuthorAssociation    Association
 	Body                 string
 	CreatedAt, UpdatedAt time.Time
+	// LastEditedAt is the last edit's time, nil if never edited.
+	LastEditedAt *time.Time
 }
 
 // NodeID is the comment's node ID.
@@ -526,14 +529,15 @@ func (e *env) issueCommentsIn(ctx context.Context, sc commentScope, q CommentQue
 		c                IssueComment
 		pull, author     int64
 		created, updated string
+		edited           sql.NullString
 	}
 	conds, args := q.where(sc)
 	spec := projection.Spec[row]{
-		Select: `c.id, c.pull_id, c.author_id, c.body, c.created_at, c.updated_at`, From: `FROM issue_comments c`, Where: conds, Args: args,
+		Select: `c.id, c.pull_id, c.author_id, c.body, c.created_at, c.updated_at, c.last_edited_at`, From: `FROM issue_comments c`, Where: conds, Args: args,
 		ID: `c.id`, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			var x row
-			return x, scanErr(scan(&x.c.ID, &x.pull, &x.author, &x.c.Body, &x.created, &x.updated))
+			return x, scanErr(scan(&x.c.ID, &x.pull, &x.author, &x.c.Body, &x.created, &x.updated, &x.edited))
 		},
 	}
 	if err := q.key(&spec.Key, &spec.CheckKey, `c.created_at`, `c.updated_at`); err != nil {
@@ -557,18 +561,22 @@ func (e *env) issueCommentsIn(ctx context.Context, sc commentScope, q CommentQue
 			return IssueComment{}, err
 		}
 		c.AuthorAssociation = assoc[x.author]
-		c.CreatedAt, c.UpdatedAt, err = commentTimes(x.created, x.updated, c.ID)
+		c.CreatedAt, c.UpdatedAt, c.LastEditedAt, err = commentTimes(x.created, x.updated, x.edited, c.ID)
 		return c, err
 	})
 }
 
-// commentTimes parses a comment's stored created_at and updated_at.
-func commentTimes(created, updated string, id int64) (createdAt, updatedAt time.Time, err error) {
+// commentTimes parses a comment's stored created_at, updated_at and
+// last_edited_at.
+func commentTimes(created, updated string, edited sql.NullString, id int64) (createdAt, updatedAt time.Time, editedAt *time.Time, err error) {
 	if createdAt, err = parseTime(created, "created_at", id); err != nil {
-		return createdAt, updatedAt, err
+		return createdAt, updatedAt, nil, err
 	}
-	updatedAt, err = parseTime(updated, "updated_at", id)
-	return createdAt, updatedAt, err
+	if updatedAt, err = parseTime(updated, "updated_at", id); err != nil {
+		return createdAt, updatedAt, nil, err
+	}
+	editedAt, err = parseOptionalTime(edited, "last_edited_at", id)
+	return createdAt, updatedAt, editedAt, err
 }
 
 func authorsOf[T any](items []T, id func(T) int64) []int64 {
@@ -644,6 +652,8 @@ type Review struct {
 	UpdatedAt time.Time
 	// Comments is how many review comments it holds.
 	Comments int
+	// LastEditedAt is the last body edit's time, nil if never edited.
+	LastEditedAt *time.Time
 }
 
 // NodeID is the review's node ID.
@@ -676,7 +686,7 @@ func reviewStateCond(s ReviewState) (string, bool) {
 }
 
 const reviewColumns = `r.id, r.author_id, r.state, r.dismissed, r.body, r.commit_sha, r.submitted_at, r.updated_at,
-	(SELECT COUNT(*) FROM review_comments c WHERE c.review_id = r.id)`
+	(SELECT COUNT(*) FROM review_comments c WHERE c.review_id = r.id), r.last_edited_at`
 
 // Reviews lists a pull request's reviews in the order GitHub does (observed:
 // by submission time, then creation time, then ID, with those three in the
@@ -705,31 +715,78 @@ func (r *Reader) Reviews(ctx context.Context, v Viewer, pullID int64, q ReviewQu
 	if q.Author != "" {
 		conds, args = append(conds, `r.author_id IN (SELECT id FROM actors WHERE login_key = ?)`), append(args, strings.ToLower(q.Author))
 	}
-	return e.reviews(ctx, ref, conds, args, q.Page)
+	return e.reviews(ctx, ref, conds, args, q.Page, false)
+}
+
+// LatestQuery chooses a pull request's latest reviews.
+type LatestQuery struct {
+	Page projection.PageArgs
+	// Opinionated keeps each reviewer's latest approval or change request
+	// (latestOpinionatedReviews), else each reviewer's latest review of any
+	// kind (latestReviews).
+	Opinionated bool
+	// WritersOnly keeps reviewers with write on the repository.
+	WritersOnly bool
+}
+
+// LatestReviews lists latestReviews or latestOpinionatedReviews (card 027),
+// newest first, as captured in pr-bumps and review-decision (2026-11-29):
+//
+//   - latestReviews is each reviewer's last review, of any state (a comment
+//     after a change request replaces it; a dismissed one reads DISMISSED),
+//     leaving out the pull request's author (their reply was never listed;
+//     believed: for being the author, not for being a reply);
+//   - latestOpinionatedReviews is each reviewer's last approval or change
+//     request, and none for a reviewer whose last one was dismissed (an
+//     earlier one doesn't stand in);
+//   - newest first by submission, then ID: always for the opinionated list;
+//     latestReviews once put an older review first (a declared divergence).
+func (r *Reader) LatestReviews(ctx context.Context, v Viewer, pullID int64, q LatestQuery) (projection.Paged[Review], error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return projection.Paged[Review]{}, err
+	}
+	ref, err := e.requirePull(ctx, pullID)
+	if err != nil {
+		return projection.Paged[Review]{}, err
+	}
+	conds := []string{`r.pull_id = ?`, `r.author_id <> (SELECT author_id FROM pulls WHERE id = r.pull_id)`}
+	args := []any{pullID}
+	if q.Opinionated {
+		conds = append(conds, `r.id = (SELECT MAX(l.id) FROM reviews l WHERE l.pull_id = r.pull_id AND l.author_id = r.author_id
+			AND l.state IN ('approved', 'changes_requested'))`, `r.dismissed = 0`)
+	} else {
+		conds = append(conds, `r.id = (SELECT MAX(l.id) FROM reviews l WHERE l.pull_id = r.pull_id AND l.author_id = r.author_id)`)
+	}
+	if q.WritersOnly {
+		conds = append(conds, `EXISTS (SELECT 1 FROM repo_permissions rp WHERE rp.repo_id = ? AND rp.actor_id = r.author_id AND rp.rank >= ?)`)
+		args = append(args, ref.RepoID, orgdomain.Write.Rank())
+	}
+	return e.reviews(ctx, ref, conds, args, q.Page, true)
 }
 
 // ReviewByID returns one review by database ID, or ErrNotFound.
 func (r *Reader) ReviewByID(ctx context.Context, v Viewer, id int64) (Review, error) {
 	return findOne(ctx, r, v, `reviews`, id, func(e *env, ref PullRef) (projection.Paged[Review], error) {
-		return e.reviews(ctx, ref, []string{`r.id = ?`}, []any{id}, projection.PageArgs{Size: 1})
+		return e.reviews(ctx, ref, []string{`r.id = ?`}, []any{id}, projection.PageArgs{Size: 1}, false)
 	})
 }
 
-func (e *env) reviews(ctx context.Context, ref PullRef, conds []string, args []any, page projection.PageArgs) (projection.Paged[Review], error) {
+func (e *env) reviews(ctx context.Context, ref PullRef, conds []string, args []any, page projection.PageArgs, desc bool) (projection.Paged[Review], error) {
 	type row struct {
 		rv               Review
 		author           int64
 		state, submitted string
 		updated          string
 		dismissed        int
-		body             sql.NullString
+		body, edited     sql.NullString
 	}
 	paged, err := projection.Paginate(ctx, e.db, projection.Spec[row]{
 		Select: reviewColumns, From: `FROM reviews r`, Where: conds, Args: args,
-		Key: `r.submitted_at`, Key2: `r.submitted_at`, ID: `r.id`, CheckKey: isTimestamp, Page: page,
+		Key: `r.submitted_at`, Key2: `r.submitted_at`, ID: `r.id`, CheckKey: isTimestamp, Page: page, Descending: desc,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			x := row{rv: Review{PullRef: ref}}
-			return x, scanErr(scan(&x.rv.ID, &x.author, &x.state, &x.dismissed, &x.body, &x.rv.CommitSHA, &x.submitted, &x.updated, &x.rv.Comments))
+			return x, scanErr(scan(&x.rv.ID, &x.author, &x.state, &x.dismissed, &x.body, &x.rv.CommitSHA, &x.submitted, &x.updated, &x.rv.Comments, &x.edited))
 		},
 	})
 	if err != nil {
@@ -752,6 +809,9 @@ func (e *env) reviews(ctx context.Context, ref PullRef, conds []string, args []a
 			rv.State = ReviewDismissed
 		}
 		if rv.SubmittedAt, err = parseTime(x.submitted, "submitted_at", rv.ID); err != nil {
+			return Review{}, err
+		}
+		if rv.LastEditedAt, err = parseOptionalTime(x.edited, "last_edited_at", rv.ID); err != nil {
 			return Review{}, err
 		}
 		rv.UpdatedAt, err = parseTime(x.updated, "updated_at", rv.ID)
@@ -873,6 +933,8 @@ type ReviewComment struct {
 	Outdated                     bool
 	OriginalCommitSHA, CommitSHA string
 	CreatedAt, UpdatedAt         time.Time
+	// LastEditedAt is the last edit's time, nil if never edited.
+	LastEditedAt *time.Time
 	// DiffHunk, Position and OriginalPosition come from the diff (read_place.go).
 	DiffHunk         string
 	Position         int
@@ -935,23 +997,22 @@ func (e *env) reviewCommentsIn(ctx context.Context, sc commentScope, q CommentQu
 		pull, author             int64
 		replyTo                  sql.NullInt64
 		created, updated         string
+		edited                   sql.NullString
 		start, curLine, curStart sql.NullInt64
 		outdated                 int
-		mergeBase, head          string
+		mergeBase, head          sql.NullString
 	}
 	conds, args := q.where(sc)
 	spec := projection.Spec[row]{
 		Select: `c.id, c.pull_id, c.thread_id, c.review_id, c.author_id, c.reply_to_id, c.body, c.created_at, c.updated_at,
 			t.path, t.side, t.line, t.start_line, t.original_commit_sha, t.is_outdated, t.current_line, t.current_start_line,
-			p.merge_base_sha, p.head_sha`,
+			p.merge_base_sha, p.head_sha, c.last_edited_at`,
 		From:  `FROM review_comments c JOIN review_threads t ON t.id = c.thread_id JOIN pulls p ON p.id = c.pull_id`,
 		Where: conds, Args: args, ID: `c.id`, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			var x row
-			var mb, head sql.NullString
 			err := scan(&x.c.ID, &x.pull, &x.c.ThreadID, &x.c.ReviewID, &x.author, &x.replyTo, &x.c.Body, &x.created, &x.updated,
-				&x.c.Path, &x.c.Side, &x.c.OriginalLine, &x.start, &x.c.OriginalCommitSHA, &x.outdated, &x.curLine, &x.curStart, &mb, &head)
-			x.mergeBase, x.head = mb.String, head.String
+				&x.c.Path, &x.c.Side, &x.c.OriginalLine, &x.start, &x.c.OriginalCommitSHA, &x.outdated, &x.curLine, &x.curStart, &x.mergeBase, &x.head, &x.edited)
 			return x, scanErr(err)
 		},
 	}
@@ -986,14 +1047,14 @@ func (e *env) reviewCommentsIn(ctx context.Context, sc commentScope, q CommentQu
 		// the range's start, if any.
 		c.StartLine = intOf(x.curStart)
 		c.ReplyToID = x.replyTo.Int64
-		c.CommitSHA = x.head
+		c.CommitSHA = x.head.String
 		if c.Outdated {
 			c.CommitSHA = c.OriginalCommitSHA
 		}
-		if c.CreatedAt, c.UpdatedAt, err = commentTimes(x.created, x.updated, c.ID); err != nil {
+		if c.CreatedAt, c.UpdatedAt, c.LastEditedAt, err = commentTimes(x.created, x.updated, x.edited, c.ID); err != nil {
 			return ReviewComment{}, err
 		}
-		return c, e.place(ctx, &c, x.mergeBase, x.head)
+		return c, e.place(ctx, &c, x.mergeBase.String, x.head.String)
 	})
 }
 

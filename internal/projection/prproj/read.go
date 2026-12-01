@@ -92,6 +92,11 @@ type Pull struct {
 	// ClosedBy is who last closed or merged it, nil while open (REST's
 	// closed_by: observed null again after a reopen).
 	ClosedBy *orgproj.Account
+	// LastEditedAt is the last body edit's time, nil if never edited.
+	LastEditedAt *time.Time
+	// Decision is reviewDecision as the reviews system last computed it
+	// (one of the Decision constants), "" for GraphQL's null.
+	Decision string
 	// Milestone is nil without one.
 	Milestone                          *Milestone
 	CreatedAt, UpdatedAt               time.Time
@@ -180,7 +185,7 @@ const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, p.auth
 	p.is_draft, p.locked, p.lock_reason, p.base_branch, p.head_branch, p.head_sha, p.base_sha,
 	p.merge_commit_sha, p.merged_by_id, p.milestone_id, p.created_at, ` + pullUpdatedAt + `, p.closed_at, p.merged_at,
 	p.additions, p.deletions, p.changed_files, p.commit_count, p.comment_count, p.review_count, p.review_comment_count,
-	p.total_comment_count, p.closed_by_id,
+	p.total_comment_count, p.closed_by_id, p.last_edited_at, COALESCE(p.review_decision, ''),
 	CASE WHEN p.mergeable_hidden_until > ` + projection.ReadNow + ` THEN NULL ELSE p.conflicting END,
 	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch AND rr.required_approvals > 0)`
 
@@ -203,6 +208,7 @@ type pullRow struct {
 	mergeSHA                sql.NullString
 	created, updated        string
 	closed, merged          sql.NullString
+	lastEdited              sql.NullString
 	headSHA, baseSHA        sql.NullString
 	body, lockReason        sql.NullString
 	state                   string
@@ -219,7 +225,7 @@ func scanPull(scan func(dest ...any) error) (pullRow, error) {
 		&x.draft, &x.locked, &x.lockReason, &x.BaseBranch, &x.HeadBranch, &x.headSHA, &x.baseSHA,
 		&x.mergeSHA, &x.mergedByID, &x.milestoneID, &x.created, &x.updated, &x.closed, &x.merged,
 		&x.Additions, &x.Deletions, &x.ChangedFiles, &x.Commits, &x.Comments, &x.Reviews, &x.ReviewComments,
-		&x.TotalComments, &x.closedByID, &x.conflictKnown, &require); err != nil {
+		&x.TotalComments, &x.closedByID, &x.lastEdited, &x.Decision, &x.conflictKnown, &require); err != nil {
 		return pullRow{}, scanErr(err)
 	}
 	x.RequiresReview = require != 0
@@ -297,21 +303,31 @@ func optional(s sql.NullString) *string {
 	return &s.String
 }
 
+// times parses the row's timestamps into p.
+func (x pullRow) times(p *Pull) error {
+	var err error
+	if p.CreatedAt, err = parseTime(x.created, "created_at", p.ID); err != nil {
+		return err
+	}
+	if p.UpdatedAt, err = parseTime(x.updated, "updated_at", p.ID); err != nil {
+		return err
+	}
+	if p.ClosedAt, err = parseOptionalTime(x.closed, "closed_at", p.ID); err != nil {
+		return err
+	}
+	if p.MergedAt, err = parseOptionalTime(x.merged, "merged_at", p.ID); err != nil {
+		return err
+	}
+	p.LastEditedAt, err = parseOptionalTime(x.lastEdited, "last_edited_at", p.ID)
+	return err
+}
+
 // pull turns a row into a Pull: the author, merger, milestone, merge commit,
 // repository and authorAssociation it needs.
 func (e *env) pull(ctx context.Context, x pullRow) (Pull, error) {
 	p := x.Pull
-	var err error
-	if p.CreatedAt, err = parseTime(x.created, "created_at", p.ID); err != nil {
-		return Pull{}, err
-	}
-	if p.UpdatedAt, err = parseTime(x.updated, "updated_at", p.ID); err != nil {
-		return Pull{}, err
-	}
-	if p.ClosedAt, err = parseOptionalTime(x.closed, "closed_at", p.ID); err != nil {
-		return Pull{}, err
-	}
-	if p.MergedAt, err = parseOptionalTime(x.merged, "merged_at", p.ID); err != nil {
+	err := x.times(&p)
+	if err != nil {
 		return Pull{}, err
 	}
 	// pull_git sets the head and base in the tick that opens the pull request,

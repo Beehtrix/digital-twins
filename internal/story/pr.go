@@ -579,6 +579,13 @@ func (r *Review) Dismiss(message string) *Review {
 	return r
 }
 
+// Edit changes the review's body (its author).
+func (r *Review) Edit(body string) *Review {
+	r.pr.w.settle()
+	r.pr.w.emit(r.pr.actor, prdomain.ReviewEdited{Repo: r.pr.repo, Number: r.pr.number, Review: r.id, Body: body})
+	return r
+}
+
 // React adds a reaction to the review.
 func (r *Review) React(content prdomain.Content) *Review {
 	r.pr.react(prdomain.OnReview, r.id, content)

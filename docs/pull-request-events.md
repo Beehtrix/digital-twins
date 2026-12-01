@@ -47,6 +47,7 @@ The actor is always recorded and must exist and be able to see the repository (a
 | `issue_comment_posted`, `_edited`, `_deleted` | read; author or admin; author or write | on a closed or merged pull request too (observed) |
 | `review_submitted` (state, body, comments) | read; not the author for approve and request changes | a closed or merged pull request still takes one (believed). A reply in a thread is a one-comment `commented` review |
 | `review_dismissed` | write | an approval or a request for changes, with a message |
+| `review_edited` | the review's author | a new body; sets `lastEditedAt` and the review's `updatedAt`, and bumps the pull request late, like a review |
 | `review_thread_resolved`, `_unresolved` | author or write |  |
 | `review_comment_edited`, `_deleted` | the author; author or write | the first comment of a thread with replies can't be deleted (believed) |
 | `reaction_added`, `reaction_removed` | read | one per actor, subject and content; adding twice is `ErrExists` |

@@ -10215,6 +10215,9 @@ type PullRequestResolver interface {
 
 	Labels(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error)
 
+	LatestOpinionatedReviews(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, writersOnly *bool) (*model.PullRequestReviewConnection, error)
+	LatestReviews(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.PullRequestReviewConnection, error)
+
 	ReactionGroups(ctx context.Context, obj *model.PullRequest) ([]*model.ReactionGroup, error)
 	Reactions(ctx context.Context, obj *model.PullRequest, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error)
 
@@ -289016,7 +289019,8 @@ func (ec *executionContext) _PullRequest_latestOpinionatedReviews(ctx context.Co
 			return ec.fieldContext_PullRequest_latestOpinionatedReviews(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.LatestOpinionatedReviews, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().LatestOpinionatedReviews(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["writersOnly"].(*bool))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestReviewConnection) graphql.Marshaler {
@@ -289030,8 +289034,8 @@ func (ec *executionContext) fieldContext_PullRequest_latestOpinionatedReviews(ct
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestReviewConnection(ctx, field)
 		},
@@ -289059,7 +289063,8 @@ func (ec *executionContext) _PullRequest_latestReviews(ctx context.Context, fiel
 			return ec.fieldContext_PullRequest_latestReviews(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.LatestReviews, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.PullRequest().LatestReviews(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PullRequestReviewConnection) graphql.Marshaler {
@@ -289073,8 +289078,8 @@ func (ec *executionContext) fieldContext_PullRequest_latestReviews(ctx context.C
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PullRequestReviewConnection(ctx, field)
 		},
@@ -445928,15 +445933,17 @@ func (ec *executionContext) _PullRequest(ctx context.Context, sel ast.SelectionS
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "latestOpinionatedReviews":
-			out.Values[i] = ec._PullRequest_latestOpinionatedReviews(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_latestOpinionatedReviews(ctx, field, obj)
+				})
 		case "latestReviews":
-			out.Values[i] = ec._PullRequest_latestReviews(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_latestReviews(ctx, field, obj)
+				})
 		case "locked":
 			out.Values[i] = ec._PullRequest_locked(ctx, field, obj)
 			if out.Values[i] == graphql.Null {

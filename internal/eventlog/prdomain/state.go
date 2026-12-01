@@ -121,7 +121,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		PRLabeled{}, PRUnlabeled{}, PRMilestoned{}, PRDemilestoned{}, PRAssigned{}, PRUnassigned{},
 		PRReviewRequested{}, PRReviewRequestRemoved{}, PRLocked{}, PRUnlocked{}, HeadRefDeleted{}, MergeabilityCalculated{},
 		IssueCommentPosted{}, IssueCommentEdited{}, IssueCommentDeleted{},
-		ReviewSubmitted{}, ReviewDismissed{}, ReviewThreadResolved{}, ReviewThreadUnresolved{},
+		ReviewSubmitted{}, ReviewDismissed{}, ReviewEdited{}, ReviewThreadResolved{}, ReviewThreadUnresolved{},
 		ReviewCommentEdited{}, ReviewCommentDeleted{},
 		ReactionAdded{}, ReactionRemoved{},
 	}

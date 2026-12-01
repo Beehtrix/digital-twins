@@ -94,7 +94,7 @@ func prBumps() []act {
 		{at29(3, 51, 43), func(w *story.World) { pr(w, Alpha).ReactToReviewComment(thread, prdomain.Heart) }},
 		{at29(3, 51, 51), func(w *story.World) { pr(w, Alpha).Unreact(prdomain.OnReviewComment, thread, prdomain.Heart) }},
 		{at29(3, 51, 57), func(w *story.World) { pr(w, Bravo).EditReviewComment(thread, "On line three, edited.") }},
-		// 03:52:04 bravo edits the review's body: not expressible (backlog: review-body-edits).
+		{at29(3, 52, 4), func(w *story.World) { review.Edit("Review body, edited.") }},
 		{at29(3, 52, 10), func(w *story.World) { pr(w, Alpha).Resolve(thread) }},
 		{at29(3, 52, 17), func(w *story.World) { pr(w, Alpha).Unresolve(thread) }},
 		{at29(3, 52, 24), func(w *story.World) { pr(w, Alpha).DeleteReviewComment(reply.Comment(0)) }},

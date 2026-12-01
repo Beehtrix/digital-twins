@@ -99,17 +99,17 @@ Each recorded value counts as one comparison, and a missing object counts every 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
 | `reads`           | 89.7%    | 0           |
-| `ties`            | 94.7%    | 0           |
-| `pr-bumps`        | 93.3%    | 0           |
-| `review-decision` | 93.6%    | 0           |
+| `ties`            | 95.3%    | 0           |
+| `pr-bumps`        | 94.9%    | 0           |
+| `review-decision` | 95.6%    | 0           |
 | `edges`           | 98.5%    | 0           |
 | `diffs`           | 90.9%    | 0           |
 | `diff-lines`      | 88.0%    | 0           |
 | `limits`          | 92.9%    | 0           |
 | `issues`          | 98.2%    | 0           |
-| total             | 94.7%    | 0           |
+| total             | 95.6%    | 0           |
 
-The rest is mostly token scopes, nested repository fields, GraphQL pull request fields not implemented yet (card 027) and declared causes; `mise run fidelity` prints it by area and cause.
+The rest is mostly token scopes, nested repository fields, declared causes; `mise run fidelity` prints it by area and cause.
 
 ## Adding a scenario
 

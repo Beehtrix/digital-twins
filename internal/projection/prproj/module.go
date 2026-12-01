@@ -71,13 +71,15 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 //  3. threads: whether each open pull request's review threads are outdated,
 //     and the lines they sit on now.
 //  4. counts: comment and review counts.
-//  5. reviews: the approvals a push makes stale, and every pull request's
+//  5. total_comments: totalCommentsCount, recounted only by the events that
+//     recount it on GitHub (systems.go).
+//  6. reviews: the approvals a push makes stale, and every pull request's
 //     reviewDecision (decision.go). It runs for every event, because a
 //     reviewer's permission, which the organisation domain changes, decides
 //     whether their review counts.
-//  6. updated_at: bumps, by the table in bump.go (one rule per event type),
+//  7. updated_at: bumps, by the table in bump.go (one rule per event type),
 //     delayed when the consistency settings say so.
-//  7. mergeable: when mergeable reads null after an open, reopen or head move
+//  8. mergeable: when mergeable reads null after an open, reopen or head move
 //     (mergeable.go).
 func (m *Module) Systems() []projection.System {
 	own := func(ev eventlog.Event) bool { _, ok := m.handlers[ev.Type()]; return ok }
@@ -86,6 +88,7 @@ func (m *Module) Systems() []projection.System {
 		{Name: "pull_git", Run: ifOwn(own, runPullGit)},
 		{Name: "threads", Run: ifOwn(own, runThreads)},
 		{Name: "counts", Run: ifOwn(own, runCounts)},
+		{Name: "total_comments", Run: ifOwn(own, runTotalComments)},
 		{Name: "reviews", Run: runReviews},
 		{Name: "updated_at", Run: runBumps(m.bumps)},
 		{Name: "mergeable", Run: ifOwn(own, runMergeableTiming)},
@@ -140,6 +143,7 @@ func handlers() map[eventlog.Type]handler {
 		prdomain.TypeIssueCommentDeleted:    handle(applyIssueCommentDeleted),
 		prdomain.TypeReviewSubmitted:        handle(applyReviewSubmitted),
 		prdomain.TypeReviewDismissed:        handle(applyReviewDismissed),
+		prdomain.TypeReviewEdited:           handle(applyReviewEdited),
 		prdomain.TypeReviewThreadResolved:   handle(applyThreadResolved),
 		prdomain.TypeReviewThreadUnresolved: handle(applyThreadUnresolved),
 		prdomain.TypeReviewCommentEdited:    handle(applyReviewCommentEdited),

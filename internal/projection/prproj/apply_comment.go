@@ -26,8 +26,8 @@ func applyIssueCommentPosted(ctx context.Context, tx *sql.Tx, ev eventlog.Event,
 
 // applyIssueCommentEdited changes the body; the comment's updated_at is
 // bumpRules'.
-func applyIssueCommentEdited(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueCommentEdited) error {
-	return execOne(ctx, tx, `UPDATE issue_comments SET body = ? WHERE id = ?`, p.Body, p.Comment)
+func applyIssueCommentEdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueCommentEdited) error {
+	return execOne(ctx, tx, `UPDATE issue_comments SET body = ?, last_edited_at = ? WHERE id = ?`, p.Body, ts(ev), p.Comment)
 }
 
 func applyIssueCommentDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueCommentDeleted) error {
@@ -109,8 +109,13 @@ func applyThreadUnresolved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p 
 
 // applyReviewCommentEdited changes the body; the comment's updated_at is
 // bumpRules'.
-func applyReviewCommentEdited(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.ReviewCommentEdited) error {
-	return execOne(ctx, tx, `UPDATE review_comments SET body = ? WHERE id = ?`, p.Body, p.Comment)
+func applyReviewCommentEdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.ReviewCommentEdited) error {
+	return execOne(ctx, tx, `UPDATE review_comments SET body = ?, last_edited_at = ? WHERE id = ?`, p.Body, ts(ev), p.Comment)
+}
+
+// applyReviewEdited changes a review's body; its updated_at is bumpRules'.
+func applyReviewEdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.ReviewEdited) error {
+	return execOne(ctx, tx, `UPDATE reviews SET body = ?, last_edited_at = ? WHERE id = ?`, p.Body, ts(ev), p.Review)
 }
 
 // applyReviewCommentDeleted removes the comment and its reactions, the

@@ -26,5 +26,16 @@ The other extras left in the backlog card: reaction group nodes, `orderBy` varia
 
 ## Done when
 
-- [ ] Each listed declaration is gone from the replay, or narrowed to a recorded root cause.
-- [ ] Fields are listed in `fields.txt` and covered by tests and the agreement tests where REST has the same data.
+- [x] Each listed declaration is gone from the replay, or narrowed to a recorded root cause.
+- [x] Fields are listed in `fields.txt` and covered by tests and the agreement tests where REST has the same data.
+
+## Outcome
+
+Done, from the existing captures (`pr-bumps`, `review-decision`); no new recording was needed.
+
+- `latestReviews` and `latestOpinionatedReviews(writersOnly)`: `prproj.LatestReviews`, each reviewer's latest review (any state, the author left out) or latest standing approval or change request, newest first. `review-decision` 127 and 135 put an older review first in `latestReviews`; that is declared, as no rule fits it.
+- `lastEditedAt` on pull requests (body edits only), reviews, review comments and issue comments; `publishedAt` is `createdAt`; `Commit.pushedDate` is null, as captured.
+- A `review_edited` event (author only): it sets the body, `lastEditedAt` and the review's `updatedAt` at once, and bumps the pull request late, like a review. The lab replays bravo's 03:52:04 edit, and REST shows the new body.
+- `totalCommentsCount`: a new `total_comments` system recounts only on the events that recount it on GitHub (an issue comment posted or deleted, a review with comments, a review comment deleted, a dismissal, a push). That explains both the PR 9595 off-by-one and `sandbox-b` #1.
+- `mergeStateStatus`: `UNKNOWN`, `DIRTY`, `BLOCKED` or `CLEAN`, from `mergeable`, the base's rule and `reviewDecision`. `BEHIND`, `UNSTABLE` and `HAS_HOOKS` are not modelled.
+- Fidelity rose from 94.7% to 95.6% (pr-bumps 94.9, review-decision 95.6, ties 95.3), with nothing unexplained.

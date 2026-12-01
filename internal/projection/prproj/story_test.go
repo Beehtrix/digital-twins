@@ -70,7 +70,7 @@ func firstPull(api *story.RepoRef, v1 *story.Milestone) {
 	oops := pr1.By("carol").Reply(thread, "oops")
 	pr1.By("carol").DeleteReviewComment(oops.Comment(0))
 	comment := pr1.By("carol").Comment("Looks good to me.")
-	pr1.By("carol").ReviewComment("Nice.", story.Inline("README.md", 5, "ok"))
+	pr1.By("carol").ReviewComment("Nice.", story.Inline("README.md", 5, "ok")).Edit("Nice, thanks.")
 	pr1.By("erin").Comment("Can I help?")
 	pr1.By("builder[bot]").Comment("Build queued.")
 	pr1.By("bob").React(prdomain.Rocket)

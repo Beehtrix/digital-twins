@@ -359,3 +359,34 @@ func TestPushedAtAndTheRootCommit(t *testing.T) {
 		t.Errorf("pushed_at %s should be after the repository's creation %s", got, want)
 	}
 }
+
+// totalCommentsCount is recounted only by the events that recount it on
+// GitHub (captured: review-decision #1 read 3 against 4 after a change
+// request with a body alone, and caught up at the next push).
+func TestTotalCommentsRecountOnlyOnSomeEvents(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	api := w.Repo("acme/api").By("bob")
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	steps := []struct {
+		do   func()
+		want string
+	}{
+		{func() { pr.By("alice").ReviewComment("Only a body.") }, "0"},                                    // not recounted
+		{func() { pr.By("alice").RequestChanges("Changes, please.") }, "0"},                               //
+		{func() { pr.By("alice").Approve("") }, "0"},                                                      //
+		{func() { pr.By("erin").Comment("hi") }, "3"},                                                     // recounted: the two bodies and the comment
+		{func() { pr.By("alice").RequestChanges("Again.") }, "3"},                                         // not recounted
+		{func() { pr.By("alice").ReviewComment("", story.Inline("a.txt", 1, "first")) }, "5"},             // a review with a comment recounts
+		{func() { pr.By("alice").RequestChanges("And again.") }, "5"},                                     //
+		{func() { api.Branch("feature").By("bob").Push(story.Commit("More").File("b.txt", "b\n")) }, "6"}, // a push to the head recounts
+	}
+	for i, s := range steps {
+		s.do()
+		if got := load(t, w).pull(`p.total_comment_count`); got != s.want {
+			t.Errorf("step %d: total_comment_count %s, want %s", i, got, s.want)
+		}
+	}
+}

@@ -245,6 +245,33 @@ func (pr pullRequestResolver) Reviews(ctx context.Context, obj *model.PullReques
 		plainConn[model.PullRequestReviewEdge, model.PullRequestReviewConnection](reviewModel))
 }
 
+// LatestReviews is each reviewer's latest review, newest first
+// (prproj.LatestReviews).
+func (pr pullRequestResolver) LatestReviews(ctx context.Context, obj *model.PullRequest, after, before *string, first, last *int) (*model.PullRequestReviewConnection, error) {
+	return pr.latest(ctx, obj, after, before, first, last, prproj.LatestQuery{}, "latestReviews")
+}
+
+// LatestOpinionatedReviews is each reviewer's latest standing approval or
+// change request, newest first, of those with write if writersOnly.
+func (pr pullRequestResolver) LatestOpinionatedReviews(ctx context.Context, obj *model.PullRequest, after, before *string, first, last *int, writersOnly *bool) (*model.PullRequestReviewConnection, error) {
+	q := prproj.LatestQuery{Opinionated: true, WritersOnly: writersOnly != nil && *writersOnly}
+	return pr.latest(ctx, obj, after, before, first, last, q, "latestOpinionatedReviews")
+}
+
+func (pr pullRequestResolver) latest(ctx context.Context, obj *model.PullRequest, after, before *string, first, last *int, q prproj.LatestQuery, field string) (*model.PullRequestReviewConnection, error) {
+	id, err := pullIDOf(obj.ID)
+	if err != nil {
+		return nil, err
+	}
+	v := viewerOf(ctx)
+	return serveConn(ctx, prArgs(first, last, after, before, field), false,
+		func(p projection.PageArgs) (projection.Paged[prproj.Review], error) {
+			q.Page = p
+			return pr.r.pulls.LatestReviews(ctx, v, id, q)
+		},
+		plainConn[model.PullRequestReviewEdge, model.PullRequestReviewConnection](reviewModel))
+}
+
 func (pr pullRequestResolver) ReviewThreads(ctx context.Context, obj *model.PullRequest, after, before *string, first, last *int) (*model.PullRequestReviewThreadConnection, error) {
 	id, err := pullIDOf(obj.ID)
 	if err != nil {

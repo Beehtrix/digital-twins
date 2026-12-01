@@ -75,7 +75,7 @@ func prSafe() []string {
 		"pr_labeled", "pr_unlabeled", "pr_milestoned", "pr_demilestoned", "pr_assigned", "pr_unassigned",
 		"pr_review_requested", "pr_review_request_removed", "pr_locked", "pr_unlocked", "head_ref_deleted", "mergeability_calculated",
 		"issue_comment_posted", "issue_comment_edited", "issue_comment_deleted",
-		"review_submitted", "review_dismissed", "review_thread_resolved", "review_thread_unresolved",
+		"review_submitted", "review_dismissed", "review_edited", "review_thread_resolved", "review_thread_unresolved",
 		"review_comment_edited", "review_comment_deleted", "reaction_added", "reaction_removed",
 	}
 }

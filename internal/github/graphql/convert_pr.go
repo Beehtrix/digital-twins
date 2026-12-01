@@ -91,6 +91,28 @@ func mergeable(p prproj.Pull) model.MergeableState {
 	return model.MergeableStateConflicting
 }
 
+// mergeStateStatus is what the twin models of GitHub's merge state
+// (captured in pr-bumps and review-decision, 2026-11-29): UNKNOWN while
+// mergeable is (after a push, once merged); BLOCKED when the base's rule
+// requires approvals and reviewDecision isn't APPROVED (REVIEW_REQUIRED or
+// CHANGES_REQUESTED); CLEAN otherwise, a draft and a closed pull request
+// included (a change request without a rule is CLEAN). believed, from the
+// enum's description: DIRTY for a conflict. BEHIND, UNSTABLE, HAS_HOOKS and
+// DRAFT need rules and checks the twin doesn't model, so it never says them.
+func mergeStateStatus(p prproj.Pull) model.MergeStateStatus {
+	switch mergeable(p) {
+	case model.MergeableStateUnknown:
+		return model.MergeStateStatusUnknown
+	case model.MergeableStateConflicting:
+		return model.MergeStateStatusDirty
+	case model.MergeableStateMergeable:
+	}
+	if p.RequiresReview && p.Decision != prproj.DecisionApproved {
+		return model.MergeStateStatusBlocked
+	}
+	return model.MergeStateStatusClean
+}
+
 // isCrossRepository is whether the head is in another repository than the
 // base. The twin has no fork heads (backlog: pull-request-forks): a pull
 // request's head is a branch of its base repository, so false is the true
@@ -138,7 +160,8 @@ func pullModel(p prproj.Pull, viewerIsBot bool) (*model.PullRequest, error) {
 		ClosedAt: optionalTimestamp(p.ClosedAt), MergedAt: optionalTimestamp(p.MergedAt),
 		HeadRefName: p.HeadBranch, HeadRefOid: p.HeadSHA, BaseRefName: p.BaseBranch, BaseRefOid: p.BaseSHA,
 		Repository: repo, BaseRepository: repo, HeadRepository: repo, IsCrossRepository: isCrossRepository(p),
-		Mergeable: mergeable(p),
+		Mergeable: mergeable(p), MergeStateStatus: mergeStateStatus(p),
+		LastEditedAt: optionalTimestamp(p.LastEditedAt), TotalCommentsCount: intp(int64(p.TotalComments)),
 		Additions: p.Additions, Deletions: p.Deletions, ChangedFiles: p.ChangedFiles,
 		URL: webURL + strings.TrimPrefix(p.WebPath(), "/"), ResourcePath: p.WebPath(), Permalink: webURL + strings.TrimPrefix(p.WebPath(), "/"),
 	}
@@ -230,7 +253,8 @@ func commitModel(c prproj.Commit) *model.Commit {
 		ID: c.NodeID(), Oid: c.SHA, AbbreviatedOid: c.SHA[:7], Message: c.Message, MessageHeadline: headline(c.Message),
 		Author: gitActor(c.Author), Committer: gitActor(c.Committer),
 		AuthoredDate: timestamp(c.Author.At), CommittedDate: timestamp(c.Committer.At),
-		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
+		PushedDate: nil, // deprecated: GitHub answers null (captured)
+		URL:        webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
 	}
 }
 
@@ -246,6 +270,7 @@ func issueCommentModel(c prproj.IssueComment) *model.IssueComment {
 	return &model.IssueComment{
 		ID: c.NodeID(), DatabaseID: intp(c.ID), Author: actorModel(c.Author), AuthorAssociation: association(c.AuthorAssociation),
 		Body: c.Body, CreatedAt: timestamp(c.CreatedAt), UpdatedAt: timestamp(c.UpdatedAt),
+		PublishedAt: new(timestamp(c.CreatedAt)), LastEditedAt: optionalTimestamp(c.LastEditedAt),
 		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
 	}
 }
@@ -279,7 +304,8 @@ func reviewModel(rv prproj.Review) (*model.PullRequestReview, error) {
 	return &model.PullRequestReview{
 		ID: rv.NodeID(), DatabaseID: intp(rv.ID), Author: actorModel(rv.Author), AuthorAssociation: association(rv.AuthorAssociation),
 		State: state, Body: rv.Body, SubmittedAt: &at, CreatedAt: at, UpdatedAt: timestamp(rv.UpdatedAt), PublishedAt: &at,
-		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
+		LastEditedAt: optionalTimestamp(rv.LastEditedAt),
+		URL:          webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
 	}, nil
 }
 
@@ -330,6 +356,7 @@ func reviewCommentModel(c prproj.ReviewComment) *model.PullRequestReviewComment 
 		Body: c.Body, Path: c.Path, Line: c.Line, OriginalLine: &c.OriginalLine, StartLine: c.StartLine, OriginalStartLine: c.OriginalStartLine,
 		Position: &c.Position, OriginalPosition: c.OriginalPosition, Outdated: c.Outdated, DiffHunk: c.DiffHunk,
 		CreatedAt: timestamp(c.CreatedAt), UpdatedAt: timestamp(c.UpdatedAt),
+		PublishedAt: new(timestamp(c.CreatedAt)), LastEditedAt: optionalTimestamp(c.LastEditedAt),
 		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
 	}
 }

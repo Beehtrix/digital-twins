@@ -856,8 +856,67 @@ func TestReviewDecisionAndMergeability(t *testing.T) {
 		want(t, `{"repository":{"pullRequest":{"number":3,"reviewDecision":"REVIEW_REQUIRED"}}}`)
 	f.ask("alice", `{ repository(owner: "acme", name: "api") { pullRequest(number: 5) { reviewDecision } } }`).
 		want(t, `{"repository":{"pullRequest":{"reviewDecision":"CHANGES_REQUESTED"}}}`)
-	r := f.ask("alice", `{ `+api3+`{ mergeStateStatus } } }`)
-	r.wantError(t, "NOT_IMPLEMENTED", `["repository","pullRequest","mergeStateStatus"]`, "not implemented: PullRequest.mergeStateStatus")
+}
+
+// mergeStateStatus follows mergeable, the base's rule and reviewDecision
+// (convert_pr.go mergeStateStatus).
+func TestMergeStateStatus(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	for _, tc := range []struct{ repo, number, want string }{
+		{"ops", "2", "CLEAN"},   // approved under a rule
+		{"api", "3", "BLOCKED"}, // review required
+		{"api", "5", "UNKNOWN"}, // closed before mergeability was calculated
+		{"api", "7", "BLOCKED"}, // no approval yet
+	} {
+		f.ask("alice", `{ repository(owner: "acme", name: "`+tc.repo+`") { pullRequest(number: `+tc.number+`) { mergeStateStatus } } }`).
+			want(t, `{"repository":{"pullRequest":{"mergeStateStatus":"`+tc.want+`"}}}`)
+	}
+}
+
+// latestReviews and latestOpinionatedReviews (prproj.LatestReviews), and the
+// edit and publish times of reviews and comments.
+func TestLatestReviewsAndEdits(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	q := `{ ` + api3 + `{ totalCommentsCount lastEditedAt
+		latestReviews(first: 10) { totalCount nodes { author { login } state } }
+		latestOpinionatedReviews(first: 10) { nodes { author { login } state } }
+		reviews(first: 1) { nodes { publishedAt createdAt lastEditedAt } }
+		comments(first: 1) { nodes { publishedAt createdAt lastEditedAt } } } } }`
+	// bob's change request was dismissed: it is his latest review, so it is
+	// listed, as DISMISSED, and he has no opinion left standing.
+	f.ask("alice", q).want(t, `{"repository":{"pullRequest":{"totalCommentsCount":10,"lastEditedAt":null,
+		"latestReviews":{"totalCount":3,"nodes":[{"author":{"login":"dana"},"state":"APPROVED"},{"author":{"login":"bob"},"state":"DISMISSED"},{"author":{"login":"acme-reader"},"state":"COMMENTED"}]},
+		"latestOpinionatedReviews":{"nodes":[{"author":{"login":"dana"},"state":"APPROVED"}]},
+		"reviews":{"nodes":[{"publishedAt":"2025-04-22T14:00:00Z","createdAt":"2025-04-22T14:00:00Z","lastEditedAt":null}]},
+		"comments":{"nodes":[{"publishedAt":"2025-04-22T14:30:00Z","createdAt":"2025-04-22T14:30:00Z","lastEditedAt":null}]}}}}`)
+	// dana has no write on api (why #3 still needs a review), so writersOnly
+	// leaves her out.
+	f.ask("alice", `{ `+api3+`{ latestOpinionatedReviews(first: 10, writersOnly: true) { totalCount } } } }`).
+		want(t, `{"repository":{"pullRequest":{"latestOpinionatedReviews":{"totalCount":0}}}}`)
+	f.ask("alice", `{ repository(owner: "acme", name: "ops") { pullRequest(number: 2) { latestOpinionatedReviews(first: 10, writersOnly: true) { nodes { state } } } } }`).
+		want(t, `{"repository":{"pullRequest":{"latestOpinionatedReviews":{"nodes":[{"state":"APPROVED"}]}}}}`)
+
+	// An edit sets lastEditedAt; a title edit doesn't, a body edit does.
+	ids := f.ask("alice", `{ `+api3+`{ reviews(first: 1) { nodes { databaseId author { login } } } comments(first: 1) { nodes { databaseId author { login } } } } } }`)
+	node := func(conn string) (string, string) {
+		n := lookup(ids.Data, "repository", "pullRequest", conn, "nodes", 0)
+		return jsonString(t, lookup(n, "databaseId")), str(lookup(n, "author", "login"))
+	}
+	rid, rby := node("reviews")
+	cid, cby := node("comments")
+	f.append(`{"actor":"alice","type":"pr_edited","payload":{"repo":"acme/api","number":3,"title":"Renamed"}}`)
+	if r := f.ask("alice", `{ `+api3+`{ lastEditedAt } } }`); !strings.Contains(r.Raw, `"lastEditedAt":null`) {
+		t.Errorf("a title edit set lastEditedAt: %s", r.Raw)
+	}
+	f.append(`{"actor":"alice","type":"pr_edited","payload":{"repo":"acme/api","number":3,"body":"New body."}}
+{"actor":"` + rby + `","type":"review_edited","payload":{"repo":"acme/api","number":3,"review":` + rid + `,"body":"Edited."}}
+{"actor":"` + cby + `","type":"issue_comment_edited","payload":{"repo":"acme/api","number":3,"comment":` + cid + `,"body":"Edited."}}`)
+	r := f.ask("alice", `{ `+api3+`{ lastEditedAt reviews(first: 1) { nodes { body lastEditedAt } } comments(first: 1) { nodes { lastEditedAt } } } } }`)
+	if len(r.Errors) != 0 || strings.Contains(r.Raw, "null") || !strings.Contains(r.Raw, `"body":"Edited."`) {
+		t.Errorf("after the edits: %s", r.Raw)
+	}
 }
 
 // Fields and arguments the twin doesn't serve say so, by name.
@@ -867,8 +926,6 @@ func TestPullRequestNotImplemented(t *testing.T) {
 	for _, tc := range []struct{ name, query, path, message string }{
 		{"timelineItems", `{ ` + api3 + `{ timelineItems(first: 1) { totalCount } } } }`, `["repository","pullRequest","timelineItems"]`, "not implemented: PullRequest.timelineItems"},
 		{"viewerCanClose", `{ ` + api3 + `{ viewerCanClose } } }`, `["repository","pullRequest","viewerCanClose"]`, "not implemented: PullRequest.viewerCanClose"},
-		{"latestReviews", `{ ` + api3 + `{ latestReviews(first: 1) { totalCount } } } }`, `["repository","pullRequest","latestReviews"]`, "not implemented: PullRequest.latestReviews"},
-		{"totalCommentsCount", `{ ` + api3 + `{ totalCommentsCount } } }`, `["repository","pullRequest","totalCommentsCount"]`, "not implemented: PullRequest.totalCommentsCount"},
 		{"file viewer state", `{ ` + api3 + `{ files(first: 1) { nodes { viewerViewedState } } } } }`, `["repository","pullRequest","files","nodes",0,"viewerViewedState"]`, "not implemented: PullRequestChangedFile.viewerViewedState"},
 		{"commit stats", `{ ` + api3 + `{ commits(first: 1) { nodes { commit { additions } } } } } }`, `["repository","pullRequest","commits","nodes",0,"commit","additions"]`, "not implemented: Commit.additions"},
 		{"reaction viewerHasReacted", `{ ` + api3 + `{ reactionGroups { viewerHasReacted } } } }`, `["repository","pullRequest","reactionGroups",0,"viewerHasReacted"]`, "not implemented: ReactionGroup.viewerHasReacted"},

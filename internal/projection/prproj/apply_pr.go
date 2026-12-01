@@ -30,7 +30,7 @@ func applyPROpened(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 		ev.Seq, repoID, repoID, author, p.Title, null(p.Body), b2i(p.Draft), p.Base, p.Head, ts(ev), ts(ev))
 }
 
-func applyPREdited(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PREdited) error {
+func applyPREdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.PREdited) error {
 	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
 	if err != nil {
 		return err
@@ -47,7 +47,8 @@ func applyPREdited(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain
 		body = null(*p.Body)
 	}
 	return execOne(ctx, tx, `UPDATE pulls SET title = COALESCE(?, title), base_branch = COALESCE(?, base_branch),
-			body = CASE WHEN ? THEN ? ELSE body END WHERE id = ?`, title, base, p.Body != nil, body, id)
+			body = CASE WHEN ? THEN ? ELSE body END, last_edited_at = CASE WHEN ? THEN ? ELSE last_edited_at END WHERE id = ?`,
+		title, base, p.Body != nil, body, p.Body != nil, ts(ev), id)
 }
 
 // freeze pins a pull request to the commits it spans now, which the

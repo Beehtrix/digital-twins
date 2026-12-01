@@ -169,6 +169,7 @@ func pullTables() []string {
 		merged_by_id INTEGER REFERENCES actors (id),
 		-- who last closed or merged it, NULL while open (REST's closed_by)
 		closed_by_id INTEGER REFERENCES actors (id),
+		last_edited_at TEXT, -- the last body edit's (a title edit doesn't set it: captured)
 		merge_commit_sha TEXT,
 		merge_method TEXT,
 		-- seeded by mergeability_calculated; NULL until the first one. The read
@@ -259,7 +260,8 @@ func conversationTables() []string {
 		author_id INTEGER NOT NULL REFERENCES actors (id),
 		body TEXT NOT NULL,
 		created_at TEXT NOT NULL,
-		updated_at TEXT NOT NULL
+		updated_at TEXT NOT NULL,
+		last_edited_at TEXT
 	) STRICT`,
 		`CREATE INDEX issue_comments_by_pull ON issue_comments (pull_id, id)`,
 
@@ -283,7 +285,8 @@ func conversationTables() []string {
 		dismissed INTEGER NOT NULL DEFAULT 0,
 		dismissal_message TEXT,
 		dismissed_by_id INTEGER REFERENCES actors (id),
-		dismissed_at TEXT
+		dismissed_at TEXT,
+		last_edited_at TEXT
 	) STRICT`,
 		`CREATE INDEX reviews_by_pull ON reviews (pull_id, submitted_at, id)`,
 	}
@@ -324,7 +327,8 @@ func reviewTables() []string {
 		body TEXT NOT NULL,
 		commit_sha TEXT NOT NULL,
 		created_at TEXT NOT NULL,
-		updated_at TEXT NOT NULL
+		updated_at TEXT NOT NULL,
+		last_edited_at TEXT
 	) STRICT`,
 		`CREATE INDEX review_comments_by_pull ON review_comments (pull_id, id)`,
 	}

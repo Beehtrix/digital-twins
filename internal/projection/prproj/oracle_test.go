@@ -272,7 +272,7 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 		prdomain.PRAssigned, prdomain.PRUnassigned, prdomain.PRReviewRequested, prdomain.PRReviewRequestRemoved,
 		prdomain.PRLocked, prdomain.PRUnlocked, prdomain.HeadRefDeleted,
 		prdomain.IssueCommentPosted, prdomain.IssueCommentEdited, prdomain.IssueCommentDeleted,
-		prdomain.ReviewSubmitted, prdomain.ReviewDismissed, prdomain.ReviewCommentDeleted:
+		prdomain.ReviewSubmitted, prdomain.ReviewDismissed, prdomain.ReviewEdited, prdomain.ReviewCommentDeleted:
 		o.updated[pullOf()] = at
 	}
 	// Captured not to bump: reactions, thread resolution, review comment
@@ -327,6 +327,40 @@ type childOracle struct {
 func (o *childOracle) apply(ev eventlog.Event) {
 	at := projection.FormatTime(ev.At)
 	id := func(kind string, n int64) string { return kind + " " + strconv.FormatInt(n, 10) }
+	if o.applyLabelsAndMilestones(ev, at, id) {
+		return
+	}
+	switch p := ev.Payload.(type) {
+	case prdomain.IssueCommentPosted:
+		o.updated[id("issue comment", ev.Seq)] = at
+	case prdomain.IssueCommentEdited:
+		o.updated[id("issue comment", p.Comment)] = at
+	case prdomain.IssueCommentDeleted:
+		delete(o.updated, id("issue comment", p.Comment))
+	case prdomain.ReviewSubmitted:
+		o.updated[id("review", ev.Seq)] = at
+		for i := range p.Comments {
+			o.updated[id("review comment", ev.Seq*1000+int64(i)+1)] = at
+		}
+		if p.State == prdomain.Commented && p.Body == "" {
+			o.emptiable[ev.Seq] = len(p.Comments)
+		}
+	case prdomain.ReviewDismissed:
+		o.updated[id("review", p.Review)] = at
+	case prdomain.ReviewEdited:
+		o.updated[id("review", p.Review)] = at
+	case prdomain.ReviewCommentEdited:
+		o.updated[id("review comment", p.Comment)] = at
+	case prdomain.ReviewCommentDeleted:
+		o.reviewCommentDeleted(p.Comment, id)
+	}
+	// Reactions, thread resolution and everything done to the pull request
+	// itself leave the children alone.
+}
+
+// applyLabelsAndMilestones is apply for labels and milestones, true if the
+// event was one.
+func (o *childOracle) applyLabelsAndMilestones(ev eventlog.Event, at string, id func(string, int64) string) bool {
 	repoKey := func(repo, s string) string { return strings.ToLower(repo) + " " + strings.ToLower(s) }
 	switch p := ev.Payload.(type) {
 	case prdomain.LabelCreated:
@@ -345,29 +379,10 @@ func (o *childOracle) apply(ev eventlog.Event) {
 		o.updated[id("milestone", ev.Seq)] = at
 	case prdomain.MilestoneChanged:
 		o.updated[id("milestone", o.milestones[repoKey(p.Repo, strconv.Itoa(p.Number))])] = at
-	case prdomain.IssueCommentPosted:
-		o.updated[id("issue comment", ev.Seq)] = at
-	case prdomain.IssueCommentEdited:
-		o.updated[id("issue comment", p.Comment)] = at
-	case prdomain.IssueCommentDeleted:
-		delete(o.updated, id("issue comment", p.Comment))
-	case prdomain.ReviewSubmitted:
-		o.updated[id("review", ev.Seq)] = at
-		for i := range p.Comments {
-			o.updated[id("review comment", ev.Seq*1000+int64(i)+1)] = at
-		}
-		if p.State == prdomain.Commented && p.Body == "" {
-			o.emptiable[ev.Seq] = len(p.Comments)
-		}
-	case prdomain.ReviewDismissed:
-		o.updated[id("review", p.Review)] = at
-	case prdomain.ReviewCommentEdited:
-		o.updated[id("review comment", p.Comment)] = at
-	case prdomain.ReviewCommentDeleted:
-		o.reviewCommentDeleted(p.Comment, id)
+	default:
+		return false
 	}
-	// Reactions, thread resolution and everything done to the pull request
-	// itself leave the children alone.
+	return true
 }
 
 // reviewCommentDeleted removes a review comment, and its review if that was

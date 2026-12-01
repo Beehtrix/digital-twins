@@ -25,6 +25,11 @@ var gqlUnmatched = []reasoned{
 	{"Query.rateLimit", "compared with GET /rate_limit by TestRateLimitAgrees"},
 	{"PullRequest.reviewDecision", "GraphQL only: REST has no review decision (docs/domain-pull-requests.md)"},
 	{"PullRequest.reviewThreads", "GraphQL only: REST has review comments with in_reply_to_id and no thread (docs/domain-pull-requests.md)"},
+	{"PullRequest.latestReviews", "GraphQL only: a subset of the reviews REST lists, which the reviews entity compares"},
+	{"PullRequest.latestOpinionatedReviews", "GraphQL only: a subset of the reviews REST lists, which the reviews entity compares"},
+	{"PullRequest.lastEditedAt", "GraphQL only: REST's pull request has no edit time"},
+	{"PullRequest.totalCommentsCount", "GraphQL only: REST's counts are per kind (comments, review_comments); it orders the issue list (sort=comments), tested in internal/github/rest"},
+	{"PullRequest.mergeStateStatus", "GraphQL only until REST serves mergeable_state (it answers not implemented: X-Twin-Omitted-Fields)"},
 	{"PullRequest.reactionGroups", "REST's counterpart is the reactions rollup of GET /issues/{n}, which the twin doesn't serve yet (backlog: rest-pull-request-extras); the comments' rollups are compared with GraphQL's reactions(content:) counts by the comment entities"},
 }
 

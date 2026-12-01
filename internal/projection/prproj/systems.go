@@ -311,9 +311,46 @@ func runCounts(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	return exec(ctx, tx, `UPDATE pulls SET
 		comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id),
 		review_comment_count = (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id),
-		review_count = (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id),
-		total_comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id)
-			+ (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id)
-			+ (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id AND COALESCE(r.body, '') <> '')
+		review_count = (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id)
 		WHERE repo_id = ?`, repoID)
+}
+
+// totalComments is the count GraphQL's totalCommentsCount gives once
+// recounted: issue comments, review comments and reviews with a body.
+const totalComments = `total_comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id)
+	+ (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id)
+	+ (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id AND COALESCE(r.body, '') <> '')`
+
+// runTotalComments is the totalComments system (card 027). GitHub's
+// totalCommentsCount is a stored count that only some events recount
+// (captured in pr-bumps and review-decision, 2026-11-29): an issue comment
+// posted or deleted, a review with comments (a reply too), a review comment
+// deleted, a dismissal and a push to the head recount it; a review of a body
+// alone, an approval, a close and the other events leave it as it was, so a
+// change request with a body can go uncounted until the next recount
+// (review-decision's #1 read 3 against 4 to the end). believed: the events
+// not seen either way (an edit, a merge) don't recount.
+func runTotalComments(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	switch p := ev.Payload.(type) {
+	case prdomain.CommitsPushed:
+		return exec(ctx, tx, `UPDATE pulls SET `+totalComments+` WHERE state = 'open' AND head_branch = ?
+			AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, p.Branch, key(p.Repo))
+	case prdomain.ReviewSubmitted:
+		if len(p.Comments) == 0 {
+			return nil
+		}
+		return recountPull(ctx, tx, p.Repo, p.Number)
+	case prdomain.IssueCommentPosted, prdomain.IssueCommentDeleted, prdomain.ReviewCommentDeleted, prdomain.ReviewDismissed:
+		repo, number := p.(prdomain.PullEvent).Pull() //nolint:forcetypeassert // each case is a PullEvent (pull_event.go)
+		return recountPull(ctx, tx, repo, number)
+	}
+	return nil
+}
+
+func recountPull(ctx context.Context, tx *sql.Tx, repo string, number int) error {
+	id, err := pullIDOf(ctx, tx, repo, number)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE pulls SET `+totalComments+` WHERE id = ?`, id)
 }

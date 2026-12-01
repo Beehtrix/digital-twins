@@ -186,6 +186,13 @@ func commentBumpRules() map[eventlog.Type]rule {
 				return []bump{pullBump(p.Repo, p.Number), {query: bumpReview, args: []any{p.Review}}}
 			}),
 		},
+		prdomain.TypeReviewEdited: {
+			Bumps: "the pull request (delayed) and the review", Delayed: true, Status: projection.Captured,
+			Source: "domain-pull-requests.md updatedAt: review_edited (03:52:04, read at 03:52:10: the review's updatedAt was the edit's; the pull request's moved to it by 03:52:17)",
+			rows: rowsOf(func(p prdomain.ReviewEdited) []bump {
+				return []bump{pullBump(p.Repo, p.Number), {query: bumpReview, args: []any{p.Review}}}
+			}),
+		},
 		prdomain.TypeReviewThreadResolved:   none(projection.Captured, "domain-pull-requests.md updatedAt: review_thread_resolved (30 s)"),
 		prdomain.TypeReviewThreadUnresolved: none(projection.Captured, "domain-pull-requests.md updatedAt: review_thread_unresolved (14 s)"),
 		prdomain.TypeReviewCommentEdited: {
