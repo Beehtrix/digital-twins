@@ -1954,16 +1954,17 @@ func (s *CommitParentsItem) SetHTMLURL(val OptString) {
 // Diff Entry.
 // Ref: #/components/schemas/diff-entry
 type DiffEntry struct {
-	Sha         NilString       `json:"sha"`
-	Filename    string          `json:"filename"`
-	Status      DiffEntryStatus `json:"status"`
-	Additions   int             `json:"additions"`
-	Deletions   int             `json:"deletions"`
-	Changes     int             `json:"changes"`
-	BlobURL     string          `json:"blob_url"`
-	RawURL      string          `json:"raw_url"`
-	ContentsURL string          `json:"contents_url"`
-	Patch       OptString       `json:"patch"`
+	Sha              NilString       `json:"sha"`
+	Filename         string          `json:"filename"`
+	Status           DiffEntryStatus `json:"status"`
+	Additions        int             `json:"additions"`
+	Deletions        int             `json:"deletions"`
+	Changes          int             `json:"changes"`
+	BlobURL          string          `json:"blob_url"`
+	RawURL           string          `json:"raw_url"`
+	ContentsURL      string          `json:"contents_url"`
+	Patch            OptString       `json:"patch"`
+	PreviousFilename OptString       `json:"previous_filename"`
 }
 
 // GetSha returns the value of Sha.
@@ -2016,6 +2017,11 @@ func (s *DiffEntry) GetPatch() OptString {
 	return s.Patch
 }
 
+// GetPreviousFilename returns the value of PreviousFilename.
+func (s *DiffEntry) GetPreviousFilename() OptString {
+	return s.PreviousFilename
+}
+
 // SetSha sets the value of Sha.
 func (s *DiffEntry) SetSha(val NilString) {
 	s.Sha = val
@@ -2064,6 +2070,11 @@ func (s *DiffEntry) SetContentsURL(val string) {
 // SetPatch sets the value of Patch.
 func (s *DiffEntry) SetPatch(val OptString) {
 	s.Patch = val
+}
+
+// SetPreviousFilename sets the value of PreviousFilename.
+func (s *DiffEntry) SetPreviousFilename(val OptString) {
+	s.PreviousFilename = val
 }
 
 type DiffEntryStatus string

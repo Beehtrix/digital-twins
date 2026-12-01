@@ -154,14 +154,14 @@ The files the PR changes: the diff of the head against the merge base. **Derived
 
 **Causes.** `commits_pushed` on the head branch, `pr_edited` with a new base, and a push to the base branch (moves the merge base). Nothing writes a file row directly.
 
-**Derived state.** Per file: path, status, additions, deletions, the patch. The PR's `changedFiles`, `additions`, `deletions` are sums. Order: **by path, ascending** (observed on both sides: `internal/authflow/revoke.go`, `.../revoke_test.go`, `internal/config/config.go`, ...). Caps, believed from the REST docs: 3000 files, and the list ends there.
+**Derived state.** Per file: path, status, additions, deletions, the patch. The PR's `changedFiles`, `additions`, `deletions` are sums. Order: **by path, ascending** (observed on both sides: `internal/authflow/revoke.go`, `.../revoke_test.go`, `internal/config/config.go`, ...). Caps, believed from the REST docs: 3000 files, and the list ends there. Patches, renames and binary files are git's defaults with GitHub's inter-hunk context, observed ([diffs](diffs.md)); copies aren't detected, so `COPIED`, `CHANGED` and `unchanged` never appear.
 
 | Concept | GraphQL (`PullRequestChangedFile`) | REST (`diff-entry`) |
 | --- | --- | --- |
 | Path | `path` | `filename`, `previous_filename` for a rename |
 | Status | `changeType`: `ADDED`, `DELETED`, `MODIFIED`, `RENAMED`, `COPIED`, `CHANGED` | `status`: `added`, `removed`, `modified`, `renamed`, `copied`, `changed`, `unchanged` (**`removed` against `DELETED`**) |
 | Counts | `additions`, `deletions` | `additions`, `deletions`, `changes` (their sum) |
-| Patch | none | `patch` (omitted for binary or very large diffs, believed) |
+| Patch | none | `patch` (omitted for a binary file, observed, or a patch over about 100 KiB, believed; [diffs](diffs.md)) |
 | Blob | none | `sha` (the blob), `blob_url`, `raw_url`, `contents_url` |
 | Viewer state | `viewerViewedState` (not implemented) | none |
 

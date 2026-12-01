@@ -930,3 +930,17 @@ func TestHeadlines(t *testing.T) {
 		}
 	}
 }
+
+// A moved file is RENAMED at its new path (observed on github/docs,
+// 2026-12-01), and a binary file counts no lines.
+func TestPullFilesRenamedAndBinary(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	f.append(`{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"main","commits":[{"message":"Add notes","files":[{"path":"notes.txt","content":"one\ntwo\nthree\n"}]}]}}
+{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"move-notes","from":"main","commits":[{"message":"Move the notes","files":[{"path":"notes.txt","delete":true},{"path":"docs/notes.txt","content":"one\ntwo\nthree\nfour\n"},{"path":"logo.png","content_base64":"iVBORw0KGgoAAAAA"}]}]}}
+{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Move the notes","base":"main","head":"move-notes"}}`)
+	f.ask("alice", `{ repository(owner: "acme", name: "api") { pullRequest(number: 13) { changedFiles files(first: 10) { totalCount nodes { path changeType additions deletions } } } } }`).
+		wantData(t, `{"repository":{"pullRequest":{"changedFiles":2,"files":{"totalCount":2,"nodes":[
+			{"path":"docs/notes.txt","changeType":"RENAMED","additions":1,"deletions":0},
+			{"path":"logo.png","changeType":"ADDED","additions":0,"deletions":0}]}}}}`)
+}

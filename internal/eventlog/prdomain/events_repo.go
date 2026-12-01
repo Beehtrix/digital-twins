@@ -1,8 +1,10 @@
 package prdomain
 
 import (
+	"encoding/base64"
 	"fmt"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
@@ -245,11 +247,40 @@ type Person struct {
 	Date *time.Time `json:"date,omitempty"`
 }
 
-// File is one file a commit writes or deletes.
+// File is one file a commit writes or deletes. Content is text (UTF-8, which
+// JSON carries exactly); any other bytes, such as an image, go in
+// ContentBase64 instead, so a seed round-trips byte for byte.
 type File struct {
-	Path    string `json:"path"`
-	Content string `json:"content,omitempty"`
-	Delete  bool   `json:"delete,omitempty"`
+	Path          string `json:"path"`
+	Content       string `json:"content,omitempty"`
+	ContentBase64 string `json:"content_base64,omitempty"`
+	Delete        bool   `json:"delete,omitempty"`
+}
+
+// Bytes is the file's content.
+func (f File) Bytes() string {
+	if f.ContentBase64 == "" {
+		return f.Content
+	}
+	b, err := base64.StdEncoding.DecodeString(f.ContentBase64)
+	if err != nil {
+		return "" // check refuses it, so this does not happen
+	}
+	return string(b)
+}
+
+func (f File) check(commit int) error {
+	switch {
+	case f.Content != "" && f.ContentBase64 != "":
+		return fmt.Errorf("%w: commit %d: %s has both content and content_base64", eventlog.ErrInvalid, commit, f.Path)
+	case !utf8.ValidString(f.Content):
+		// encoding/json would replace the bytes, changing the commit's SHA.
+		return fmt.Errorf("%w: commit %d: %s: content isn't UTF-8; give other bytes as content_base64", eventlog.ErrInvalid, commit, f.Path)
+	}
+	if _, err := base64.StdEncoding.DecodeString(f.ContentBase64); err != nil {
+		return fmt.Errorf("%w: commit %d: %s: content_base64: %w", eventlog.ErrInvalid, commit, f.Path, err)
+	}
+	return nil
 }
 
 // PushedCommit is one commit of a push: what git would record, with the
@@ -313,7 +344,7 @@ func (p CommitsPushed) Specs(actor gitmodel.Identity, at time.Time) []gitmodel.C
 		author := person(c.Author, gitmodel.Signature{Identity: actor, When: at})
 		spec := gitmodel.CommitSpec{Message: c.Message, Author: author, Committer: person(c.Committer, author)}
 		for _, f := range c.Files {
-			spec.Changes = append(spec.Changes, gitmodel.Change{Path: f.Path, Content: f.Content, Delete: f.Delete})
+			spec.Changes = append(spec.Changes, gitmodel.Change{Path: f.Path, Content: f.Bytes(), Delete: f.Delete})
 		}
 		out[i] = spec
 	}
@@ -343,6 +374,11 @@ func (p CommitsPushed) check(d *Domain, ev eventlog.Event) error {
 	for i, c := range p.Commits {
 		if c.Message == "" {
 			return fmt.Errorf("%w: commit %d has no message", eventlog.ErrInvalid, i+1)
+		}
+		for _, f := range c.Files {
+			if err := f.check(i + 1); err != nil {
+				return err
+			}
 		}
 		for _, per := range []*Person{c.Author, c.Committer} {
 			if per != nil && per.Date != nil {

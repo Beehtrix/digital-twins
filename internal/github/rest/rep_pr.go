@@ -216,6 +216,8 @@ func (x *exchange) milestone(m prproj.Milestone) *obj {
 // file is a diff-entry. The blob, raw and contents URLs name the head commit,
 // or the base commit for a removed file, with the path escaped as one
 // segment ("/" is %2F); its sha is the blob there (observed 2026-11-29).
+// patch is absent when GitHub shows none (binary, too large, or empty), and
+// previous_filename is sent only for a rename, last (observed 2026-12-01).
 func (x *exchange) file(p prproj.Pull, f prproj.File) *obj {
 	at := p.HeadSHA
 	if f.Status == "removed" {
@@ -228,7 +230,8 @@ func (x *exchange) file(p prproj.Pull, f prproj.File) *obj {
 		set("blob_url", fmt.Sprintf("%s%s/blob/%s/%s", webURL, p.Repo, at, path)).
 		set("raw_url", fmt.Sprintf("%s%s/raw/%s/%s", webURL, p.Repo, at, path)).
 		set("contents_url", fmt.Sprintf("%s/contents/%s?ref=%s", x.repoAPI(p.Repo), path, at)).
-		setIf(f.Patch != "", "patch", f.Patch)
+		setIf(f.Patch != "", "patch", f.Patch).
+		setIf(f.PreviousPath != "", "previous_filename", f.PreviousPath)
 }
 
 // commit is a commit in a list: git's identities and REST's accounts for

@@ -236,8 +236,11 @@ func (r *Reader) ReviewRequests(ctx context.Context, v Viewer, pullID int64, pag
 type File struct {
 	PullRef
 	Path string
-	// Status is "added", "removed" or "modified": renames aren't detected.
-	Status               string
+	// Status is "added", "removed", "modified" or "renamed" (found as git
+	// finds renames).
+	Status string
+	// PreviousPath is a renamed file's path before.
+	PreviousPath         string
 	Additions, Deletions int
 	Patch                string
 	// BlobSHA is the file's blob: at the head, or for a removed file at the
@@ -259,8 +262,8 @@ func (r *Reader) Files(ctx context.Context, v Viewer, pullID int64, page project
 	}
 	all, err := queryAll(ctx, e.db, func(rows *sql.Rows) (File, error) {
 		f := File{PullRef: ref}
-		return f, scanErr(rows.Scan(&f.Path, &f.Status, &f.Additions, &f.Deletions, &f.Patch, &f.BlobSHA))
-	}, `SELECT f.path, f.status, f.additions, f.deletions, f.patch,
+		return f, scanErr(rows.Scan(&f.Path, &f.Status, &f.PreviousPath, &f.Additions, &f.Deletions, &f.Patch, &f.BlobSHA))
+	}, `SELECT f.path, f.status, COALESCE(f.previous_path, ''), f.additions, f.deletions, f.patch,
 		COALESCE((SELECT g.blob_sha FROM git_files g WHERE g.repo_id = p.repo_id AND g.path = f.path
 			AND g.sha = CASE f.status WHEN 'removed' THEN p.merge_base_sha ELSE p.head_sha END), '')
 		FROM pull_files f JOIN pulls p ON p.id = f.pull_id WHERE f.pull_id = ? ORDER BY f.path`, pullID)

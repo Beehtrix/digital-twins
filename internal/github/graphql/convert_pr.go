@@ -190,6 +190,8 @@ func changeType(status string) (model.PatchStatus, error) {
 		return model.PatchStatusDeleted, nil
 	case "modified":
 		return model.PatchStatusModified, nil
+	case "renamed":
+		return model.PatchStatusRenamed, nil
 	}
 	return "", fmt.Errorf("%w: file status %q", ErrUnexpected, status)
 }

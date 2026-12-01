@@ -9,18 +9,24 @@ import (
 // Status is how a file differs between two trees.
 type Status string
 
-// Statuses. Renames and copies are not detected (git finds them by
-// similarity, which the twin doesn't model): a rename is a removal and an
-// addition.
+// Statuses. A rename is found as git finds it (rename.go). Copies are not:
+// `git diff` doesn't look for them by default.
 const (
 	Added    Status = "added"
 	Removed  Status = "removed"
 	Modified Status = "modified"
+	Renamed  Status = "renamed"
 )
 
 // contextLines is the unchanged lines a hunk keeps around a change, as git's
 // default.
 const contextLines = 3
+
+// interHunkContext is how many more unchanged lines may separate two changes
+// and still join them in one hunk: GitHub's patches join changes 7 lines
+// apart, git's default only 6 (observed: GitHub's patches are
+// `git diff --inter-hunk-context=1`).
+const interHunkContext = 1
 
 // Hunk is one `@@` block of a unified diff.
 type Hunk struct {
@@ -28,6 +34,9 @@ type Hunk struct {
 	// (1-based; for an empty side, the line before, as git prints it).
 	OldStart, OldLines int
 	NewStart, NewLines int
+	// Heading is the text git prints after the header's closing "@@": the
+	// enclosing function, by git's default rule (heading).
+	Heading string
 	// Lines are the hunk's lines, each prefixed " ", "-" or "+", with the
 	// line's own terminator kept ("\n", or none for a last line without one).
 	Lines []string
@@ -35,17 +44,22 @@ type Hunk struct {
 
 // FileDiff is one file's difference between two trees.
 type FileDiff struct {
-	Path      string
-	Status    Status
+	Path string
+	// PreviousPath is a renamed file's path before.
+	PreviousPath string
+	Status       Status
+	// Binary is a file git treats as binary on either side: it has no hunks
+	// and counts no lines, as `git diff --numstat` prints "-".
+	Binary    bool
 	Additions int
 	Deletions int
 	Hunks     []Hunk
 }
 
 // Patch is the unified diff GitHub shows for the file: the hunks, from the
-// first "@@" line, without git's file headers and without a trailing newline.
-// believed: GitHub also puts the enclosing function after each "@@" header,
-// which the twin does not.
+// first "@@" line, each header followed by its heading as git prints it,
+// without git's file headers and without a trailing newline (observed: the
+// headings of 1700 files of cli/cli's pull requests are git's default rule's).
 func (f FileDiff) Patch() string {
 	var b strings.Builder
 	for i, h := range f.Hunks {
@@ -53,6 +67,9 @@ func (f FileDiff) Patch() string {
 			b.WriteString("\n")
 		}
 		b.WriteString("@@ -" + rangeText(h.OldStart, h.OldLines) + " +" + rangeText(h.NewStart, h.NewLines) + " @@")
+		if h.Heading != "" {
+			b.WriteString(" " + h.Heading)
+		}
 		for _, l := range h.Lines {
 			b.WriteString("\n")
 			if text, ok := strings.CutSuffix(l, "\n"); ok {
@@ -104,7 +121,8 @@ func Lines(content string) []string {
 }
 
 // DiffTrees compares two trees (path to content) and returns one FileDiff for
-// each file that differs, ordered by path (observed on both of GitHub's APIs).
+// each file that differs, ordered by path (observed on both of GitHub's APIs),
+// a renamed file at its new path.
 func DiffTrees(oldFiles, newFiles map[string]string) []FileDiff {
 	paths := map[string]bool{}
 	for p := range oldFiles {
@@ -113,21 +131,41 @@ func DiffTrees(oldFiles, newFiles map[string]string) []FileDiff {
 	for p := range newFiles {
 		paths[p] = true
 	}
-	var out []FileDiff
-	for _, p := range slices.Sorted(mapKeys(paths)) {
-		oldContent, inOld := oldFiles[p]
-		newContent, inNew := newFiles[p]
-		if inOld && inNew && oldContent == newContent {
-			continue
-		}
-		status := Modified
+	sorted := slices.Sorted(mapKeys(paths))
+	var removed, added []string
+	for _, p := range sorted {
+		_, inOld := oldFiles[p]
+		_, inNew := newFiles[p]
 		switch {
 		case !inOld:
-			status = Added
+			added = append(added, p)
 		case !inNew:
-			status = Removed
+			removed = append(removed, p)
 		}
-		out = append(out, diffFile(p, status, Lines(oldContent), Lines(newContent)))
+	}
+	renamedFrom := detectRenames(removed, added, oldFiles, newFiles)
+	sources := map[string]bool{}
+	for _, src := range renamedFrom {
+		sources[src] = true
+	}
+	var out []FileDiff
+	for _, p := range sorted {
+		oldContent, inOld := oldFiles[p]
+		newContent, inNew := newFiles[p]
+		src, renamed := renamedFrom[p]
+		switch {
+		case sources[p] || (inOld && inNew && oldContent == newContent):
+		case renamed:
+			f := diffFile(p, Renamed, oldFiles[src], newContent)
+			f.PreviousPath = src
+			out = append(out, f)
+		case !inOld:
+			out = append(out, diffFile(p, Added, "", newContent))
+		case !inNew:
+			out = append(out, diffFile(p, Removed, oldContent, ""))
+		default:
+			out = append(out, diffFile(p, Modified, oldContent, newContent))
+		}
 	}
 	return out
 }
@@ -142,140 +180,116 @@ func mapKeys(m map[string]bool) func(yield func(string) bool) {
 	}
 }
 
-// op is one step of an edit script: an unchanged, deleted or inserted line.
-type op struct {
-	kind byte // ' ', '-', '+'
-	text string
-}
-
-// diffLines is a minimal edit script from a to b (a longest common
-// subsequence; deletions come before insertions in a changed region). The
-// twin's files are small, so the quadratic table is fine.
-func diffLines(a, b []string) []op {
-	prefix := 0
-	for prefix < len(a) && prefix < len(b) && a[prefix] == b[prefix] {
-		prefix++
-	}
-	suffix := 0
-	for suffix < len(a)-prefix && suffix < len(b)-prefix && a[len(a)-1-suffix] == b[len(b)-1-suffix] {
-		suffix++
-	}
-	ma, mb := a[prefix:len(a)-suffix], b[prefix:len(b)-suffix]
-	// lcs[i][j] is the length of the longest common subsequence of ma[i:] and mb[j:].
-	lcs := make([][]int, len(ma)+1)
-	for i := range lcs {
-		lcs[i] = make([]int, len(mb)+1)
-	}
-	for i := range slices.Backward(ma) {
-		for j := range slices.Backward(mb) {
-			if ma[i] == mb[j] {
-				lcs[i][j] = lcs[i+1][j+1] + 1
-			} else {
-				lcs[i][j] = max(lcs[i+1][j], lcs[i][j+1])
-			}
-		}
-	}
-	ops := make([]op, 0, len(a)+len(b))
-	for _, l := range a[:prefix] {
-		ops = append(ops, op{' ', l})
-	}
-	i, j := 0, 0
-	for i < len(ma) || j < len(mb) {
-		switch {
-		case i < len(ma) && j < len(mb) && ma[i] == mb[j]:
-			ops = append(ops, op{' ', ma[i]})
-			i++
-			j++
-		case i < len(ma) && (j == len(mb) || lcs[i+1][j] >= lcs[i][j+1]):
-			ops = append(ops, op{'-', ma[i]})
-			i++
-		default:
-			ops = append(ops, op{'+', mb[j]})
-			j++
-		}
-	}
-	for _, l := range a[len(a)-suffix:] {
-		ops = append(ops, op{' ', l})
-	}
-	return ops
-}
-
-// diffFile builds a file's counts and hunks from its two versions.
-func diffFile(path string, status Status, a, b []string) FileDiff {
-	ops := diffLines(a, b)
+// diffFile builds a file's counts and hunks from its two versions, as git's
+// unified diff with GitHub's inter-hunk context.
+func diffFile(path string, status Status, oldContent, newContent string) FileDiff {
 	f := FileDiff{Path: path, Status: status}
-	// The line numbers each op sits at (1-based, the next line on each side).
-	type pos struct{ old, new int }
-	at := make([]pos, len(ops))
-	oldLine, newLine := 1, 1
-	var changes []int
-	for i, o := range ops {
-		at[i] = pos{oldLine, newLine}
-		switch o.kind {
-		case ' ':
-			oldLine++
-			newLine++
-		case '-':
-			oldLine++
-			f.Deletions++
-			changes = append(changes, i)
-		case '+':
-			newLine++
-			f.Additions++
-			changes = append(changes, i)
-		}
+	if IsBinary(oldContent) || IsBinary(newContent) {
+		f.Binary = true
+		return f
 	}
-	// Group changes whose context would touch or overlap into one hunk.
+	a, b := Lines(oldContent), Lines(newContent)
+	changes := xdiff(a, b)
+	for _, c := range changes {
+		f.Deletions += c.chg1
+		f.Additions += c.chg2
+	}
+	var heading string
+	searched := -1 // the old line (0-based) the last hunk's heading search started at
 	for start := 0; start < len(changes); {
 		end := start
-		for end+1 < len(changes) && changes[end+1]-changes[end] <= 2*contextLines+1 {
+		for end+1 < len(changes) && changes[end+1].i1-(changes[end].i1+changes[end].chg1) <= 2*contextLines+interHunkContext {
 			end++
 		}
-		lo, hi := max(changes[start]-contextLines, 0), min(changes[end]+contextLines, len(ops)-1)
-		h := Hunk{OldStart: at[lo].old, NewStart: at[lo].new}
-		for _, o := range ops[lo : hi+1] {
-			h.Lines = append(h.Lines, string(o.kind)+o.text)
-			if o.kind != '+' {
-				h.OldLines++
-			}
-			if o.kind != '-' {
-				h.NewLines++
-			}
+		s1, s2 := max(changes[start].i1-contextLines, 0), max(changes[start].i2-contextLines, 0)
+		last := changes[end]
+		e1, e2 := min(last.i1+last.chg1+contextLines, len(a)), min(last.i2+last.chg2+contextLines, len(b))
+		if l, ok := findHeading(a, s1-1, searched); ok {
+			heading = l
 		}
-		// git prints the line before an empty range.
-		if h.OldLines == 0 {
-			h.OldStart--
-		}
-		if h.NewLines == 0 {
-			h.NewStart--
-		}
-		f.Hunks = append(f.Hunks, h)
+		searched = s1 - 1
+		f.Hunks = append(f.Hunks, hunk(a, b, changes[start:end+1], s1, e1, s2, e2, heading))
 		start = end + 1
 	}
 	return f
+}
+
+// hunk is the hunk of changes, from line s1 to before e1 of the old side
+// (s2 to e2 of the new).
+func hunk(a, b []string, changes []change, s1, e1, s2, e2 int, heading string) Hunk {
+	h := Hunk{OldStart: s1 + 1, OldLines: e1 - s1, NewStart: s2 + 1, NewLines: e2 - s2, Heading: heading}
+	i1 := s1
+	for _, c := range changes {
+		for ; i1 < c.i1; i1++ {
+			h.Lines = append(h.Lines, " "+a[i1])
+		}
+		for _, l := range a[c.i1 : c.i1+c.chg1] {
+			h.Lines = append(h.Lines, "-"+l)
+		}
+		for _, l := range b[c.i2 : c.i2+c.chg2] {
+			h.Lines = append(h.Lines, "+"+l)
+		}
+		i1 = c.i1 + c.chg1
+	}
+	for ; i1 < e1; i1++ {
+		h.Lines = append(h.Lines, " "+a[i1])
+	}
+	// git prints the line before an empty range.
+	if h.OldLines == 0 {
+		h.OldStart--
+	}
+	if h.NewLines == 0 {
+		h.NewStart--
+	}
+	return h
+}
+
+// headingBytes is the most of a line a heading keeps: git's buffer.
+const headingBytes = 80
+
+// findHeading is git's search for a hunk's heading (xdiff's get_func_line
+// with the default funcname rule, def_ff): the nearest old line before the
+// hunk, from start back to but not including limit, that starts with an ASCII
+// letter, "_" or "$", cut to 80 bytes and trimmed of trailing whitespace.
+// When nothing is found the hunk keeps the previous hunk's heading, which is
+// why the search stops where the previous one began.
+func findHeading(lines []string, start, limit int) (string, bool) {
+	for l := start; l > limit && l >= 0; l-- {
+		line := lines[l]
+		if line == "" {
+			continue
+		}
+		c := line[0]
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && c != '_' && c != '$' {
+			continue
+		}
+		if len(line) > headingBytes {
+			line = line[:headingBytes]
+		}
+		// git's isspace: tab, newline, carriage return and space.
+		return strings.TrimRight(line, " \t\n\r"), true
+	}
+	return "", false
 }
 
 // MapLine follows a line of the old content to the new content: the line it
 // has there, or false if the line was removed or changed. It is how a review
 // thread's line moves when the code under it does.
 func MapLine(oldContent, newContent string, line int) (int, bool) {
-	oldLine, newLine := 1, 1
-	for _, o := range diffLines(Lines(oldContent), Lines(newContent)) {
-		switch o.kind {
-		case ' ':
-			if oldLine == line {
-				return newLine, true
-			}
-			oldLine++
-			newLine++
-		case '-':
-			if oldLine == line {
-				return 0, false
-			}
-			oldLine++
-		case '+':
-			newLine++
-		}
+	a := Lines(oldContent)
+	i := line - 1 // 0-based
+	if i < 0 || i >= len(a) {
+		return 0, false
 	}
-	return 0, false
+	shift := 0
+	for _, c := range xdiff(a, Lines(newContent)) {
+		if i < c.i1 {
+			break
+		}
+		if i < c.i1+c.chg1 {
+			return 0, false
+		}
+		shift = c.i2 + c.chg2 - (c.i1 + c.chg1)
+	}
+	return i + shift + 1, true
 }

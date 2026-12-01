@@ -71,7 +71,7 @@ auto-merge: enabled_by merge_method commit_title commit_message
 team-simple: id node_id url members_url name description permission html_url repositories_url slug
 team: id node_id url members_url name description permission html_url repositories_url slug type
 unserved: private-user auto-merge team-simple team
-diff-entry: sha filename status additions deletions changes blob_url raw_url contents_url patch
+diff-entry: sha filename status additions deletions changes blob_url raw_url contents_url patch previous_filename
 commit: url sha node_id html_url comments_url commit author committer parents
 commit.commit: url author committer message comment_count tree verification
 commit.commit.tree: sha url

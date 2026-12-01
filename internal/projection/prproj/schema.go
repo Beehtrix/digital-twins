@@ -233,9 +233,13 @@ func attachmentTables() []string {
 		`CREATE TABLE pull_files (
 		pull_id INTEGER NOT NULL REFERENCES pulls (id),
 		path TEXT NOT NULL,
-		status TEXT NOT NULL CHECK (status IN ('added', 'removed', 'modified')),
+		status TEXT NOT NULL CHECK (status IN ('added', 'removed', 'modified', 'renamed')),
+		-- previous_path is a renamed file's path at the merge base.
+		previous_path TEXT CHECK ((status = 'renamed') = (previous_path IS NOT NULL)),
 		additions INTEGER NOT NULL,
 		deletions INTEGER NOT NULL,
+		-- patch is what GitHub shows: empty for a binary file, a rename
+		-- without changes and a patch over maxShownPatch.
 		patch TEXT NOT NULL,
 		PRIMARY KEY (pull_id, path)
 	) STRICT, WITHOUT ROWID`,

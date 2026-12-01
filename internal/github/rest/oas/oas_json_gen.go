@@ -4172,19 +4172,26 @@ func (s *DiffEntry) encodeFields(e *jx.Encoder) {
 			s.Patch.Encode(e)
 		}
 	}
+	{
+		if s.PreviousFilename.Set {
+			e.FieldStart("previous_filename")
+			s.PreviousFilename.Encode(e)
+		}
+	}
 }
 
-var jsonFieldsNameOfDiffEntry = [10]string{
-	0: "sha",
-	1: "filename",
-	2: "status",
-	3: "additions",
-	4: "deletions",
-	5: "changes",
-	6: "blob_url",
-	7: "raw_url",
-	8: "contents_url",
-	9: "patch",
+var jsonFieldsNameOfDiffEntry = [11]string{
+	0:  "sha",
+	1:  "filename",
+	2:  "status",
+	3:  "additions",
+	4:  "deletions",
+	5:  "changes",
+	6:  "blob_url",
+	7:  "raw_url",
+	8:  "contents_url",
+	9:  "patch",
+	10: "previous_filename",
 }
 
 // Decode decodes DiffEntry from json.
@@ -4309,6 +4316,16 @@ func (s *DiffEntry) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"patch\"")
+			}
+		case "previous_filename":
+			if err := func() error {
+				s.PreviousFilename.Reset()
+				if err := s.PreviousFilename.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"previous_filename\"")
 			}
 		default:
 			return d.Skip()

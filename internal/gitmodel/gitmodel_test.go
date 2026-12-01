@@ -173,7 +173,7 @@ func TestDiffTreesCountsAndPatch(t *testing.T) {
 		t.Errorf("new/file: %+v\n%s", added, added.Patch())
 	}
 	// j keeps its newline and k has none, so only k is added, with git's marker.
-	wantPatch := "@@ -1,6 +1,6 @@\n a\n b\n-c\n+C\n d\n e\n f\n@@ -8,3 +8,4 @@\n h\n i\n j\n+k\n\\ No newline at end of file"
+	wantPatch := "@@ -1,10 +1,11 @@\n a\n b\n-c\n+C\n d\n e\n f\n g\n h\n i\n j\n+k\n\\ No newline at end of file"
 	if edit.Patch() != wantPatch {
 		t.Errorf("patch:\n%s\nwant:\n%s", edit.Patch(), wantPatch)
 	}

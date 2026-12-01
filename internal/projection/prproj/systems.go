@@ -86,12 +86,27 @@ func writePullGit(ctx context.Context, tx *sql.Tx, id int64, store *gitmodel.Sto
 		return err
 	}
 	for _, f := range files {
-		if err := exec(ctx, tx, `INSERT INTO pull_files (pull_id, path, status, additions, deletions, patch) VALUES (?, ?, ?, ?, ?, ?)`,
-			id, f.Path, string(f.Status), f.Additions, f.Deletions, f.Patch()); err != nil {
+		if err := exec(ctx, tx, `INSERT INTO pull_files (pull_id, path, status, previous_path, additions, deletions, patch) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			id, f.Path, string(f.Status), null(f.PreviousPath), f.Additions, f.Deletions, shownPatch(f)); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// maxShownPatch is the largest patch GitHub shows on a changed file; past it
+// the file has its counts and no patch. Believed: 100 KiB, from cli/cli's
+// pull requests, where patches of up to 101,994 bytes were shown and none
+// from 105,175 bytes, whatever their line counts (docs/diffs.md).
+const maxShownPatch = 100 << 10
+
+// shownPatch is a file's patch as GitHub shows it: none for a binary file
+// (observed) or a patch over maxShownPatch.
+func shownPatch(f gitmodel.FileDiff) string {
+	if p := f.Patch(); len(p) <= maxShownPatch {
+		return p
+	}
+	return ""
 }
 
 // rowQuerier is a *sql.Tx or a read-only database handle.

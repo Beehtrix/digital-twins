@@ -283,6 +283,37 @@ func TestPullFiles(t *testing.T) {
 	}
 }
 
+// A moved file is renamed, with previous_filename last and no patch when its
+// content is unchanged; a binary file counts no lines and has no patch
+// (observed on github/docs, 2026-12-01).
+func TestPullFilesRenamedAndBinary(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	f.append(`{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"main","commits":[{"message":"Add notes","files":[{"path":"notes.txt","content":"one\ntwo\nthree\n"}]}]}}
+{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"move-notes","from":"main","commits":[{"message":"Move the notes","files":[{"path":"notes.txt","delete":true},{"path":"docs/notes.txt","content":"one\ntwo\nthree\n"},{"path":"logo.png","content_base64":"iVBORw0KGgoAAAAA"}]}]}}
+{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Move the notes","base":"main","head":"move-notes"}}`)
+	files := f.get(alice, "/repos/acme/api/pulls/13/files").list(t)
+	if len(files) != 2 {
+		t.Fatalf("files: %v", files)
+	}
+	moved, logo := files[0], files[1]
+	if moved["filename"] != "docs/notes.txt" || moved["status"] != "renamed" || moved["previous_filename"] != "notes.txt" || num(t, moved, "changes") != 0 {
+		t.Errorf("renamed: %v", moved)
+	}
+	if _, ok := moved["patch"]; ok {
+		t.Errorf("an unchanged rename has no patch: %v", moved)
+	}
+	if raw := f.get(alice, "/repos/acme/api/pulls/13/files").Raw; !strings.Contains(raw, `"previous_filename":"notes.txt"}`) {
+		t.Errorf("previous_filename is last: %s", raw)
+	}
+	if logo["filename"] != "logo.png" || logo["status"] != "added" || num(t, logo, "additions") != 0 || num(t, logo, "changes") != 0 {
+		t.Errorf("binary: %v", logo)
+	}
+	if _, ok := logo["patch"]; ok {
+		t.Errorf("a binary file has no patch: %v", logo)
+	}
+}
+
 func TestPullCommits(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)

@@ -1,7 +1,9 @@
 package story
 
 import (
+	"encoding/base64"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
@@ -164,6 +166,17 @@ func Commit(message string) *CommitSpec {
 // File writes a file in the commit.
 func (c *CommitSpec) File(path, content string) *CommitSpec {
 	c.c.Files = append(c.c.Files, prdomain.File{Path: path, Content: content})
+	return c
+}
+
+// Binary writes a file of any bytes (an image, say) in the commit, carried
+// base64-encoded when it isn't UTF-8 text.
+func (c *CommitSpec) Binary(path string, content []byte) *CommitSpec {
+	f := prdomain.File{Path: path, Content: string(content)}
+	if !utf8.Valid(content) {
+		f = prdomain.File{Path: path, ContentBase64: base64.StdEncoding.EncodeToString(content)}
+	}
+	c.c.Files = append(c.c.Files, f)
 	return c
 }
 

@@ -2955,6 +2955,10 @@
           "patch": {
             "type": "string",
             "example": "@@ -132,7 +132,7 @@ module Test @@ -1000,7 +1000,7 @@ module Test"
+          },
+          "previous_filename": {
+            "type": "string",
+            "example": "file.txt"
           }
         },
         "required": [
