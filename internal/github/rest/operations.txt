@@ -43,6 +43,8 @@ pulls/list-comments-for-review
 pulls/list-review-comments
 pulls/list-review-comments-for-repo
 pulls/get-review-comment
+issues/get
+issues/list-for-repo
 issues/list-comments
 issues/list-comments-for-repo
 issues/get-comment

@@ -22,6 +22,8 @@ const (
 	causeSortLag    = "GitHub's sort key lags updatedAt for a few seconds"
 	causeEdge       = "some errors come from GitHub's edge, with its headers"
 	causeTieOrder   = "GitHub's same-second order on repository-wide comment lists follows no rule"
+	causeCountTie   = "GitHub's order among issues with the same comment count follows no rule"
+	causeMilestones = "milestone deletion is not modelled"
 	causeGitData    = "the Git Data API is not implemented"
 )
 
@@ -52,6 +54,8 @@ func headerDeclarations() []Declared {
 		{Cause: causeWeakETag, Reason: weak, Scenario: scReads, Steps: []int{42}, Where: etag, Kind: DivFormat},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scTies, Steps: []int{17, 19, 22, 23, 24}, Where: etag, Kind: DivFormat},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scLimits, Steps: []int{23}, Where: etag, Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scIssues, Steps: []int{50, 65}, Where: etag, Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scReviewDecision, Steps: []int{74}, Where: etag, Kind: DivFormat},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scLimits, Steps: []int{24}, Where: "status|body|header content-type|header link|header x-github-media-type"},
 		{Cause: causeLastMod, Reason: lastMod, Scenario: scPRBumps, Steps: []int{22, 30, 38, 46, 86, 94, 134, 167, 184, 360, 405}, Where: "header last-modified", Kind: DivOrder},
 		{Cause: cause304Type, Reason: ct304, Scenario: scLimits, Steps: []int{33}, Where: "header content-type", Kind: DivMissing},
@@ -77,6 +81,7 @@ func repoDeclarations() []Declared {
 		Declared{Cause: causeAutoInit, Reason: autoInit, Where: "body*repo.updated_at", Kind: DivOrder},
 		Declared{Cause: causeAutoInit, Reason: autoInit, Scenario: scReads, Where: "body*updated_at", Kind: DivOrder},
 		Declared{Cause: causeAutoInit, Reason: autoInit, Scenario: scReads, Where: "body*pushed_at", Kind: DivOrder},
+		Declared{Cause: causeAutoInit, Reason: autoInit, Scenario: scIssues, Steps: []int{2}, Where: "body.updated_at|header last-modified", Kind: DivOrder},
 	)
 }
 
@@ -116,6 +121,15 @@ func pullDeclarations() []Declared {
 		// in desc, 13:53:44 ascending in both (edges 116, 117, 119, 123).
 		Declared{Cause: causeTieOrder, Reason: "on GET /repos/{o}/{r}/issues/comments with sort=created or sort=updated, comments created in the same second come back in an order that isn't by ID, isn't reversed by direction, and differs from second to second; the twin breaks ties by ID in the sort's direction, as GitHub does on the per-PR list and in GraphQL (docs/domain-pull-requests.md)",
 			Scenario: scEdges, Steps: []int{116, 117, 119, 123}, Kind: DivTieOrder},
+		// sort=comments: #4 and #5 (one comment each) came 5, 4 both ways,
+		// while #1 and #3 (six each) came 3, 1 descending and 1, 3 ascending
+		// (issues 012, 013). The twin breaks ties by ID in the direction.
+		Declared{Cause: causeCountTie, Reason: "on GET /repos/{o}/{r}/issues?sort=comments, issues with the same count come back in an order that is by ID in one pair and not reversed by direction in another; the twin breaks ties by ID in the sort's direction, as its other keyset orders do",
+			Scenario: scIssues, Steps: []int{13}, Where: "body*"},
+		// The lab can't delete pr-bumps' milestone #1, which GitHub deleted
+		// in its cleanup, so milestone=1 still finds it.
+		Declared{Cause: causeMilestones, Reason: "the twin has no milestone_deleted event, so a milestone GitHub deleted (pr-bumps' cleanup) still exists in the lab world and milestone=1 is a 200, not GitHub's 422 (backlog: label-deletion-and-defaults)",
+			Scenario: scIssues, Steps: []int{31}, Where: "status|body|header cache-control|header etag|header vary"},
 		Declared{Cause: causeReviewEdit, Reason: reviewEdit, Scenario: scPRBumps, FromStep: 279, Where: "body*reviews.nodes[*].body", Kind: DivValue},
 	)
 }
@@ -155,14 +169,14 @@ func lagDeclarations(async string) []Declared {
 		lag(causeLabels, labelLag, scPRBumps, 67, 70),
 		// Pushes reach the PR about 1 s after pushed_at (contents API, the
 		// 2021 fast-forward); the force push didn't bump it at all.
-		lag(causeAsync, async, scPRBumps, 151, 152, 167, 172, 176, 181, 184),
+		lag(causeAsync, async, scPRBumps, 151, 152, 167, 168, 172, 176, 181, 184),
 		// The issue comment edit (03:50:50), read a second later, unseen.
 		lag(causeAsync, async, scPRBumps, 192),
 		// Writes that straddle a second: the review whose updatedAt is a
 		// second after its createdAt (251), the reply's bump a second after
 		// the reply (253), the review body edit's (285). The reviews' 10 s
 		// delay itself is modelled (the lab's updated_at_delay).
-		lag(causeAsync, async, scPRBumps, 251, 253, 285),
+		lag(causeAsync, async, scPRBumps, 249, 251, 253, 285),
 		// The head branch deleted 8 s after the merge, read before it showed.
 		lag(causeAsync, async, scPRBumps, 397),
 		// A review created a second before it was submitted (29), and the

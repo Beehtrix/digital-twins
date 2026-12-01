@@ -105,7 +105,8 @@ Repository-level causes the PR domain needs: `label_created` (name, colour, desc
 | `mergeable`, `mergeStateStatus`, `mergeable_state` | [Mergeability](#mergeability) |
 | `reviewDecision` | [Review decision](#review-decision) |
 | `authorAssociation` | [authorAssociation](#authorassociation) |
-| `totalCommentsCount` (GraphQL) | Observed to equal issue comments plus review comments plus reviews with a non-empty body on three PRs, and one more on a fourth (PR 9595: 6 against 5). Not core |
+| `totalCommentsCount` (GraphQL) | Observed to equal issue comments plus review comments plus reviews with a non-empty body on three PRs, and one more on a fourth (PR 9595: 6 against 5). The projection computes that rule in the tick (`total_comment_count`), and REST's issue list sorts by it (`sort=comments`): it fits every pull request of the `issues` capture's `sandbox-a`; `sandbox-b` #1 reads 3 against the rule's 4 (card 027) |
+| `closed_by` (REST issue) | Who closed the pull request, or merged it (the merger, not the author); `null` while open and again after a reopen (observed). GraphQL's pull request says it only in its timeline |
 
 **Core fields**
 

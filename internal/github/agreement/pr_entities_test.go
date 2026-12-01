@@ -2,8 +2,10 @@ package agreement
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
@@ -101,6 +103,58 @@ var pullOnlyREST = []reasoned{
 	{"base", "its ref, sha and repository are compared; label and user are REST-only"},
 }
 
+// issueCols are what REST's issue view of a pull request (issues/get and
+// issues/list-for-repo, card 026) says that GraphQL's pull request does too.
+var issueCols = append([]column{
+	{name: "id", rest: "id", gql: "databaseId", gqlMap: issueIDOf},
+	{name: "node_id", rest: "node_id", gql: "id"},
+	{name: "number", rest: "number", gql: "number"},
+	{name: "title", rest: "title", gql: "title"},
+	{name: "body", rest: "body", gql: "body"},
+	{name: "state", rest: "state", gql: "state", restMap: upper},
+	{name: "closed", rest: "state", gql: "closed", restMap: isClosed},
+	{name: "locked", rest: "locked", gql: "locked"},
+	{name: "active_lock_reason", rest: "active_lock_reason", gql: "activeLockReason", restMap: lockReason},
+	{name: "draft", rest: "draft", gql: "isDraft"},
+	{name: "user", rest: "user.login", gql: "author.login"},
+	{name: "author_association", rest: "author_association", gql: "authorAssociation"},
+	{name: "created_at", rest: "created_at", gql: "createdAt"},
+	{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
+	{name: "closed_at", rest: "closed_at", gql: "closedAt"},
+	{name: "merged_at", rest: "pull_request.merged_at", gql: "mergedAt"},
+	{name: "milestone", rest: "milestone.number", gql: "milestone.number"},
+	{name: "comments", rest: "comments", gql: "comments.totalCount"},
+	{name: "html_url", rest: "html_url", gql: "url"},
+}, rollupCols...)
+
+var issueOnlyREST = []reasoned{
+	{"url", "the API URL"},
+	{"*_url", "API and web URLs GraphQL has no field for"},
+	{"labels", "compared by the pull request labels entity"},
+	{"assignees", "compared by the pull request assignees entity"},
+	{"assignee", "the first assignee, 2022-11-28 only; compared through assignees"},
+	{"pull_request", "its merged_at is compared; the rest are URLs"},
+	{"reactions", "compared as counts"},
+	{"closed_by", "GraphQL's pull request has no closer but in its timeline, which isn't modelled; checked by the REST tests"},
+	{"state_reason", "documented constant: null on a pull request (observed)"},
+	{"type", "documented constant: no issue types"},
+	{"issue_field_values", "documented constant: no issue fields"},
+	{"performed_via_github_app", "documented constant: no App opens pull requests"},
+	{"sub_issues_summary", "REST-only: a pull request has no sub-issues"},
+	{"issue_dependencies_summary", "REST-only: a pull request has no dependencies"},
+	{"timeline_url", "an API URL"},
+}
+
+// issueIDOf reads GraphQL's databaseId (the pull request's, its sequence)
+// as the issue's: the sequence's first child ID (docs/rest-pull-requests.md).
+func issueIDOf(v any) any {
+	f, ok := v.(float64)
+	if !ok {
+		return v
+	}
+	return float64(ids.Child(int64(f), 1))
+}
+
 var labelCols = []column{
 	{name: "node_id", rest: "node_id", gql: "id"},
 	{name: "name", rest: "name", gql: "name"},
@@ -169,6 +223,8 @@ var commentOnlyREST = []reasoned{
 	{"*_url", "API URLs"},
 	{"_links", "REST's links, the URLs again"},
 	{"reactions", "compared as counts"},
+	{"performed_via_github_app", "documented constant: no App comments through the API"},
+	{"minimized", "documented constant: nothing minimises a comment"},
 	{"is_copilot_code_review", "documented constant: no Copilot reviews"},
 	{"copilot_code_review_*", "documented constants: no Copilot reviews"},
 	{"subject_type", "documented constant: every thread is on a line"},
@@ -247,6 +303,10 @@ var assigneeCols = []column{
 var reviewRequestCols = []column{
 	{name: "type", rest: "type", gql: "requestedReviewer.__typename"},
 }
+
+// issueDifferences are an issue view's: GraphQL's MERGED is REST's closed,
+// and a body null on REST is "" on GraphQL.
+var issueDifferences = []difference{mergedIsClosed, bodyNullIsEmpty}
 
 // pullDifferences are the pull request's declared differences.
 var pullDifferences = []difference{mergedIsClosed, bodyNullIsEmpty, crossRepository}
@@ -474,7 +534,46 @@ func prEntities() []entity {
 			},
 			differences: append([]difference{listWithoutCounts}, pullDifferences...),
 		},
-	}, append(append(children, prCommentEntities()...), prRepoCommentEntities()...)...)
+	}, slices.Concat(children, issueEntities(), prCommentEntities(), prRepoCommentEntities())...)
+}
+
+// issueEntities are a pull request read through REST's issues API (card
+// 026), against GraphQL's pull request.
+func issueEntities() []entity {
+	return []entity{
+		{
+			name: "pull request as an issue", ops: []string{"issues/get"}, nodeType: "PullRequest",
+			columns: issueCols, restOnly: issueOnlyREST, subjects: pulls,
+			rest: func(c *client, v world.Viewer, s string, _ variant) result {
+				return restOne(c, v, issueREST(s, ""), issueCols)
+			},
+			graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+				root, inner := pullRoots(s)
+				return gqlIn(c, v, root, inner, issueCols)
+			},
+			differences: issueDifferences,
+		},
+		{
+			name: "repository issues", ops: []string{"issues/list-for-repo"}, nodeType: "PullRequest",
+			columns: issueCols, restOnly: issueOnlyREST, subjects: repos,
+			// REST's default is open issues, newest first; every issue in
+			// the twin is a pull request.
+			variants: []variant{
+				{name: "REST's default (open, newest first)", rest: "", gql: "states: [OPEN], orderBy: {field: CREATED_AT, direction: DESC}"},
+				{name: "every state, oldest first", rest: "state=all&direction=asc"},
+				{name: "closed", rest: "state=closed&direction=asc", gql: "states: [CLOSED, MERGED]"},
+				{name: "updated asc", rest: "state=all&sort=updated&direction=asc", gql: "orderBy: {field: UPDATED_AT, direction: ASC}"},
+				{name: "updated desc", rest: "state=all&sort=updated", gql: "orderBy: {field: UPDATED_AT, direction: DESC}"},
+			},
+			rest: func(c *client, v world.Viewer, s string, vr variant) result {
+				return restMany(c, v, "/repos/"+s+"/issues?"+vr.rest, issueCols)
+			},
+			graphql: func(c *client, v world.Viewer, s string, vr variant) result {
+				return gqlMany(c, v, connection{root: gqlRepoRoot(s), field: "pullRequests", args: vr.gql}, issueCols)
+			},
+			differences: issueDifferences,
+		},
+	}
 }
 
 var simpleUserOnlyREST = []reasoned{

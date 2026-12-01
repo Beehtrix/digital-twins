@@ -89,6 +89,9 @@ type Pull struct {
 	// MergeCommit is the commit a merge made, nil unless merged.
 	MergeCommit *Commit
 	MergedBy    *orgproj.Account
+	// ClosedBy is who last closed or merged it, nil while open (REST's
+	// closed_by: observed null again after a reopen).
+	ClosedBy *orgproj.Account
 	// Milestone is nil without one.
 	Milestone                          *Milestone
 	CreatedAt, UpdatedAt               time.Time
@@ -98,6 +101,9 @@ type Pull struct {
 	// name (Comments are issue comments only, as REST's), and ReviewComments
 	// every review comment.
 	Commits, Comments, Reviews, ReviewComments int
+	// TotalComments is GraphQL's totalCommentsCount: issue comments, review
+	// comments and reviews with a body (docs/domain-pull-requests.md).
+	TotalComments int
 	// conflicting is what mergeability_calculated last said, nil if it never
 	// has or mergeable is hidden at the clock's now (mergeable.go).
 	conflicting *bool
@@ -131,6 +137,16 @@ const (
 	SortID      PullSort = ""
 	SortCreated PullSort = "created"
 	SortUpdated PullSort = "updated"
+	// SortComments is REST's issue list sort=comments: by TotalComments
+	// (observed 2026-12-01), keyset like the others.
+	SortComments PullSort = "comments"
+)
+
+// The values of PullQuery.Assignee and Milestone that aren't a login or a
+// number: none of them, or any.
+const (
+	FilterNone = "none"
+	FilterAny  = "*"
 )
 
 // PullQuery selects and orders a repository's pull requests.
@@ -146,6 +162,16 @@ type PullQuery struct {
 	Labels []string
 	// Base and Head keep pull requests with that base or head branch, if set.
 	Base, Head string
+	// AllLabels keeps pull requests with every one of these labels, ignoring
+	// case: REST's issue list (GitHub's documented rule).
+	AllLabels []string
+	// Creator keeps pull requests opened by that login, ignoring case.
+	Creator string
+	// Assignee is FilterNone, FilterAny or a login; Milestone is FilterNone,
+	// FilterAny or a milestone's number. Empty keeps all.
+	Assignee, Milestone string
+	// Since keeps pull requests updated at or after it, if set.
+	Since *time.Time
 }
 
 // pullColumns is the pulls row a read takes, in scanPull's order, from a query
@@ -154,6 +180,7 @@ const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, p.auth
 	p.is_draft, p.locked, p.lock_reason, p.base_branch, p.head_branch, p.head_sha, p.base_sha,
 	p.merge_commit_sha, p.merged_by_id, p.milestone_id, p.created_at, ` + pullUpdatedAt + `, p.closed_at, p.merged_at,
 	p.additions, p.deletions, p.changed_files, p.commit_count, p.comment_count, p.review_count, p.review_comment_count,
+	p.total_comment_count, p.closed_by_id,
 	CASE WHEN p.mergeable_hidden_until > ` + projection.ReadNow + ` THEN NULL ELSE p.conflicting END,
 	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch AND rr.required_approvals > 0)`
 
@@ -172,6 +199,7 @@ type pullRow struct {
 	Pull
 	authorID                int64
 	mergedByID, milestoneID sql.NullInt64
+	closedByID              sql.NullInt64
 	mergeSHA                sql.NullString
 	created, updated        string
 	closed, merged          sql.NullString
@@ -191,7 +219,7 @@ func scanPull(scan func(dest ...any) error) (pullRow, error) {
 		&x.draft, &x.locked, &x.lockReason, &x.BaseBranch, &x.HeadBranch, &x.headSHA, &x.baseSHA,
 		&x.mergeSHA, &x.mergedByID, &x.milestoneID, &x.created, &x.updated, &x.closed, &x.merged,
 		&x.Additions, &x.Deletions, &x.ChangedFiles, &x.Commits, &x.Comments, &x.Reviews, &x.ReviewComments,
-		&x.conflictKnown, &require); err != nil {
+		&x.TotalComments, &x.closedByID, &x.conflictKnown, &require); err != nil {
 		return pullRow{}, scanErr(err)
 	}
 	x.RequiresReview = require != 0
@@ -304,12 +332,11 @@ func (e *env) pull(ctx context.Context, x pullRow) (Pull, error) {
 	if p.Author, err = e.account(ctx, x.authorID); err != nil {
 		return Pull{}, err
 	}
-	if x.mergedByID.Valid {
-		m, err := e.account(ctx, x.mergedByID.Int64)
-		if err != nil {
-			return Pull{}, err
-		}
-		p.MergedBy = &m
+	if p.MergedBy, err = e.optionalAccount(ctx, x.mergedByID); err != nil {
+		return Pull{}, err
+	}
+	if p.ClosedBy, err = e.optionalAccount(ctx, x.closedByID); err != nil {
+		return Pull{}, err
 	}
 	if x.milestoneID.Valid {
 		if p.Milestone, err = e.milestone(ctx, p.PullRef, x.milestoneID.Int64); err != nil {
@@ -329,6 +356,18 @@ func (e *env) pull(ctx context.Context, x pullRow) (Pull, error) {
 	}
 	p.AuthorAssociation = assoc[x.authorID]
 	return p, nil
+}
+
+// optionalAccount is the account with the ID, or nil for a NULL one.
+func (e *env) optionalAccount(ctx context.Context, id sql.NullInt64) (*orgproj.Account, error) {
+	if !id.Valid {
+		return nil, nil //nolint:nilnil // no account is not an error
+	}
+	a, err := e.account(ctx, id.Int64)
+	if err != nil {
+		return nil, err
+	}
+	return &a, nil
 }
 
 // Pull returns the pull request with the number in the repository
@@ -385,6 +424,42 @@ func (q PullQuery) filters() (conds []string, args []any) {
 	if q.Head != "" {
 		conds, args = append(conds, `p.head_branch = ?`), append(args, q.Head)
 	}
+	c, a := q.issueFilters()
+	return append(conds, c...), append(args, a...)
+}
+
+// issueFilters are the conditions only REST's issue list sets (card 026).
+func (q PullQuery) issueFilters() (conds []string, args []any) {
+	for _, l := range q.AllLabels {
+		conds = append(conds, `EXISTS (SELECT 1 FROM pull_labels pl JOIN labels l ON l.id = pl.label_id WHERE pl.pull_id = p.id AND l.name_key = ?)`)
+		args = append(args, strings.ToLower(l))
+	}
+	if q.Creator != "" {
+		conds, args = append(conds, `p.author_id IN (SELECT id FROM actors WHERE login_key = ?)`), append(args, key(q.Creator))
+	}
+	switch q.Assignee {
+	case "":
+	case FilterNone:
+		conds = append(conds, `NOT EXISTS (SELECT 1 FROM pull_assignees pa WHERE pa.pull_id = p.id)`)
+	case FilterAny:
+		conds = append(conds, `EXISTS (SELECT 1 FROM pull_assignees pa WHERE pa.pull_id = p.id)`)
+	default:
+		conds = append(conds, `EXISTS (SELECT 1 FROM pull_assignees pa JOIN actors a ON a.id = pa.user_id WHERE pa.pull_id = p.id AND a.login_key = ?)`)
+		args = append(args, key(q.Assignee))
+	}
+	switch q.Milestone {
+	case "":
+	case FilterNone:
+		conds = append(conds, `p.milestone_id IS NULL`)
+	case FilterAny:
+		conds = append(conds, `p.milestone_id IS NOT NULL`)
+	default:
+		conds = append(conds, `p.milestone_id IN (SELECT id FROM milestones m WHERE m.repo_id = p.repo_id AND m.number = ?)`)
+		args = append(args, q.Milestone)
+	}
+	if q.Since != nil {
+		conds, args = append(conds, pullUpdatedAt+` >= ?`), append(args, projection.FormatTime(*q.Since))
+	}
 	return conds, args
 }
 
@@ -422,6 +497,9 @@ func (r *Reader) Pulls(ctx context.Context, v Viewer, repo string, q PullQuery) 
 		spec.Key, spec.CheckKey = "p.created_at", isTimestamp
 	case SortUpdated:
 		spec.Key, spec.CheckKey = pullUpdatedAt, isTimestamp
+	case SortComments:
+		// Zero-padded, so the count sorts as text as it does as a number.
+		spec.Key, spec.CheckKey = `printf('%010d', p.total_comment_count)`, isCount
 	default:
 		return projection.Paged[Pull]{}, fmt.Errorf("%w: %q", orgproj.ErrSort, q.Sort)
 	}
@@ -452,6 +530,19 @@ func (e *env) requirePull(ctx context.Context, pullID int64) (PullRef, error) {
 func isTimestamp(s string) bool {
 	_, err := projection.ParseTime(s)
 	return err == nil
+}
+
+// isCount says whether a cursor key suits the comments ordering: ten digits.
+func isCount(s string) bool {
+	if len(s) != 10 {
+		return false
+	}
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // mapPaged converts the items of a page, keeping its cursors and flags.

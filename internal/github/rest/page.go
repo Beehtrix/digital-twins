@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -124,6 +125,13 @@ func (x *exchange) link(path string, p pagination, total int) string {
 // the order they first appeared, the last value of a repeated one winning
 // (observed), and page appended if the request had none.
 func (x *exchange) queryWithPage(page int64) string {
+	return x.queryWith([][2]string{{"page", strconv.FormatInt(page, 10)}})
+}
+
+// queryWith re-encodes the request's query as queryWithPage does, with each
+// of set's names given its value in turn (in place, or appended if absent)
+// and the drop names removed.
+func (x *exchange) queryWith(set [][2]string, drop ...string) string {
 	var keys []string
 	vals := map[string]string{}
 	for part := range strings.SplitSeq(x.rawQuery, "&") {
@@ -144,13 +152,18 @@ func (x *exchange) queryWithPage(page int64) string {
 		}
 		vals[k] = v
 	}
-	if _, ok := vals["page"]; !ok {
-		keys = append(keys, "page")
+	for _, kv := range set {
+		if _, ok := vals[kv[0]]; !ok {
+			keys = append(keys, kv[0])
+		}
+		vals[kv[0]] = kv[1]
 	}
-	vals["page"] = strconv.FormatInt(page, 10)
-	pairs := make([]string, len(keys))
-	for i, k := range keys {
-		pairs[i] = url.QueryEscape(k) + "=" + url.QueryEscape(vals[k])
+	pairs := make([]string, 0, len(keys))
+	for _, k := range keys {
+		if slices.Contains(drop, k) {
+			continue
+		}
+		pairs = append(pairs, url.QueryEscape(k)+"="+url.QueryEscape(vals[k]))
 	}
 	return strings.Join(pairs, "&")
 }

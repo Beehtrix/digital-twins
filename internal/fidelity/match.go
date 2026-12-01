@@ -424,6 +424,8 @@ func (c *comparison) template(where, rec, twin string) string {
 			re.WriteString(`(\d+)`)
 		case clsSHA:
 			re.WriteString(`([0-9a-f]{40})`)
+		case clsCursor:
+			re.WriteString(`([^&>]+)`) // in a URL's query
 		default:
 			re.WriteString(`(.+?)`)
 		}

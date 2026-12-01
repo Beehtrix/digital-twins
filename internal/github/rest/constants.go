@@ -157,3 +157,25 @@ func verification(prproj.Commit) *obj {
 	return newObj().set("verified", false).set("reason", "unsigned").set("signature", nil).
 		set("payload", nil).set("verified_at", nil)
 }
+
+// The constants of a pull request read as an issue, and of an issue comment
+// (card 026). None of prSafe's events sets an issue type, an issue field, a
+// state reason or a minimised comment.
+
+// stateReason is null: GitHub gives a pull request none, closed, merged or
+// reopened (observed 2026-11-29 and 2026-12-01 on each).
+func stateReason(prproj.Pull) any { return nil }
+
+// issueType is null: issue types are an issue's, and the twin has none.
+func issueType(prproj.Pull) any { return nil }
+
+// issueFieldValues is empty: the twin has no issue fields.
+func issueFieldValues(prproj.Pull) []any { return []any{} }
+
+// issuePerformedViaApp is null: a pull request is opened by a user (a bot
+// can't: opening needs write, docs/pull-request-events.md), not through an
+// App.
+func issuePerformedViaApp(prproj.Pull) any { return nil }
+
+// commentMinimized is null: nothing minimises (hides) a comment.
+func commentMinimized(prproj.IssueComment) any { return nil }

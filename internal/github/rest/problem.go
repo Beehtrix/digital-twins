@@ -46,6 +46,28 @@ type problem struct {
 	status  int
 	message string
 	docs    string
+	// invalid is a validation failure's errors list.
+	invalid []invalidField
+}
+
+// invalidField is one entry of GitHub's "Validation Failed" errors, in
+// GitHub's key order (observed 2026-12-01 on the issue list's state and
+// milestone).
+type invalidField struct {
+	Value    string `json:"value"`
+	Resource string `json:"resource"`
+	Field    string `json:"field"`
+	Code     string `json:"code"`
+}
+
+// invalidParam is GitHub's 422 for a query parameter it rejects, with its
+// documentation URL for the case.
+func (x *exchange) invalidParam(resource, field, value, docs string) error {
+	x.problem = &problem{
+		status: http.StatusUnprocessableEntity, message: "Validation Failed", docs: docs,
+		invalid: []invalidField{{Value: value, Resource: resource, Field: field, Code: "invalid"}},
+	}
+	return ErrProblem
 }
 
 type exchangeKey struct{}

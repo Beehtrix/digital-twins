@@ -9,6 +9,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
 
@@ -284,8 +285,14 @@ func (s *service) reactions(ctx context.Context, v auth.Viewer, pullID int64, su
 	return o, nil
 }
 
-// issueComment is an issue comment on a pull request.
+// issueComment is an issue comment on a pull request. A comment by an App's
+// bot was made through the App, which GitHub names in
+// performed_via_github_app; the twin doesn't serve the App's object yet, so
+// that comment is not implemented rather than a null that says no App.
 func (s *service) issueComment(ctx context.Context, x *exchange, v auth.Viewer, c prproj.IssueComment) (*obj, error) {
+	if c.Author.Kind == orgproj.KindBot {
+		return nil, x.notImplemented("performed_via_github_app on an App's comment")
+	}
 	api := fmt.Sprintf("%s/issues/comments/%d", x.repoAPI(c.Repo), c.ID)
 	reactions, err := s.reactions(ctx, v, c.PullRef.ID, prdomain.OnIssueComment, c.ID, api)
 	if err != nil {
@@ -297,7 +304,8 @@ func (s *service) issueComment(ctx context.Context, x *exchange, v auth.Viewer, 
 		set("user", x.simpleUser(c.Author.Actor)).
 		set("created_at", timestamp(c.CreatedAt)).set("updated_at", timestamp(c.UpdatedAt)).
 		set("issue_url", x.pullURLs(c.PullRef).issue).set("author_association", string(c.AuthorAssociation)).
-		set("reactions", reactions), nil
+		set("performed_via_github_app", nil).set("reactions", reactions).
+		set("minimized", commentMinimized(c)), nil
 }
 
 // review is a pull-request-review. The twin has no pending reviews, so every

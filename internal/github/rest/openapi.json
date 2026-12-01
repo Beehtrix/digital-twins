@@ -768,6 +768,142 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/issues": {
+      "get": {
+        "summary": "List repository issues",
+        "description": "List issues in a repository. Only open issues will be listed.\n\n> [!NOTE]\n> GitHub's REST API considers every pull request an issue, but not every issue is a pull request. For this reason, \"Issues\" endpoints may return both issues and pull requests in the response. You can identify pull requests by the `pull_request` key. Be aware that the `id` of a pull request returned from \"Issues\" endpoints will be an _issue id_. To find out the pull request id, use the \"[List pull requests](https://docs.github.com/rest/pulls/pulls#list-pull-requests)\" endpoint.\n\nThis endpoint supports the following custom media types. For more information, see \"[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types).\"\n\n- **`application/vnd.github.raw+json`**: Returns the raw markdown body. Response will include `body`. This is the default if you do not pass any specific media type.\n- **`application/vnd.github.text+json`**: Returns a text only representation of the markdown body. Response will include `body_text`.\n- **`application/vnd.github.html+json`**: Returns HTML rendered from the body's markdown. Response will include `body_html`.\n- **`application/vnd.github.full+json`**: Returns raw, text, and HTML representations. Response will include `body`, `body_text`, and `body_html`.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/list-for-repo",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/issues#list-repository-issues"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "milestone",
+            "description": "If an `integer` is passed, it should refer to a milestone by its `number` field. If the string `*` is passed, issues with any milestone are accepted. If the string `none` is passed, issues without milestones are returned.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "description": "Indicates the state of the issues to return.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignee",
+            "description": "Can be the name of a user. Pass in `none` for issues with no assigned user, and `*` for issues assigned to any user.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "description": "Can be the name of an issue type. If the string `*` is passed, issues with any type are accepted. If the string `none` is passed, issues without type are returned.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "creator",
+            "description": "The user that created the issue.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mentioned",
+            "description": "A user that's mentioned in the issue.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "issue_field_values",
+            "description": "A comma-separated list of issue field filters in `field_slug:value` format.\nOnly issues matching all specified field values are returned.\nRequires issue fields to be enabled for the repository. Supports both\nuser-owned and organization-owned repositories. Field availability depends\non the owner's issue field visibility settings and the caller's access.\nFor example, `priority:Urgent,severity:High` filters\nissues where the `priority` field is `Urgent` AND the `severity` field is\n`High`.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/labels"
+          },
+          {
+            "name": "sort",
+            "description": "What to sort results by.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/direction"
+          },
+          {
+            "$ref": "#/components/parameters/since"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/issue"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "301": {
+            "$ref": "#/components/responses/moved_permanently"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "issues"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/issues/comments": {
       "get": {
         "summary": "List issue comments for a repository",
@@ -953,6 +1089,61 @@
           "enabledForGitHubApps": true,
           "category": "reactions",
           "subcategory": "reactions"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/issues/{issue_number}": {
+      "get": {
+        "summary": "Get an issue",
+        "description": "The API returns a [`301 Moved Permanently` status](https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api#follow-redirects) if the issue was\n[transferred](https://docs.github.com/articles/transferring-an-issue-to-another-repository/) to another repository. If\nthe issue was transferred to or deleted from a repository where the authenticated user lacks read access, the API\nreturns a `404 Not Found` status. If the issue was deleted from a repository where the authenticated user has read\naccess, the API returns a `410 Gone` status. To receive webhook events for transferred and deleted issues, subscribe\nto the [`issues`](https://docs.github.com/webhooks/event-payloads/#issues) webhook.\n\n> [!NOTE]\n> GitHub's REST API considers every pull request an issue, but not every issue is a pull request. For this reason, \"Issues\" endpoints may return both issues and pull requests in the response. You can identify pull requests by the `pull_request` key. Be aware that the `id` of a pull request returned from \"Issues\" endpoints will be an _issue id_. To find out the pull request id, use the \"[List pull requests](https://docs.github.com/rest/pulls/pulls#list-pull-requests)\" endpoint.\n\nThis endpoint supports the following custom media types. For more information, see \"[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types).\"\n\n- **`application/vnd.github.raw+json`**: Returns the raw markdown body. Response will include `body`. This is the default if you do not pass any specific media type.\n- **`application/vnd.github.text+json`**: Returns a text only representation of the markdown body. Response will include `body_text`.\n- **`application/vnd.github.html+json`**: Returns HTML rendered from the body's markdown. Response will include `body_html`.\n- **`application/vnd.github.full+json`**: Returns raw, text, and HTML representations. Response will include `body`, `body_text`, and `body_html`.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/get",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/issues#get-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/issue"
+                }
+              }
+            }
+          },
+          "301": {
+            "$ref": "#/components/responses/moved_permanently"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "issues"
         }
       }
     },
@@ -2342,6 +2533,14 @@
           "format": "int64"
         }
       },
+      "direction": {
+        "name": "direction",
+        "description": "The direction to sort the results by.",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
       "issue-number": {
         "name": "issue_number",
         "description": "The number that identifies the issue.",
@@ -2349,6 +2548,14 @@
         "required": true,
         "schema": {
           "type": "integer"
+        }
+      },
+      "labels": {
+        "name": "labels",
+        "description": "A list of comma separated label names. Example: `bug,ui,@high`",
+        "in": "query",
+        "schema": {
+          "type": "string"
         }
       },
       "org": {
@@ -3406,6 +3613,237 @@
           "updated_at"
         ]
       },
+      "issue": {
+        "title": "Issue",
+        "description": "Issues are a great way to keep track of tasks, enhancements, and bugs for your projects.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "url": {
+            "description": "URL for the issue",
+            "example": "https://api.github.com/repositories/42/issues/1",
+            "type": "string"
+          },
+          "repository_url": {
+            "type": "string"
+          },
+          "labels_url": {
+            "type": "string"
+          },
+          "comments_url": {
+            "type": "string"
+          },
+          "events_url": {
+            "type": "string"
+          },
+          "html_url": {
+            "type": "string"
+          },
+          "number": {
+            "description": "Number uniquely identifying the issue within its repository",
+            "example": 42,
+            "type": "integer"
+          },
+          "state": {
+            "description": "State of the issue; either 'open' or 'closed'",
+            "example": "open",
+            "type": "string"
+          },
+          "state_reason": {
+            "description": "The reason for the current state",
+            "example": "not_planned",
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "completed",
+              "reopened",
+              "not_planned",
+              "duplicate"
+            ]
+          },
+          "title": {
+            "description": "Title of the issue",
+            "example": "Widget creation fails in Safari on OS X 10.8",
+            "type": "string"
+          },
+          "body": {
+            "description": "Contents of the issue",
+            "example": "It looks like the new widget form is broken on Safari. When I try and create the widget, Safari crashes. This is reproducible on 10.8, but not 10.9. Maybe a browser bug?",
+            "type": "string",
+            "nullable": true
+          },
+          "user": {
+            "$ref": "#/components/schemas/nullable-simple-user"
+          },
+          "labels": {
+            "description": "Labels to associate with this issue; pass one or more label names to replace the set of labels on this issue; send an empty array to clear all labels from the issue; note that the labels are silently dropped for users without push access to the repository",
+            "example": [
+              "bug",
+              "registration"
+            ],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "node_id": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "color": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "default": {
+                  "type": "boolean"
+                },
+                "archived_by": {
+                  "description": "The user who archived the label, or `null` if it has not been archived.",
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/simple-user"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "assignee": {
+            "$ref": "#/components/schemas/nullable-simple-user"
+          },
+          "assignees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/simple-user"
+            }
+          },
+          "milestone": {
+            "$ref": "#/components/schemas/nullable-milestone"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "active_lock_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "comments": {
+            "type": "integer"
+          },
+          "pull_request": {
+            "type": "object",
+            "properties": {
+              "merged_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "diff_url": {
+                "type": "string",
+                "nullable": true
+              },
+              "html_url": {
+                "type": "string",
+                "nullable": true
+              },
+              "patch_url": {
+                "type": "string",
+                "nullable": true
+              },
+              "url": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "diff_url",
+              "html_url",
+              "patch_url",
+              "url"
+            ]
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "closed_by": {
+            "$ref": "#/components/schemas/nullable-simple-user"
+          },
+          "timeline_url": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/issue-type"
+          },
+          "performed_via_github_app": {
+            "$ref": "#/components/schemas/nullable-integration"
+          },
+          "author_association": {
+            "$ref": "#/components/schemas/author-association"
+          },
+          "reactions": {
+            "$ref": "#/components/schemas/reaction-rollup"
+          },
+          "issue_field_values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/issue-field-value"
+            }
+          }
+        },
+        "required": [
+          "closed_at",
+          "comments",
+          "comments_url",
+          "events_url",
+          "html_url",
+          "id",
+          "node_id",
+          "labels",
+          "labels_url",
+          "milestone",
+          "number",
+          "repository_url",
+          "state",
+          "locked",
+          "title",
+          "url",
+          "user",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "issue-comment": {
         "title": "Issue Comment",
         "description": "Comments provide a way for people to collaborate on an issue.",
@@ -3452,8 +3890,14 @@
           "author_association": {
             "$ref": "#/components/schemas/author-association"
           },
+          "performed_via_github_app": {
+            "$ref": "#/components/schemas/nullable-integration"
+          },
           "reactions": {
             "$ref": "#/components/schemas/reaction-rollup"
+          },
+          "minimized": {
+            "$ref": "#/components/schemas/nullable-issue-comment-minimized"
           }
         },
         "required": [
@@ -3465,6 +3909,90 @@
           "url",
           "created_at",
           "updated_at"
+        ]
+      },
+      "issue-field-value": {
+        "title": "Issue Field Value",
+        "description": "A value assigned to an issue field",
+        "type": "object",
+        "properties": {
+          "issue_field_id": {
+            "description": "Unique identifier for the issue field.",
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "node_id": {
+            "type": "string",
+            "example": "IFT_GDKND"
+          },
+          "data_type": {
+            "description": "The data type of the issue field",
+            "type": "string",
+            "enum": [
+              "text",
+              "single_select",
+              "multi_select",
+              "number",
+              "date"
+            ],
+            "example": "text"
+          },
+          "value": {
+            "description": "The value of the issue field",
+            "anyOf": [
+              {
+                "type": "string",
+                "example": "Sample text"
+              },
+              {
+                "type": "number",
+                "example": 42.5
+              },
+              {
+                "type": "integer",
+                "example": 1
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "issue_field_id",
+          "node_id",
+          "data_type",
+          "value"
+        ]
+      },
+      "issue-type": {
+        "title": "Issue Type",
+        "description": "The type assigned to the issue. This is only present for issues in repositories where issue types are supported.",
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The unique identifier of the issue type."
+          },
+          "node_id": {
+            "type": "string",
+            "description": "The node identifier of the issue type."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the issue type."
+          },
+          "description": {
+            "type": "string",
+            "description": "The description of the issue type.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "node_id",
+          "name",
+          "description"
         ]
       },
       "link": {
@@ -4000,6 +4528,50 @@
             "example": "\"2007-10-29T02:42:39.000-07:00\""
           }
         },
+        "nullable": true
+      },
+      "nullable-integration": {
+        "title": "GitHub app",
+        "description": "GitHub apps are a new way to extend GitHub. They can be installed directly on organizations and user accounts and granted access to specific repositories. They come with granular permissions and built-in webhooks. GitHub apps are first class actors within GitHub.",
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the GitHub app",
+            "example": 37,
+            "type": "integer"
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDExOkludGVncmF0aW9uMQ=="
+          },
+          "name": {
+            "description": "The name of the GitHub app",
+            "example": "Probot Owners",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "node_id",
+          "name"
+        ]
+      },
+      "nullable-issue-comment-minimized": {
+        "title": "Minimized Issue Comment",
+        "description": "Details about why an issue comment was minimized.",
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "The reason the comment was minimized.",
+            "type": "string",
+            "nullable": true,
+            "example": "low-quality"
+          }
+        },
+        "required": [
+          "reason"
+        ],
         "nullable": true
       },
       "nullable-milestone": {

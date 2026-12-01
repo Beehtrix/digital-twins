@@ -14,6 +14,39 @@ type Handler interface {
 	//
 	// GET /installation/repositories
 	AppsListReposAccessibleToInstallation(ctx context.Context, params AppsListReposAccessibleToInstallationParams) (AppsListReposAccessibleToInstallationRes, error)
+	// IssuesGet implements issues/get operation.
+	//
+	// The API returns a [301 Moved Permanently status] if the issue was [transferred] to another
+	// repository. If the issue was transferred to or deleted from a repository where the authenticated
+	// user lacks read access, the API returns a `404 Not Found` status. If the issue was deleted from a
+	// repository where the authenticated user has read access, the API returns a `410 Gone` status. To
+	// receive webhook events for transferred and deleted issues, subscribe to the [issues] webhook.
+	//
+	// 	[!NOTE] GitHub's REST API considers every pull request an issue, but not every issue is a pull
+	// 	request. For this reason, "Issues" endpoints may return both issues and pull requests in the
+	// 	response. You can identify pull requests by the `pull_request` key. Be aware that the `id` of a
+	// 	pull request returned from "Issues" endpoints will be an issue id. To find out the pull request id,
+	// 	use the "[List pull requests]" endpoint.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [301 Moved Permanently status]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api#follow-redirects
+	// [transferred]: https://docs.github.com/articles/transferring-an-issue-to-another-repository/
+	// [issues]: https://docs.github.com/webhooks/event-payloads/#issues
+	// [List pull requests]: https://docs.github.com/rest/pulls/pulls#list-pull-requests
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}
+	IssuesGet(ctx context.Context, params IssuesGetParams) (IssuesGetRes, error)
 	// IssuesGetComment implements issues/get-comment operation.
 	//
 	// You can use the REST API to get comments on issues and pull requests. Every pull request is an
@@ -78,6 +111,32 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/issues/comments
 	IssuesListCommentsForRepo(ctx context.Context, params IssuesListCommentsForRepoParams) (IssuesListCommentsForRepoRes, error)
+	// IssuesListForRepo implements issues/list-for-repo operation.
+	//
+	// List issues in a repository. Only open issues will be listed.
+	//
+	// 	[!NOTE] GitHub's REST API considers every pull request an issue, but not every issue is a pull
+	// 	request. For this reason, "Issues" endpoints may return both issues and pull requests in the
+	// 	response. You can identify pull requests by the `pull_request` key. Be aware that the `id` of a
+	// 	pull request returned from "Issues" endpoints will be an issue id. To find out the pull request id,
+	// 	use the "[List pull requests]" endpoint.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [List pull requests]: https://docs.github.com/rest/pulls/pulls#list-pull-requests
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/issues
+	IssuesListForRepo(ctx context.Context, params IssuesListForRepoParams) (IssuesListForRepoRes, error)
 	// OrgsCheckMembershipForUser implements orgs/check-membership-for-user operation.
 	//
 	// Check if a user is, publicly or privately, a member of the organization.

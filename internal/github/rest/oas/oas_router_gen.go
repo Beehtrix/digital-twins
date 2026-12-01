@@ -535,32 +535,160 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 							}
 
-						case 'i': // Prefix: "issues/"
+						case 'i': // Prefix: "issues"
 
-							if l := len("issues/"); len(elem) >= l && elem[0:l] == "issues/" {
+							if l := len("issues"); len(elem) >= l && elem[0:l] == "issues" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								break
+								switch r.Method {
+								case "GET":
+									s.handleIssuesListForRepoRequest([2]string{
+										args[0],
+										args[1],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "GET",
+										allowedHeaders: nil,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
 							}
 							switch elem[0] {
-							case 'c': // Prefix: "comments"
-								origElem := elem
-								if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+							case '/': // Prefix: "/"
+
+								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
 								if len(elem) == 0 {
+									break
+								}
+								switch elem[0] {
+								case 'c': // Prefix: "comments"
+									origElem := elem
+									if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										switch r.Method {
+										case "GET":
+											s.handleIssuesListCommentsForRepoRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
+
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										// Param: "comment_id"
+										// Match until "/"
+										idx := strings.IndexByte(elem, '/')
+										if idx < 0 {
+											idx = len(elem)
+										}
+										args[2] = elem[:idx]
+										elem = elem[idx:]
+
+										if len(elem) == 0 {
+											switch r.Method {
+											case "GET":
+												s.handleIssuesGetCommentRequest([3]string{
+													args[0],
+													args[1],
+													args[2],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "GET",
+													allowedHeaders: nil,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
+										}
+										switch elem[0] {
+										case '/': // Prefix: "/reactions"
+
+											if l := len("/reactions"); len(elem) >= l && elem[0:l] == "/reactions" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch r.Method {
+												case "GET":
+													s.handleReactionsListForIssueCommentRequest([3]string{
+														args[0],
+														args[1],
+														args[2],
+													}, elemIsEscaped, w, r)
+												default:
+													s.notAllowed(w, r, notAllowedParams{
+														allowedMethods: "GET",
+														allowedHeaders: nil,
+														acceptPost:     "",
+														acceptPatch:    "",
+													})
+												}
+
+												return
+											}
+
+										}
+
+									}
+
+									elem = origElem
+								}
+								// Param: "issue_number"
+								// Match until "/"
+								idx := strings.IndexByte(elem, '/')
+								if idx < 0 {
+									idx = len(elem)
+								}
+								args[2] = elem[:idx]
+								elem = elem[idx:]
+
+								if len(elem) == 0 {
 									switch r.Method {
 									case "GET":
-										s.handleIssuesListCommentsForRepoRequest([2]string{
+										s.handleIssuesGetRequest([3]string{
 											args[0],
 											args[1],
+											args[2],
 										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
@@ -582,38 +710,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										break
 									}
 
-									// Param: "comment_id"
-									// Match until "/"
-									idx := strings.IndexByte(elem, '/')
-									if idx < 0 {
-										idx = len(elem)
-									}
-									args[2] = elem[:idx]
-									elem = elem[idx:]
-
 									if len(elem) == 0 {
-										switch r.Method {
-										case "GET":
-											s.handleIssuesGetCommentRequest([3]string{
-												args[0],
-												args[1],
-												args[2],
-											}, elemIsEscaped, w, r)
-										default:
-											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
-												allowedHeaders: nil,
-												acceptPost:     "",
-												acceptPatch:    "",
-											})
-										}
-
-										return
+										break
 									}
 									switch elem[0] {
-									case '/': // Prefix: "/reactions"
+									case 'c': // Prefix: "comments"
 
-										if l := len("/reactions"); len(elem) >= l && elem[0:l] == "/reactions" {
+										if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
 											elem = elem[l:]
 										} else {
 											break
@@ -623,7 +726,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 											// Leaf node.
 											switch r.Method {
 											case "GET":
-												s.handleReactionsListForIssueCommentRequest([3]string{
+												s.handleIssuesListCommentsRequest([3]string{
 													args[0],
 													args[1],
 													args[2],
@@ -640,93 +743,35 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 											return
 										}
 
-									}
+									case 'r': // Prefix: "reactions"
 
-								}
-
-								elem = origElem
-							}
-							// Param: "issue_number"
-							// Match until "/"
-							idx := strings.IndexByte(elem, '/')
-							if idx < 0 {
-								idx = len(elem)
-							}
-							args[2] = elem[:idx]
-							elem = elem[idx:]
-
-							if len(elem) == 0 {
-								break
-							}
-							switch elem[0] {
-							case '/': // Prefix: "/"
-
-								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-									elem = elem[l:]
-								} else {
-									break
-								}
-
-								if len(elem) == 0 {
-									break
-								}
-								switch elem[0] {
-								case 'c': // Prefix: "comments"
-
-									if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
-										elem = elem[l:]
-									} else {
-										break
-									}
-
-									if len(elem) == 0 {
-										// Leaf node.
-										switch r.Method {
-										case "GET":
-											s.handleIssuesListCommentsRequest([3]string{
-												args[0],
-												args[1],
-												args[2],
-											}, elemIsEscaped, w, r)
-										default:
-											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
-												allowedHeaders: nil,
-												acceptPost:     "",
-												acceptPatch:    "",
-											})
+										if l := len("reactions"); len(elem) >= l && elem[0:l] == "reactions" {
+											elem = elem[l:]
+										} else {
+											break
 										}
 
-										return
-									}
+										if len(elem) == 0 {
+											// Leaf node.
+											switch r.Method {
+											case "GET":
+												s.handleReactionsListForIssueRequest([3]string{
+													args[0],
+													args[1],
+													args[2],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "GET",
+													allowedHeaders: nil,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
 
-								case 'r': // Prefix: "reactions"
-
-									if l := len("reactions"); len(elem) >= l && elem[0:l] == "reactions" {
-										elem = elem[l:]
-									} else {
-										break
-									}
-
-									if len(elem) == 0 {
-										// Leaf node.
-										switch r.Method {
-										case "GET":
-											s.handleReactionsListForIssueRequest([3]string{
-												args[0],
-												args[1],
-												args[2],
-											}, elemIsEscaped, w, r)
-										default:
-											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
-												allowedHeaders: nil,
-												acceptPost:     "",
-												acceptPatch:    "",
-											})
+											return
 										}
 
-										return
 									}
 
 								}
@@ -1927,117 +1972,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 							}
 
-						case 'i': // Prefix: "issues/"
+						case 'i': // Prefix: "issues"
 
-							if l := len("issues/"); len(elem) >= l && elem[0:l] == "issues/" {
+							if l := len("issues"); len(elem) >= l && elem[0:l] == "issues" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								break
-							}
-							switch elem[0] {
-							case 'c': // Prefix: "comments"
-								origElem := elem
-								if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
-									elem = elem[l:]
-								} else {
-									break
+								switch method {
+								case "GET":
+									r.name = IssuesListForRepoOperation
+									r.summary = "List repository issues"
+									r.operationID = "issues/list-for-repo"
+									r.operationGroup = ""
+									r.pathPattern = "/repos/{owner}/{repo}/issues"
+									r.args = args
+									r.count = 2
+									return r, true
+								default:
+									return
 								}
-
-								if len(elem) == 0 {
-									switch method {
-									case "GET":
-										r.name = IssuesListCommentsForRepoOperation
-										r.summary = "List issue comments for a repository"
-										r.operationID = "issues/list-comments-for-repo"
-										r.operationGroup = ""
-										r.pathPattern = "/repos/{owner}/{repo}/issues/comments"
-										r.args = args
-										r.count = 2
-										return r, true
-									default:
-										return
-									}
-								}
-								switch elem[0] {
-								case '/': // Prefix: "/"
-
-									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-										elem = elem[l:]
-									} else {
-										break
-									}
-
-									// Param: "comment_id"
-									// Match until "/"
-									idx := strings.IndexByte(elem, '/')
-									if idx < 0 {
-										idx = len(elem)
-									}
-									args[2] = elem[:idx]
-									elem = elem[idx:]
-
-									if len(elem) == 0 {
-										switch method {
-										case "GET":
-											r.name = IssuesGetCommentOperation
-											r.summary = "Get an issue comment"
-											r.operationID = "issues/get-comment"
-											r.operationGroup = ""
-											r.pathPattern = "/repos/{owner}/{repo}/issues/comments/{comment_id}"
-											r.args = args
-											r.count = 3
-											return r, true
-										default:
-											return
-										}
-									}
-									switch elem[0] {
-									case '/': // Prefix: "/reactions"
-
-										if l := len("/reactions"); len(elem) >= l && elem[0:l] == "/reactions" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										if len(elem) == 0 {
-											// Leaf node.
-											switch method {
-											case "GET":
-												r.name = ReactionsListForIssueCommentOperation
-												r.summary = "List reactions for an issue comment"
-												r.operationID = "reactions/list-for-issue-comment"
-												r.operationGroup = ""
-												r.pathPattern = "/repos/{owner}/{repo}/issues/comments/{comment_id}/reactions"
-												r.args = args
-												r.count = 3
-												return r, true
-											default:
-												return
-											}
-										}
-
-									}
-
-								}
-
-								elem = origElem
-							}
-							// Param: "issue_number"
-							// Match until "/"
-							idx := strings.IndexByte(elem, '/')
-							if idx < 0 {
-								idx = len(elem)
-							}
-							args[2] = elem[:idx]
-							elem = elem[idx:]
-
-							if len(elem) == 0 {
-								break
 							}
 							switch elem[0] {
 							case '/': // Prefix: "/"
@@ -2053,7 +2009,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								}
 								switch elem[0] {
 								case 'c': // Prefix: "comments"
-
+									origElem := elem
 									if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
 										elem = elem[l:]
 									} else {
@@ -2061,45 +2017,172 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									}
 
 									if len(elem) == 0 {
-										// Leaf node.
 										switch method {
 										case "GET":
-											r.name = IssuesListCommentsOperation
-											r.summary = "List issue comments"
-											r.operationID = "issues/list-comments"
+											r.name = IssuesListCommentsForRepoOperation
+											r.summary = "List issue comments for a repository"
+											r.operationID = "issues/list-comments-for-repo"
 											r.operationGroup = ""
-											r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}/comments"
+											r.pathPattern = "/repos/{owner}/{repo}/issues/comments"
 											r.args = args
-											r.count = 3
+											r.count = 2
 											return r, true
 										default:
 											return
 										}
 									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
 
-								case 'r': // Prefix: "reactions"
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
 
-									if l := len("reactions"); len(elem) >= l && elem[0:l] == "reactions" {
+										// Param: "comment_id"
+										// Match until "/"
+										idx := strings.IndexByte(elem, '/')
+										if idx < 0 {
+											idx = len(elem)
+										}
+										args[2] = elem[:idx]
+										elem = elem[idx:]
+
+										if len(elem) == 0 {
+											switch method {
+											case "GET":
+												r.name = IssuesGetCommentOperation
+												r.summary = "Get an issue comment"
+												r.operationID = "issues/get-comment"
+												r.operationGroup = ""
+												r.pathPattern = "/repos/{owner}/{repo}/issues/comments/{comment_id}"
+												r.args = args
+												r.count = 3
+												return r, true
+											default:
+												return
+											}
+										}
+										switch elem[0] {
+										case '/': // Prefix: "/reactions"
+
+											if l := len("/reactions"); len(elem) >= l && elem[0:l] == "/reactions" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch method {
+												case "GET":
+													r.name = ReactionsListForIssueCommentOperation
+													r.summary = "List reactions for an issue comment"
+													r.operationID = "reactions/list-for-issue-comment"
+													r.operationGroup = ""
+													r.pathPattern = "/repos/{owner}/{repo}/issues/comments/{comment_id}/reactions"
+													r.args = args
+													r.count = 3
+													return r, true
+												default:
+													return
+												}
+											}
+
+										}
+
+									}
+
+									elem = origElem
+								}
+								// Param: "issue_number"
+								// Match until "/"
+								idx := strings.IndexByte(elem, '/')
+								if idx < 0 {
+									idx = len(elem)
+								}
+								args[2] = elem[:idx]
+								elem = elem[idx:]
+
+								if len(elem) == 0 {
+									switch method {
+									case "GET":
+										r.name = IssuesGetOperation
+										r.summary = "Get an issue"
+										r.operationID = "issues/get"
+										r.operationGroup = ""
+										r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}"
+										r.args = args
+										r.count = 3
+										return r, true
+									default:
+										return
+									}
+								}
+								switch elem[0] {
+								case '/': // Prefix: "/"
+
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 										elem = elem[l:]
 									} else {
 										break
 									}
 
 									if len(elem) == 0 {
-										// Leaf node.
-										switch method {
-										case "GET":
-											r.name = ReactionsListForIssueOperation
-											r.summary = "List reactions for an issue"
-											r.operationID = "reactions/list-for-issue"
-											r.operationGroup = ""
-											r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}/reactions"
-											r.args = args
-											r.count = 3
-											return r, true
-										default:
-											return
+										break
+									}
+									switch elem[0] {
+									case 'c': // Prefix: "comments"
+
+										if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+											elem = elem[l:]
+										} else {
+											break
 										}
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch method {
+											case "GET":
+												r.name = IssuesListCommentsOperation
+												r.summary = "List issue comments"
+												r.operationID = "issues/list-comments"
+												r.operationGroup = ""
+												r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}/comments"
+												r.args = args
+												r.count = 3
+												return r, true
+											default:
+												return
+											}
+										}
+
+									case 'r': // Prefix: "reactions"
+
+										if l := len("reactions"); len(elem) >= l && elem[0:l] == "reactions" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch method {
+											case "GET":
+												r.name = ReactionsListForIssueOperation
+												r.summary = "List reactions for an issue"
+												r.operationID = "reactions/list-for-issue"
+												r.operationGroup = ""
+												r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}/reactions"
+												r.args = args
+												r.count = 3
+												return r, true
+											default:
+												return
+											}
+										}
+
 									}
 
 								}

@@ -87,7 +87,10 @@ func applyFields(src *object, later []*object, fields []fieldSet) error {
 
 // resolveSet finds the object a fields.txt set names in a description: a
 // component schema, or an inline object inside one ("pull-request.head"),
-// stepping through properties and into an array's items.
+// stepping through properties and into an array's items. An array whose
+// items are a oneOf of a string and an object (an issue's labels: names in a
+// request, objects in a response) is made an array of the object, which is
+// all a response sends.
 func resolveSet(doc *object, set string) (*object, error) {
 	components, err := doc.child("components")
 	if err != nil {
@@ -111,10 +114,39 @@ func resolveSet(doc *object, set string) (*object, error) {
 			return nil, err
 		}
 		if items, err := cur.child("items"); err == nil {
+			if branch := objectBranch(items); branch != nil {
+				cur.set("items", branch)
+				items = branch
+			}
 			cur = items
 		}
 	}
 	return cur, nil
+}
+
+// objectBranch is the one object of a oneOf whose other branches are
+// strings, or nil for any other schema.
+func objectBranch(schema *object) *object {
+	v, ok := schema.get("oneOf")
+	if !ok {
+		return nil
+	}
+	list, _ := v.([]any)
+	var found *object
+	for _, b := range list {
+		o, ok := b.(*object)
+		if !ok {
+			return nil
+		}
+		switch {
+		case hasProperties(o) && found == nil:
+			found = o
+		case o.str("type") == "string":
+		default:
+			return nil
+		}
+	}
+	return found
 }
 
 // hasProperties says whether a schema has properties (empty-object has none).

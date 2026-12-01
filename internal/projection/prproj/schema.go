@@ -167,6 +167,8 @@ func pullTables() []string {
 		closed_at TEXT,
 		merged_at TEXT,
 		merged_by_id INTEGER REFERENCES actors (id),
+		-- who last closed or merged it, NULL while open (REST's closed_by)
+		closed_by_id INTEGER REFERENCES actors (id),
 		merge_commit_sha TEXT,
 		merge_method TEXT,
 		-- seeded by mergeability_calculated; NULL until the first one. The read
@@ -187,6 +189,8 @@ func pullTables() []string {
 		comment_count INTEGER NOT NULL DEFAULT 0,
 		review_comment_count INTEGER NOT NULL DEFAULT 0,
 		review_count INTEGER NOT NULL DEFAULT 0,
+		-- GraphQL's totalCommentsCount, which REST's sort=comments orders by
+		total_comment_count INTEGER NOT NULL DEFAULT 0,
 		-- the reviews system's (card 014); NULL is GraphQL's null
 		review_decision TEXT CHECK (review_decision IN ('APPROVED', 'CHANGES_REQUESTED', 'REVIEW_REQUIRED')),
 		UNIQUE (repo_id, number)

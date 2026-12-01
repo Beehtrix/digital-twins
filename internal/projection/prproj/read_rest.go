@@ -111,6 +111,29 @@ func (r *Reader) RepoIssueComments(ctx context.Context, v Viewer, repo string, q
 	}, q)
 }
 
+// HasMilestone says whether the repository "owner/name" has a milestone of
+// that number, open or closed, for REST's milestone filter (GitHub's 422 for
+// one that doesn't exist, observed). An unknown or hidden repository is
+// ErrNotFound.
+func (r *Reader) HasMilestone(ctx context.Context, v Viewer, repo string, number int64) (bool, error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return false, err
+	}
+	repoID, err := e.visibleRepo(ctx, repo)
+	if err != nil {
+		return false, err
+	}
+	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (int, error) {
+		var n int
+		return n, scanErr(rows.Scan(&n))
+	}, `SELECT COUNT(*) FROM milestones WHERE repo_id = ? AND number = ?`, repoID, number)
+	if err != nil {
+		return false, err
+	}
+	return rows[0] > 0, nil
+}
+
 // PullReviewComments lists a pull request's review comments as REST's
 // /pulls/{n}/comments does: replies and outdated ones included, by ID
 // ascending unless sorted, with since.

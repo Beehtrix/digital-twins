@@ -311,6 +311,9 @@ func runCounts(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	return exec(ctx, tx, `UPDATE pulls SET
 		comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id),
 		review_comment_count = (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id),
-		review_count = (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id)
+		review_count = (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id),
+		total_comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id)
+			+ (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id)
+			+ (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id AND COALESCE(r.body, '') <> '')
 		WHERE repo_id = ?`, repoID)
 }

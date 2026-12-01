@@ -64,7 +64,11 @@ func applyPRClosed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 	if err := freeze(ctx, tx, id); err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `UPDATE pulls SET state = 'closed', closed_at = ? WHERE id = ?`, ts(ev), id)
+	closer, err := actorIDOf(ctx, tx, ev.Actor)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE pulls SET state = 'closed', closed_at = ?, closed_by_id = ? WHERE id = ?`, ts(ev), closer, id)
 }
 
 func applyPRReopened(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRReopened) error {
@@ -72,7 +76,7 @@ func applyPRReopened(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdoma
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `UPDATE pulls SET state = 'open', closed_at = NULL, frozen_head_sha = NULL, frozen_merge_base_sha = NULL WHERE id = ?`, id)
+	return execOne(ctx, tx, `UPDATE pulls SET state = 'open', closed_at = NULL, closed_by_id = NULL, frozen_head_sha = NULL, frozen_merge_base_sha = NULL WHERE id = ?`, id)
 }
 
 // applyPRMerged makes the merge in git, with the function the domain's index
@@ -130,8 +134,8 @@ func applyPRMerged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 	if err := setBranch(ctx, tx, pr.repoID, pr.base, tip); err != nil {
 		return err
 	}
-	if err := execOne(ctx, tx, `UPDATE pulls SET state = 'merged', closed_at = ?, merged_at = ?, merged_by_id = ?, merge_commit_sha = ?, merge_method = ? WHERE id = ?`,
-		ts(ev), ts(ev), merger, tip, string(p.Method), pr.id); err != nil {
+	if err := execOne(ctx, tx, `UPDATE pulls SET state = 'merged', closed_at = ?, merged_at = ?, merged_by_id = ?, closed_by_id = ?, merge_commit_sha = ?, merge_method = ? WHERE id = ?`,
+		ts(ev), ts(ev), merger, merger, tip, string(p.Method), pr.id); err != nil {
 		return err
 	}
 	// believed: a merge counts as a push to the base (GitHub's pushed_at moves

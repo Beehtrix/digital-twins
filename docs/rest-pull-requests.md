@@ -20,6 +20,7 @@ The operations are in [`service_pr.go`](../internal/github/rest/service_pr.go) a
 | `.../pulls/{n}/comments`, `.../pulls/comments`, `.../pulls/comments/{id}` | `pull-request-review-comment`, replies and outdated comments included. `sort`, `direction`, `since` |
 | `.../issues/{n}/comments`, `.../issues/comments`, `.../issues/comments/{id}` | Issue comments on pull requests (the twin has no issues, so `{n}` must be a pull request). `sort`, `direction`, `since` |
 | `.../issues/{n}/reactions`, `.../issues/comments/{id}/reactions`, `.../pulls/comments/{id}/reactions` | Oldest first. `content` |
+| `GET /repos/{o}/{r}/issues/{n}`, `GET /repos/{o}/{r}/issues` | A pull request read as an issue ([below](#issues), card 026) |
 
 Everything under a pull request is visible exactly when its repository is: a hidden repository, a missing one and a missing number are all the same 404 with the operation's `documentation_url` (observed, also for `pulls/abc`, `pulls/0` and a number too large for 64 bits). A comment or review ID that exists but isn't under the path's repository or pull request is a 404 too (observed: a review comment through another repository, a review through another pull request, a review comment's ID as an issue comment's).
 
@@ -63,6 +64,17 @@ Observed unless marked. As for the organisation domain, GitHub ignores what it d
 
 `page` and `per_page` are the organisation domain's (offsets over the same order as GraphQL's keyset pages, via `PageArgs.Offset`, which `PaginatePositions` now honours too for files and commits). Within a cap, `last` counts only the rows the cap allows.
 
+## Issues
+
+A pull request read through the issues API ([`service_issue.go`](../internal/github/rest/service_issue.go)), as observed on `ghtwin-lab` by the `issues` capture (2026-12-01, `scripts/capture/issues.sh`). The twin has no plain issues (they are out of scope), so the repository's issue list is its pull requests, each with its `pull_request` object, and an issue number is always a pull request's.
+
+- **The body.** `id` is the pull request's first child ID (`ids.Child(seq, 1)`: issue and pull IDs are separate kinds on GitHub), `node_id` the pull request's (`PR_…`, observed). `pull_request` has `url`, `html_url`, `diff_url`, `patch_url` and `merged_at`. `comments` is the issue comments; `reactions` the rollup, as on a comment; `closed_by` the closer or merger (`null` while open, again after a reopen). `assignee` is 2022-11-28 only. The list item equals the single GET (observed). Constants: `state_reason` `null` (observed on every pull request, closed and merged included), `type` `null`, `issue_field_values` `[]`, `performed_via_github_app` `null`.
+- **`Last-Modified`** on `issues/get` is `updated_at`; the list has none (observed).
+- **Parameters.** `state` `open` (default), `closed` or `all`; anything else is a 422 `Validation Failed` with `errors: [{value, resource: "Issue", field: "state", code: "invalid"}]` and the docs URL `https://docs.github.com/v3/issues/#list-issues`. `sort` `created` (default), `updated` or `comments` (`totalCommentsCount`: issue comments, review comments and reviews with a body); `direction` `asc` or `desc` (default); an unknown sort or direction is ignored. `since` keeps `updated_at >= since`; a bad one is a 422 "The since parameter needs to be in ISO 8601 format". `creator` and `assignee` take a login (an unknown one is an empty list); `assignee=none` and `*`. `labels` keeps pull requests with every label named. `milestone` a number, `none` or `*`; a number with no milestone is the `state` 422 with `field: "milestone"`. `per_page` as everywhere. `mentioned`, `type` and `issue_field_values` are 501. A private repository is a 404 to a non-member and to anonymous (observed).
+- **Cursors, not pages.** GitHub's issue list pages by cursor in its `Link`: `after` on `next`, `before` on `prev`, and no `first` or `last`. The cursor is standard base64 of `cursor:v2:` and MessagePack `[key, issue id]` of the boundary row (the last for `after`, the first for `before`), the key being the sort's: milliseconds for `created` and `updated`, the count for `comments` (decoded from the capture). The new cursor replaces a sent one in place or is appended, the other cursor parameter is dropped, and `page` is set to the next or previous number alongside, though it is ignored when a cursor is sent. rels come as `next` then `prev`, each only when rows lie that way; an empty page has no `Link`. A request with only `page` is an offset as elsewhere.
+
+Ties in `sort=comments` came back in an order with no rule (a declared divergence in the [replay](fidelity.md)); the twin breaks them by ID in the sort's direction.
+
 ## `Link` headers
 
 Every paginated list links with the `/repositories/{id}/...` form, the request's query kept: `pulls`, `pulls/{n}/{files,commits,reviews,comments}`, `pulls/{n}/reviews/{id}/comments`, `pulls/comments`, `issues/{n}/comments`, `issues/comments` and the reactions (observed for all but the reactions, which are believed), and the alias routes serve them. `requested_reviewers` has no `Link`.
@@ -80,6 +92,8 @@ The caps of 250 commits and 3000 files; label order; the reactions lists' `Link`
 - **`merge_commit_sha` is null for an unmerged pull request** until a test merge is modelled.
 - **A path ID that isn't under the path is a 404**, checked after the read, so a review or comment can't be reached through another pull request or repository.
 
+Issue comments carry `performed_via_github_app` (`null`: no App comments through the API; a bot's comment answers not implemented rather than guess its App) and `minimized` (`null`: nothing minimises a comment), as GitHub sends them (observed). `pin` isn't served: GitHub sends none.
+
 ## Deferred
 
-In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): `GET /issues/{n}` for a pull request (and its `reactions` rollup, which GraphQL's `reactionGroups` would compare with), the test merge's `merge_commit_sha`, `mergeable_state`, `rebaseable`, `stack`, the `popularity` and `long-running` sorts, `performed_via_github_app` and `minimized`, label `archived_at` (sent by GitHub, absent from its description), and the deep-page cap.
+In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): the test merge's `merge_commit_sha`, `mergeable_state`, `rebaseable`, `stack`, the `popularity` and `long-running` sorts, label `archived_at` (sent by GitHub, absent from its description), and the deep-page cap. Plain issues are the issues domain, not modelled.

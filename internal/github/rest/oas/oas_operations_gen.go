@@ -7,9 +7,11 @@ type OperationName = string
 
 const (
 	AppsListReposAccessibleToInstallationOperation    OperationName = "AppsListReposAccessibleToInstallation"
+	IssuesGetOperation                                OperationName = "IssuesGet"
 	IssuesGetCommentOperation                         OperationName = "IssuesGetComment"
 	IssuesListCommentsOperation                       OperationName = "IssuesListComments"
 	IssuesListCommentsForRepoOperation                OperationName = "IssuesListCommentsForRepo"
+	IssuesListForRepoOperation                        OperationName = "IssuesListForRepo"
 	OrgsCheckMembershipForUserOperation               OperationName = "OrgsCheckMembershipForUser"
 	OrgsCheckPublicMembershipForUserOperation         OperationName = "OrgsCheckPublicMembershipForUser"
 	OrgsGetOperation                                  OperationName = "OrgsGet"

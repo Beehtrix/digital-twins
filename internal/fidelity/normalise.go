@@ -212,6 +212,12 @@ func (n *normaliser) embed(s string) (string, error) {
 	// The capture library redacts the caller's address (docs/raw-captures.md);
 	// any address matches it.
 	s = strings.ReplaceAll(s, "<client ip>", placeholder{class: clsIP}.String())
+	// A REST list's keyset cursors in a URL (the issue list's Link, and the
+	// requests that follow it), kept URL-encoded as sent.
+	s = urlCursorRE.ReplaceAllStringFunc(s, func(m string) string {
+		at := strings.IndexByte(m, '=') + 1
+		return m[:at] + placeholder{class: clsCursor, key: number(n.cursors, m[at:])}.String()
+	})
 	s = shaInRE.ReplaceAllStringFunc(s, func(m string) string {
 		return placeholder{class: clsSHA, key: number(n.shas, m)}.String()
 	})

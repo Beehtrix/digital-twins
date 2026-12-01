@@ -80,6 +80,7 @@ var (
 	shaRE         = regexp.MustCompile(`^[0-9a-f]{40}$`)
 	shaInRE       = regexp.MustCompile(`\b[0-9a-f]{40}\b`)
 	digitsRE      = regexp.MustCompile(`\d+`)
+	urlCursorRE   = regexp.MustCompile(`[?&](?:after|before)=[^&>]+`)
 	nodeRE        = regexp.MustCompile(`^([A-Za-z]+)_[A-Za-z0-9_=-]+$`)
 	requestIDRE   = regexp.MustCompile(`^[0-9A-F]+(:[0-9A-F]+)+$`)
 	intRE         = regexp.MustCompile(`^-?\d+$`)

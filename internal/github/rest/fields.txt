@@ -49,9 +49,8 @@ repository.permissions: admin maintain push triage pull
 full-repository.permissions: admin maintain push triage pull
 
 # The pull request domain (docs/rest-pull-requests.md). Not served: a pull
-# request's `stack` and `rebaseable`, an issue comment's
-# `performed_via_github_app`, `minimized`, `pin` and the body_html/body_text
-# media types, a commit's `stats` and `files`.
+# request's `stack` and `rebaseable`, the body_html/body_text media types, a
+# commit's `stats` and `files`.
 pull-request: url id node_id html_url diff_url patch_url issue_url commits_url review_comments_url review_comment_url comments_url statuses_url number state locked title user body labels milestone active_lock_reason created_at updated_at closed_at merged_at merge_commit_sha assignee assignees requested_reviewers requested_teams head base _links author_association auto_merge draft merged mergeable merged_by comments review_comments maintainer_can_modify commits additions deletions changed_files
 pull-request.labels: id node_id url name description color default archived_by
 pull-request.head: label ref repo sha user
@@ -70,7 +69,7 @@ nullable-milestone: url html_url labels_url id node_id number state title descri
 auto-merge: enabled_by merge_method commit_title commit_message
 team-simple: id node_id url members_url name description permission html_url repositories_url slug
 team: id node_id url members_url name description permission html_url repositories_url slug type
-unserved: private-user auto-merge team-simple team
+unserved: private-user auto-merge team-simple team nullable-integration issue-type issue-field-value nullable-issue-comment-minimized
 diff-entry: sha filename status additions deletions changes blob_url raw_url contents_url patch previous_filename
 commit: url sha node_id html_url comments_url commit author committer parents
 commit.commit: url author committer message comment_count tree verification
@@ -78,7 +77,23 @@ commit.commit.tree: sha url
 commit.parents: sha url html_url
 nullable-git-user: name email date
 verification: verified reason payload signature verified_at
-issue-comment: id node_id url body html_url user created_at updated_at issue_url author_association reactions
+issue-comment: id node_id url body html_url user created_at updated_at issue_url author_association performed_via_github_app reactions minimized
+# An issue comment's `pin` isn't served: GitHub sends none (observed).
+# A pull request read as an issue (issues/get, issues/list-for-repo). Not
+# served: `repository`, `sub_issues_summary`, `parent_issue_url`,
+# `pinned_comment`, `issue_dependencies_summary`, `status` (GitHub sends none
+# of them for a pull request, observed) and body_html/body_text.
+issue: id node_id url repository_url labels_url comments_url events_url html_url number state state_reason title body user labels assignee assignees milestone locked active_lock_reason comments pull_request closed_at created_at updated_at draft closed_by timeline_url type performed_via_github_app author_association reactions issue_field_values
+issue.labels: id node_id url name description color default archived_by
+issue.pull_request: merged_at diff_url html_url patch_url url
+# Never produced: no App acts through the API yet, the twin has no issue
+# types, issue fields or minimised comments, so each of these
+# is null or empty (constants.go). Listed, cut to a few fields, so the
+# generated types exist.
+nullable-integration: id node_id name
+issue-type: id node_id name description
+issue-field-value: issue_field_id node_id data_type value
+nullable-issue-comment-minimized: reason
 reaction-rollup: url total_count +1 -1 laugh confused heart hooray eyes rocket
 pull-request-review: id node_id user body state is_copilot_code_review copilot_code_review_effort html_url pull_request_url _links submitted_at commit_id author_association
 pull-request-review._links: html pull_request
