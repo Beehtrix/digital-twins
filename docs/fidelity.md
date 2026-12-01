@@ -73,13 +73,13 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 | Cause | Tracked in |
 | --- | --- |
-| Rate limits, token scopes, conditional requests | [rate-limit-modelling](../tasks/backlog/rate-limit-modelling.md), [token-scopes](../tasks/backlog/token-scopes.md), [conditional-requests](../tasks/backlog/conditional-requests.md) |
+| Rate limits, token scopes, conditional requests | [rate-limit-modelling](../tasks/ready/025-rate-limit-headers.md), [token-scopes](../tasks/backlog/token-scopes.md), [conditional-requests](../tasks/ready/025-rate-limit-headers.md) |
 | Edge errors' headers (401, unknown route, Varnish) | [edge-error-headers](../tasks/backlog/edge-error-headers.md) |
 | Nested repository fields `fields.txt` leaves out | [REST organisation](rest-organisation.md) |
 | GitHub sends `archived_at` on labels; the spec lacks it | [spec-gaps](../tasks/backlog/spec-gaps.md) |
 | `auto_init`'s commit 2 s after the repository | [auto-init-commit-time](../tasks/backlog/auto-init-commit-time.md) |
 | No test merge commit | [test-merge-commits](../tasks/backlog/test-merge-commits.md) |
-| Label deletion, default labels; review body edits | [label-deletion-and-defaults](../tasks/backlog/label-deletion-and-defaults.md), [review-body-edits](../tasks/backlog/review-body-edits.md) |
+| Label deletion, default labels; review body edits | [label-deletion-and-defaults](../tasks/backlog/label-deletion-and-defaults.md), [review-body-edits](../tasks/ready/027-graphql-pull-extras.md) |
 | Asynchronous writes beyond the modelled delays: a push reaching the PR about 1 s late, writes straddling a second; the lagging sort key | [push-visibility-lag](../tasks/backlog/push-visibility-lag.md), [consistency](consistency.md#evidence-and-what-isnt-modelled) |
 | GitHub's `mergeable` window after a push varies (one of four known at 5 s) | [consistency](consistency.md#evidence-and-what-isnt-modelled) (nothing to fix: the lab's 7 s fits the rest) |
 | gqlgen's validation errors | [graphql-validation-errors](../tasks/backlog/graphql-validation-errors.md) |

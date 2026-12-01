@@ -90,7 +90,7 @@ Observed 2026-11-29 against `api.github.com` with `curl` and the `ghtwin-alpha` 
 | No credential on REST `/user` | 401 `Requires authentication` | The same: the twin passes an anonymous caller through to the operation, which answers 401 (with that operation's `documentation_url`) where GitHub does and serves the public reads |
 | `POST /graphql` with a bad token, with or without a valid body | the same REST-shaped 401 | the same, before the body is read |
 | `POST /graphql` with no credential | 403, `{"message": "API rate limit exceeded for <ip>. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.)", "documentation_url": "https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting"}` with no `status` key, and `X-RateLimit-Limit: 0`, `Remaining: 0`, `Used: 0`, `Resource: graphql`, `Reset` an hour away | the same, with the caller's address from the connection |
-| Valid token | 200 with `X-RateLimit-Limit: 5000` and `X-OAuth-Scopes` | rate-limit and scope headers aren't modelled ([backlog](../tasks/backlog/rate-limit-modelling.md)) |
+| Valid token | 200 with `X-RateLimit-Limit: 5000` and `X-OAuth-Scopes` | rate-limit and scope headers aren't modelled ([backlog](../tasks/ready/025-rate-limit-headers.md)) |
 
 domain.md and its open question 26 said an anonymous GraphQL call is a 401; what was observed is the 403 above. A 5xx from the twin itself (the projection failing while it looks a token up) is a 500 in the twin's own shape.
 

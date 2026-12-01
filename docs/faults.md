@@ -95,7 +95,7 @@ The alternative, rules as control-plane state outside the log, would make `GET /
 ## Not yet
 
 - GraphQL `errors` inside a 200 with partial `data`, and a size rule ([graphql-error-faults](../tasks/backlog/graphql-error-faults.md)). The whole-request `RATE_LIMITED` above, with no data, is the primary limit.
-- Rate-limit headers on every response and a real budget ([rate-limit-modelling](../tasks/backlog/rate-limit-modelling.md)): a fault reports a budget all used, not the consumer's.
+- Rate-limit headers on every response and a real budget ([rate-limit-modelling](../tasks/ready/025-rate-limit-headers.md)): a fault reports a budget all used, not the consumer's.
 - A REST `search` resource for rate limits: every REST limit reports `Resource: core`.
 - Git clone faults ([git-clone-serving](../tasks/backlog/git-clone-serving.md)), connections cut off mid-body, and real waits.
 - Matching on the viewer or query parameters.

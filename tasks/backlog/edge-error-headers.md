@@ -6,4 +6,4 @@ Some responses come from GitHub's edge before the API sees the request, and carr
 - anonymous GraphQL (403): served by Varnish, with `X-XSS-Protection: 1; mode=block` and `style-src 'unsafe-inline'` in the CSP;
 - anonymous `GET /rate_limit`: served by fasthttp.
 
-Declared in the [fidelity replay](../../docs/fidelity.md) ("some errors come from GitHub's edge, with its headers"), for those steps only. Low value for consumers; worth doing only alongside [rate-limit-modelling](rate-limit-modelling.md), since the Varnish 403 is the anonymous GraphQL rate-limit answer.
+Declared in the [fidelity replay](../../docs/fidelity.md) ("some errors come from GitHub's edge, with its headers"), for those steps only. Low value for consumers; worth doing only alongside [rate-limit-modelling](../ready/025-rate-limit-headers.md), since the Varnish 403 is the anonymous GraphQL rate-limit answer.
