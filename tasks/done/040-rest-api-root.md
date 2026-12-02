@@ -2,7 +2,7 @@
 
 Depends on: none
 
-Needs test org: to record `GET /` as each persona (the headers depend on the token). The anonymous body can be recorded without it.
+Needs test org: no. Recording `GET /` as each persona is card 044, with the script this card wrote.
 
 ## Goal
 

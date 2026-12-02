@@ -40,6 +40,8 @@ The twin gets absolute-form proxy requests with `Host: api.github.localhost`, so
 | `gh pr checks`, `--json statusCheckRollup` | `Commit.statusCheckRollup`: checks aren't a domain yet | stays not implemented, a backlog idea |
 | `gh pr list --search/--author`, `gh search prs`, `gh issue list` | `Query.search`, `search/issues`, `Repository.issues`: outside the domains | stays not implemented |
 
+gh prints `Token scopes` only for tokens that start `ghp_` or `gho_` (found by card 040). The base world's `fake-token-*` tokens log in but show no scopes, so the test should issue a `gho_`-style token through `POST /_twin/events` (`token_issued`), or the base world should give its personas such tokens.
+
 ## In scope
 
 - A test that runs a pinned gh (add it to `mise.toml`) against a twin on a free port with the settings above, runs each command in the table as each base-world viewer, and checks the outcome: the command succeeds, or it fails with "not implemented" naming a field the table expects. A new failure of any other kind fails the test. gh's own output (`--json`) gives the assertions.
