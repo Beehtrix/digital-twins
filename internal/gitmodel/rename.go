@@ -43,31 +43,35 @@ func IsBinary(content string) bool {
 
 // detectRenames pairs removed files (sources) with added files
 // (destinations), both in path order, as git does. It returns each
-// destination's source.
-func detectRenames(removed, added []string, oldFiles, newFiles map[string]string) map[string]string {
-	r := &renames{out: map[string]string{}, used: map[string]bool{}, similar: newSimilarity(oldFiles, newFiles)}
+// destination's source, and the score of each pair.
+func detectRenames(removed, added []string, oldFiles, newFiles map[string]string) (from map[string]string, scores map[string]int) {
+	r := &renames{out: map[string]string{}, scores: map[string]int{}, used: map[string]bool{}, similar: newSimilarity(oldFiles, newFiles)}
 	if len(removed) == 0 || len(added) == 0 {
-		return r.out
+		return r.out, r.scores
 	}
 	r.exact(removed, added)
 	if len(r.out) == len(added) {
-		return r.out
+		return r.out, r.scores
 	}
 	sources := unused(removed, r.used)
 	r.byBasename(sources, unrenamed(added, r.out))
 	r.bySimilarity(unused(sources, r.used), unrenamed(added, r.out))
-	return r.out
+	return r.out, r.scores
 }
 
 // renames is detectRenames' work: the pairs found and the sources used.
 type renames struct {
-	out     map[string]string
+	out map[string]string
+	// scores is each pair's score, out of maxScore: what git prints as the
+	// similarity index.
+	scores  map[string]int
 	used    map[string]bool
 	similar *similarity
 }
 
-func (r *renames) record(dst, src string) {
+func (r *renames) record(dst, src string, score int) {
 	r.out[dst] = src
+	r.scores[dst] = score
 	r.used[src] = true
 }
 
@@ -95,7 +99,7 @@ func (r *renames) exact(removed, added []string) {
 			}
 		}
 		if best != "" {
-			r.record(dst, best)
+			r.record(dst, best, maxScore)
 		}
 	}
 }
@@ -111,8 +115,8 @@ func (r *renames) byBasename(sources, dsts []string) {
 		if !ok || srcByBase[base] == "" || dst == "" {
 			continue
 		}
-		if r.similar.score(src, dst) >= basenameMinScore {
-			r.record(dst, src)
+		if score := r.similar.score(src, dst); score >= basenameMinScore {
+			r.record(dst, src, score)
 		}
 	}
 }
@@ -153,7 +157,7 @@ func (r *renames) bySimilarity(sources, dsts []string) {
 		if _, done := r.out[dst]; done || r.used[src] {
 			continue
 		}
-		r.record(dst, src)
+		r.record(dst, src, c.score)
 	}
 }
 

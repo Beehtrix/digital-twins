@@ -59,7 +59,7 @@ Each recording replays against **one fresh twin**, seeded with the [lab world](#
 - A moment that didn't fit, read again later with the same twin time, is a **repeat**: it still counts, but is explained exactly when its first divergence is. So a declaration names the step where a lag first shows, not every later read that shows the same moment.
 - A list with the same items (by IDs already bound) in another order, where each moved item shares a created or updated moment with the one in its place, is put in GitHub's order first: each move is one `tie-order` divergence, and every field is then compared item by item. A declared tie order can't hide a missing item or a wrong field.
 - Format placeholders check the format only (`format`).
-- Everything else is compared exactly (`value`, `type`), with fields `missing` from or `extra` in the twin's answer, and every recorded header. Comma-separated header values compare with their whitespace normalised.
+- Everything else is compared exactly (`value`, `type`), with fields `missing` from or `extra` in the twin's answer, and every recorded header. Comma-separated header values compare with their whitespace normalised. A body that isn't JSON (a pull request's diff or patch) is the string the capture kept, compared as one value.
 
 Each recorded value counts as one comparison, and a missing object counts every value in it. **Fidelity** is the share of compared values that matched.
 

@@ -229,11 +229,14 @@ func (s *service) PullsGet(ctx context.Context, params oas.PullsGetParams) (oas.
 	if err != nil {
 		return nil, err
 	}
+	x.lastModified = p.UpdatedAt // observed: its updated_at, also for the diff and patch
+	if x.media != "" {
+		return nil, s.pullText(ctx, x, v, p)
+	}
 	o, err := s.pullObj(ctx, x, v, p, true)
 	if err != nil {
 		return nil, err
 	}
-	x.lastModified = p.UpdatedAt // observed: its updated_at
 	var out oas.PullRequest
 	if err := decodeInto(o, &out); err != nil {
 		return nil, err

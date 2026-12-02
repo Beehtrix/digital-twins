@@ -175,15 +175,26 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 	w.Header().Set(versionSelectedHeader, string(version))
 	x.version = version
 
+	if !op.generated && op.id != rateLimitOp {
+		writeNotImplemented(w, op)
+		return
+	}
+	// Media types (media.go): one the operation doesn't serve is a 501,
+	// never the default JSON.
+	media, unsupported := negotiate(r.Header.Values("Accept"), op.id)
+	if unsupported != "" {
+		writeMediaNotImplemented(w, op, unsupported)
+		return
+	}
+	x.media = media
 	if op.id == rateLimitOp {
 		writeRateLimit(w, m, version)
 		return
 	}
-	if !op.generated {
-		writeNotImplemented(w, op)
-		return
+	if media == "" {
+		// A text representation has no fields to leave out.
+		w = &omittedWriter{ResponseWriter: w, fields: omittedFieldsTable[version][op.id]}
 	}
-	w = &omittedWriter{ResponseWriter: w, fields: omittedFieldsTable[version][op.id]}
 	ctx := context.WithValue(auth.WithCredential(r.Context(), x.cred), exchangeKey{}, x)
 	req := r.WithContext(ctx)
 	if path != r.URL.EscapedPath() {
@@ -222,6 +233,8 @@ func (h *Handler) apiError(ctx context.Context, w http.ResponseWriter, _ *http.R
 	switch {
 	case errors.Is(err, ht.ErrNotImplemented):
 		writeNotImplemented(w, x.op)
+	case errors.Is(err, errTextBody) && x.text != nil:
+		x.text.write(w)
 	case errors.Is(err, ErrProblem) && x.problem != nil:
 		p := x.problem
 		body := errorBody{Message: p.message, DocumentationURL: p.docs, Status: strconv.Itoa(p.status)}

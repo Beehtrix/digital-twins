@@ -42,6 +42,10 @@ type exchange struct {
 	// lastModified is the Last-Modified of a single resource, set by its
 	// operation: when it was last updated (conditional.go).
 	lastModified time.Time
+	// media is the param Accept asked for, "" for the default JSON
+	// (media.go), and text the representation an operation answers it with.
+	media string
+	text  *textBody
 }
 
 type problem struct {

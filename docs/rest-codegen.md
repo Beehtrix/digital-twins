@@ -17,7 +17,9 @@ flowchart LR
   v -- retired at the clock's now --> e410[410]
   v -- ok --> g{In operations.txt?}
   g -- no --> ni[501 not implemented]
-  g -- yes --> ogen[ogen server] --> h[Handler, or 501 until implemented]
+  g -- yes --> m{Accept a media type it serves?}
+  m -- no --> nm[501 not implemented: media type]
+  m -- yes --> ogen[ogen server] --> h[Handler, or 501 until implemented]
 ```
 
 ## Evidence
@@ -77,7 +79,7 @@ Matching is by path segment: a literal beats a parameter, and a parameter matche
 }
 ```
 
-501 is a status the real API doesn't return on these routes, so a consumer can't mistake it for GitHub. The same body comes from the route table (operations not generated) and from ogen's `UnimplementedHandler` (generated, not yet implemented).
+501 is a status the real API doesn't return on these routes, so a consumer can't mistake it for GitHub. The same body comes from the route table (operations not generated) and from ogen's `UnimplementedHandler` (generated, not yet implemented). A GitHub media type in `Accept` that the operation doesn't serve gets it too, with the message `not implemented: media type <type>` ([media types](rest-pull-requests.md#media-types)).
 
 ## Regenerating
 

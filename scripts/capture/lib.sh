@@ -18,7 +18,9 @@
 # `anon` sends no token and `invalid` a well-formed token GitHub won't know.
 # Prefix a call with API_VERSION=... to send another REST API version, or
 # API_VERSION= to send none, and with HEADER="Name: value" to send one more
-# request header (a conditional request's If-None-Match, say).
+# request header (a conditional request's If-None-Match, say), and with
+# ACCEPT=... to send another Accept than application/vnd.github+json (a
+# media type, application/vnd.github.v3.diff say).
 #
 # Tokens reach curl on stdin, never on a command line, and the saved request
 # names the persona instead of the token.
@@ -82,8 +84,9 @@ _exchange() {
   local at
   at=$(date -u +%FT%TZ)
   : >"$out" # a 304 has no body, and curl writes no file for it
+  local accept=${ACCEPT:-application/vnd.github+json}
   local args=(-sS -K - -D "$hdr" -o "$out"
-    -H "Accept: application/vnd.github+json"
+    -H "Accept: $accept"
     -H "User-Agent: $USER_AGENT")
   # curl -X HEAD would wait for a body that never comes; -I doesn't.
   if [ "$method" = HEAD ]; then args+=(-I); else args+=(-X "$method"); fi
@@ -107,7 +110,7 @@ _exchange() {
   # ordered [name, value] pairs, names lowercased, values as sent.
   jq -n \
     --arg persona "$persona" --arg method "$method" --arg url "$url" \
-    --arg version "$API_VERSION" --arg ua "$USER_AGENT" --arg at "$at" --arg extra "${HEADER:-}" \
+    --arg version "$API_VERSION" --arg ua "$USER_AGENT" --arg at "$at" --arg extra "${HEADER:-}" --arg accept "$accept" \
     --rawfile reqbody "$req" --rawfile resbody "$out" --rawfile rawhdr "$hdr" '
     def parse: . as $s | try fromjson catch $s;
     ($rawhdr | gsub("\r"; "") | split("\n\n") | map(select(length > 0)) | last | split("\n")) as $lines
@@ -117,7 +120,7 @@ _exchange() {
         persona: $persona,
         request: {
           method: $method, url: $url,
-          headers: ([["accept", "application/vnd.github+json"], ["user-agent", $ua]]
+          headers: ([["accept", $accept], ["user-agent", $ua]]
                     + (if $version == "" then [] else [["x-github-api-version", $version]] end)
                     + (if $extra == "" then [] else [$extra | capture("^(?<n>[^:]+):[ ]?(?<v>.*)$") | [(.n | ascii_downcase), .v]] end)
                     + (if $persona == "anon" then []

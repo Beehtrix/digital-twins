@@ -1,6 +1,6 @@
 # Diffs
 
-> How `gitmodel` computes a pull request's changed files the way GitHub shows them: git's default diff with one extra line of inter-hunk context, git's function headings, git's rename detection and binary rule, and the patch GitHub leaves out. All of it is checked against the git binary, and the settings were observed on GitHub (card 024).
+> How `gitmodel` computes a pull request's changed files the way GitHub shows them: git's default diff with one extra line of inter-hunk context, git's function headings, git's rename detection and binary rule, and the patch GitHub leaves out; and a pull request's whole diff and patch, which are `git diff` and `git format-patch` (card 038). All of it is checked against the git binary, and the settings were observed on GitHub (card 024).
 
 Recorded in the `diffs` and `diff-lines` captures and replayed by the [fidelity replay](fidelity.md), so these rules are known, not believed: every patch GitHub showed there is the twin's, byte for byte.
 
@@ -42,6 +42,18 @@ Similarity is git's estimate: the content is cut into spans at each newline or e
 - **Too large**: GitHub shows a patch only under two caps: **fewer than 3000 changes** (additions plus deletions) and **fewer than 102,400 bytes** (100 KiB). Past either, the file keeps its counts and has no patch. Both were recorded at the edge: 2999 changes and 102,399 bytes shown, 3000 changes (added or rewritten) and 102,400 bytes not. On cli/cli, too, a 3133-line file and patches from 105,175 bytes had none.
 - **Empty**: an empty added file has no `patch` (observed).
 - **Content**: a seed carries file content as text (`content`, which must be UTF-8 so JSON keeps the exact bytes) or as base64 (`content_base64`, for any bytes). The story builder's `Binary` picks the right one.
+
+## The whole diff and patch
+
+A pull request's diff and patch media types ([REST pull requests](rest-pull-requests.md#media-types), card 038) are git's own commands, not the files' patches joined: `git diff <merge base> <head>` and `git format-patch --always --no-signature --stdout <merge base>..<head>`, observed byte for byte on 35 cli/cli pull requests on 2026-12-02 (read-only, anonymously; not the test org). [`text.go`](../internal/gitmodel/text.go) writes them from the model:
+
+- **git's default inter-hunk context**, 0, not the files' 1 (5 diffs and 7 patches of the sample tell them apart), with the same headings and rename detection as above;
+- **headers**: `diff --git`, `new file mode`, `deleted file mode`, `similarity index` (the rename's score as a whole percentage, 100 for an exact one, which then has no `index` line), `rename from`/`to`, `index <old>..<new> 100644`, `--- a/…` and `+++ b/…` (or `/dev/null`, a tab after a name with a space), paths with a control character, quote, backslash or byte that isn't ASCII C-quoted (`core.quotePath`), and an empty file added or removed with headers only;
+- **binary files**: `Binary files a/x and b/x differ` in the diff (observed on cli/cli #12866). In the patch format-patch writes a `GIT binary patch` (deflated, base85) whose bytes depend on the zlib that made them: GitHub's aren't local git's, so `FormatPatch` refuses with `ErrBinaryPatch` and REST answers 501;
+- **each mail**: `From <sha> Mon Sep 17 00:00:00 2001`, `From:` (the name RFC 2047-encoded if it isn't ASCII, RFC 822-quoted if it has a special such as `.` or `[`, folded at 78 columns, the address on its own line if it doesn't fit), `Date:` in RFC 2822 with the author's zone, `Subject: [PATCH i/n]` (the first paragraph's lines joined, folded, or encoded words broken at 76 columns), MIME headers when the message isn't ASCII, the body with trailing whitespace trimmed, then `---`, the diffstat at 72 columns (names cut from the left with `...`, renames as `dir/{a => b}`, the graph scaled, `Bin X -> Y bytes`), the totals, `create`/`delete`/`rename` summary lines, a blank line and the diff; mails are separated by a blank line, merge commits left out, an empty commit kept with no `---`;
+- **abbreviation**: 7 hex digits, git's minimum. GitHub showed 11 on cli/cli, git's automatic length for its object count; for a test-sized repository git's automatic length is 7. A 7-digit clash, which git would lengthen, isn't modelled.
+
+`TestDiffAndPatchMatchGit` checks both against `git diff` and `git format-patch` on 80 random histories: every case above (it fails if the rounds stop covering one): renames, binary changes, long, encoded and quoted names and subjects, empty commits, and big additions that scale the diffstat. Mutating the stat width, the fold width, the inter-hunk context, the label tab or the rename braces fails it. End to end, the twelve base-world pull requests' diffs and patches served over REST equalled `git diff` and `git format-patch` on a clone of the twin (by hand, 2026-12-02), and `gh pr diff` and `gh pr diff --patch` print them.
 
 ## The oracle
 

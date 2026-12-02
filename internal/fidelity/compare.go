@@ -34,6 +34,11 @@ func compareResponse(c *comparison, rec StepResponse, got answer, raw, first []b
 	}
 
 	body, err := decodeBody(raw)
+	if _, text := rec.Body.(string); err != nil && text {
+		// A text representation (a pull request's diff or patch): the
+		// capture library keeps a body that isn't JSON as a string.
+		body, err = string(raw), nil
+	}
 	if err != nil {
 		n := leaves(rec.Body)
 		c.compared += n

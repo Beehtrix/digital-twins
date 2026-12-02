@@ -23,9 +23,10 @@ const (
 const contextLines = 3
 
 // interHunkContext is how many more unchanged lines may separate two changes
-// and still join them in one hunk: GitHub's patches join changes 7 lines
-// apart, git's default only 6 (observed: GitHub's patches are
-// `git diff --inter-hunk-context=1`).
+// and still join them in one hunk: GitHub's per-file patches join changes 7
+// lines apart, git's default only 6 (observed: GitHub's patches are
+// `git diff --inter-hunk-context=1`). A pull request's whole diff and patch
+// use git's default, 0 (observed: text.go).
 const interHunkContext = 1
 
 // Hunk is one `@@` block of a unified diff.
@@ -47,7 +48,10 @@ type FileDiff struct {
 	Path string
 	// PreviousPath is a renamed file's path before.
 	PreviousPath string
-	Status       Status
+	// Similarity is a renamed file's similarity index, the percentage git
+	// prints: 100 for an exact rename.
+	Similarity int
+	Status     Status
 	// Binary is a file git treats as binary on either side: it has no hunks
 	// and counts no lines, as `git diff --numstat` prints "-".
 	Binary    bool
@@ -124,6 +128,11 @@ func Lines(content string) []string {
 // each file that differs, ordered by path (observed on both of GitHub's APIs),
 // a renamed file at its new path.
 func DiffTrees(oldFiles, newFiles map[string]string) []FileDiff {
+	return diffTrees(oldFiles, newFiles, interHunkContext)
+}
+
+// diffTrees is DiffTrees with interHunk lines of inter-hunk context.
+func diffTrees(oldFiles, newFiles map[string]string, interHunk int) []FileDiff {
 	paths := map[string]bool{}
 	for p := range oldFiles {
 		paths[p] = true
@@ -143,7 +152,7 @@ func DiffTrees(oldFiles, newFiles map[string]string) []FileDiff {
 			removed = append(removed, p)
 		}
 	}
-	renamedFrom := detectRenames(removed, added, oldFiles, newFiles)
+	renamedFrom, scores := detectRenames(removed, added, oldFiles, newFiles)
 	sources := map[string]bool{}
 	for _, src := range renamedFrom {
 		sources[src] = true
@@ -156,15 +165,17 @@ func DiffTrees(oldFiles, newFiles map[string]string) []FileDiff {
 		switch {
 		case sources[p] || (inOld && inNew && oldContent == newContent):
 		case renamed:
-			f := diffFile(p, Renamed, oldFiles[src], newContent)
+			f := diffFile(p, Renamed, oldFiles[src], newContent, interHunk)
 			f.PreviousPath = src
+			// git's similarity_index: the score as a whole percentage.
+			f.Similarity = scores[p] * 100 / maxScore
 			out = append(out, f)
 		case !inOld:
-			out = append(out, diffFile(p, Added, "", newContent))
+			out = append(out, diffFile(p, Added, "", newContent, interHunk))
 		case !inNew:
-			out = append(out, diffFile(p, Removed, oldContent, ""))
+			out = append(out, diffFile(p, Removed, oldContent, "", interHunk))
 		default:
-			out = append(out, diffFile(p, Modified, oldContent, newContent))
+			out = append(out, diffFile(p, Modified, oldContent, newContent, interHunk))
 		}
 	}
 	return out
@@ -181,8 +192,8 @@ func mapKeys(m map[string]bool) func(yield func(string) bool) {
 }
 
 // diffFile builds a file's counts and hunks from its two versions, as git's
-// unified diff with GitHub's inter-hunk context.
-func diffFile(path string, status Status, oldContent, newContent string) FileDiff {
+// unified diff with interHunk lines of inter-hunk context.
+func diffFile(path string, status Status, oldContent, newContent string, interHunk int) FileDiff {
 	f := FileDiff{Path: path, Status: status}
 	if IsBinary(oldContent) || IsBinary(newContent) {
 		f.Binary = true
@@ -198,7 +209,7 @@ func diffFile(path string, status Status, oldContent, newContent string) FileDif
 	searched := -1 // the old line (0-based) the last hunk's heading search started at
 	for start := 0; start < len(changes); {
 		end := start
-		for end+1 < len(changes) && changes[end+1].i1-(changes[end].i1+changes[end].chg1) <= 2*contextLines+interHunkContext {
+		for end+1 < len(changes) && changes[end+1].i1-(changes[end].i1+changes[end].chg1) <= 2*contextLines+interHunk {
 			end++
 		}
 		s1, s2 := max(changes[start].i1-contextLines, 0), max(changes[start].i2-contextLines, 0)
