@@ -43,9 +43,10 @@ func (Module) Schema() []string {
 			id INTEGER PRIMARY KEY CHECK (id = 1),
 			updated_at_delay INTEGER NOT NULL,
 			mergeable_delay INTEGER NOT NULL,
-			mergeable_push_delay INTEGER NOT NULL
+			mergeable_push_delay INTEGER NOT NULL,
+			push_visibility_delay INTEGER NOT NULL
 		) STRICT`,
-		`INSERT INTO consistency (id, updated_at_delay, mergeable_delay, mergeable_push_delay) VALUES (1, 0, 0, 0)`,
+		`INSERT INTO consistency (id, updated_at_delay, mergeable_delay, mergeable_push_delay, push_visibility_delay) VALUES (1, 0, 0, 0, 0)`,
 	}
 }
 
@@ -60,8 +61,8 @@ func (Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 		return err
 	}
 	s = p.Apply(s)
-	if _, err := tx.ExecContext(ctx, `UPDATE consistency SET updated_at_delay = ?, mergeable_delay = ?, mergeable_push_delay = ? WHERE id = 1`,
-		s.UpdatedAtDelay, s.MergeableDelay, s.MergeablePushDelay); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE consistency SET updated_at_delay = ?, mergeable_delay = ?, mergeable_push_delay = ?, push_visibility_delay = ? WHERE id = 1`,
+		s.UpdatedAtDelay, s.MergeableDelay, s.MergeablePushDelay, s.PushVisibilityDelay); err != nil {
 		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
 	}
 	return nil
@@ -79,8 +80,8 @@ type rowQuerier interface {
 // Without this module in the projection it fails.
 func Load(ctx context.Context, q rowQuerier) (consistdomain.Settings, error) {
 	var s consistdomain.Settings
-	err := q.QueryRowContext(ctx, `SELECT updated_at_delay, mergeable_delay, mergeable_push_delay FROM consistency WHERE id = 1`).
-		Scan(&s.UpdatedAtDelay, &s.MergeableDelay, &s.MergeablePushDelay)
+	err := q.QueryRowContext(ctx, `SELECT updated_at_delay, mergeable_delay, mergeable_push_delay, push_visibility_delay FROM consistency WHERE id = 1`).
+		Scan(&s.UpdatedAtDelay, &s.MergeableDelay, &s.MergeablePushDelay, &s.PushVisibilityDelay)
 	if err != nil {
 		return s, fmt.Errorf("%w: consistency settings: %w", projection.ErrDatabase, err)
 	}

@@ -16,23 +16,35 @@ import (
 // bump is one statement that moves updated_at to the event's time: a fixed
 // query (never built from an event) and its arguments after the time. later,
 // for a pull request's bump, is the statement that delays it instead: its
-// arguments are the time, when it becomes readable, then args.
+// arguments are the time, when it becomes readable, then args. lagged, for a
+// push's, is the statement that sends it with the push when the push lag is
+// on (lag.go): its arguments are the moment the push arrives, then args.
 type bump struct {
-	query string
-	args  []any
-	later string
+	query  string
+	args   []any
+	later  string
+	lagged string
 }
 
 const (
-	// A bump at once supersedes a pending one, which is no later than it, so
-	// the readable updatedAt never goes back.
-	bumpPull = `UPDATE pulls SET updated_at = ?, pending_updated_at = NULL, pending_visible_at = NULL WHERE number = ?
-		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+	// A bump at once supersedes a pending one that is no later than it (a
+	// delayed bump), so the readable updatedAt never goes back. A push's on
+	// its way (later than it) stays pending.
+	bumpPull = `UPDATE pulls SET updated_at = ?1,
+		pending_updated_at = CASE WHEN pending_updated_at > ?1 THEN pending_updated_at END,
+		pending_visible_at = CASE WHEN pending_updated_at > ?1 THEN pending_visible_at END
+		WHERE number = ?2 AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
 	// A delayed bump while one is pending is dropped (captured).
 	bumpPullLater = `UPDATE pulls SET pending_updated_at = ?, pending_visible_at = ? WHERE pending_visible_at IS NULL AND number = ?
 		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
-	bumpHeadPulls = `UPDATE pulls SET updated_at = ?, pending_updated_at = NULL, pending_visible_at = NULL WHERE state = 'open' AND head_branch = ?
-		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+	bumpHeadPulls = `UPDATE pulls SET updated_at = ?1,
+		pending_updated_at = CASE WHEN pending_updated_at > ?1 THEN pending_updated_at END,
+		pending_visible_at = CASE WHEN pending_updated_at > ?1 THEN pending_visible_at END
+		WHERE state = 'open' AND head_branch = ?2 AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
+	// A push's bump on its way is pending until it arrives, at that moment,
+	// superseding a delayed bump pending (which is earlier).
+	bumpHeadPullsLagged = `UPDATE pulls SET pending_updated_at = ?1, pending_visible_at = ?1 WHERE state = 'open' AND head_branch = ?2
+		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
 	// settlePending makes the pending bumps the event's time has reached
 	// plain ones, so a delayed bump after one has become readable is kept.
 	settlePending = `UPDATE pulls SET updated_at = pending_updated_at, pending_updated_at = NULL, pending_visible_at = NULL
@@ -54,6 +66,14 @@ func pullBump(repo string, number int) bump {
 // push to it bumps.
 func headPullsBump(repo, branch string) bump {
 	return bump{query: bumpHeadPulls, args: []any{branch, key(repo)}}
+}
+
+// pushedPullsBump is a push's bump of the open pull requests whose head is
+// the branch, which the push lag delays.
+func pushedPullsBump(repo, branch string) bump {
+	b := headPullsBump(repo, branch)
+	b.lagged = bumpHeadPullsLagged
+	return b
 }
 
 // rule is a bump rule and the rows it names. rows is nil for a rule that
@@ -143,7 +163,7 @@ func repoBumpRules() map[eventlog.Type]rule {
 		prdomain.TypeCommitsPushed: {
 			Bumps: "the open pull requests whose head is the branch, at the push's time (not the commits' dates)", Status: projection.Captured,
 			Source: "domain-pull-requests.md updatedAt: commits_pushed and a force push; a push to the base is believed not to bump",
-			rows:   rowsOf(func(p prdomain.CommitsPushed) []bump { return []bump{headPullsBump(p.Repo, p.Branch)} }),
+			rows:   rowsOf(func(p prdomain.CommitsPushed) []bump { return []bump{pushedPullsBump(p.Repo, p.Branch)} }),
 		},
 	}
 }
@@ -298,20 +318,27 @@ func runBumps(table map[eventlog.Type]rule) func(context.Context, *sql.Tx, event
 			}
 			delay = time.Duration(s.UpdatedAtDelay) * time.Second
 		}
-		return applyBumps(ctx, tx, ev, rows, delay)
+		lag, err := pushLag(ctx, tx, ev)
+		if err != nil {
+			return err
+		}
+		return applyBumps(ctx, tx, ev, rows, delay, lag)
 	}
 }
 
 // applyBumps runs the bumps a rule named, delaying the pull requests' by
-// delay if it isn't 0.
-func applyBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event, rows []bump, delay time.Duration) error {
+// delay if it isn't 0, and sending a push's with it by lag if that isn't 0.
+func applyBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event, rows []bump, delay, lag time.Duration) error {
 	if err := exec(ctx, tx, settlePending, ts(ev)); err != nil {
 		return err
 	}
 	for _, b := range rows {
 		query, args := b.query, append([]any{ts(ev)}, b.args...)
-		if delay > 0 && b.later != "" {
+		switch {
+		case delay > 0 && b.later != "":
 			query, args = b.later, append([]any{ts(ev), projection.FormatTime(ev.At.Add(delay))}, b.args...)
+		case lag > 0 && b.lagged != "":
+			query, args = b.lagged, append([]any{projection.FormatTime(ev.At.Add(lag))}, b.args...)
 		}
 		if err := exec(ctx, tx, query, args...); err != nil {
 			return err

@@ -105,6 +105,7 @@ func Tell() (*story.World, error) {
 	// GitHub's delays, as captured (docs/domain-pull-requests.md).
 	w.Delays(consistdomain.Settings{
 		UpdatedAtDelay: bumpDelay, MergeableDelay: int(mergeableAfter / time.Second), MergeablePushDelay: mergeableAfterPush,
+		PushVisibilityDelay: pushVisibleAfter,
 	})
 	for _, a := range acts {
 		w.At(a.at)

@@ -230,12 +230,12 @@ type PullQuery struct {
 // pullColumns is the pulls row a read takes, in scanPull's order, from a query
 // on pulls p, repos r and the repository's owner o.
 const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, p.author_id, p.title, p.body, p.state,
-	p.is_draft, p.locked, p.lock_reason, p.base_branch, p.head_branch, p.head_sha, p.base_sha,
+	p.is_draft, p.locked, p.lock_reason, p.base_branch, p.head_branch, ` + shownHeadSHA + `, p.base_sha,
 	p.merge_commit_sha, p.merged_by_id, p.milestone_id, p.created_at, ` + pullUpdatedAt + `, p.closed_at, p.merged_at,
-	p.additions, p.deletions, p.changed_files, p.commit_count, p.comment_count, p.review_count, p.review_comment_count,
+	` + shownCounts + `, p.comment_count, p.review_count, p.review_comment_count,
 	p.total_comment_count, p.closed_by_id, p.last_edited_at, COALESCE(p.review_decision, ''),
-	CASE WHEN p.mergeable_hidden_until > ` + projection.ReadNow + ` THEN NULL ELSE p.conflicting END,
-	CASE WHEN p.mergeable_hidden_until > ` + projection.ReadNow + ` THEN p.shown_merge_sha ELSE p.test_merge_sha END,
+	` + shownConflicting + `,
+	` + shownMergeSHA + `,
 	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch AND rr.required_approvals > 0)`
 
 // pullUpdatedAt is a pull request's updatedAt as read at the clock's now: a

@@ -9,7 +9,7 @@ func TestConsistency(t *testing.T) {
 	t.Parallel()
 
 	f := newStep(t)
-	if r := f.do(http.MethodGet, "/_twin/consistency", "", ""); r.status != http.StatusOK || r.body != `{"updated_at_delay":0,"mergeable_delay":0,"mergeable_push_delay":0}` {
+	if r := f.do(http.MethodGet, "/_twin/consistency", "", ""); r.status != http.StatusOK || r.body != `{"updated_at_delay":0,"mergeable_delay":0,"mergeable_push_delay":0,"push_visibility_delay":0}` {
 		t.Errorf("default: %d %s, want consistent", r.status, r.body)
 	}
 	// A setting is an event; a field left out keeps its value.
@@ -19,12 +19,12 @@ func TestConsistency(t *testing.T) {
 		t.Errorf("set: %d %s\nwant %s", r.status, r.body, want)
 	}
 	f.do(http.MethodPost, "/_twin/consistency", "", `{"mergeable_delay":2}`)
-	if r := f.do(http.MethodGet, "/_twin/consistency", "", ""); r.body != `{"updated_at_delay":10,"mergeable_delay":2,"mergeable_push_delay":0}` {
+	if r := f.do(http.MethodGet, "/_twin/consistency", "", ""); r.body != `{"updated_at_delay":10,"mergeable_delay":2,"mergeable_push_delay":0,"push_visibility_delay":0}` {
 		t.Errorf("after two changes: %s", r.body)
 	}
 	// A change scheduled for later isn't in force yet.
 	f.do(http.MethodPost, "/_twin/consistency", "", `{"at":"2026-02-01T00:00:00Z","updated_at_delay":0}`)
-	if r := f.do(http.MethodGet, "/_twin/consistency", "", ""); r.body != `{"updated_at_delay":10,"mergeable_delay":2,"mergeable_push_delay":0}` {
+	if r := f.do(http.MethodGet, "/_twin/consistency", "", ""); r.body != `{"updated_at_delay":10,"mergeable_delay":2,"mergeable_push_delay":0,"push_visibility_delay":0}` {
 		t.Errorf("with a later change scheduled: %s", r.body)
 	}
 

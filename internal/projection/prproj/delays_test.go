@@ -140,12 +140,11 @@ func TestDelayedBumpsAreAtOnceByDefault(t *testing.T) {
 }
 
 // With mergeable_delay on, mergeable reads null (UNKNOWN) for that long after
-// an open, a reopen or a base move, and with mergeable_push_delay after a
-// head push; then the test merge the twin made (docs/domain-pull-requests.md
+// an open or a reopen, and with mergeable_push_delay after a push to the head
+// or the base; then the test merge the twin made (docs/domain-pull-requests.md
 // "Mergeability"). While hidden, merge_commit_sha is the test merge readable
 // before, but a clean base move's new one at once; a conflict has none; and
-// a head push that leaves a known conflict leaves it known (merge-gate 125
-// on).
+// a head push that leaves a known conflict hides it too (merge-gate 124).
 func TestMergeableFollowsTheTestMerge(t *testing.T) {
 	t.Parallel()
 
@@ -180,11 +179,12 @@ func TestMergeableFollowsTheTestMerge(t *testing.T) {
 		{opened.Add(5 * time.Second), mergeClean, "first", "5 s after opening"},
 		{pushed.Add(6 * time.Second), mergeHidden, "first", "6 s after a push to the head"},
 		{pushed.Add(7 * time.Second), mergeClean, "pushed", "7 s after the push"},
-		{moved.Add(4 * time.Second), mergeHidden, "moved", "4 s after main moved: the new test merge's SHA at once (merge-gate 049)"},
-		{moved.Add(5 * time.Second), mergeClean, "moved", "5 s after main moved: a new test merge"},
-		{clashed.Add(4 * time.Second), mergeHidden, "moved", "4 s after main moved into a conflict"},
-		{clashed.Add(5 * time.Second), mergeConflicting, "", "5 s after: the conflict"},
-		{stillClashing, mergeConflicting, "", "a push that leaves the conflict"},
+		{moved.Add(6 * time.Second), mergeHidden, "moved", "6 s after main moved: the new test merge's SHA at once (merge-gate 049)"},
+		{moved.Add(7 * time.Second), mergeClean, "moved", "7 s after main moved: a new test merge"},
+		{clashed.Add(6 * time.Second), mergeHidden, "moved", "6 s after main moved into a conflict"},
+		{clashed.Add(7 * time.Second), mergeConflicting, "", "7 s after: the conflict"},
+		{stillClashing.Add(6 * time.Second), mergeHidden, "", "6 s after a push that leaves the conflict"},
+		{stillClashing.Add(7 * time.Second), mergeConflicting, "", "7 s after it, the conflict again"},
 		{reopened.Add(4 * time.Second), mergeHidden, "", "4 s after a reopen"},
 		{reopened.Add(5 * time.Second), mergeConflicting, "", "5 s after the reopen"},
 	} {
@@ -264,5 +264,157 @@ func TestDelaysAreFixedWhenTheEventHappens(t *testing.T) {
 	}
 	if tw := tl.twinAt(review.Add(time.Hour)); tw.rebuilt() != tw.dump() {
 		t.Error("a rebuild differs from the projection built event by event")
+	}
+}
+
+// pushView is what a read of acme/api#1 shows of a push: the pull request's
+// head and counts, its commits and files, updatedAt and mergeable.
+type pushView struct {
+	head                 string
+	commits, files, adds int
+	listed               []string // the commits, oldest first
+	patch                string   // a.txt's
+	updated              time.Time
+	mergeable            int
+}
+
+func (tl timeline) pushView(now time.Time) pushView {
+	tl.t.Helper()
+	tw := tl.twinAt(now)
+	r := prproj.NewReader(tw.proj, orgproj.NewReader(tw.proj))
+	ctx := tl.t.Context()
+	p, err := r.Pull(ctx, "alice", "acme/api", 1)
+	if err != nil {
+		tl.t.Fatal(err)
+	}
+	v := pushView{head: p.HeadSHA, commits: p.Commits, files: p.ChangedFiles, adds: p.Additions, updated: p.UpdatedAt}
+	switch known, ok := p.Mergeable(); {
+	case known && ok:
+		v.mergeable = mergeClean
+	case known:
+		v.mergeable = mergeConflicting
+	}
+	commits, err := r.Commits(ctx, "alice", p.ID, projection.PageArgs{Size: 100})
+	if err != nil {
+		tl.t.Fatal(err)
+	}
+	for _, c := range commits.Items {
+		v.listed = append(v.listed, c.Commit.SHA)
+	}
+	files, err := r.Files(ctx, "alice", p.ID, projection.PageArgs{Size: 100})
+	if err != nil {
+		tl.t.Fatal(err)
+	}
+	for _, f := range files.Items {
+		if f.Path == "a.txt" {
+			v.patch = f.Patch
+		}
+	}
+	return v
+}
+
+// With push_visibility_delay on, a push reaches its pull request that long
+// after it (captured: push-lag, docs/consistency.md): until then a read has
+// the old head, commits, files, counts, updatedAt and mergeable, and then all
+// of the new at once, with updatedAt the moment it showed and mergeable null
+// for mergeable_push_delay. A comment in between bumps at once and doesn't
+// lose the push's bump.
+func TestPushLag(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	w.Delays(consistdomain.Settings{PushVisibilityDelay: 2, MergeablePushDelay: 1})
+	api := w.Repo("acme/api").By("bob")
+	pr := api.OpenPR("bob", "Add a").Head("feature")
+	pr.Number()
+	opened := w.Now().Add(-time.Second)
+	pushed := opened.Add(time.Minute)
+	api.Branch("feature").At(pushed).Push(story.Commit("More").File("a.txt", "one\ntwo\nthree\nfour\n"))
+	commented := pushed.Add(time.Second)
+	pr.At(commented).By("alice").Comment("in between")
+	tl := newTimeline(t, w)
+
+	before := tl.pushView(pushed.Add(-time.Second))
+	if before.commits != 1 || len(before.listed) != 1 || before.mergeable != mergeClean {
+		t.Fatalf("before the push: %+v", before)
+	}
+	same := func(why string, got, want pushView) {
+		t.Helper()
+		if got.head != want.head || got.commits != want.commits || got.files != want.files || got.adds != want.adds ||
+			len(got.listed) != len(want.listed) || got.patch != want.patch || got.mergeable != want.mergeable {
+			t.Errorf("%s: %+v, want %+v", why, got, want)
+		}
+	}
+	same("at the push", tl.pushView(pushed), before)
+	if got := tl.pushView(pushed).updated; !got.Equal(opened) {
+		t.Errorf("at the push: updatedAt %s, want the open's %s", got, opened)
+	}
+	in := tl.pushView(commented)
+	same("a second later", in, before)
+	if !in.updated.Equal(commented) {
+		t.Errorf("a second later: updatedAt %s, want the comment's %s", in.updated, commented)
+	}
+
+	arrived := tl.pushView(pushed.Add(2 * time.Second))
+	if arrived.head == before.head || arrived.commits != 2 || len(arrived.listed) != 2 || arrived.listed[1] != arrived.head ||
+		arrived.adds != 4 || arrived.patch == before.patch || arrived.mergeable != mergeHidden {
+		t.Errorf("2 s after the push: %+v", arrived)
+	}
+	if want := pushed.Add(2 * time.Second); !arrived.updated.Equal(want) {
+		t.Errorf("2 s after the push: updatedAt %s, want %s (over the comment's)", arrived.updated, want)
+	}
+	if got := tl.pushView(pushed.Add(3 * time.Second)); got.mergeable != mergeClean {
+		t.Errorf("3 s after the push: mergeable %d, want known", got.mergeable)
+	}
+}
+
+// A second push while one is on its way keeps the first's before state: the
+// first never shows on its own, and the second shows when it arrives.
+func TestPushLagKeepsOneStateBack(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	w.Delays(consistdomain.Settings{PushVisibilityDelay: 2, MergeablePushDelay: 1})
+	api := w.Repo("acme/api").By("bob")
+	api.OpenPR("bob", "Add a").Head("feature").Number()
+	again := w.Now().Add(time.Minute)
+	api.Branch("feature").At(again).Push(story.Commit("Five").File("a.txt", "one\ntwo\nthree\nfive\n"))
+	twice := again.Add(time.Second)
+	api.Branch("feature").At(twice).Push(story.Commit("Six").File("a.txt", "one\ntwo\nthree\nfive\nsix\n"))
+	tl := newTimeline(t, w)
+
+	same := func(why string, got, want pushView) {
+		t.Helper()
+		if got.head != want.head || got.commits != want.commits || got.adds != want.adds || len(got.listed) != len(want.listed) || got.patch != want.patch {
+			t.Errorf("%s: %+v, want %+v", why, got, want)
+		}
+	}
+	settled := tl.pushView(again.Add(-time.Second))
+	same("between the two pushes", tl.pushView(twice), settled)
+	same("2 s after the first, 1 s after the second", tl.pushView(again.Add(2*time.Second)), settled)
+	last := tl.pushView(twice.Add(2 * time.Second))
+	if last.commits != 3 || last.adds != 5 || last.mergeable != mergeHidden {
+		t.Errorf("2 s after the second push: %+v", last)
+	}
+	if !last.updated.Equal(twice.Add(2 * time.Second)) {
+		t.Errorf("2 s after the second push: updatedAt %s", last.updated)
+	}
+	if tw := tl.twinAt(twice.Add(time.Hour)); tw.rebuilt() != tw.dump() {
+		t.Error("a rebuild differs from the projection built event by event")
+	}
+}
+
+// Off (the default), a push reaches its pull request in its tick.
+func TestPushLagIsOffByDefault(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	api := w.Repo("acme/api").By("bob")
+	api.OpenPR("bob", "Add a").Head("feature").Number()
+	pushed := w.Now().Add(time.Minute)
+	api.Branch("feature").At(pushed).Push(story.Commit("More").File("a.txt", "one\ntwo\nthree\nfour\n"))
+	got := newTimeline(t, w).pushView(pushed)
+	if got.commits != 2 || len(got.listed) != 2 || got.adds != 4 || !got.updated.Equal(pushed) || got.mergeable != mergeClean {
+		t.Errorf("at the push: %+v", got)
 	}
 }

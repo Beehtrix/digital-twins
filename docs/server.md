@@ -139,7 +139,7 @@ A GraphQL query runs its resolvers one at a time even though gqlgen would run th
 | `GET /_twin/faults` | The [fault rules](faults.md) in force, oldest first, with how many calls each matched and faulted |
 | `POST /_twin/faults` | Script a fault rule: a `fault_scripted` event, appended and answered as `POST /_twin/events` does |
 | `DELETE /_twin/faults` | Clear the rules: a `faults_cleared` event |
-| `GET /_twin/consistency` | The [consistency settings](consistency.md) in force: `updated_at_delay`, `mergeable_delay`, `mergeable_push_delay` |
+| `GET /_twin/consistency` | The [consistency settings](consistency.md) in force: `updated_at_delay`, `mergeable_delay`, `mergeable_push_delay`, `push_visibility_delay` |
 | `POST /_twin/consistency` | Change some of them (`at` optional): a `consistency_set` event, appended and answered as `POST /_twin/events` does |
 
 `POST /_twin/events` is atomic: every line is decoded and the whole batch is rehearsed on a scratch log (`Log.AppendBatch`: replayed events and schedule, a copy of the clock, fresh domains), and if any line is bad nothing is appended, the clock doesn't move, and the answer is `{"message", "line", "appended": []}` naming the first bad line (1-based, blank lines counted). Blank lines, including a trailing newline and CRLF, are skipped in POST bodies and in seed files, as JSONL tools leave them. Statuses: 400 for a line or body that can't be understood (JSON, unknown fields, a `seq`) and a bad duration or time, 422 for an event the log refuses (reference, rule, duplicate, timestamp order), 409 for a clock that can't move that way (backwards, a wall clock), 413 over 32 MiB, 500 for a twin fault.

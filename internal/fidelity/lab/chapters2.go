@@ -20,9 +20,18 @@ const mergeableAfter = 3 * time.Second
 // (docs/domain-pull-requests.md "updatedAt").
 const bumpDelay = 10
 
-// mergeableAfterPush is how many seconds mergeable read null after a push to
-// the head in the captures: null from 2 to 6 s, known by 9 s (once by 5 s).
-const mergeableAfterPush = 7
+// pushVisibleAfter is how many seconds after a push its pull requests showed it in the
+// captures (card 032): a read a second after the push had none of it, one
+// two seconds after all of it (push-lag, pr-bumps, merge-gate), with
+// updatedAt a second or two after the push (docs/consistency.md). It is the
+// lab's push_visibility_delay.
+const pushVisibleAfter = 2
+
+// mergeableAfterPush is how many seconds mergeable read null once a push had
+// reached its pull requests: about a second after a push to the head
+// (push-lag, pr-bumps, merge-gate) or the base (merge-gate). Once it was
+// still null 4 to 6 s later (review-decision), a declared divergence.
+const mergeableAfterPush = 1
 
 // reviewDecision is captures/20261129T035127Z-review-decision: sandbox-b #1
 // under branch protection, through the review decision rules.

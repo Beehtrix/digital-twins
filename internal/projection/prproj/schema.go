@@ -17,7 +17,7 @@ import "slices"
 // pulls.id is the pull's; the issue's is ids.Child(id, 1), computed when a
 // route serves issues.
 func schema() []string {
-	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
+	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), lagTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
 }
 
 // gitTables are the commits the pull requests are made of, written by

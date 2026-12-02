@@ -23,7 +23,7 @@ const (
 	// moveHead: its head branch moved, by a push or a merge into it
 	// (mergeable_push_delay).
 	moveHead
-	// moveBase: its base branch moved (mergeable_delay).
+	// moveBase: its base branch moved (mergeable_push_delay).
 	moveBase
 )
 
@@ -40,23 +40,23 @@ const (
 //
 //   - opened or reopened: hidden for mergeable_delay (believed: a new base
 //     the same);
-//   - a push to its head branch, or a merge into it: hidden for
-//     mergeable_push_delay, except that a conflict already known that the
-//     push doesn't resolve stays known (merge-gate 125 to 150: REST read
-//     false throughout);
-//   - a push to its base branch, or a merge into it: hidden for
-//     mergeable_delay, then the new test merge (merge-gate 049 to 052 and 080
-//     to 083: about 2 s of null, and a new SHA).
+//   - a push to its head branch: hidden for mergeable_push_delay from when
+//     the push reaches it (the push lag, lag.go), a known conflict too
+//     (merge-gate 124: UNKNOWN once, then the conflict again);
+//   - a push to its base branch: the same (merge-gate 049 to 052 and 080 to
+//     084: the old value, about a second of null, and the new test merge);
+//   - a merge into its head or base branch: the same, at once (believed: no
+//     capture reads a pull request whose branch a merge moved).
 //
 // While hidden, REST's merge_commit_sha is shown_merge_sha (captured): null
 // after an open or a reopen (pr-bumps 376; believed for a new base), the test
 // merge readable before after a head move (push-lag 039), the new one at once
-// after a base move that merges cleanly (merge-gate 049 and 051), and the old
-// one after a base move into a conflict (080 and 082). With a delay of 0 nothing is hidden at any time a
+// after a base move that merges cleanly (merge-gate 049 and 051: before the
+// push reaches the pull request too), and the old one after a base move into
+// a conflict (080 and 082). With a delay of 0 nothing is hidden at any time a
 // read can be.
 //
-// Card 032's push lag will shift when a push reaches the pull request: that
-// is movedAt, the one place a head or base move's time is taken.
+// movedAt is the one place a move's time is taken.
 func runMergeability(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	moved, err := mergeMoves(ctx, tx, ev)
 	if err != nil || len(moved) == 0 {
@@ -65,6 +65,10 @@ func runMergeability(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	s, err := consistproj.Load(ctx, tx)
 	if err != nil {
 		return fmt.Errorf("mergeable: %w", err)
+	}
+	lag, err := pushLag(ctx, tx, ev)
+	if err != nil {
+		return err
 	}
 	stores := map[int64]*gitmodel.Store{}
 	for _, m := range moved {
@@ -76,18 +80,19 @@ func runMergeability(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 			stores[m.repoID] = store
 		}
 		delay := s.MergeableDelay
-		if m.move == moveHead {
+		if m.move != moveOpened {
 			delay = s.MergeablePushDelay
 		}
-		if err := testMerge(ctx, tx, store, m, movedAt(ev), time.Duration(delay)*time.Second); err != nil {
+		if err := testMerge(ctx, tx, store, m, ev, lag, time.Duration(delay)*time.Second); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// movedAt is when the pull request sees the event's move: the event's time.
-func movedAt(ev eventlog.Event) time.Time { return ev.At }
+// movedAt is when the pull request sees the event's move: the event's time,
+// plus the push lag for a push (lag.go).
+func movedAt(ev eventlog.Event, lag time.Duration) time.Time { return ev.At.Add(lag) }
 
 // movedPull is an open pull request whose test merge an event changed.
 type movedPull struct {
@@ -145,19 +150,20 @@ func pullsWhere(ctx context.Context, tx *sql.Tx, move mergeMove, where string, a
 	}, `SELECT id, repo_id FROM pulls WHERE `+where+` ORDER BY id`, args...)
 }
 
-// testMerge makes one pull request's test merge again at the time it moved.
-func testMerge(ctx context.Context, tx *sql.Tx, store *gitmodel.Store, m movedPull, at time.Time, delay time.Duration) error {
+// testMerge makes one pull request's test merge again at the time the event's
+// move reaches it.
+func testMerge(ctx context.Context, tx *sql.Tx, store *gitmodel.Store, m movedPull, ev eventlog.Event, lag, delay time.Duration) error {
+	at := movedAt(ev, lag)
 	var (
 		base, head, login        string
 		frozenHead, frozenMB     sql.NullString
 		authorID                 int64
-		conflicting              sql.NullInt64
 		testSHA, shown, hiddenTo sql.NullString
 	)
 	if err := tx.QueryRowContext(ctx, `SELECT p.base_branch, p.head_branch, p.frozen_head_sha, p.frozen_merge_base_sha, p.author_id, a.login,
-			p.conflicting, p.test_merge_sha, p.shown_merge_sha, p.mergeable_hidden_until
+			p.test_merge_sha, p.shown_merge_sha, p.mergeable_hidden_until
 		FROM pulls p JOIN actors a ON a.id = p.author_id WHERE p.id = ?`, m.id).Scan(
-		&base, &head, &frozenHead, &frozenMB, &authorID, &login, &conflicting, &testSHA, &shown, &hiddenTo); err != nil {
+		&base, &head, &frozenHead, &frozenMB, &authorID, &login, &testSHA, &shown, &hiddenTo); err != nil {
 		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
 	}
 	tip, ok := store.Tip(base)
@@ -180,14 +186,16 @@ func testMerge(ctx context.Context, tx *sql.Tx, store *gitmodel.Store, m movedPu
 	case m.move == moveBase && c != nil:
 		shown = sql.NullString{String: c.SHA, Valid: true} // captured: merge-gate 049 and 051
 	}
-	until := hiddenTo
-	knownConflict := visible && conflicting.Valid && conflicting.Int64 != 0
-	if m.move != moveHead || !knownConflict || len(conflicts) == 0 {
-		until = sql.NullString{String: projection.FormatTime(at.Add(delay)), Valid: true}
-	}
+	until := projection.FormatTime(at.Add(delay))
 	var sha any
 	if c != nil {
 		sha = c.SHA
+		if m.move == moveBase {
+			// The new SHA is shown before the push reaches it, too.
+			if err := exec(ctx, tx, `UPDATE pulls SET before_merge_sha = ? WHERE id = ? AND before_visible_at > ?`, c.SHA, m.id, ts(ev)); err != nil {
+				return err
+			}
+		}
 		if err := exec(ctx, tx, `INSERT OR IGNORE INTO test_merges (repo_id, sha, tree_sha, message, author_name, author_email, authored_at,
 				committer_name, committer_email, committed_at, base_sha, head_sha) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			m.repoID, c.SHA, c.Tree, c.Message, c.Author.Name, c.Author.Email, c.Author.When.Format(gitTime),

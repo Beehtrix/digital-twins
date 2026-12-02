@@ -85,8 +85,8 @@ Each recorded value counts as one comparison, and a missing object counts every 
 | GitHub sends `archived_at` on labels and `secret_scanning_validity_checks_enabled` on an owner's organisation; the spec lacks them | [spec-gaps](../tasks/backlog/spec-gaps.md) |
 | Review body edits | [review-body-edits](../tasks/ready/027-graphql-pull-extras.md) |
 | Milestone deletion; milestoning bumps the milestone | [milestone-deletion-bumps](../tasks/backlog/milestone-deletion-bumps.md) |
-| Asynchronous writes beyond the modelled delays: a push reaching the PR about 1 s late, writes straddling a second; the lagging sort key | [push-visibility-lag](../tasks/backlog/push-visibility-lag.md), [consistency](consistency.md#evidence-and-what-isnt-modelled) |
-| GitHub's `mergeable` window after a push varies (one of four known at 5 s) | [consistency](consistency.md#evidence-and-what-isnt-modelled) (nothing to fix: the lab's 7 s fits the rest) |
+| Asynchronous writes beyond the modelled delays: a force push's `pushed_at` read late, writes straddling a second; the lagging sort key | [consistency](consistency.md#evidence-and-what-isnt-modelled) |
+| GitHub's `mergeable` window after a push varies, and reads inside the second it flips | [consistency](consistency.md#the-push-lag-captured) (nothing to fix: the lab's 1 s fits the most reads) |
 | Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
 | Issues that aren't pull requests (`new-repos` reads issue #1) | [issues-domain](../tasks/backlog/issues-domain.md) |
 
@@ -94,8 +94,8 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 
 | Card | Causes (declarations) |
 | --- | --- |
-| [031](../tasks/done/031-merges-and-mergeability.md) | done: `mergeable_state` and `merge_commit_sha` move with `mergeable`'s push timing (4, for 032 to revisit); the merge moves the base a second before `merged_at` (1) |
-| [032](../tasks/ready/032-push-visibility-lag.md) | a push reaches the PR a second or two late (7); `pushed_at` is the commit's time (2) |
+| [031](../tasks/done/031-merges-and-mergeability.md) | done: `mergeable_state` and `merge_commit_sha` move with `mergeable`'s push timing (1, forks, after 032); the merge moves the base a second before `merged_at` (1) |
+| [032](../tasks/done/032-push-visibility-lag.md) | done: the `mergeable` window after a push varies (5, under the shared cause) |
 | [033](../tasks/done/033-repository-lifecycle.md) | done: its causes are modelled. Left: a deleted label's bump landed sooner than `updated_at_delay` (1); milestoning bumps the milestone (1) |
 | [034](../tasks/done/034-review-extras.md) | done: what is left is GitHub's `review_comments` counter (1), a late bump (1), a `latestReviews` order (1) and a node ID in an error message (1) |
 | [036](../tasks/done/036-outside-collaborators.md) | done: its causes are modelled; `declarations_036_org.go` keeps the earlier cause its newly served reads show, weak ETags (1; `auto_init`'s commit time went with card 033) |
@@ -103,7 +103,7 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 
 ## The lab world
 
-`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`, and from 2026-12-02 `merge-gate`, `push-lag`, `new-repos`, `merge-ok`, `review-extras`, `org-reads` and `forks`, one file each), each act at the time GitHub's response gave. A contents API push is told at the response's `Date`, its commit dated as the response's commit. One write stands in for what the twin can't tell: the PR from the fork has its head on a branch of the same name in `sandbox-a` (`RepoForked` makes the fork, but a PR can't take a head in it yet). `limits` and `scopes` only read, so they have no chapter; the setup carries the profile edits and plan `scopes` shows (bios, the org's description, real account times). It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 3 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
+`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`, and from 2026-12-02 `merge-gate`, `push-lag`, `new-repos`, `merge-ok`, `review-extras`, `org-reads` and `forks`, one file each), each act at the time GitHub's response gave. A contents API push is told at the repository's `pushed_at` after it (the commit's second or the response's `Date`), its commit dated as the response's commit. One write stands in for what the twin can't tell: the PR from the fork has its head on a branch of the same name in `sandbox-a` (`RepoForked` makes the fork, but a PR can't take a head in it yet). `limits` and `scopes` only read, so they have no chapter; the setup carries the profile edits and plan `scopes` shows (bios, the org's description, real account times). It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 3 s, `mergeable_push_delay` 1 s, `push_visibility_delay` 2 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
 
 ## Scenarios and scores
 

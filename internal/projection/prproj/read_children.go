@@ -323,13 +323,17 @@ func (r *Reader) Files(ctx context.Context, v Viewer, pullID int64, page project
 	if err != nil {
 		return projection.Paged[File]{}, err
 	}
+	_, files, err := e.shownTables(ctx, pullID)
+	if err != nil {
+		return projection.Paged[File]{}, err
+	}
 	all, err := queryAll(ctx, e.db, func(rows *sql.Rows) (File, error) {
 		f := File{PullRef: ref}
 		return f, scanErr(rows.Scan(&f.Path, &f.Status, &f.PreviousPath, &f.Additions, &f.Deletions, &f.Patch, &f.BlobSHA))
 	}, `SELECT f.path, f.status, COALESCE(f.previous_path, ''), f.additions, f.deletions, f.patch,
 		COALESCE((SELECT g.blob_sha FROM git_files g WHERE g.repo_id = p.repo_id AND g.path = f.path
-			AND g.sha = CASE f.status WHEN 'removed' THEN p.merge_base_sha ELSE p.head_sha END), '')
-		FROM pull_files f JOIN pulls p ON p.id = f.pull_id WHERE f.pull_id = ? ORDER BY f.path`, pullID)
+			AND g.sha = CASE f.status WHEN 'removed' THEN `+shownMergeBaseSHA+` ELSE `+shownHeadSHA+` END), '')
+		FROM `+files+` f JOIN pulls p ON p.id = f.pull_id WHERE f.pull_id = ? ORDER BY f.path`, pullID)
 	if err != nil {
 		return projection.Paged[File]{}, err
 	}
@@ -504,10 +508,14 @@ func (r *Reader) Commits(ctx context.Context, v Viewer, pullID int64, page proje
 	if err != nil {
 		return projection.Paged[PullCommit]{}, err
 	}
+	commits, _, err := e.shownTables(ctx, pullID)
+	if err != nil {
+		return projection.Paged[PullCommit]{}, err
+	}
 	shas, err := queryAll(ctx, e.db, func(rows *sql.Rows) (string, error) {
 		var s string
 		return s, scanErr(rows.Scan(&s))
-	}, `SELECT sha FROM pull_commits WHERE pull_id = ? ORDER BY pos`, pullID)
+	}, `SELECT sha FROM `+commits+` WHERE pull_id = ? ORDER BY pos`, pullID)
 	if err != nil {
 		return projection.Paged[PullCommit]{}, err
 	}

@@ -19,7 +19,8 @@ import (
 // not touched: so a push to the head, or a merge that moves the base, can't
 // change a finished pull request's files. Which pull requests the event can
 // have changed is gitScope's answer, so a comment or a label costs nothing and
-// a push costs the pull requests on that branch.
+// a push costs the pull requests on that branch. With the push lag on (lag.go)
+// a push keeps what each read before it, for reads until it arrives.
 func runPullGit(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	scope, ok, err := gitScope(ctx, tx, ev)
 	if err != nil || !ok {
@@ -38,6 +39,10 @@ func runPullGit(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
+	lag, err := pushLag(ctx, tx, ev)
+	if err != nil {
+		return err
+	}
 	stores := map[int64]*gitmodel.Store{}
 	for _, p := range pulls {
 		store := stores[p.repoID]
@@ -46,6 +51,11 @@ func runPullGit(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 				return err
 			}
 			stores[p.repoID] = store
+		}
+		if lag > 0 {
+			if err := holdBefore(ctx, tx, p.id, ev, ev.At.Add(lag)); err != nil {
+				return err
+			}
 		}
 		head, mergeBase, ok := store.PullRange(p.base, p.head, p.frozenHead.String, p.frozenMergeBse.String)
 		if !ok {

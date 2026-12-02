@@ -99,24 +99,13 @@ func repoDeclarations() []Declared {
 
 func pullDeclarations() []Declared {
 	const (
-		specGap   = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
-		async     = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023): a push reaches the pull request about 1 s after pushed_at, a force push didn't bump it at all, and some writes straddle a second; the twin applies each cause in its tick (backlog: push-visibility-lag)"
-		mergeable = "after a push to the head GitHub's mergeable read null from 2 to 6 s and was known by 9 s, but once known again at 5 s; the lab's mergeable_push_delay is 7 s, which fits every other read (card 023)"
+		specGap = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
+		async   = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023; a push reaching its pull requests 2 s late: card 032): a force push's pushed_at, read a second later, hadn't moved, and some writes straddle a second; the twin applies each cause in its tick"
 	)
 	var d []Declared
 	d = append(d, lagDeclarations(async)...)
 	return append(d,
-		Declared{Cause: causeMergeable, Reason: mergeable, Scenario: scPRBumps, Steps: []int{153}, Where: "body.mergeable", Kind: DivType},
-		// Read within a second of a push, before it reached the pull request
-		// on GitHub, mergeable still had the old head's value; the twin has
-		// the push, so it reads null.
-		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167, 176}, Where: "body.mergeable", Kind: DivType},
 		Declared{Cause: causeSpecGap, Reason: specGap, Where: "body*labels[*].archived_at", Kind: DivMissing},
-		// The push lag shows as the head SHA and the URLs made from it.
-		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Where: "body*head.sha", Kind: DivIdentity},
-		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Where: "body*statuses*", Kind: DivValue},
-		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167}, Where: "body.commits", Kind: DivValue},
-		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167}, Where: "body.additions", Kind: DivValue},
 		// Read 3 s after the bump: GraphQL DESC put #5 last and REST asc put
 		// it first, by its creation time (docs/domain-pull-requests.md).
 		Declared{Cause: causeSortLag, Reason: "a list ordered by updated is ordered by a stale value for a few seconds after a bump; the twin orders by the true updatedAt by default, and the lag belongs to a toggle (backlog: delayed-updatedat-bumps)",
@@ -167,9 +156,6 @@ func lagDeclarations(async string) []Declared {
 		return []Declared{{Cause: causeAsync, Reason: reason, Scenario: scenario, Steps: steps, Where: times, Kind: DivOrder}}
 	}
 	return slices.Concat(
-		// Pushes reach the PR about 1 s after pushed_at (contents API, the
-		// 2021 fast-forward); the force push didn't bump it at all.
-		lag(async, scPRBumps, 151, 152, 167, 168, 172, 176, 181, 184),
 		// The issue comment edit (03:50:50), read a second later, unseen.
 		lag(async, scPRBumps, 192),
 		// Writes that straddle a second: the review whose updatedAt is a
@@ -179,9 +165,11 @@ func lagDeclarations(async string) []Declared {
 		lag(async, scPRBumps, 249, 251, 253, 285),
 		// The head branch deleted 8 s after the merge, read before it showed.
 		lag(async, scPRBumps, 397),
-		// A review created a second before it was submitted (29), and the
-		// pushes that reached the PR a second after pushed_at (57, 106).
-		lag(async, scReviewDecision, 29, 57, 106),
+		// A review created a second before it was submitted.
+		lag(async, scReviewDecision, 29),
+		// The force push (03:50:37), read a second later: the repository's
+		// pushed_at was still the fast-forward's.
+		lag(async, scPRBumps, 176),
 		// A review of three comments that straddled a second: the first's
 		// updated_at and the third's created_at a second after the first's
 		// created_at and the review's submitted_at.

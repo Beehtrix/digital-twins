@@ -7,6 +7,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
 // The values of pulls.review_decision, which are GraphQL's
@@ -34,18 +35,24 @@ func runReviews(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 
 // dismissStale is rule 7: under a rule that dismisses stale approvals, a push
 // to an open pull request's head dismisses its approvals (captured: their
-// updatedAt becomes the push's time and submittedAt stays). A change request
+// updatedAt becomes the moment the push reached the pull request, the push's
+// time plus the push lag, and submittedAt stays). A change request
 // and a comment are untouched (captured). believed: a push to the base branch
 // dismisses nothing, nor does a push to the head of a closed pull request.
 // prdomain's CommitsPushed.apply marks the same reviews dismissed in the
 // validation index, so a later review_dismissed of one is refused.
 func dismissStale(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.CommitsPushed) error {
+	lag, err := pushLag(ctx, tx, ev)
+	if err != nil {
+		return err
+	}
+	at := projection.FormatTime(movedAt(ev, lag))
 	return exec(ctx, tx, `UPDATE reviews SET dismissed = 1, dismissed_at = ?, updated_at = ?
 		WHERE state = 'approved' AND dismissed = 0 AND pull_id IN (
 			SELECT p.id FROM pulls p JOIN review_rules rr ON rr.repo_id = p.repo_id AND rr.branch = p.base_branch
 			WHERE p.state = 'open' AND p.head_branch = ? AND rr.dismiss_stale = 1
 				AND p.repo_id = (SELECT id FROM repos WHERE full_name_key = ?))`,
-		ts(ev), ts(ev), p.Branch, key(p.Repo))
+		at, at, p.Branch, key(p.Repo))
 }
 
 // tally is what a pull request's reviews add up to.

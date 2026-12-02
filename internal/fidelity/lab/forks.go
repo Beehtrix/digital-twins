@@ -35,7 +35,7 @@ func forks() []act {
 	}
 	acts = append(acts, openPR(SandboxA, Admin, "Capture: from a fork", forkBranch, 11, dec2(4, 12, 43))...)
 	return append(acts,
-		act{dec2(4, 13, 5), func(w *story.World) {
+		act{dec2(4, 13, 4), func(w *story.World) {
 			push(w, Fork, "", "Again", "from a fork\nagain\n", [3]int{4, 13, 4})
 			push(w, SandboxA, "", "Again", "from a fork\nagain\n", [3]int{4, 13, 4})
 		}},

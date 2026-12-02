@@ -1,39 +1,26 @@
 package fidelity
 
-// Card 032 (push visibility lag) removes these: the push-lag capture, and
-// the pushes in merge-gate, merge-ok and forks. The earlier captures' push
-// lag is under causeAsync in pullDeclarations and lagDeclarations, with
-// writes that straddle a second: check which of those this fixes too.
-
-const (
-	causePushLag  = "a push reaches GitHub's pull request a second or two after the push"
-	causePushedAt = "GitHub's pushed_at is the pushed commit's time, not the push's answer"
-)
+// Card 032 modelled the push lag (push_visibility_delay, docs/consistency.md):
+// a push reaches its pull requests 2 s after it, and mergeable reads null for
+// a second after that. What is left is the mergeable window, which varies
+// from push to push on GitHub, and reads that fell inside a second the twin
+// can't split.
 
 func pushLagDeclarations() []Declared {
 	const (
-		lag = "a push through the contents API reached the pull request on GitHub one to two seconds after the commit: a read in between had the old head SHA, commits, additions and mergeable, and REST and GraphQL disagreed, one having it before the other; the twin applies the push in its tick, so the read sees it (card 032). In push-lag the first lagging read (009) binds GitHub's old head SHA to the twin's new one, so every SHA and URL made from one diverges after it"
-		at  = "GitHub's repository pushed_at equals the pushed commit's date, a second before the contents API's answer; the lab pushes at the answer, as the earlier chapters do (card 032 settles when each field moves)"
+		window = "after a push reached the pull request GitHub's mergeable read null for about a second in push-lag, pr-bumps' contents push and merge-gate, which is the lab's mergeable_push_delay of 1 s (docs/consistency.md); here it was still null later: 4 s after pr-bumps' Git Data pushes (172, 181) and 6 s after review-decision's (057, 106), and once a second later than the other pushes of push-lag (039). mergeable_state, merge_commit_sha, mergeStateStatus and potentialMergeCommit move with it"
+		second = "the read fell in the second the push reached the pull request or its mergeable flipped: merge-gate's GraphQL read (081) had UNKNOWN in the second its REST read (080) still had the old value, and REST had null a second after the other base move's window (051). The twin's whole-second clock puts each change at a second's start"
+		lazy   = "push-lag's first read of #9 (009), 18 s after it opened and a second after the push, had mergeable null with the old head, which no later push showed (021 and 036 had the old value); believed: GitHub works mergeable out when it is first asked for, and nobody had asked since the open"
 	)
 	const (
-		shas  = "body.head.sha|body.data.repository.pullRequest.headRefOid|body[*].sha|body[*].parents[*].sha|body.data.repository.pullRequest.commits.nodes[*].commit.oid"
-		urls  = "body.statuses_url|body._links.statuses.href|body[*].url|body[*].html_url|body[*].comments_url|body[*].commit.url|body[*].parents[*].url|body[*].parents[*].html_url"
-		count = "body.commits|body.additions|body.deletions|body.changed_files"
-		times = "body.updated_at|header last-modified|body.data.repository.pullRequest.updatedAt|body[*].commit.author.date|body[*].commit.committer.date"
-		merge = "body.mergeable|body.data.repository.pullRequest.mergeable|body.data.repository.pullRequest.mergeStateStatus"
+		rest  = "body.mergeable|body.mergeable_state|body.merge_commit_sha"
+		graph = "body.data.repository.pullRequest.mergeable|body.data.repository.pullRequest.mergeStateStatus|body.data.repository.pullRequest.potentialMergeCommit"
 	)
 	return []Declared{
-		{Cause: causePushLag, Reason: lag, Scenario: scPushLag, Where: shas, Kind: DivIdentity},
-		{Cause: causePushLag, Reason: lag, Scenario: scPushLag, Where: urls + "|" + count, Kind: DivValue},
-		{Cause: causePushLag, Reason: lag, Scenario: scPushLag, Where: merge},
-		{Cause: causePushLag, Reason: lag, Scenario: scPushLag, Where: times, Kind: DivOrder},
-		// alpha's head push at 04:03:12: REST read the old head at 04:03:13,
-		// GraphQL the new one with a bump at 04:03:14.
-		{Cause: causePushLag, Reason: lag, Scenario: scMergeGate, Steps: []int{123}, Where: shas + "|" + urls + "|" + count + "|" + times + "|" + merge},
-		{Cause: causePushLag, Reason: lag, Scenario: scMergeGate, Steps: []int{124}, Where: times, Kind: DivOrder},
-		// The fork's second push (04:13:04) bumped #11 a second or two later.
-		{Cause: causePushLag, Reason: lag, Scenario: scForks, Steps: []int{38}, Where: times, Kind: DivOrder},
-		{Cause: causePushedAt, Reason: at, Scenario: scMergeOK, Steps: []int{13}, Where: "body.data.repository.pullRequest.commits.nodes[*].commit.authoredDate", Kind: DivOrder},
-		{Cause: causePushedAt, Reason: at, Scenario: scForks, Steps: []int{43}, Where: "body.data.repository.pullRequest.commits.nodes[*].commit.authoredDate", Kind: DivOrder},
+		{Cause: causeMergeable, Reason: window, Scenario: scPRBumps, Steps: []int{172, 181}, Where: graph},
+		{Cause: causeMergeable, Reason: window, Scenario: scReviewDecision, Steps: []int{57, 106}, Where: rest},
+		{Cause: causeMergeable, Reason: window, Scenario: scPushLag, Steps: []int{39}, Where: rest},
+		{Cause: causeMergeable, Reason: second, Scenario: scMergeGate, Steps: []int{51, 81}, Where: rest + "|" + graph},
+		{Cause: causeMergeable, Reason: lazy, Scenario: scPushLag, Steps: []int{9}, Where: rest},
 	}
 }

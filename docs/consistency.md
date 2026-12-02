@@ -1,21 +1,22 @@
 # Consistency settings
 
-> How a harness turns on GitHub's delays through `/_twin/consistency`: a delayed `updatedAt` bump that is readable late and drops a second one, and `mergeable` reading `null` after a change. The settings are events, they are off by default, and each delay is fixed when the event it delays happens (card 023).
+> How a harness turns on GitHub's delays through `/_twin/consistency`: a delayed `updatedAt` bump that is readable late and drops a second one, `mergeable` reading `null` after a change, and a push reaching its pull requests late. The settings are events, they are off by default, and each delay is fixed when the event it delays happens (cards 023 and 032).
 
 The twin is consistent by default and inconsistent on request ([AGENTS.md](../AGENTS.md)): every value is readable in the tick that computes it, unless a setting says to show it late the way GitHub does. These are the inconsistencies that make a sync miss something. A consumer's test turns them on to prove it doesn't.
 
 ## Setting them
 
 ```sh
-curl -X POST localhost:8080/_twin/consistency -d '{"updated_at_delay": 10, "mergeable_delay": 2, "mergeable_push_delay": 7}'
-curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_delay":2,"mergeable_push_delay":7}
+curl -X POST localhost:8080/_twin/consistency -d '{"updated_at_delay": 10, "mergeable_delay": 3, "mergeable_push_delay": 1, "push_visibility_delay": 2}'
+curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_delay":3,"mergeable_push_delay":1,"push_visibility_delay":2}
 ```
 
 | Setting | Seconds that | Captured on GitHub |
 | --- | --- | --- |
 | `updated_at_delay` | a delayed cause's bump of the pull request's `updatedAt` waits before it is readable. A second delayed bump that arrives while one is pending is **dropped** | About 10 s, and the drop, for reviews, replies, dismissals and review comment deletes ([updatedAt](domain-pull-requests.md#updatedat)) |
 | `mergeable_delay` | `mergeable` reads `null` (`UNKNOWN`) after the pull request is opened, reopened or given a new base, or its base branch moves | `null` 2 s after `created_at`, known by 3 s; about 2 s of `null` after a base move |
-| `mergeable_push_delay` | the same after its head moves: a push to the head branch, or a merge into it | `null` from 2 to 6 s, known by 9 s (once by 5 s) |
+| `mergeable_push_delay` | the same once a push to its head or base branch reaches it, or a merge moves either | `null` for about a second after the push shows, then known (push-lag, pr-bumps, merge-gate); a few pushes took longer |
+| `push_visibility_delay` | a push takes to reach the open pull requests whose head or base it moved: until then they read the old head SHA, commits, changed files, counts and `mergeable`, and no bump | 2 s after the push, all at once ([below](#the-push-lag-captured)) |
 
 `POST` appends a `consistency_set` event and answers as `POST /_twin/events` does. A field left out keeps its value, `at` schedules the change, and values run from 0 to 3600. `GET` answers the settings in force at the clock's now. Only the harness (`twin`) may cause the event, so a seed line works too: `{"actor":"twin","type":"consistency_set","payload":{"updated_at_delay":10}}`. A story sets them with `w.Delays(consistdomain.Settings{...})`.
 
@@ -29,17 +30,51 @@ curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_dela
 
 - A delayed bump with nothing pending becomes pending, readable at its time plus the delay.
 - A delayed bump while one is pending is dropped: the pull request keeps the earlier time, which is how a sync windowed on `updatedAt` misses a review on GitHub.
-- A bump at once (a comment, a label, a push) supersedes a pending one, which is never later than it, so the readable value never goes back.
+- A bump at once (a comment, a label) supersedes a pending delayed one, which is never later than it, so the readable value never goes back. A push's bump on its way (below) is later than it, so it stays pending.
 - A child's own bump in the same rule is at once either way (a dismissed review's `updatedAt`), as captured.
 - Lists ordered by `updated` sort and build cursors on the readable value, so for the window a pull request sorts by its stale time, as on GitHub.
 
-**`mergeable`** (`prproj/mergeable.go`): an open, a reopen, a new base, a head move or a base move makes the test merge again (card 031) and sets `mergeable_hidden_until`. Until then `mergeable` is `null` on REST and `UNKNOWN` on GraphQL, `potentialMergeCommit` is null and REST's `merge_commit_sha` is what [Mergeability](domain-pull-requests.md#mergeability) says. After it, the value is the new test merge's. A head push that leaves a known conflict leaves it known (captured: merge-gate). The time a move takes effect is the event's (`movedAt` in `mergeable.go`): card 032's push lag changes it there.
+**`mergeable`** (`prproj/mergeable.go`): an open, a reopen, a new base, a head move or a base move makes the test merge again (card 031) and sets `mergeable_hidden_until`. Until then `mergeable` is `null` on REST and `UNKNOWN` on GraphQL, `potentialMergeCommit` is null and REST's `merge_commit_sha` is what [Mergeability](domain-pull-requests.md#mergeability) says. After it, the value is the new test merge's. A head push that leaves a known conflict hides it too, for one read on GitHub (merge-gate 124). The time a move takes effect is `movedAt`: the event's, plus the push lag for a push.
+
+**The push lag** (`prproj/lag.go`): a push reaches the open pull requests whose head or base it moved `push_visibility_delay` after it. The tick does all the work, as for the other delays, and keeps what a read before the push saw: the pull request row's `before_` columns (head SHA, merge base, counts, `mergeable` and `merge_commit_sha` as read then) and the `pull_commits_before` and `pull_files_before` tables, readable until `before_visible_at`. Until then a read has the old head, commits, files, counts and `mergeable`. From then it has all of the new at once:
+
+- `updatedAt` is that moment (the push's bump is pending until then, in the delayed bump's slot, and a comment in between doesn't drop it);
+- `mergeable` is `null` for `mergeable_push_delay` from that moment, then the new test merge's, for a head and a base push alike;
+- stale approvals are dismissed with that moment as their `updatedAt` (captured: review-decision, the dismissed review's `updatedAt` is the pull request's after the push).
+
+A second push before the first arrives keeps the first's before state and moves the moment to its own: the twin keeps one state back, not a queue, so the first push never shows on its own. Clones, branches and the repository's `pushed_at` see the push at once, as on GitHub (the contents and refs APIs answered with it).
 
 ## Evidence and what isn't modelled
 
-The [fidelity replay](fidelity.md) runs the lab world with GitHub's values (10, 3 and 7). With them on, the delayed-review lag declared on 18 steps of `pr-bumps` and 20 of `review-decision` is gone, and so are all but four `mergeable` divergences. Turning either delay off in the lab fails the replay with unexplained divergences, so the declarations can't hide a regression. What is left:
+The [fidelity replay](fidelity.md) runs the lab world with GitHub's values (10, 3, 1 and 2). With them on, the delayed-review lag declared on 18 steps of `pr-bumps` and 20 of `review-decision` is gone, and so is the push lag declared on `push-lag`, `pr-bumps`, `review-decision`, `merge-gate` and `forks` (card 032: `push-lag` 91.2% to 96.6%). Turning any delay off in the lab fails the replay with unexplained divergences, so the declarations can't hide a regression.
 
-- **The push lag.** A push reaches the pull request on GitHub about 1 s after `pushed_at`, so a read in that second sees the old head, the old `updatedAt` and the old `mergeable`. Some writes also straddle a second. Tracked in [push visibility lag](../tasks/backlog/push-visibility-lag.md).
-- **The push window varies.** After one of the four captured pushes, `mergeable` was known again at 5 s. The lab's 7 s fits the other reads.
+### The push lag, captured
+
+`push-lag` (2026-12-02) pushes three times through the contents API to sandbox-a #9 and reads it back to back on REST, GraphQL and REST's `/commits`. Times are each read's `Date`, against the push's moment `P`: the repository's `pushed_at` after it, which was the commit's date in all three (04:03:56, 04:04:17, 04:04:39; the third answered a second later, at :40).
+
+| Read | Push 1 | Push 2 | Push 3 | What it had |
+| --- | --- | --- | --- | --- |
+| REST `pulls/9` | P+1 | P+1 | P+1 | everything old: `head.sha`, `commits`, `additions`, `updated_at`, `Last-Modified`, `mergeable` (`null` after push 1, `true` after 2 and 3, with the old `merge_commit_sha`) |
+| GraphQL | P+2 | P+2 | P+2 | everything new: `headRefOid`, `commits.totalCount`, `additions`, `updatedAt`; `mergeable` `UNKNOWN` |
+| REST `/commits` | P+3 | P+2 | P+3 | the new commit |
+| REST `pulls/9` | P+3 `true` | P+3 `true` | P+3 `null` (GraphQL `MERGEABLE` at P+4) | new head and counts, and the new test merge once known |
+| `updatedAt` | P+1 | P+1 | P+2 |  |
+
+Each field moved with the others: no read had the new head with the old counts, commits or `updatedAt`, or the reverse, so REST and GraphQL disagreed only by when they were read. `changed_files` stayed 1 (the same file each time). So the rule is one moment for all of it, 2 s after the push, with `mergeable` known a second later. The other pushes agree:
+
+- `pr-bumps`: the contents push (03:50:03) read old at P+1 and new at P+2 with `updated_at` P+1 and `mergeable` `null`, `true` by P+5; the force push (03:50:37) read old at P+1, its bump P+1, and even the repository's `pushed_at` was still the earlier push's (declared).
+- `merge-gate`: the head push (04:03:12) read old at P+1 and new at P+2, `updatedAt` P+2, `UNKNOWN` once, then the known conflict again at P+3. The two base pushes (04:02:03, 04:02:34) read the old `mergeable` at P+1, unknown from P+2 (once at P+1, on GraphQL) and the new test merge at P+4 and P+3.
+- `review-decision`: `updatedAt` P+2 and P+1; `forks`: P+2.
+
+`updatedAt` was P+1 for four pushes and P+2 for four, but never read before P+2: it lands in the second before reads see it. The twin's whole-second clock makes it P+2, where it shows; the replay compares timestamps' order, which is the same.
+
+The lab tells each push at its `pushed_at` (`contentsPush`), not at the contents API's `Date` as before card 032. That is the commit's date or the answer's, about evenly (push-lag and merge-gate's first base move the commit's; merge-gate's second, review-extras and new-repos the answer's).
+
+What is left, declared:
+
+- **The `mergeable` window varies.** After push-lag's first two pushes, merge-gate's head push and its second base move it was known a second after the push showed; after the first base move two. pr-bumps' Git Data pushes were still `UNKNOWN` 4 s after the push, review-decision's `null` 6 s after, the fork's 8 s after, and push-lag's third a second later than its others. The lab's 1 s fits the most reads.
+- **Reads inside a second.** merge-gate 081 read `UNKNOWN` on GraphQL in the second its REST read still had the old value, and 051 `null` a second after the other base move's window. push-lag 009, the first read of #9 since it opened, had `null` where later pushes kept the old value (believed: GitHub works `mergeable` out when first asked).
+- **Not hidden in the window**: a stale approval's dismissal (its time is the arrival's, but it shows at once), review threads' `isOutdated`, a review's or comment's commit, and `refs/pull/N/head` in clones all follow the new head in the push's tick. A delayed bump (a review) while a push is on its way is dropped, as one is while another delayed bump is pending. Another change to the pull request's git state in the window (a base edit) shows when the push does. A merge moves its branches' pull requests at once: no capture shows a lag.
 - **The sort key's own lag** (`ties` steps 18 and 19). Three pull requests bumped by comments in one second: one sorted by its old time for a few seconds while the other two sorted by the new one. That's an index catching up unevenly, and no rule reproduces it deterministically. It stays declared. A consumer's test can get a sort on stale values with `updated_at_delay`.
+- **Writes that straddle a second** (a review whose `updatedAt` is a second after its `createdAt`) stay declared as GitHub's asynchronous writes.
 - **Search lag** and **REST issues including pull requests** are other inconsistencies for later ([backlog](../tasks/backlog/more-consistency-toggles.md)).

@@ -40,17 +40,25 @@ type Settings struct {
 	// after a pull request is opened or reopened (captured: null at once,
 	// known 2 s later).
 	MergeableDelay int `json:"mergeable_delay"`
-	// MergeablePushDelay is the same after its head moves, a push to its head
-	// branch: longer on GitHub, which first takes the push to the pull
-	// request (captured: null from 2 to 6 s, known by 9 s, once by 5 s).
+	// MergeablePushDelay is the same after a push to its head or base
+	// branch reaches it (PushVisibilityDelay), or a merge moves its head
+	// (captured: null for about a second after the push shows, known by the
+	// next; once known only 6 s later).
 	MergeablePushDelay int `json:"mergeable_push_delay"`
+	// PushVisibilityDelay is how many seconds after a push the open pull
+	// requests whose head or base it moved see it (card 032): until then
+	// they read the old head SHA, commits, changed files and counts, the old
+	// mergeable, and no bump; then all of it at once, with updatedAt the
+	// moment it showed. Clones see the push at once. 0 applies it at once.
+	PushVisibilityDelay int `json:"push_visibility_delay"`
 }
 
 // ConsistencySet changes the settings. A field left out keeps its value.
 type ConsistencySet struct {
-	UpdatedAtDelay     *int `json:"updated_at_delay,omitempty"`
-	MergeableDelay     *int `json:"mergeable_delay,omitempty"`
-	MergeablePushDelay *int `json:"mergeable_push_delay,omitempty"`
+	UpdatedAtDelay      *int `json:"updated_at_delay,omitempty"`
+	MergeableDelay      *int `json:"mergeable_delay,omitempty"`
+	MergeablePushDelay  *int `json:"mergeable_push_delay,omitempty"`
+	PushVisibilityDelay *int `json:"push_visibility_delay,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -75,6 +83,7 @@ func (c ConsistencySet) fields(s *Settings) []struct {
 		{"updated_at_delay", c.UpdatedAtDelay, &s.UpdatedAtDelay},
 		{"mergeable_delay", c.MergeableDelay, &s.MergeableDelay},
 		{"mergeable_push_delay", c.MergeablePushDelay, &s.MergeablePushDelay},
+		{"push_visibility_delay", c.PushVisibilityDelay, &s.PushVisibilityDelay},
 	}
 }
 
@@ -102,7 +111,7 @@ func (c ConsistencySet) Validate() error {
 		}
 	}
 	if !given {
-		return fmt.Errorf("%w: consistency_set: give at least one of updated_at_delay, mergeable_delay and mergeable_push_delay", eventlog.ErrInvalid)
+		return fmt.Errorf("%w: consistency_set: give at least one of updated_at_delay, mergeable_delay, mergeable_push_delay and push_visibility_delay", eventlog.ErrInvalid)
 	}
 	return nil
 }

@@ -18,8 +18,9 @@ func dec2(hour, minute, second int) time.Time {
 }
 
 // contentsPush is a commit the contents API made: one file written, dated
-// when GitHub made it (the response's commit date). The push is the act's
-// time, the response's Date, as in the earlier chapters.
+// when GitHub made it (the response's commit date). The act is the push, at
+// the repository's pushed_at after it: the commit's second or the next, the
+// response's Date (card 032; before it the lab used the Date throughout).
 func contentsPush(w *story.World, repo, who, branch, from, message, path, content string, at time.Time) {
 	b := w.Repo(repo).By(who).Branch(branch)
 	if from != "" {
