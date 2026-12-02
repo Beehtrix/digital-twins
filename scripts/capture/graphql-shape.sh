@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Capture: where GitHub's field-conflict check (graphql-ruby's FieldsWillMerge,
+# the spec's OverlappingFieldsCanBeMerged) stops (card 043, for card 039's
+# believed rule). gh's own PullRequestByNumber selects name under User
+# (String) and Team (String!), which the spec refuses; gh works on
+# github.com, so GitHub is believed not to compare return types under two
+# object types, and to keep every check under one parent.
+#
+# Setup: admin makes a team with read on sandbox-a; alpha opens a PR and
+# requests bravo and the team as reviewers. Then, as alpha, gh's query and
+# the smallest forms of each case, accepted or refused. Teardown closes the
+# PR, deletes its branch and deletes the team. See docs/raw-captures.md.
+set -euo pipefail
+here=$(dirname "$0")
+. "$here/lib.sh"
+
+ORG=ghtwin-lab
+REPO=$ORG/sandbox-a
+RUN=$(date -u +%Y%m%dT%H%M%SZ)
+BRANCH=capture/graphql-shape-$RUN
+FILE=capture/graphql-shape-$RUN.txt
+TEAM_NAME="Capture shape $RUN"
+capture_start "$RUN-graphql-shape"
+b64() { printf '%s' "$1" | base64 | tr -d '\n'; }
+
+note "setup: a team with read on $REPO"
+rest admin POST "/orgs/$ORG/teams" "$(jq -nc --arg n "$TEAM_NAME" '{name: $n, privacy: "closed"}')"
+expect 201
+TEAM=$(last -r .slug)
+rest admin PUT "/orgs/$ORG/teams/$TEAM/repos/$REPO" '{"permission":"pull"}'
+expect 204
+
+note "setup: a PR by alpha, bravo and the team requested"
+rest alpha GET "/repos/$REPO/git/ref/heads/main"
+expect 200
+rest alpha POST "/repos/$REPO/git/refs" "$(jq -nc --arg r "refs/heads/$BRANCH" --arg s "$(last -r .object.sha)" '{ref: $r, sha: $s}')"
+expect 201
+rest alpha PUT "/repos/$REPO/contents/$FILE" "$(jq -nc --arg b "$BRANCH" --arg c "$(b64 $'shape\n')" '{message: "Add the file", branch: $b, content: $c}')"
+expect 201
+rest alpha POST "/repos/$REPO/pulls" "$(jq -nc --arg h "$BRANCH" '{title: "Capture: graphql shape", head: $h, base: "main"}')"
+expect 201
+PR=$(last .number)
+PR_NODE=$(last -r .node_id)
+rest alpha POST "/repos/$REPO/pulls/$PR/requested_reviewers" "$(jq -nc --arg t "$TEAM" '{reviewers: ["ghtwin-bravo"], team_reviewers: [$t]}')"
+expect 201
+rest alpha GET "/repos/$REPO/pulls/$PR/requested_reviewers"
+expect 200
+
+ID=$(jq -nc --arg id "$PR_NODE" '{id: $id}')
+q() { # <label> <query> [variables-json]
+  note "$1"
+  gql alpha "$2" "${3:-$ID}"
+}
+
+# gh 2.105.0's query, as gh sends it (GH_DEBUG=api; the twin's
+# internal/github/graphql/testdata/gh-queries.json has it too).
+q "gh pr view --json reviewRequests, exactly as gh sends it" 'query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {
+    repository(owner: $owner, name: $repo) {
+      pullRequest(number: $pr_number) {reviewRequests(first: 100) {nodes {requestedReviewer {__typename,...on User{login,name},...on Bot{login},...on Team{organization{login}name,slug}}}},state,id,number}
+    }
+  }' "$(jq -nc --arg o "$ORG" --arg r "${REPO#*/}" --argjson n "$PR" '{owner: $o, pr_number: $n, repo: $r}')"
+
+# Two object types: believed accepted, whatever the shapes.
+q "two object types: name String and String!" 'query Shape($id: ID!) { node(id: $id) { ... on PullRequest { reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { name } ... on Team { name } } } } } } }'
+q "two object types: different fields, one alias" 'query Fields($id: ID!) { node(id: $id) { ... on PullRequest { reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { x: login } ... on Team { x: slug } } } } } } }'
+q "two object types: different fields and nullability" 'query FieldsNull($id: ID!) { node(id: $id) { ... on PullRequest { reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { x: name } ... on Team { x: slug } } } } } } }'
+q "two object types: a leaf and an object" 'query LeafObject($id: ID!) { node(id: $id) { ... on PullRequest { reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { x: login } ... on Team { x: organization { login } } } } } } } }'
+q "two object types: different arguments" 'query Args($id: ID!) { node(id: $id) { ... on User { r: repositories(first: 1) { totalCount } } ... on Organization { r: repositories(first: 2) { totalCount } } } }'
+q "two object types: shapes a level down" 'query Nested($id: ID!) { node(id: $id) { ... on User { r: repository(name: "sandbox-a") { x: name } } ... on Organization { r: repository(name: "sandbox-a") { x: description } } } }'
+
+# One parent: believed refused, in graphql-ruby's words (validation 068
+# captured two different fields on viewer).
+q "one type twice: different fields, String and String!" 'query OneType { viewer { ... on User { x: name } ... on User { x: login } } }' '{}'
+q "an interface and its object: String and String!" 'query Nullability { viewer { ... on ProfileOwner { x: email } ... on User { x: email } } }' '{}'
+q "an interface and an object: different fields" 'query InterfaceObject($id: ID!) { node(id: $id) { ... on Node { x: id } ... on PullRequest { x: title } } }'
+q "one parent: different arguments" 'query OneArgs { viewer { r: repositories(first: 1) { totalCount } r: repositories(first: 2) { totalCount } } }' '{}'
+q "one parent: shapes a level down" 'query OneNested { viewer { r: repository(name: "sandbox-a") { x: name } r: repository(name: "sandbox-a") { x: description } } }' '{}'
+
+note "teardown"
+rest alpha PATCH "/repos/$REPO/pulls/$PR" '{"state":"closed"}'
+expect 200
+rest alpha DELETE "/repos/$REPO/git/refs/heads/$BRANCH"
+expect 204
+rest admin DELETE "/orgs/$ORG/teams/$TEAM"
+expect 204
+
+echo "captured into $CAPTURE_DIR"

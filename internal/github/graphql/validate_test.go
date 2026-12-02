@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
+	gqlvalidator "github.com/vektah/gqlparser/v2/validator"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"net/http"
@@ -185,17 +188,25 @@ func TestValidationAcceptsValidQueries(t *testing.T) {
 
 // gh's PullRequestByNumber selects name under User (String) and Team
 // (String!): the spec's SameResponseShape refuses it, but GitHub runs it
-// (believed, card 039), so the twin's own rules accept it. gqlgen's backstop
-// still refuses it until card 039.
+// (believed, card 039; card 043 records it). Neither the twin's own rules
+// nor gqlgen's backstop refuse it, nor the same shapes a level down, under
+// two object types.
 func TestValidationAcceptsShapesAcrossObjectTypes(t *testing.T) {
 	t.Parallel()
 	schema := exec.NewExecutableSchema(exec.Config{}).Schema()
-	q := `query Q { node(id: "x") { ... on ReviewRequest { requestedReviewer { __typename ...on User{login,name} ...on Bot{login} ...on Team{organization{login} name, slug} } } } }`
-	if errs := checkQuery(schema, &gqlgen.RawParams{Query: q}); errs != nil {
-		t.Errorf("refused: %v", errs)
-	}
-	q = `query Q { viewer { ... on User { x: name } ... on User { x: login } } }`
-	if errs := checkQuery(schema, &gqlgen.RawParams{Query: q}); len(errs) != 1 || errs[0].Message != "Field 'x' has a field conflict: name or login?" {
-		t.Errorf("one parent: %v", errs)
+	for _, q := range []string{
+		`query Q { node(id: "x") { ... on ReviewRequest { requestedReviewer { __typename ...on User{login,name} ...on Bot{login} ...on Team{organization{login} name, slug} } } } }`,
+		`query Q { node(id: "x") { ... on User { r: repository(name: "a") { x: name } } ... on Organization { r: repository(name: "a") { x: description } } } }`,
+	} {
+		if errs := checkQuery(schema, &gqlgen.RawParams{Query: q}); errs != nil {
+			t.Errorf("refused: %v", errs)
+		}
+		doc, err := parser.ParseQuery(&ast.Source{Input: q})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if errs := gqlvalidator.ValidateWithRules(schema, doc, backstopRules()); errs != nil {
+			t.Errorf("backstop refused: %v", errs)
+		}
 	}
 }

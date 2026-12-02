@@ -1,0 +1,2136 @@
+[
+  {
+    "commands": ["gh pr view 1 -R acme/api", "gh pr view 1 -R acme/api --comments"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {url,number,title,state,body,author{login,...on User{id,name}},autoMergeRequest {authorEmail,commitBody,commitHeadline,mergeMethod,enabledAt,enabledBy{login,...on User{id,name}}},isDraft,maintainerCanModify,mergeable,additions,deletions,commits{totalCount},baseRefName,headRefName,headRepositoryOwner{id,login,...on User{name}},headRepository{id,name,nameWithOwner},isCrossRepository,reviewRequests(first: 100) {nodes {requestedReviewer {__typename,...on User{login,name},...on Bot{login},...on Team{organization{login}name,slug}}}},reviews(first: 100) {nodes {id,author{login},authorAssociation,submittedAt,body,state,commit{oid},reactionGroups{content,users{totalCount}}}pageInfo{hasNextPage,endCursor}totalCount},assignees(first:100){nodes{id,login,name,databaseId},totalCount},labels(first:100){nodes{id,name,description,color},totalCount},milestone{number,title,description,dueOn},comments(first: 100) {nodes {id,author{login,...on User{id,name}},authorAssociation,body,createdAt,includesCreatedEdit,isMinimized,minimizedReason,reactionGroups{content,users{totalCount}},url,viewerDidAuthor},pageInfo{hasNextPage,endCursor},totalCount},reactionGroups{content,users{totalCount}},createdAt,statusCheckRollup: commits(last: 1) {nodes {commit {statusCheckRollup {contexts(first:100) {nodes {__typename...on StatusContext {context,state,targetUrl,createdAt,description},...on CheckRun {name,checkSuite{workflowRun{workflow{name}}},status,conclusion,startedAt,completedAt,detailsUrl}},pageInfo{hasNextPage,endCursor}}}}}},id}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view health-check -R acme/api"],
+    "query": "query PullRequestForBranch($owner: String!, $repo: String!, $headRefName: String!, $states: [PullRequestState!]) {\n    repository(owner: $owner, name: $repo) {\n      pullRequests(headRefName: $headRefName, states: $states, first: 30, orderBy: { field: CREATED_AT, direction: DESC }) {\n        nodes {url,number,title,state,body,author{login,...on User{id,name}},autoMergeRequest {authorEmail,commitBody,commitHeadline,mergeMethod,enabledAt,enabledBy{login,...on User{id,name}}},isDraft,maintainerCanModify,mergeable,additions,deletions,commits{totalCount},baseRefName,headRefName,headRepositoryOwner{id,login,...on User{name}},headRepository{id,name,nameWithOwner},isCrossRepository,reviewRequests(first: 100) {nodes {requestedReviewer {__typename,...on User{login,name},...on Bot{login},...on Team{organization{login}name,slug}}}},reviews(first: 100) {nodes {id,author{login},authorAssociation,submittedAt,body,state,commit{oid},reactionGroups{content,users{totalCount}}}pageInfo{hasNextPage,endCursor}totalCount},assignees(first:100){nodes{id,login,name,databaseId},totalCount},labels(first:100){nodes{id,name,description,color},totalCount},milestone{number,title,description,dueOn},comments(first: 100) {nodes {id,author{login,...on User{id,name}},authorAssociation,body,createdAt,includesCreatedEdit,isMinimized,minimizedReason,reactionGroups{content,users{totalCount}},url,viewerDidAuthor},pageInfo{hasNextPage,endCursor},totalCount},reactionGroups{content,users{totalCount}},createdAt,statusCheckRollup: commits(last: 1) {nodes {commit {statusCheckRollup {contexts(first:100) {nodes {__typename...on StatusContext {context,state,targetUrl,createdAt,description},...on CheckRun {name,checkSuite{workflowRun{workflow{name}}},status,conclusion,startedAt,completedAt,detailsUrl}},pageInfo{hasNextPage,endCursor}}}}}},id}\n      }\n      defaultBranchRef { name }\n    }\n  }",
+    "variables": {
+      "headRefName": "health-check",
+      "owner": "acme",
+      "repo": "api",
+      "states": null
+    }
+  },
+  {
+    "commands": ["gh pr view rework-routes -R acme/api --json number,title,reviewRequests"],
+    "query": "query PullRequestForBranch($owner: String!, $repo: String!, $headRefName: String!, $states: [PullRequestState!]) {\n    repository(owner: $owner, name: $repo) {\n      pullRequests(headRefName: $headRefName, states: $states, first: 30, orderBy: { field: CREATED_AT, direction: DESC }) {\n        nodes {number,title,reviewRequests(first: 100) {nodes {requestedReviewer {__typename,...on User{login,name},...on Bot{login},...on Team{organization{login}name,slug}}}},state,id,baseRefName,headRefName,isCrossRepository,headRepositoryOwner{id,login,...on User{name}}}\n      }\n      defaultBranchRef { name }\n    }\n  }",
+    "variables": {
+      "headRefName": "rework-routes",
+      "owner": "acme",
+      "repo": "api",
+      "states": null
+    }
+  },
+  {
+    "commands": ["gh pr view http://github.localhost/acme/api/pull/3 --json number,title"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {number,title,state,id}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 3,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json additions"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {additions,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json assignees"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {assignees(first:100){nodes{id,login,name,databaseId},totalCount},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json author"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {author{login,...on User{id,name}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json autoMergeRequest"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {autoMergeRequest {authorEmail,commitBody,commitHeadline,mergeMethod,enabledAt,enabledBy{login,...on User{id,name}}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json baseRefName"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {baseRefName,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json baseRefOid"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {baseRefOid,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json body"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {body,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json changedFiles"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {changedFiles,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json closed"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {closed,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json closedAt"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {closedAt,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json closingIssuesReferences"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {closingIssuesReferences(first: 100) {nodes {id,number,url,repository {id,name,owner {id,login}}}pageInfo{hasNextPage,endCursor}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json comments"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {comments(first: 100) {nodes {id,author{login,...on User{id,name}},authorAssociation,body,createdAt,includesCreatedEdit,isMinimized,minimizedReason,reactionGroups{content,users{totalCount}},url,viewerDidAuthor},pageInfo{hasNextPage,endCursor},totalCount},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json commits"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {commits(first: 100) {nodes {commit {authors(first:100) {nodes {name,email,user{id,login}}},messageHeadline,messageBody,oid,committedDate,authoredDate}}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json createdAt"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {createdAt,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json deletions"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {deletions,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json files"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {files(first: 100) {nodes {additions,deletions,path,changeType}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json fullDatabaseId"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {fullDatabaseId,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json headRefName"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {headRefName,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json headRefOid"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {headRefOid,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json headRepository"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {headRepository{id,name,nameWithOwner},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json headRepositoryOwner"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {headRepositoryOwner{id,login,...on User{name}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json id"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {id,state,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json isCrossRepository"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {isCrossRepository,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json isDraft"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {isDraft,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json labels"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {labels(first:100){nodes{id,name,description,color},totalCount},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json latestReviews"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {latestReviews(first: 100) {nodes {author{login},authorAssociation,submittedAt,body,state}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json maintainerCanModify"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {maintainerCanModify,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json mergeCommit"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {mergeCommit{oid},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json mergeStateStatus"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {mergeStateStatus,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json mergeable"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {mergeable,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json mergedAt"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {mergedAt,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json mergedBy"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {mergedBy{login,...on User{id,name}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json milestone"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {milestone{number,title,description,dueOn},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json number"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {number,state,id}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json potentialMergeCommit"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {potentialMergeCommit{oid},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": [
+      "gh pr view 1 -R acme/api --json projectCards",
+      "gh pr view 1 -R acme/api --json projectItems",
+      "gh pr view 1 -R acme/api --json state"
+    ],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json projectItems"],
+    "query": "query PullRequestProjectItems($endCursor:String$name:String!$number:Int!$owner:String!){repository(owner: $owner, name: $name){pullRequest(number: $number){projectItems(first: 100, after: $endCursor){totalCount,nodes{id,project{id,title},status:fieldValueByName(name: \"Status\"){... on ProjectV2ItemFieldSingleSelectValue{optionId,name}}},pageInfo{hasNextPage,endCursor}}}}}",
+    "variables": {
+      "endCursor": null,
+      "name": "api",
+      "number": 1,
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json reactionGroups"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {reactionGroups{content,users{totalCount}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json reviewDecision"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {reviewDecision,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json reviewRequests"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {reviewRequests(first: 100) {nodes {requestedReviewer {__typename,...on User{login,name},...on Bot{login},...on Team{organization{login}name,slug}}}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json reviews"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {reviews(first: 100) {nodes {id,author{login},authorAssociation,submittedAt,body,state,commit{oid},reactionGroups{content,users{totalCount}}}pageInfo{hasNextPage,endCursor}totalCount},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json statusCheckRollup"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {statusCheckRollup: commits(last: 1) {nodes {commit {statusCheckRollup {contexts(first:100) {nodes {__typename...on StatusContext {context,state,targetUrl,createdAt,description},...on CheckRun {name,checkSuite{workflowRun{workflow{name}}},status,conclusion,startedAt,completedAt,detailsUrl}},pageInfo{hasNextPage,endCursor}}}}}},state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json title"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {title,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json updatedAt"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {updatedAt,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr view 1 -R acme/api --json url"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {url,state,id,number}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": [
+      "gh pr view 1 -R acme/api --json additions,assignees,author,autoMergeRequest,baseRefName,baseRefOid,body,changedFiles,closed,closedAt,closingIssuesReferences,comments,commits,createdAt,deletions,files,fullDatabaseId,headRefName,headRefOid,headRepository,headRepositoryOwner,id,isCrossRepository,isDraft,labels,latestReviews,maintainerCanModify,mergeCommit,mergeStateStatus,mergeable,mergedAt,mergedBy,milestone,number,potentialMergeCommit,projectCards,projectItems,reactionGroups,reviewDecision,reviewRequests,reviews,state,statusCheckRollup,title,updatedAt,url"
+    ],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {additions,assignees(first:100){nodes{id,login,name,databaseId},totalCount},author{login,...on User{id,name}},autoMergeRequest {authorEmail,commitBody,commitHeadline,mergeMethod,enabledAt,enabledBy{login,...on User{id,name}}},baseRefName,baseRefOid,body,changedFiles,closed,closedAt,closingIssuesReferences(first: 100) {nodes {id,number,url,repository {id,name,owner {id,login}}}pageInfo{hasNextPage,endCursor}},comments(first: 100) {nodes {id,author{login,...on User{id,name}},authorAssociation,body,createdAt,includesCreatedEdit,isMinimized,minimizedReason,reactionGroups{content,users{totalCount}},url,viewerDidAuthor},pageInfo{hasNextPage,endCursor},totalCount},commits(first: 100) {nodes {commit {authors(first:100) {nodes {name,email,user{id,login}}},messageHeadline,messageBody,oid,committedDate,authoredDate}}},createdAt,deletions,files(first: 100) {nodes {additions,deletions,path,changeType}},fullDatabaseId,headRefName,headRefOid,headRepository{id,name,nameWithOwner},headRepositoryOwner{id,login,...on User{name}},id,isCrossRepository,isDraft,labels(first:100){nodes{id,name,description,color},totalCount},latestReviews(first: 100) {nodes {author{login},authorAssociation,submittedAt,body,state}},maintainerCanModify,mergeCommit{oid},mergeStateStatus,mergeable,mergedAt,mergedBy{login,...on User{id,name}},milestone{number,title,description,dueOn},number,potentialMergeCommit{oid},reactionGroups{content,users{totalCount}},reviewDecision,reviewRequests(first: 100) {nodes {requestedReviewer {__typename,...on User{login,name},...on Bot{login},...on Team{organization{login}name,slug}}}},reviews(first: 100) {nodes {id,author{login},authorAssociation,submittedAt,body,state,commit{oid},reactionGroups{content,users{totalCount}}}pageInfo{hasNextPage,endCursor}totalCount},state,statusCheckRollup: commits(last: 1) {nodes {commit {statusCheckRollup {contexts(first:100) {nodes {__typename...on StatusContext {context,state,targetUrl,createdAt,description},...on CheckRun {name,checkSuite{workflowRun{workflow{name}}},status,conclusion,startedAt,completedAt,detailsUrl}},pageInfo{hasNextPage,endCursor}}}}}},title,updatedAt,url}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": [
+      "gh pr list -R acme/api",
+      "gh pr list -R acme/api --state open",
+      "gh pr list -R acme/api --state closed",
+      "gh pr list -R acme/api --state merged",
+      "gh pr list -R acme/api --state all",
+      "gh pr list -R acme/api --limit 150 --state all",
+      "gh pr list -R acme/api --base main",
+      "gh pr list -R acme/api --head rework-routes"
+    ],
+    "query": "fragment pr on PullRequest{number,title,state,url,headRefName,headRepositoryOwner{id,login,...on User{name}},isCrossRepository,isDraft,createdAt}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json additions"],
+    "query": "fragment pr on PullRequest{additions}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json assignees"],
+    "query": "fragment pr on PullRequest{assignees(first:100){nodes{id,login,name,databaseId},totalCount}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json author"],
+    "query": "fragment pr on PullRequest{author{login,...on User{id,name}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json autoMergeRequest"],
+    "query": "fragment pr on PullRequest{autoMergeRequest {authorEmail,commitBody,commitHeadline,mergeMethod,enabledAt,enabledBy{login,...on User{id,name}}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json baseRefName"],
+    "query": "fragment pr on PullRequest{baseRefName}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json baseRefOid"],
+    "query": "fragment pr on PullRequest{baseRefOid}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json body"],
+    "query": "fragment pr on PullRequest{body}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json changedFiles"],
+    "query": "fragment pr on PullRequest{changedFiles}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json closed"],
+    "query": "fragment pr on PullRequest{closed}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json closedAt"],
+    "query": "fragment pr on PullRequest{closedAt}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json closingIssuesReferences"],
+    "query": "fragment pr on PullRequest{closingIssuesReferences(first: 100) {nodes {id,number,url,repository {id,name,owner {id,login}}}pageInfo{hasNextPage,endCursor}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json comments"],
+    "query": "fragment pr on PullRequest{comments(first: 100) {nodes {id,author{login,...on User{id,name}},authorAssociation,body,createdAt,includesCreatedEdit,isMinimized,minimizedReason,reactionGroups{content,users{totalCount}},url,viewerDidAuthor},pageInfo{hasNextPage,endCursor},totalCount}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json commits"],
+    "query": "fragment pr on PullRequest{commits(first: 100) {nodes {commit {authors(first:100) {nodes {name,email,user{id,login}}},messageHeadline,messageBody,oid,committedDate,authoredDate}}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json createdAt"],
+    "query": "fragment pr on PullRequest{createdAt}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json deletions"],
+    "query": "fragment pr on PullRequest{deletions}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json files"],
+    "query": "fragment pr on PullRequest{files(first: 100) {nodes {additions,deletions,path,changeType}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json fullDatabaseId"],
+    "query": "fragment pr on PullRequest{fullDatabaseId}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json headRefName"],
+    "query": "fragment pr on PullRequest{headRefName}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json headRefOid"],
+    "query": "fragment pr on PullRequest{headRefOid}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json headRepository"],
+    "query": "fragment pr on PullRequest{headRepository{id,name,nameWithOwner}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json headRepositoryOwner"],
+    "query": "fragment pr on PullRequest{headRepositoryOwner{id,login,...on User{name}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json id"],
+    "query": "fragment pr on PullRequest{id}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json isCrossRepository"],
+    "query": "fragment pr on PullRequest{isCrossRepository}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json isDraft"],
+    "query": "fragment pr on PullRequest{isDraft}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json labels"],
+    "query": "fragment pr on PullRequest{labels(first:100){nodes{id,name,description,color},totalCount}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json latestReviews"],
+    "query": "fragment pr on PullRequest{latestReviews(first: 100) {nodes {author{login},authorAssociation,submittedAt,body,state}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json maintainerCanModify"],
+    "query": "fragment pr on PullRequest{maintainerCanModify}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json mergeCommit"],
+    "query": "fragment pr on PullRequest{mergeCommit{oid}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json mergeStateStatus"],
+    "query": "fragment pr on PullRequest{mergeStateStatus}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json mergeable"],
+    "query": "fragment pr on PullRequest{mergeable}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json mergedAt"],
+    "query": "fragment pr on PullRequest{mergedAt}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json mergedBy"],
+    "query": "fragment pr on PullRequest{mergedBy{login,...on User{id,name}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json milestone"],
+    "query": "fragment pr on PullRequest{milestone{number,title,description,dueOn}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json number"],
+    "query": "fragment pr on PullRequest{number}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json potentialMergeCommit"],
+    "query": "fragment pr on PullRequest{potentialMergeCommit{oid}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json projectCards"],
+    "query": "fragment pr on PullRequest{projectCards(first:100){nodes{project{name}column{name}},totalCount}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json projectItems"],
+    "query": "fragment pr on PullRequest{projectItems(first:100){nodes{id, project{id,title}, status:fieldValueByName(name: \"Status\") { ... on ProjectV2ItemFieldSingleSelectValue{optionId,name}}},totalCount}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json reactionGroups"],
+    "query": "fragment pr on PullRequest{reactionGroups{content,users{totalCount}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json reviewDecision"],
+    "query": "fragment pr on PullRequest{reviewDecision}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json reviewRequests"],
+    "query": "fragment pr on PullRequest{reviewRequests(first: 100) {nodes {requestedReviewer {__typename,...on User{login,name},...on Bot{login},...on Team{organization{login}name,slug}}}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json reviews"],
+    "query": "fragment pr on PullRequest{reviews(first: 100) {nodes {id,author{login},authorAssociation,submittedAt,body,state,commit{oid},reactionGroups{content,users{totalCount}}}pageInfo{hasNextPage,endCursor}totalCount}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json state"],
+    "query": "fragment pr on PullRequest{state}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json statusCheckRollup"],
+    "query": "fragment pr on PullRequest{statusCheckRollup: commits(last: 1) {nodes {commit {statusCheckRollup {contexts(first:100) {nodes {__typename...on StatusContext {context,state,targetUrl,createdAt,description},...on CheckRun {name,checkSuite{workflowRun{workflow{name}}},status,conclusion,startedAt,completedAt,detailsUrl}},pageInfo{hasNextPage,endCursor}}}}}}}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json title"],
+    "query": "fragment pr on PullRequest{title}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json updatedAt"],
+    "query": "fragment pr on PullRequest{updatedAt}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": ["gh pr list -R acme/api --state all --json url"],
+    "query": "fragment pr on PullRequest{url}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": [
+      "gh pr list -R acme/api --state all --json additions,assignees,author,autoMergeRequest,baseRefName,baseRefOid,body,changedFiles,closed,closedAt,closingIssuesReferences,comments,commits,createdAt,deletions,files,fullDatabaseId,headRefName,headRefOid,headRepository,headRepositoryOwner,id,isCrossRepository,isDraft,labels,latestReviews,maintainerCanModify,mergeCommit,mergeStateStatus,mergeable,mergedAt,mergedBy,milestone,number,potentialMergeCommit,projectCards,projectItems,reactionGroups,reviewDecision,reviewRequests,reviews,state,statusCheckRollup,title,updatedAt,url"
+    ],
+    "query": "fragment pr on PullRequest{additions,assignees(first:100){nodes{id,login,name,databaseId},totalCount},author{login,...on User{id,name}},autoMergeRequest {authorEmail,commitBody,commitHeadline,mergeMethod,enabledAt,enabledBy{login,...on User{id,name}}},baseRefName,baseRefOid,body,changedFiles,closed,closedAt,closingIssuesReferences(first: 100) {nodes {id,number,url,repository {id,name,owner {id,login}}}pageInfo{hasNextPage,endCursor}},comments(first: 100) {nodes {id,author{login,...on User{id,name}},authorAssociation,body,createdAt,includesCreatedEdit,isMinimized,minimizedReason,reactionGroups{content,users{totalCount}},url,viewerDidAuthor},pageInfo{hasNextPage,endCursor},totalCount},commits(first: 100) {nodes {commit {authors(first:100) {nodes {name,email,user{id,login}}},messageHeadline,messageBody,oid,committedDate,authoredDate}}},createdAt,deletions,files(first: 100) {nodes {additions,deletions,path,changeType}},fullDatabaseId,headRefName,headRefOid,headRepository{id,name,nameWithOwner},headRepositoryOwner{id,login,...on User{name}},id,isCrossRepository,isDraft,labels(first:100){nodes{id,name,description,color},totalCount},latestReviews(first: 100) {nodes {author{login},authorAssociation,submittedAt,body,state}},maintainerCanModify,mergeCommit{oid},mergeStateStatus,mergeable,mergedAt,mergedBy{login,...on User{id,name}},milestone{number,title,description,dueOn},number,potentialMergeCommit{oid},projectCards(first:100){nodes{project{name}column{name}},totalCount},projectItems(first:100){nodes{id, project{id,title}, status:fieldValueByName(name: \"Status\") { ... on ProjectV2ItemFieldSingleSelectValue{optionId,name}}},totalCount},reactionGroups{content,users{totalCount}},reviewDecision,reviewRequests(first: 100) {nodes {requestedReviewer {__typename,...on User{login,name},...on Bot{login},...on Team{organization{login}name,slug}}}},reviews(first: 100) {nodes {id,author{login},authorAssociation,submittedAt,body,state,commit{oid},reactionGroups{content,users{totalCount}}}pageInfo{hasNextPage,endCursor}totalCount},state,statusCheckRollup: commits(last: 1) {nodes {commit {statusCheckRollup {contexts(first:100) {nodes {__typename...on StatusContext {context,state,targetUrl,createdAt,description},...on CheckRun {name,checkSuite{workflowRun{workflow{name}}},status,conclusion,startedAt,completedAt,detailsUrl}},pageInfo{hasNextPage,endCursor}}}}}},title,updatedAt,url}\n    query PullRequestList(\n      $owner: String!,\n      $repo: String!,\n      $limit: Int!,\n      $endCursor: String,\n      $baseBranch: String,\n      $headBranch: String,\n      $state: [PullRequestState!] = OPEN\n    ) {\n      repository(owner: $owner, name: $repo) {\n        pullRequests(\n          states: $state,\n          baseRefName: $baseBranch,\n          headRefName: $headBranch,\n          first: $limit,\n          after: $endCursor,\n          orderBy: {field: CREATED_AT, direction: DESC}\n        ) {\n          totalCount\n          nodes {\n            ...pr\n          }\n          pageInfo {\n            hasNextPage\n            endCursor\n          }\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "owner": "acme",
+      "repo": "api",
+      "state": ["OPEN", "CLOSED", "MERGED"]
+    }
+  },
+  {
+    "commands": [
+      "gh pr list -R acme/api --label bug",
+      "gh pr list -R acme/api --draft",
+      "gh pr list -R acme/api --author alice",
+      "gh pr list -R acme/api --assignee alice"
+    ],
+    "query": "fragment pr on PullRequest{number,title,state,url,headRefName,headRepositoryOwner{id,login,...on User{name}},isCrossRepository,isDraft,createdAt}\n    query PullRequestSearch(\n      $q: String!,\n      $type: SearchType!,\n      $limit: Int!,\n      $endCursor: String,\n    ) {\n      search(query: $q, type: $type, first: $limit, after: $endCursor) {\n        issueCount\n        nodes {\n          ...pr\n        }\n        pageInfo {\n          hasNextPage\n          endCursor\n        }\n      }\n    }",
+    "variables": {
+      "limit": 30,
+      "q": "label:bug repo:acme/api state:open type:pr",
+      "type": "ISSUE_ADVANCED"
+    }
+  },
+  {
+    "commands": ["gh pr status -R acme/api"],
+    "query": "fragment pr on PullRequest {number,title,state,url,isDraft,isCrossRepository,headRefName,headRepositoryOwner{id,login,...on User{name}},mergeStateStatus,baseRef{branchProtectionRule{requiresStrictStatusChecks}},autoMergeRequest {authorEmail,commitBody,commitHeadline,mergeMethod,enabledAt,enabledBy{login,...on User{id,name}}},statusCheckRollup: commits(last: 1) {nodes {commit {statusCheckRollup {contexts {checkRunCount,checkRunCountsByState {state,count},statusContextCount,statusContextCountsByState {state,count}}}}}}}\n  fragment prWithReviews on PullRequest {...pr,reviewDecision,latestReviews(first: 100) {nodes {author{login},authorAssociation,submittedAt,body,state}}}\n  \n  query PullRequestStatus($owner: String!, $repo: String!, $headRefName: String!, $viewerQuery: String!, $reviewerQuery: String!, $per_page: Int = 10) {\n    repository(owner: $owner, name: $repo) {\n      defaultBranchRef {\n        name\n      }\n      pullRequests(headRefName: $headRefName, first: $per_page, orderBy: { field: CREATED_AT, direction: DESC }) {\n        totalCount\n        edges {\n          node {\n            ...prWithReviews\n          }\n        }\n      }\n    }\n  \n      viewerCreated: search(query: $viewerQuery, type: ISSUE, first: $per_page) {\n        totalCount: issueCount\n        edges {\n          node {\n          ...prWithReviews\n          }\n        }\n      }\n      reviewRequested: search(query: $reviewerQuery, type: ISSUE, first: $per_page) {\n        totalCount: issueCount\n        edges {\n          node {\n          ...pr\n          }\n        }\n      }\n    }",
+    "variables": {
+      "headRefName": "",
+      "number": 0,
+      "owner": "acme",
+      "repo": "api",
+      "reviewerQuery": "repo:acme/api state:open review-requested:@me",
+      "viewerQuery": "repo:acme/api state:open is:pr author:@me"
+    }
+  },
+  {
+    "commands": ["gh pr checks 1 -R acme/api"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {number,headRefName,id}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh pr checks 1 -R acme/api"],
+    "query": "query PullRequestStatusChecks($id: ID!, $endCursor: String) {\n    node(id: $id) {\n      ...on PullRequest {\n        statusCheckRollup: commits(last: 1) {nodes {commit {statusCheckRollup {contexts(first:100,after:$endCursor) {nodes {__typename...on StatusContext {context,state,targetUrl,createdAt,description,isRequired(pullRequestId: $id)},...on CheckRun {name,checkSuite{workflowRun{event,workflow{name}}},status,conclusion,startedAt,completedAt,detailsUrl,isRequired(pullRequestId: $id)}},pageInfo{hasNextPage,endCursor}}}}}}\n      }\n    }\n  }",
+    "variables": {
+      "id": "PR_kwAXNA"
+    }
+  },
+  {
+    "commands": ["gh pr diff 1 -R acme/api"],
+    "query": "query PullRequestByNumber($owner: String!, $repo: String!, $pr_number: Int!) {\n    repository(owner: $owner, name: $repo) {\n      pullRequest(number: $pr_number) {number,id}\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "pr_number": 1,
+      "repo": "api"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {name,owner{id,login},description}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json archivedAt"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {archivedAt}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json assignableUsers"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {assignableUsers(first:100){nodes{id,login,name}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json codeOfConduct"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {codeOfConduct{key,name,url}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json contactLinks"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {contactLinks{about,name,url}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json createdAt"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {createdAt}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json defaultBranchRef"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {defaultBranchRef{name}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json deleteBranchOnMerge"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {deleteBranchOnMerge}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json description"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {description}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json diskUsage"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {diskUsage}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json forkCount"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {forkCount}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json fundingLinks"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {fundingLinks{platform,url}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json hasDiscussionsEnabled"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {hasDiscussionsEnabled}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json hasIssuesEnabled"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {hasIssuesEnabled}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json hasProjectsEnabled"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {hasProjectsEnabled}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json hasWikiEnabled"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {hasWikiEnabled}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json homepageUrl"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {homepageUrl}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json id"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {id}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isArchived"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isArchived}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isBlankIssuesEnabled"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isBlankIssuesEnabled}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isEmpty"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isEmpty}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isFork"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isFork}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isInOrganization"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isInOrganization}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isMirror"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isMirror}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isPrivate"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isPrivate}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isSecurityPolicyEnabled"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isSecurityPolicyEnabled}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isTemplate"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isTemplate}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json isUserConfigurationRepository"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {isUserConfigurationRepository}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json issueTemplates"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {issueTemplates{name,title,body,about}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json issues"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {issues(states:OPEN){totalCount}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json labels"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {labels(first:100){nodes{id,color,name,description}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json languages"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {languages(first:100){edges{size,node{name}}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json latestRelease"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {latestRelease{publishedAt,tagName,name,url}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json licenseInfo"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {licenseInfo{key,name,nickname}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json mentionableUsers"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {mentionableUsers(first:100){nodes{id,login,name}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json mergeCommitAllowed"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {mergeCommitAllowed}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json milestones"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {milestones(first:100,states:OPEN){nodes{number,title,description,dueOn}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json mirrorUrl"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {mirrorUrl}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json name"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {name}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json nameWithOwner"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {nameWithOwner}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json openGraphImageUrl"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {openGraphImageUrl}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json owner"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {owner{id,login}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json parent"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {parent{id,name,owner{id,login}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json primaryLanguage"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {primaryLanguage{name}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json projects"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {projects(first:100,states:OPEN){nodes{id,name,number,body,resourcePath}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json projectsV2"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {projectsV2(first:100,query:\"is:open\"){nodes{id,number,title,resourcePath,closed,url}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json pullRequestTemplates"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {pullRequestTemplates{body,filename}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json pullRequests"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {pullRequests(states:OPEN){totalCount}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json pushedAt"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {pushedAt}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json rebaseMergeAllowed"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {rebaseMergeAllowed}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json repositoryTopics"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {repositoryTopics(first:100){nodes{topic{name}}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json securityPolicyUrl"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {securityPolicyUrl}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json squashMergeAllowed"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {squashMergeAllowed}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json sshUrl"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {sshUrl}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json stargazerCount"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {stargazerCount}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json templateRepository"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {templateRepository{id,name,owner{id,login}}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json updatedAt"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {updatedAt}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json url"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {url}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json usesCustomOpenGraphImage"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {usesCustomOpenGraphImage}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json viewerCanAdminister"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {viewerCanAdminister}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json viewerDefaultCommitEmail"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {viewerDefaultCommitEmail}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json viewerDefaultMergeMethod"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {viewerDefaultMergeMethod}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json viewerHasStarred"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {viewerHasStarred}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json viewerPermission"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {viewerPermission}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json viewerPossibleCommitEmails"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {viewerPossibleCommitEmails}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json viewerSubscription"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {viewerSubscription}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json visibility"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {visibility}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo view acme/api --json watchers"],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {watchers{totalCount}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": [
+      "gh repo view acme/api --json archivedAt,assignableUsers,codeOfConduct,contactLinks,createdAt,defaultBranchRef,deleteBranchOnMerge,description,diskUsage,forkCount,fundingLinks,hasDiscussionsEnabled,hasIssuesEnabled,hasProjectsEnabled,hasWikiEnabled,homepageUrl,id,isArchived,isBlankIssuesEnabled,isEmpty,isFork,isInOrganization,isMirror,isPrivate,isSecurityPolicyEnabled,isTemplate,isUserConfigurationRepository,issueTemplates,issues,labels,languages,latestRelease,licenseInfo,mentionableUsers,mergeCommitAllowed,milestones,mirrorUrl,name,nameWithOwner,openGraphImageUrl,owner,parent,primaryLanguage,projects,projectsV2,pullRequestTemplates,pullRequests,pushedAt,rebaseMergeAllowed,repositoryTopics,securityPolicyUrl,squashMergeAllowed,sshUrl,stargazerCount,templateRepository,updatedAt,url,usesCustomOpenGraphImage,viewerCanAdminister,viewerDefaultCommitEmail,viewerDefaultMergeMethod,viewerHasStarred,viewerPermission,viewerPossibleCommitEmails,viewerSubscription,visibility,watchers"
+    ],
+    "query": "query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {archivedAt,assignableUsers(first:100){nodes{id,login,name}},codeOfConduct{key,name,url},contactLinks{about,name,url},createdAt,defaultBranchRef{name},deleteBranchOnMerge,description,diskUsage,forkCount,fundingLinks{platform,url},hasDiscussionsEnabled,hasIssuesEnabled,hasProjectsEnabled,hasWikiEnabled,homepageUrl,id,isArchived,isBlankIssuesEnabled,isEmpty,isFork,isInOrganization,isMirror,isPrivate,isSecurityPolicyEnabled,isTemplate,isUserConfigurationRepository,issueTemplates{name,title,body,about},issues(states:OPEN){totalCount},labels(first:100){nodes{id,color,name,description}},languages(first:100){edges{size,node{name}}},latestRelease{publishedAt,tagName,name,url},licenseInfo{key,name,nickname},mentionableUsers(first:100){nodes{id,login,name}},mergeCommitAllowed,milestones(first:100,states:OPEN){nodes{number,title,description,dueOn}},mirrorUrl,name,nameWithOwner,openGraphImageUrl,owner{id,login},parent{id,name,owner{id,login}},primaryLanguage{name},projects(first:100,states:OPEN){nodes{id,name,number,body,resourcePath}},projectsV2(first:100,query:\"is:open\"){nodes{id,number,title,resourcePath,closed,url}},pullRequestTemplates{body,filename},pullRequests(states:OPEN){totalCount},pushedAt,rebaseMergeAllowed,repositoryTopics(first:100){nodes{topic{name}}},securityPolicyUrl,squashMergeAllowed,sshUrl,stargazerCount,templateRepository{id,name,owner{id,login}},updatedAt,url,usesCustomOpenGraphImage,viewerCanAdminister,viewerDefaultCommitEmail,viewerDefaultMergeMethod,viewerHasStarred,viewerPermission,viewerPossibleCommitEmails,viewerSubscription,visibility,watchers{totalCount}}\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  },
+  {
+    "commands": ["gh repo list"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean) {\n    repositoryOwner: viewer {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{nameWithOwner,description,isPrivate,isFork,isArchived,createdAt,pushedAt,visibility}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "perPage": 30
+    }
+  },
+  {
+    "commands": [
+      "gh repo list alice",
+      "gh repo list acme",
+      "gh repo list acme --limit 150",
+      "gh repo list acme --source",
+      "gh repo list acme --fork",
+      "gh repo list acme --visibility private"
+    ],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{nameWithOwner,description,isPrivate,isFork,isArchived,createdAt,pushedAt,visibility}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "alice",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json archivedAt"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{archivedAt}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json assignableUsers"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{assignableUsers(first:100){nodes{id,login,name}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json codeOfConduct"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{codeOfConduct{key,name,url}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json contactLinks"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{contactLinks{about,name,url}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json createdAt"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{createdAt}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json defaultBranchRef"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{defaultBranchRef{name}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json deleteBranchOnMerge"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{deleteBranchOnMerge}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json description"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{description}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json diskUsage"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{diskUsage}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json forkCount"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{forkCount}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json fundingLinks"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{fundingLinks{platform,url}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json hasDiscussionsEnabled"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{hasDiscussionsEnabled}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json hasIssuesEnabled"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{hasIssuesEnabled}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json hasProjectsEnabled"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{hasProjectsEnabled}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json hasWikiEnabled"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{hasWikiEnabled}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json homepageUrl"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{homepageUrl}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json id"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{id}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isArchived"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isArchived}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isBlankIssuesEnabled"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isBlankIssuesEnabled}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isEmpty"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isEmpty}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isFork"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isFork}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isInOrganization"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isInOrganization}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isMirror"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isMirror}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isPrivate"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isPrivate}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isSecurityPolicyEnabled"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isSecurityPolicyEnabled}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isTemplate"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isTemplate}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json isUserConfigurationRepository"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{isUserConfigurationRepository}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json issueTemplates"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{issueTemplates{name,title,body,about}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json issues"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{issues(states:OPEN){totalCount}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json labels"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{labels(first:100){nodes{id,color,name,description}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json languages"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{languages(first:100){edges{size,node{name}}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json latestRelease"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{latestRelease{publishedAt,tagName,name,url}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json licenseInfo"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{licenseInfo{key,name,nickname}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json mentionableUsers"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{mentionableUsers(first:100){nodes{id,login,name}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json mergeCommitAllowed"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{mergeCommitAllowed}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json milestones"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{milestones(first:100,states:OPEN){nodes{number,title,description,dueOn}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json mirrorUrl"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{mirrorUrl}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json name"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{name}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json nameWithOwner"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{nameWithOwner}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json openGraphImageUrl"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{openGraphImageUrl}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json owner"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{owner{id,login}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json parent"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{parent{id,name,owner{id,login}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json primaryLanguage"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{primaryLanguage{name}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json projects"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{projects(first:100,states:OPEN){nodes{id,name,number,body,resourcePath}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json projectsV2"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{projectsV2(first:100,query:\"is:open\"){nodes{id,number,title,resourcePath,closed,url}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json pullRequestTemplates"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{pullRequestTemplates{body,filename}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json pullRequests"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{pullRequests(states:OPEN){totalCount}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json pushedAt"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{pushedAt}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json rebaseMergeAllowed"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{rebaseMergeAllowed}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json repositoryTopics"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{repositoryTopics(first:100){nodes{topic{name}}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json securityPolicyUrl"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{securityPolicyUrl}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json squashMergeAllowed"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{squashMergeAllowed}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json sshUrl"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{sshUrl}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json stargazerCount"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{stargazerCount}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json templateRepository"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{templateRepository{id,name,owner{id,login}}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json updatedAt"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{updatedAt}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json url"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{url}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json usesCustomOpenGraphImage"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{usesCustomOpenGraphImage}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json viewerCanAdminister"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{viewerCanAdminister}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json viewerDefaultCommitEmail"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{viewerDefaultCommitEmail}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json viewerDefaultMergeMethod"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{viewerDefaultMergeMethod}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json viewerHasStarred"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{viewerHasStarred}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json viewerPermission"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{viewerPermission}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json viewerPossibleCommitEmails"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{viewerPossibleCommitEmails}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json viewerSubscription"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{viewerSubscription}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json visibility"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{visibility}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": ["gh repo list acme --json watchers"],
+    "query": "query RepositoryList($perPage:Int!,$endCursor:String,$privacy:RepositoryPrivacy,$fork:Boolean,$owner:String!) {\n    repositoryOwner(login: $owner) {\n      login\n      repositories(first: $perPage, after: $endCursor, privacy: $privacy, isFork: $fork, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {\n        nodes{watchers{totalCount}}\n        totalCount\n        pageInfo{hasNextPage,endCursor}\n      }\n    }\n  }",
+    "variables": {
+      "owner": "acme",
+      "perPage": 30
+    }
+  },
+  {
+    "commands": [
+      "gh repo list acme --archived",
+      "gh repo list acme --no-archived",
+      "gh repo list acme --language go",
+      "gh repo list acme --topic x"
+    ],
+    "query": "query RepositoryListSearch($query:String!,$perPage:Int!,$endCursor:String) {\n    search(type: REPOSITORY, query: $query, first: $perPage, after: $endCursor) {\n      repositoryCount\n      nodes{...on Repository{nameWithOwner,description,isPrivate,isFork,isArchived,createdAt,pushedAt,visibility}}\n      pageInfo{hasNextPage,endCursor}\n    }\n  }",
+    "variables": {
+      "perPage": 30,
+      "query": "sort:updated-desc archived:true fork:true user:acme"
+    }
+  },
+  {
+    "commands": ["gh repo clone acme/api clone"],
+    "query": "fragment repo on Repository {\n    id\n    databaseId\n    name\n    owner { login }\n    sshUrl\n    hasIssuesEnabled\n    description\n    hasWikiEnabled\n    viewerPermission\n    defaultBranchRef {\n      name\n    }\n  }\n\n  query RepositoryInfo($owner: String!, $name: String!) {\n    repository(owner: $owner, name: $name) {\n      ...repo\n      parent {\n        ...repo\n      }\n      mergeCommitAllowed\n      rebaseMergeAllowed\n      squashMergeAllowed\n    }\n  }",
+    "variables": {
+      "name": "api",
+      "owner": "acme"
+    }
+  }
+]

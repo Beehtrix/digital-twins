@@ -23,6 +23,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
+	"github.com/vektah/gqlparser/v2/validator/rules"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
@@ -83,10 +84,26 @@ func newHandler(resolvers exec.ResolverRoot, implemented map[string]bool) (http.
 		return nil, err
 	}
 	srv := handler.New(es)
+	srv.SetValidationRulesFn(backstopRules)
 	srv.AddTransport(postTransport{schema: es.Schema()})
 	srv.Use(extension.Introspection{})
 	srv.AroundFields(gate{implemented: implemented, mu: &sync.Mutex{}}.around)
 	return srv, nil
+}
+
+// backstopRules are the rules gqlgen validates with after the twin's own
+// (validate.go): gqlparser's defaults, less those stricter than GitHub.
+//
+//   - OverlappingFieldsCanBeMerged: the spec's SameResponseShape compares
+//     return types even under different object types, so it refuses gh's
+//     PullRequestByNumber (`...on User{name} ...on Team{name}`, String and
+//     String!), which GitHub runs (believed, card 039). The twin's own rule
+//     (validate_merge.go) keeps every same-parent check, in GitHub's words,
+//     so the backstop has nothing to add.
+func backstopRules() *rules.Rules {
+	r := rules.NewDefaultRules()
+	r.RemoveRule(rules.OverlappingFieldsCanBeMergedRule.Name)
+	return r
 }
 
 // directives implements the schema's three directives as no-ops. They are
