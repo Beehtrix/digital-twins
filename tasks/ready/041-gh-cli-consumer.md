@@ -2,7 +2,7 @@
 
 Depends on: 037, 038, 039, 040
 
-Needs test org: for the second half only (the same commands against the test org, to compare).
+Needs test org: no. Comparing gh's output against the test org is card 045.
 
 ## Goal
 
@@ -45,7 +45,7 @@ The twin gets absolute-form proxy requests with `Host: api.github.localhost`, so
 - A test that runs a pinned gh (add it to `mise.toml`) against a twin on a free port with the settings above, runs each command in the table as each base-world viewer, and checks the outcome: the command succeeds, or it fails with "not implemented" naming a field the table expects. A new failure of any other kind fails the test. gh's own output (`--json`) gives the assertions.
 - Implement the fields marked "here", each in both APIs where both have it ([API agreement](../../docs/api-agreement.md)), from captures where a rule is involved.
 - Document the recipe in [server.md](../../docs/server.md) ("Pointing gh at the twin"), and maybe a `mise run gh-twin` task that starts the twin and prints the exports.
-- Second half, with the test org: run the same commands as the personas against the lab repositories and against the twin's lab world, and compare gh's `--json` output, normalised as the fidelity replay normalises.
+- A script for card 045 that runs the same commands as the personas against the lab repositories and as the same viewers against the twin's lab world, saving gh's `--json` output; only the GitHub half needs the org.
 
 ## Out of scope
 

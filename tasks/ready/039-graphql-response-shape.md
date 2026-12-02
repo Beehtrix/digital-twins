@@ -2,7 +2,7 @@
 
 Depends on: none (touches the same code as 030; do it after 030 if both are in flight)
 
-Needs test org: for one capture (a persona's GraphQL query), to turn "believed" into "known".
+Needs test org: no. Recording the queries below, to turn "believed" into "known", is card 043.
 
 ## Goal
 
@@ -28,13 +28,14 @@ GitHub does apply the rest of the rule. The `validation` capture's step 068 (`qu
 
 ## In scope
 
-- Record first: as alpha, the query above against a real pull request with a team and a user requested, plus the smallest form (`...on User{name} ...on Team{name}` under a union field). Also a same-parent nullability conflict (`x: name` under `... on User` twice, once from a field that is `String!`) to find where graphql-ruby's line is.
-- Replace or wrap gqlparser's rule so the twin accepts what the capture accepts and refuses what it refuses. gqlparser can drop a rule from its default set (`validator.RemoveRule`, `ValidateWithRules`), and gqlgen's executor validates with that set. Write the narrower rule, keeping every same-parent check.
+- Replace or wrap gqlparser's rule so the twin accepts what the capture accepts and refuses what it refuses. gqlparser can drop a rule from its default set (`validator.RemoveRule`, `ValidateWithRules`), and gqlgen's executor validates with that set. Write the narrower rule, keeping every same-parent check. Where graphql-ruby's line is uncertain (a nullability conflict under the same parent), follow the spec and mark it believed.
 - Run every query gh 2.105.0 can send for the implemented domains through validation, and list any other rule gqlparser applies that GitHub doesn't. Card 041 has the commands. The easy way to get the queries is `GH_DEBUG=api` with `HTTP_PROXY` pointed at a closed port: gh prints each query and nothing reaches a server.
+- Write the capture script for card 043 (the queries listed there), following `scripts/capture/lib.sh`; only running it needs the org.
 - Docs: [graphql-codegen.md](../../docs/graphql-codegen.md) says which validation rules differ from the spec and why.
 
 ## Done when
 
 - [ ] `gh pr view 1 -R acme/api --json reviewRequests` resolves against the twin, given the fields it selects are implemented. Any other failure must be "not implemented", not validation.
 - [ ] The `validation` scenario still matches, including step 068.
-- [ ] The new capture replays with nothing unexplained.
+- [ ] Tests cover the accepted cross-type case and the refused same-parent cases, labelled believed.
+- [ ] Card 043's capture script exists under `scripts/capture/`, not yet run.
