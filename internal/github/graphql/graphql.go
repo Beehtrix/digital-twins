@@ -23,6 +23,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
+	"github.com/vektah/gqlparser/v2/validator/rules"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
@@ -85,6 +86,14 @@ func newHandler(resolvers exec.ResolverRoot, implemented map[string]bool) (http.
 	srv := handler.New(es)
 	srv.AddTransport(postTransport{})
 	srv.Use(extension.Introspection{})
+	// Fresh rules per request: GitHub accepts nullability/type differences
+	// across distinct object-type fragments; gqlparser's default does not
+	// (overlapping_fields.go).
+	srv.SetValidationRulesFn(func() *rules.Rules {
+		r := rules.NewDefaultRules()
+		r.ReplaceRule("OverlappingFieldsCanBeMerged", overlappingFieldsGitHub)
+		return r
+	})
 	srv.AroundFields(gate{implemented: implemented, mu: &sync.Mutex{}}.around)
 	return srv, nil
 }

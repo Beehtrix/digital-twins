@@ -69,6 +69,8 @@ The visible difference: introspection doesn't list `Node` among `Query`'s interf
 
 A query that isn't valid against the schema doesn't execute: no `data`, just `errors`, as on GitHub. But gqlgen validates with gqlparser and GitHub with graphql-ruby, so the messages and extensions differ. GitHub says `Field 'noSuchField' doesn't exist on type 'User'` with `extensions.code: "undefinedField"` and a `path`; gqlparser says `Cannot query field "noSuchField" on type "User".` without them. Mapping them is [a backlog idea](../tasks/backlog/graphql-validation-errors.md).
 
+One rule is intentionally not the spec: GitHub lets fields that share a response name differ in nullability (and even in named type) when they sit on **distinct concrete object types** in inline fragments (`User.name: String` against `Team.name: String!` in gh's `PullRequestByNumber` query). gqlparser's `OverlappingFieldsCanBeMerged` rejects that. The twin replaces that rule per executor (`overlapping_fields.go`) so it skips the shape check for mutually exclusive parents, matching GitHub, while still rejecting same-parent conflicts such as `{ viewer { x: login x: name } }`.
+
 ## The one ungated field
 
 `Query.relay` isn't gated: gqlgen writes it as "return an empty root object" with no middleware, so `{ relay { ... } }` resolves, to the same `Query`. Everything under it is gated like any other field, and GitHub's `relay` is the same value, so nothing wrong can come back through it. It is the only field known to skip the gate.
