@@ -21,6 +21,11 @@ import "slices"
 //   - A row that belongs to a repository references repos (or a row that
 //     does) ON DELETE CASCADE, so deleting the repository (repo_deleted)
 //     deletes it, in every module.
+//   - Every reference says what deleting its target does: CASCADE or SET
+//     NULL, or NO ACTION for a target never deleted while it is referenced
+//     (actors, or a row whose apply deletes what references it first), so
+//     such a delete fails the tick. prproj's schema_test.go checks this over
+//     every module's tables.
 func schema() []string {
 	return slices.Concat(accountTables(), repoTables(), appTables())
 }
@@ -48,7 +53,7 @@ func accountTables() []string {
 		// as they are.
 		`CREATE TABLE tokens (
 		token TEXT PRIMARY KEY,
-		actor_id INTEGER NOT NULL REFERENCES actors (id),
+		actor_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		created_at TEXT NOT NULL,
 		-- A user's OAuth scopes, sorted, joined by ", " as X-OAuth-Scopes
 		-- sends them ('' for none); NULL for a bot's token, which has none.
@@ -58,7 +63,7 @@ func accountTables() []string {
 
 		// Organisation-only columns.
 		`CREATE TABLE orgs (
-		actor_id INTEGER PRIMARY KEY REFERENCES actors (id),
+		actor_id INTEGER PRIMARY KEY REFERENCES actors (id) ON DELETE NO ACTION,
 		base_permission TEXT NOT NULL CHECK (base_permission IN ('none', 'read', 'write', 'admin')),
 		two_factor_required INTEGER NOT NULL,
 		members_can_create_repos INTEGER NOT NULL,
@@ -81,14 +86,14 @@ func accountTables() []string {
 		// actor) and are NULL for an organisation's creator; REST's
 		// pending-invitations list reads them.
 		`CREATE TABLE memberships (
-		org_id INTEGER NOT NULL REFERENCES orgs (actor_id),
-		user_id INTEGER NOT NULL REFERENCES actors (id),
+		org_id INTEGER NOT NULL REFERENCES orgs (actor_id) ON DELETE NO ACTION,
+		user_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		role TEXT NOT NULL CHECK (role IN ('member', 'admin')),
 		state TEXT NOT NULL CHECK (state IN ('active', 'pending')),
 		public INTEGER NOT NULL,
 		invitation_id INTEGER,
 		invited_at TEXT,
-		invited_by INTEGER REFERENCES actors (id),
+		invited_by INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
 		PRIMARY KEY (org_id, user_id)
 	) STRICT, WITHOUT ROWID`,
 	}
@@ -101,7 +106,7 @@ func repoTables() []string {
 		// requests on.
 		`CREATE TABLE repos (
 		id INTEGER PRIMARY KEY,
-		owner_id INTEGER NOT NULL REFERENCES actors (id),
+		owner_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		name TEXT NOT NULL,
 		full_name_key TEXT NOT NULL UNIQUE,
 		visibility TEXT NOT NULL CHECK (visibility IN ('public', 'private')),
@@ -112,7 +117,7 @@ func repoTables() []string {
 		archived INTEGER NOT NULL DEFAULT 0,
 		disabled INTEGER NOT NULL DEFAULT 0,
 		fork INTEGER NOT NULL DEFAULT 0,
-		parent_id INTEGER REFERENCES repos (id),
+		parent_id INTEGER REFERENCES repos (id) ON DELETE NO ACTION,
 		is_template INTEGER NOT NULL DEFAULT 0,
 		has_issues INTEGER NOT NULL DEFAULT 1,
 		has_wiki INTEGER NOT NULL DEFAULT 1,
@@ -138,7 +143,7 @@ func repoTables() []string {
 		// a member of the owning organisation.
 		`CREATE TABLE collaborations (
 		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
-		user_id INTEGER NOT NULL REFERENCES actors (id),
+		user_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
 		PRIMARY KEY (repo_id, user_id)
 	) STRICT, WITHOUT ROWID`,
@@ -150,8 +155,8 @@ func repoTables() []string {
 		`CREATE TABLE repo_invitations (
 		id INTEGER PRIMARY KEY,
 		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
-		invitee_id INTEGER NOT NULL REFERENCES actors (id),
-		inviter_id INTEGER NOT NULL REFERENCES actors (id),
+		invitee_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
+		inviter_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
 		created_at TEXT NOT NULL,
 		UNIQUE (repo_id, invitee_id)
@@ -165,7 +170,7 @@ func repoTables() []string {
 		// viewer has no rows and only sees public repositories. rank is
 		// orgdomain.Permission.Rank, so reads can compare. Derived.
 		`CREATE TABLE repo_permissions (
-		actor_id INTEGER NOT NULL REFERENCES actors (id),
+		actor_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
 		rank INTEGER NOT NULL,
@@ -180,32 +185,32 @@ func appTables() []string {
 		// A GitHub App, owned by a user or organisation. Its bot is an actors row
 		// with the same ID.
 		`CREATE TABLE apps (
-		id INTEGER PRIMARY KEY REFERENCES actors (id),
+		id INTEGER PRIMARY KEY REFERENCES actors (id) ON DELETE NO ACTION,
 		slug TEXT NOT NULL,
 		slug_key TEXT NOT NULL UNIQUE,
 		name TEXT NOT NULL,
 		description TEXT,
-		owner_id INTEGER NOT NULL REFERENCES actors (id),
+		owner_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL
 	) STRICT`,
 
 		`CREATE TABLE installations (
 		id INTEGER PRIMARY KEY,
-		app_id INTEGER NOT NULL REFERENCES apps (id),
-		org_id INTEGER NOT NULL REFERENCES orgs (actor_id),
+		app_id INTEGER NOT NULL REFERENCES apps (id) ON DELETE NO ACTION,
+		org_id INTEGER NOT NULL REFERENCES orgs (actor_id) ON DELETE NO ACTION,
 		selection TEXT NOT NULL CHECK (selection IN ('all', 'selected')),
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
 		UNIQUE (app_id, org_id)
 	) STRICT`,
 		`CREATE TABLE installation_repos (
-		installation_id INTEGER NOT NULL REFERENCES installations (id),
+		installation_id INTEGER NOT NULL REFERENCES installations (id) ON DELETE NO ACTION,
 		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		PRIMARY KEY (installation_id, repo_id)
 	) STRICT, WITHOUT ROWID`,
 		`CREATE TABLE installation_permissions (
-		installation_id INTEGER NOT NULL REFERENCES installations (id),
+		installation_id INTEGER NOT NULL REFERENCES installations (id) ON DELETE NO ACTION,
 		name TEXT NOT NULL,
 		level TEXT NOT NULL CHECK (level IN ('read', 'write', 'admin')),
 		PRIMARY KEY (installation_id, name)

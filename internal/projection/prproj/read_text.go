@@ -11,7 +11,8 @@ import (
 // PullGit is a pull request's changes as git holds them: what its whole diff
 // and patch (REST's diff and patch media types) are written from. They are
 // the same range as its changed files and commits: the merge base and head
-// the pull_git system last computed, kept once it is closed or merged.
+// the pull_git system last computed, kept once it is closed or merged, and
+// while a push is on its way, the ones from before it (lag.go).
 type PullGit struct {
 	// Store holds the repository's commits.
 	Store *gitmodel.Store
@@ -46,17 +47,23 @@ func (r *Reader) PullGit(ctx context.Context, v Viewer, pullID int64) (PullGit, 
 	if err != nil {
 		return PullGit{}, err
 	}
+	// As every read of it does, it shows a push on its way only once it
+	// arrives (the push lag, lag.go).
 	var mergeBase, head sql.NullString
-	if err := e.db.QueryRowContext(ctx, `SELECT merge_base_sha, head_sha FROM pulls WHERE id = ?`, pullID).Scan(&mergeBase, &head); err != nil {
+	if err := e.db.QueryRowContext(ctx, `SELECT `+shownMergeBaseSHA+`, `+shownHeadSHA+` FROM pulls p WHERE p.id = ?`, pullID).Scan(&mergeBase, &head); err != nil {
 		return PullGit{}, fmt.Errorf("%w: pull request %d: %w", ErrInconsistent, pullID, err)
 	}
 	if !head.Valid {
 		return PullGit{}, fmt.Errorf("%w: pull request %d has no head commit", ErrInconsistent, pullID)
 	}
+	commits, _, err := e.shownTables(ctx, pullID)
+	if err != nil {
+		return PullGit{}, err
+	}
 	shas, err := queryAll(ctx, e.db, func(rows *sql.Rows) (string, error) {
 		var s string
 		return s, scanErr(rows.Scan(&s))
-	}, `SELECT sha FROM pull_commits WHERE pull_id = ? ORDER BY pos`, pullID)
+	}, `SELECT sha FROM `+commits+` WHERE pull_id = ? ORDER BY pos`, pullID)
 	if err != nil {
 		return PullGit{}, err
 	}

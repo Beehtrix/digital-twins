@@ -11,7 +11,8 @@ import "slices"
 // columns marked derived are written only by systems; tables are STRICT with
 // foreign keys on; and every row that belongs to a repository goes with it
 // (ON DELETE CASCADE, through the repository, its pull request, its label or
-// its commit), so repo_deleted deletes it.
+// its commit), so repo_deleted deletes it; every other reference says ON
+// DELETE NO ACTION (schema_test.go).
 //
 // A pull request has two database IDs on GitHub (the pull's and the issue's).
 // pulls.id is the pull's; the issue's is ids.Child(id, 1), computed when a
@@ -53,14 +54,14 @@ func gitTables() []string {
 		parent_sha TEXT NOT NULL,
 		PRIMARY KEY (repo_id, sha, pos),
 		FOREIGN KEY (repo_id, sha) REFERENCES git_commits (repo_id, sha) ON DELETE CASCADE,
-		FOREIGN KEY (repo_id, parent_sha) REFERENCES git_commits (repo_id, sha)
+		FOREIGN KEY (repo_id, parent_sha) REFERENCES git_commits (repo_id, sha) ON DELETE NO ACTION
 	) STRICT, WITHOUT ROWID`,
 		// A commit's whole tree: every file it has, not only the ones it changed.
 		`CREATE TABLE git_files (
 		repo_id INTEGER NOT NULL,
 		sha TEXT NOT NULL,
 		path TEXT NOT NULL,
-		blob_sha TEXT NOT NULL REFERENCES git_blobs (sha),
+		blob_sha TEXT NOT NULL REFERENCES git_blobs (sha) ON DELETE NO ACTION,
 		PRIMARY KEY (repo_id, sha, path),
 		FOREIGN KEY (repo_id, sha) REFERENCES git_commits (repo_id, sha) ON DELETE CASCADE
 	) STRICT, WITHOUT ROWID`,
@@ -85,7 +86,7 @@ func gitRefTables() []string {
 		repo_id INTEGER PRIMARY KEY REFERENCES repos (id) ON DELETE CASCADE,
 		name TEXT NOT NULL,
 		description TEXT,
-		creator_id INTEGER NOT NULL REFERENCES actors (id),
+		creator_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		created_at TEXT NOT NULL,
 		branch TEXT NOT NULL,
 		root_sha TEXT NOT NULL
@@ -121,7 +122,7 @@ func repoTables() []string {
 		description TEXT,
 		state TEXT NOT NULL CHECK (state IN ('open', 'closed')),
 		due_on TEXT,
-		creator_id INTEGER NOT NULL REFERENCES actors (id),
+		creator_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
 		closed_at TEXT,
@@ -154,7 +155,7 @@ func pullTables() []string {
 		id INTEGER PRIMARY KEY,
 		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		number INTEGER NOT NULL,
-		author_id INTEGER NOT NULL REFERENCES actors (id),
+		author_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		title TEXT NOT NULL,
 		body TEXT,
 		state TEXT NOT NULL CHECK (state IN ('open', 'closed', 'merged')),
@@ -164,7 +165,7 @@ func pullTables() []string {
 		base_branch TEXT NOT NULL,
 		head_branch TEXT NOT NULL,
 		head_repo_id INTEGER REFERENCES repos (id) ON DELETE SET NULL,
-		head_owner_id INTEGER NOT NULL REFERENCES actors (id),
+		head_owner_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		maintainer_can_modify INTEGER NOT NULL DEFAULT 0,
 		head_deleted INTEGER NOT NULL DEFAULT 0,
 		frozen_head_sha TEXT,
@@ -179,9 +180,9 @@ func pullTables() []string {
 		pending_visible_at TEXT,
 		closed_at TEXT,
 		merged_at TEXT,
-		merged_by_id INTEGER REFERENCES actors (id),
+		merged_by_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
 		-- who last closed or merged it, NULL while open (REST's closed_by)
-		closed_by_id INTEGER REFERENCES actors (id),
+		closed_by_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
 		last_edited_at TEXT, -- the last body edit's (a title edit doesn't set it: captured)
 		merge_commit_sha TEXT,
 		merge_method TEXT,
@@ -257,13 +258,13 @@ func attachmentTables() []string {
 	) STRICT, WITHOUT ROWID`,
 		`CREATE TABLE pull_assignees (
 		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
-		user_id INTEGER NOT NULL REFERENCES actors (id),
+		user_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		seq INTEGER NOT NULL,
 		PRIMARY KEY (pull_id, user_id)
 	) STRICT, WITHOUT ROWID`,
 		`CREATE TABLE pull_review_requests (
 		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
-		user_id INTEGER NOT NULL REFERENCES actors (id),
+		user_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		seq INTEGER NOT NULL,
 		PRIMARY KEY (pull_id, user_id)
 	) STRICT, WITHOUT ROWID`,
@@ -299,7 +300,7 @@ func conversationTables() []string {
 		`CREATE TABLE issue_comments (
 		id INTEGER PRIMARY KEY,
 		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
-		author_id INTEGER NOT NULL REFERENCES actors (id),
+		author_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		body TEXT NOT NULL,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
@@ -320,7 +321,7 @@ func conversationTables() []string {
 		`CREATE TABLE reviews (
 		id INTEGER PRIMARY KEY,
 		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
-		author_id INTEGER NOT NULL REFERENCES actors (id),
+		author_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		state TEXT NOT NULL CHECK (state IN ('approved', 'changes_requested', 'commented', 'pending')),
 		body TEXT,
 		commit_sha TEXT NOT NULL,
@@ -329,7 +330,7 @@ func conversationTables() []string {
 		updated_at TEXT NOT NULL,
 		dismissed INTEGER NOT NULL DEFAULT 0,
 		dismissal_message TEXT,
-		dismissed_by_id INTEGER REFERENCES actors (id),
+		dismissed_by_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
 		dismissed_at TEXT,
 		last_edited_at TEXT
 	) STRICT`,
@@ -356,7 +357,7 @@ func reviewTables() []string {
 		start_line INTEGER,
 		original_commit_sha TEXT NOT NULL,
 		is_resolved INTEGER NOT NULL DEFAULT 0,
-		resolved_by_id INTEGER REFERENCES actors (id),
+		resolved_by_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
 		is_outdated INTEGER NOT NULL DEFAULT 0,
 		current_line INTEGER,
 		current_start_line INTEGER
@@ -370,11 +371,11 @@ func reviewTables() []string {
 		// and a pending one's updated_at moves to the submission.
 		`CREATE TABLE review_comments (
 		id INTEGER PRIMARY KEY,
-		thread_id INTEGER NOT NULL REFERENCES review_threads (id),
+		thread_id INTEGER NOT NULL REFERENCES review_threads (id) ON DELETE NO ACTION,
 		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
-		review_id INTEGER NOT NULL REFERENCES reviews (id),
-		author_id INTEGER NOT NULL REFERENCES actors (id),
-		reply_to_id INTEGER REFERENCES review_comments (id),
+		review_id INTEGER NOT NULL REFERENCES reviews (id) ON DELETE NO ACTION,
+		author_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
+		reply_to_id INTEGER REFERENCES review_comments (id) ON DELETE NO ACTION,
 		body TEXT NOT NULL,
 		commit_sha TEXT NOT NULL,
 		created_at TEXT NOT NULL,
@@ -398,7 +399,7 @@ func reactionTables() []string {
 		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		subject TEXT NOT NULL CHECK (subject IN ('pull_request', 'issue_comment', 'review', 'review_comment')),
 		subject_id INTEGER NOT NULL,
-		user_id INTEGER NOT NULL REFERENCES actors (id),
+		user_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		content TEXT NOT NULL,
 		created_at TEXT NOT NULL,
 		UNIQUE (subject, subject_id, user_id, content, pull_id)

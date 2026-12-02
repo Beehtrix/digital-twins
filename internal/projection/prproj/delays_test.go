@@ -274,6 +274,7 @@ type pushView struct {
 	commits, files, adds int
 	listed               []string // the commits, oldest first
 	patch                string   // a.txt's
+	diff, wholePatch     string   // the whole diff and patch (REST's media types)
 	updated              time.Time
 	mergeable            int
 }
@@ -310,6 +311,14 @@ func (tl timeline) pushView(now time.Time) pushView {
 			v.patch = f.Patch
 		}
 	}
+	g, err := r.PullGit(ctx, "alice", p.ID)
+	if err != nil {
+		tl.t.Fatal(err)
+	}
+	v.diff = g.Diff()
+	if v.wholePatch, err = g.Patch(); err != nil {
+		tl.t.Fatal(err)
+	}
 	return v
 }
 
@@ -341,7 +350,8 @@ func TestPushLag(t *testing.T) {
 	same := func(why string, got, want pushView) {
 		t.Helper()
 		if got.head != want.head || got.commits != want.commits || got.files != want.files || got.adds != want.adds ||
-			len(got.listed) != len(want.listed) || got.patch != want.patch || got.mergeable != want.mergeable {
+			len(got.listed) != len(want.listed) || got.patch != want.patch || got.diff != want.diff || got.wholePatch != want.wholePatch ||
+			got.mergeable != want.mergeable {
 			t.Errorf("%s: %+v, want %+v", why, got, want)
 		}
 	}
@@ -357,7 +367,8 @@ func TestPushLag(t *testing.T) {
 
 	arrived := tl.pushView(pushed.Add(2 * time.Second))
 	if arrived.head == before.head || arrived.commits != 2 || len(arrived.listed) != 2 || arrived.listed[1] != arrived.head ||
-		arrived.adds != 4 || arrived.patch == before.patch || arrived.mergeable != mergeHidden {
+		arrived.adds != 4 || arrived.patch == before.patch || arrived.diff == before.diff || arrived.wholePatch == before.wholePatch ||
+		arrived.mergeable != mergeHidden {
 		t.Errorf("2 s after the push: %+v", arrived)
 	}
 	if want := pushed.Add(2 * time.Second); !arrived.updated.Equal(want) {
@@ -385,7 +396,8 @@ func TestPushLagKeepsOneStateBack(t *testing.T) {
 
 	same := func(why string, got, want pushView) {
 		t.Helper()
-		if got.head != want.head || got.commits != want.commits || got.adds != want.adds || len(got.listed) != len(want.listed) || got.patch != want.patch {
+		if got.head != want.head || got.commits != want.commits || got.adds != want.adds || len(got.listed) != len(want.listed) || got.patch != want.patch ||
+			got.diff != want.diff || got.wholePatch != want.wholePatch {
 			t.Errorf("%s: %+v, want %+v", why, got, want)
 		}
 	}
@@ -400,6 +412,30 @@ func TestPushLagKeepsOneStateBack(t *testing.T) {
 		t.Errorf("2 s after the second push: updatedAt %s", last.updated)
 	}
 	if tw := tl.twinAt(twice.Add(time.Hour)); tw.rebuilt() != tw.dump() {
+		t.Error("a rebuild differs from the projection built event by event")
+	}
+}
+
+// A repository deleted while a push is on its way to one of its pull
+// requests goes with the state the push holds back (the _before tables
+// reference pulls ON DELETE CASCADE).
+func TestPushLagThenRepoDeleted(t *testing.T) {
+	t.Parallel()
+
+	w := mini(time.Second)
+	w.Delays(consistdomain.Settings{PushVisibilityDelay: 2, MergeablePushDelay: 1})
+	api := w.Repo("acme/api").By("bob")
+	api.OpenPR("bob", "Add a").Head("feature").Number()
+	pushed := w.Now().Add(time.Minute)
+	api.Branch("feature").At(pushed).Push(story.Commit("More").File("a.txt", "one\ntwo\nthree\nfour\n"))
+	w.Repo("acme/api").By("alice").At(pushed.Add(time.Second)).Delete()
+	tw := newTimeline(t, w).twinAt(pushed.Add(time.Hour))
+	for _, table := range []string{"repos", "pulls", "pull_commits_before", "pull_files_before"} {
+		if got := tw.value(`SELECT count(*) FROM ` + table); got != "0" {
+			t.Errorf("%s: %s rows after the delete", table, got)
+		}
+	}
+	if tw.rebuilt() != tw.dump() {
 		t.Error("a rebuild differs from the projection built event by event")
 	}
 }

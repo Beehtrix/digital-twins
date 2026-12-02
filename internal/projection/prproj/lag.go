@@ -46,13 +46,13 @@ func lagTables() []string {
 	}
 	return append(out,
 		`CREATE TABLE pull_commits_before (
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		pos INTEGER NOT NULL,
 		sha TEXT NOT NULL,
 		PRIMARY KEY (pull_id, pos)
 	) STRICT, WITHOUT ROWID`,
 		`CREATE TABLE pull_files_before (
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		path TEXT NOT NULL,
 		status TEXT NOT NULL,
 		previous_path TEXT,
