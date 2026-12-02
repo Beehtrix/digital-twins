@@ -12,6 +12,9 @@
 # operations.txt have a line but
 # apps/list-repos-accessible-to-installation, which needs an installation
 # token: it has permissions, not scopes (backlog: github-app-auth).
+# meta/root is believed, not captured (card 040): no scope needed, as for
+# GET /user; scripts/capture/root.sh records it.
+meta/root                                      |                                          | -
 users/get-authenticated                        |                                          | -
 users/get-by-username                          |                                          | repo
 orgs/get                                       | admin:org, read:org, repo, user, write:org | =

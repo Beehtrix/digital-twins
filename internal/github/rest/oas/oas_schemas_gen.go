@@ -15012,6 +15012,374 @@ func (s *ReviewCommentLinks) SetPullRequest(val Link) {
 	s.PullRequest = val
 }
 
+// Ref: #/components/schemas/root
+type Root struct {
+	CurrentUserURL                   string    `json:"current_user_url"`
+	CurrentUserAuthorizationsHTMLURL string    `json:"current_user_authorizations_html_url"`
+	AuthorizationsURL                OptString `json:"authorizations_url"`
+	CodeSearchURL                    string    `json:"code_search_url"`
+	CommitSearchURL                  string    `json:"commit_search_url"`
+	EmailsURL                        string    `json:"emails_url"`
+	EmojisURL                        string    `json:"emojis_url"`
+	EventsURL                        string    `json:"events_url"`
+	FeedsURL                         string    `json:"feeds_url"`
+	FollowersURL                     string    `json:"followers_url"`
+	FollowingURL                     string    `json:"following_url"`
+	GistsURL                         string    `json:"gists_url"`
+	// Deprecated: schema marks this property as deprecated.
+	HubURL                      OptString `json:"hub_url"`
+	IssueSearchURL              string    `json:"issue_search_url"`
+	IssuesURL                   string    `json:"issues_url"`
+	KeysURL                     string    `json:"keys_url"`
+	LabelSearchURL              string    `json:"label_search_url"`
+	NotificationsURL            string    `json:"notifications_url"`
+	OrganizationURL             string    `json:"organization_url"`
+	OrganizationRepositoriesURL string    `json:"organization_repositories_url"`
+	OrganizationTeamsURL        string    `json:"organization_teams_url"`
+	PublicGistsURL              string    `json:"public_gists_url"`
+	RateLimitURL                string    `json:"rate_limit_url"`
+	RepositoryURL               string    `json:"repository_url"`
+	RepositorySearchURL         string    `json:"repository_search_url"`
+	CurrentUserRepositoriesURL  string    `json:"current_user_repositories_url"`
+	StarredURL                  string    `json:"starred_url"`
+	StarredGistsURL             string    `json:"starred_gists_url"`
+	TopicSearchURL              OptString `json:"topic_search_url"`
+	UserURL                     string    `json:"user_url"`
+	UserOrganizationsURL        string    `json:"user_organizations_url"`
+	UserRepositoriesURL         string    `json:"user_repositories_url"`
+	UserSearchURL               string    `json:"user_search_url"`
+}
+
+// GetCurrentUserURL returns the value of CurrentUserURL.
+func (s *Root) GetCurrentUserURL() string {
+	return s.CurrentUserURL
+}
+
+// GetCurrentUserAuthorizationsHTMLURL returns the value of CurrentUserAuthorizationsHTMLURL.
+func (s *Root) GetCurrentUserAuthorizationsHTMLURL() string {
+	return s.CurrentUserAuthorizationsHTMLURL
+}
+
+// GetAuthorizationsURL returns the value of AuthorizationsURL.
+func (s *Root) GetAuthorizationsURL() OptString {
+	return s.AuthorizationsURL
+}
+
+// GetCodeSearchURL returns the value of CodeSearchURL.
+func (s *Root) GetCodeSearchURL() string {
+	return s.CodeSearchURL
+}
+
+// GetCommitSearchURL returns the value of CommitSearchURL.
+func (s *Root) GetCommitSearchURL() string {
+	return s.CommitSearchURL
+}
+
+// GetEmailsURL returns the value of EmailsURL.
+func (s *Root) GetEmailsURL() string {
+	return s.EmailsURL
+}
+
+// GetEmojisURL returns the value of EmojisURL.
+func (s *Root) GetEmojisURL() string {
+	return s.EmojisURL
+}
+
+// GetEventsURL returns the value of EventsURL.
+func (s *Root) GetEventsURL() string {
+	return s.EventsURL
+}
+
+// GetFeedsURL returns the value of FeedsURL.
+func (s *Root) GetFeedsURL() string {
+	return s.FeedsURL
+}
+
+// GetFollowersURL returns the value of FollowersURL.
+func (s *Root) GetFollowersURL() string {
+	return s.FollowersURL
+}
+
+// GetFollowingURL returns the value of FollowingURL.
+func (s *Root) GetFollowingURL() string {
+	return s.FollowingURL
+}
+
+// GetGistsURL returns the value of GistsURL.
+func (s *Root) GetGistsURL() string {
+	return s.GistsURL
+}
+
+// GetHubURL returns the value of HubURL.
+func (s *Root) GetHubURL() OptString {
+	return s.HubURL
+}
+
+// GetIssueSearchURL returns the value of IssueSearchURL.
+func (s *Root) GetIssueSearchURL() string {
+	return s.IssueSearchURL
+}
+
+// GetIssuesURL returns the value of IssuesURL.
+func (s *Root) GetIssuesURL() string {
+	return s.IssuesURL
+}
+
+// GetKeysURL returns the value of KeysURL.
+func (s *Root) GetKeysURL() string {
+	return s.KeysURL
+}
+
+// GetLabelSearchURL returns the value of LabelSearchURL.
+func (s *Root) GetLabelSearchURL() string {
+	return s.LabelSearchURL
+}
+
+// GetNotificationsURL returns the value of NotificationsURL.
+func (s *Root) GetNotificationsURL() string {
+	return s.NotificationsURL
+}
+
+// GetOrganizationURL returns the value of OrganizationURL.
+func (s *Root) GetOrganizationURL() string {
+	return s.OrganizationURL
+}
+
+// GetOrganizationRepositoriesURL returns the value of OrganizationRepositoriesURL.
+func (s *Root) GetOrganizationRepositoriesURL() string {
+	return s.OrganizationRepositoriesURL
+}
+
+// GetOrganizationTeamsURL returns the value of OrganizationTeamsURL.
+func (s *Root) GetOrganizationTeamsURL() string {
+	return s.OrganizationTeamsURL
+}
+
+// GetPublicGistsURL returns the value of PublicGistsURL.
+func (s *Root) GetPublicGistsURL() string {
+	return s.PublicGistsURL
+}
+
+// GetRateLimitURL returns the value of RateLimitURL.
+func (s *Root) GetRateLimitURL() string {
+	return s.RateLimitURL
+}
+
+// GetRepositoryURL returns the value of RepositoryURL.
+func (s *Root) GetRepositoryURL() string {
+	return s.RepositoryURL
+}
+
+// GetRepositorySearchURL returns the value of RepositorySearchURL.
+func (s *Root) GetRepositorySearchURL() string {
+	return s.RepositorySearchURL
+}
+
+// GetCurrentUserRepositoriesURL returns the value of CurrentUserRepositoriesURL.
+func (s *Root) GetCurrentUserRepositoriesURL() string {
+	return s.CurrentUserRepositoriesURL
+}
+
+// GetStarredURL returns the value of StarredURL.
+func (s *Root) GetStarredURL() string {
+	return s.StarredURL
+}
+
+// GetStarredGistsURL returns the value of StarredGistsURL.
+func (s *Root) GetStarredGistsURL() string {
+	return s.StarredGistsURL
+}
+
+// GetTopicSearchURL returns the value of TopicSearchURL.
+func (s *Root) GetTopicSearchURL() OptString {
+	return s.TopicSearchURL
+}
+
+// GetUserURL returns the value of UserURL.
+func (s *Root) GetUserURL() string {
+	return s.UserURL
+}
+
+// GetUserOrganizationsURL returns the value of UserOrganizationsURL.
+func (s *Root) GetUserOrganizationsURL() string {
+	return s.UserOrganizationsURL
+}
+
+// GetUserRepositoriesURL returns the value of UserRepositoriesURL.
+func (s *Root) GetUserRepositoriesURL() string {
+	return s.UserRepositoriesURL
+}
+
+// GetUserSearchURL returns the value of UserSearchURL.
+func (s *Root) GetUserSearchURL() string {
+	return s.UserSearchURL
+}
+
+// SetCurrentUserURL sets the value of CurrentUserURL.
+func (s *Root) SetCurrentUserURL(val string) {
+	s.CurrentUserURL = val
+}
+
+// SetCurrentUserAuthorizationsHTMLURL sets the value of CurrentUserAuthorizationsHTMLURL.
+func (s *Root) SetCurrentUserAuthorizationsHTMLURL(val string) {
+	s.CurrentUserAuthorizationsHTMLURL = val
+}
+
+// SetAuthorizationsURL sets the value of AuthorizationsURL.
+func (s *Root) SetAuthorizationsURL(val OptString) {
+	s.AuthorizationsURL = val
+}
+
+// SetCodeSearchURL sets the value of CodeSearchURL.
+func (s *Root) SetCodeSearchURL(val string) {
+	s.CodeSearchURL = val
+}
+
+// SetCommitSearchURL sets the value of CommitSearchURL.
+func (s *Root) SetCommitSearchURL(val string) {
+	s.CommitSearchURL = val
+}
+
+// SetEmailsURL sets the value of EmailsURL.
+func (s *Root) SetEmailsURL(val string) {
+	s.EmailsURL = val
+}
+
+// SetEmojisURL sets the value of EmojisURL.
+func (s *Root) SetEmojisURL(val string) {
+	s.EmojisURL = val
+}
+
+// SetEventsURL sets the value of EventsURL.
+func (s *Root) SetEventsURL(val string) {
+	s.EventsURL = val
+}
+
+// SetFeedsURL sets the value of FeedsURL.
+func (s *Root) SetFeedsURL(val string) {
+	s.FeedsURL = val
+}
+
+// SetFollowersURL sets the value of FollowersURL.
+func (s *Root) SetFollowersURL(val string) {
+	s.FollowersURL = val
+}
+
+// SetFollowingURL sets the value of FollowingURL.
+func (s *Root) SetFollowingURL(val string) {
+	s.FollowingURL = val
+}
+
+// SetGistsURL sets the value of GistsURL.
+func (s *Root) SetGistsURL(val string) {
+	s.GistsURL = val
+}
+
+// SetHubURL sets the value of HubURL.
+func (s *Root) SetHubURL(val OptString) {
+	s.HubURL = val
+}
+
+// SetIssueSearchURL sets the value of IssueSearchURL.
+func (s *Root) SetIssueSearchURL(val string) {
+	s.IssueSearchURL = val
+}
+
+// SetIssuesURL sets the value of IssuesURL.
+func (s *Root) SetIssuesURL(val string) {
+	s.IssuesURL = val
+}
+
+// SetKeysURL sets the value of KeysURL.
+func (s *Root) SetKeysURL(val string) {
+	s.KeysURL = val
+}
+
+// SetLabelSearchURL sets the value of LabelSearchURL.
+func (s *Root) SetLabelSearchURL(val string) {
+	s.LabelSearchURL = val
+}
+
+// SetNotificationsURL sets the value of NotificationsURL.
+func (s *Root) SetNotificationsURL(val string) {
+	s.NotificationsURL = val
+}
+
+// SetOrganizationURL sets the value of OrganizationURL.
+func (s *Root) SetOrganizationURL(val string) {
+	s.OrganizationURL = val
+}
+
+// SetOrganizationRepositoriesURL sets the value of OrganizationRepositoriesURL.
+func (s *Root) SetOrganizationRepositoriesURL(val string) {
+	s.OrganizationRepositoriesURL = val
+}
+
+// SetOrganizationTeamsURL sets the value of OrganizationTeamsURL.
+func (s *Root) SetOrganizationTeamsURL(val string) {
+	s.OrganizationTeamsURL = val
+}
+
+// SetPublicGistsURL sets the value of PublicGistsURL.
+func (s *Root) SetPublicGistsURL(val string) {
+	s.PublicGistsURL = val
+}
+
+// SetRateLimitURL sets the value of RateLimitURL.
+func (s *Root) SetRateLimitURL(val string) {
+	s.RateLimitURL = val
+}
+
+// SetRepositoryURL sets the value of RepositoryURL.
+func (s *Root) SetRepositoryURL(val string) {
+	s.RepositoryURL = val
+}
+
+// SetRepositorySearchURL sets the value of RepositorySearchURL.
+func (s *Root) SetRepositorySearchURL(val string) {
+	s.RepositorySearchURL = val
+}
+
+// SetCurrentUserRepositoriesURL sets the value of CurrentUserRepositoriesURL.
+func (s *Root) SetCurrentUserRepositoriesURL(val string) {
+	s.CurrentUserRepositoriesURL = val
+}
+
+// SetStarredURL sets the value of StarredURL.
+func (s *Root) SetStarredURL(val string) {
+	s.StarredURL = val
+}
+
+// SetStarredGistsURL sets the value of StarredGistsURL.
+func (s *Root) SetStarredGistsURL(val string) {
+	s.StarredGistsURL = val
+}
+
+// SetTopicSearchURL sets the value of TopicSearchURL.
+func (s *Root) SetTopicSearchURL(val OptString) {
+	s.TopicSearchURL = val
+}
+
+// SetUserURL sets the value of UserURL.
+func (s *Root) SetUserURL(val string) {
+	s.UserURL = val
+}
+
+// SetUserOrganizationsURL sets the value of UserOrganizationsURL.
+func (s *Root) SetUserOrganizationsURL(val string) {
+	s.UserOrganizationsURL = val
+}
+
+// SetUserRepositoriesURL sets the value of UserRepositoriesURL.
+func (s *Root) SetUserRepositoriesURL(val string) {
+	s.UserRepositoriesURL = val
+}
+
+// SetUserSearchURL sets the value of UserSearchURL.
+func (s *Root) SetUserSearchURL(val string) {
+	s.UserSearchURL = val
+}
+
 type ServiceUnavailable struct {
 	Code             OptString `json:"code"`
 	Message          OptString `json:"message"`

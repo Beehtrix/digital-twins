@@ -42,6 +42,8 @@ Every operation in [`operations.txt`](../internal/github/rest/operations.txt): t
 | `GET /repos/{owner}/{repo}/collaborators`, `.../{user}/permission` | Push access or above. `affiliation`, `permission` |
 | `GET /installation/repositories` | An App's installation token: the repositories it is installed on. 403 for a user's token, 401 anonymous |
 
+**`GET /`** (`meta/root`, card 040) is the API root: the same object of 33 URL templates for every caller (anonymous, a user, an App's bot), rooted at the twin's origin like every other API URL (`current_user_authorizations_html_url` is on GitHub's web origin), with `authorizations_url` and `hub_url` in 2022-11-28 only, as the descriptions have it ([`service_meta.go`](../internal/github/rest/service_meta.go)). It carries the usual rate-limit (`core`, cost 1), caching and scope headers, with `X-Accepted-OAuth-Scopes` empty. gh reads `X-OAuth-Scopes` off it for `gh auth status` (gh prints the scopes only for a token starting `ghp_` or `gho_`, so issue one with `token_issued` to see them). **Believed**: the body, its key order and every header are from GitHub's description and its example, not a capture; `scripts/capture/root.sh` records them (anonymous, alpha, admin, charlie, a bad token, 2026-03-10, `If-None-Match`, `HEAD`). The twin answers `HEAD` on no route yet (a 404).
+
 ## How a body is made
 
 GitHub's representations have many fields. The twin serves the core ones and says nothing about the rest, rather than send a plausible default.

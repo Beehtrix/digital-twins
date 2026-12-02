@@ -4,7 +4,7 @@
 #
 #   . scripts/capture/lib.sh
 #   capture_start <scenario>             # output dir: captures/<scenario>/
-#   rest <persona> <method> <path> [json-body]
+#   rest <persona> <method> <path> [json-body]   # method may be HEAD
 #   gql <persona> <query> [variables-json]
 #   rest_bg <persona> <method> <path> [json-body]  # in parallel; then `wait`
 #   last [jq args...] <filter>           # read the last response body with jq
@@ -82,9 +82,11 @@ _exchange() {
   local at
   at=$(date -u +%FT%TZ)
   : >"$out" # a 304 has no body, and curl writes no file for it
-  local args=(-sS -K - -X "$method" -D "$hdr" -o "$out"
+  local args=(-sS -K - -D "$hdr" -o "$out"
     -H "Accept: application/vnd.github+json"
     -H "User-Agent: $USER_AGENT")
+  # curl -X HEAD would wait for a body that never comes; -I doesn't.
+  if [ "$method" = HEAD ]; then args+=(-I); else args+=(-X "$method"); fi
   [ -z "$API_VERSION" ] || args+=(-H "X-GitHub-Api-Version: $API_VERSION")
   [ -z "${HEADER:-}" ] || args+=(-H "$HEADER")
   if [ -n "$body" ]; then
@@ -100,6 +102,7 @@ _exchange() {
     *) printf 'header = "Authorization: Bearer %s"\n' "${_TOKENS[$persona]}" ;;
     esac
   } | curl "${args[@]}" "$url"
+  [ "$method" != HEAD ] || : >"$out" # -I writes the headers there too
   # Headers: the last response block (curl -D keeps 1xx blocks too), as
   # ordered [name, value] pairs, names lowercased, values as sent.
   jq -n \

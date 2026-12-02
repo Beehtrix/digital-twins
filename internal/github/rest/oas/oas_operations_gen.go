@@ -12,6 +12,7 @@ const (
 	IssuesListCommentsOperation                       OperationName = "IssuesListComments"
 	IssuesListCommentsForRepoOperation                OperationName = "IssuesListCommentsForRepo"
 	IssuesListForRepoOperation                        OperationName = "IssuesListForRepo"
+	MetaRootOperation                                 OperationName = "MetaRoot"
 	OrgsCheckMembershipForUserOperation               OperationName = "OrgsCheckMembershipForUser"
 	OrgsCheckPublicMembershipForUserOperation         OperationName = "OrgsCheckPublicMembershipForUser"
 	OrgsGetOperation                                  OperationName = "OrgsGet"

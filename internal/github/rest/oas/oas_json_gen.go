@@ -25238,6 +25238,650 @@ func (s *ReviewCommentLinks) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *Root) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *Root) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("current_user_url")
+		e.Str(s.CurrentUserURL)
+	}
+	{
+		e.FieldStart("current_user_authorizations_html_url")
+		e.Str(s.CurrentUserAuthorizationsHTMLURL)
+	}
+	{
+		if s.AuthorizationsURL.Set {
+			e.FieldStart("authorizations_url")
+			s.AuthorizationsURL.Encode(e)
+		}
+	}
+	{
+		e.FieldStart("code_search_url")
+		e.Str(s.CodeSearchURL)
+	}
+	{
+		e.FieldStart("commit_search_url")
+		e.Str(s.CommitSearchURL)
+	}
+	{
+		e.FieldStart("emails_url")
+		e.Str(s.EmailsURL)
+	}
+	{
+		e.FieldStart("emojis_url")
+		e.Str(s.EmojisURL)
+	}
+	{
+		e.FieldStart("events_url")
+		e.Str(s.EventsURL)
+	}
+	{
+		e.FieldStart("feeds_url")
+		e.Str(s.FeedsURL)
+	}
+	{
+		e.FieldStart("followers_url")
+		e.Str(s.FollowersURL)
+	}
+	{
+		e.FieldStart("following_url")
+		e.Str(s.FollowingURL)
+	}
+	{
+		e.FieldStart("gists_url")
+		e.Str(s.GistsURL)
+	}
+	{
+		if s.HubURL.Set {
+			e.FieldStart("hub_url")
+			s.HubURL.Encode(e)
+		}
+	}
+	{
+		e.FieldStart("issue_search_url")
+		e.Str(s.IssueSearchURL)
+	}
+	{
+		e.FieldStart("issues_url")
+		e.Str(s.IssuesURL)
+	}
+	{
+		e.FieldStart("keys_url")
+		e.Str(s.KeysURL)
+	}
+	{
+		e.FieldStart("label_search_url")
+		e.Str(s.LabelSearchURL)
+	}
+	{
+		e.FieldStart("notifications_url")
+		e.Str(s.NotificationsURL)
+	}
+	{
+		e.FieldStart("organization_url")
+		e.Str(s.OrganizationURL)
+	}
+	{
+		e.FieldStart("organization_repositories_url")
+		e.Str(s.OrganizationRepositoriesURL)
+	}
+	{
+		e.FieldStart("organization_teams_url")
+		e.Str(s.OrganizationTeamsURL)
+	}
+	{
+		e.FieldStart("public_gists_url")
+		e.Str(s.PublicGistsURL)
+	}
+	{
+		e.FieldStart("rate_limit_url")
+		e.Str(s.RateLimitURL)
+	}
+	{
+		e.FieldStart("repository_url")
+		e.Str(s.RepositoryURL)
+	}
+	{
+		e.FieldStart("repository_search_url")
+		e.Str(s.RepositorySearchURL)
+	}
+	{
+		e.FieldStart("current_user_repositories_url")
+		e.Str(s.CurrentUserRepositoriesURL)
+	}
+	{
+		e.FieldStart("starred_url")
+		e.Str(s.StarredURL)
+	}
+	{
+		e.FieldStart("starred_gists_url")
+		e.Str(s.StarredGistsURL)
+	}
+	{
+		if s.TopicSearchURL.Set {
+			e.FieldStart("topic_search_url")
+			s.TopicSearchURL.Encode(e)
+		}
+	}
+	{
+		e.FieldStart("user_url")
+		e.Str(s.UserURL)
+	}
+	{
+		e.FieldStart("user_organizations_url")
+		e.Str(s.UserOrganizationsURL)
+	}
+	{
+		e.FieldStart("user_repositories_url")
+		e.Str(s.UserRepositoriesURL)
+	}
+	{
+		e.FieldStart("user_search_url")
+		e.Str(s.UserSearchURL)
+	}
+}
+
+var jsonFieldsNameOfRoot = [33]string{
+	0:  "current_user_url",
+	1:  "current_user_authorizations_html_url",
+	2:  "authorizations_url",
+	3:  "code_search_url",
+	4:  "commit_search_url",
+	5:  "emails_url",
+	6:  "emojis_url",
+	7:  "events_url",
+	8:  "feeds_url",
+	9:  "followers_url",
+	10: "following_url",
+	11: "gists_url",
+	12: "hub_url",
+	13: "issue_search_url",
+	14: "issues_url",
+	15: "keys_url",
+	16: "label_search_url",
+	17: "notifications_url",
+	18: "organization_url",
+	19: "organization_repositories_url",
+	20: "organization_teams_url",
+	21: "public_gists_url",
+	22: "rate_limit_url",
+	23: "repository_url",
+	24: "repository_search_url",
+	25: "current_user_repositories_url",
+	26: "starred_url",
+	27: "starred_gists_url",
+	28: "topic_search_url",
+	29: "user_url",
+	30: "user_organizations_url",
+	31: "user_repositories_url",
+	32: "user_search_url",
+}
+
+// Decode decodes Root from json.
+func (s *Root) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode Root to nil")
+	}
+	var requiredBitSet [5]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "current_user_url":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.CurrentUserURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"current_user_url\"")
+			}
+		case "current_user_authorizations_html_url":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.CurrentUserAuthorizationsHTMLURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"current_user_authorizations_html_url\"")
+			}
+		case "authorizations_url":
+			if err := func() error {
+				s.AuthorizationsURL.Reset()
+				if err := s.AuthorizationsURL.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"authorizations_url\"")
+			}
+		case "code_search_url":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				v, err := d.Str()
+				s.CodeSearchURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"code_search_url\"")
+			}
+		case "commit_search_url":
+			requiredBitSet[0] |= 1 << 4
+			if err := func() error {
+				v, err := d.Str()
+				s.CommitSearchURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"commit_search_url\"")
+			}
+		case "emails_url":
+			requiredBitSet[0] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.EmailsURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"emails_url\"")
+			}
+		case "emojis_url":
+			requiredBitSet[0] |= 1 << 6
+			if err := func() error {
+				v, err := d.Str()
+				s.EmojisURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"emojis_url\"")
+			}
+		case "events_url":
+			requiredBitSet[0] |= 1 << 7
+			if err := func() error {
+				v, err := d.Str()
+				s.EventsURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"events_url\"")
+			}
+		case "feeds_url":
+			requiredBitSet[1] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.FeedsURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"feeds_url\"")
+			}
+		case "followers_url":
+			requiredBitSet[1] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.FollowersURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"followers_url\"")
+			}
+		case "following_url":
+			requiredBitSet[1] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.FollowingURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"following_url\"")
+			}
+		case "gists_url":
+			requiredBitSet[1] |= 1 << 3
+			if err := func() error {
+				v, err := d.Str()
+				s.GistsURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"gists_url\"")
+			}
+		case "hub_url":
+			if err := func() error {
+				s.HubURL.Reset()
+				if err := s.HubURL.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"hub_url\"")
+			}
+		case "issue_search_url":
+			requiredBitSet[1] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.IssueSearchURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"issue_search_url\"")
+			}
+		case "issues_url":
+			requiredBitSet[1] |= 1 << 6
+			if err := func() error {
+				v, err := d.Str()
+				s.IssuesURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"issues_url\"")
+			}
+		case "keys_url":
+			requiredBitSet[1] |= 1 << 7
+			if err := func() error {
+				v, err := d.Str()
+				s.KeysURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"keys_url\"")
+			}
+		case "label_search_url":
+			requiredBitSet[2] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.LabelSearchURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"label_search_url\"")
+			}
+		case "notifications_url":
+			requiredBitSet[2] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.NotificationsURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"notifications_url\"")
+			}
+		case "organization_url":
+			requiredBitSet[2] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.OrganizationURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_url\"")
+			}
+		case "organization_repositories_url":
+			requiredBitSet[2] |= 1 << 3
+			if err := func() error {
+				v, err := d.Str()
+				s.OrganizationRepositoriesURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_repositories_url\"")
+			}
+		case "organization_teams_url":
+			requiredBitSet[2] |= 1 << 4
+			if err := func() error {
+				v, err := d.Str()
+				s.OrganizationTeamsURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_teams_url\"")
+			}
+		case "public_gists_url":
+			requiredBitSet[2] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.PublicGistsURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"public_gists_url\"")
+			}
+		case "rate_limit_url":
+			requiredBitSet[2] |= 1 << 6
+			if err := func() error {
+				v, err := d.Str()
+				s.RateLimitURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"rate_limit_url\"")
+			}
+		case "repository_url":
+			requiredBitSet[2] |= 1 << 7
+			if err := func() error {
+				v, err := d.Str()
+				s.RepositoryURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_url\"")
+			}
+		case "repository_search_url":
+			requiredBitSet[3] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.RepositorySearchURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_search_url\"")
+			}
+		case "current_user_repositories_url":
+			requiredBitSet[3] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.CurrentUserRepositoriesURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"current_user_repositories_url\"")
+			}
+		case "starred_url":
+			requiredBitSet[3] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.StarredURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"starred_url\"")
+			}
+		case "starred_gists_url":
+			requiredBitSet[3] |= 1 << 3
+			if err := func() error {
+				v, err := d.Str()
+				s.StarredGistsURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"starred_gists_url\"")
+			}
+		case "topic_search_url":
+			if err := func() error {
+				s.TopicSearchURL.Reset()
+				if err := s.TopicSearchURL.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"topic_search_url\"")
+			}
+		case "user_url":
+			requiredBitSet[3] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.UserURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"user_url\"")
+			}
+		case "user_organizations_url":
+			requiredBitSet[3] |= 1 << 6
+			if err := func() error {
+				v, err := d.Str()
+				s.UserOrganizationsURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"user_organizations_url\"")
+			}
+		case "user_repositories_url":
+			requiredBitSet[3] |= 1 << 7
+			if err := func() error {
+				v, err := d.Str()
+				s.UserRepositoriesURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"user_repositories_url\"")
+			}
+		case "user_search_url":
+			requiredBitSet[4] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.UserSearchURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"user_search_url\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode Root")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [5]uint8{
+		0b11111011,
+		0b11101111,
+		0b11111111,
+		0b11101111,
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRoot) {
+					name = jsonFieldsNameOfRoot[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *Root) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *Root) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *ServiceUnavailable) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)

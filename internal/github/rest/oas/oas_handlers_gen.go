@@ -747,6 +747,71 @@ func (s *Server) handleIssuesListForRepoRequest(args [2]string, argsEscaped bool
 	}
 }
 
+// handleMetaRootRequest handles meta/root operation.
+//
+// Get Hypermedia links to resources accessible in GitHub's REST API.
+//
+// GET /
+func (s *Server) handleMetaRootRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err error
+	)
+
+	var rawBody []byte
+
+	var response *Root
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    MetaRootOperation,
+			OperationSummary: "GitHub API Root",
+			OperationID:      "meta/root",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = struct{}
+			Response = *Root
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.MetaRoot(ctx)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.MetaRoot(ctx)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeMetaRootResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleOrgsCheckMembershipForUserRequest handles orgs/check-membership-for-user operation.
 //
 // Check if a user is, publicly or privately, a member of the organization.

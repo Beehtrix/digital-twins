@@ -47,6 +47,7 @@ A scenario's PR number, branch names and IDs are in its files; nothing outside t
 | `org-reads.sh` | Organisation reads (card 036): owner-only values and filters, a read member's collaborators reads, `users/{u}/repos` types, `user/repos` `since` and `before`, `permissionSources`, and charlie invited to `private-collab`, accepting and removed | A repository invitation (accepted, then the collaborator removed) |
 | `forks.sh` | Forks (card 037): admin forks `sandbox-a`, opens a PR from a fork branch, pushes again, closes it and deletes the fork, with the fork, the source and the PR read after each | A fork (deleted), a branch on it, a PR (closed) |
 | `validation.sh` | GraphQL parse and validation errors (card 030): one query per rule, pagination argument errors, variables, operations, introspection, and body shapes | Nothing |
+| `root.sh` | The REST API root, `GET /` (card 040): anonymously, as alpha, admin and charlie, and with a bad token; `/rate_limit` around it for the cost, the 2026-03-10 body, `If-None-Match` with its ETag, and `HEAD` | Nothing |
 
 The **probe** (`probe` in `pr.sh`) reads one PR the ways a sync does: REST `pulls/{n}`, `issues/{n}`, `issues/{n}/comments`, `pulls/{n}/comments`, `pulls/{n}/reviews`, and one GraphQL query for the PR with its reviews, comments, threads, reaction groups, `reviewDecision` and `mergeable`. Scenarios pause two seconds before each cause, so a bump shows as a change of second.
 

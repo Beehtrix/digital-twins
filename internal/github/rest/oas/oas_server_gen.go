@@ -137,6 +137,12 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/issues
 	IssuesListForRepo(ctx context.Context, params IssuesListForRepoParams) (IssuesListForRepoRes, error)
+	// MetaRoot implements meta/root operation.
+	//
+	// Get Hypermedia links to resources accessible in GitHub's REST API.
+	//
+	// GET /
+	MetaRoot(ctx context.Context) (*Root, error)
 	// OrgsCheckMembershipForUser implements orgs/check-membership-for-user operation.
 	//
 	// Check if a user is, publicly or privately, a member of the organization.

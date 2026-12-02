@@ -15,7 +15,9 @@ import (
 // the agreement tests about it fails.
 
 // restUnmatched are served operations no entity compares, and why.
-var restUnmatched = []reasoned{}
+var restUnmatched = []reasoned{
+	{"meta/root", "REST only: GET / is URL templates, no entity; GraphQL has no API root (TestAPIRoot in internal/github/rest)"},
+}
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.
 var gqlUnmatched = []reasoned{

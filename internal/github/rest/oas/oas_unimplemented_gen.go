@@ -162,6 +162,15 @@ func (UnimplementedHandler) IssuesListForRepo(ctx context.Context, params Issues
 	return r, ht.ErrNotImplemented
 }
 
+// MetaRoot implements meta/root operation.
+//
+// Get Hypermedia links to resources accessible in GitHub's REST API.
+//
+// GET /
+func (UnimplementedHandler) MetaRoot(ctx context.Context) (r *Root, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // OrgsCheckMembershipForUser implements orgs/check-membership-for-user operation.
 //
 // Check if a user is, publicly or privately, a member of the organization.

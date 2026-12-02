@@ -5,6 +5,9 @@
 # Add an operation here when a card starts implementing it, then run
 # `mise run gen`. See docs/rest-codegen.md.
 
+# The API root (card 040)
+meta/root
+
 # Actors
 users/get-authenticated
 users/get-by-username
