@@ -4,7 +4,7 @@
 
 ## Decision
 
-- **gqlgen on GitHub's whole schema.** The twin serves exactly GitHub's schema: every type, field, argument, enum, interface and union, and the same introspection. A query that's valid against GitHub is valid against the twin, and one that isn't fails validation the same way (with a different message; see [validation errors](#validation-errors)). One patch is needed (below).
+- **gqlgen on GitHub's whole schema.** The twin serves exactly GitHub's schema: every type, field, argument, enum, interface and union, and the same introspection. A query that's valid against GitHub is valid against the twin, and one that isn't fails validation the same way, in GitHub's words (see [validation errors](#validation-errors)). One patch is needed (below).
 - **A field gate decides what's served.** `internal/github/graphql/fields.txt` lists the implemented fields as schema coordinates (`Organization.login`). gqlgen runs field middleware for every field it resolves, including fields read straight from a model struct, so the gate (`gate.go`) answers `NOT_IMPLEMENTED` for every field not listed, before a resolver or struct field is read. An unimplemented field can't come back as a zero value, an empty list or a default.
 - **Generated "unimplemented" resolvers as a backstop.** gqlgen asks for resolvers only for the fields of `Query` and `Mutation` (316 of them), and for the fields `gqlgen.yml` marks `resolver: true`. They're generated from `unimplemented.gotpl` as `Unimplemented`, `UnimplementedQuery` and `UnimplementedMutation`, which answer "not implemented" too. Real resolvers embed them and override what they implement, like ogen's `UnimplementedHandler` or gRPC's `Unimplemented…Server`. They're never hand-edited, so a schema refresh regenerates them.
 - **Everything generated is committed**, so a clone builds and `go install` works without fetching specs.
@@ -67,7 +67,47 @@ The visible difference: introspection doesn't list `Node` among `Query`'s interf
 
 ## Validation errors
 
-A query that isn't valid against the schema doesn't execute: no `data`, just `errors`, as on GitHub. But gqlgen validates with gqlparser and GitHub with graphql-ruby, so the messages and extensions differ. GitHub says `Field 'noSuchField' doesn't exist on type 'User'` with `extensions.code: "undefinedField"` and a `path`; gqlparser says `Cannot query field "noSuchField" on type "User".` without them. Mapping them is [a backlog idea](../tasks/backlog/graphql-validation-errors.md).
+A request that shouldn't run gets GitHub's answer, not gqlgen's (card 030). GitHub runs graphql-ruby and gqlgen runs gqlparser: they agree on what is valid, since both follow the spec on the same schema, but not on how they say it. So the POST transport checks a request itself first, in GitHub's order, and hands gqlgen only one it accepts (`request.go`, `parse_errors.go`, `validate.go`, `validate_merge.go`, `validate_values.go`):
+
+```mermaid
+flowchart LR
+  b[Body] -- not JSON / not an object --> r400[400, REST-shaped]
+  b -- no query, bad variables --> be[200, message only]
+  b --> p[Parse] -- error --> pe[200, message and locations]
+  p --> o[Choose the operation] -- unknown or ambiguous --> be
+  o --> v[Validate the whole document] -- errors --> ve[200, every error, no data]
+  v --> c[Coerce the operation's variables] -- errors --> ce[200, value and problems]
+  c --> g[gqlgen: parse, validate, run]
+```
+
+- **The body.** Not JSON is a 400 "Problems parsing JSON", and JSON that isn't an object a 400 "Body should be a JSON object", both `{"message", "documentation_url": "https://docs.github.com/graphql", "status": "400"}`. A missing, empty or non-string `query` is "A query attribute must be specified and must be a string."; `variables` that don't parse "Failed to parse variables". These errors have only a `message`.
+- **Parse errors** have a `message` in graphql-ruby's words, with the location in it, and `locations`: "Expected NAME, actual: (none) (\"\") at [1, 31]"; at the start of a definition, "Expected one of SCHEMA, SCALAR, TYPE, ENUM, INPUT, UNION, INTERFACE, actual: RCURLY (\"}\") at [1, 34]". At the end of the document the location is the last token's.
+- **The operation** is chosen before validating: "No operation named \"Nope\"", or "An operation name is required" when there are two names and none was given. Operations are told apart by name, so two of one name pass here and fail validation.
+- **Static validation** covers the whole document and reports every error, in the order graphql-ruby's one pass finds them, with no `data`. Each has a `path` from its operation (`"query Name"`, `"query"` when anonymous) or fragment (`"fragment F"`) through fields (by alias), `"... on T"`, `"... F"` and arguments, or `[]` for a rule about the document; `extensions` with a camelCase `code` and the rule's fields; and `locations` where graphql-ruby puts them (a fragment's `...`, a directive's `@`, the field for its bad literal or missing argument, the argument for a variable mismatch, the operation for an unused variable).
+- **Variables** of the chosen operation are coerced last. Each bad one is "Variable $org of type String! was provided invalid value" at its definition, with no `path`, and `extensions` `{value, problems: [{path, explanation}]}`.
+- **gqlgen still validates** after, as a backstop: anything it refuses that the twin let through comes back in gqlgen's words with `extensions.code: GRAPHQL_VALIDATION_FAILED`, which GitHub never sends, so a gap shows rather than passing as GitHub's.
+
+| Rule | `code` and fields | Message | Evidence |
+| --- | --- | --- | --- |
+| Unknown field | `undefinedField`: `typeName`, `fieldName` | Field 'nope' doesn't exist on type 'User' | captured |
+| Unknown argument (field, directive, input object field) | `argumentNotAccepted`: `name`, `typeName` (`Field`, `Directive`, `InputObject`), `argumentName` | Field 'repositories' doesn't accept argument 'nope' | captured (field, input object) |
+| Missing argument | `missingRequiredArguments`: `className`, `name`, `arguments` | Field 'organization' is missing required arguments: login | captured (field, directive) |
+| Bad literal | `argumentLiteralsIncompatible`: `typeName`, `argumentName` | Argument 'first' on Field 'repositories' has an invalid value ("ten"). Expected type 'Int'. | captured; only when nothing inside the value is already an error |
+| Missing input object field | `missingRequiredInputObjectAttribute`: `argumentName`, `argumentType`, `inputObjectType` | Argument 'direction' on InputObject 'RepositoryOrder' is required. Expected type OrderDirection! | captured |
+| Selections on a leaf, none on an object | `selectionMismatch`: `nodeName`, `typeName` | Selections can't be made on scalars (field 'login' returns String but has selections ["x"]) | captured |
+| Unknown fragment type | `undefinedType`: `typeName` | No such type Nope, so it can't be a fragment condition | captured |
+| Impossible spread | `cannotSpreadFragment`: `typeName`, `fragmentName` (`unknown` when inline), `parentName` | Fragment on Organization can't be spread inside User | captured inline; named believed |
+| Unknown or unused fragment | `useAndDefineFragment`: `fragmentName` | Fragment Nope was used, but not defined | captured |
+| Fragment cycle | `infiniteLoop`: `fragmentName`, one per fragment in it | Fragment A contains an infinite loop | captured |
+| Undeclared or unused variable | `variableNotDefined`, `variableNotUsed`: `variableName` | Variable $org is used by UndefVar but not declared | captured; "anonymous query" believed |
+| Variable in the wrong place | `variableMismatch`: `variableName`, `typeName`, `argumentName`, `errorMessage` | Type mismatch on variable $n and argument first (String / Int) | captured (type, nullability); list dimension believed |
+| Duplicate operation name | `uniquelyNamedOperations`: `operationName` | Operation name "Dup" must be unique | captured |
+| Field conflict | `fieldConflict`: `fieldName`, `conflicts` | Field 'x' has a field conflict: login or id? | captured; argument and return-type conflicts believed, return types compared only under one parent (gh's `...on User{name} ...on Team{name}` runs on GitHub: card 039, which gqlgen's backstop still refuses) |
+| Unknown directive | `undefinedDirective`: `directiveName` | Directive @nope is not defined | captured |
+| Subscription | `missingSubscriptionConfiguration` | Schema is not configured for subscriptions | captured; nothing under it is validated |
+| Fragment on a leaf, bad variable type, misplaced or repeated directive, duplicate argument, variable or fragment name | `fragmentOnNonCompositeType`, `variableRequiresValidType`, `directiveCannotBeApplied`, `directiveNotUniqueForLocation`, `argumentNotUnique`, `variableNotUnique`, `fragmentNotUnique` | graphql-ruby's | believed |
+
+Captured means `captures/20261202T041348Z-validation` (or `20261129T034940Z-reads` 056 to 061), replayed with no divergence by the [fidelity replay](fidelity.md) and checked exactly by `TestValidationCaptureExactly`; believed means from graphql-ruby's rules and pinned by `TestValidationBelieved`. Also believed: a blank `query` is no query; `variables` given as a string are parsed as JSON; GitHub's own scalars (`DateTime`, `URI`, ...) take any scalar; the order of errors of different rules beyond the pairs captured.
 
 ## The one ungated field
 

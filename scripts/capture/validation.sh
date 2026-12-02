@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Capture: GitHub's GraphQL validation and parse errors, one rule at a time
-# (backlog: graphql-validation-errors), and the REST body errors a consumer
+# (card 030), and the REST body errors a consumer
 # can hit on reads. Read-only, as alpha. See docs/raw-captures.md.
 set -euo pipefail
 here=$(dirname "$0")

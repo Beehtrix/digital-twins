@@ -83,7 +83,7 @@ func newHandler(resolvers exec.ResolverRoot, implemented map[string]bool) (http.
 		return nil, err
 	}
 	srv := handler.New(es)
-	srv.AddTransport(postTransport{})
+	srv.AddTransport(postTransport{schema: es.Schema()})
 	srv.Use(extension.Introspection{})
 	srv.AroundFields(gate{implemented: implemented, mu: &sync.Mutex{}}.around)
 	return srv, nil
@@ -131,35 +131,44 @@ func notImplementedArg(coord string) error {
 }
 
 // postTransport is gqlgen's POST transport with GitHub's response shape:
-// an error's "type" is a top-level key, not an extension.
-type postTransport struct{}
+// an error's "type" is a top-level key, not an extension. It reads the body
+// and checks the query itself (request.go, validate.go), so a request that
+// shouldn't run gets GitHub's errors rather than gqlgen's.
+type postTransport struct{ schema *ast.Schema }
 
 func (postTransport) Supports(r *http.Request) bool { return r.Method == http.MethodPost }
 
 // It spends the query's cost before running it (cost.go): a query that
 // doesn't parse or validate costs 1 (observed), and one the budget can't pay
 // for gets GitHub's RATE_LIMITED instead (believed: GitHub's docs).
-func (postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.GraphExecutor) {
+func (t postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.GraphExecutor) {
 	ctx := r.Context()
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	pay := payer{w: w, m: budget.From(ctx)}
 
-	var params gqlgen.RawParams
-	// Numbers stay json.Number, as in gqlgen's own transport: decoded as
-	// float64, an Int variable ($number: Int!) fails to coerce.
-	dec := json.NewDecoder(r.Body)
-	dec.UseNumber()
-	if err := dec.Decode(&params); err != nil {
+	params, errs, err := readParams(r.Body)
+	if err != nil {
 		if _, ok := pay.spend(1); !ok {
 			return
 		}
-		// GitHub answers malformed JSON with a REST-shaped 400 (believed).
+		// A REST-shaped 400 (captured, validation 084 and 089).
 		w.WriteHeader(http.StatusBadRequest)
-		_, _ = w.Write([]byte(`{"message":"Problems parsing JSON","documentation_url":"https://docs.github.com/graphql","status":"400"}`))
+		_, _ = fmt.Fprintf(w, `{"message":%q,"documentation_url":"https://docs.github.com/graphql","status":"400"}`, badBodyMessage(err))
+		return
+	}
+	if errs == nil {
+		errs = checkQuery(t.schema, &params)
+	}
+	if errs != nil {
+		if _, ok := pay.spend(1); ok {
+			writeErrors(w, errs)
+		}
 		return
 	}
 	params.Headers = r.Header
 
+	// gqlgen parses and validates again: a backstop that answers in its own
+	// words anything validate.go let through.
 	oc, errs := ex.CreateOperationContext(ctx, &params)
 	if errs != nil {
 		if _, ok := pay.spend(1); ok {
@@ -231,9 +240,11 @@ type response struct {
 
 // responseError has GitHub's key order: type, path, extensions, locations,
 // message (observed 2026-11-29 for NOT_FOUND and for a validation error).
+// Path is absent when the error has none, and [] for a validation rule about
+// the whole document (captured).
 type responseError struct {
 	Type       string              `json:"type,omitempty"`
-	Path       ast.Path            `json:"path,omitempty"`
+	Path       *ast.Path           `json:"path,omitempty"`
 	Extensions map[string]any      `json:"extensions,omitempty"`
 	Locations  []gqlerror.Location `json:"locations,omitempty"`
 	Message    string              `json:"message"`
@@ -249,7 +260,24 @@ func writeResponse(w http.ResponseWriter, r *gqlgen.Response) {
 		if t, _ := e.Extensions[extType].(string); t == typeArgumentLimit {
 			out.Data = nil
 		}
-		re := responseError{Path: e.Path, Locations: e.Locations, Message: e.Message}
+	}
+	out.Errors = responseErrors(errs)
+	writeJSON(w, out)
+}
+
+// writeErrors writes the errors of a request that didn't run, with no data,
+// in the order they were found.
+func writeErrors(w http.ResponseWriter, errs gqlerror.List) {
+	writeJSON(w, response{Errors: responseErrors(errs)})
+}
+
+func responseErrors(errs gqlerror.List) []responseError {
+	out := make([]responseError, 0, len(errs))
+	for _, e := range errs {
+		re := responseError{Locations: e.Locations, Message: e.Message}
+		if e.Path != nil {
+			re.Path = &e.Path
+		}
 		for k, v := range e.Extensions {
 			if t, ok := v.(string); ok && k == extType {
 				re.Type = t
@@ -260,8 +288,12 @@ func writeResponse(w http.ResponseWriter, r *gqlgen.Response) {
 			}
 			re.Extensions[k] = v
 		}
-		out.Errors = append(out.Errors, re)
+		out = append(out, re)
 	}
+	return out
+}
+
+func writeJSON(w http.ResponseWriter, out response) {
 	body, err := json.Marshal(out)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

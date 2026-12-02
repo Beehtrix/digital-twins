@@ -294,7 +294,12 @@ func (r *replayer) request(ctx context.Context, b *binder, s Step) (*http.Reques
 		if missing != "" {
 			return nil, missing, nil
 		}
+		// A capture keeps a body that isn't JSON as a string
+		// (docs/raw-captures.md), so a string is sent as it was.
 		raw, err := json.Marshal(filled)
+		if text, ok := filled.(string); ok {
+			raw, err = []byte(text), nil
+		}
 		if err != nil {
 			return nil, "", fmt.Errorf("%w: body: %w", ErrReplay, err)
 		}

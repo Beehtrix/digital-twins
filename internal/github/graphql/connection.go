@@ -23,13 +23,16 @@ const maxPage = 100
 type connArgs struct {
 	first, last   *int
 	after, before *string
-	// field is the connection's name as GitHub words it in some errors, and
-	// named says whether the "excessive" and "first and last" errors include
-	// it. Recorded (captures/20261129T034940Z-reads, replayed by the fidelity
-	// harness): Organization.repositories names it in both. An earlier,
-	// unrecorded observation said it didn't; the recording wins. Believed:
-	// Repository.collaborators says "on the connection", the others name it.
-	// The two other errors name it everywhere.
+	// field is the connection's name as GitHub words it in its errors.
+	// named says whether the "excessive" and "first and last" errors may
+	// name it: they do only when totalCount is selected, and say "on the
+	// connection" otherwise. Recorded: with totalCount alone it is named
+	// (captures/20261129T034940Z-reads 043 and 045, 20261201T083900Z-limits
+	// 057), with nodes alone it isn't (20261202T041348Z-validation 020 and
+	// 022). Believed: with both it is named (observed 2026-11-29 on files and
+	// repositories, unrecorded), and Repository.collaborators never names
+	// itself (observed with totalCount alone, unrecorded). The two other
+	// errors name it everywhere.
 	field string
 	named bool
 }
@@ -50,8 +53,9 @@ type connArgs struct {
 // believed: the order those checks run in, as only single faults were tried.
 func (a connArgs) page(ctx context.Context) (projection.PageArgs, error) {
 	var p projection.PageArgs
+	named := a.named && selects(ctx, "totalCount")
 	if a.first != nil && a.last != nil {
-		if a.named {
+		if named {
 			return p, newError(ErrPagination, "", "Passing both `first` and `last` to paginate the `%s` connection is not supported.", a.field)
 		}
 		return p, newError(ErrPagination, "", "Passing both `first` and `last` to paginate the connection is not supported.")
@@ -67,7 +71,7 @@ func (a connArgs) page(ctx context.Context) (projection.PageArgs, error) {
 			return p, newError(ErrPagination, typeInvalidPagination, "`%s` on the `%s` connection cannot be less than zero.", arg.name, a.field)
 		}
 		if *arg.n > maxPage {
-			if a.named {
+			if named {
 				return p, newError(ErrPagination, typeExcessivePagination, "Requesting %d records on the `%s` connection exceeds the `%s` limit of %d records.", *arg.n, a.field, arg.name, maxPage)
 			}
 			return p, newError(ErrPagination, typeExcessivePagination, "Requesting %d records on the connection exceeds the `%s` limit of %d records.", *arg.n, arg.name, maxPage)
@@ -99,12 +103,13 @@ func (a connArgs) page(ctx context.Context) (projection.PageArgs, error) {
 // selectsPage is true if the query selects any of the parts of a connection
 // that hold a page of its nodes.
 func selectsPage(ctx context.Context) bool {
-	for _, f := range gqlgen.CollectAllFields(ctx) {
-		if f == "edges" || f == "nodes" || f == fieldPageInfo {
-			return true
-		}
-	}
-	return false
+	return selects(ctx, "edges", "nodes", fieldPageInfo)
+}
+
+// selects is true if the query selects any of these fields of the field
+// being resolved.
+func selects(ctx context.Context, fields ...string) bool {
+	return slices.ContainsFunc(gqlgen.CollectAllFields(ctx), func(f string) bool { return slices.Contains(fields, f) })
 }
 
 // cursorError turns a failed read of a page into GitHub's error for a cursor

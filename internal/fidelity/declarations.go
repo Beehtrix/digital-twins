@@ -35,13 +35,11 @@ const (
 // stale and fails TestReplay.
 func Declarations() []Declared {
 	return slices.Concat(
-		headerDeclarations(), repoDeclarations(), pullDeclarations(), gitDataDeclarations(), graphQLDeclarations(), scopesDeclarations(),
+		headerDeclarations(), repoDeclarations(), pullDeclarations(), gitDataDeclarations(), scopesDeclarations(),
 		// The 2026-12-02 captures (card 029): one file per card that will fix
 		// them, so cards 030 to 037 can each remove their own in parallel. A
 		// card whose file is left empty deletes it and its line here.
 		dec02Declarations(),
-		// card 030: declarations_030_validation.go
-		validationDeclarations(),
 		// card 031: declarations_031_merges.go
 		mergeDeclarations(),
 		// card 032: declarations_032_push_lag.go
@@ -168,13 +166,6 @@ func gitDataDeclarations() []Declared {
 	return []Declared{
 		{Cause: causeGitData, Reason: reason, Scenario: scDiffs, Steps: []int{17, 47}, Where: WhereRequest, Kind: DivUnbound},
 		{Cause: causeGitData, Reason: reason, Scenario: scDiffLines, Steps: []int{8, 30}, Where: WhereRequest, Kind: DivUnbound},
-	}
-}
-
-func graphQLDeclarations() []Declared {
-	const validation = "gqlgen validates queries with graphql-js's messages; GitHub has its own wording, a path naming the operation, and extensions (backlog: graphql-validation-errors)"
-	return []Declared{
-		{Cause: causeValidation, Reason: validation, Scenario: scReads, Where: "body.errors*"},
 	}
 }
 

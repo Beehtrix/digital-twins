@@ -50,7 +50,7 @@ Requests get the same placeholders, so a request that sends back a GitHub ID, SH
 
 ## Replaying
 
-Each recording replays against **one fresh twin**, seeded with the [lab world](#the-lab-world), with a manual clock. Before each step the replay sets the clock to the step's `at` through `POST /_twin/clock` (it never moves back). Writes are skipped: the lab story holds each as an event at GitHub's time, so the twin's state at a read is GitHub's. Each persona sends its lab token, with the persona's real scopes and gh's client ID; `anon` sends none, `invalid` a token the twin doesn't know. The replay never follows a redirect (a 302 is compared as the twin's answer) and refuses any host but the twin's, so it can't call GitHub through a URL the twin wrote.
+Each recording replays against **one fresh twin**, seeded with the [lab world](#the-lab-world), with a manual clock. Before each step the replay sets the clock to the step's `at` through `POST /_twin/clock` (it never moves back). Writes are skipped: the lab story holds each as an event at GitHub's time, so the twin's state at a read is GitHub's. Each persona sends its lab token, with the persona's real scopes and gh's client ID; `anon` sends none, `invalid` a token the twin doesn't know. The replay never follows a redirect (a 302 is compared as the twin's answer) and refuses any host but the twin's, so it can't call GitHub through a URL the twin wrote. A request body the capture kept as a string, because it wasn't JSON, is sent as it was.
 
 **Matching.** A shared binder carries what each placeholder stood for through the recording:
 
@@ -88,15 +88,13 @@ Each recorded value counts as one comparison, and a missing object counts every 
 | Label deletion, default labels; review body edits | [label-deletion-and-defaults](../tasks/backlog/label-deletion-and-defaults.md), [review-body-edits](../tasks/ready/027-graphql-pull-extras.md) |
 | Asynchronous writes beyond the modelled delays: a push reaching the PR about 1 s late, writes straddling a second; the lagging sort key | [push-visibility-lag](../tasks/backlog/push-visibility-lag.md), [consistency](consistency.md#evidence-and-what-isnt-modelled) |
 | GitHub's `mergeable` window after a push varies (one of four known at 5 s) | [consistency](consistency.md#evidence-and-what-isnt-modelled) (nothing to fix: the lab's 7 s fits the rest) |
-| gqlgen's validation errors | [graphql-validation-errors](../tasks/backlog/graphql-validation-errors.md) |
 | Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
 | Issues that aren't pull requests (`new-repos` reads issue #1) | [issues-domain](../tasks/backlog/issues-domain.md) |
 
-The 2026-12-02 captures' causes are in one file per card that will model them, `declarations_0NN_*.go`, so those cards can work in parallel and each delete its own file (and its line in `Declarations()`) when it is done. Causes they share with the earlier captures (weak ETags, the `mergeable` window, spec gaps) are in `declarations_dec02.go`; `causeTestMerge`, `causeValidation`, `causeAutoInit` and `causeLabels` moved to their card's file, with the earlier declarations that use them left where they were.
+The 2026-12-02 captures' causes are in one file per card that will model them, `declarations_0NN_*.go`, so those cards can work in parallel and each delete its own file (and its line in `Declarations()`) when it is done. Causes they share with the earlier captures (weak ETags, the `mergeable` window, spec gaps) are in `declarations_dec02.go`; `causeTestMerge`, `causeAutoInit` and `causeLabels` moved to their card's file, with the earlier declarations that use them left where they were.
 
 | Card | Causes (declarations) |
 | --- | --- |
-| [030](../tasks/ready/030-graphql-validation-errors.md) | gqlgen's validation errors (2 new, beside the earlier one in `reads`) |
 | [031](../tasks/ready/031-merges-and-mergeability.md) | no test merge commit (the earlier declarations); GitHub keeps `base.sha` when the base moves (2); mergeability retested on base moves and kept through a head push (1); the merge moves the base a second before `merged_at` (1) |
 | [032](../tasks/ready/032-push-visibility-lag.md) | a push reaches the PR a second or two late (7); `pushed_at` is the commit's time (2) |
 | [033](../tasks/ready/033-repository-lifecycle.md) | `auto_init`'s commit time (3 new); default labels and label deletion (1 new); empty repository reads (4); repository deletion (4); deleting a branch moves `pushed_at` (1); `contents/` with an empty path isn't routed (2) |
@@ -114,7 +112,7 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
-| `reads`           | 92.0%    | 0           |
+| `reads`           | 92.9%    | 0           |
 | `ties`            | 96.9%    | 0           |
 | `pr-bumps`        | 96.9%    | 0           |
 | `review-decision` | 97.4%    | 0           |
@@ -132,10 +130,10 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 | `review-extras`   | 98.1%    | 0           |
 | `org-reads`       | 53.0%    | 0           |
 | `forks`           | 72.4%    | 0           |
-| `validation`      | 79.4%    | 0           |
-| total             | 93.0%    | 0           |
+| `validation`      | 100.0%   | 0           |
+| total             | 93.2%    | 0           |
 
-The earlier ten total 97.0%. The 2026-12-02 scenarios score lower because most of what they show is cards 030 to 037: `org-reads` the unimplemented repository lists, `new-repos` empty and deleted repositories, labels and issues. The rest is mostly nested repository fields, `auto_init`'s commit time, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
+The earlier ten total 97.0%. The 2026-12-02 scenarios score lower because most of what they show is cards 031 to 037: `org-reads` the unimplemented repository lists, `new-repos` empty and deleted repositories, labels and issues. The rest is mostly nested repository fields, `auto_init`'s commit time, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
 
 ## Adding a scenario
 
