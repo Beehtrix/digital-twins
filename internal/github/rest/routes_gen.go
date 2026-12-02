@@ -829,7 +829,7 @@ var operations = []operation{
 	{method: "PATCH", path: "/repos/{owner}/{repo}/environments/{environment_name}/variables/{name}", id: "actions/update-environment-variable", docs: "https://docs.github.com/rest/actions/variables#update-an-environment-variable", generated: false},
 	{method: "DELETE", path: "/repos/{owner}/{repo}/environments/{environment_name}/variables/{name}", id: "actions/delete-environment-variable", docs: "https://docs.github.com/rest/actions/variables#delete-an-environment-variable", generated: false},
 	{method: "GET", path: "/repos/{owner}/{repo}/events", id: "activity/list-repo-events", docs: "https://docs.github.com/rest/activity/events#list-repository-events", generated: false},
-	{method: "GET", path: "/repos/{owner}/{repo}/forks", id: "repos/list-forks", docs: "https://docs.github.com/rest/repos/forks#list-forks", generated: false},
+	{method: "GET", path: "/repos/{owner}/{repo}/forks", id: "repos/list-forks", docs: "https://docs.github.com/rest/repos/forks#list-forks", generated: true},
 	{method: "POST", path: "/repos/{owner}/{repo}/forks", id: "repos/create-fork", docs: "https://docs.github.com/rest/repos/forks#create-a-fork", generated: false},
 	{method: "POST", path: "/repos/{owner}/{repo}/git/blobs", id: "git/create-blob", docs: "https://docs.github.com/rest/git/blobs#create-a-blob", generated: false},
 	{method: "GET", path: "/repos/{owner}/{repo}/git/blobs/{file_sha}", id: "git/get-blob", docs: "https://docs.github.com/rest/git/blobs#get-a-blob", generated: false},

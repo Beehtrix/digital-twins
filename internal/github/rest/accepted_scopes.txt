@@ -30,6 +30,7 @@ orgs/list-pending-invitations                  | admin:org, repo                
 orgs/list-outside-collaborators                | admin:org, read:org, repo, write:org     | -
 repos/get                                      | repo                                     | =
 repos/list-for-org                             |                                          | -
+repos/list-forks                               |                                          | -
 repos/list-for-user                            |                                          | -
 repos/list-for-authenticated-user              |                                          | -
 repos/list-collaborators                       |                                          | =

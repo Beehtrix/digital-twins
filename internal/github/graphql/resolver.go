@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
@@ -457,6 +458,45 @@ func (rr repositoryResolver) Parent(ctx context.Context, obj *model.Repository) 
 		return nil, fail(err, fmt.Sprintf("Could not resolve to a Repository with the database id of %d.", *repo.ParentID))
 	}
 	return repoModel(parent, isBot(v))
+}
+
+// ForkCount is how many forks the repository has, every one whether or not
+// the viewer can see it, as REST's forks_count (captured 2026-12-02, forks:
+// 1 for the source, 0 for the fork).
+func (rr repositoryResolver) ForkCount(ctx context.Context, obj *model.Repository) (int, error) {
+	n, err := rr.r.reader.ForkCount(ctx, int64(*obj.DatabaseID))
+	if err != nil {
+		return 0, fmt.Errorf("fork count: %w", err)
+	}
+	return n, nil
+}
+
+// Forks lists the repository's own forks the viewer can see, oldest first
+// by default, with the repositories filters (captured 2026-12-02, forks:
+// first: 5). affiliations, and ownerAffiliations other than its default
+// (OWNER, COLLABORATOR), say how the viewer and the forks' owners relate to
+// each fork, which wasn't observed on a fork list, so they are "not
+// implemented".
+func (rr repositoryResolver) Forks(ctx context.Context, obj *model.Repository, affiliations []*model.RepositoryAffiliation, after, before *string, first *int, hasIssuesEnabled, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
+	if len(affiliations) > 0 {
+		return nil, notImplementedArg("Repository.forks(affiliations)")
+	}
+	if own := affiliationsOf(ownerAffiliations); len(own) > 0 && !slices.Equal(own, []orgproj.Affiliation{orgproj.AffiliationOwner, orgproj.AffiliationCollaborator}) {
+		return nil, notImplementedArg("Repository.forks(ownerAffiliations)")
+	}
+	args := connArgs{first: first, last: last, after: after, before: before, field: "forks", named: true}
+	q, err := repoQuery(ctx, "Repository.forks", args, repoArgs{
+		hasIssues: hasIssuesEnabled, isLocked: isLocked, orderBy: orderBy, privacy: privacy, visibility: visibility,
+	})
+	if err != nil {
+		return nil, err
+	}
+	v := viewerOf(ctx)
+	page, err := rr.r.reader.Forks(ctx, v, obj.NameWithOwner, q)
+	if err != nil {
+		return nil, cursorError(fail(err, "Could not resolve to a Repository with the name '"+obj.NameWithOwner+"'."), q.Page)
+	}
+	return repoConnection(page, isBot(v))
 }
 
 // Collaborators needs write access: without it the field is null with a

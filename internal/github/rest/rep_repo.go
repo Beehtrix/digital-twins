@@ -63,8 +63,9 @@ func (x *exchange) simpleRepoObj(r orgproj.Repo) *obj {
 
 // fullRepoObj is a repository's own representation: the shared fields, the
 // owning organisation, and for a fork its parent and the root of its fork
-// network. A parent or source the viewer can't read is left out (believed:
-// GitHub's behaviour was not observed, and the base world has no fork).
+// network, without the viewer's permissions (captured 2026-12-02, forks: not
+// even for an admin of the source). A parent or source the viewer can't read
+// is left out (believed: not observed).
 func (s *service) fullRepoObj(ctx context.Context, x *exchange, v auth.Viewer, r orgproj.Repo) (*obj, error) {
 	o, err := s.repoObj(ctx, x, v, r)
 	if err != nil {
@@ -83,7 +84,7 @@ func (s *service) fullRepoObj(ctx context.Context, x *exchange, v auth.Viewer, r
 	if err != nil {
 		return nil, fmt.Errorf("parent: %w", err)
 	}
-	po, err := s.repoObj(ctx, x, v, parent)
+	po, err := s.repoObj(ctx, x, "", parent)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +100,7 @@ func (s *service) fullRepoObj(ctx context.Context, x *exchange, v auth.Viewer, r
 		}
 		source = next
 	}
-	so, err := s.repoObj(ctx, x, v, source)
+	so, err := s.repoObj(ctx, x, "", source)
 	if err != nil {
 		return nil, err
 	}

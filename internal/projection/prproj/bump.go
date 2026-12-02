@@ -40,11 +40,11 @@ const (
 	bumpHeadPulls = `UPDATE pulls SET updated_at = ?1,
 		pending_updated_at = CASE WHEN pending_updated_at > ?1 THEN pending_updated_at END,
 		pending_visible_at = CASE WHEN pending_updated_at > ?1 THEN pending_visible_at END
-		WHERE state = 'open' AND head_branch = ?2 AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
+		WHERE state = 'open' AND head_branch = ?2 AND head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
 	// A push's bump on its way is pending until it arrives, at that moment,
 	// superseding a delayed bump pending (which is earlier).
 	bumpHeadPullsLagged = `UPDATE pulls SET pending_updated_at = ?1, pending_visible_at = ?1 WHERE state = 'open' AND head_branch = ?2
-		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
+		AND head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
 	// settlePending makes the pending bumps the event's time has reached
 	// plain ones, so a delayed bump after one has become readable is kept.
 	settlePending = `UPDATE pulls SET updated_at = pending_updated_at, pending_updated_at = NULL, pending_visible_at = NULL
@@ -63,7 +63,7 @@ func pullBump(repo string, number int) bump {
 }
 
 // headPullsBump is every open pull request whose head is the branch: what a
-// push to it bumps.
+// push to it bumps, a fork's pull requests into their bases included.
 func headPullsBump(repo, branch string) bump {
 	return bump{query: bumpHeadPulls, args: []any{branch, key(repo)}}
 }

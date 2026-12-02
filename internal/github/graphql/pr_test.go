@@ -997,8 +997,6 @@ func TestPullRequestNotImplemented(t *testing.T) {
 func TestPullRequestConstants(t *testing.T) {
 	t.Parallel()
 	forbidden := map[string]string{
-		"HeadRepo": "a head in another repository: isCrossRepository and headRepository", "HeadRepository": "a head in another repository: isCrossRepository and headRepository",
-		"HeadOwner": "a head in another repository: isCrossRepository and headRepository", "Fork": "a head in another repository: isCrossRepository and headRepository",
 		"Default": "a default label: Label.isDefault", "IsDefault": "a default label: Label.isDefault",
 		"StartSide": "a start side of its own: startDiffSide",
 	}
@@ -1011,8 +1009,8 @@ func TestPullRequestConstants(t *testing.T) {
 	}
 	// And the constants are what the base world shows.
 	f := newBase(t)
-	f.ask("alice", `{ `+api3+`{ isCrossRepository labels(first: 5) { nodes { isDefault } } reviewThreads(first: 10) { nodes { subjectType } } } } }`).
-		want(t, `{"repository":{"pullRequest":{"isCrossRepository":false,"labels":{"nodes":[{"isDefault":false}]},"reviewThreads":{"nodes":[{"subjectType":"LINE"},{"subjectType":"LINE"},{"subjectType":"LINE"},{"subjectType":"LINE"}]}}}}`)
+	f.ask("alice", `{ `+api3+`{ labels(first: 5) { nodes { isDefault } } reviewThreads(first: 10) { nodes { subjectType } } } } }`).
+		want(t, `{"repository":{"pullRequest":{"labels":{"nodes":[{"isDefault":false}]},"reviewThreads":{"nodes":[{"subjectType":"LINE"},{"subjectType":"LINE"},{"subjectType":"LINE"},{"subjectType":"LINE"}]}}}}`)
 }
 
 func TestHeadlines(t *testing.T) {

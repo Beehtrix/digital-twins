@@ -260,6 +260,9 @@ func (d *Domain) planMerge(rs *repoState, pr *pull, p PRMerged, ev eventlog.Even
 	}
 	author, _ := d.org.AccountID(pr.author)
 	owner, _, _ := orgdomain.SplitRepo(rs.fullName)
+	if pr.cross() {
+		owner = pr.headOwner
+	}
 	return PlanMerge(g, MergeInput{
 		Method: p.Method, Base: base.SHA, Head: head, Number: pr.number, Title: pr.title,
 		HeadLabel: owner + "/" + pr.head, CommitTitle: p.CommitTitle, CommitMessage: p.CommitMessage,
@@ -275,7 +278,7 @@ type MergeInput struct {
 	Base, Head string // tips
 	Number     int
 	Title      string
-	HeadLabel  string // "owner/branch"
+	HeadLabel  string // "owner/branch", the head repository's owner
 	// CommitTitle and CommitMessage are PRMerged's.
 	CommitTitle   string
 	CommitMessage *string
@@ -368,5 +371,5 @@ func (p PRMerged) apply(d *Domain, ev eventlog.Event) {
 	}
 	g.SetBranch(pr.base, commits[len(commits)-1].SHA)
 	pr.state = Merged
-	rs.dismissStale(pr.base) // the base may be another pull request's head
+	d.moveHead(p.Repo, pr.base) // the base may be another pull request's head
 }

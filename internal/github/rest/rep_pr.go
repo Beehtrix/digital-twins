@@ -72,11 +72,11 @@ func (s *service) pullObj(ctx context.Context, x *exchange, v auth.Viewer, p prp
 	if err != nil {
 		return nil, err
 	}
-	head, err := s.branchObj(ctx, x, p, p.HeadBranch, p.HeadSHA)
+	head, err := s.branchObj(ctx, x, p.HeadRepository, p.HeadOwner, p.HeadBranch, p.HeadSHA)
 	if err != nil {
 		return nil, err
 	}
-	base, err := s.branchObj(ctx, x, p, p.BaseBranch, p.BaseSHA)
+	base, err := s.branchObj(ctx, x, &p.Repository, p.Repository.Owner, p.BaseBranch, p.BaseSHA)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +149,7 @@ func (x *exchange) fullPull(o *obj, p prproj.Pull) *obj {
 	}
 	return o.set("merged", p.State == prdomain.Merged).set("mergeable", mergeable).
 		set("mergeable_state", strings.ToLower(p.MergeState())).set("merged_by", mergedBy).set("comments", p.Comments).set("review_comments", p.ReviewComments).
-		set("maintainer_can_modify", maintainerCanModify(p)).set("commits", p.Commits).
+		set("maintainer_can_modify", p.MaintainerCanModify).set("commits", p.Commits).
 		set("additions", p.Additions).set("deletions", p.Deletions).set("changed_files", p.ChangedFiles)
 }
 
@@ -168,18 +168,23 @@ func mergeCommitSHA(p prproj.Pull) any {
 	return nil
 }
 
-// branchObj is head or base: the branch in the pull request's repository
-// (the twin has no cross-repository pull requests). The repository is shown
-// without the viewer's permissions (observed 2026-11-29: head.repo and
-// base.repo have no permissions key), which is what repoObj gives an
-// anonymous viewer.
-func (s *service) branchObj(ctx context.Context, x *exchange, p prproj.Pull, ref, sha string) (*obj, error) {
-	repo, err := s.repoObj(ctx, x, "", p.Repository)
-	if err != nil {
-		return nil, err
+// branchObj is head or base: a branch of the repository it is in (the base,
+// or for a head a fork), labelled with the repository owner's login. The
+// repository is shown without the viewer's permissions (observed 2026-11-29:
+// head.repo and base.repo have no permissions key), which is what repoObj
+// gives an anonymous viewer. A head whose fork is gone has a null repo and
+// keeps its label and user (captured 2026-12-02, forks 047).
+func (s *service) branchObj(ctx context.Context, x *exchange, r *orgproj.Repo, owner orgproj.Actor, ref, sha string) (*obj, error) {
+	var repo any
+	if r != nil {
+		o, err := s.repoObj(ctx, x, "", *r)
+		if err != nil {
+			return nil, err
+		}
+		repo = o
 	}
-	return newObj().set("label", p.Repository.Owner.Login+":"+ref).set("ref", ref).set("repo", repo).
-		set("sha", sha).set("user", x.simpleUser(p.Repository.Owner)), nil
+	return newObj().set("label", owner.Login+":"+ref).set("ref", ref).set("repo", repo).
+		set("sha", sha).set("user", x.simpleUser(owner)), nil
 }
 
 // labels are a pull request's labels in creation order (believed: GitHub's

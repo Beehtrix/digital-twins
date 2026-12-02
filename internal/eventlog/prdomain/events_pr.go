@@ -5,6 +5,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
 )
 
 // Event types for a pull request's own life.
@@ -29,26 +30,44 @@ const (
 	TypeHeadRefDeleted         eventlog.Type = "head_ref_deleted"
 )
 
-// PROpened is someone opening a pull request from a branch of the repository
-// into another. It needs read on the repository and, for a head in the
-// repository itself, write (docs/domain-pull-requests.md; a head in a fork is
-// not modelled yet). The head must have commits the base doesn't, as GitHub
-// refuses a pull request with "No commits between" the branches, and no open
-// pull request may already join the two. The number is the repository's next.
+// PROpened is someone opening a pull request from a branch into another. The
+// head is a branch of the repository itself, or of HeadRepo: a fork in the
+// same fork network (REST's head "owner:branch"; captured 2026-12-02, forks).
+// It needs read on the repository and, for a head in the repository itself,
+// write; for a head in a fork, read on the fork (believed:
+// docs/domain-pull-requests.md, GitHub's docs on pull requests from forks).
+// The head must have commits the base doesn't, as GitHub refuses a pull
+// request with "No commits between" the branches, and no open pull request
+// may already join the two. The number is the repository's next.
+//
+// MaintainerCanModify lets the base's maintainers push to a fork's head
+// branch (REST's maintainer_can_modify). It is only for a head in a fork that
+// a user owns (believed, from GitHub's docs: not an organisation's fork, nor
+// a head in the repository itself, which maintainers can push to anyway).
 type PROpened struct {
-	Repo  string `json:"repo"`
-	Title string `json:"title"`
-	Body  string `json:"body,omitempty"`
-	Base  string `json:"base"`
-	Head  string `json:"head"`
-	Draft bool   `json:"draft,omitempty"`
+	Repo                string `json:"repo"`
+	Title               string `json:"title"`
+	Body                string `json:"body,omitempty"`
+	Base                string `json:"base"`
+	Head                string `json:"head"`
+	HeadRepo            string `json:"head_repo,omitempty"`
+	Draft               bool   `json:"draft,omitempty"`
+	MaintainerCanModify bool   `json:"maintainer_can_modify,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
 func (PROpened) EventType() eventlog.Type { return TypePROpened }
 
+// Cross reports whether the head is in another repository than the base: a
+// fork. A HeadRepo naming the repository itself is the same as none.
+func (p PROpened) Cross() bool { return p.HeadRepo != "" && fold(p.HeadRepo) != fold(p.Repo) }
+
 func (p PROpened) check(d *Domain, ev eventlog.Event) error {
-	a, err := d.repoAccess(ev, p.Repo, orgdomain.Write) // believed: write, because the head is in the repository
+	need := orgdomain.Write // believed: write, because the head is in the repository
+	if p.Cross() {
+		need = orgdomain.Read
+	}
+	a, err := d.repoAccess(ev, p.Repo, need)
 	if err != nil {
 		return err
 	}
@@ -61,7 +80,7 @@ func (p PROpened) check(d *Domain, ev eventlog.Event) error {
 	if err := validBranch(p.Head); err != nil {
 		return err
 	}
-	if p.Base == p.Head {
+	if p.Base == p.Head && !p.Cross() {
 		return fmt.Errorf("%w: the head and the base are both %q", eventlog.ErrInvalid, p.Base)
 	}
 	g := d.git(a.rs)
@@ -69,21 +88,66 @@ func (p PROpened) check(d *Domain, ev eventlog.Event) error {
 	if !ok {
 		return fmt.Errorf("%w: base branch %q in %s", eventlog.ErrReference, p.Base, p.Repo)
 	}
-	head, ok := g.Tip(p.Head)
-	if !ok {
-		return fmt.Errorf("%w: head branch %q in %s", eventlog.ErrReference, p.Head, p.Repo)
+	headGit, headID := g, int64(0)
+	if p.Cross() {
+		h, err := d.forkHead(ev, p)
+		if err != nil {
+			return err
+		}
+		headGit, headID = d.git(h.rs), h.info.ID
+	} else if p.MaintainerCanModify {
+		return fmt.Errorf("%w: maintainer_can_modify is for a head in a fork", eventlog.ErrInvalid)
 	}
-	if mb, _ := g.MergeBase(base.SHA, head.SHA); len(g.Between(mb, head.SHA)) == 0 {
+	head, ok := headGit.Tip(p.Head)
+	if !ok {
+		return fmt.Errorf("%w: head branch %q in %s", eventlog.ErrReference, p.Head, p.headRepo())
+	}
+	// Both histories, as the base has them once it fetches the head.
+	both := gitmodel.NewStore()
+	both.Fetch(g, base.SHA)
+	both.Fetch(headGit, head.SHA)
+	if mb, _ := both.MergeBase(base.SHA, head.SHA); len(both.Between(mb, head.SHA)) == 0 {
 		return fmt.Errorf("%w: no commits between %s and %s", eventlog.ErrInvalid, p.Base, p.Head)
 	}
-	return a.rs.checkNoOpenPull(p.Base, p.Head, 0)
+	return a.rs.checkNoOpenPull(p.Base, p.Head, headID, 0)
 }
 
-// checkNoOpenPull refuses a second open pull request from head into base.
-// except is a pull request to ignore (the one being reopened or edited).
-func (rs *repoState) checkNoOpenPull(base, head string, except int) error {
+// headRepo is the repository the head branch is in.
+func (p PROpened) headRepo() string {
+	if p.Cross() {
+		return p.HeadRepo
+	}
+	return p.Repo
+}
+
+// forkHead checks a head in a fork: the fork exists and the actor can read
+// it (one they can't is unknown, as GitHub's), it is in the base's fork
+// network, and maintainer_can_modify is only asked of a user's fork.
+func (d *Domain) forkHead(ev eventlog.Event, p PROpened) (access, error) {
+	if _, _, err := orgdomain.SplitRepo(p.HeadRepo); err != nil {
+		return access{}, fmt.Errorf("head repository: %w", err)
+	}
+	info, ok := d.org.Repo(p.HeadRepo)
+	if !ok || !d.org.CanRead(ev.Actor, p.HeadRepo) {
+		return access{}, fmt.Errorf("%w: head repository %q", eventlog.ErrReference, p.HeadRepo)
+	}
+	root, _ := d.org.Network(p.HeadRepo)
+	baseRoot, _ := d.org.Network(p.Repo)
+	if fold(root) != fold(baseRoot) {
+		return access{}, fmt.Errorf("%w: %s is not in %s's fork network", eventlog.ErrInvalid, p.HeadRepo, p.Repo)
+	}
+	if p.MaintainerCanModify && info.OwnerIsOrg {
+		return access{}, fmt.Errorf("%w: maintainer_can_modify is not for a fork an organisation owns", eventlog.ErrInvalid)
+	}
+	return access{rs: d.state(p.HeadRepo), info: info}, nil
+}
+
+// checkNoOpenPull refuses a second open pull request from head (in the head
+// repository headID, 0 for the repository itself) into base. except is a pull
+// request to ignore (the one being reopened or edited).
+func (rs *repoState) checkNoOpenPull(base, head string, headID int64, except int) error {
 	for n, pr := range rs.prs {
-		if n != except && pr.state == Open && pr.base == base && pr.head == head {
+		if n != except && pr.state == Open && pr.base == base && pr.head == head && pr.headRepoID == headID {
 			return fmt.Errorf("%w: pull request #%d from %s into %s is open", eventlog.ErrExists, n, head, base)
 		}
 	}
@@ -92,12 +156,19 @@ func (rs *repoState) checkNoOpenPull(base, head string, except int) error {
 
 func (p PROpened) apply(d *Domain, ev eventlog.Event) {
 	rs := d.state(p.Repo)
-	rs.prs[rs.nextNumber] = &pull{
+	pr := &pull{
 		number: rs.nextNumber, author: ev.Actor, state: Open, draft: p.Draft, title: p.Title, body: p.Body, base: p.Base, head: p.Head,
 		labels: map[string]bool{}, assignees: map[string]bool{}, requested: map[string]bool{},
 		issueCmts: map[int64]*issueComment{}, reviews: map[int64]*review{}, reviewCmts: map[int64]*reviewComment{},
 		threads: map[int64]*thread{}, reactions: map[reactionKey]bool{},
 	}
+	if p.Cross() {
+		info, _ := d.org.Repo(p.HeadRepo)
+		pr.headRepo, pr.headRepoID, pr.maintainerCanModify = info.FullName, info.ID, p.MaintainerCanModify
+		pr.headOwner, _, _ = orgdomain.SplitRepo(info.FullName)
+		d.fetchHead(rs, pr)
+	}
+	rs.prs[rs.nextNumber] = pr
 	rs.nextNumber++
 }
 
@@ -142,14 +213,14 @@ func (d *Domain) checkNewBase(a access, pr *pull, p PREdited) error {
 	if err := validBranch(*p.Base); err != nil {
 		return err
 	}
-	if *p.Base == pr.head {
+	if *p.Base == pr.head && !pr.cross() {
 		return fmt.Errorf("%w: the base can't be the head %q", eventlog.ErrInvalid, pr.head)
 	}
 	if _, ok := d.git(a.rs).Tip(*p.Base); !ok {
 		return fmt.Errorf("%w: base branch %q in %s", eventlog.ErrReference, *p.Base, p.Repo)
 	}
 	if pr.state == Open {
-		return a.rs.checkNoOpenPull(*p.Base, pr.head, p.Number)
+		return a.rs.checkNoOpenPull(*p.Base, pr.head, pr.headRepoID, p.Number)
 	}
 	return nil
 }
@@ -201,8 +272,8 @@ func (p PRClosed) apply(d *Domain, _ eventlog.Event) {
 
 // PRReopened is the author, or someone with write, reopening a closed pull
 // request. A merged one can't be reopened, nor one whose head branch is gone
-// (believed: GitHub's rules, from its UI), nor one that duplicates an open pull
-// request.
+// (believed: GitHub's rules, from its UI), its fork included, nor one that
+// duplicates an open pull request. A head in a fork is fetched again.
 type PRReopened struct {
 	Repo   string `json:"repo"`
 	Number int    `json:"number"`
@@ -227,14 +298,21 @@ func (p PRReopened) check(d *Domain, ev eventlog.Event) error {
 	case pr.headDeleted:
 		return fmt.Errorf("%w: #%d's head branch %q was deleted", eventlog.ErrNotAllowed, p.Number, pr.head)
 	}
-	if _, ok := d.git(a.rs).Tip(pr.head); !ok {
+	if _, ok := d.headState(pr); pr.cross() && !ok {
+		return fmt.Errorf("%w: #%d's head repository %s was deleted", eventlog.ErrNotAllowed, p.Number, pr.headRepo)
+	}
+	if _, ok := d.liveHead(a.rs, pr); !ok {
 		return fmt.Errorf("%w: head branch %q in %s", eventlog.ErrReference, pr.head, p.Repo)
 	}
-	return a.rs.checkNoOpenPull(pr.base, pr.head, p.Number)
+	return a.rs.checkNoOpenPull(pr.base, pr.head, pr.headRepoID, p.Number)
 }
 
 func (p PRReopened) apply(d *Domain, _ eventlog.Event) {
-	pr := d.state(p.Repo).prs[p.Number]
+	rs := d.state(p.Repo)
+	pr := rs.prs[p.Number]
 	pr.state = Open
 	pr.frozenHead, pr.frozenMergeBase = "", ""
+	if pr.cross() {
+		d.fetchHead(rs, pr)
+	}
 }

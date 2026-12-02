@@ -17,7 +17,7 @@ import "slices"
 // pulls.id is the pull's; the issue's is ids.Child(id, 1), computed when a
 // route serves issues.
 func schema() []string {
-	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), lagTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
+	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), pullIndexes(), lagTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
 }
 
 // gitTables are the commits the pull requests are made of, written by
@@ -147,6 +147,9 @@ func pullTables() []string {
 		// when it closes: frozen_head_sha and frozen_merge_base_sha pin the
 		// commits it spans once it is closed or its head branch is deleted.
 		// The comment counts are derived by the counts system.
+		// head_repo_id is the head branch's repository, its own or a fork whose
+		// head commits the base fetches; NULL once the fork is deleted, the pull
+		// request keeping its head and head_owner_id (captured: forks 047).
 		`CREATE TABLE pulls (
 		id INTEGER PRIMARY KEY,
 		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
@@ -160,6 +163,9 @@ func pullTables() []string {
 		lock_reason TEXT,
 		base_branch TEXT NOT NULL,
 		head_branch TEXT NOT NULL,
+		head_repo_id INTEGER REFERENCES repos (id) ON DELETE SET NULL,
+		head_owner_id INTEGER NOT NULL REFERENCES actors (id),
+		maintainer_can_modify INTEGER NOT NULL DEFAULT 0,
 		head_deleted INTEGER NOT NULL DEFAULT 0,
 		frozen_head_sha TEXT,
 		frozen_merge_base_sha TEXT,
@@ -202,8 +208,15 @@ func pullTables() []string {
 		review_decision TEXT CHECK (review_decision IN ('APPROVED', 'CHANGES_REQUESTED', 'REVIEW_REQUIRED')),
 		UNIQUE (repo_id, number)
 	) STRICT`,
+	}
+}
+
+func pullIndexes() []string {
+	return []string{
 		// The listings: by repository in each order, ending in the ID tie-break.
 		`CREATE INDEX pulls_by_repo_updated ON pulls (repo_id, updated_at, id)`,
+		// What a push to a branch moves: the pull requests it is the head of.
+		`CREATE INDEX pulls_by_head ON pulls (head_repo_id, head_branch)`,
 	}
 }
 

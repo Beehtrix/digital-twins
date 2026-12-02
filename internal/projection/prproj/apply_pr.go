@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
-	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
@@ -26,9 +25,21 @@ func applyPROpened(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `INSERT INTO pulls (id, repo_id, number, author_id, title, body, state, is_draft, base_branch, head_branch, created_at, updated_at)
-		VALUES (?, ?, (SELECT COALESCE(MAX(number), 0) + 1 FROM pulls WHERE repo_id = ?), ?, ?, ?, 'open', ?, ?, ?, ?, ?)`,
-		ev.Seq, repoID, repoID, author, p.Title, null(p.Body), b2i(p.Draft), p.Base, p.Head, ts(ev), ts(ev))
+	headRepoID := repoID
+	if p.Cross() {
+		if headRepoID, err = repoIDOf(ctx, tx, p.HeadRepo); err != nil {
+			return err
+		}
+		if err := fetchHead(ctx, tx, repoID, headRepoID, p.Head); err != nil {
+			return err
+		}
+	}
+	return execOne(ctx, tx, `INSERT INTO pulls (id, repo_id, number, author_id, title, body, state, is_draft, base_branch, head_branch,
+			head_repo_id, head_owner_id, maintainer_can_modify, created_at, updated_at)
+		VALUES (?, ?, (SELECT COALESCE(MAX(number), 0) + 1 FROM pulls WHERE repo_id = ?), ?, ?, ?, 'open', ?, ?, ?,
+			?, (SELECT owner_id FROM repos WHERE id = ?), ?, ?, ?)`,
+		ev.Seq, repoID, repoID, author, p.Title, null(p.Body), b2i(p.Draft), p.Base, p.Head,
+		headRepoID, headRepoID, b2i(p.MaintainerCanModify), ts(ev), ts(ev))
 }
 
 func applyPREdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.PREdited) error {
@@ -75,10 +86,25 @@ func applyPRClosed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 	return execOne(ctx, tx, `UPDATE pulls SET state = 'closed', closed_at = ?, closed_by_id = ? WHERE id = ?`, ts(ev), closer, id)
 }
 
+// applyPRReopened opens the pull request again, following its branches; a
+// head in a fork is fetched again first.
 func applyPRReopened(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRReopened) error {
 	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
 	if err != nil {
 		return err
+	}
+	var (
+		repoID   int64
+		headRepo sql.NullInt64
+		head     string
+	)
+	if err := tx.QueryRowContext(ctx, `SELECT repo_id, head_repo_id, head_branch FROM pulls WHERE id = ?`, id).Scan(&repoID, &headRepo, &head); err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrApply, err)
+	}
+	if headRepo.Valid && headRepo.Int64 != repoID {
+		if err := fetchHead(ctx, tx, repoID, headRepo.Int64, head); err != nil {
+			return err
+		}
 	}
 	return execOne(ctx, tx, `UPDATE pulls SET state = 'open', closed_at = NULL, closed_by_id = NULL, frozen_head_sha = NULL, frozen_merge_base_sha = NULL,
 		base_sha = NULL WHERE id = ?`, id) // believed: a reopen takes the base's tip again
@@ -96,10 +122,16 @@ func applyPRMerged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 		base, head, authorLog string
 		headSHA               string
 	}
-	var pr pull
-	err := tx.QueryRowContext(ctx, `SELECT p.id, p.repo_id, p.author_id, p.number, p.title, p.body, p.base_branch, p.head_branch, a.login, p.head_sha
-		FROM pulls p JOIN actors a ON a.id = p.author_id JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = ? AND p.number = ?`,
-		key(p.Repo), p.Number).Scan(&pr.id, &pr.repoID, &pr.author, &pr.number, &pr.title, &pr.body, &pr.base, &pr.head, &pr.authorLog, &pr.headSHA)
+	// headOwner is the head repository's owner: the base's own, or the fork's
+	// (as the domain's planMerge).
+	var (
+		pr        pull
+		headOwner string
+	)
+	err := tx.QueryRowContext(ctx, `SELECT p.id, p.repo_id, p.author_id, p.number, p.title, p.body, p.base_branch, p.head_branch, a.login, p.head_sha, h.login
+		FROM pulls p JOIN actors a ON a.id = p.author_id JOIN actors h ON h.id = p.head_owner_id JOIN repos r ON r.id = p.repo_id
+		WHERE r.full_name_key = ? AND p.number = ?`,
+		key(p.Repo), p.Number).Scan(&pr.id, &pr.repoID, &pr.author, &pr.number, &pr.title, &pr.body, &pr.base, &pr.head, &pr.authorLog, &pr.headSHA, &headOwner)
 	if err != nil {
 		return fmt.Errorf("%w: find the pull request: %w", projection.ErrApply, err)
 	}
@@ -115,13 +147,9 @@ func applyPRMerged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 	if !ok {
 		return fmt.Errorf("%w: base branch %q has no tip", projection.ErrApply, pr.base)
 	}
-	owner, _, err := orgdomain.SplitRepo(p.Repo)
-	if err != nil {
-		return fmt.Errorf("%w: %w", projection.ErrApply, err)
-	}
 	commits, err := prdomain.PlanMerge(store, prdomain.MergeInput{
 		Method: p.Method, Base: base.SHA, Head: pr.headSHA, Number: pr.number, Title: pr.title,
-		HeadLabel: owner + "/" + pr.head, CommitTitle: p.CommitTitle, CommitMessage: p.CommitMessage,
+		HeadLabel: headOwner + "/" + pr.head, CommitTitle: p.CommitTitle, CommitMessage: p.CommitMessage,
 		Author: prdomain.ActorIdentity(pr.authorLog, pr.author), Merger: prdomain.ActorIdentity(ev.Actor, merger), At: ev.At,
 	})
 	if err != nil {
@@ -137,6 +165,9 @@ func applyPRMerged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 	}
 	tip := commits[len(commits)-1].SHA
 	if err := setBranch(ctx, tx, pr.repoID, pr.base, tip); err != nil {
+		return err
+	}
+	if err := fetchForkHeads(ctx, tx, pr.repoID, pr.base); err != nil {
 		return err
 	}
 	if err := execOne(ctx, tx, `UPDATE pulls SET state = 'merged', closed_at = ?, merged_at = ?, merged_by_id = ?, closed_by_id = ?, merge_commit_sha = ?, merge_method = ? WHERE id = ?`,
@@ -281,10 +312,12 @@ func applyHeadRefDeleted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p p
 	if err := tx.QueryRowContext(ctx, `SELECT repo_id, head_branch FROM pulls WHERE id = ?`, id).Scan(&repoID, &head); err != nil {
 		return fmt.Errorf("%w: %w", projection.ErrApply, err)
 	}
-	if err := exec(ctx, tx, `UPDATE pulls SET frozen_head_sha = head_sha WHERE repo_id = ? AND head_branch = ? AND head_deleted = 0 AND state = 'open'`, repoID, head); err != nil {
+	// The pull requests from this branch of this repository (the domain
+	// refuses deleting a head in a fork).
+	if err := exec(ctx, tx, `UPDATE pulls SET frozen_head_sha = head_sha WHERE head_repo_id = ? AND head_branch = ? AND head_deleted = 0 AND state = 'open'`, repoID, head); err != nil {
 		return err
 	}
-	if err := exec(ctx, tx, `UPDATE pulls SET head_deleted = 1 WHERE repo_id = ? AND head_branch = ? AND head_deleted = 0`, repoID, head); err != nil {
+	if err := exec(ctx, tx, `UPDATE pulls SET head_deleted = 1 WHERE head_repo_id = ? AND head_branch = ? AND head_deleted = 0`, repoID, head); err != nil {
 		return err
 	}
 	if err := execOne(ctx, tx, `DELETE FROM git_branches WHERE repo_id = ? AND name = ?`, repoID, head); err != nil {

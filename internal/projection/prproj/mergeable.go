@@ -156,18 +156,22 @@ func testMerge(ctx context.Context, tx *sql.Tx, store *gitmodel.Store, m movedPu
 	at := movedAt(ev, lag)
 	var (
 		base, head, login        string
-		frozenHead, frozenMB     sql.NullString
+		frozenMB                 sql.NullString
 		authorID                 int64
 		testSHA, shown, hiddenTo sql.NullString
 	)
-	if err := tx.QueryRowContext(ctx, `SELECT p.base_branch, p.head_branch, p.frozen_head_sha, p.frozen_merge_base_sha, p.author_id, a.login,
+	if err := tx.QueryRowContext(ctx, `SELECT p.base_branch, p.head_branch, p.frozen_merge_base_sha, p.author_id, a.login,
 			p.test_merge_sha, p.shown_merge_sha, p.mergeable_hidden_until
 		FROM pulls p JOIN actors a ON a.id = p.author_id WHERE p.id = ?`, m.id).Scan(
-		&base, &head, &frozenHead, &frozenMB, &authorID, &login, &testSHA, &shown, &hiddenTo); err != nil {
+		&base, &head, &frozenMB, &authorID, &login, &testSHA, &shown, &hiddenTo); err != nil {
 		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
 	}
+	frozenHead, err := crossHead(ctx, tx, m.id)
+	if err != nil {
+		return err
+	}
 	tip, ok := store.Tip(base)
-	headSHA, _, okHead := store.PullRange(base, head, frozenHead.String, frozenMB.String)
+	headSHA, _, okHead := store.PullRange(base, head, frozenHead, frozenMB.String)
 	if !ok || !okHead {
 		return fmt.Errorf("%w: pull request %d has no head or base commit", projection.ErrSystem, m.id)
 	}
@@ -209,5 +213,5 @@ func testMerge(ctx context.Context, tx *sql.Tx, store *gitmodel.Store, m movedPu
 
 // headPullsWhere is the open pull requests whose head is a branch (its first
 // argument) of a repository (its second, a key): what a push to the branch
-// moves.
-const headPullsWhere = `state = 'open' AND head_branch = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+// moves, in the repository itself or, for a fork, in its base.
+const headPullsWhere = `state = 'open' AND head_branch = ? AND head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`

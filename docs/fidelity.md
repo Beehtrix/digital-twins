@@ -99,11 +99,11 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 | [033](../tasks/done/033-repository-lifecycle.md) | done: its causes are modelled. Left: a deleted label's bump landed sooner than `updated_at_delay` (1); milestoning bumps the milestone (1) |
 | [034](../tasks/done/034-review-extras.md) | done: what is left is GitHub's `review_comments` counter (1), a late bump (1), a `latestReviews` order (1) and a node ID in an error message (1) |
 | [036](../tasks/done/036-outside-collaborators.md) | done: its causes are modelled; `declarations_036_org.go` keeps the earlier cause its newly served reads show, weak ETags (1; `auto_init`'s commit time went with card 033) |
-| [037](../tasks/ready/037-pull-request-forks.md) | a PR whose head is in a fork (2); a fork's own fields (2) |
+| [037](../tasks/done/037-pull-request-forks.md) | done: its causes are modelled; `declarations_037_forks.go` keeps the nested fields of a fork's `parent` and `source` that `fields.txt` cuts (5) and a weak ETag (1) |
 
 ## The lab world
 
-`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`, and from 2026-12-02 `merge-gate`, `push-lag`, `new-repos`, `merge-ok`, `review-extras`, `org-reads` and `forks`, one file each), each act at the time GitHub's response gave. A contents API push is told at the repository's `pushed_at` after it (the commit's second or the response's `Date`), its commit dated as the response's commit. One write stands in for what the twin can't tell: the PR from the fork has its head on a branch of the same name in `sandbox-a` (`RepoForked` makes the fork, but a PR can't take a head in it yet). `limits` and `scopes` only read, so they have no chapter; the setup carries the profile edits and plan `scopes` shows (bios, the org's description, real account times). It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 3 s, `mergeable_push_delay` 1 s, `push_visibility_delay` 2 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
+`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`, and from 2026-12-02 `merge-gate`, `push-lag`, `new-repos`, `merge-ok`, `review-extras`, `org-reads` and `forks`, one file each), each act at the time GitHub's response gave. A contents API push is told at the repository's `pushed_at` after it (the commit's second or the response's `Date`), its commit dated as the response's commit. `limits` and `scopes` only read, so they have no chapter; the setup carries the profile edits and plan `scopes` shows (bios, the org's description, real account times). It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 3 s, `mergeable_push_delay` 1 s, `push_visibility_delay` 2 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
 
 ## Scenarios and scores
 
@@ -113,24 +113,24 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 | ----------------- | -------- | ----------- |
 | `reads`           | 94.1%    | 0           |
 | `ties`            | 97.5%    | 0           |
-| `pr-bumps`        | 97.7%    | 0           |
-| `review-decision` | 97.8%    | 0           |
+| `pr-bumps`        | 98.0%    | 0           |
+| `review-decision` | 98.1%    | 0           |
 | `edges`           | 98.8%    | 0           |
 | `diffs`           | 92.5%    | 0           |
 | `diff-lines`      | 90.0%    | 0           |
 | `limits`          | 95.4%    | 0           |
 | `issues`          | 99.5%    | 0           |
 | `scopes`          | 97.0%    | 0           |
-| `merge-gate`      | 96.3%    | 0           |
-| `push-lag`        | 91.2%    | 0           |
+| `merge-gate`      | 96.5%    | 0           |
+| `push-lag`        | 96.6%    | 0           |
 | `new-repos`       | 79.3%    | 0           |
-| `merge-ok`        | 77.3%    | 0           |
+| `merge-ok`        | 77.4%    | 0           |
 | `pr-orders`       | 96.7%    | 0           |
 | `review-extras`   | 98.5%    | 0           |
 | `org-reads`       | 87.2%    | 0           |
-| `forks`           | 76.8%    | 0           |
+| `forks`           | 92.4%    | 0           |
 | `validation`      | 100.0%   | 0           |
-| total             | 95.5%    | 0           |
+| total             | 96.1%    | 0           |
 
 The earlier ten total 97.6%. The 2026-12-02 scenarios score lower because most of what they show is cards 031 to 037: `new-repos` the issue and the contents, commits, branches and README reads. The rest is mostly nested repository fields, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
 

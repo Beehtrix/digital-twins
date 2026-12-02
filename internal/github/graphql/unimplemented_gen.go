@@ -1292,6 +1292,10 @@ func (UnimplementedPullRequest) Files(ctx context.Context, obj *model.PullReques
 	var zero *model.PullRequestChangedFileConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedPullRequest) HeadRepositoryOwner(ctx context.Context, obj *model.PullRequest) (model.RepositoryOwner, error) {
+	var zero model.RepositoryOwner
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedPullRequest) Labels(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error) {
 	var zero *model.LabelConnection
 	return zero, notImplemented(ctx)
@@ -1510,6 +1514,14 @@ func (UnimplementedQuery) Viewer(ctx context.Context) (*model.User, error) {
 }
 func (UnimplementedRepository) Collaborators(ctx context.Context, obj *model.Repository, affiliation *model.CollaboratorAffiliation, after *string, before *string, first *int, last *int, login *string, query *string) (*model.RepositoryCollaboratorConnection, error) {
 	var zero *model.RepositoryCollaboratorConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) ForkCount(ctx context.Context, obj *model.Repository) (int, error) {
+	var zero int
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) Forks(ctx context.Context, obj *model.Repository, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
+	var zero *model.RepositoryConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error) {

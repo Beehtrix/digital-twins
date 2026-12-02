@@ -30,6 +30,7 @@ repos/get
 repos/list-for-org
 repos/list-for-user
 repos/list-for-authenticated-user
+repos/list-forks
 repos/list-collaborators
 repos/get-collaborator-permission-level
 repos/check-collaborator

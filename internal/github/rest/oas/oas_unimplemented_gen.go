@@ -772,6 +772,15 @@ func (UnimplementedHandler) ReposListForUser(ctx context.Context, params ReposLi
 	return r, ht.ErrNotImplemented
 }
 
+// ReposListForks implements repos/list-forks operation.
+//
+// List forks.
+//
+// GET /repos/{owner}/{repo}/forks
+func (UnimplementedHandler) ReposListForks(ctx context.Context, params ReposListForksParams) (r ReposListForksRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ReposListInvitations implements repos/list-invitations operation.
 //
 // When authenticating as a user with admin rights to a repository, this endpoint will list all

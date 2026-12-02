@@ -156,8 +156,9 @@ func (x *exchange) commentQuery(sort, direction, since string, directionNeedsSor
 //     keeps every pull request; GitHub's docs say it keeps those open more
 //     than a month with activity in the last month, but the capture's
 //     closed ones, a few days old, were all listed, and it had none open;
-//   - head is "owner:branch" and keeps nothing for another owner; a value
-//     without a colon is ignored;
+//   - head is "owner:branch", the owner being the head repository's (a
+//     fork's, captured 2026-12-02 forks 033; kept after the fork is
+//     deleted, believed); a value without a colon is ignored;
 //   - base is a branch name.
 func (s *service) PullsList(ctx context.Context, params oas.PullsListParams) (oas.PullsListRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
@@ -165,13 +166,10 @@ func (s *service) PullsList(ctx context.Context, params oas.PullsListParams) (oa
 	if err != nil {
 		return nil, err
 	}
-	q, empty := pullQuery(params, r.Owner.Login)
+	q := pullQuery(params)
 	p, err := x.paginate(params.PerPage.Value, params.Page.Value)
 	if err != nil {
 		return nil, err
-	}
-	if empty {
-		return &oas.PullsListOKHeaders{Response: []oas.PullRequestSimple{}}, nil
 	}
 	q.Page = p.args()
 	page, err := s.pulls.Pulls(ctx, v, r.FullName(), q)
@@ -192,10 +190,9 @@ func (s *service) PullsList(ctx context.Context, params oas.PullsListParams) (oa
 	return &oas.PullsListOKHeaders{Link: optLink(x.link(path, p, page.Total)), Response: items}, nil
 }
 
-// pullQuery reads PullsList's filters and order. empty is a head on another
-// owner, which keeps nothing: the twin has no forks.
-func pullQuery(params oas.PullsListParams, owner string) (q prproj.PullQuery, empty bool) {
-	q = prproj.PullQuery{Base: params.Base.Value}
+// pullQuery reads PullsList's filters and order.
+func pullQuery(params oas.PullsListParams) prproj.PullQuery {
+	q := prproj.PullQuery{Base: params.Base.Value}
 	switch params.State.Value {
 	case stateClosed:
 		q.States = []prdomain.State{prdomain.Closed, prdomain.Merged}
@@ -216,10 +213,9 @@ func pullQuery(params oas.PullsListParams, owner string) (q prproj.PullQuery, em
 	}
 	q.Descending = desc(params.Direction.Value, byDefault)
 	if headOwner, branch, ok := strings.Cut(params.Head.Value, ":"); ok {
-		q.Head = branch
-		empty = !strings.EqualFold(headOwner, owner)
+		q.Head, q.HeadOwner = branch, headOwner
 	}
-	return q, empty
+	return q
 }
 
 // PullsGet is GET /repos/{owner}/{repo}/pulls/{pull_number}.

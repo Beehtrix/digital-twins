@@ -144,6 +144,18 @@ func (r *Reader) OwnerRepos(ctx context.Context, v Viewer, owner string, q RepoQ
 	return r.listRepos(ctx, v, q, []string{`o.login_key = ?`}, []any{key(owner)})
 }
 
+// Forks lists the forks of the repository "owner/name" (its direct forks,
+// not theirs) that the viewer can see, as GraphQL's Repository.forks and
+// REST's GET /repos/{o}/{r}/forks do. An unknown or hidden repository is
+// ErrNotFound.
+func (r *Reader) Forks(ctx context.Context, v Viewer, fullName string, q RepoQuery) (projection.Paged[Repo], error) {
+	src, err := r.Repo(ctx, v, fullName)
+	if err != nil {
+		return projection.Paged[Repo]{}, err
+	}
+	return r.listRepos(ctx, v, q, []string{`r.parent_id = ?`}, []any{src.ID})
+}
+
 // UserRepos lists the repositories related to a user, as GraphQL's
 // User.repositories does (see UserRepoRelation), among those the viewer can
 // see. An unknown user has none.

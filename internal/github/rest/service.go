@@ -783,6 +783,42 @@ func (s *service) ReposListForOrg(ctx context.Context, params oas.ReposListForOr
 	return &oas.ReposListForOrgOKHeaders{Link: optLink(x.link(orgPath(o, "/repos"), p, page.Total)), Response: items}, nil
 }
 
+// ReposListForks is GET /repos/{owner}/{repo}/forks: the repository's own
+// forks the viewer can see, as minimal-repository with the viewer's
+// permissions (captured 2026-12-02, forks 009). sort is newest (the default,
+// by created_at), oldest, or stargazers and watchers, which order by counts
+// the twin keeps at zero, with a tie-break not observed, so they are "not
+// implemented". believed: an unknown sort is newest, as other lists' are.
+func (s *service) ReposListForks(ctx context.Context, params oas.ReposListForksParams) (oas.ReposListForksRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)
+	if err != nil {
+		return nil, err
+	}
+	q := orgproj.RepoQuery{Sort: orgproj.SortCreated, Descending: true}
+	switch params.Sort.Value {
+	case "oldest":
+		q.Descending = false
+	case "stargazers", "watchers":
+		return nil, x.notImplemented("sort=" + params.Sort.Value + " (the twin has no stars or watchers to order by)")
+	}
+	p, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
+		return nil, err
+	}
+	q.Page = p.args()
+	page, err := s.reader.Forks(ctx, v, r.FullName(), q)
+	if err != nil {
+		return nil, fmt.Errorf("forks: %w", err)
+	}
+	items, err := s.minimalRepos(ctx, x, v, page.Items)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/repositories/%d/forks", r.ID)
+	return &oas.ReposListForksOKHeaders{Link: optLink(x.link(path, p, page.Total)), Response: items}, nil
+}
+
 // ReposListForUser is GET /users/{username}/repos: an account's public
 // repositories, the same for every viewer, by full name unless sorted.
 // Observed 2026-11-29: type=public or private changes nothing, and an

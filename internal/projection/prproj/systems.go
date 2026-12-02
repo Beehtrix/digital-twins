@@ -27,14 +27,14 @@ func runPullGit(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 		return err
 	}
 	type openPull struct {
-		id, repoID                 int64
-		base, head                 string
-		frozenHead, frozenMergeBse sql.NullString
+		id, repoID     int64
+		base, head     string
+		frozenMergeBse sql.NullString
 	}
 	pulls, err := queryAll(ctx, tx, func(r *sql.Rows) (openPull, error) {
 		var x openPull
-		return x, scanErr(r.Scan(&x.id, &x.repoID, &x.base, &x.head, &x.frozenHead, &x.frozenMergeBse))
-	}, `SELECT id, repo_id, base_branch, head_branch, frozen_head_sha, frozen_merge_base_sha FROM pulls
+		return x, scanErr(r.Scan(&x.id, &x.repoID, &x.base, &x.head, &x.frozenMergeBse))
+	}, `SELECT id, repo_id, base_branch, head_branch, frozen_merge_base_sha FROM pulls
 		WHERE state = 'open' AND `+scope.where+` ORDER BY id`, scope.args...)
 	if err != nil {
 		return err
@@ -57,7 +57,11 @@ func runPullGit(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 				return err
 			}
 		}
-		head, mergeBase, ok := store.PullRange(p.base, p.head, p.frozenHead.String, p.frozenMergeBse.String)
+		frozenHead, err := crossHead(ctx, tx, p.id)
+		if err != nil {
+			return err
+		}
+		head, mergeBase, ok := store.PullRange(p.base, p.head, frozenHead, p.frozenMergeBse.String)
 		if !ok {
 			return fmt.Errorf("%w: pull request %d has no head or base commit", projection.ErrSystem, p.id)
 		}
@@ -245,7 +249,8 @@ type scope struct {
 
 // gitScope says which open pull requests' git state an event can have
 // changed, and false if it can't have changed any. Pushes change the pull
-// requests whose head or base is the branch; a merge moves its base; opening,
+// requests whose base is the branch, or whose head is (in this repository,
+// or as a fork for another's); a merge moves its base; opening,
 // reopening, a base edit and a head deletion change the one pull request (and
 // whatever shares its branches); nothing else (a comment, a label, a review)
 // touches git, so those events cost nothing here.
@@ -284,9 +289,11 @@ func gitScope(ctx context.Context, tx *sql.Tx, ev eventlog.Event) (scope, bool, 
 		if err := tx.QueryRowContext(ctx, `SELECT head_branch, base_branch FROM pulls WHERE repo_id = ? AND number = ?`, repoID, number).Scan(&head, &base); err != nil {
 			return scope{}, false, fmt.Errorf("%w: %w", projection.ErrDatabase, err)
 		}
-		return scope{where: `repo_id = ? AND (number = ? OR head_branch IN (?, ?) OR base_branch IN (?, ?))`, args: []any{repoID, number, head, base, head, base}}, true, nil
+		// A merge into a fork's branch moves the pull requests from it too.
+		return scope{where: `((repo_id = ? AND (number = ? OR head_branch IN (?, ?) OR base_branch IN (?, ?))) OR (head_repo_id = ? AND head_branch = ?))`,
+			args: []any{repoID, number, head, base, head, base, repoID, base}}, true, nil
 	}
-	return scope{where: `repo_id = ? AND (head_branch = ? OR base_branch = ?)`, args: []any{repoID, branch, branch}}, true, nil
+	return scope{where: `((repo_id = ? AND base_branch = ?) OR (head_repo_id = ? AND head_branch = ?))`, args: []any{repoID, branch, repoID, branch}}, true, nil
 }
 
 // eventRepo is the repository a pull request event is about, for the
@@ -355,8 +362,7 @@ const totalComments = `total_comment_count = (SELECT COUNT(*) FROM issue_comment
 func runTotalComments(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	switch p := ev.Payload.(type) {
 	case prdomain.CommitsPushed:
-		return exec(ctx, tx, `UPDATE pulls SET `+totalComments+` WHERE state = 'open' AND head_branch = ?
-			AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, p.Branch, key(p.Repo))
+		return exec(ctx, tx, `UPDATE pulls SET `+totalComments+` WHERE `+headPullsWhere, p.Branch, key(p.Repo))
 	case prdomain.ReviewSubmitted:
 		n := len(p.Comments)
 		if p.Review != 0 {

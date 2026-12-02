@@ -54,6 +54,21 @@ type pull struct {
 	body   string
 	base   string
 	head   string
+	// headRepo is the fork the head branch is in, "owner/name" as it was
+	// spelled then, for a pull request from a fork, and "" for one from its
+	// own repository. headRepoID is the fork's ID: the fork is gone once no
+	// repository of that name has it (it was deleted). headOwner is the
+	// fork's owner, which the head's label keeps after the fork is gone
+	// (captured 2026-12-02, forks 047).
+	headRepo   string
+	headRepoID int64
+	headOwner  string
+	// crossHead is a fork head's tip the last time it moved (its push, the
+	// open or a reopen), which the base repository's store has fetched: the
+	// head a pull request from a fork spans while open, and keeps when the
+	// fork is deleted.
+	crossHead           string
+	maintainerCanModify bool
 	// frozenHead and frozenMergeBase pin the commits the pull request spans
 	// once it is closed or its head branch is deleted (gitmodel.PullRange).
 	frozenHead, frozenMergeBase string
@@ -101,9 +116,75 @@ type reactionKey struct {
 	content Content
 }
 
-// New returns an empty pull request domain over org.
+// New returns an empty pull request domain over org. It copies a fork's
+// branches from its source when org applies the fork (orgdomain.OnForked).
 func New(org *orgdomain.Domain) *Domain {
-	return &Domain{org: org, repos: map[string]*repoState{}}
+	d := &Domain{org: org, repos: map[string]*repoState{}}
+	org.OnForked(d.forked)
+	return d
+}
+
+// forked gives a new fork its source's branches as they are now (or the
+// default branch alone), with their history: GitHub's fork is a copy of the
+// source at that moment, which then diverges.
+func (d *Domain) forked(p orgdomain.RepoForked) {
+	src := d.git(d.state(p.Source))
+	info, _ := d.org.Repo(p.Source)
+	fork := gitmodel.NewStore()
+	for _, b := range src.Branches() {
+		if p.DefaultBranchOnly && b != info.DefaultBranch {
+			continue
+		}
+		tip, _ := src.Tip(b)
+		fork.Fetch(src, tip.SHA)
+		fork.SetBranch(b, tip.SHA)
+	}
+	d.state(p.Owner + "/" + p.Name).store = fork
+}
+
+// cross reports whether the pull request's head is in a fork.
+func (pr *pull) cross() bool { return pr.headRepo != "" }
+
+// headState is the fork a pull request's head is in, and false if it is
+// from its own repository or the fork is gone.
+func (d *Domain) headState(pr *pull) (*repoState, bool) {
+	if !pr.cross() {
+		return nil, false
+	}
+	info, ok := d.org.Repo(pr.headRepo)
+	if !ok || info.ID != pr.headRepoID {
+		return nil, false
+	}
+	return d.state(pr.headRepo), true
+}
+
+// liveHead is the commit the pull request's head branch points at now, where
+// the branch is: its own repository's, or its fork's. ok is false if the
+// branch, or the fork, is gone.
+func (d *Domain) liveHead(rs *repoState, pr *pull) (*gitmodel.Commit, bool) {
+	if !pr.cross() {
+		return d.git(rs).Tip(pr.head)
+	}
+	hrs, ok := d.headState(pr)
+	if !ok {
+		return nil, false
+	}
+	return d.git(hrs).Tip(pr.head)
+}
+
+// fetchHead brings a fork head's tip into the base repository's store, as
+// GitHub fetches it into refs/pull/N/head, and records it as the head.
+func (d *Domain) fetchHead(rs *repoState, pr *pull) {
+	hrs, ok := d.headState(pr)
+	if !ok {
+		return
+	}
+	tip, ok := d.git(hrs).Tip(pr.head)
+	if !ok {
+		return
+	}
+	d.git(rs).Fetch(d.git(hrs), tip.SHA)
+	pr.crossHead = tip.SHA
 }
 
 var _ eventlog.Domain = (*Domain)(nil)
@@ -279,9 +360,14 @@ func (a access) canComment(pr *pull, ev eventlog.Event) error {
 	return nil
 }
 
-// span returns the head and merge base of a pull request now.
+// span returns the head and merge base of a pull request now. A head in a
+// fork is the one last fetched (crossHead), which the base's store has.
 func (d *Domain) span(rs *repoState, pr *pull) (head, mergeBase string, ok bool) {
-	return d.git(rs).PullRange(pr.base, pr.head, pr.frozenHead, pr.frozenMergeBase)
+	frozen := pr.frozenHead
+	if frozen == "" && pr.cross() {
+		frozen = pr.crossHead
+	}
+	return d.git(rs).PullRange(pr.base, pr.head, frozen, pr.frozenMergeBase)
 }
 
 // diff is the pull request's changed files now.
@@ -309,10 +395,13 @@ type PullInfo struct {
 	Draft      bool
 	Locked     bool
 	Base, Head string
-	Labels     []string
-	Milestone  int
-	Assignees  []string
-	Requested  []string
+	// HeadRepo is the fork the head is in, "" for the pull request's own
+	// repository.
+	HeadRepo  string
+	Labels    []string
+	Milestone int
+	Assignees []string
+	Requested []string
 	// Commits are the SHAs between the base and the head, oldest first, and
 	// Files the paths changed.
 	Commits []string
@@ -337,7 +426,7 @@ func (d *Domain) Pull(repo string, number int) (PullInfo, bool) {
 	pr := rs.prs[number]
 	info := PullInfo{
 		Number: pr.number, Author: pr.author, State: pr.state, Draft: pr.draft, Locked: pr.locked,
-		Base: pr.base, Head: pr.head, Milestone: pr.milestone,
+		Base: pr.base, Head: pr.head, HeadRepo: pr.headRepo, Milestone: pr.milestone,
 		Labels: sortedKeys(pr.labels), Assignees: sortedKeys(pr.assignees), Requested: sortedKeys(pr.requested),
 	}
 	if head, mb, ok := d.span(rs, pr); ok {

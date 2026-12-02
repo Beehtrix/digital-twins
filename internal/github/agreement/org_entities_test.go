@@ -98,7 +98,7 @@ func orgEntities() []entity {
 			},
 		},
 		orgSettings(), orgPrivateRepos(), viewerMembership(),
-		repository(), orgRepositories(), userRepositories(),
+		repository(), orgRepositories(), userRepositories(), repositoryForks(),
 		members(), publicMembers(), memberCheck(), pendingMembers(),
 		collaborators(), outsideCollaborators(), collaboratorPermission(),
 		viewerOrganisations(), viewerMemberships(), installationRepositories(),

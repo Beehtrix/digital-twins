@@ -3,6 +3,7 @@ package agreement
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -41,6 +42,21 @@ func wantSeen(t *testing.T, en *env, login, repo string, want bool) {
 	rest, gql := seen(en.client(t, "", 100), v, repo)
 	if rest != want || gql != want {
 		t.Errorf("%s sees %s: REST %v, GraphQL %v, want both %v", login, repo, rest, gql, want)
+	}
+}
+
+// wantForkPull is the pull request opened from alice/api: found by REST's
+// head=owner:branch, and cross-repository on GraphQL.
+func wantForkPull(en *env) {
+	c, alice := en.client(en.t, "", 100), viewerNamed("alice")
+	r := c.get(alice, "/repos/acme/api/pulls?head=alice:from-fork")
+	list, _ := r.body.([]any)
+	if len(list) != 1 || obj(obj(obj(list[0])["head"])["repo"])["full_name"] != "alice/api" {
+		en.t.Errorf("REST head=alice:from-fork: %s", r.raw)
+	}
+	g := c.graphql(alice, `{ repository(owner: "acme", name: "api") { pullRequests(headRefName: "from-fork", first: 5) { nodes { isCrossRepository maintainerCanModify headRepositoryOwner { login } headRepository { nameWithOwner } } } } }`)
+	if !strings.Contains(g.raw, `{"isCrossRepository":true,"maintainerCanModify":true,"headRepositoryOwner":{"login":"alice"},"headRepository":{"nameWithOwner":"alice/api"}}`) {
+		en.t.Errorf("GraphQL from-fork: %s", g.raw)
 	}
 }
 
@@ -87,6 +103,9 @@ func TestAgreementUnderChange(t *testing.T) { //nolint:tparallel // the steps ch
 				wantSeen(en.t, en, "alice", "alice/api", true)
 				wantSeen(en.t, en, "erin", "alice/api", false)
 			}},
+		{"a pull request is opened from the fork", `{"actor":"alice","type":"commits_pushed","payload":{"repo":"alice/api","branch":"from-fork","from":"main","commits":[{"message":"From the fork","files":[{"path":"fork.txt","content":"fork\n"}]}]}}
+{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"From the fork","base":"main","head":"from-fork","head_repo":"alice/api","maintainer_can_modify":true}}`,
+			wantForkPull},
 		{"a repository is archived", `{"actor":"owen","type":"repo_archived","payload":{"repo":"acme/billing"}}`, nil},
 	}
 	for _, s := range steps {

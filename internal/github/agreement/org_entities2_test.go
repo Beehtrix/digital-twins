@@ -210,6 +210,34 @@ func orgRepositories() entity {
 	}
 }
 
+func repositoryForks() entity {
+	return entity{
+		name: "repository forks", ops: []string{"repos/list-forks"}, nodeType: "Repository",
+		gqlCovers: []string{"Repository.forks"},
+		columns:   repoCols, restOnly: repoOnlyREST, subjects: repos,
+		variants: []variant{
+			{name: "newest", rest: "sort=newest", gql: "orderBy: {field: CREATED_AT, direction: DESC}"},
+			{name: "oldest", rest: "sort=oldest", gql: "orderBy: {field: CREATED_AT, direction: ASC}"},
+		},
+		rest: func(c *client, v world.Viewer, s string, vr variant) result {
+			return restMany(c, v, "/repos/"+s+"/forks?"+vr.rest, repoCols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, vr variant) result {
+			return gqlMany(c, v, connection{gqlRepoRoot(s), "forks", vr.gql}, repoCols)
+		},
+		// The base world has no forks: TestAgreementUnderChange forks one.
+		differences: optionalAll(viewerPermissionDifferences()),
+	}
+}
+
+// optionalAll marks differences that need a change to the base world to show.
+func optionalAll(ds []difference) []difference {
+	for i := range ds {
+		ds[i].optional = true
+	}
+	return ds
+}
+
 func userRepositories() entity {
 	return entity{
 		name: "user repositories", ops: []string{"repos/list-for-user"}, nodeType: "Repository", gqlCovers: []string{"User.repositories"},

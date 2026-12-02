@@ -137,7 +137,7 @@ Everything else (the many `*_enabled_for_new_repositories` flags, sponsors, proj
 | Visibility changed (public to private and back) | Org owner, or repo admin if the org allows it | Changes who can see the repo. `internal` is a known gap |
 | Archived or unarchived | Repo admin | Sets `isArchived` |
 | Commits pushed | Anyone with write | Sets `pushed_at`, makes the repo non-empty. Deleting a branch sets `pushed_at` too (captured 2026-12-02, through the git refs API) |
-| Forked | Anyone who can read it, into an account they can create repos in | Creates a repo with `fork: true` and a `parent` |
+| Forked | Anyone who can read it, into an account they can create repos in | Creates a repo with `fork: true`, a `parent` and a `source` (the network's root), the source's branches (or only its default, `default_branch_only`), its `pushed_at` and `has_issues` false (captured 2026-12-02, `forks`; [pull requests from forks](domain-pull-requests.md#pull-requests-from-forks)) |
 | Deleted (`repo_deleted`) | Repo admin or org owner | The repository and everything in it go: REST 404 and GraphQL `NOT_FOUND` for everyone, gone from every list and the organisation's counts (captured 2026-12-02). Its name is free again. The twin refuses to delete a repository that has forks (what happens to them isn't modelled) |
 | Renamed, transferred | Repo admin or org owner | Not in v1. Renames would need 301 redirects from the old name |
 
@@ -161,7 +161,7 @@ Everything else (the many `*_enabled_for_new_repositories` flags, sponsors, proj
 | Owner | `owner: RepositoryOwner!` (`Organization` or `User`) | `owner` (`simple-user`; type says `Organization` or `User`) |
 | Visibility | `visibility` (`PUBLIC`, `PRIVATE`, `INTERNAL`), `isPrivate` | `visibility`, `private` |
 | Description, homepage | `description`, `homepageUrl` | `description`, `homepage` |
-| Fork | `isFork`, `parent` | `fork`, `parent` (single-repo response only) |
+| Fork | `isFork`, `parent`, `forkCount`, `forks` | `fork`, `parent` and `source` (single-repo response only, without `permissions`), `forks_count`, `GET /repos/{o}/{r}/forks` |
 | Archived, disabled | `isArchived`, `isDisabled` | `archived`, `disabled` |
 | Default branch | `defaultBranchRef { name }` (null when empty) | `default_branch` |
 | Features | `hasIssuesEnabled`, `hasWikiEnabled`, `hasProjectsEnabled`, `hasDiscussionsEnabled`, `hasPullRequestsEnabled` | `has_issues`, `has_wiki`, `has_projects`, `has_discussions`, `has_pull_requests` |
@@ -531,7 +531,7 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 36. A retired REST API version: the 410 body, and whether a request without a header moves to the next version or gets the 410. Unrecordable until GitHub retires `2022-11-28`.
 37. An unknown REST API version without a token, from a URL that isn't cached.
 38. A repository created with an initial commit: is `pushed_at` equal to `created_at`, a moment later, or null? **Captured 2026-12-02: a moment later**, the README commit's time (1 s after `created_at` in `new-repos`, 1 to 3 s over the lab's repositories). The twin uses 2 s (`orgdomain.SetupTime`) for both kinds, and dates the commit then.
-39. A fork: is its `pushed_at` the source's, its own creation time, or null, and does it start non-empty? (The projection copies the source's, believed.) Does it get default labels or the source's labels? (The twin gives it none, believed: card 037.)
+39. ~~A fork: is its `pushed_at` the source's, its own creation time, or null, and does it start non-empty?~~ Answered (captured 2026-12-02, `forks`): the source's `pushed_at`, its own `created_at`, non-empty with the source's branches (the default only with `default_branch_only`). Still open: does it get default labels or the source's labels? (The twin gives it none, believed: card 037.)
 40. `filled_seats` in the organisation's `plan`: active members only, or also pending invitations and outside collaborators? **Captured 2026-12-01: pending invitations count** (3 members and charlie's invitation filled 4). Outside collaborators: open.
 
 ## Pull request domain

@@ -68,12 +68,14 @@ func applyRepoUnarchived(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p or
 
 // applyRepoForked copies what a fork starts with from its source: visibility
 // (believed, as in orgdomain), description, default branch, and whether it has
-// content and when it was last pushed (believed: a fork carries its source's
-// commits, so it isn't empty and its pushed_at is the source's).
+// content and when it was last pushed (captured 2026-12-02, forks: a fork
+// carries its source's commits, so its pushed_at is the source's). Its
+// updated_at is its created_at, with no set-up time, and it has issues off
+// (captured: has_issues false, and updated_at equal to created_at).
 func applyRepoForked(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoForked) error {
 	return execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description,
-			default_branch, is_empty, fork, parent_id, created_at, updated_at, pushed_at)
-		SELECT ?, `+ownerID+`, ?, ?, visibility, description, default_branch, is_empty, 1, id, ?, ?, pushed_at
+			default_branch, is_empty, fork, parent_id, has_issues, created_at, updated_at, pushed_at)
+		SELECT ?, `+ownerID+`, ?, ?, visibility, description, default_branch, is_empty, 1, id, 0, ?, ?, pushed_at
 		FROM repos WHERE full_name_key = ?`,
 		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), ts(ev), ts(ev), key(p.Source))
 }

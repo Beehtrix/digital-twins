@@ -61,6 +61,57 @@ func (s *Store) Commits() []string { return slices.Sorted(maps.Keys(s.commits)) 
 // Empty reports whether the store has no branches.
 func (s *Store) Empty() bool { return len(s.branches) == 0 }
 
+// Fetch copies into s every commit reachable from sha in src that s doesn't
+// have, parents first, as a git fetch does: how a fork starts from its
+// source's history, and how a pull request's base repository gets the
+// commits of a head in a fork (GitHub's refs/pull/N/head). A commit already
+// there is the same commit (its SHA is its content), so it is left alone.
+// It returns the commits added, oldest first.
+func (s *Store) Fetch(src *Store, sha string) []*Commit {
+	var missing []*Commit
+	seen := map[string]bool{}
+	stack := []string{sha}
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if seen[cur] || s.commits[cur] != nil {
+			continue
+		}
+		seen[cur] = true
+		c, ok := src.commits[cur]
+		if !ok {
+			continue // not in src either: nothing to fetch
+		}
+		missing = append(missing, c)
+		stack = append(stack, c.Parents...)
+	}
+	// Parents before children: a commit's committer date is no guide (it can
+	// be older than its parent's), so order by ancestry.
+	added := make([]*Commit, 0, len(missing))
+	done := map[string]bool{}
+	var visit func(c *Commit)
+	visit = func(c *Commit) {
+		if done[c.SHA] {
+			return
+		}
+		done[c.SHA] = true
+		for _, p := range c.Parents {
+			if pc, ok := src.commits[p]; ok && seen[p] {
+				visit(pc)
+			}
+		}
+		added = append(added, c)
+	}
+	slices.SortFunc(missing, func(a, b *Commit) int { return strings.Compare(a.SHA, b.SHA) })
+	for _, c := range missing {
+		visit(c)
+	}
+	for _, c := range added {
+		s.Add(c)
+	}
+	return added
+}
+
 // PlanPush plans pushing commits to a branch and returns them, oldest first,
 // without recording them. The first commit's parent is where the branch is:
 //

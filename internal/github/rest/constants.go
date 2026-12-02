@@ -123,14 +123,9 @@ func hasDownloads(orgproj.Repo) bool { return false }
 func topics(orgproj.Repo) []string { return []string{} }
 
 // The pull request domain's constants (docs/rest-pull-requests.md). prSafe
-// lists the events reviewed for them: none adds a fork, a team, auto-merge, a
+// lists the events reviewed for them: none adds a team, auto-merge, a
 // default label, an archived label, a Copilot review, a commit comment or a
 // signature.
-
-// maintainerCanModify is false: maintainers may only modify a pull request
-// from a fork, and the twin has no cross-repository pull requests (observed
-// false on a same-repository pull request).
-func maintainerCanModify(prproj.Pull) bool { return false }
 
 // requestedTeams is empty: the twin has no teams.
 func requestedTeams(prproj.Pull) []any { return []any{} }

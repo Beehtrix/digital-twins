@@ -75,10 +75,25 @@ func (r PullRef) WebPath() string { return fmt.Sprintf("/%s/pull/%d", r.Repo, r.
 // Pull is a pull request as a viewer sees it.
 type Pull struct {
 	PullRef
-	// Repository is the base repository as the viewer sees it. The head is
-	// always in it: forks are not modelled (backlog: pull-request-forks).
+	// Repository is the base repository as the viewer sees it.
 	Repository orgproj.Repo
-	Author     orgproj.Account
+	// HeadRepository is the repository the head branch is in, as the viewer
+	// sees it: the base, or a fork. It is nil once the fork is deleted
+	// (captured 2026-12-02, forks 047 and 048: REST's head.repo and GraphQL's
+	// headRepository null), or when the viewer can't see the fork (believed).
+	HeadRepository *orgproj.Repo
+	// HeadOwner is the head repository's owner, kept after the fork is
+	// deleted: the head's label and user, and headRepositoryOwner (captured).
+	HeadOwner orgproj.Actor
+	// IsCrossRepository says the head is in a fork, which it still is once
+	// the fork is gone (captured: true at forks 048).
+	IsCrossRepository bool
+	// MaintainerCanModify says the base's maintainers may push to a fork's
+	// head branch: what the opener allowed, while the fork exists (captured
+	// false after the fork was deleted, forks 047; believed: the deletion,
+	// not the close before it, turned it off).
+	MaintainerCanModify bool
+	Author              orgproj.Account
 	// AuthorAssociation is computed on read (read_assoc.go).
 	AuthorAssociation Association
 	Title             string
@@ -213,8 +228,10 @@ type PullQuery struct {
 	// case; nil keeps all, and an empty list none (observed 2026-11-29 on
 	// cli/cli: two labels count their union, and labels: [] counts 0).
 	Labels []string
-	// Base and Head keep pull requests with that base or head branch, if set.
-	Base, Head string
+	// Base and Head keep pull requests with that base or head branch, if set,
+	// and HeadOwner those whose head repository's owner has that login
+	// (REST's head "owner:branch"), ignoring case.
+	Base, Head, HeadOwner string
 	// AllLabels keeps pull requests with every one of these labels, ignoring
 	// case: REST's issue list (GitHub's documented rule).
 	AllLabels []string
@@ -236,7 +253,8 @@ const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, p.auth
 	p.total_comment_count, p.closed_by_id, p.last_edited_at, COALESCE(p.review_decision, ''),
 	` + shownConflicting + `,
 	` + shownMergeSHA + `,
-	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch AND rr.required_approvals > 0)`
+	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch AND rr.required_approvals > 0),
+	p.head_repo_id, p.head_owner_id, p.head_repo_id IS NOT p.repo_id, p.maintainer_can_modify`
 
 // pullUpdatedAt is a pull request's updatedAt as read at the clock's now: a
 // pending (delayed) bump once the clock has reached it, else the last one
@@ -264,6 +282,9 @@ type pullRow struct {
 	draft, locked           int
 	conflictKnown           sql.NullInt64
 	testMergeSHA            sql.NullString
+	headRepoID              sql.NullInt64
+	headOwnerID             int64
+	cross, maintainer       int
 }
 
 func scanPull(scan func(dest ...any) error) (pullRow, error) {
@@ -275,7 +296,8 @@ func scanPull(scan func(dest ...any) error) (pullRow, error) {
 		&x.draft, &x.locked, &x.lockReason, &x.BaseBranch, &x.HeadBranch, &x.headSHA, &x.baseSHA,
 		&x.mergeSHA, &x.mergedByID, &x.milestoneID, &x.created, &x.updated, &x.closed, &x.merged,
 		&x.Additions, &x.Deletions, &x.ChangedFiles, &x.Commits, &x.Comments, &x.Reviews, &x.ReviewComments,
-		&x.TotalComments, &x.closedByID, &x.lastEdited, &x.Decision, &x.conflictKnown, &x.testMergeSHA, &require); err != nil {
+		&x.TotalComments, &x.closedByID, &x.lastEdited, &x.Decision, &x.conflictKnown, &x.testMergeSHA, &require,
+		&x.headRepoID, &x.headOwnerID, &x.cross, &x.maintainer); err != nil {
 		return pullRow{}, scanErr(err)
 	}
 	x.RequiresReview = require != 0
@@ -395,6 +417,9 @@ func (e *env) pull(ctx context.Context, x pullRow) (Pull, error) {
 	if p.Repository, err = e.repo(ctx, p.RepoID); err != nil {
 		return Pull{}, err
 	}
+	if err := e.head(ctx, &p, x); err != nil {
+		return Pull{}, err
+	}
 	if p.Author, err = e.account(ctx, x.authorID); err != nil {
 		return Pull{}, err
 	}
@@ -424,6 +449,34 @@ func (e *env) pull(ctx context.Context, x pullRow) (Pull, error) {
 	}
 	p.AuthorAssociation = assoc[x.authorID]
 	return p, nil
+}
+
+// head sets where the pull request's head is: its repository as the viewer
+// sees it (nil once a fork is deleted or if the viewer can't see it), its
+// owner, and what that means for maintainer_can_modify.
+func (e *env) head(ctx context.Context, p *Pull, x pullRow) error {
+	p.IsCrossRepository = x.cross != 0
+	if !p.IsCrossRepository {
+		p.HeadRepository, p.HeadOwner = &p.Repository, p.Repository.Owner
+		return nil
+	}
+	owner, err := e.r.org.AccountByID(ctx, x.headOwnerID, orgproj.KindUser, orgproj.KindOrganization)
+	if err != nil {
+		return fmt.Errorf("pull request head owner: %w", err)
+	}
+	p.HeadOwner = owner.Actor
+	if !x.headRepoID.Valid {
+		return nil // the fork was deleted
+	}
+	rp, err := e.repo(ctx, x.headRepoID.Int64)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return nil // a fork the viewer can't see
+	case err != nil:
+		return err
+	}
+	p.HeadRepository, p.MaintainerCanModify = &rp, x.maintainer != 0
+	return nil
 }
 
 // withTestMerge sets an unmerged pull request's test merge: REST's SHA, and
@@ -509,6 +562,9 @@ func (q PullQuery) filters() (conds []string, args []any) {
 	}
 	if q.Head != "" {
 		conds, args = append(conds, `p.head_branch = ?`), append(args, q.Head)
+	}
+	if q.HeadOwner != "" {
+		conds, args = append(conds, `p.head_owner_id IN (SELECT id FROM actors WHERE login_key = ?)`), append(args, key(q.HeadOwner))
 	}
 	c, a := q.issueFilters()
 	return append(conds, c...), append(args, a...)

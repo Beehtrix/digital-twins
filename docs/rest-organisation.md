@@ -32,6 +32,7 @@ Every operation in [`operations.txt`](../internal/github/rest/operations.txt): t
 | `GET /orgs/{org}` | The profile for everyone. A member also gets the plan, private repository counts and `members_can_*` flags, with the two owner-only settings as `null`. An owner gets their values |
 | `GET /orgs/{org}/repos` | Repositories the viewer can see. `type`, `sort`, `direction` |
 | `GET /users/{user}/repos` | The account's public repositories, for every viewer |
+| `GET /repos/{o}/{r}/forks` | The repository's own forks the viewer can see, as `minimal-repository`. `sort`: `newest` (the default) or `oldest`, by `created_at`; `stargazers` and `watchers` answer 501 (no stars or watchers to order by) (card 037; the capture lists one fork) |
 | `GET /user/repos` | The viewer's own: `visibility`, `affiliation` or `type`, `sort`, `direction` |
 | `GET /repos/{owner}/{repo}` | The repository with the viewer's `permissions`; the same 404 whether hidden or missing |
 | `GET /orgs/{org}/members`, `.../public_members` | Members (a member sees all; anyone else the public ones), and the public ones for everyone. `role` |
@@ -128,7 +129,7 @@ One projection, one set of generated types, two versions. The generator reads bo
 
 ## Believed, not observed
 
-The App's bot on every route; `source` of a fork (and what GitHub does for a parent the viewer can't read, which the twin omits); the base world has no fork, so neither is exercised by it; organisation membership counting for `/user/repos` beyond one member; invitation timestamps (GitHub's carry milliseconds and a local offset, `2026-11-28T23:54:52.000+11:00`; the twin's are whole seconds in UTC); that `total_private_repos` counts every private repository, not only those a member can read; ordering of `/installation/repositories`, `/user/memberships/orgs` and `/user/orgs` beyond one row.
+The App's bot on every route; what GitHub does for a fork's parent or source the viewer can't read, which the twin omits (`parent` and `source` themselves are captured: `forks`, without `permissions`); organisation membership counting for `/user/repos` beyond one member; invitation timestamps (GitHub's carry milliseconds and a local offset, `2026-11-28T23:54:52.000+11:00`; the twin's are whole seconds in UTC); that `total_private_repos` counts every private repository, not only those a member can read; ordering of `/installation/repositories`, `/user/memberships/orgs` and `/user/orgs` beyond one row.
 
 ## Decisions
 

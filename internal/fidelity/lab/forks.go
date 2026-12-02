@@ -12,34 +12,24 @@ const (
 	Fork = Admin + "/sandbox-a"
 )
 
-// forks is captures/20261202T041227Z-forks: admin forks sandbox-a, pushes a
-// branch to the fork, opens sandbox-a #11 from it, pushes again, closes it
-// and deletes the fork.
-//
-// Stand-ins (card 037): the twin can't open a pull request whose head is in
-// a fork, so #11's head is a branch of the same name in sandbox-a, pushed
-// with the same commits at the same moments as the fork's. A fork starts from
-// its source's initial commit in the twin, not its default branch's tip.
+// forks is captures/20261202T041227Z-forks: admin forks sandbox-a (its
+// default branch only), pushes a branch to the fork, opens sandbox-a #11
+// from it with maintainer_can_modify, pushes again, closes it and deletes the
+// fork, which leaves #11 with its head and no head repository (card 037).
 func forks() []act {
-	push := func(w *story.World, repo, from, message, content string, at [3]int) {
-		contentsPush(w, repo, Admin, forkBranch, from, message, forkFile, content, dec2(at[0], at[1], at[2]))
+	push := func(w *story.World, from, message, content string, at [3]int) {
+		contentsPush(w, Fork, Admin, forkBranch, from, message, forkFile, content, dec2(at[0], at[1], at[2]))
 	}
-	acts := []act{
+	return []act{
 		{dec2(4, 12, 28), func(w *story.World) {
-			w.Do(Admin, orgdomain.RepoForked{Source: SandboxA, Owner: Admin, Name: "sandbox-a"})
+			w.Do(Admin, orgdomain.RepoForked{Source: SandboxA, Owner: Admin, Name: "sandbox-a", DefaultBranchOnly: true})
 		}},
-		{dec2(4, 12, 42), func(w *story.World) {
-			push(w, Fork, "main", "From the fork", "from a fork\n", [3]int{4, 12, 42})
-			push(w, SandboxA, "main", "From the fork", "from a fork\n", [3]int{4, 12, 42})
+		{dec2(4, 12, 42), func(w *story.World) { push(w, "main", "From the fork", "from a fork\n", [3]int{4, 12, 42}) }},
+		{dec2(4, 12, 43), func(w *story.World) {
+			w.Repo(SandboxA).OpenPR(Admin, "Capture: from a fork").Head(forkBranch).HeadIn(Fork).MaintainerCanModify().Number()
 		}},
+		{dec2(4, 13, 4), func(w *story.World) { push(w, "", "Again", "from a fork\nagain\n", [3]int{4, 13, 4}) }},
+		{dec2(4, 13, 16), func(w *story.World) { w.Repo(SandboxA).PR(11).By(Admin).Close() }},
+		{dec2(4, 13, 17), func(w *story.World) { w.Repo(Fork).By(Admin).Delete() }},
 	}
-	acts = append(acts, openPR(SandboxA, Admin, "Capture: from a fork", forkBranch, 11, dec2(4, 12, 43))...)
-	return append(acts,
-		act{dec2(4, 13, 4), func(w *story.World) {
-			push(w, Fork, "", "Again", "from a fork\nagain\n", [3]int{4, 13, 4})
-			push(w, SandboxA, "", "Again", "from a fork\nagain\n", [3]int{4, 13, 4})
-		}},
-		act{dec2(4, 13, 16), func(w *story.World) { w.Repo(SandboxA).PR(11).By(Admin).Close() }},
-		act{dec2(4, 13, 17), func(w *story.World) { w.Repo(Fork).By(Admin).Delete() }},
-	)
 }

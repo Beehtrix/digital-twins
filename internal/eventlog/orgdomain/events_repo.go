@@ -233,10 +233,16 @@ func (p RepoUnarchived) apply(d *Domain, _ eventlog.Event) { d.repos[fold(p.Repo
 // fork has the source's visibility at that moment (believed: GitHub forks of
 // private repositories are private, and public ones public) and records its
 // parent. The projection sets `fork` and `parent`.
+//
+// The fork starts with the source's branches and their history as they are
+// now, or only its default branch with DefaultBranchOnly (REST's
+// default_branch_only; captured 2026-12-02, forks: the fork's main was the
+// source's tip). The pull request domain copies them (OnForked).
 type RepoForked struct {
-	Source string `json:"source"`
-	Owner  string `json:"owner"`
-	Name   string `json:"name"`
+	Source            string `json:"source"`
+	Owner             string `json:"owner"`
+	Name              string `json:"name"`
+	DefaultBranchOnly bool   `json:"default_branch_only,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -270,8 +276,17 @@ func (p RepoForked) apply(d *Domain, ev eventlog.Event) {
 	r := d.addRepo(p.Owner, p.Name, src.visibility, ev.Seq)
 	r.parent = src.fullName()
 	r.defaultBranch = src.defaultBranch
-	r.origin = src.origin // a fork starts from the source's initial commit (believed: see docs/domain-pull-requests.md)
+	r.origin = src.origin // a fork has its source's initial commit
+	for _, f := range d.forked {
+		f(p)
+	}
 }
+
+// OnForked registers f to run when a fork is applied, after the fork exists:
+// how the pull request domain copies the source's branches at that moment,
+// which its own events can't tell it later. It is for domains built on this
+// one (prdomain.New), not for observers of the log.
+func (d *Domain) OnForked(f func(RepoForked)) { d.forked = append(d.forked, f) }
 
 // RepoDeleted is a repository admin deleting a repository: it is gone, with
 // everything in it (its collaborators, pull requests, labels and commits),

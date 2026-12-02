@@ -9,7 +9,8 @@
 # into), which is cut down the same way: gen fails if an inline object a
 # served schema keeps isn't listed. A name ending in `?` is made nullable,
 # for a field GitHub sends as null where its description says it can't be
-# (observed: a review comment's `line` once it is outdated).
+# (observed: a review comment's `line` once it is outdated, and a pull
+# request's `head.repo` once its fork is deleted).
 #
 # Every field here is one of:
 #   - modelled: read from the projection;
@@ -54,12 +55,12 @@ full-repository.permissions: admin maintain push triage pull
 # commit's `stats` and `files`.
 pull-request: url id node_id html_url diff_url patch_url issue_url commits_url review_comments_url review_comment_url comments_url statuses_url number state locked title user body labels milestone active_lock_reason created_at updated_at closed_at merged_at merge_commit_sha assignee assignees requested_reviewers requested_teams head base _links author_association auto_merge draft merged mergeable mergeable_state merged_by comments review_comments maintainer_can_modify commits additions deletions changed_files
 pull-request.labels: id node_id url name description color default archived_by
-pull-request.head: label ref repo sha user
+pull-request.head: label ref repo? sha user
 pull-request.base: label ref repo sha user
 pull-request._links: comments commits statuses html issue review_comments review_comment self
 pull-request-simple: url id node_id html_url diff_url patch_url issue_url commits_url review_comments_url review_comment_url comments_url statuses_url number state locked title user body labels milestone active_lock_reason created_at updated_at closed_at merged_at merge_commit_sha assignee assignees requested_reviewers requested_teams head base _links author_association auto_merge draft
 pull-request-simple.labels: id node_id url name description? color default archived_by
-pull-request-simple.head: label ref repo sha user
+pull-request-simple.head: label ref repo? sha user
 pull-request-simple.base: label ref repo sha user
 pull-request-simple._links: comments commits statuses html issue review_comments review_comment self
 link: href

@@ -357,7 +357,8 @@ func (p PRUnlocked) apply(d *Domain, _ eventlog.Event) {
 // as the "delete branch" button does after a merge. The pull request keeps
 // the head commit. It is not a core field but a timeline event that bumps
 // updatedAt (observed), so it is a cause. Another open pull request from the
-// same head is frozen too, as it would lose its head.
+// same head is frozen too, as it would lose its head. Deleting a head branch
+// in a fork (which needs write on the fork) is not modelled, so it is refused.
 type HeadRefDeleted struct {
 	Repo   string `json:"repo"`
 	Number int    `json:"number"`
@@ -370,6 +371,9 @@ func (p HeadRefDeleted) check(d *Domain, ev eventlog.Event) error {
 	a, pr, err := d.pullAccess(ev, p.Repo, p.Number, orgdomain.Write)
 	if err != nil {
 		return err
+	}
+	if pr.cross() {
+		return fmt.Errorf("%w: #%d's head is in the fork %s; deleting it is not modelled", eventlog.ErrInvalid, p.Number, pr.headRepo)
 	}
 	if _, ok := d.git(a.rs).Tip(pr.head); !ok {
 		return fmt.Errorf("%w: head branch %q of #%d is already gone", eventlog.ErrInvalid, pr.head, p.Number)
@@ -384,7 +388,7 @@ func (p HeadRefDeleted) apply(d *Domain, _ eventlog.Event) {
 	rs := d.state(p.Repo)
 	pr := rs.prs[p.Number]
 	for _, other := range rs.prs {
-		if other.head == pr.head && !other.headDeleted {
+		if other.head == pr.head && !other.cross() && !other.headDeleted {
 			if other.state == Open {
 				d.freezeHead(rs, other)
 			}

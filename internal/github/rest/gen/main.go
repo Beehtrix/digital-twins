@@ -37,7 +37,7 @@ var (
 	ErrUnknownField     = errors.New("field is not in GitHub's schema")
 	ErrUnlisted         = errors.New("schema reached by a served response is not in fields.txt")
 	ErrBadFieldsLine    = errors.New("fields.txt line is not `schema: a b c`")
-	ErrNullableRef      = errors.New("only a scalar property can be marked nullable")
+	ErrNullableRef      = errors.New("only a scalar or a $ref property can be marked nullable")
 )
 
 // versions are the REST API versions whose descriptions are pinned in

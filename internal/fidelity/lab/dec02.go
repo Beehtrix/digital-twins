@@ -31,7 +31,7 @@ func contentsPush(w *story.World, repo, who, branch, from, message, path, conten
 
 // openPR is a pull request opened at its created_at. Its mergeability is the
 // twin's own test merge, known mergeable_delay later (card 031).
-func openPR(repo, author, title, head string, number int, opened time.Time) []act {
+func openPR(repo, author, title, head string, number int, opened time.Time) []act { //nolint:unparam // every capture so far opens as alpha; the call names its author
 	_ = number // the number GitHub gave it, which the twin gives too
 	return []act{
 		{opened, func(w *story.World) { w.Repo(repo).OpenPR(author, title).Head(head).Number() }},

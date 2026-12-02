@@ -639,6 +639,12 @@ type Handler interface {
 	//
 	// GET /users/{username}/repos
 	ReposListForUser(ctx context.Context, params ReposListForUserParams) (*ReposListForUserOKHeaders, error)
+	// ReposListForks implements repos/list-forks operation.
+	//
+	// List forks.
+	//
+	// GET /repos/{owner}/{repo}/forks
+	ReposListForks(ctx context.Context, params ReposListForksParams) (ReposListForksRes, error)
 	// ReposListInvitations implements repos/list-invitations operation.
 	//
 	// When authenticating as a user with admin rights to a repository, this endpoint will list all

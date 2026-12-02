@@ -25,7 +25,7 @@ Every field in [`fields.txt`](../internal/github/graphql/fields.txt), nothing el
 | `Organization` | `id`, `databaseId`, `login`, `name`, `description`, `email`, `location`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `archivedAt`, `viewerIsAMember`, `viewerCanAdminister`, `requiresTwoFactorAuthentication`, `membersCanForkPrivateRepositories`, `repositories`, `membersWithRole`, `pendingMembers` |
 | `User` | `id`, `databaseId`, `login`, `name`, `email`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `isSiteAdmin`, `repositories`, `organizations` |
 | `Bot` | `id`, `databaseId`, `login`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt` |
-| `Repository` | `id`, `databaseId`, `fullDatabaseId`, `name`, `nameWithOwner`, `owner`, `visibility`, `isPrivate`, `description`, `homepageUrl`, `isFork`, `parent`, `isArchived`, `isDisabled`, `isEmpty`, `isTemplate`, `defaultBranchRef { name }`, the five `has*Enabled`, `createdAt`, `updatedAt`, `pushedAt`, `url`, `resourcePath`, `sshUrl`, `viewerPermission`, `viewerCanAdminister`, `collaborators` |
+| `Repository` | `id`, `databaseId`, `fullDatabaseId`, `name`, `nameWithOwner`, `owner`, `visibility`, `isPrivate`, `description`, `homepageUrl`, `isFork`, `parent`, `forkCount`, `forks`, `isArchived`, `isDisabled`, `isEmpty`, `isTemplate`, `defaultBranchRef { name }`, the five `has*Enabled`, `createdAt`, `updatedAt`, `pushedAt`, `url`, `resourcePath`, `sshUrl`, `viewerPermission`, `viewerCanAdminister`, `collaborators` |
 | Connections | `edges`, `nodes`, `pageInfo`, `totalCount`, and each edge's `cursor`, `node` (`role` on a member, `permission` and `permissionSources` on a collaborator) |
 | `PermissionSource` | `permission`, `source` (the `Organization` or the `Repository`) |
 
@@ -63,6 +63,8 @@ Not served: `hasTwoFactorEnabled` (nothing models two-factor per user), `avatarU
 - **`pageInfo`** follows the observed rule (`hasPreviousPage` with `after`, `hasNextPage` with `before`), computed in `Paginate`.
 - **Orders**: `CREATED_AT`, `UPDATED_AT`, `PUSHED_AT` and `NAME`, each ending in the ID tie-break in the same direction, so same-second repositories keep creation order (believed).
 - **Errors in the response** are in document order (`compareErrors`), though gqlgen resolves fields concurrently ([graphql-codegen.md](graphql-codegen.md#running-one-field-at-a-time)).
+
+`Repository.forks` lists the repository's own forks the viewer can see, oldest first, with the same filters and `orderBy`; `affiliations`, and `ownerAffiliations` other than the default `[OWNER, COLLABORATOR]`, are not implemented (unobserved on a fork list). `forkCount` counts every fork, as REST's `forks_count` (captured: `forks`).
 
 `Organization.repositories` and `User.repositories` take `privacy` or `visibility` (not both: `ARGUMENT_ERROR`; `INTERNAL` matches nothing, there are no internal repositories), `isFork`, `isArchived`, `hasIssuesEnabled` and `orderBy`.
 

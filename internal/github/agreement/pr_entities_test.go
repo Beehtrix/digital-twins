@@ -63,6 +63,8 @@ var pullCols = []column{
 	{name: "head_ref", rest: "head.ref", gql: "headRefName"},
 	{name: "head_sha", rest: "head.sha", gql: "headRefOid"},
 	{name: "head_repo", rest: "head.repo.full_name", gql: "headRepository.nameWithOwner"},
+	// The head's owner outlives its repository (a deleted fork).
+	{name: "head_owner", rest: "head.user.login", gql: "headRepositoryOwner.login"},
 	// REST says it only as head.repo differing from base.repo, which a
 	// column can't: crossRepository compares it.
 	{name: "cross_repository", gql: "isCrossRepository"},
@@ -71,6 +73,7 @@ var pullCols = []column{
 	{name: "base_repo", rest: "base.repo.full_name", gql: "baseRepository.nameWithOwner"},
 	{name: "repo", rest: "base.repo.full_name", gql: "repository.nameWithOwner"},
 	{name: "merged_by", rest: "merged_by.login", gql: "mergedBy.login"},
+	{name: "maintainer_can_modify", rest: "maintainer_can_modify", gql: "maintainerCanModify"},
 	{name: "merge_commit_sha", rest: "merge_commit_sha", gql: "mergeCommit.oid"},
 	// REST says the test merge in merge_commit_sha too: testMergeSHA.
 	{name: "potential_merge_commit", gql: "potentialMergeCommit.oid"},
@@ -101,9 +104,8 @@ var pullOnlyREST = []reasoned{
 	{"requested_reviewers", "compared by the pull request review requests entity"},
 	{"requested_teams", "documented empty constant: no teams"},
 	{"auto_merge", "documented constant: nothing enables auto-merge"},
-	{"maintainer_can_modify", "documented constant: no forks"},
 	{"review_comments", "REST counts review comments; GraphQL has no such count (count them from the review comments entity)"},
-	{"head", "its ref, sha and repository are compared; label and user are REST-only"},
+	{"head", "its ref, sha, repository and user (the owner) are compared; label is REST-only"},
 	{"base", "its ref, sha and repository are compared; label and user are REST-only"},
 }
 
@@ -389,13 +391,13 @@ var bodyNullIsEmpty = difference{
 }
 
 // listWithoutCounts is the pull-request-simple of a REST list: no counts,
-// merged or mergeable (observed, as the schema says).
+// merged, mergeable or maintainer_can_modify (observed, as the schema says).
 var listWithoutCounts = difference{
-	reason: "REST lists give pull-request-simple, without merged, mergeable, mergeable_state, merged_by or the counts, which only the single GET has (observed).",
+	reason: "REST lists give pull-request-simple, without merged, mergeable, mergeable_state, merged_by, maintainer_can_modify or the counts, which only the single GET has (observed).",
 	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
 		return eachRow(rest, gql, func(r, g fact) bool {
 			fired := false
-			for _, k := range []string{"merged", "mergeable", "merge_state", "merged_by", "additions", "deletions", "changed_files", "commits", "comments"} {
+			for _, k := range []string{"merged", "mergeable", "merge_state", "merged_by", "maintainer_can_modify", "additions", "deletions", "changed_files", "commits", "comments"} {
 				if _, ok := r[k]; !ok {
 					delete(g, k)
 					fired = true

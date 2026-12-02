@@ -159,12 +159,11 @@ func setBranch(ctx context.Context, tx *sql.Tx, repoID int64, name, sha string) 
 		ON CONFLICT (repo_id, name) DO UPDATE SET tip_sha = excluded.tip_sha`, repoID, name, sha)
 }
 
-// runInitialCommits gives a repository that starts with content its initial
-// commit and default branch: a repository created with auto_init, or a fork of
-// one (which starts from the source's initial commit; believed, see
-// docs/domain-pull-requests.md). The commit is built with the same function
-// and identity as the domain's index (gitmodel.RootCommit, prdomain.ActorIdentity),
-// so both report one SHA.
+// runInitialCommits gives a repository that starts with content its history:
+// a repository created with auto_init its initial commit and default branch,
+// and a fork its source's branches. The initial commit is built with the same
+// function and identity as the domain's index (gitmodel.RootCommit,
+// prdomain.ActorIdentity), so both report one SHA.
 func runInitialCommits(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	switch p := ev.Payload.(type) {
 	case orgdomain.RepoCreated:
@@ -173,7 +172,7 @@ func runInitialCommits(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 		}
 		return initialCommit(ctx, tx, ev, p.Owner+"/"+p.Name, p.Name, p.Description, p.Branch())
 	case orgdomain.RepoForked:
-		return forkInitialCommit(ctx, tx, p)
+		return forkHistory(ctx, tx, p)
 	}
 	return nil
 }
@@ -198,7 +197,11 @@ func initialCommit(ctx context.Context, tx *sql.Tx, ev eventlog.Event, fullName,
 		VALUES (?, ?, ?, ?, ?, ?, ?)`, repoID, name, null(description), creator, ts(ev), branch, root.SHA)
 }
 
-func forkInitialCommit(ctx context.Context, tx *sql.Tx, p orgdomain.RepoForked) error {
+// forkHistory gives a fork its source's branches as they are now, or the
+// default branch alone, with their commits (as the domain's index does,
+// prdomain's forked): GitHub's fork is a copy of the source at that moment
+// (captured 2026-12-02, forks: its main was the source's tip).
+func forkHistory(ctx context.Context, tx *sql.Tx, p orgdomain.RepoForked) error {
 	source, err := repoIDOf(ctx, tx, p.Source)
 	if err != nil {
 		return err
@@ -207,33 +210,83 @@ func forkInitialCommit(ctx context.Context, tx *sql.Tx, p orgdomain.RepoForked) 
 	if err != nil {
 		return err
 	}
-	var has int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM repo_origins WHERE repo_id = ?`, source).Scan(&has); err != nil {
-		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
-	}
-	if has == 0 {
-		return nil // the source had no initial commit, so neither does the fork
-	}
-	store, err := loadStore(ctx, tx, source)
+	defaultBranch, err := one[string](ctx, tx, `SELECT default_branch FROM repos WHERE id = ?`, source)
 	if err != nil {
 		return err
 	}
-	var branch, rootSHA string
-	if err := tx.QueryRowContext(ctx, `SELECT branch, root_sha FROM repo_origins WHERE repo_id = ?`, source).Scan(&branch, &rootSHA); err != nil {
-		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
-	}
-	root, ok := store.Commit(rootSHA)
-	if !ok {
-		return fmt.Errorf("%w: initial commit %s of the source is missing", projection.ErrApply, rootSHA)
-	}
-	if err := insertCommit(ctx, tx, fork, root); err != nil {
+	src, err := loadStore(ctx, tx, source)
+	if err != nil {
 		return err
 	}
-	if err := setBranch(ctx, tx, fork, branch, root.SHA); err != nil {
-		return err
+	dst := gitmodel.NewStore()
+	for _, b := range src.Branches() {
+		if p.DefaultBranchOnly && b != defaultBranch {
+			continue
+		}
+		tip, _ := src.Tip(b)
+		for _, c := range dst.Fetch(src, tip.SHA) {
+			if err := insertCommit(ctx, tx, fork, c); err != nil {
+				return err
+			}
+		}
+		if err := setBranch(ctx, tx, fork, b, tip.SHA); err != nil {
+			return err
+		}
 	}
 	return exec(ctx, tx, `INSERT INTO repo_origins (repo_id, name, description, creator_id, created_at, branch, root_sha)
 		SELECT ?, name, description, creator_id, created_at, branch, root_sha FROM repo_origins WHERE repo_id = ?`, fork, source)
+}
+
+// fetchHead copies a fork branch's commits into a base repository, as GitHub
+// fetches a fork head into refs/pull/N/head (the domain's fetchHead), so the
+// base's store can diff, list and test-merge them, and a clone of the base
+// has them.
+func fetchHead(ctx context.Context, tx *sql.Tx, baseID, headRepoID int64, branch string) error {
+	src, err := loadStore(ctx, tx, headRepoID)
+	if err != nil {
+		return err
+	}
+	tip, ok := src.Tip(branch)
+	if !ok {
+		return fmt.Errorf("%w: head branch %q of repository %d has no tip", projection.ErrApply, branch, headRepoID)
+	}
+	dst, err := loadStore(ctx, tx, baseID)
+	if err != nil {
+		return err
+	}
+	for _, c := range dst.Fetch(src, tip.SHA) {
+		if err := insertCommit(ctx, tx, baseID, c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// crossHead is the head a pull request spans, for PullRange's frozen head,
+// when its head is in a fork and it isn't frozen: the fork branch's tip,
+// which fetchHead brought into the base, or once the fork is deleted the
+// head it last had. It is the frozen head itself for a frozen pull request,
+// and "" for one from its own repository, whose head the base's branch gives.
+func crossHead(ctx context.Context, tx *sql.Tx, id int64) (string, error) {
+	var (
+		cross            int
+		headRepo         sql.NullInt64
+		branch           string
+		frozen, lastHead sql.NullString
+	)
+	if err := tx.QueryRowContext(ctx, `SELECT head_repo_id IS NOT repo_id, head_repo_id, head_branch, frozen_head_sha, head_sha
+		FROM pulls WHERE id = ?`, id).Scan(&cross, &headRepo, &branch, &frozen, &lastHead); err != nil {
+		return "", fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	switch {
+	case frozen.Valid:
+		return frozen.String, nil
+	case cross == 0:
+		return "", nil
+	case !headRepo.Valid:
+		return lastHead.String, nil
+	}
+	return one[string](ctx, tx, `SELECT tip_sha FROM git_branches WHERE repo_id = ? AND name = ?`, headRepo.Int64, branch)
 }
 
 func applyCommitsPushed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.CommitsPushed) error {
@@ -261,7 +314,29 @@ func applyCommitsPushed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p pr
 	if err := setBranch(ctx, tx, repoID, p.Branch, commits[len(commits)-1].SHA); err != nil {
 		return err
 	}
+	if err := fetchForkHeads(ctx, tx, repoID, p.Branch); err != nil {
+		return err
+	}
 	return recordPush(ctx, tx, repoID, ev)
+}
+
+// fetchForkHeads has the base repositories of the open pull requests from a
+// fork's branch fetch it, after the branch moved (a push, or a merge into it).
+func fetchForkHeads(ctx context.Context, tx *sql.Tx, repoID int64, branch string) error {
+	bases, err := queryAll(ctx, tx, func(r *sql.Rows) (int64, error) {
+		var id int64
+		return id, scanErr(r.Scan(&id))
+	}, `SELECT DISTINCT repo_id FROM pulls WHERE state = 'open' AND head_repo_id = ? AND head_branch = ? AND repo_id <> ? ORDER BY repo_id`,
+		repoID, branch, repoID)
+	if err != nil {
+		return err
+	}
+	for _, base := range bases {
+		if err := fetchHead(ctx, tx, base, repoID, branch); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // recordPush marks the repository as pushed to at the event's time.

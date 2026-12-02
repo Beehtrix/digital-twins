@@ -2,7 +2,9 @@ package prdomain
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
+	"iter"
 	"time"
 	"unicode/utf8"
 
@@ -327,7 +329,9 @@ type PushedCommit struct {
 	Files     []File  `json:"files,omitempty"`
 }
 
-// CommitsPushed is someone with write pushing commits to a branch. A push to
+// CommitsPushed is someone with write pushing commits to a branch, or a
+// maintainer of a pull request's base pushing to its head branch in a fork
+// that allows it (MaintainerCanModify; believed, from GitHub's docs). A push to
 // an existing branch fast-forwards it. A new branch starts at the tip of From.
 // A forced push resets an existing branch onto the tip of From (the twin's
 // way of saying "rebased onto"). In a repository with no branches, the first
@@ -336,7 +340,8 @@ type PushedCommit struct {
 // The dates are the commits' own, not the clock's: a commit pushed today can be
 // years old. The projection sets the repository's pushed_at to the event's
 // time, and recomputes the changed files, commits and outdated threads of
-// every open pull request with this branch as its head.
+// every open pull request with this branch as its head, in this repository
+// or, for a fork, in its network (whose base repositories fetch the head).
 type CommitsPushed struct {
 	Repo    string         `json:"repo"`
 	Branch  string         `json:"branch"`
@@ -384,6 +389,9 @@ func (p CommitsPushed) Specs(actor gitmodel.Identity, at time.Time) []gitmodel.C
 
 func (p CommitsPushed) check(d *Domain, ev eventlog.Event) error {
 	a, err := d.repoAccess(ev, p.Repo, orgdomain.Write)
+	if errors.Is(err, eventlog.ErrNotAllowed) && d.maintainerMayPush(ev.Actor, p.Repo, p.Branch) {
+		a, err = d.repoAccess(ev, p.Repo, orgdomain.Read)
+	}
 	if err != nil {
 		return err
 	}
@@ -440,15 +448,20 @@ func (p CommitsPushed) apply(d *Domain, ev eventlog.Event) {
 		store.Add(c)
 	}
 	store.SetBranch(p.Branch, commits[len(commits)-1].SHA)
-	rs.dismissStale(p.Branch)
+	d.moveHead(p.Repo, p.Branch)
 }
 
-// dismissStale dismisses the approvals a move of branch makes stale (a push
-// to it, or a merge into it), as the projection's reviews system dismisses
-// them, so a review_dismissed of one is refused.
-func (rs *repoState) dismissStale(branch string) {
-	for _, pr := range rs.prs {
-		if pr.state != Open || pr.head != branch || !rs.rules[pr.base].DismissStale {
+// moveHead is what a move of a repository's branch (a push to it, or a merge
+// into it) does to the open pull requests whose head it is: a fork's head is
+// fetched into the base again, and the approvals the move makes stale are
+// dismissed, as the projection's reviews system dismisses them, so a
+// review_dismissed of one is refused.
+func (d *Domain) moveHead(repo, branch string) {
+	for base, pr := range d.headPulls(repo, branch) {
+		if pr.cross() {
+			d.fetchHead(base, pr)
+		}
+		if !base.rules[pr.base].DismissStale {
 			continue
 		}
 		for _, r := range pr.reviews {
@@ -457,6 +470,42 @@ func (rs *repoState) dismissStale(branch string) {
 			}
 		}
 	}
+}
+
+// headPulls are the open pull requests whose head is a branch of a
+// repository, with their base repositories: its own, and those whose head is
+// in it as a fork. The order doesn't matter to what a caller does with them.
+func (d *Domain) headPulls(repo, branch string) iter.Seq2[*repoState, *pull] {
+	info, _ := d.org.Repo(repo)
+	return func(yield func(*repoState, *pull) bool) {
+		for _, rs := range d.repos {
+			if d.current(rs.fullName) != rs {
+				continue // a deleted repository's entry
+			}
+			for _, pr := range rs.prs {
+				if pr.state != Open || pr.head != branch {
+					continue
+				}
+				own := !pr.cross() && rs.repoID == info.ID
+				if (own || (pr.cross() && pr.headRepoID == info.ID)) && !yield(rs, pr) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// maintainerMayPush reports whether actor may push to a branch of a fork as a
+// maintainer: an open pull request has it as its head, allows maintainers to
+// modify it, and actor has write on its base (believed, from GitHub's docs on
+// allowing changes to a pull request branch created from a fork).
+func (d *Domain) maintainerMayPush(actor, fork, branch string) bool {
+	for base, pr := range d.headPulls(fork, branch) {
+		if perm, _ := d.org.Permission(actor, base.fullName); pr.cross() && pr.maintainerCanModify && perm.AtLeast(orgdomain.Write) {
+			return true
+		}
+	}
+	return false
 }
 
 // planError sorts a git model error into the log's classes.

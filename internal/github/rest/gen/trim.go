@@ -188,10 +188,9 @@ func cutSchema(schema *object, f fieldSet, later []*object) error {
 		if p, err := props.child(name); err == nil {
 			tidyProperty(p)
 			if slices.Contains(f.nullable, name) {
-				if _, isRef := p.get("$ref"); isRef || p.str("type") == "" {
-					return fmt.Errorf("%w: %s.%s", ErrNullableRef, f.schema, name)
+				if err := markNullable(p); err != nil {
+					return fmt.Errorf("%w: %s.%s", err, f.schema, name)
 				}
-				p.set("nullable", true)
 			}
 		}
 	}
@@ -206,6 +205,25 @@ func cutSchema(schema *object, f fieldSet, later []*object) error {
 		}
 		schema.set("required", kept)
 	}
+	return nil
+}
+
+// markNullable lets a property be null. A scalar says so itself; a $ref to a
+// component becomes an allOf of that one component, which can carry the
+// nullable flag without making every other use of the component nullable.
+func markNullable(p *object) error {
+	if ref, isRef := p.get("$ref"); isRef {
+		p.del("$ref")
+		wrapped := newObject()
+		wrapped.set("$ref", ref)
+		p.set("allOf", []any{wrapped})
+		p.set("nullable", true)
+		return nil
+	}
+	if p.str("type") == "" {
+		return ErrNullableRef
+	}
+	p.set("nullable", true)
 	return nil
 }
 

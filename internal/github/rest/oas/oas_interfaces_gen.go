@@ -129,6 +129,10 @@ type ReposListForAuthenticatedUserRes interface {
 	reposListForAuthenticatedUserRes()
 }
 
+type ReposListForksRes interface {
+	reposListForksRes()
+}
+
 type ReposListInvitationsForAuthenticatedUserRes interface {
 	reposListInvitationsForAuthenticatedUserRes()
 }

@@ -31,7 +31,6 @@ Modelled or derived from identity, except the constants in [`constants.go`](../i
 
 | Constant | Value | True because |
 | --- | --- | --- |
-| `maintainer_can_modify` | `false` | only a fork's pull request can allow it; the twin has none (observed `false` on a same-repository one) |
 | `requested_teams`, `teams` | `[]` | no teams |
 | `auto_merge` | `null` | nothing enables auto-merge |
 | label `archived_by` | `null` | no archived labels (`default` is the label's: GitHub's ten are default, card 033) |
@@ -58,7 +57,7 @@ Observed unless marked. As for the organisation domain, GitHub ignores what it d
 
 | Operation | Rules |
 | --- | --- |
-| `pulls` | `state`: `open` (also anything unknown), `closed` (closed and merged), `all`. `sort`: `created` (default, newest first), `updated`, `popularity` and `long-running` (oldest first by default), an unknown value meaning `created` oldest first. `popularity` is by the issue comment count (review comments don't count), `long-running` by `created_at`, each then by ID in the same direction (captured, `pr-orders`: see below). `direction`: `asc` ascending, anything else (`bogus` included) descending. `head`: `owner:branch`, the owner ignoring case; another owner keeps nothing (the twin has no forks); a value without a colon is ignored. `base`: a branch name |
+| `pulls` | `state`: `open` (also anything unknown), `closed` (closed and merged), `all`. `sort`: `created` (default, newest first), `updated`, `popularity` and `long-running` (oldest first by default), an unknown value meaning `created` oldest first. `popularity` is by the issue comment count (review comments don't count), `long-running` by `created_at`, each then by ID in the same direction (captured, `pr-orders`: see below). `direction`: `asc` ascending, anything else (`bogus` included) descending. `head`: `owner:branch`, the owner ignoring case, matching the head repository's owner (a fork's, captured: `forks`); a value without a colon is ignored. `base`: a branch name |
 | `issues/comments`, `issues/{n}/comments` | By ID. `sort`: `created` (also anything unknown) or `updated` (then ID). `direction` alone reverses; `asc` ascending, anything else descending |
 | `pulls/comments`, `pulls/{n}/comments` | By ID. `sort` as above, and **`direction` without a `sort` is ignored** |
 | every comment list with `since` | `updated_at` at or after it. A whole second is inclusive; a fraction rounds up (`…:20.5Z` leaves out a comment at `…:20`). A date alone is midnight UTC. Anything else is a 422 "Time values must be in ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ" |

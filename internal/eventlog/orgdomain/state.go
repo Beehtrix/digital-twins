@@ -18,6 +18,7 @@ type Domain struct {
 	apps          map[string]*app
 	installations map[string]*installation // by lowercase "org/slug"
 	tokens        map[string]string        // token to the holder's lowercase login
+	forked        []func(RepoForked)       // OnForked
 }
 
 type user struct {
@@ -193,6 +194,11 @@ type RepoInfo struct {
 	// created it. A repository deleted and created again under the same name
 	// has a new one.
 	ID int64
+	// FullName is "owner/name" as the repository spells it.
+	FullName string
+	// OwnerIsOrg is true for an organisation's repository, false for a
+	// user's.
+	OwnerIsOrg bool
 	// Fork is true for a fork.
 	Fork bool
 	// DefaultBranch is the repository's current default branch.
@@ -210,7 +216,7 @@ func (d *Domain) Repo(fullName string) (RepoInfo, bool) {
 	if !ok {
 		return RepoInfo{}, false
 	}
-	return RepoInfo{ID: r.id, Fork: r.parent != "", DefaultBranch: r.defaultBranch, Archived: r.archived, Origin: r.origin}, true
+	return RepoInfo{ID: r.id, FullName: r.fullName(), OwnerIsOrg: r.ownerIsOrg, Fork: r.parent != "", DefaultBranch: r.defaultBranch, Archived: r.archived, Origin: r.origin}, true
 }
 
 // ActorExists reports whether login is something that can act: a user, an
@@ -257,6 +263,26 @@ func (d *Domain) Permission(actor, fullName string) (p Permission, ok bool) {
 		return None, false
 	}
 	return d.effective(actor, r), true
+}
+
+// Network is the root of a repository's fork network: the repository its
+// chain of parents starts from, itself if it isn't a fork, as "owner/name".
+// Repositories with the same root are one network, which shares its commits
+// on GitHub (a pull request's head may be in any fork of its base's
+// network). ok is false if there is no such repository.
+func (d *Domain) Network(fullName string) (root string, ok bool) {
+	r, found := d.repos[fold(fullName)]
+	if !found {
+		return "", false
+	}
+	for r.parent != "" {
+		p := d.repos[fold(r.parent)]
+		if p == nil {
+			break // a source can't be deleted while it has forks, so this doesn't happen
+		}
+		r = p
+	}
+	return r.fullName(), true
 }
 
 // Parent returns the full name of the repository this one was forked from.

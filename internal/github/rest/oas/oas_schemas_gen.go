@@ -1282,6 +1282,7 @@ func (*BasicError) reactionsListForIssueCommentRes()             {}
 func (*BasicError) reactionsListForPullRequestReviewCommentRes() {}
 func (*BasicError) reposGetCollaboratorPermissionLevelRes()      {}
 func (*BasicError) reposListCollaboratorsRes()                   {}
+func (*BasicError) reposListForksRes()                           {}
 func (*BasicError) usersGetByUsernameRes()                       {}
 
 // Collaborator.
@@ -5795,6 +5796,51 @@ func (o NilNullableSimpleUser) Get() (v NullableSimpleUser, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o NilNullableSimpleUser) Or(d NullableSimpleUser) NullableSimpleUser {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilRepository returns new NilRepository with value set to v.
+func NewNilRepository(v Repository) NilRepository {
+	return NilRepository{
+		Value: v,
+	}
+}
+
+// NilRepository is nullable Repository.
+type NilRepository struct {
+	Value Repository
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilRepository) SetTo(v Repository) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilRepository) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilRepository) SetToNull() {
+	o.Null = true
+	var v Repository
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilRepository) Get() (v Repository, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilRepository) Or(d Repository) Repository {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -11103,11 +11149,11 @@ func (s *PullRequestBase) SetUser(val SimpleUser) {
 }
 
 type PullRequestHead struct {
-	Label string     `json:"label"`
-	Ref   string     `json:"ref"`
-	Repo  Repository `json:"repo"`
-	Sha   string     `json:"sha"`
-	User  SimpleUser `json:"user"`
+	Label string        `json:"label"`
+	Ref   string        `json:"ref"`
+	Repo  NilRepository `json:"repo"`
+	Sha   string        `json:"sha"`
+	User  SimpleUser    `json:"user"`
 }
 
 // GetLabel returns the value of Label.
@@ -11121,7 +11167,7 @@ func (s *PullRequestHead) GetRef() string {
 }
 
 // GetRepo returns the value of Repo.
-func (s *PullRequestHead) GetRepo() Repository {
+func (s *PullRequestHead) GetRepo() NilRepository {
 	return s.Repo
 }
 
@@ -11146,7 +11192,7 @@ func (s *PullRequestHead) SetRef(val string) {
 }
 
 // SetRepo sets the value of Repo.
-func (s *PullRequestHead) SetRepo(val Repository) {
+func (s *PullRequestHead) SetRepo(val NilRepository) {
 	s.Repo = val
 }
 
@@ -12782,7 +12828,7 @@ func (s *PullRequestSimpleBase) SetUser(val NilNullableSimpleUser) {
 type PullRequestSimpleHead struct {
 	Label string                `json:"label"`
 	Ref   string                `json:"ref"`
-	Repo  Repository            `json:"repo"`
+	Repo  NilRepository         `json:"repo"`
 	Sha   string                `json:"sha"`
 	User  NilNullableSimpleUser `json:"user"`
 }
@@ -12798,7 +12844,7 @@ func (s *PullRequestSimpleHead) GetRef() string {
 }
 
 // GetRepo returns the value of Repo.
-func (s *PullRequestSimpleHead) GetRepo() Repository {
+func (s *PullRequestSimpleHead) GetRepo() NilRepository {
 	return s.Repo
 }
 
@@ -12823,7 +12869,7 @@ func (s *PullRequestSimpleHead) SetRef(val string) {
 }
 
 // SetRepo sets the value of Repo.
-func (s *PullRequestSimpleHead) SetRepo(val Repository) {
+func (s *PullRequestSimpleHead) SetRepo(val NilRepository) {
 	s.Repo = val
 }
 
@@ -13762,6 +13808,34 @@ func (s *ReposListForUserOKHeaders) SetLink(val OptString) {
 func (s *ReposListForUserOKHeaders) SetResponse(val []MinimalRepository) {
 	s.Response = val
 }
+
+// ReposListForksOKHeaders wraps []MinimalRepository with response headers.
+type ReposListForksOKHeaders struct {
+	Link     OptString
+	Response []MinimalRepository
+}
+
+// GetLink returns the value of Link.
+func (s *ReposListForksOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ReposListForksOKHeaders) GetResponse() []MinimalRepository {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ReposListForksOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ReposListForksOKHeaders) SetResponse(val []MinimalRepository) {
+	s.Response = val
+}
+
+func (*ReposListForksOKHeaders) reposListForksRes() {}
 
 type ReposListInvitationsForAuthenticatedUserForbidden BasicError
 
@@ -15790,6 +15864,79 @@ func (s *Root) SetUserRepositoriesURL(val string) {
 func (s *Root) SetUserSearchURL(val string) {
 	s.UserSearchURL = val
 }
+
+// Scim Error.
+// Ref: #/components/schemas/scim-error
+type ScimError struct {
+	Message          OptNilString `json:"message"`
+	DocumentationURL OptNilString `json:"documentation_url"`
+	Detail           OptNilString `json:"detail"`
+	Status           OptInt       `json:"status"`
+	ScimType         OptNilString `json:"scimType"`
+	Schemas          []string     `json:"schemas"`
+}
+
+// GetMessage returns the value of Message.
+func (s *ScimError) GetMessage() OptNilString {
+	return s.Message
+}
+
+// GetDocumentationURL returns the value of DocumentationURL.
+func (s *ScimError) GetDocumentationURL() OptNilString {
+	return s.DocumentationURL
+}
+
+// GetDetail returns the value of Detail.
+func (s *ScimError) GetDetail() OptNilString {
+	return s.Detail
+}
+
+// GetStatus returns the value of Status.
+func (s *ScimError) GetStatus() OptInt {
+	return s.Status
+}
+
+// GetScimType returns the value of ScimType.
+func (s *ScimError) GetScimType() OptNilString {
+	return s.ScimType
+}
+
+// GetSchemas returns the value of Schemas.
+func (s *ScimError) GetSchemas() []string {
+	return s.Schemas
+}
+
+// SetMessage sets the value of Message.
+func (s *ScimError) SetMessage(val OptNilString) {
+	s.Message = val
+}
+
+// SetDocumentationURL sets the value of DocumentationURL.
+func (s *ScimError) SetDocumentationURL(val OptNilString) {
+	s.DocumentationURL = val
+}
+
+// SetDetail sets the value of Detail.
+func (s *ScimError) SetDetail(val OptNilString) {
+	s.Detail = val
+}
+
+// SetStatus sets the value of Status.
+func (s *ScimError) SetStatus(val OptInt) {
+	s.Status = val
+}
+
+// SetScimType sets the value of ScimType.
+func (s *ScimError) SetScimType(val OptNilString) {
+	s.ScimType = val
+}
+
+// SetSchemas sets the value of Schemas.
+func (s *ScimError) SetSchemas(val []string) {
+	s.Schemas = val
+}
+
+func (*ScimError) reposListForksRes() {}
 
 type ServiceUnavailable struct {
 	Code             OptString `json:"code"`

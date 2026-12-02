@@ -175,6 +175,26 @@ type pullRequestResolver struct {
 	r *Resolver
 }
 
+// HeadRepositoryOwner is the owner of the repository the head is in: the
+// base's, or a fork's, which it stays once the fork is deleted (captured
+// 2026-12-02, forks 048: headRepository null, headRepositoryOwner still the
+// fork's owner).
+func (pr pullRequestResolver) HeadRepositoryOwner(ctx context.Context, obj *model.PullRequest) (model.RepositoryOwner, error) {
+	id, err := pullIDOf(obj.ID)
+	if err != nil {
+		return nil, err
+	}
+	p, err := pr.r.pulls.PullByID(ctx, viewerOf(ctx), id)
+	if err != nil {
+		return nil, fail(err, fmt.Sprintf(missingPull, obj.Number))
+	}
+	a, err := pr.r.reader.AccountByID(ctx, p.HeadOwner.ID, orgproj.KindUser, orgproj.KindOrganization)
+	if err != nil {
+		return nil, fail(err, fmt.Sprintf("Could not resolve to a RepositoryOwner with the database id of %d.", p.HeadOwner.ID))
+	}
+	return pr.r.owner(ctx, a)
+}
+
 // ReviewDecision is the projection's reviewDecision (prproj decision.go):
 // null without a rule requiring reviews until someone gives a verdict.
 func (pr pullRequestResolver) ReviewDecision(ctx context.Context, obj *model.PullRequest) (*model.PullRequestReviewDecision, error) {

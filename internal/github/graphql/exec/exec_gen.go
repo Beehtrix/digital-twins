@@ -10213,6 +10213,8 @@ type PullRequestResolver interface {
 
 	Files(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.PullRequestChangedFileConnection, error)
 
+	HeadRepositoryOwner(ctx context.Context, obj *model.PullRequest) (model.RepositoryOwner, error)
+
 	Labels(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error)
 
 	LatestOpinionatedReviews(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int, writersOnly *bool) (*model.PullRequestReviewConnection, error)
@@ -10285,6 +10287,10 @@ type QueryResolver interface {
 }
 type RepositoryResolver interface {
 	Collaborators(ctx context.Context, obj *model.Repository, affiliation *model.CollaboratorAffiliation, after *string, before *string, first *int, last *int, login *string, query *string) (*model.RepositoryCollaboratorConnection, error)
+
+	ForkCount(ctx context.Context, obj *model.Repository) (int, error)
+
+	Forks(ctx context.Context, obj *model.Repository, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error)
 
 	Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error)
 
@@ -288718,7 +288724,7 @@ func (ec *executionContext) _PullRequest_headRepositoryOwner(ctx context.Context
 			return ec.fieldContext_PullRequest_headRepositoryOwner(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.HeadRepositoryOwner, nil
+			return ec.Resolvers.PullRequest().HeadRepositoryOwner(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v model.RepositoryOwner) graphql.Marshaler {
@@ -288732,8 +288738,8 @@ func (ec *executionContext) fieldContext_PullRequest_headRepositoryOwner(_ conte
 	fc = &graphql.FieldContext{
 		Object:     "PullRequest",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
 		},
@@ -316871,7 +316877,7 @@ func (ec *executionContext) _Repository_forkCount(ctx context.Context, field gra
 			return ec.fieldContext_Repository_forkCount(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ForkCount, nil
+			return ec.Resolvers.Repository().ForkCount(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
@@ -316882,7 +316888,7 @@ func (ec *executionContext) _Repository_forkCount(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_Repository_forkCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "Int")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "Int")
 }
 
 func (ec *executionContext) _Repository_forkingAllowed(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -316917,7 +316923,8 @@ func (ec *executionContext) _Repository_forks(ctx context.Context, field graphql
 			return ec.fieldContext_Repository_forks(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Forks, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().Forks(ctx, obj, fc.Args["affiliations"].([]*model.RepositoryAffiliation), fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["hasIssuesEnabled"].(*bool), fc.Args["isLocked"].(*bool), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.RepositoryOrder), fc.Args["ownerAffiliations"].([]*model.RepositoryAffiliation), fc.Args["privacy"].(*model.RepositoryPrivacy), fc.Args["visibility"].(*model.RepositoryVisibility))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.RepositoryConnection) graphql.Marshaler {
@@ -316931,8 +316938,8 @@ func (ec *executionContext) fieldContext_Repository_forks(ctx context.Context, f
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_RepositoryConnection(ctx, field)
 		},
@@ -445880,10 +445887,11 @@ func (ec *executionContext) _PullRequest(ctx context.Context, sel ast.SelectionS
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "headRepositoryOwner":
-			out.Values[i] = ec._PullRequest_headRepositoryOwner(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._PullRequest_headRepositoryOwner(ctx, field, obj)
+				})
 		case "hovercard":
 			out.Values[i] = ec._PullRequest_hovercard(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454280,20 +454288,22 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "forkCount":
-			out.Values[i] = ec._Repository_forkCount(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_forkCount(ctx, field, obj)
+				})
 		case "forkingAllowed":
 			out.Values[i] = ec._Repository_forkingAllowed(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "forks":
-			out.Values[i] = ec._Repository_forks(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_forks(ctx, field, obj)
+				})
 		case "fullDatabaseId":
 			out.Values[i] = ec._Repository_fullDatabaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {

@@ -97,14 +97,6 @@ func mergeStateStatus(p prproj.Pull) model.MergeStateStatus {
 	return model.MergeStateStatus(p.MergeState())
 }
 
-// isCrossRepository is whether the head is in another repository than the
-// base. The twin has no fork heads (backlog: pull-request-forks): a pull
-// request's head is a branch of its base repository, so false is the true
-// value for every pull request the model can produce. TestPullRequestConstants
-// fails when an event gains a head repository, so whoever adds forks makes
-// this read the projection, and headRepository with it.
-func isCrossRepository(prproj.Pull) bool { return false }
-
 // threadSubjectType is whether a thread is on a line or a whole file (card
 // 034).
 func threadSubjectType(t prproj.Thread) model.PullRequestReviewThreadSubjectType {
@@ -131,6 +123,15 @@ func pullModel(p prproj.Pull, viewerIsBot bool) (*model.PullRequest, error) {
 	if err != nil {
 		return nil, err
 	}
+	head := repo
+	switch {
+	case p.HeadRepository == nil:
+		head = nil // the fork was deleted, or the viewer can't see it
+	case p.IsCrossRepository:
+		if head, err = repoModel(*p.HeadRepository, viewerIsBot); err != nil {
+			return nil, err
+		}
+	}
 	m := &model.PullRequest{
 		ID: p.NodeID(), DatabaseID: intp(p.ID), FullDatabaseID: new(strconv.FormatInt(p.ID, 10)), Number: p.Number,
 		Title: p.Title, State: state, Closed: p.State != prdomain.Open, Merged: p.State == prdomain.Merged,
@@ -139,8 +140,8 @@ func pullModel(p prproj.Pull, viewerIsBot bool) (*model.PullRequest, error) {
 		CreatedAt: timestamp(p.CreatedAt), UpdatedAt: timestamp(p.UpdatedAt),
 		ClosedAt: optionalTimestamp(p.ClosedAt), MergedAt: optionalTimestamp(p.MergedAt),
 		HeadRefName: p.HeadBranch, HeadRefOid: p.HeadSHA, BaseRefName: p.BaseBranch, BaseRefOid: p.BaseSHA,
-		Repository: repo, BaseRepository: repo, HeadRepository: repo, IsCrossRepository: isCrossRepository(p),
-		Mergeable: mergeable(p), MergeStateStatus: mergeStateStatus(p),
+		Repository: repo, BaseRepository: repo, HeadRepository: head, IsCrossRepository: p.IsCrossRepository,
+		MaintainerCanModify: p.MaintainerCanModify, Mergeable: mergeable(p), MergeStateStatus: mergeStateStatus(p),
 		LastEditedAt: optionalTimestamp(p.LastEditedAt), TotalCommentsCount: intp(int64(p.TotalComments)),
 		Additions: p.Additions, Deletions: p.Deletions, ChangedFiles: p.ChangedFiles,
 		URL: webURL + strings.TrimPrefix(p.WebPath(), "/"), ResourcePath: p.WebPath(), Permalink: webURL + strings.TrimPrefix(p.WebPath(), "/"),

@@ -48,6 +48,7 @@ const (
 	ReposListForAuthenticatedUserOperation            OperationName = "ReposListForAuthenticatedUser"
 	ReposListForOrgOperation                          OperationName = "ReposListForOrg"
 	ReposListForUserOperation                         OperationName = "ReposListForUser"
+	ReposListForksOperation                           OperationName = "ReposListForks"
 	ReposListInvitationsOperation                     OperationName = "ReposListInvitations"
 	ReposListInvitationsForAuthenticatedUserOperation OperationName = "ReposListInvitationsForAuthenticatedUser"
 	UsersGetAuthenticatedOperation                    OperationName = "UsersGetAuthenticated"

@@ -55,7 +55,7 @@ func runReviews(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 // isn't lagged (pushLag is 0 for it). believed: a push to the base branch
 // dismisses nothing, nor does a push to the head of a closed pull request.
 // prdomain marks the same reviews dismissed in the validation index
-// (repoState.dismissStale), so a later review_dismissed of one is refused.
+// (Domain.moveHead), so a later review_dismissed of one is refused.
 func dismissStale(ctx context.Context, tx *sql.Tx, ev eventlog.Event, repo, branch string) error {
 	lag, err := pushLag(ctx, tx, ev)
 	if err != nil {
@@ -66,7 +66,7 @@ func dismissStale(ctx context.Context, tx *sql.Tx, ev eventlog.Event, repo, bran
 		WHERE state = 'approved' AND dismissed = 0 AND pull_id IN (
 			SELECT p.id FROM pulls p JOIN review_rules rr ON rr.repo_id = p.repo_id AND rr.branch = p.base_branch
 			WHERE p.state = 'open' AND p.head_branch = ? AND rr.dismiss_stale = 1
-				AND p.repo_id = (SELECT id FROM repos WHERE full_name_key = ?))`,
+				AND p.head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?))`,
 		at, at, branch, key(repo))
 }
 

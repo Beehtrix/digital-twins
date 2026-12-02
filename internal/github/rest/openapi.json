@@ -839,6 +839,71 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/forks": {
+      "get": {
+        "summary": "List forks",
+        "description": "",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/list-forks",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/repos/forks#list-forks"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "sort",
+            "description": "The sort order. `stargazers` will sort by star count.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/minimal-repository"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad_request"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "repos",
+          "subcategory": "forks"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/invitations": {
       "get": {
         "summary": "List repository invitations",
@@ -2986,6 +3051,21 @@
       }
     },
     "responses": {
+      "bad_request": {
+        "description": "Bad Request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/basic-error"
+            }
+          },
+          "application/scim+json": {
+            "schema": {
+              "$ref": "#/components/schemas/scim-error"
+            }
+          }
+        }
+      },
       "forbidden": {
         "description": "Forbidden",
         "content": {
@@ -6117,7 +6197,12 @@
                 "type": "string"
               },
               "repo": {
-                "$ref": "#/components/schemas/repository"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/repository"
+                  }
+                ],
+                "nullable": true
               },
               "sha": {
                 "type": "string"
@@ -6895,7 +6980,12 @@
                 "type": "string"
               },
               "repo": {
-                "$ref": "#/components/schemas/repository"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/repository"
+                  }
+                ],
+                "nullable": true
               },
               "sha": {
                 "type": "string"
@@ -7987,6 +8077,38 @@
           "user_repositories_url",
           "user_search_url"
         ]
+      },
+      "scim-error": {
+        "title": "Scim Error",
+        "description": "Scim Error",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentation_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer"
+          },
+          "scimType": {
+            "type": "string",
+            "nullable": true
+          },
+          "schemas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "simple-user": {
         "title": "Simple User",

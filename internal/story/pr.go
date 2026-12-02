@@ -303,6 +303,25 @@ func (p *PR) Head(branch string) *PR {
 	return p
 }
 
+// HeadIn puts the head branch in a fork ("owner/name") of the repository's
+// network: a pull request from a fork. Like Head, it must come before
+// anything else happens after the opening.
+func (p *PR) HeadIn(fork string) *PR {
+	if p.w.staged(p, "PR.HeadIn") {
+		p.opened.HeadRepo = fork
+	}
+	return p
+}
+
+// MaintainerCanModify lets the base's maintainers push to the head branch
+// in its fork.
+func (p *PR) MaintainerCanModify() *PR {
+	if p.w.staged(p, "PR.MaintainerCanModify") {
+		p.opened.MaintainerCanModify = true
+	}
+	return p
+}
+
 // Base sets the branch the pull request is opened into (main by default).
 func (p *PR) Base(branch string) *PR {
 	if p.w.staged(p, "PR.Base") {
