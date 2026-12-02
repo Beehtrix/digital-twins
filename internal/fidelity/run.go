@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
 )
@@ -95,6 +96,7 @@ func Run(ctx context.Context, root string) (*Report, error) {
 			return nil, err
 		}
 		rec.Header.Recording = s.Name
+		skipped := skipSteps(rec, s)
 		results, err := Replay(ctx, rec, world, Area)
 		if err != nil {
 			return nil, err
@@ -105,7 +107,15 @@ func Run(ctx context.Context, root string) (*Report, error) {
 			}
 		}
 		inherit(results)
-		rep.Scenarios = append(rep.Scenarios, ScenarioResult{Scenario: s, Steps: results})
+		rep.Scenarios = append(rep.Scenarios, ScenarioResult{Scenario: s, Steps: results, SkippedReads: skipped})
 	}
 	return rep, nil
+}
+
+// skipSteps drops the reads the scenario doesn't replay (its SkipPaths) and
+// says how many it dropped.
+func skipSteps(rec *Recording, s Scenario) int {
+	n := len(rec.Steps)
+	rec.Steps = slices.DeleteFunc(rec.Steps, func(st Step) bool { return st.Kind == KindRead && s.skips(st) })
+	return n - len(rec.Steps)
 }

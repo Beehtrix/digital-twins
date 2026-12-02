@@ -1,0 +1,48 @@
+package lab
+
+import (
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
+	"github.com/jay-aye-see-kay/digital-twins/internal/story"
+)
+
+const mergeOKBranch = "capture/merge-ok-20261202T040527Z-"
+
+// mergeOK is captures/20261202T040527Z-merge-ok: sandbox-b #3 to #5 under a
+// rule requiring one approval, each merged a different way, at GitHub's
+// merged_at.
+//
+// The twin's merge takes no commit title, so #3's merge commit has the
+// default message where GitHub's has "Capture merge one" (card 031). Merging
+// #3 a second time (04:06:03) answered the first merge again and changed
+// nothing, so nothing stands for it.
+func mergeOK() []act {
+	b := func(w *story.World) *story.RepoRef { return w.Repo(SandboxB) }
+	one := func(n int, name string, committed, pushed, opened time.Time) []act {
+		branch := mergeOKBranch + name
+		acts := make([]act, 0, 3)
+		acts = append(acts, act{pushed, func(w *story.World) {
+			contentsPush(w, SandboxB, Alpha, branch, "main", "Add a file", branch+".txt", name+"\n", committed)
+		}})
+		return append(acts, openPR(SandboxB, Alpha, "Capture: merge "+name, branch, n, opened)...)
+	}
+	pr := func(w *story.World, n int, who string) *story.PR { return w.Repo(SandboxB).PR(n).By(who) }
+	acts := []act{{dec2(4, 5, 28), func(w *story.World) { b(w).By(Admin).RequireReviews("main", 1, false) }}}
+	acts = append(acts, one(3, "one", dec2(4, 5, 30), dec2(4, 5, 31), dec2(4, 5, 32))...)
+	acts = append(acts,
+		act{dec2(4, 5, 44), func(w *story.World) { pr(w, 3, Bravo).Approve("") }},
+		act{dec2(4, 5, 55), func(w *story.World) { pr(w, 3, Bravo).Merge(gitmodel.MergeCommit) }},
+	)
+	acts = append(acts, one(4, "two", dec2(4, 6, 6), dec2(4, 6, 6), dec2(4, 6, 7))...)
+	acts = append(acts, act{dec2(4, 6, 20), func(w *story.World) { pr(w, 4, Admin).Merge(gitmodel.Squash) }})
+	acts = append(acts, one(5, "three", dec2(4, 6, 31), dec2(4, 6, 32), dec2(4, 6, 33))...)
+	return append(acts,
+		act{dec2(4, 6, 41), func(w *story.World) { pr(w, 5, Bravo).Approve("") }},
+		act{dec2(4, 6, 47), func(w *story.World) { pr(w, 5, Bravo).Merge(gitmodel.Rebase) }},
+		act{dec2(4, 6, 57), func(w *story.World) { b(w).By(Admin).RequireReviews("main", 0, false) }},
+		act{dec2(4, 6, 59), func(w *story.World) { pr(w, 3, Alpha).DeleteHeadBranch() }},
+		act{dec2(4, 7, 0), func(w *story.World) { pr(w, 4, Alpha).DeleteHeadBranch() }},
+		act{dec2(4, 7, 1), func(w *story.World) { pr(w, 5, Alpha).DeleteHeadBranch() }},
+	)
+}

@@ -38,6 +38,15 @@ A scenario's PR number, branch names and IDs are in its files; nothing outside t
 | `issues.sh` | Pull requests read through the issues API (card 026), on `sandbox-a`'s existing PRs: `state`, each `sort` and `direction`, `since`, the filters (`creator`, `assignee`, `labels`, `milestone`, `mentioned`), pages and the `after`/`before` cursors its `Link` gives (followed next, next, prev), each viewer, the 2026-03-10 version, and `issues/{n}` | Nothing |
 | `scopes.sh` | Token scopes as the persona tokens show them (card 028): every implemented REST operation but the App's, as alpha, admin and charlie, with a 404 where one is easy to reach, and five reads anonymously; then GraphQL as alpha and admin: every implemented field of `User`, `Organization` and `Repository`, and the scope-gated fields alone, mixed, twice, aliased and behind fragments | Nothing |
 | `page-cap.sh` | The REST page-size cap, on a public listing of more than 200 rows outside the test org (`cli/cli`'s tags): `per_page` 100, 101 and 1000, and GraphQL `first: 100` on its tags (card 015) | Nothing |
+| `merge-gate.sh` | Merging under a rule requiring one approval (card 031): `mergeable` polled from the open, refused merges (no approval, the author, a wrong `sha`, a bad `merge_method`), main moving under the PR (cleanly, then into a conflict), an approval and a head push that keeps the conflict | Branch protection on `sandbox-b` (removed), a branch (deleted), two commits to `main`, a PR (closed) and a review |
+| `push-lag.sh` | When a push reaches its PR (card 032): three pushes through the contents API, each followed by REST, GraphQL and `/commits` reads for 8 s | A branch (deleted), a PR (closed) |
+| `new-repos.sh` | New repositories (card 033): an empty public one and a private `auto_init` one read every way, again 5 s later, after a first commit; a label put on an issue and deleted with `bug`; both repositories deleted and read | Two repositories, an issue and a label (all deleted) |
+| `merge-ok.sh` | Successful merges under protection (card 031): an approved merge commit, an admin's squash with no approval, an approved rebase, each read after | Branch protection on `sandbox-b` (removed), three branches (deleted), three PRs (merged) and two reviews |
+| `pr-orders.sh` | PR orders (card 035): REST `sort` each way on both sandboxes, GraphQL `pullRequests` and `comments` `orderBy` with two pages, and `cli/cli`'s deep pages | Nothing |
+| `review-extras.sh` | Review extras (card 034): a pending review then submitted, a file-level and a multi-line comment, a pending review deleted, a change request dismissed, read by alpha and bravo after each | A branch (deleted), a PR (closed), reviews and comments |
+| `org-reads.sh` | Organisation reads (card 036): owner-only values and filters, a read member's collaborators reads, `users/{u}/repos` types, `user/repos` `since` and `before`, `permissionSources`, and charlie invited to `private-collab`, accepting and removed | A repository invitation (accepted, then the collaborator removed) |
+| `forks.sh` | Forks (card 037): admin forks `sandbox-a`, opens a PR from a fork branch, pushes again, closes it and deletes the fork, with the fork, the source and the PR read after each | A fork (deleted), a branch on it, a PR (closed) |
+| `validation.sh` | GraphQL parse and validation errors (card 030): one query per rule, pagination argument errors, variables, operations, introspection, and body shapes | Nothing |
 
 The **probe** (`probe` in `pr.sh`) reads one PR the ways a sync does: REST `pulls/{n}`, `issues/{n}`, `issues/{n}/comments`, `pulls/{n}/comments`, `pulls/{n}/reviews`, and one GraphQL query for the PR with its reviews, comments, threads, reaction groups, `reviewDecision` and `mergeable`. Scenarios pause two seconds before each cause, so a bump shows as a change of second.
 
@@ -63,7 +72,7 @@ Tokens never reach a file. If a new kind of identifying value turns up, add it t
 
 ## What the captures show
 
-The runs of 2026-11-29, all as the personas with gh OAuth tokens and `X-GitHub-Api-Version: 2022-11-28` unless the note says otherwise:
+The runs of 2026-11-29 to 2026-12-02, all as the personas with gh OAuth tokens and `X-GitHub-Api-Version: 2022-11-28` unless the note says otherwise:
 
 | Run                                | PRs                             | Files |
 | ---------------------------------- | ------------------------------- | ----- |
@@ -77,6 +86,15 @@ The runs of 2026-11-29, all as the personas with gh OAuth tokens and `X-GitHub-A
 | `20261201T082010Z-diffs`           | `sandbox-a` #7 (closed)         | 65    |
 | `20261201T082222Z-diff-lines`      | `sandbox-a` #8 (closed)         | 44    |
 | `20261201T131250Z-scopes`          | none                            | 184   |
+| `20261202T040121Z-merge-gate`      | `sandbox-b` #2 (closed)         | 156   |
+| `20261202T040335Z-push-lag`        | `sandbox-a` #9 (closed)         | 50    |
+| `20261202T040356Z-new-repos`       | none                            | 82    |
+| `20261202T040527Z-merge-ok`        | `sandbox-b` #3, #4, #5 (merged) | 80    |
+| `20261202T040720Z-pr-orders`       | none                            | 87    |
+| `20261202T040836Z-review-extras`   | `sandbox-a` #10 (closed)        | 121   |
+| `20261202T041114Z-org-reads`       | none                            | 83    |
+| `20261202T041227Z-forks`           | `sandbox-a` #11 (closed)        | 48    |
+| `20261202T041348Z-validation`      | none                            | 89    |
 
 The rules they settle are written into the domain docs, each row marked **captured**:
 
@@ -131,4 +149,16 @@ From `issues` (2026-12-01, replayed as the `issues` scenario; the rules are in [
 - **Validation**: an unknown `state` or a `milestone` with no milestone is a 422 naming the field; an unknown `sort` or `direction` is ignored; an unknown `creator` is an empty list; `since` that isn't ISO 8601 is a 422 with its own message.
 - **`sort=comments`** is `totalCommentsCount`; ties within a count came in an order with no rule.
 
-**Next captures**, in order of value: the finer timing run in [push visibility lag](../tasks/backlog/push-visibility-lag.md); the rest of P1, P4, P5 and P8 listed under [open questions](domain-pull-requests.md#open-questions); whether the repository-wide tie order is stable between two reads; the reader App's view of the same PRs.
+From the runs of 2026-12-02 (all replayed as scenarios of the same names, card 029; what each shows is for cards 030 to 037 to settle, and their divergences are declared by the card that will model them, [fidelity](fidelity.md#declared-divergences)). `merge-gate` and `push-lag` overlapped, on different repositories.
+
+- **`validation`**: every answer is a 200 but a body that isn't JSON (400 "Problems parsing JSON") or isn't an object (400 "Body should be a JSON object"), REST-shaped. Static validation errors have no `data`, a `path` starting with the operation (`["query UnknownField", "viewer", "nope"]`, `[]` for document rules) and a camelCase `extensions.code` with rule-specific fields, several together; parse errors only `message` and `locations`; variable coercion errors `extensions.value` and `problems`, no `path`; pagination argument errors are execution errors with `data` and a `type`; body-level errors ("A query attribute must be specified and must be a string.", "No operation named", "An operation name is required") have their own messages. Introspection works.
+- **`merge-gate`**: with one approval required, bravo's and alpha's merges are 405 "At least 1 approving review is required by reviewers with write access."; a wrong `sha` 409; a bad `merge_method` 422; a conflict 405 "Pull Request has merge conflicts" for bravo and admin, approved or not. Just opened, REST read `mergeable` null for about 2 s, GraphQL `MERGEABLE`/`BLOCKED`/`REVIEW_REQUIRED` with a `potentialMergeCommit` at once. After each commit to main, both read unknown for about a second and came back with a **new test merge commit**, while **`base.sha` and `baseRefOid` kept main's SHA from the open**; the conflicting commit made it `CONFLICTING`/`DIRTY` with no test merge commit. A head push that didn't resolve it stayed `false` on REST and was `UNKNOWN` once on GraphQL. `updatedAt` didn't move on base moves. The last merge attempt (file 152) sent `merge_method: "nope2"`, so it is another 422, not a test of the approval made before the push.
+- **`push-lag`**: each push's commit is dated a second before the contents API answers, and the repository's `pushed_at` is the commit's date. REST read the old head one second after the commit and the new one two to three seconds after, with `updated_at` a second after the commit; `mergeable` was `null` once, about 3 s after the third push, and `true` again by 5 s.
+- **`new-repos`**: GitHub gives every new repository ten default labels (`accessibility`, `bug`, `documentation`, `duplicate`, `enhancement`, `good first issue`, `help wanted`, `invalid`, `question`, `wontfix`). The empty repository has `pushed_at` and `updated_at` 2 s after `created_at` with no commit, `branches` `[]`, `commits` 409 "Git Repository is empty.", `contents/` 404 "This repository is empty." and `readme` 404; the `auto_init` one's `updated_at` and `pushed_at` are a second after `created_at`. Deleted repositories are 404 to everyone and gone from the organisation's list.
+- **`merge-ok`**: an approved merge commit (with a custom `commit_title`), an admin's squash with no approval and an approved rebase all succeed, and merging an already merged PR answers the same 200 again. The base branch's `pushed_at` is a second before `merged_at`; head branches stay until deleted.
+- **`pr-orders`**: the sorts and orders, with their cursors, on both sandboxes. Deleting a branch through the git refs API **moves the repository's `pushed_at`** (sandbox-a's was push-lag's teardown). On `cli/cli`, `per_page=1` pages up to 30000 are 200 and 30001 is 422 "In order to keep the API fast for everyone, pagination is limited for this resource." (so is `per_page=100&page=301`), while `pulls?per_page=100&page=1000` is a 200 with no rows.
+- **`review-extras`**: bravo's pending review is visible to bravo and a 404 to alpha, but its comment counts in alpha's `review_comments`; submitted 23 s later, the comment keeps its pending `created_at`. A file-level comment has `subject_type: file` and `line: 1` on REST, `line` null on GraphQL. A deleted pending review answers 200 with the review.
+- **`org-reads`**: a member with read on a private repository gets 404 for `collaborators`, `collaborators/{u}` and its permission, with an empty `X-Accepted-OAuth-Scopes`; `/users/{u}/repos?type=all` lists public repositories the user has a direct grant on; alpha's GraphQL `collaborators` with `permissionSources` is `INSUFFICIENT_SCOPES` (needs `admin:org`); the invitation's states as card 036 lists them.
+- **`forks`**: the fork has `has_issues` false, its source's `pushed_at` at the moment it was forked, and its parent and source as full repositories without `permissions`; the PR's head fields name the fork until it is deleted, then `head.repo` and `headRepository` are null.
+
+**Next captures**, in order of value: the rest of P1, P4, P5 and P8 listed under [open questions](domain-pull-requests.md#open-questions); whether the repository-wide tie order is stable between two reads; the reader App's view of the same PRs.

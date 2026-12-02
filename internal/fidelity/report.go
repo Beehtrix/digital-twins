@@ -20,8 +20,9 @@ type Report struct {
 
 // ScenarioResult is one scenario's replayed steps.
 type ScenarioResult struct {
-	Scenario Scenario
-	Steps    []StepResult
+	Scenario     Scenario
+	Steps        []StepResult
+	SkippedReads int // reads under the scenario's SkipPaths, not replayed
 }
 
 // Score is a count of compared values and how many diverged.
@@ -132,6 +133,11 @@ func (r *Report) WriteText(w io.Writer) {
 		t.Fidelity(), t.Steps, t.Compared, t.Diverged, t.Unexplained)
 	for _, s := range r.Skipped {
 		p("not replayed: %s: %s\n", s.Name, s.Skip)
+	}
+	for _, sc := range r.Scenarios {
+		if sc.SkippedReads > 0 {
+			p("partly replayed: %s: %d reads not replayed: %s\n", sc.Scenario.Name, sc.SkippedReads, sc.Scenario.SkipWhy)
+		}
 	}
 	r.writeCauses(p)
 	if un := r.Unexplained(); len(un) > 0 {

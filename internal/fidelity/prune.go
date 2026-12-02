@@ -13,7 +13,8 @@ import (
 // pruneQuery removes the fields at the given response paths (a GraphQL
 // error's path, aliases and list indices included) from a query, and any
 // selection left empty with them, and drops variables nothing uses any more.
-// It answers false if the query doesn't parse or nothing was removed.
+// It answers false if the query doesn't parse, nothing was removed, or
+// nothing is left to ask (every field asked for is unimplemented).
 //
 // The replay uses it when the twin answers NOT_IMPLEMENTED: a non-null field
 // it doesn't implement (PullRequest.mergeStateStatus) nulls its whole parent,
@@ -39,7 +40,7 @@ func pruneQuery(query string, paths [][]any) (string, bool) {
 			}
 		}
 	}
-	if !removed {
+	if !removed || !slices.ContainsFunc(doc.Operations, func(op *ast.OperationDefinition) bool { return len(op.SelectionSet) > 0 }) {
 		return "", false
 	}
 	for _, op := range doc.Operations {

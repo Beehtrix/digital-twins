@@ -66,11 +66,11 @@ Each recorded value counts as one comparison, and a missing object counts every 
 **Not implemented.** A divergence under something the twin says it doesn't implement is explained by it:
 
 - REST: a 501 names the operation; `X-Twin-Omitted-Fields` names top-level fields the twin leaves out (`fields.txt`).
-- GraphQL: each `NOT_IMPLEMENTED` error explains divergences under its path (and above it, when a non-null field bubbled up). The replay then asks again **without** those fields, removing any selection left empty and unused variables, and compares that answer, so one unimplemented non-null field (`PullRequest.mergeStateStatus`) doesn't hide the implemented fields beside it.
+- GraphQL: each `NOT_IMPLEMENTED` error explains divergences under its path (and above it, when a non-null field bubbled up). The replay then asks again **without** those fields, removing any selection left empty and unused variables, and compares that answer, so one unimplemented non-null field (`PullRequest.mergeStateStatus`) doesn't hide the implemented fields beside it. When nothing would be left to ask (every root field unimplemented), it doesn't ask again.
 
 ## Declared divergences
 
-`internal/fidelity/declarations.go` lists the divergences accepted for now, each with a **root cause**, a reason, and where the fix is tracked. A declaration matches by scenario, steps (or from a step on), a glob on where (`|` separates alternatives), and kind. Declarations are kept narrow: each names the steps and kinds its cause produces, so a new bug at other steps fails (checked by mutation: making reactions bump the PR's `updatedAt` gives 21 unexplained values). Explained divergences still count against fidelity; they just don't fail. A declaration that explains nothing is **stale** and fails, so the list can't outlive the twin's bugs. Root causes now:
+`internal/fidelity/declarations.go` and the `declarations_*.go` beside it list the divergences accepted for now, each with a **root cause**, a reason, and where the fix is tracked. A declaration matches by scenario, steps (or from a step on), a glob on where (`|` separates alternatives), and kind. Declarations are kept narrow: each names the steps and kinds its cause produces, so a new bug at other steps fails (checked by mutation: making reactions bump the PR's `updatedAt` gives 21 unexplained values). Explained divergences still count against fidelity; they just don't fail. A declaration that explains nothing is **stale** and fails, so the list can't outlive the twin's bugs. Root causes now:
 
 | Cause | Tracked in |
 | --- | --- |
@@ -90,14 +90,28 @@ Each recorded value counts as one comparison, and a missing object counts every 
 | GitHub's `mergeable` window after a push varies (one of four known at 5 s) | [consistency](consistency.md#evidence-and-what-isnt-modelled) (nothing to fix: the lab's 7 s fits the rest) |
 | gqlgen's validation errors | [graphql-validation-errors](../tasks/backlog/graphql-validation-errors.md) |
 | Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
+| Issues that aren't pull requests (`new-repos` reads issue #1) | [issues-domain](../tasks/backlog/issues-domain.md) |
+
+The 2026-12-02 captures' causes are in one file per card that will model them, `declarations_0NN_*.go`, so those cards can work in parallel and each delete its own file (and its line in `Declarations()`) when it is done. Causes they share with the earlier captures (weak ETags, the `mergeable` window, spec gaps) are in `declarations_dec02.go`; `causeTestMerge`, `causeValidation`, `causeAutoInit` and `causeLabels` moved to their card's file, with the earlier declarations that use them left where they were.
+
+| Card | Causes (declarations) |
+| --- | --- |
+| [030](../tasks/ready/030-graphql-validation-errors.md) | gqlgen's validation errors (2 new, beside the earlier one in `reads`) |
+| [031](../tasks/ready/031-merges-and-mergeability.md) | no test merge commit (the earlier declarations); GitHub keeps `base.sha` when the base moves (2); mergeability retested on base moves and kept through a head push (1); the merge moves the base a second before `merged_at` (1) |
+| [032](../tasks/ready/032-push-visibility-lag.md) | a push reaches the PR a second or two late (7); `pushed_at` is the commit's time (2) |
+| [033](../tasks/ready/033-repository-lifecycle.md) | `auto_init`'s commit time (3 new); default labels and label deletion (1 new); empty repository reads (4); repository deletion (4); deleting a branch moves `pushed_at` (1); `contents/` with an empty path isn't routed (2) |
+| [034](../tasks/ready/034-review-extras.md) | pending reviews (3); file-level comments (1) |
+| [035](../tasks/ready/035-pull-request-orders.md) | orders the twin doesn't implement give no cursor for the next page (1) |
+| [036](../tasks/ready/036-outside-collaborators.md) | a read member's collaborators 404 has an empty `X-Accepted-OAuth-Scopes` (1); `users/{u}/repos?type=all` lists direct grants (1); the normaliser takes `user/repos`' `before` for a cursor (1); `permissionSources` needs `admin:org` (1) |
+| [037](../tasks/ready/037-pull-request-forks.md) | a PR whose head is in a fork (2); a fork's own fields (2) |
 
 ## The lab world
 
-`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`), each act at the time GitHub's response gave. `limits` and `scopes` only read, so they have no chapter; the setup carries the profile edits and plan `scopes` shows (bios, the org's description, real account times). It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 2 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
+`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`, and from 2026-12-02 `merge-gate`, `push-lag`, `new-repos`, `merge-ok`, `review-extras`, `org-reads` and `forks`, one file each), each act at the time GitHub's response gave. A contents API push is told at the response's `Date`, its commit dated as the response's commit. Two writes stand in for what the twin can't tell: bravo's pending review then submitted is one review at the submission, and the PR from the fork has its head on a branch of the same name in `sandbox-a` (`RepoForked` makes the fork, but a PR can't take a head in it yet). `limits` and `scopes` only read, so they have no chapter; the setup carries the profile edits and plan `scopes` shows (bios, the org's description, real account times). It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 2 s, `mergeable_push_delay` 7 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
 
 ## Scenarios and scores
 
-`internal/fidelity/scenarios.go` maps each scenario to its capture. `bump-timing` is not replayed yet (the delays it measured are what `updated_at_delay` models: [consistency](consistency.md)), nor `page-cap` (it reads `cli/cli`, which the lab doesn't hold; `edges` covers the cap).
+`internal/fidelity/scenarios.go` maps each scenario to its capture. `bump-timing` is not replayed yet (the delays it measured are what `updated_at_delay` models: [consistency](consistency.md)), nor `page-cap` (it reads `cli/cli`, which the lab doesn't hold; `edges` covers the cap). A scenario's `SkipPaths` leave out reads under a path the same way, step by step: `pr-orders` replays its sandbox reads and skips its 11 `cli/cli` reads, and the report says so.
 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
@@ -111,9 +125,18 @@ Each recorded value counts as one comparison, and a missing object counts every 
 | `limits`          | 94.6%    | 0           |
 | `issues`          | 99.4%    | 0           |
 | `scopes`          | 96.5%    | 0           |
-| total             | 97.0%    | 0           |
+| `merge-gate`      | 94.6%    | 0           |
+| `push-lag`        | 90.7%    | 0           |
+| `new-repos`       | 57.1%    | 0           |
+| `merge-ok`        | 76.6%    | 0           |
+| `pr-orders`       | 45.9%    | 0           |
+| `review-extras`   | 80.9%    | 0           |
+| `org-reads`       | 53.0%    | 0           |
+| `forks`           | 72.4%    | 0           |
+| `validation`      | 79.4%    | 0           |
+| total             | 87.8%    | 0           |
 
-The rest is mostly nested repository fields, `auto_init`'s commit time, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
+The earlier ten total 97.0%. The 2026-12-02 scenarios score lower because most of what they show is cards 030 to 037: `pr-orders` is mostly the unimplemented `pulls/list` sorts, `org-reads` the unimplemented repository lists, `new-repos` empty and deleted repositories, labels and issues. The rest is mostly nested repository fields, `auto_init`'s commit time, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
 
 ## Adding a scenario
 

@@ -26,6 +26,14 @@ type Declared struct {
 	NotImplemented string
 }
 
+// Where globs more than one declaration uses.
+const (
+	// WhereItems is every item of a top-level list, and everything in them.
+	WhereItems = "body[*"
+	// WhereMergeable is REST's mergeable.
+	WhereMergeable = "body.mergeable"
+)
+
 func (d Declared) matches(v Divergence) bool {
 	if d.Scenario != "" && d.Scenario != v.Scenario {
 		return false

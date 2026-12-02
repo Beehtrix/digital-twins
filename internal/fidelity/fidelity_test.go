@@ -119,6 +119,11 @@ func TestPruneQuery(t *testing.T) {
 	if _, ok := pruneQuery(q, [][]any{{"repository", "nope"}}); ok {
 		t.Error("pruned a field that isn't there")
 	}
+	// Nothing left to ask: no second query (pr-orders' COMMENTS order).
+	if got, ok := pruneQuery(`query Q { repository(owner: "o", name: "r") { pullRequests { totalCount } } }`,
+		[][]any{{"repository", "pullRequests"}}); ok {
+		t.Errorf("pruned everything and asked:\n%s", got)
+	}
 }
 
 func TestDeclared(t *testing.T) {
@@ -281,5 +286,24 @@ func TestRepeat(t *testing.T) {
 	}
 	if msg := b.bindTime(3, t1.Add(-time.Second), "step 004 b"); strings.HasPrefix(msg, repeatPrefix) {
 		t.Errorf("a different time is not a repeat: %q", msg)
+	}
+}
+
+// A scenario's SkipPaths drop only the reads under them.
+func TestSkipSteps(t *testing.T) {
+	t.Parallel()
+	step := func(n int, kind, path string) Step {
+		return Step{N: n, Kind: kind, Request: StepRequest{Path: path}}
+	}
+	rec := &Recording{Steps: []Step{
+		step(1, KindRead, "/repos/cli/cli/issues/comments?page=2"),
+		step(2, KindRead, "/repos/ghtwin-lab/sandbox-a/pulls"),
+		step(3, KindWrite, "/repos/cli/cli/issues"),
+	}}
+	if n := skipSteps(rec, Scenario{SkipPaths: []string{"/repos/cli/cli/"}}); n != 1 {
+		t.Errorf("skipped %d, want 1", n)
+	}
+	if len(rec.Steps) != 2 || rec.Steps[0].N != 2 || rec.Steps[1].N != 3 {
+		t.Errorf("left %+v", rec.Steps)
 	}
 }

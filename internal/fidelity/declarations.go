@@ -15,12 +15,8 @@ const (
 	cause304Type     = "Go's net/http drops Content-Type from a 304"
 	causeNested      = "fields.txt leaves out nested repository fields"
 	causeSpecGap     = "GitHub sends fields its REST description doesn't have"
-	causeAutoInit    = "auto_init's commit lands 2 s after the repository on GitHub"
-	causeTestMerge   = "no test merge commit for an open pull request"
-	causeLabels      = "label deletion and default labels are not modelled"
 	causeAsync       = "GitHub's asynchronous writes and bumps"
 	causeMergeable   = "GitHub's mergeable window after a push varies"
-	causeValidation  = "GraphQL validation errors are gqlgen's, not GitHub's"
 	causeSortLag     = "GitHub's sort key lags updatedAt for a few seconds"
 	causeLatestOrder = "GitHub's latestReviews order once followed no rule"
 	causeEdge        = "some errors come from GitHub's edge, with its headers"
@@ -38,7 +34,29 @@ const (
 // first match explains a divergence. A declaration that explains nothing is
 // stale and fails TestReplay.
 func Declarations() []Declared {
-	return slices.Concat(headerDeclarations(), repoDeclarations(), pullDeclarations(), gitDataDeclarations(), graphQLDeclarations(), scopesDeclarations())
+	return slices.Concat(
+		headerDeclarations(), repoDeclarations(), pullDeclarations(), gitDataDeclarations(), graphQLDeclarations(), scopesDeclarations(),
+		// The 2026-12-02 captures (card 029): one file per card that will fix
+		// them, so cards 030 to 037 can each remove their own in parallel. A
+		// card whose file is left empty deletes it and its line here.
+		dec02Declarations(),
+		// card 030: declarations_030_validation.go
+		validationDeclarations(),
+		// card 031: declarations_031_merges.go
+		mergeDeclarations(),
+		// card 032: declarations_032_push_lag.go
+		pushLagDeclarations(),
+		// card 033: declarations_033_repos.go
+		repoLifecycleDeclarations(),
+		// card 034: declarations_034_reviews.go
+		reviewExtrasDeclarations(),
+		// card 035: declarations_035_orders.go
+		ordersDeclarations(),
+		// card 036: declarations_036_org.go
+		orgReadsDeclarations(),
+		// card 037: declarations_037_forks.go
+		forksDeclarations(),
+	)
 }
 
 func headerDeclarations() []Declared {

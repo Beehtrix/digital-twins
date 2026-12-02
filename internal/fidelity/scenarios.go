@@ -11,6 +11,21 @@ type Scenario struct {
 	Name    string // short, as the capture scripts name it: "reads", "ties"
 	Capture string // the capture's directory under captures/
 	Skip    string // why it isn't replayed; empty if it is
+
+	// SkipPaths are request path prefixes whose reads aren't replayed, for a
+	// scenario that also reads outside the lab world; SkipWhy says why.
+	SkipPaths []string
+	SkipWhy   string
+}
+
+// skips says whether a step's read is one the scenario doesn't replay.
+func (s Scenario) skips(st Step) bool {
+	for _, p := range s.SkipPaths {
+		if strings.HasPrefix(st.Request.Path, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // Names of the replayed scenarios.
@@ -25,6 +40,17 @@ const (
 	scLimits         = "limits"
 	scIssues         = "issues"
 	scScopes         = "scopes"
+
+	// The 2026-12-02 captures (card 029).
+	scMergeGate    = "merge-gate"
+	scPushLag      = "push-lag"
+	scNewRepos     = "new-repos"
+	scMergeOK      = "merge-ok"
+	scPROrders     = "pr-orders"
+	scReviewExtras = "review-extras"
+	scOrgReads     = "org-reads"
+	scForks        = "forks"
+	scValidation   = "validation"
 )
 
 // Scenarios lists every capture, in the order the report shows them.
@@ -40,6 +66,17 @@ func Scenarios() []Scenario {
 		{Name: scLimits, Capture: "20261201T083900Z-limits"},
 		{Name: scIssues, Capture: "20261201T093815Z-issues"},
 		{Name: scScopes, Capture: "20261201T131250Z-scopes"},
+		{Name: scMergeGate, Capture: "20261202T040121Z-merge-gate"},
+		{Name: scPushLag, Capture: "20261202T040335Z-push-lag"},
+		{Name: scNewRepos, Capture: "20261202T040356Z-new-repos"},
+		{Name: scMergeOK, Capture: "20261202T040527Z-merge-ok"},
+		//nolint:gosec // G101: a capture's name and a path, not a credential
+		{Name: scPROrders, Capture: "20261202T040720Z-pr-orders", SkipPaths: []string{"/repos/cli/cli/"},
+			SkipWhy: "reads cli/cli's issue comments and pulls for the deep-page cap, which aren't in the lab world (card 035 tests the rule directly)"},
+		{Name: scReviewExtras, Capture: "20261202T040836Z-review-extras"},
+		{Name: scOrgReads, Capture: "20261202T041114Z-org-reads"},
+		{Name: scForks, Capture: "20261202T041227Z-forks"},
+		{Name: scValidation, Capture: "20261202T041348Z-validation"},
 		{Name: "bump-timing", Capture: "20261129T035539Z-bump-timing",
 			Skip: "out of scope: it measures how late GitHub's delayed updatedAt bumps land, which the twin doesn't model (backlog: delayed-updatedat-bumps); its causes are in the lab story"},
 		{Name: "page-cap", Capture: "20261129T125854Z-page-cap",

@@ -85,7 +85,18 @@ type act struct {
 // Tell tells the lab's history from its setup to the last capture.
 func Tell() (*story.World, error) {
 	var acts []act
-	for _, chapter := range [][]act{setup(), prBumps(), reviewDecision(), bumpTiming(), ties(), edges(), diffs(), diffLines()} {
+	for _, chapter := range [][]act{
+		setup(), prBumps(), reviewDecision(), bumpTiming(), ties(), edges(), diffs(), diffLines(),
+		// 2026-12-02, one file each (card 029). validation and pr-orders only
+		// read, so they have no chapter.
+		mergeGate(),
+		pushLag(),
+		newRepos(),
+		mergeOK(),
+		reviewExtras(),
+		orgReads(),
+		forks(),
+	} {
 		acts = append(acts, chapter...)
 	}
 	slices.SortStableFunc(acts, func(a, b act) int { return a.at.Compare(b.at) })
