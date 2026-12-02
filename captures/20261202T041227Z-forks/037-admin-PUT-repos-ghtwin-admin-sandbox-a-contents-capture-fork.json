@@ -1,0 +1,203 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:13:04Z",
+  "persona": "admin",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-admin/sandbox-a/contents/capture/fork-20261202T041227Z.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Again",
+      "branch": "capture/fork-20261202T041227Z",
+      "sha": "47a3690300415288c9368add22bf28f8d7bdf1ee",
+      "content": "ZnJvbSBhIGZvcmsKYWdhaW4K"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:13:05 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2232"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"3abf251837672a1cf6a239d14d474270e129e0661119cb68d1f6d62fa85109dd\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4952"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187682"
+      ],
+      [
+        "x-ratelimit-used",
+        "48"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D762:259556:A62709:1016799:6B0F9AD0"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "fork-20261202T041227Z.txt",
+        "path": "capture/fork-20261202T041227Z.txt",
+        "sha": "ed9ea4401f88a72779517533efc301de56f25753",
+        "size": 18,
+        "url": "https://api.github.com/repos/ghtwin-admin/sandbox-a/contents/capture/fork-20261202T041227Z.txt?ref=capture/fork-20261202T041227Z",
+        "html_url": "https://github.com/ghtwin-admin/sandbox-a/blob/capture/fork-20261202T041227Z/capture/fork-20261202T041227Z.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-admin/sandbox-a/git/blobs/ed9ea4401f88a72779517533efc301de56f25753",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-admin/sandbox-a/capture/fork-20261202T041227Z/capture/fork-20261202T041227Z.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-admin/sandbox-a/contents/capture/fork-20261202T041227Z.txt?ref=capture/fork-20261202T041227Z",
+          "git": "https://api.github.com/repos/ghtwin-admin/sandbox-a/git/blobs/ed9ea4401f88a72779517533efc301de56f25753",
+          "html": "https://github.com/ghtwin-admin/sandbox-a/blob/capture/fork-20261202T041227Z/capture/fork-20261202T041227Z.txt"
+        }
+      },
+      "commit": {
+        "sha": "4e0b18621e15cf46b553cb915285e03d6c07a69e",
+        "node_id": "C_kwDOWDo969oAKDRlMGIxODYyMWUxNWNmNDZiNTUzY2I5MTUyODVlMDNkNmMwN2E2OWU",
+        "url": "https://api.github.com/repos/ghtwin-admin/sandbox-a/git/commits/4e0b18621e15cf46b553cb915285e03d6c07a69e",
+        "html_url": "https://github.com/ghtwin-admin/sandbox-a/commit/4e0b18621e15cf46b553cb915285e03d6c07a69e",
+        "author": {
+          "name": "ghtwin-admin",
+          "email": "362305765+ghtwin-admin@users.noreply.github.com",
+          "date": "2026-12-02T04:13:04Z"
+        },
+        "committer": {
+          "name": "ghtwin-admin",
+          "email": "362305765+ghtwin-admin@users.noreply.github.com",
+          "date": "2026-12-02T04:13:04Z"
+        },
+        "tree": {
+          "sha": "7d5295740ed4684c22acac7737a169f4fce7b595",
+          "url": "https://api.github.com/repos/ghtwin-admin/sandbox-a/git/trees/7d5295740ed4684c22acac7737a169f4fce7b595"
+        },
+        "message": "Again",
+        "parents": [
+          {
+            "sha": "0c6cc86cf93145ff244a0fc9992a5c7fd0772b36",
+            "url": "https://api.github.com/repos/ghtwin-admin/sandbox-a/git/commits/0c6cc86cf93145ff244a0fc9992a5c7fd0772b36",
+            "html_url": "https://github.com/ghtwin-admin/sandbox-a/commit/0c6cc86cf93145ff244a0fc9992a5c7fd0772b36"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

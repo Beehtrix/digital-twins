@@ -1,0 +1,5 @@
+{
+  "kind": "note",
+  "text": "teardown: close, delete the fork, read the PR once more",
+  "captured_at": "2026-12-02T04:13:15Z"
+}

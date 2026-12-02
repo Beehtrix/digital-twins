@@ -1,0 +1,163 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:04:40Z",
+  "persona": "admin",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-empty-20261202t040356z/contents/",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "content-length",
+        "867"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:04:40 GMT"
+      ],
+      [
+        "etag",
+        "\"444a8fa98e219b9ee8585973bba9425676aba452\""
+      ],
+      [
+        "last-modified",
+        "Wed, 02 Dec 2026 04:03:58 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP, Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4949"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187592"
+      ],
+      [
+        "x-ratelimit-used",
+        "51"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D598:D2F0C:9EDCD7:F88E50:6B0F98D8"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "name": "README.md",
+        "path": "README.md",
+        "sha": "45b983be36b73c0788dc9cbcb76cbb80fc7bb057",
+        "size": 3,
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-empty-20261202t040356z/contents/README.md?ref=main",
+        "html_url": "https://github.com/ghtwin-lab/cap-empty-20261202t040356z/blob/main/README.md",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/cap-empty-20261202t040356z/git/blobs/45b983be36b73c0788dc9cbcb76cbb80fc7bb057",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/cap-empty-20261202t040356z/main/README.md",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/cap-empty-20261202t040356z/contents/README.md?ref=main",
+          "git": "https://api.github.com/repos/ghtwin-lab/cap-empty-20261202t040356z/git/blobs/45b983be36b73c0788dc9cbcb76cbb80fc7bb057",
+          "html": "https://github.com/ghtwin-lab/cap-empty-20261202t040356z/blob/main/README.md"
+        }
+      }
+    ]
+  }
+}

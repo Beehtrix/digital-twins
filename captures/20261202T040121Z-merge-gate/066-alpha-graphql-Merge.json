@@ -1,0 +1,154 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:02:19Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Merge($owner: String!, $name: String!, $number: Int!) {\n  repository(owner: $owner, name: $name) { pullRequest(number: $number) {\n    number updatedAt mergeable mergeStateStatus reviewDecision headRefOid baseRefOid potentialMergeCommit { oid } } } }",
+      "variables": {
+        "owner": "ghtwin-lab",
+        "name": "sandbox-b",
+        "number": 2
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:02:20 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4983"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187623"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "17"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "D4D8:3389A3:A533A0:FE1D4B:6B0F984B"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "number": 2,
+            "updatedAt": "2026-12-02T04:01:26Z",
+            "mergeable": "MERGEABLE",
+            "mergeStateStatus": "BLOCKED",
+            "reviewDecision": "REVIEW_REQUIRED",
+            "headRefOid": "65a2ee4c0ef79be2fb02e7c5a6fd10625534194d",
+            "baseRefOid": "1c4da06d1a0726d8724b9fc8ec301274c7cb9e97",
+            "potentialMergeCommit": {
+              "oid": "7b802f19d3f4236578517cb2c4181082f14fc99f"
+            }
+          }
+        }
+      }
+    }
+  }
+}

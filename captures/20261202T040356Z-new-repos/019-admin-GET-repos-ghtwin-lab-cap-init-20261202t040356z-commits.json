@@ -1,0 +1,223 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:04:11Z",
+  "persona": "admin",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/commits",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:04:12 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "4174"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"1782af03fc0e7f4d09ad378c0b2d347dbf3ce3f7b54e6a3c85949aecc7c6b109\""
+      ],
+      [
+        "last-modified",
+        "Wed, 02 Dec 2026 04:04:08 GMT"
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4987"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187682"
+      ],
+      [
+        "x-ratelimit-used",
+        "13"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D55F:3389A3:A5D53C:FF178F:6B0F98BB"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "sha": "aa868c5237ecd517e871fa6a9e29e709a7c72de2",
+        "node_id": "C_kwDOWDolhtoAKGFhODY4YzUyMzdlY2Q1MTdlODcxZmE2YTllMjllNzA5YTdjNzJkZTI",
+        "commit": {
+          "author": {
+            "name": "ghtwin-admin",
+            "email": "362305765+ghtwin-admin@users.noreply.github.com",
+            "date": "2026-12-02T04:04:08Z"
+          },
+          "committer": {
+            "name": "GitHub",
+            "email": "noreply@github.com",
+            "date": "2026-12-02T04:04:08Z"
+          },
+          "message": "Initial commit",
+          "tree": {
+            "sha": "1366916ad27fbe96301fb8cf81ff2e63e359b12c",
+            "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/git/trees/1366916ad27fbe96301fb8cf81ff2e63e359b12c"
+          },
+          "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/git/commits/aa868c5237ecd517e871fa6a9e29e709a7c72de2",
+          "comment_count": 0,
+          "verification": {
+            "verified": true,
+            "reason": "valid",
+            "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrD5i4CRC1aQ7uu5UhlAAANfUQAG3BbUF4TBMeWKNhtCyru1sn\nlbjhvdg6+FrPNO7rD1OiALI8b6776a4bnmBzJQmKld5QkYdd4Zum9TpPZC9Ea0v0\nJUMNuHq/1HsVtePS9aVtOAvACFsZtaCiO68NaVXIdutm+3sAplMfmloGNqn1BGVz\nxXeKiKsCbhfosOFeML7LoyDlVh+2oFi5Y66V/Yl1R+E6A/UsfqvYbV/UQxLTxdI9\ntAX5FU53Z3mGjJXifBbluvrr2+qy70W6mFINzzN3cY84v/wg+veywgv1xR1F+M25\nNo5AnhyISZlmmk7ePewocFzWCo0lwb1EJTgQUYVvefp2vzYKq5gtuZb7x8refXqp\nfDGzyo7e0t1L3sc4RJnjchh4hlL/oOT36sqWG4HkRP5haxgA2Kl4a0Lf0t2CBY2g\n1z4HV7PFe7wAgBMcCeSIJTayuFLZRgqvjhhXs8OAurAVdm+66qpkFmqyWGktLmzW\nv0lyk89ohYyZqr555QTKHtQPJ8/SzZEEZwUwnSROHO7quVEHihfpg+MfYr/Wn9H3\n481dEd8hzBDw1Z5yI4ZZ+ct+V0JvMu3BcBeplCT8YGkjSViNB3zqlWKI4jMuWNTe\nJPtMShZKJ5/mPqA0gfaboFojt24Q5oviDjpQ3/XqgkFf/AS2X5cU9ysW9g56anOk\n+GbbOn7z1FJGmLNWHmEJ\n=6A09\n-----END PGP SIGNATURE-----\n",
+            "payload": "tree 1366916ad27fbe96301fb8cf81ff2e63e359b12c\nauthor ghtwin-admin <362305765+ghtwin-admin@users.noreply.github.com> 1796184248 +1100\ncommitter GitHub <noreply@github.com> 1796184248 +1100\n\nInitial commit",
+            "verified_at": "2026-12-02T04:04:09Z"
+          }
+        },
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/commits/aa868c5237ecd517e871fa6a9e29e709a7c72de2",
+        "html_url": "https://github.com/ghtwin-lab/cap-init-20261202t040356z/commit/aa868c5237ecd517e871fa6a9e29e709a7c72de2",
+        "comments_url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/commits/aa868c5237ecd517e871fa6a9e29e709a7c72de2/comments",
+        "author": {
+          "login": "ghtwin-admin",
+          "id": 362305765,
+          "node_id": "U_kgDOFZhY5Q",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362305765?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-admin",
+          "html_url": "https://github.com/ghtwin-admin",
+          "followers_url": "https://api.github.com/users/ghtwin-admin/followers",
+          "following_url": "https://api.github.com/users/ghtwin-admin/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-admin/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-admin/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-admin/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-admin/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-admin/repos",
+          "events_url": "https://api.github.com/users/ghtwin-admin/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-admin/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "committer": {
+          "login": "web-flow",
+          "id": 19864447,
+          "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+          "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/web-flow",
+          "html_url": "https://github.com/web-flow",
+          "followers_url": "https://api.github.com/users/web-flow/followers",
+          "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+          "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+          "organizations_url": "https://api.github.com/users/web-flow/orgs",
+          "repos_url": "https://api.github.com/users/web-flow/repos",
+          "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/web-flow/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "parents": []
+      }
+    ]
+  }
+}

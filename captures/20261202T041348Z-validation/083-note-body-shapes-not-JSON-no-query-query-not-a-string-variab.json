@@ -1,0 +1,5 @@
+{
+  "kind": "note",
+  "text": "body shapes: not JSON, no query, query not a string, variables not an object",
+  "captured_at": "2026-12-02T04:14:12Z"
+}

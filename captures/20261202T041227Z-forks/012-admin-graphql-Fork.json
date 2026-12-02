@@ -1,0 +1,164 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:12:39Z",
+  "persona": "admin",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Fork { repository(owner: \"ghtwin-admin\", name: \"sandbox-a\") { nameWithOwner isFork forkCount createdAt pushedAt\n  parent { nameWithOwner } defaultBranchRef { name target { oid } } viewerPermission } src: repository(owner: \"ghtwin-lab\", name: \"sandbox-a\") { forkCount forks(first: 5) { totalCount nodes { nameWithOwner } } } }",
+      "variables": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:12:39 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4990"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187846"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "10"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "D74A:259556:A6061A:10132FE:6B0F9AB7"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "nameWithOwner": "ghtwin-admin/sandbox-a",
+          "isFork": true,
+          "forkCount": 0,
+          "createdAt": "2026-12-02T04:12:28Z",
+          "pushedAt": "2026-12-02T04:10:39Z",
+          "parent": {
+            "nameWithOwner": "ghtwin-lab/sandbox-a"
+          },
+          "defaultBranchRef": {
+            "name": "main",
+            "target": {
+              "oid": "4ed2858930a50fe1f7781e069901f707207815a7"
+            }
+          },
+          "viewerPermission": "ADMIN"
+        },
+        "src": {
+          "forkCount": 1,
+          "forks": {
+            "totalCount": 1,
+            "nodes": [
+              {
+                "nameWithOwner": "ghtwin-admin/sandbox-a"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

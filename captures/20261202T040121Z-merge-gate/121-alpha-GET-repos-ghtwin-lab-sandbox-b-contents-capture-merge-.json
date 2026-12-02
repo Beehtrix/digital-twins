@@ -1,0 +1,163 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:03:11Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/merge-20261202T040121Z.txt?ref=capture/merge-20261202T040121Z",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "content-length",
+        "1099"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:03:11 GMT"
+      ],
+      [
+        "etag",
+        "\"4cb29ea38f70d7c61b2a3a25b02e3bdf44905402\""
+      ],
+      [
+        "last-modified",
+        "Wed, 02 Dec 2026 04:01:25 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP, Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4955"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187683"
+      ],
+      [
+        "x-ratelimit-used",
+        "45"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D512:29AC62:A1CCCB:FB26BF:6B0F987F"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "name": "merge-20261202T040121Z.txt",
+      "path": "capture/merge-20261202T040121Z.txt",
+      "sha": "4cb29ea38f70d7c61b2a3a25b02e3bdf44905402",
+      "size": 14,
+      "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/merge-20261202T040121Z.txt?ref=capture/merge-20261202T040121Z",
+      "html_url": "https://github.com/ghtwin-lab/sandbox-b/blob/capture/merge-20261202T040121Z/capture/merge-20261202T040121Z.txt",
+      "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/4cb29ea38f70d7c61b2a3a25b02e3bdf44905402",
+      "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-b/capture/merge-20261202T040121Z/capture/merge-20261202T040121Z.txt",
+      "type": "file",
+      "content": "b25lCnR3bwp0aHJlZQo=\n",
+      "encoding": "base64",
+      "_links": {
+        "self": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/merge-20261202T040121Z.txt?ref=capture/merge-20261202T040121Z",
+        "git": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/4cb29ea38f70d7c61b2a3a25b02e3bdf44905402",
+        "html": "https://github.com/ghtwin-lab/sandbox-b/blob/capture/merge-20261202T040121Z/capture/merge-20261202T040121Z.txt"
+      }
+    }
+  }
+}

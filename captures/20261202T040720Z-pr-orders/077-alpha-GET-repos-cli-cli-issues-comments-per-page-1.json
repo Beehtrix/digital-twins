@@ -1,0 +1,194 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:07:57Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/cli/cli/issues/comments?per_page=1",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:07:58 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "1895"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"70fbb7d7a8077da7a971c517d43a07b10cd36431251d75f7ce7f9a3bfbd82a9d\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "link",
+        "<https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=2>; rel=\"next\", <https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=30000>; rel=\"last\""
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4838"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187683"
+      ],
+      [
+        "x-ratelimit-used",
+        "162"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D65A:15B36F:A18ABA:FB6F7C:6B0F999D"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "url": "https://api.github.com/repos/cli/cli/issues/comments/539473254",
+        "html_url": "https://github.com/cli/cli/issues/4#issuecomment-539473254",
+        "issue_url": "https://api.github.com/repos/cli/cli/issues/4",
+        "id": 539473254,
+        "node_id": "MDEyOklzc3VlQ29tbWVudDUzOTQ3MzI1NA==",
+        "user": {
+          "login": "mislav",
+          "id": 887,
+          "node_id": "MDQ6VXNlcjg4Nw==",
+          "avatar_url": "https://avatars.githubusercontent.com/u/887?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/mislav",
+          "html_url": "https://github.com/mislav",
+          "followers_url": "https://api.github.com/users/mislav/followers",
+          "following_url": "https://api.github.com/users/mislav/following{/other_user}",
+          "gists_url": "https://api.github.com/users/mislav/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/mislav/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/mislav/subscriptions",
+          "organizations_url": "https://api.github.com/users/mislav/orgs",
+          "repos_url": "https://api.github.com/users/mislav/repos",
+          "events_url": "https://api.github.com/users/mislav/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/mislav/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "created_at": "2019-10-08T11:38:31Z",
+        "updated_at": "2019-10-08T11:46:03Z",
+        "body": "Re: \"Reimagine how the app determines its context\": my intent was not to suggest that all the goals I've outlined in #2 are reachable within the course of a week. Rather, I had imagined this as something to keep in mind _over the long term_ as we develop prototype and stable features and perform mini-refactoring of underlying mechanisms as we go along.",
+        "author_association": "CONTRIBUTOR",
+        "pin": null,
+        "reactions": {
+          "url": "https://api.github.com/repos/cli/cli/issues/comments/539473254/reactions",
+          "total_count": 3,
+          "+1": 1,
+          "-1": 0,
+          "laugh": 0,
+          "hooray": 0,
+          "confused": 0,
+          "heart": 2,
+          "rocket": 0,
+          "eyes": 0
+        },
+        "performed_via_github_app": null,
+        "minimized": null
+      }
+    ]
+  }
+}

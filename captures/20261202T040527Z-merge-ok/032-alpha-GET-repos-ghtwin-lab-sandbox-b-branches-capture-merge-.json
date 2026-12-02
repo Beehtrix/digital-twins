@@ -1,0 +1,240 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:06:02Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/branches/capture/merge-ok-20261202T040527Z-one",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:06:03 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "3911"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"94025be25228fb3b92b73787cde4a5b5990a6bacbdbbb339826028cce25adc89\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4887"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187683"
+      ],
+      [
+        "x-ratelimit-used",
+        "113"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D5E5:1DEBA3:A14F34:FB1D75:6B0F992A"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "name": "capture/merge-ok-20261202T040527Z-one",
+      "commit": {
+        "sha": "3335479a0a4e582c345d787c5926ec8fa9797031",
+        "node_id": "C_kwDOV_Kj5doAKDMzMzU0NzlhMGE0ZTU4MmMzNDVkNzg3YzU5MjZlYzhmYTk3OTcwMzE",
+        "commit": {
+          "author": {
+            "name": "ghtwin-alpha",
+            "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+            "date": "2026-12-02T04:05:30Z"
+          },
+          "committer": {
+            "name": "ghtwin-alpha",
+            "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+            "date": "2026-12-02T04:05:30Z"
+          },
+          "message": "Add a file",
+          "tree": {
+            "sha": "805e8b34daf5b06f5006e6bc40a0057a7f42036b",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/trees/805e8b34daf5b06f5006e6bc40a0057a7f42036b"
+          },
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/commits/3335479a0a4e582c345d787c5926ec8fa9797031",
+          "comment_count": 0,
+          "verification": {
+            "verified": false,
+            "reason": "unsigned",
+            "signature": null,
+            "payload": null,
+            "verified_at": null
+          }
+        },
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/commits/3335479a0a4e582c345d787c5926ec8fa9797031",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-b/commit/3335479a0a4e582c345d787c5926ec8fa9797031",
+        "comments_url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/commits/3335479a0a4e582c345d787c5926ec8fa9797031/comments",
+        "author": {
+          "login": "ghtwin-alpha",
+          "id": 362317378,
+          "node_id": "U_kgDOFZiGQg",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362317378?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-alpha",
+          "html_url": "https://github.com/ghtwin-alpha",
+          "followers_url": "https://api.github.com/users/ghtwin-alpha/followers",
+          "following_url": "https://api.github.com/users/ghtwin-alpha/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-alpha/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-alpha/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-alpha/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-alpha/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-alpha/repos",
+          "events_url": "https://api.github.com/users/ghtwin-alpha/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-alpha/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "committer": {
+          "login": "ghtwin-alpha",
+          "id": 362317378,
+          "node_id": "U_kgDOFZiGQg",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362317378?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-alpha",
+          "html_url": "https://github.com/ghtwin-alpha",
+          "followers_url": "https://api.github.com/users/ghtwin-alpha/followers",
+          "following_url": "https://api.github.com/users/ghtwin-alpha/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-alpha/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-alpha/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-alpha/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-alpha/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-alpha/repos",
+          "events_url": "https://api.github.com/users/ghtwin-alpha/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-alpha/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "parents": [
+          {
+            "sha": "36032985590a9f30da298eaff03f39b84ef4549e",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/commits/36032985590a9f30da298eaff03f39b84ef4549e",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-b/commit/36032985590a9f30da298eaff03f39b84ef4549e"
+          }
+        ]
+      },
+      "_links": {
+        "self": "https://api.github.com/repos/ghtwin-lab/sandbox-b/branches/capture/merge-ok-20261202T040527Z-one",
+        "html": "https://github.com/ghtwin-lab/sandbox-b/tree/capture/merge-ok-20261202T040527Z-one"
+      },
+      "protected": false,
+      "protection": {
+        "enabled": false,
+        "required_status_checks": {
+          "enforcement_level": "off",
+          "contexts": [],
+          "checks": []
+        }
+      },
+      "protection_url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/branches/capture/merge-ok-20261202T040527Z-one/protection"
+    }
+  }
+}

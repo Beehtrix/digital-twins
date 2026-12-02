@@ -1,0 +1,172 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:07:54Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Comments { repository(owner: \"ghtwin-lab\", name: \"sandbox-a\") { pullRequest(number: 6) {\n    comments(first: 3, after: \"Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOVQxMzo1MjoyMVrPAAAAAbCK-OU=\", orderBy: {field: UPDATED_AT, direction: ASC}) { pageInfo { endCursor hasNextPage }\n      edges { cursor node { databaseId createdAt updatedAt } } } } } }",
+      "variables": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:07:55 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4887"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187622"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "113"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "D657:1B1E38:A4D9F9:FF464C:6B0F999A"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "comments": {
+              "pageInfo": {
+                "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOVQxMzo1MjoyMVrPAAAAAbCK-PU=",
+                "hasNextPage": true
+              },
+              "edges": [
+                {
+                  "cursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOVQxMzo1MjoyMVrPAAAAAbCK-Ok=",
+                  "node": {
+                    "databaseId": 7256865001,
+                    "createdAt": "2026-11-29T13:52:21Z",
+                    "updatedAt": "2026-11-29T13:52:21Z"
+                  }
+                },
+                {
+                  "cursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOVQxMzo1MjoyMVrPAAAAAbCK-PE=",
+                  "node": {
+                    "databaseId": 7256865009,
+                    "createdAt": "2026-11-29T13:52:21Z",
+                    "updatedAt": "2026-11-29T13:52:21Z"
+                  }
+                },
+                {
+                  "cursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOVQxMzo1MjoyMVrPAAAAAbCK-PU=",
+                  "node": {
+                    "databaseId": 7256865013,
+                    "createdAt": "2026-11-29T13:52:21Z",
+                    "updatedAt": "2026-11-29T13:52:21Z"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

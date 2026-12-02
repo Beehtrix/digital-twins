@@ -1,0 +1,202 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:02:02Z",
+  "persona": "admin",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/base-20261202T040121Z.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Move main",
+      "branch": "main",
+      "content": "dW5yZWxhdGVkCg=="
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:02:04 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2087"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"7a96f198e6a37a1dec760148eeafbca3ff591c5cc5ebf8f1c89b21707498f20d\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4998"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187682"
+      ],
+      [
+        "x-ratelimit-used",
+        "2"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D4C3:8A729:30AFF7:4BA78B:6B0F983A"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "base-20261202T040121Z.txt",
+        "path": "capture/base-20261202T040121Z.txt",
+        "sha": "c21c9352f7526e9576892a6631e0e8cf1fccd34d",
+        "size": 10,
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/base-20261202T040121Z.txt?ref=main",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-b/blob/main/capture/base-20261202T040121Z.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/c21c9352f7526e9576892a6631e0e8cf1fccd34d",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-b/main/capture/base-20261202T040121Z.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/base-20261202T040121Z.txt?ref=main",
+          "git": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/c21c9352f7526e9576892a6631e0e8cf1fccd34d",
+          "html": "https://github.com/ghtwin-lab/sandbox-b/blob/main/capture/base-20261202T040121Z.txt"
+        }
+      },
+      "commit": {
+        "sha": "0aa4eeff80e178148b7dc3a45bc124d9134b33ca",
+        "node_id": "C_kwDOV_Kj5doAKDBhYTRlZWZmODBlMTc4MTQ4YjdkYzNhNDViYzEyNGQ5MTM0YjMzY2E",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/commits/0aa4eeff80e178148b7dc3a45bc124d9134b33ca",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-b/commit/0aa4eeff80e178148b7dc3a45bc124d9134b33ca",
+        "author": {
+          "name": "ghtwin-admin",
+          "email": "362305765+ghtwin-admin@users.noreply.github.com",
+          "date": "2026-12-02T04:02:03Z"
+        },
+        "committer": {
+          "name": "ghtwin-admin",
+          "email": "362305765+ghtwin-admin@users.noreply.github.com",
+          "date": "2026-12-02T04:02:03Z"
+        },
+        "tree": {
+          "sha": "74d5904705e868cf5234351b3be3babb4d5dbd73",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/trees/74d5904705e868cf5234351b3be3babb4d5dbd73"
+        },
+        "message": "Move main",
+        "parents": [
+          {
+            "sha": "1c4da06d1a0726d8724b9fc8ec301274c7cb9e97",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/commits/1c4da06d1a0726d8724b9fc8ec301274c7cb9e97",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-b/commit/1c4da06d1a0726d8724b9fc8ec301274c7cb9e97"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

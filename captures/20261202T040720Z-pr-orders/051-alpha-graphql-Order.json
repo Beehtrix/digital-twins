@@ -1,0 +1,191 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:07:43Z",
+  "persona": "alpha",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Order($name: String!, $o: IssueOrder!, $after: String) { repository(owner: \"ghtwin-lab\", name: $name) {\n    pullRequests(first: 3, states: [OPEN, CLOSED, MERGED], orderBy: $o, after: $after) { totalCount\n      pageInfo { hasNextPage hasPreviousPage startCursor endCursor }\n      edges { cursor node { number createdAt updatedAt totalCommentsCount comments { totalCount } } } } } }",
+      "variables": {
+        "name": "sandbox-a",
+        "o": {
+          "field": "UPDATED_AT",
+          "direction": "DESC"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:07:43 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4899"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187622"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "101"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "D648:F935D:A273CF:FC4E63:6B0F998F"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequests": {
+            "totalCount": 9,
+            "pageInfo": {
+              "hasNextPage": true,
+              "hasPreviousPage": false,
+              "startCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wMlQwNDowNTowMlrPAAAAAU3C_oY=",
+              "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wMVQwODoyMTozMlrPAAAAAUyz1K0="
+            },
+            "edges": [
+              {
+                "cursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wMlQwNDowNTowMlrPAAAAAU3C_oY=",
+                "node": {
+                  "number": 9,
+                  "createdAt": "2026-12-02T04:03:39Z",
+                  "updatedAt": "2026-12-02T04:05:02Z",
+                  "totalCommentsCount": 0,
+                  "comments": {
+                    "totalCount": 0
+                  }
+                }
+              },
+              {
+                "cursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wMVQwODoyMzoxOFrPAAAAAUy0QEs=",
+                "node": {
+                  "number": 8,
+                  "createdAt": "2026-12-01T08:22:55Z",
+                  "updatedAt": "2026-12-01T08:23:18Z",
+                  "totalCommentsCount": 0,
+                  "comments": {
+                    "totalCount": 0
+                  }
+                }
+              },
+              {
+                "cursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wMVQwODoyMTozMlrPAAAAAUyz1K0=",
+                "node": {
+                  "number": 7,
+                  "createdAt": "2026-12-01T08:20:59Z",
+                  "updatedAt": "2026-12-01T08:21:32Z",
+                  "totalCommentsCount": 3,
+                  "comments": {
+                    "totalCount": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

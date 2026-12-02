@@ -1,0 +1,194 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:08:07Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/cli/cli/issues/comments?per_page=1&page=30000",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:08:08 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "1566"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"fa08c496345f3bf159158614d0ffe0e973a6104901b0664b41c6c98136ba6510\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "link",
+        "<https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=29999>; rel=\"prev\", <https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=1>; rel=\"first\""
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4833"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187683"
+      ],
+      [
+        "x-ratelimit-used",
+        "167"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D65F:22DBA8:A11919:FB69AD:6B0F99A7"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "url": "https://api.github.com/repos/cli/cli/issues/comments/6063061364",
+        "html_url": "https://github.com/cli/cli/issues/12459#issuecomment-6063061364",
+        "issue_url": "https://api.github.com/repos/cli/cli/issues/12459",
+        "id": 6063061364,
+        "node_id": "IC_kwDODKw3uc8AAAABaWL5dA",
+        "user": {
+          "login": "ValTM",
+          "id": 13023509,
+          "node_id": "MDQ6VXNlcjEzMDIzNTA5",
+          "avatar_url": "https://avatars.githubusercontent.com/u/13023509?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ValTM",
+          "html_url": "https://github.com/ValTM",
+          "followers_url": "https://api.github.com/users/ValTM/followers",
+          "following_url": "https://api.github.com/users/ValTM/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ValTM/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ValTM/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ValTM/subscriptions",
+          "organizations_url": "https://api.github.com/users/ValTM/orgs",
+          "repos_url": "https://api.github.com/users/ValTM/repos",
+          "events_url": "https://api.github.com/users/ValTM/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ValTM/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "created_at": "2026-10-08T15:17:44Z",
+        "updated_at": "2026-10-08T15:17:44Z",
+        "body": "I also need this functionality.",
+        "author_association": "NONE",
+        "pin": null,
+        "reactions": {
+          "url": "https://api.github.com/repos/cli/cli/issues/comments/6063061364/reactions",
+          "total_count": 0,
+          "+1": 0,
+          "-1": 0,
+          "laugh": 0,
+          "hooray": 0,
+          "confused": 0,
+          "heart": 0,
+          "rocket": 0,
+          "eyes": 0
+        },
+        "performed_via_github_app": null,
+        "minimized": null
+      }
+    ]
+  }
+}

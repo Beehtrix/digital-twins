@@ -1,0 +1,5 @@
+{
+  "kind": "note",
+  "text": "teardown: close, unprotect, delete the branch and base file",
+  "captured_at": "2026-12-02T04:03:40Z"
+}

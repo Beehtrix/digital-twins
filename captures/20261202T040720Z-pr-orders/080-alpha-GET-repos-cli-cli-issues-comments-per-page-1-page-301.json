@@ -1,0 +1,194 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:08:04Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/cli/cli/issues/comments?per_page=1&page=301",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:08:04 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "1579"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"2e76a875a74cf5057afde91f27f7a29ccd422814d3f958e1d7c28e32675558ad\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "link",
+        "<https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=300>; rel=\"prev\", <https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=302>; rel=\"next\", <https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=30000>; rel=\"last\", <https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=1>; rel=\"first\""
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4835"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187683"
+      ],
+      [
+        "x-ratelimit-used",
+        "165"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D65D:1B5863:A2B21C:FD07DB:6B0F99A4"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "url": "https://api.github.com/repos/cli/cli/issues/comments/580937724",
+        "html_url": "https://github.com/cli/cli/issues/286#issuecomment-580937724",
+        "issue_url": "https://api.github.com/repos/cli/cli/issues/286",
+        "id": 580937724,
+        "node_id": "MDEyOklzc3VlQ29tbWVudDU4MDkzNzcyNA==",
+        "user": {
+          "login": "travi",
+          "id": 126441,
+          "node_id": "MDQ6VXNlcjEyNjQ0MQ==",
+          "avatar_url": "https://avatars.githubusercontent.com/u/126441?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/travi",
+          "html_url": "https://github.com/travi",
+          "followers_url": "https://api.github.com/users/travi/followers",
+          "following_url": "https://api.github.com/users/travi/following{/other_user}",
+          "gists_url": "https://api.github.com/users/travi/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/travi/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/travi/subscriptions",
+          "organizations_url": "https://api.github.com/users/travi/orgs",
+          "repos_url": "https://api.github.com/users/travi/repos",
+          "events_url": "https://api.github.com/users/travi/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/travi/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "created_at": "2020-01-31T22:24:23Z",
+        "updated_at": "2020-01-31T22:24:23Z",
+        "body": "is this tool compatible with a `.netrc` file?",
+        "author_association": "NONE",
+        "pin": null,
+        "reactions": {
+          "url": "https://api.github.com/repos/cli/cli/issues/comments/580937724/reactions",
+          "total_count": 0,
+          "+1": 0,
+          "-1": 0,
+          "laugh": 0,
+          "hooray": 0,
+          "confused": 0,
+          "heart": 0,
+          "rocket": 0,
+          "eyes": 0
+        },
+        "performed_via_github_app": null,
+        "minimized": null
+      }
+    ]
+  }
+}

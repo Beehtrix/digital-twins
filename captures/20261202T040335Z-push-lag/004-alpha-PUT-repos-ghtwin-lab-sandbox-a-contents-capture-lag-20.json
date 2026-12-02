@@ -1,0 +1,202 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:03:37Z",
+  "persona": "alpha",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/lag-20261202T040335Z.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Add the lag file",
+      "branch": "capture/lag-20261202T040335Z",
+      "content": "YQo="
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:03:38 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2206"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"4ba416792854ed6752f2c74ba64e5d65b53c3ea814714dd332f36c5c63229fc7\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4992"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187685"
+      ],
+      [
+        "x-ratelimit-used",
+        "8"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D53B:1E46D:A3B9E8:FD059E:6B0F9899"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "lag-20261202T040335Z.txt",
+        "path": "capture/lag-20261202T040335Z.txt",
+        "sha": "78981922613b2afb6025042ff6bd878ac1994e85",
+        "size": 2,
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/lag-20261202T040335Z.txt?ref=capture/lag-20261202T040335Z",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/lag-20261202T040335Z/capture/lag-20261202T040335Z.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/78981922613b2afb6025042ff6bd878ac1994e85",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-a/capture/lag-20261202T040335Z/capture/lag-20261202T040335Z.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/lag-20261202T040335Z.txt?ref=capture/lag-20261202T040335Z",
+          "git": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/78981922613b2afb6025042ff6bd878ac1994e85",
+          "html": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/lag-20261202T040335Z/capture/lag-20261202T040335Z.txt"
+        }
+      },
+      "commit": {
+        "sha": "07edcd2e006dd5b391e3bd59318ea72c8982227b",
+        "node_id": "C_kwDOV_KiMdoAKDA3ZWRjZDJlMDA2ZGQ1YjM5MWUzYmQ1OTMxOGVhNzJjODk4MjIyN2I",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/07edcd2e006dd5b391e3bd59318ea72c8982227b",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/07edcd2e006dd5b391e3bd59318ea72c8982227b",
+        "author": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-12-02T04:03:37Z"
+        },
+        "committer": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-12-02T04:03:37Z"
+        },
+        "tree": {
+          "sha": "f011b5b2d6827df7fb4daa13e6f7e3a2f236c576",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/f011b5b2d6827df7fb4daa13e6f7e3a2f236c576"
+        },
+        "message": "Add the lag file",
+        "parents": [
+          {
+            "sha": "4ed2858930a50fe1f7781e069901f707207815a7",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/4ed2858930a50fe1f7781e069901f707207815a7",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/4ed2858930a50fe1f7781e069901f707207815a7"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

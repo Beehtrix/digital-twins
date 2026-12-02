@@ -1,0 +1,253 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:04:31Z",
+  "persona": "admin",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels?per_page=100",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:04:32 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2857"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"dab90f290b6fe52e15974e2831a8164a2280519a11e8d3b0e98c773490310649\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4957"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187592"
+      ],
+      [
+        "x-ratelimit-used",
+        "43"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D586:236370:A1479C:FB1CB8:6B0F98CF"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "id": 13307863227,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXguw",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/accessibility",
+        "name": "accessibility",
+        "color": "f143ab",
+        "default": true,
+        "description": "Barrier affecting people with disabilities",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13307863241,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXgyQ",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/bug",
+        "name": "bug",
+        "color": "d73a4a",
+        "default": true,
+        "description": "Something isn't working",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13307863256,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXg2A",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/documentation",
+        "name": "documentation",
+        "color": "0075ca",
+        "default": true,
+        "description": "Improvements or additions to documentation",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13307863270,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXg5g",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/duplicate",
+        "name": "duplicate",
+        "color": "cfd3d7",
+        "default": true,
+        "description": "This issue or pull request already exists",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13307863285,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXg9Q",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/enhancement",
+        "name": "enhancement",
+        "color": "a2eeef",
+        "default": true,
+        "description": "New feature or request",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13307863299,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXhAw",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/good%20first%20issue",
+        "name": "good first issue",
+        "color": "7057ff",
+        "default": true,
+        "description": "Good for newcomers",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13307863312,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXhEA",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/help%20wanted",
+        "name": "help wanted",
+        "color": "008672",
+        "default": true,
+        "description": "Extra attention is needed",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13307863331,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXhIw",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/invalid",
+        "name": "invalid",
+        "color": "e4e669",
+        "default": true,
+        "description": "This doesn't seem right",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13307863344,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXhMA",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/question",
+        "name": "question",
+        "color": "d876e3",
+        "default": true,
+        "description": "Further information is requested",
+        "archived_at": null,
+        "archived_by": null
+      },
+      {
+        "id": 13307863358,
+        "node_id": "LA_kwDOWDolhs8AAAADGTXhPg",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-init-20261202t040356z/labels/wontfix",
+        "name": "wontfix",
+        "color": "ffffff",
+        "default": true,
+        "description": "This will not be worked on",
+        "archived_at": null,
+        "archived_by": null
+      }
+    ]
+  }
+}

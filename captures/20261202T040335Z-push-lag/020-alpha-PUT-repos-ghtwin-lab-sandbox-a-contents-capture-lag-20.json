@@ -1,0 +1,203 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:04:16Z",
+  "persona": "alpha",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/lag-20261202T040335Z.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Push",
+      "branch": "capture/lag-20261202T040335Z",
+      "sha": "a0f9c0ad9a1242c25db551b258ab774e3c2f0f8a",
+      "content": "YQphCmE="
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:04:17 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2194"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"27d6fec40557a8fad78e2ef8e6f9ea39a701f569c35dc3c05512cc2d8d49eb0e\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4987"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187685"
+      ],
+      [
+        "x-ratelimit-used",
+        "13"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D568:D2F0C:9EBBF3:F85B74:6B0F98C0"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "lag-20261202T040335Z.txt",
+        "path": "capture/lag-20261202T040335Z.txt",
+        "sha": "1d5782d280f27c703a7937260a13358cb4048810",
+        "size": 5,
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/lag-20261202T040335Z.txt?ref=capture/lag-20261202T040335Z",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/lag-20261202T040335Z/capture/lag-20261202T040335Z.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/1d5782d280f27c703a7937260a13358cb4048810",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-a/capture/lag-20261202T040335Z/capture/lag-20261202T040335Z.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/capture/lag-20261202T040335Z.txt?ref=capture/lag-20261202T040335Z",
+          "git": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs/1d5782d280f27c703a7937260a13358cb4048810",
+          "html": "https://github.com/ghtwin-lab/sandbox-a/blob/capture/lag-20261202T040335Z/capture/lag-20261202T040335Z.txt"
+        }
+      },
+      "commit": {
+        "sha": "d8a53f12748e1ba4b8c7ab7cc40e525c3b74b321",
+        "node_id": "C_kwDOV_KiMdoAKGQ4YTUzZjEyNzQ4ZTFiYTRiOGM3YWI3Y2M0MGU1MjVjM2I3NGIzMjE",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/d8a53f12748e1ba4b8c7ab7cc40e525c3b74b321",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/d8a53f12748e1ba4b8c7ab7cc40e525c3b74b321",
+        "author": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-12-02T04:04:17Z"
+        },
+        "committer": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-12-02T04:04:17Z"
+        },
+        "tree": {
+          "sha": "baafeb9e4517f9169b4ceebd5bcfc69080036fa4",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees/baafeb9e4517f9169b4ceebd5bcfc69080036fa4"
+        },
+        "message": "Push",
+        "parents": [
+          {
+            "sha": "9c64627a443b747a18b09243b00a2637779f061c",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits/9c64627a443b747a18b09243b00a2637779f061c",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-a/commit/9c64627a443b747a18b09243b00a2637779f061c"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

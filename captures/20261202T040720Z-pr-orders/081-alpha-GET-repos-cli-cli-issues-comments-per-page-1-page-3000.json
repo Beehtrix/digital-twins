@@ -1,0 +1,194 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:08:04Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/cli/cli/issues/comments?per_page=1&page=3000",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:08:07 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2422"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"5ca0b295042343f9cbd5146ffda7f23ec1ce4bbca82de559ac1d51632d77994f\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "link",
+        "<https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=2999>; rel=\"prev\", <https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=3001>; rel=\"next\", <https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=30000>; rel=\"last\", <https://api.github.com/repositories/212613049/issues/comments?per_page=1&page=1>; rel=\"first\""
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4834"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187683"
+      ],
+      [
+        "x-ratelimit-used",
+        "166"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D65E:3389A3:A730ED:1012E1B:6B0F99A4"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "url": "https://api.github.com/repos/cli/cli/issues/comments/664621685",
+        "html_url": "https://github.com/cli/cli/issues/1413#issuecomment-664621685",
+        "issue_url": "https://api.github.com/repos/cli/cli/issues/1413",
+        "id": 664621685,
+        "node_id": "MDEyOklzc3VlQ29tbWVudDY2NDYyMTY4NQ==",
+        "user": {
+          "login": "ampinsk",
+          "id": 10404068,
+          "node_id": "MDQ6VXNlcjEwNDA0MDY4",
+          "avatar_url": "https://avatars.githubusercontent.com/u/10404068?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ampinsk",
+          "html_url": "https://github.com/ampinsk",
+          "followers_url": "https://api.github.com/users/ampinsk/followers",
+          "following_url": "https://api.github.com/users/ampinsk/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ampinsk/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ampinsk/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ampinsk/subscriptions",
+          "organizations_url": "https://api.github.com/users/ampinsk/orgs",
+          "repos_url": "https://api.github.com/users/ampinsk/repos",
+          "events_url": "https://api.github.com/users/ampinsk/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ampinsk/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "created_at": "2020-07-27T20:29:34Z",
+        "updated_at": "2020-07-27T20:29:34Z",
+        "body": "# Designs\r\n\r\n### gh auth login \r\n\r\n<img width=\"516\" alt=\"Screen Shot 2020-07-27 at 1 24 21 PM\" src=\"https://user-images.githubusercontent.com/10404068/88588727-e6e25900-d00c-11ea-8fdf-c5b51e04a653.png\">\r\n\r\n\r\n### gh auth logout\r\n\r\n<img width=\"686\" alt=\"Screen Shot 2020-07-27 at 1 24 34 PM\" src=\"https://user-images.githubusercontent.com/10404068/88588752-ed70d080-d00c-11ea-81b1-9b5d4e4e4c98.png\">\r\n\r\n### gh auth status\r\n\r\n<img width=\"570\" alt=\"Screen Shot 2020-07-27 at 1 24 48 PM\" src=\"https://user-images.githubusercontent.com/10404068/88588774-f497de80-d00c-11ea-96c2-ec4ae68d5a92.png\">\r\n\r\n\r\n### gh auth refresh \r\n\r\n```\r\n$ gh auth refresh --scope [list]\r\n```\r\n\r\n@vilmibm let me know if you need more input on the flags language, I'm cool with you taking a pass at it and I can give feedback! ",
+        "author_association": "NONE",
+        "pin": null,
+        "reactions": {
+          "url": "https://api.github.com/repos/cli/cli/issues/comments/664621685/reactions",
+          "total_count": 0,
+          "+1": 0,
+          "-1": 0,
+          "laugh": 0,
+          "hooray": 0,
+          "confused": 0,
+          "heart": 0,
+          "rocket": 0,
+          "eyes": 0
+        },
+        "performed_via_github_app": null,
+        "minimized": null
+      }
+    ]
+  }
+}

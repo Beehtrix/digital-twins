@@ -1,0 +1,173 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:04:35Z",
+  "persona": "admin",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Org { organization(login: \"ghtwin-lab\") { repositories(first: 20) { totalCount nodes { name isEmpty pushedAt } } } }",
+      "variables": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:04:36 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4999"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187876"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "1"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "D590:22DBA8:9FD843:F97E77:6B0F98D3"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "organization": {
+          "repositories": {
+            "totalCount": 6,
+            "nodes": [
+              {
+                "name": "sandbox-a",
+                "isEmpty": false,
+                "pushedAt": "2026-12-02T04:04:17Z"
+              },
+              {
+                "name": "sandbox-b",
+                "isEmpty": false,
+                "pushedAt": "2026-12-02T04:03:43Z"
+              },
+              {
+                "name": "private-sandbox",
+                "isEmpty": false,
+                "pushedAt": "2026-11-28T11:45:30Z"
+              },
+              {
+                "name": "private-collab",
+                "isEmpty": false,
+                "pushedAt": "2026-11-28T12:44:21Z"
+              },
+              {
+                "name": "cap-empty-20261202t040356z",
+                "isEmpty": true,
+                "pushedAt": "2026-12-02T04:03:58Z"
+              },
+              {
+                "name": "cap-init-20261202t040356z",
+                "isEmpty": false,
+                "pushedAt": "2026-12-02T04:04:08Z"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

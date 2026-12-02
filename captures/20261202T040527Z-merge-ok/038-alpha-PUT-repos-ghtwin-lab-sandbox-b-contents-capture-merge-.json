@@ -1,0 +1,202 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-02T04:06:05Z",
+  "persona": "alpha",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/merge-ok-20261202T040527Z-two.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Add a file",
+      "branch": "capture/merge-ok-20261202T040527Z-two",
+      "content": "dHdvCg=="
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Wed, 02 Dec 2026 04:06:06 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2308"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"e02d83c599ec4d4cb056baf82579a2019374fb4b6f0590262aef8c5c69185ac5\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4980"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796187685"
+      ],
+      [
+        "x-ratelimit-used",
+        "20"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D5E9:1B1B58:A4F02C:FEA24E:6B0F992D"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "merge-ok-20261202T040527Z-two.txt",
+        "path": "capture/merge-ok-20261202T040527Z-two.txt",
+        "sha": "f719efd430d52bcfc8566a43b2eb655688d38871",
+        "size": 4,
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/merge-ok-20261202T040527Z-two.txt?ref=capture/merge-ok-20261202T040527Z-two",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-b/blob/capture/merge-ok-20261202T040527Z-two/capture/merge-ok-20261202T040527Z-two.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/f719efd430d52bcfc8566a43b2eb655688d38871",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/sandbox-b/capture/merge-ok-20261202T040527Z-two/capture/merge-ok-20261202T040527Z-two.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/sandbox-b/contents/capture/merge-ok-20261202T040527Z-two.txt?ref=capture/merge-ok-20261202T040527Z-two",
+          "git": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/blobs/f719efd430d52bcfc8566a43b2eb655688d38871",
+          "html": "https://github.com/ghtwin-lab/sandbox-b/blob/capture/merge-ok-20261202T040527Z-two/capture/merge-ok-20261202T040527Z-two.txt"
+        }
+      },
+      "commit": {
+        "sha": "4d82c51d94862a4d36bdc9bac629a2963193dbc1",
+        "node_id": "C_kwDOV_Kj5doAKDRkODJjNTFkOTQ4NjJhNGQzNmJkYzliYWM2MjlhMjk2MzE5M2RiYzE",
+        "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/commits/4d82c51d94862a4d36bdc9bac629a2963193dbc1",
+        "html_url": "https://github.com/ghtwin-lab/sandbox-b/commit/4d82c51d94862a4d36bdc9bac629a2963193dbc1",
+        "author": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-12-02T04:06:06Z"
+        },
+        "committer": {
+          "name": "ghtwin-alpha",
+          "email": "362317378+ghtwin-alpha@users.noreply.github.com",
+          "date": "2026-12-02T04:06:06Z"
+        },
+        "tree": {
+          "sha": "a52e957f7d82b04d0847de03b4e6f56184acbec0",
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/trees/a52e957f7d82b04d0847de03b4e6f56184acbec0"
+        },
+        "message": "Add a file",
+        "parents": [
+          {
+            "sha": "1d95e1b7779f58feafac661d47ad2a360251e7d5",
+            "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/git/commits/1d95e1b7779f58feafac661d47ad2a360251e7d5",
+            "html_url": "https://github.com/ghtwin-lab/sandbox-b/commit/1d95e1b7779f58feafac661d47ad2a360251e7d5"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}
