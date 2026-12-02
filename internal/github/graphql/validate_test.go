@@ -11,6 +11,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -112,6 +113,12 @@ func TestValidationBelieved(t *testing.T) {
 			`{"errors":[{"path":["query"],"extensions":{"code":"variableNotUsed","variableName":"a"},"locations":[{"line":1,"column":1}],"message":"Variable $a is declared by anonymous query but not used"}]}`},
 		{"a fragment's undeclared variable", `{"query":"query Q { viewer { ...F } } fragment F on User { repositories(first: $n) { totalCount } }"}`,
 			`{"errors":[{"path":["fragment F","repositories","first"],"extensions":{"code":"variableNotDefined","variableName":"n"},"locations":[{"line":1,"column":70}],"message":"Variable $n is used by Q but not declared"}]}`},
+		{"a fragment's variable of the wrong type", `{"query":"query Q($n: String) { viewer { ...F } } fragment F on User { repositories(first: $n) { totalCount } }"}`,
+			`{"errors":[{"path":["fragment F","repositories","first"],"extensions":{"code":"variableMismatch","variableName":"n","typeName":"String","argumentName":"first","errorMessage":"Type mismatch"},"locations":[{"line":1,"column":75}],"message":"Type mismatch on variable $n and argument first (String / Int)"}]}`},
+		{"a null default leaves a variable nullable", `{"query":"query Q($ids: [ID!] = null) { nodes(ids: $ids) { id } }"}`,
+			`{"errors":[{"path":["query Q","nodes","ids"],"extensions":{"code":"variableMismatch","variableName":"ids","typeName":"[ID!]","argumentName":"ids","errorMessage":"Nullability mismatch"},"locations":[{"line":1,"column":37}],"message":"Nullability mismatch on variable $ids and argument ids ([ID!] / [ID!]!)"}]}`},
+		{"a conflict inside a fragment, once", `{"query":"query Q { viewer { ...F ...F } } fragment F on User { ...G } fragment G on User { a: login a: name }"}`,
+			`{"errors":[{"path":[],"extensions":{"code":"fieldConflict","fieldName":"a","conflicts":"login or name"},"locations":[{"line":1,"column":83},{"line":1,"column":92}],"message":"Field 'a' has a field conflict: login or name?"}]}`},
 		{"a named spread on an impossible type", `{"query":"query Q { viewer { ...F } } fragment F on Organization { login }"}`,
 			`{"errors":[{"path":["query Q","viewer","... F"],"extensions":{"code":"cannotSpreadFragment","typeName":"Organization","fragmentName":"F","parentName":"User"},"locations":[{"line":1,"column":20}],"message":"Fragment F on Organization can't be spread inside User"}]}`},
 		{"a fragment on a scalar", `{"query":"query Q { viewer { ... on String { length } } }"}`,
@@ -207,6 +214,55 @@ func TestValidationAcceptsShapesAcrossObjectTypes(t *testing.T) {
 		}
 		if errs := gqlvalidator.ValidateWithRules(schema, doc, backstopRules()); errs != nil {
 			t.Errorf("backstop refused: %v", errs)
+		}
+	}
+}
+
+// Every way of sending a query reaches checkQuery before it can run: gqlgen's
+// backstop no longer has OverlappingFieldsCanBeMerged (backstopRules), so a
+// transport that skipped the twin's own validation would run a query with a
+// field conflict. Whatever the method and encoding, a conflicting query is
+// refused in GitHub's words or not run at all, never answered with data.
+func TestEveryTransportChecksTheQuery(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	const query = `query Q { viewer { a: login a: name } }`
+	jsonBody := `{"query":"` + query + `"}`
+	form := url.Values{"query": {query}}.Encode()
+	var multipart strings.Builder
+	multipart.WriteString("--B\r\nContent-Disposition: form-data; name=\"operations\"\r\n\r\n" + jsonBody + "\r\n--B\r\n" +
+		"Content-Disposition: form-data; name=\"map\"\r\n\r\n{}\r\n--B--\r\n")
+	type send struct{ method, contentType, query, body string }
+	methods := []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions, http.MethodHead}
+	sends := make([]send, 0, 5*len(methods))
+	for _, m := range methods {
+		sends = append(sends,
+			send{m, "", "?" + form, ""},
+			send{m, "application/json", "", jsonBody},
+			send{m, "application/graphql", "", query},
+			send{m, "application/x-www-form-urlencoded", "", form},
+			send{m, "multipart/form-data; boundary=B", "", multipart.String()},
+		)
+	}
+	for _, s := range sends {
+		req := httptest.NewRequestWithContext(t.Context(), s.method, "/graphql"+s.query, strings.NewReader(s.body))
+		req.Header.Set("Authorization", "Bearer "+token("alice"))
+		if s.contentType != "" {
+			req.Header.Set("Content-Type", s.contentType)
+		}
+		rec := httptest.NewRecorder()
+		if err := f.tw.Exclusive(func() error { f.h.ServeHTTP(rec, req); return nil }); err != nil {
+			t.Fatal(err)
+		}
+		var resp map[string]json.RawMessage
+		if json.Unmarshal(rec.Body.Bytes(), &resp) != nil {
+			continue // not a GraphQL response at all
+		}
+		if data, ran := resp["data"]; ran && string(data) != "null" {
+			t.Errorf("%s %s (%s) ran the query: %d %s", s.method, s.query, s.contentType, rec.Code, rec.Body.String())
+		}
+		if s.method == http.MethodPost && strings.HasPrefix(s.contentType, "application/json") && !strings.Contains(rec.Body.String(), codeFieldConflict) {
+			t.Errorf("POST JSON: not GitHub's field conflict: %d %s", rec.Code, rec.Body.String())
 		}
 	}
 }

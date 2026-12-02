@@ -139,10 +139,14 @@ type definition struct {
 	spreads []spreadUse
 }
 
+// varUsage is one use of a variable: where, and what the argument it is
+// given to expects there (want, nil for none).
 type varUsage struct {
 	name string
 	pos  *ast.Position
 	path ast.Path
+	arg  argUse
+	want *ast.Type
 }
 
 type spreadUse struct {
@@ -528,22 +532,30 @@ func (v *validator) value(a argUse, val *ast.Value, t *ast.Type) {
 	}
 }
 
-// variable records a variable's use and checks it suits its position, with
-// graphql-ruby's three mismatches (captured: type and nullability,
-// validation 060 and 062). A variable with a default counts as non-null, and
-// so does an argument with one. Believed: in a list, the variable is
-// compared with the list's item type.
+// variable records a variable's use and, in an operation, checks it suits its
+// position (usage). A fragment's uses are checked later, against each
+// operation that reaches the fragment (variableUse).
 func (v *validator) variable(a argUse, val *ast.Value, t *ast.Type) {
-	v.cur.usages = append(v.cur.usages, varUsage{name: val.Raw, pos: val.Position, path: slices.Clone(v.path)})
-	if v.cur.op == nil {
+	u := varUsage{name: val.Raw, pos: val.Position, path: slices.Clone(v.path), arg: a, want: t}
+	v.cur.usages = append(v.cur.usages, u)
+	if v.cur.op != nil {
+		v.usage(v.cur.op, u)
+	}
+}
+
+// usage checks a variable's use against op's definition of it, with
+// graphql-ruby's three mismatches (captured: type and nullability,
+// validation 060 and 062), at the argument. A variable with a default other
+// than null counts as non-null (as the spec's IsVariableUsageAllowed), and so
+// does an argument with one. Believed: in a list, the variable is compared
+// with the list's item type.
+func (v *validator) usage(op *ast.OperationDefinition, u varUsage) {
+	d := op.VariableDefinitions.ForName(u.name)
+	if d == nil || u.want == nil || v.schema.Types[d.Type.Name()] == nil {
 		return
 	}
-	d := v.cur.op.VariableDefinitions.ForName(val.Raw)
-	if d == nil || v.schema.Types[d.Type.Name()] == nil {
-		return
-	}
-	varType := d.Type
-	if d.DefaultValue != nil && !varType.NonNull {
+	varType, t, a := d.Type, u.want, u.arg
+	if d.DefaultValue != nil && d.DefaultValue.Kind != ast.NullValue && !varType.NonNull {
 		varType = &ast.Type{NamedType: varType.NamedType, Elem: varType.Elem, NonNull: true}
 	}
 	want := t
@@ -561,8 +573,8 @@ func (v *validator) variable(a argUse, val *ast.Value, t *ast.Type) {
 	default:
 		return
 	}
-	v.add(fmt.Sprintf("%s on variable $%s and argument %s (%s / %s)", problem, val.Raw, a.name, varType.String(), t.String()),
-		ext(codeVariableMismatch, "variableName", val.Raw, "typeName", varType.String(), "argumentName", a.name, "errorMessage", problem), a.pos)
+	v.addAt(u.path, fmt.Sprintf("%s on variable $%s and argument %s (%s / %s)", problem, u.name, a.name, varType.String(), t.String()),
+		ext(codeVariableMismatch, "variableName", u.name, "typeName", varType.String(), "argumentName", a.name, "errorMessage", problem), a.pos)
 }
 
 func listDepth(t *ast.Type) int {
@@ -717,10 +729,15 @@ func (v *validator) reachable(d *definition) []string {
 	return seen
 }
 
-// variableUse reports an operation's variables that nothing uses, at the
-// operation, and the variables it or its fragments use that it doesn't
-// declare, at the last use (captured, validation 052 and 054). Believed:
-// "anonymous query" names an operation with no name.
+// variableUse reports the variables an operation's fragments use where their
+// type doesn't suit (usage), then the operation's variables that nothing
+// uses, at the operation, and the variables it or its fragments use that it
+// doesn't declare, at the last use (captured, validation 052 and 054).
+// Believed: "anonymous query" names an operation with no name; a mismatch in
+// a fragment is reported with the captured mismatch's words, at the
+// argument in the fragment (path "fragment F", ...), once per operation that
+// reaches it, after the walk (graphql-ruby may instead check a fragment
+// against the operation before it in the document; card 043).
 func (v *validator) variableUse(op *ast.OperationDefinition) {
 	d := v.defs[operationPath(op)]
 	if d == nil || d.op != op {
@@ -728,6 +745,9 @@ func (v *validator) variableUse(op *ast.OperationDefinition) {
 	}
 	usages := slices.Clone(d.usages)
 	for _, name := range v.reachable(d) {
+		for _, u := range v.defs["fragment "+name].usages {
+			v.usage(op, u)
+		}
 		usages = append(usages, v.defs["fragment "+name].usages...)
 	}
 	by := op.Name

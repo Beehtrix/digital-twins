@@ -21,11 +21,13 @@ import (
 // reports them.
 var conflictKinds = []string{"field", "argument", "return_type"} //nolint:gochecknoglobals // a constant list
 
-// mergeField is a field in a selection set, with the type it is selected on.
+// mergeField is a field in a selection set, with the type it is selected on
+// and the fragments it was spread through, outermost first.
 type mergeField struct {
 	node   *ast.Field
 	parent *ast.Definition
 	def    *ast.FieldDefinition
+	via    []string
 }
 
 // conflict collects one response name's conflicts of one kind.
@@ -57,7 +59,7 @@ type merger struct {
 // reaches it; here, sub-selections are compared only between fields.
 func (v *validator) conflicts(set ast.SelectionSet, parent *ast.Definition) {
 	m := &merger{v: v, compared: map[[2]*ast.Field]bool{}}
-	fields := v.collect(set, parent, nil)
+	fields := v.collect(set, parent, nil, nil)
 	for i, a := range fields {
 		for _, b := range fields[i+1:] {
 			if a.node.Alias == b.node.Alias {
@@ -86,8 +88,9 @@ func (v *validator) conflicts(set ast.SelectionSet, parent *ast.Definition) {
 }
 
 // collect flattens a selection set into its fields, through inline
-// fragments and fragment spreads (each fragment once).
-func (v *validator) collect(set ast.SelectionSet, parent *ast.Definition, seen []string) []mergeField {
+// fragments and fragment spreads (each fragment once), noting the spreads
+// each came through after via.
+func (v *validator) collect(set ast.SelectionSet, parent *ast.Definition, seen, via []string) []mergeField {
 	var out []mergeField
 	for _, sel := range set {
 		switch s := sel.(type) {
@@ -96,20 +99,20 @@ func (v *validator) collect(set ast.SelectionSet, parent *ast.Definition, seen [
 			if parent != nil {
 				def = fieldDefinition(parent, s.Name)
 			}
-			out = append(out, mergeField{node: s, parent: parent, def: def})
+			out = append(out, mergeField{node: s, parent: parent, def: def, via: via})
 		case *ast.InlineFragment:
 			t := parent
 			if s.TypeCondition != "" {
 				t = v.schema.Types[s.TypeCondition]
 			}
-			out = append(out, v.collect(s.SelectionSet, t, seen)...)
+			out = append(out, v.collect(s.SelectionSet, t, seen, via)...)
 		case *ast.FragmentSpread:
 			f := v.doc.Fragments.ForName(s.Name)
 			if f == nil || slices.Contains(seen, s.Name) {
 				continue
 			}
 			seen = append(seen, s.Name)
-			out = append(out, v.collect(f.SelectionSet, v.schema.Types[f.TypeCondition], seen)...)
+			out = append(out, v.collect(f.SelectionSet, v.schema.Types[f.TypeCondition], seen, append(slices.Clip(via), s.Name))...)
 		}
 	}
 	return out
@@ -125,9 +128,15 @@ func (m *merger) record(kind, key string, a, b *ast.Field, va, vb string) {
 	m.conflicts[i].add(b, vb)
 }
 
-// find compares two fields with the same response name.
+// find compares two fields with the same response name. Two that came
+// through the same fragment are both in its selection set, where the walk
+// of the fragment's definition compares them, so they aren't compared again
+// at each spread of it, and their conflict is reported once.
 func (m *merger) find(a, b mergeField, exclusive bool) {
 	if a.def == nil || b.def == nil || a.node == b.node || m.compared[[2]*ast.Field{a.node, b.node}] {
+		return
+	}
+	if slices.ContainsFunc(a.via, func(f string) bool { return slices.Contains(b.via, f) }) {
 		return
 	}
 	m.compared[[2]*ast.Field{a.node, b.node}] = true
@@ -156,8 +165,8 @@ func (m *merger) find(a, b mergeField, exclusive bool) {
 	if len(a.node.SelectionSet) == 0 || len(b.node.SelectionSet) == 0 {
 		return
 	}
-	subA := m.v.collect(a.node.SelectionSet, m.v.schema.Types[a.def.Type.Name()], nil)
-	subB := m.v.collect(b.node.SelectionSet, m.v.schema.Types[b.def.Type.Name()], nil)
+	subA := m.v.collect(a.node.SelectionSet, m.v.schema.Types[a.def.Type.Name()], nil, nil)
+	subB := m.v.collect(b.node.SelectionSet, m.v.schema.Types[b.def.Type.Name()], nil, nil)
 	for _, x := range subA {
 		for _, y := range subB {
 			if x.node.Alias == y.node.Alias {
