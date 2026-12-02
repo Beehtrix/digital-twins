@@ -176,6 +176,7 @@ var repoCols = []column{
 	{name: "homepage", rest: "homepage", gql: "homepageUrl"},
 	{name: "fork", rest: "fork", gql: "isFork"},
 	{name: "forks_count", rest: "forks_count", gql: "forkCount"},
+	{name: "stargazers_count", rest: "stargazers_count", gql: "stargazerCount"},
 	{name: "archived", rest: "archived", gql: "isArchived"},
 	{name: "disabled", rest: "disabled", gql: "isDisabled"},
 	{name: "is_template", rest: "is_template", gql: "isTemplate"},
@@ -200,6 +201,10 @@ var repoDetailCols = append(append([]column{}, repoCols...),
 	column{name: "default_branch", rest: "default_branch", gql: "defaultBranchRef.name"},
 	// `parent` is absent from REST for a repository that isn't a fork.
 	column{name: "parent", rest: "parent.full_name", gql: "parent.nameWithOwner", absentIsNull: true},
+	// REST shows them only to a viewer with push: mergeSettingsBelowPush.
+	column{name: "allow_merge_commit", rest: "allow_merge_commit", gql: "mergeCommitAllowed"},
+	column{name: "allow_squash_merge", rest: "allow_squash_merge", gql: "squashMergeAllowed"},
+	column{name: "allow_rebase_merge", rest: "allow_rebase_merge", gql: "rebaseMergeAllowed"},
 )
 
 var repoOnlyREST = []reasoned{
@@ -207,7 +212,6 @@ var repoOnlyREST = []reasoned{
 	{"default_branch", "on every REST repository; GraphQL's defaultBranchRef is compared by the repository entity"},
 	{"*_url", "URL templates for routes the twin doesn't serve"},
 	{"language", "documented empty constant"},
-	{"stargazers_count", "documented constant"},
 	{"watchers_count", "documented constant"},
 	{"open_issues_count", "documented constant"},
 	{"open_issues", "documented constant"},

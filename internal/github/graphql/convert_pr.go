@@ -110,6 +110,10 @@ func threadSubjectType(t prproj.Thread) model.PullRequestReviewThreadSubjectType
 // for an outdated thread that isn't resolved (observed in 51 threads).
 func isCollapsed(t prproj.Thread) bool { return t.IsResolved }
 
+// autoMergeRequest is null: nothing enables auto-merge, as REST's auto_merge
+// (TestNoMergeMethodCause names the limit).
+func autoMergeRequest(prproj.Pull) *model.AutoMergeRequest { return nil }
+
 func pullModel(p prproj.Pull, viewerIsBot bool) (*model.PullRequest, error) {
 	state, err := pullState(p.State)
 	if err != nil {
@@ -143,7 +147,8 @@ func pullModel(p prproj.Pull, viewerIsBot bool) (*model.PullRequest, error) {
 		Repository: repo, BaseRepository: repo, HeadRepository: head, IsCrossRepository: p.IsCrossRepository,
 		MaintainerCanModify: p.MaintainerCanModify, Mergeable: mergeable(p), MergeStateStatus: mergeStateStatus(p),
 		LastEditedAt: optionalTimestamp(p.LastEditedAt), TotalCommentsCount: intp(int64(p.TotalComments)),
-		Additions: p.Additions, Deletions: p.Deletions, ChangedFiles: p.ChangedFiles,
+		AutoMergeRequest: autoMergeRequest(p),
+		Additions:        p.Additions, Deletions: p.Deletions, ChangedFiles: p.ChangedFiles,
 		URL: webURL + strings.TrimPrefix(p.WebPath(), "/"), ResourcePath: p.WebPath(), Permalink: webURL + strings.TrimPrefix(p.WebPath(), "/"),
 	}
 	if p.Body != nil {
@@ -223,6 +228,25 @@ func headline(message string) string {
 	return string([]rune(line)[:69]) + "…"
 }
 
+// messageBody is what of a commit message the headline doesn't show: the
+// lines after the first, without the blank lines between, and when the
+// headline was cut, an ellipsis and the rest of the first line before them.
+// Believed: GitHub's docs say only "the Git commit message body", nothing
+// captured has messageBody, and the cut follows the web page, which shows the
+// rest of a long title as "…" at the start of the body.
+func messageBody(message string) string {
+	line, rest, _ := strings.Cut(strings.TrimRight(message, "\n"), "\n")
+	rest = strings.TrimLeft(rest, "\n")
+	if r := []rune(line); len(r) > 70 {
+		tail := "…" + string(r[69:])
+		if rest == "" {
+			return tail
+		}
+		return tail + "\n\n" + rest
+	}
+	return rest
+}
+
 func gitActor(g prproj.GitIdentity) *model.GitActor {
 	a := &model.GitActor{Name: &g.Name, Email: &g.Email, Date: new(timestamp(g.At))}
 	if g.User != nil {
@@ -234,7 +258,8 @@ func gitActor(g prproj.GitIdentity) *model.GitActor {
 func commitModel(c prproj.Commit) *model.Commit {
 	path := fmt.Sprintf("/%s/commit/%s", c.Repo, c.SHA)
 	return &model.Commit{
-		ID: c.NodeID(), Oid: c.SHA, AbbreviatedOid: c.SHA[:7], Message: c.Message, MessageHeadline: headline(c.Message),
+		ID: c.NodeID(), Oid: c.SHA, AbbreviatedOid: c.SHA[:7], Message: c.Message,
+		MessageHeadline: headline(c.Message), MessageBody: messageBody(c.Message),
 		Author: gitActor(c.Author), Committer: gitActor(c.Committer),
 		AuthoredDate: timestamp(c.Author.At), CommittedDate: timestamp(c.Committer.At),
 		PushedDate: nil, // deprecated: GitHub answers null (captured)
@@ -249,12 +274,19 @@ func pullCommitModel(c prproj.PullCommit) *model.PullRequestCommit {
 	}
 }
 
+// issueCommentModel is an issue comment. includesCreatedEdit is whether it
+// has been edited: its edit history then starts with the creation (believed,
+// from the schema's "Check if this comment was edited and includes an edit
+// with the creation data"; not captured). Nothing minimises a comment, so it
+// is never minimised and has no reason, as REST's minimized is null
+// (TestNoMergeMethodCause names the limit).
 func issueCommentModel(c prproj.IssueComment) *model.IssueComment {
 	path := fmt.Sprintf("%s#issuecomment-%d", c.WebPath(), c.ID)
 	return &model.IssueComment{
 		ID: c.NodeID(), DatabaseID: intp(c.ID), Author: actorModel(c.Author), AuthorAssociation: association(c.AuthorAssociation),
 		Body: c.Body, CreatedAt: timestamp(c.CreatedAt), UpdatedAt: timestamp(c.UpdatedAt),
 		PublishedAt: new(timestamp(c.CreatedAt)), LastEditedAt: optionalTimestamp(c.LastEditedAt),
+		IncludesCreatedEdit: c.LastEditedAt != nil, IsMinimized: false, MinimizedReason: nil,
 		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
 	}
 }

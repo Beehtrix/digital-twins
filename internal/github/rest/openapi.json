@@ -3932,6 +3932,18 @@
               "push"
             ]
           },
+          "allow_rebase_merge": {
+            "type": "boolean",
+            "example": true
+          },
+          "allow_squash_merge": {
+            "type": "boolean",
+            "example": true
+          },
+          "allow_merge_commit": {
+            "type": "boolean",
+            "example": true
+          },
           "organization": {
             "$ref": "#/components/schemas/nullable-simple-user"
           },

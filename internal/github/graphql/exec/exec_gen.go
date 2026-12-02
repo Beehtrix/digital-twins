@@ -9899,12 +9899,16 @@ type BotResolver interface {
 	AvatarURL(ctx context.Context, obj *model.Bot, size *int) (string, error)
 }
 type CommitResolver interface {
+	Authors(ctx context.Context, obj *model.Commit, after *string, before *string, first *int, last *int) (*model.GitActorConnection, error)
+
 	Parents(ctx context.Context, obj *model.Commit, after *string, before *string, first *int, last *int) (*model.CommitConnection, error)
 }
 type IssueCommentResolver interface {
 	PullRequest(ctx context.Context, obj *model.IssueComment) (*model.PullRequest, error)
 	ReactionGroups(ctx context.Context, obj *model.IssueComment) ([]*model.ReactionGroup, error)
 	Reactions(ctx context.Context, obj *model.IssueComment, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error)
+
+	ViewerDidAuthor(ctx context.Context, obj *model.IssueComment) (bool, error)
 }
 type MutationResolver interface {
 	AbortQueuedMigrations(ctx context.Context, input model.AbortQueuedMigrationsInput) (*model.AbortQueuedMigrationsPayload, error)
@@ -182006,7 +182010,8 @@ func (ec *executionContext) _Commit_authors(ctx context.Context, field graphql.C
 			return ec.fieldContext_Commit_authors(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Authors, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Commit().Authors(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.GitActorConnection) graphql.Marshaler {
@@ -182020,8 +182025,8 @@ func (ec *executionContext) fieldContext_Commit_authors(ctx context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "Commit",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_GitActorConnection(ctx, field)
 		},
@@ -219490,7 +219495,7 @@ func (ec *executionContext) _IssueComment_viewerDidAuthor(ctx context.Context, f
 			return ec.fieldContext_IssueComment_viewerDidAuthor(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerDidAuthor, nil
+			return ec.Resolvers.IssueComment().ViewerDidAuthor(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -219501,7 +219506,7 @@ func (ec *executionContext) _IssueComment_viewerDidAuthor(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_viewerDidAuthor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _IssueCommentConnection_edges(ctx context.Context, field graphql.CollectedField, obj *model.IssueCommentConnection) (ret graphql.Marshaler) {
@@ -412508,10 +412513,11 @@ func (ec *executionContext) _Commit(ctx context.Context, sel ast.SelectionSet, o
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "authors":
-			out.Values[i] = ec._Commit_authors(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Commit_authors(ctx, field, obj)
+				})
 		case "blame":
 			out.Values[i] = ec._Commit_blame(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -426610,10 +426616,11 @@ func (ec *executionContext) _IssueComment(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerDidAuthor":
-			out.Values[i] = ec._IssueComment_viewerDidAuthor(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_viewerDidAuthor(ctx, field, obj)
+				})
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}

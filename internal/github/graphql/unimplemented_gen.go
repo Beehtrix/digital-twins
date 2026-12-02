@@ -96,6 +96,10 @@ func (UnimplementedBot) AvatarURL(ctx context.Context, obj *model.Bot, size *int
 	var zero string
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedCommit) Authors(ctx context.Context, obj *model.Commit, after *string, before *string, first *int, last *int) (*model.GitActorConnection, error) {
+	var zero *model.GitActorConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedCommit) Parents(ctx context.Context, obj *model.Commit, after *string, before *string, first *int, last *int) (*model.CommitConnection, error) {
 	var zero *model.CommitConnection
 	return zero, notImplemented(ctx)
@@ -110,6 +114,10 @@ func (UnimplementedIssueComment) ReactionGroups(ctx context.Context, obj *model.
 }
 func (UnimplementedIssueComment) Reactions(ctx context.Context, obj *model.IssueComment, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
 	var zero *model.ReactionConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ViewerDidAuthor(ctx context.Context, obj *model.IssueComment) (bool, error) {
+	var zero bool
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedMutation) AbortQueuedMigrations(ctx context.Context, input model.AbortQueuedMigrationsInput) (*model.AbortQueuedMigrationsPayload, error) {

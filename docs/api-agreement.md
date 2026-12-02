@@ -41,6 +41,7 @@ A difference is declared once, on the entity (or in `globalDifferences`), with i
 | REST serves private-repository counts to members only; REST counts all private repositories, GraphQL those the viewer can read | organization private repositories |
 | REST 404 (below push on a private repository) is GraphQL `FORBIDDEN` for collaborators | `restHidesBelowPush` |
 | REST `permissions` is absent for anonymous; null `viewerPermission` for the App's bot | `viewerPermissionDifferences` |
+| REST shows the merge methods (`allow_merge_commit` and the others) only to a viewer with push; GraphQL to every reader | `mergeSettingsBelowPush` |
 | REST 401 for anonymous where a non-member gets 403 or 404 | `globalDifferences` |
 | The collaborator-permission endpoint answers for any account, with `READ` on a public repository; `collaborators(login:)` lists collaborators only | collaborator permission |
 | REST 404 for "no membership" (and for a missing organisation) | member check, membership role, viewer's membership |

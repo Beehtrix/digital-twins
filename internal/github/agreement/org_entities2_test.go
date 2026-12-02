@@ -169,9 +169,23 @@ func repository() entity {
 		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
 			return gqlOne(c, v, gqlRepoRoot(s), repoDetailCols)
 		},
-		differences: viewerPermissionDifferences(),
+		differences: append(viewerPermissionDifferences(), mergeSettingsBelowPush),
 	}
 }
+
+// mergeSettingsBelowPush: REST shows a repository's merge methods only to a
+// viewer with push (captured: charlie, with read, and anonymous got none of
+// them on sandbox-a), and GraphQL to every reader (believed: gh's repo clone
+// reads them, and works for anyone who can read the repository).
+var mergeSettingsBelowPush = dropFor("REST shows the merge methods only to a viewer with push (captured); GraphQL to every reader (believed).",
+	func(_ world.Viewer, _ string, rest, _ *result) bool {
+		for _, f := range rest.rows {
+			if _, ok := f["allow_merge_commit"]; !ok {
+				return true
+			}
+		}
+		return false
+	}, "allow_merge_commit", "allow_squash_merge", "allow_rebase_merge")
 
 // viewerPermissionDifferences are the two ways `permissions` and
 // viewerPermission differ for a viewer.

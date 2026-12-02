@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
@@ -65,11 +66,19 @@ func (x *exchange) simpleRepoObj(r orgproj.Repo) *obj {
 // owning organisation, and for a fork its parent and the root of its fork
 // network, without the viewer's permissions (captured 2026-12-02, forks: not
 // even for an admin of the source). A parent or source the viewer can't read
-// is left out (believed: not observed).
+// is left out (believed: not observed). A viewer with push also gets the merge
+// methods (card 041; captured: alpha and admin got allow_merge_commit,
+// allow_squash_merge and allow_rebase_merge, charlie with read and anonymous
+// none). The rest of that group isn't served yet (backlog:
+// rest-merge-settings).
 func (s *service) fullRepoObj(ctx context.Context, x *exchange, v auth.Viewer, r orgproj.Repo) (*obj, error) {
 	o, err := s.repoObj(ctx, x, v, r)
 	if err != nil {
 		return nil, err
+	}
+	if v != "" && r.Permission.AtLeast(orgdomain.Write) {
+		m := r.MergeMethods()
+		o.set("allow_merge_commit", m.MergeCommit).set("allow_squash_merge", m.Squash).set("allow_rebase_merge", m.Rebase)
 	}
 	if r.Owner.Kind == orgproj.KindOrganization {
 		o.set("organization", x.simpleUser(r.Owner))

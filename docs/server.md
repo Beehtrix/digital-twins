@@ -20,6 +20,45 @@
 
 A flag beats the environment, which beats the default. Nothing reads the wall clock except `-clock wall`: the default start is derived from the seed, never from the machine, so a run replays exactly from its seed file, flags and the requests it receives. The binary is `github-twin` (`cmd/github-twin`), named for the service so a Buildkite twin on the same engine is `buildkite-twin` ([backlog](../tasks/backlog/buildkite-twin.md)).
 
+## Pointing gh at the twin
+
+The [gh CLI](https://cli.github.com) works against the twin unchanged (card 041). gh treats the host `github.localhost` as plain HTTP to `api.github.localhost` on port 80 (REST at `/`, GraphQL at `/graphql`), and Go's HTTP client sends `api.github.localhost` through `HTTP_PROXY`, since Go bypasses the proxy only for a literal `localhost` or a loopback IP. So with the twin on any port, and no root access or `/etc/hosts` change:
+
+```sh
+github-twin -addr 127.0.0.1:8090 -seed-file internal/world/base.jsonl    # or: mise run gh-twin
+unset GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN
+export GH_HOST=github.localhost GH_TOKEN=fake-token-alice GH_CONFIG_DIR="$(mktemp -d)" \
+       HTTP_PROXY=http://127.0.0.1:8090 http_proxy=http://127.0.0.1:8090 \
+       HTTPS_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 \
+       GH_NO_UPDATE_NOTIFIER=1 GH_PROMPT_DISABLED=1
+gh auth status --hostname github.localhost
+```
+
+- The twin gets absolute-form proxy requests with `Host: api.github.localhost`, so the URLs it writes are rooted there, which is what gh expects.
+- **Never reach GitHub by accident.** Without `--hostname github.localhost`, `gh auth status` also sends the token to `api.github.com`. A fresh `GH_CONFIG_DIR` keeps this machine's own gh logins out, unsetting the other token variables keeps a real token out, and `HTTPS_PROXY` on a closed port makes any stray HTTPS request fail at once.
+- **Token scopes.** gh prints `Token scopes` only for a token that starts `gho_` or `ghp_` (card 040). The base world's `fake-token-*` tokens log in without that line; issue a `gho_` one through `POST /_twin/events` (`token_issued`, above) to see it. The gh test does.
+- **Clones.** `gh repo clone` runs `git clone http://github.localhost/<owner>/<repo>.git`, which git sends through `http_proxy` (lowercase: curl ignores `HTTP_PROXY`). gh's credential helper answers only for `https`, so a private clone needs the token in git's URL, as Basic's password ([git](git.md)): `git config --global url."http://x-access-token:$GH_TOKEN@github.localhost/".insteadOf http://github.localhost/`.
+- An installation token (`fake-token-acme-reader-installation`) works for repository reads, but `gh auth status` and `gh repo list` with no owner read `viewer`, which GitHub refuses an installation (`Resource not accessible by integration`), so gh calls the token invalid.
+
+What works, from `cmd/github-twin/gh_test.go`, which runs the pinned gh (`mise.toml`) as every base-world viewer and checks each outcome, against the twin's REST API where it can:
+
+| Command | Against the twin |
+| --- | --- |
+| `gh auth status --hostname github.localhost` | works (an App's bot: GitHub's refusal) |
+| `gh repo list [owner]`, `--json` | works |
+| `gh repo view --json …` | works |
+| `gh repo view` | not implemented: `repos/get-readme` ([repository contents](../tasks/backlog/repository-contents-api.md)) |
+| `gh repo clone` | works, public and private |
+| `gh pr list`, `--state`, `--json` | works |
+| `gh pr list --author/--label/--search`, `gh search prs` | not implemented: `Query.search`, `search/issues` |
+| `gh pr view --json …` (all but `statusCheckRollup`, `closingIssuesReferences`, `projectCards`, `projectItems`) | works |
+| `gh pr view`, `--comments`, `gh pr checks`, `--json statusCheckRollup` | not implemented: `Commit.statusCheckRollup` (checks aren't a domain yet) |
+| `gh pr diff`, `--patch` | works |
+| `gh pr status` | not implemented: `Query.search`, `Commit.statusCheckRollup`, `PullRequest.baseRef` |
+| `gh issue list` | not implemented: `Repository.issues` |
+
+`scripts/gh-queries.sh` keeps every GraphQL query gh sends in `internal/github/graphql/testdata/gh-queries.json` (card 039), and `scripts/gh-differential.sh` runs the same commands against the test org and the twin's lab world for card 045.
+
 ## Layout
 
 ```mermaid

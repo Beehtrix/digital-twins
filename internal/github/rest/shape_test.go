@@ -110,7 +110,10 @@ func TestRepresentationFields(t *testing.T) {
 	orgMember := slices.Concat(orgPublic, words("total_private_repos owned_private_repos plan default_repository_permission two_factor_requirement_enabled members_can_create_repositories members_can_change_repo_visibility members_can_fork_private_repositories"))
 	repo := words("id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at forks open_issues watchers")
 	withPerms := append(slices.Clone(repo), "permissions")
-	full := append(slices.Clone(withPerms), "organization")
+	// A viewer with push also gets the merge methods (captured: alpha and
+	// admin, not charlie with read or anonymous).
+	merges := words("allow_merge_commit allow_squash_merge allow_rebase_merge")
+	full := slices.Concat(withPerms, []string{"organization"}, merges)
 	collaborator := append(slices.Clone(simpleUser), "permissions", "role_name")
 	membership := words("url state role direct_membership enterprise_teams_providing_indirect_membership organization_url organization user")
 
@@ -132,7 +135,9 @@ func TestRepresentationFields(t *testing.T) {
 	check("minimal-repository, anonymous", f.get(anon, "/orgs/acme/repos").list(t)[0], repo)
 	check("repository", f.get(alice, "/user/repos").list(t)[0], withPerms)
 	check("full-repository", f.get(owen, "/repos/acme/api").object(t), full)
-	check("full-repository, user-owned", f.get(frankToken(), "/repos/frank/dotfiles").object(t), withPerms)
+	check("full-repository, reader", f.get(erin, "/repos/acme/api").object(t), append(slices.Clone(withPerms), "organization"))
+	check("full-repository, anonymous", f.get(anon, "/repos/acme/api").object(t), append(slices.Clone(repo), "organization"))
+	check("full-repository, user-owned", f.get(frankToken(), "/repos/frank/dotfiles").object(t), slices.Concat(withPerms, merges))
 	check("collaborator", f.get(owen, "/repos/acme/api/collaborators").list(t)[0], collaborator)
 	check("repository-collaborator-permission", f.get(owen, "/repos/acme/api/collaborators/alice/permission").object(t), []string{"permission", "role_name", "user"})
 	check("org-membership", f.get(alice, "/orgs/acme/memberships/bob").object(t), membership)

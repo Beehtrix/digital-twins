@@ -369,6 +369,9 @@ type Commit struct {
 	// first (REST's commit.tree and parents).
 	TreeSHA    string
 	ParentSHAs []string
+	// CoAuthors are the people the message's Co-authored-by trailers name,
+	// in order (coAuthors), each dated as the author.
+	CoAuthors []GitIdentity
 }
 
 // NodeID is the commit's node ID.
@@ -413,11 +416,26 @@ func (e *env) withUsers(ctx context.Context, x commitScan) (Commit, error) {
 	}, `SELECT parent_sha FROM git_parents WHERE repo_id = ? AND sha = ? ORDER BY pos`, c.RepoID, c.SHA); err != nil {
 		return Commit{}, err
 	}
+	return c, e.mapIdentities(ctx, &c)
+}
+
+// mapIdentities maps a commit's emails (author, committer and co-authors) to
+// the accounts they belong to.
+func (e *env) mapIdentities(ctx context.Context, c *Commit) error {
+	var err error
 	if c.Author.User, err = e.userOfEmail(ctx, c.Author.Email); err != nil {
-		return Commit{}, err
+		return err
 	}
-	c.Committer.User, err = e.userOfEmail(ctx, c.Committer.Email)
-	return c, err
+	if c.Committer.User, err = e.userOfEmail(ctx, c.Committer.Email); err != nil {
+		return err
+	}
+	c.CoAuthors = coAuthors(c.Message, c.Author)
+	for i := range c.CoAuthors {
+		if c.CoAuthors[i].User, err = e.userOfEmail(ctx, c.CoAuthors[i].Email); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // testMerge reads a pull request's test merge (test_merges), parents base
@@ -443,11 +461,7 @@ func (e *env) testMerge(ctx context.Context, repoID int64, sha string) (Commit, 
 	}
 	c := rows[0].Commit
 	c.ParentSHAs = []string{rows[0].base, rows[0].head}
-	if c.Author.User, err = e.userOfEmail(ctx, c.Author.Email); err != nil {
-		return Commit{}, err
-	}
-	c.Committer.User, err = e.userOfEmail(ctx, c.Committer.Email)
-	return c, err
+	return c, e.mapIdentities(ctx, &c)
 }
 
 // commit reads one commit of a repository the viewer can see. A commit that
@@ -585,6 +599,36 @@ func (r *Reader) Parents(ctx context.Context, v Viewer, repoID int64, sha string
 		return projection.Paged[Commit]{}, err
 	}
 	return mapPaged(paged, func(parent string) (Commit, error) { return e.commit(ctx, repoID, parent) })
+}
+
+// Authors lists a commit's authors by position: the git author, then its
+// co-authors (Commit.CoAuthors). The commit is one of the repository's, or a
+// pull request's test merge (potentialMergeCommit).
+func (r *Reader) Authors(ctx context.Context, v Viewer, repoID int64, sha string, page projection.PageArgs) (projection.Paged[GitIdentity], error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return projection.Paged[GitIdentity]{}, err
+	}
+	if _, err := e.repo(ctx, repoID); err != nil {
+		return projection.Paged[GitIdentity]{}, err
+	}
+	n, err := queryAll(ctx, e.db, func(rows *sql.Rows) (int, error) {
+		var n int
+		return n, scanErr(rows.Scan(&n))
+	}, `SELECT COUNT(*) FROM git_commits WHERE repo_id = ? AND sha = ?`, repoID, sha)
+	if err != nil {
+		return projection.Paged[GitIdentity]{}, err
+	}
+	var c Commit
+	if n[0] > 0 {
+		c, err = e.commit(ctx, repoID, sha)
+	} else {
+		c, err = e.testMerge(ctx, repoID, sha)
+	}
+	if err != nil {
+		return projection.Paged[GitIdentity]{}, err
+	}
+	return paginatePositions(append([]GitIdentity{c.Author}, c.CoAuthors...), page)
 }
 
 // IssueComment is a comment in a pull request's conversation.

@@ -101,6 +101,14 @@ Repository.sshUrl
 Repository.viewerPermission
 Repository.viewerCanAdminister
 Repository.collaborators
+# Card 041, for gh: documented constants, as REST's (convert.go). Nothing stars
+# a repository, and nothing changes its merge methods, which are GitHub's
+# defaults (all three allowed, captured on REST for a viewer with push; REST
+# serves them too, to a viewer with push only).
+Repository.stargazerCount
+Repository.mergeCommitAllowed
+Repository.rebaseMergeAllowed
+Repository.squashMergeAllowed
 
 # Ref (a repository's default branch, by name only)
 Ref.name
@@ -215,6 +223,8 @@ PullRequest.mergeStateStatus
 # Card 031: the twin's own test merge (its oid is the twin's, as REST's
 # merge_commit_sha; docs/domain-pull-requests.md "Mergeability").
 PullRequest.potentialMergeCommit
+# Card 041, for gh: null, as REST's auto_merge: nothing enables auto-merge.
+PullRequest.autoMergeRequest
 
 PullRequestConnection.edges
 PullRequestConnection.nodes
@@ -291,6 +301,16 @@ Commit.pushedDate
 Commit.parents
 Commit.url
 Commit.resourcePath
+# Card 041, for gh: the body after the headline, and the git author then each
+# Co-authored-by trailer (believed, docs/graphql-pull-requests.md).
+Commit.messageBody
+Commit.authors
+GitActorConnection.edges
+GitActorConnection.nodes
+GitActorConnection.pageInfo
+GitActorConnection.totalCount
+GitActorEdge.cursor
+GitActorEdge.node
 CommitConnection.edges
 CommitConnection.nodes
 CommitConnection.pageInfo
@@ -317,6 +337,12 @@ IssueComment.url
 IssueComment.resourcePath
 IssueComment.reactions
 IssueComment.reactionGroups
+# Card 041, for gh: edited or not, the viewer's own or not, and never minimised
+# (nothing minimises a comment; REST's minimized is null).
+IssueComment.includesCreatedEdit
+IssueComment.isMinimized
+IssueComment.minimizedReason
+IssueComment.viewerDidAuthor
 IssueCommentConnection.edges
 IssueCommentConnection.nodes
 IssueCommentConnection.pageInfo

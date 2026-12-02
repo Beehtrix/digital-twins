@@ -86,6 +86,21 @@ func (r Repo) CanAdminister() bool { return r.Permission == orgdomain.Admin }
 // NodeID is the repository's node ID, derived from its database ID.
 func (r Repo) NodeID() string { return ids.Node(ids.Repository, r.ID) }
 
+// MergeMethods are the ways a repository allows its pull requests to be
+// merged.
+type MergeMethods struct{ MergeCommit, Squash, Rebase bool }
+
+// MergeMethods are all three, GitHub's default for a new repository
+// (captured: allow_merge_commit, allow_squash_merge and allow_rebase_merge
+// were true on every repository a persona with push read, 2026-11-29 to
+// 2026-12-02). No event changes them (TestNoMergeMethodCause in
+// internal/github/graphql), so this is the true value for every repository
+// the model can produce; a card that adds the setting makes it read the
+// projection, and makes a merge by a method not allowed fail.
+func (Repo) MergeMethods() MergeMethods {
+	return MergeMethods{MergeCommit: true, Squash: true, Rebase: true}
+}
+
 // Actor is a repository's owner.
 type Actor struct {
 	ID int64

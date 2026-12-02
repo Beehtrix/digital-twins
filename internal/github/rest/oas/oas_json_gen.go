@@ -4800,6 +4800,24 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.AllowRebaseMerge.Set {
+			e.FieldStart("allow_rebase_merge")
+			s.AllowRebaseMerge.Encode(e)
+		}
+	}
+	{
+		if s.AllowSquashMerge.Set {
+			e.FieldStart("allow_squash_merge")
+			s.AllowSquashMerge.Encode(e)
+		}
+	}
+	{
+		if s.AllowMergeCommit.Set {
+			e.FieldStart("allow_merge_commit")
+			s.AllowMergeCommit.Encode(e)
+		}
+	}
+	{
 		if s.Organization.Set {
 			e.FieldStart("organization")
 			s.Organization.Encode(e)
@@ -4831,7 +4849,7 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfFullRepository = [80]string{
+var jsonFieldsNameOfFullRepository = [83]string{
 	0:  "id",
 	1:  "node_id",
 	2:  "name",
@@ -4906,12 +4924,15 @@ var jsonFieldsNameOfFullRepository = [80]string{
 	71: "created_at",
 	72: "updated_at",
 	73: "permissions",
-	74: "organization",
-	75: "parent",
-	76: "source",
-	77: "forks",
-	78: "open_issues",
-	79: "watchers",
+	74: "allow_rebase_merge",
+	75: "allow_squash_merge",
+	76: "allow_merge_commit",
+	77: "organization",
+	78: "parent",
+	79: "source",
+	80: "forks",
+	81: "open_issues",
+	82: "watchers",
 }
 
 // Decode decodes FullRepository from json.
@@ -4919,7 +4940,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode FullRepository to nil")
 	}
-	var requiredBitSet [10]uint8
+	var requiredBitSet [11]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -5798,6 +5819,36 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"permissions\"")
 			}
+		case "allow_rebase_merge":
+			if err := func() error {
+				s.AllowRebaseMerge.Reset()
+				if err := s.AllowRebaseMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_rebase_merge\"")
+			}
+		case "allow_squash_merge":
+			if err := func() error {
+				s.AllowSquashMerge.Reset()
+				if err := s.AllowSquashMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_squash_merge\"")
+			}
+		case "allow_merge_commit":
+			if err := func() error {
+				s.AllowMergeCommit.Reset()
+				if err := s.AllowMergeCommit.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_merge_commit\"")
+			}
 		case "organization":
 			if err := func() error {
 				s.Organization.Reset()
@@ -5829,7 +5880,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"source\"")
 			}
 		case "forks":
-			requiredBitSet[9] |= 1 << 5
+			requiredBitSet[10] |= 1 << 0
 			if err := func() error {
 				v, err := d.Int()
 				s.Forks = int(v)
@@ -5841,7 +5892,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"forks\"")
 			}
 		case "open_issues":
-			requiredBitSet[9] |= 1 << 6
+			requiredBitSet[10] |= 1 << 1
 			if err := func() error {
 				v, err := d.Int()
 				s.OpenIssues = int(v)
@@ -5853,7 +5904,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"open_issues\"")
 			}
 		case "watchers":
-			requiredBitSet[9] |= 1 << 7
+			requiredBitSet[10] |= 1 << 2
 			if err := func() error {
 				v, err := d.Int()
 				s.Watchers = int(v)
@@ -5873,7 +5924,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [10]uint8{
+	for i, mask := range [11]uint8{
 		0b11111111,
 		0b11111111,
 		0b11111111,
@@ -5883,7 +5934,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		0b11111111,
 		0b11110011,
 		0b11011010,
-		0b11100001,
+		0b00000001,
+		0b00000111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

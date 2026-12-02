@@ -464,6 +464,17 @@ func (ic issueCommentResolver) comment(ctx context.Context, obj *model.IssueComm
 	return c, nil
 }
 
+// ViewerDidAuthor is whether the viewer wrote the comment: a user's own, or
+// an App's bot's own for its installation token.
+func (ic issueCommentResolver) ViewerDidAuthor(ctx context.Context, obj *model.IssueComment) (bool, error) {
+	c, err := ic.comment(ctx, obj)
+	if err != nil {
+		return false, err
+	}
+	v := viewerOf(ctx)
+	return v != "" && strings.EqualFold(c.Author.Login, string(v)), nil
+}
+
 func (ic issueCommentResolver) PullRequest(ctx context.Context, obj *model.IssueComment) (*model.PullRequest, error) {
 	c, err := ic.comment(ctx, obj)
 	if err != nil {
@@ -716,6 +727,21 @@ func (cr commitResolver) Parents(ctx context.Context, obj *model.Commit, after, 
 			return cr.r.pulls.Parents(ctx, v, repoID, sha, p)
 		},
 		plainConn[model.CommitEdge, model.CommitConnection](infallible(commitModel)))
+}
+
+// Authors lists a commit's authors by position: the git author first, then
+// each person its Co-authored-by trailers name (prproj.Reader.Authors).
+func (cr commitResolver) Authors(ctx context.Context, obj *model.Commit, after, before *string, first, last *int) (*model.GitActorConnection, error) {
+	repoID, sha, err := ids.ParseCommitNode(obj.ID)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %q is not a commit's node ID", ErrUnexpected, obj.ID)
+	}
+	v := viewerOf(ctx)
+	return serveConn(ctx, prArgs(first, last, after, before, "authors"), true,
+		func(p projection.PageArgs) (projection.Paged[prproj.GitIdentity], error) {
+			return cr.r.pulls.Authors(ctx, v, repoID, sha, p)
+		},
+		plainConn[model.GitActorEdge, model.GitActorConnection](infallible(gitActor)))
 }
 
 // ---- node ----

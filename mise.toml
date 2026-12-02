@@ -4,13 +4,19 @@ golangci-lint = "2.15.0"
 # oxfmt formats the Markdown docs. mise installs it from npm, which needs Node.
 node = "24.22.3"
 "npm:oxfmt" = "0.80.0"
+# The gh CLI, a consumer the twin is checked against (cmd/github-twin/gh_test.go,
+# card 041). Its queries are in internal/github/graphql/testdata/gh-queries.json.
+gh = "2.105.0"
 
 # Lint leaves out gqlgen's output (internal/github/graphql/exec and model). Its
 # issues are ignored as generated code anyway, but analysing the 490k-line exec
 # package takes about 4 minutes each time it's regenerated (docs/graphql-codegen.md).
 
 # Report only: fails on any problem, changes nothing. Use while working.
+# TWIN_GH_REQUIRED makes the gh CLI test (cmd/github-twin/gh_test.go) fail,
+# not skip, when the pinned gh isn't on PATH.
 [tasks.check]
+env = { TWIN_GH_REQUIRED = "1" }
 run = [
   "go test ./...",
   "golangci-lint run $(go list ./... | grep -v -E '/internal/github/graphql/(exec|model)$' | sed 's|^github.com/jay-aye-see-kay/digital-twins|.|')",
@@ -40,6 +46,7 @@ run = "go run ./cmd/fidelity report"
 
 # May auto-fix, then checks. Use before handing off.
 [tasks.verify]
+env = { TWIN_GH_REQUIRED = "1" }
 run = [
   "mise run gen",
   "golangci-lint fmt",
@@ -48,3 +55,8 @@ run = [
   "oxfmt --disable-nested-config",
   "go test ./...",
 ]
+
+# Serves the base world on 127.0.0.1:8090 (or the port given) and prints the
+# settings that point gh at it (docs/server.md "Pointing gh at the twin").
+[tasks.gh-twin]
+run = "scripts/gh-twin.sh"

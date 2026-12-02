@@ -2234,17 +2234,20 @@ type FullRepository struct {
 	// Returns whether or not this repository disabled.
 	Disabled bool `json:"disabled"`
 	// The repository visibility: public, private, or internal.
-	Visibility   OptString                    `json:"visibility"`
-	PushedAt     time.Time                    `json:"pushed_at"`
-	CreatedAt    time.Time                    `json:"created_at"`
-	UpdatedAt    time.Time                    `json:"updated_at"`
-	Permissions  OptFullRepositoryPermissions `json:"permissions"`
-	Organization OptNilNullableSimpleUser     `json:"organization"`
-	Parent       OptRepository                `json:"parent"`
-	Source       OptRepository                `json:"source"`
-	Forks        int                          `json:"forks"`
-	OpenIssues   int                          `json:"open_issues"`
-	Watchers     int                          `json:"watchers"`
+	Visibility       OptString                    `json:"visibility"`
+	PushedAt         time.Time                    `json:"pushed_at"`
+	CreatedAt        time.Time                    `json:"created_at"`
+	UpdatedAt        time.Time                    `json:"updated_at"`
+	Permissions      OptFullRepositoryPermissions `json:"permissions"`
+	AllowRebaseMerge OptBool                      `json:"allow_rebase_merge"`
+	AllowSquashMerge OptBool                      `json:"allow_squash_merge"`
+	AllowMergeCommit OptBool                      `json:"allow_merge_commit"`
+	Organization     OptNilNullableSimpleUser     `json:"organization"`
+	Parent           OptRepository                `json:"parent"`
+	Source           OptRepository                `json:"source"`
+	Forks            int                          `json:"forks"`
+	OpenIssues       int                          `json:"open_issues"`
+	Watchers         int                          `json:"watchers"`
 }
 
 // GetID returns the value of ID.
@@ -2615,6 +2618,21 @@ func (s *FullRepository) GetUpdatedAt() time.Time {
 // GetPermissions returns the value of Permissions.
 func (s *FullRepository) GetPermissions() OptFullRepositoryPermissions {
 	return s.Permissions
+}
+
+// GetAllowRebaseMerge returns the value of AllowRebaseMerge.
+func (s *FullRepository) GetAllowRebaseMerge() OptBool {
+	return s.AllowRebaseMerge
+}
+
+// GetAllowSquashMerge returns the value of AllowSquashMerge.
+func (s *FullRepository) GetAllowSquashMerge() OptBool {
+	return s.AllowSquashMerge
+}
+
+// GetAllowMergeCommit returns the value of AllowMergeCommit.
+func (s *FullRepository) GetAllowMergeCommit() OptBool {
+	return s.AllowMergeCommit
 }
 
 // GetOrganization returns the value of Organization.
@@ -3015,6 +3033,21 @@ func (s *FullRepository) SetUpdatedAt(val time.Time) {
 // SetPermissions sets the value of Permissions.
 func (s *FullRepository) SetPermissions(val OptFullRepositoryPermissions) {
 	s.Permissions = val
+}
+
+// SetAllowRebaseMerge sets the value of AllowRebaseMerge.
+func (s *FullRepository) SetAllowRebaseMerge(val OptBool) {
+	s.AllowRebaseMerge = val
+}
+
+// SetAllowSquashMerge sets the value of AllowSquashMerge.
+func (s *FullRepository) SetAllowSquashMerge(val OptBool) {
+	s.AllowSquashMerge = val
+}
+
+// SetAllowMergeCommit sets the value of AllowMergeCommit.
+func (s *FullRepository) SetAllowMergeCommit(val OptBool) {
+	s.AllowMergeCommit = val
 }
 
 // SetOrganization sets the value of Organization.

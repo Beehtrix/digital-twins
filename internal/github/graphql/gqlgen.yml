@@ -80,6 +80,7 @@ models:
       reactions: { resolver: true }
       reactionGroups: { resolver: true }
       pullRequest: { resolver: true }
+      viewerDidAuthor: { resolver: true }
   PullRequestReview:
     fields:
       comments: { resolver: true }
@@ -103,3 +104,4 @@ models:
   Commit:
     fields:
       parents: { resolver: true }
+      authors: { resolver: true }

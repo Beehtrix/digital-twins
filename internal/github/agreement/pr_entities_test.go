@@ -74,6 +74,8 @@ var pullCols = []column{
 	{name: "repo", rest: "base.repo.full_name", gql: "repository.nameWithOwner"},
 	{name: "merged_by", rest: "merged_by.login", gql: "mergedBy.login"},
 	{name: "maintainer_can_modify", rest: "maintainer_can_modify", gql: "maintainerCanModify"},
+	// A documented constant on both: nothing enables auto-merge.
+	{name: "auto_merge", rest: "auto_merge", gql: "autoMergeRequest.enabledAt"},
 	{name: "merge_commit_sha", rest: "merge_commit_sha", gql: "mergeCommit.oid"},
 	// REST says the test merge in merge_commit_sha too: testMergeSHA.
 	{name: "potential_merge_commit", gql: "potentialMergeCommit.oid"},
@@ -103,7 +105,6 @@ var pullOnlyREST = []reasoned{
 	{"assignee", "the first assignee, 2022-11-28 only; compared through assignees"},
 	{"requested_reviewers", "compared by the pull request review requests entity"},
 	{"requested_teams", "documented empty constant: no teams"},
-	{"auto_merge", "documented constant: nothing enables auto-merge"},
 	{"review_comments", "REST counts review comments; GraphQL has no such count (count them from the review comments entity)"},
 	{"head", "its ref, sha, repository and user (the owner) are compared; label is REST-only"},
 	{"base", "its ref, sha and repository are compared; label and user are REST-only"},
@@ -222,6 +223,9 @@ var issueCommentCols = append([]column{
 	{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
 	{name: "html_url", rest: "html_url", gql: "url"},
 	{name: "issue", rest: "issue_url", gql: "pullRequest.number", restMap: lastSegment},
+	// Documented constants on both: nothing minimises a comment.
+	{name: "minimized", rest: "minimized", gql: "isMinimized", restMap: func(v any, p bool) (any, bool) { return v != nil, p }},
+	{name: "minimized_reason", rest: "minimized.reason", gql: "minimizedReason", absentIsNull: true},
 }, rollupCols...)
 
 var commentOnlyREST = []reasoned{

@@ -46,6 +46,11 @@ func isSiteAdmin(orgproj.Account) bool { return false }
 // cause makes this read the projection.
 func archivedAt(orgproj.Org) *string { return nil }
 
+// stargazerCount is a repository's stars: nothing stars a repository, so it
+// is 0, as REST's stargazers_count (internal/github/rest's repoCount;
+// TestRepositoryConstants).
+func stargazerCount(orgproj.Repo) int { return 0 }
+
 func userModel(a orgproj.Account) *model.User {
 	email := ""
 	if a.Email != nil {
@@ -126,6 +131,11 @@ func repoModel(r orgproj.Repo, viewerIsBot bool) (*model.Repository, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Every viewer who can read the repository sees its merge methods
+	// (believed: GitHub's REST shows them only to a viewer with push, but gh
+	// reads them in every "gh repo clone", which works for anyone who can
+	// read the repository).
+	merges := r.MergeMethods()
 	m := &model.Repository{
 		ID: r.NodeID(), DatabaseID: intp(r.ID), FullDatabaseID: new(strconv.FormatInt(r.ID, 10)),
 		Name: r.Name, NameWithOwner: r.FullName(), Visibility: vis, IsPrivate: r.Private(),
@@ -135,7 +145,8 @@ func repoModel(r orgproj.Repo, viewerIsBot bool) (*model.Repository, error) {
 		HasDiscussionsEnabled: r.HasDiscussions, HasPullRequestsEnabled: r.HasPullRequests,
 		CreatedAt: timestamp(r.CreatedAt), UpdatedAt: timestamp(r.UpdatedAt),
 		URL: webURL + r.FullName(), ResourcePath: "/" + r.FullName(), SSHURL: sshHost + r.FullName() + ".git",
-		ViewerCanAdminister: r.CanAdminister(),
+		ViewerCanAdminister: r.CanAdminister(), StargazerCount: stargazerCount(r),
+		MergeCommitAllowed: merges.MergeCommit, SquashMergeAllowed: merges.Squash, RebaseMergeAllowed: merges.Rebase,
 	}
 	if r.PushedAt != nil {
 		m.PushedAt = new(timestamp(*r.PushedAt))
