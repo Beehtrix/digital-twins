@@ -101,7 +101,6 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 | [032](../tasks/ready/032-push-visibility-lag.md) | a push reaches the PR a second or two late (7); `pushed_at` is the commit's time (2) |
 | [033](../tasks/ready/033-repository-lifecycle.md) | `auto_init`'s commit time (3 new); default labels and label deletion (1 new); empty repository reads (4); repository deletion (4); deleting a branch moves `pushed_at` (1); `contents/` with an empty path isn't routed (2) |
 | [034](../tasks/ready/034-review-extras.md) | pending reviews (3); file-level comments (1) |
-| [035](../tasks/ready/035-pull-request-orders.md) | orders the twin doesn't implement give no cursor for the next page (1) |
 | [036](../tasks/ready/036-outside-collaborators.md) | a read member's collaborators 404 has an empty `X-Accepted-OAuth-Scopes` (1); `users/{u}/repos?type=all` lists direct grants (1); the normaliser takes `user/repos`' `before` for a cursor (1); `permissionSources` needs `admin:org` (1) |
 | [037](../tasks/ready/037-pull-request-forks.md) | a PR whose head is in a fork (2); a fork's own fields (2) |
 
@@ -111,7 +110,7 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 
 ## Scenarios and scores
 
-`internal/fidelity/scenarios.go` maps each scenario to its capture. `bump-timing` is not replayed yet (the delays it measured are what `updated_at_delay` models: [consistency](consistency.md)), nor `page-cap` (it reads `cli/cli`, which the lab doesn't hold; `edges` covers the cap). A scenario's `SkipPaths` leave out reads under a path the same way, step by step: `pr-orders` replays its sandbox reads and skips its 11 `cli/cli` reads, and the report says so.
+`internal/fidelity/scenarios.go` maps each scenario to its capture. `bump-timing` is not replayed yet (the delays it measured are what `updated_at_delay` models: [consistency](consistency.md)), nor `page-cap` (it reads `cli/cli`, which the lab doesn't hold; `edges` covers the cap). A scenario's `SkipPaths` leave out reads under a path the same way, step by step: `pr-orders` replays its sandbox reads and skips its 11 `cli/cli` reads (the deep-page cap, which `internal/github/rest`'s tests check instead), and the report says so.
 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
@@ -129,14 +128,14 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 | `push-lag`        | 90.7%    | 0           |
 | `new-repos`       | 57.1%    | 0           |
 | `merge-ok`        | 76.6%    | 0           |
-| `pr-orders`       | 45.9%    | 0           |
+| `pr-orders`       | 95.6%    | 0           |
 | `review-extras`   | 80.9%    | 0           |
 | `org-reads`       | 53.0%    | 0           |
 | `forks`           | 72.4%    | 0           |
 | `validation`      | 79.4%    | 0           |
-| total             | 87.8%    | 0           |
+| total             | 91.8%    | 0           |
 
-The earlier ten total 97.0%. The 2026-12-02 scenarios score lower because most of what they show is cards 030 to 037: `pr-orders` is mostly the unimplemented `pulls/list` sorts, `org-reads` the unimplemented repository lists, `new-repos` empty and deleted repositories, labels and issues. The rest is mostly nested repository fields, `auto_init`'s commit time, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
+The earlier ten total 97.0%. The 2026-12-02 scenarios score lower because most of what they show is cards 030 to 037: `org-reads` the unimplemented repository lists, `new-repos` empty and deleted repositories, labels and issues. The rest is mostly nested repository fields, `auto_init`'s commit time, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
 
 ## Adding a scenario
 

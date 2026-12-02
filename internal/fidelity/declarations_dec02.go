@@ -15,7 +15,7 @@ func dec02Declarations() []Declared {
 	)
 	const etag = "header etag"
 	return []Declared{
-		{Cause: causeWeakETag, Reason: weak, Scenario: scPROrders, Steps: []int{10, 12, 14, 16, 27, 29, 31, 33}, Where: etag, Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scPROrders, Steps: []int{2, 4, 6, 8, 10, 12, 14, 16, 17, 19, 21, 23, 25, 27, 29, 31, 33, 34}, Where: etag, Kind: DivFormat},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scReviewExtras, Steps: []int{74}, Where: etag, Kind: DivFormat},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scForks, Steps: []int{7}, Where: etag, Kind: DivFormat},
 		{Cause: causeMergeable, Reason: mergeable, Scenario: scForks, Steps: []int{38}, Where: WhereMergeable, Kind: DivType},

@@ -184,11 +184,6 @@ func TestPullsListParameters(t *testing.T) {
 	if len(asc) != 12 || !slices.Equal(asc, desc) {
 		t.Errorf("updated: ascending by default (%v), and desc its reverse (%v)", asc, desc)
 	}
-	for _, sort := range []string{"popularity", "long-running"} {
-		if r := f.get(alice, "/repos/acme/api/pulls?sort="+sort); r.Status != http.StatusNotImplemented || !strings.Contains(r.Raw, "not implemented: sort="+sort) {
-			t.Errorf("sort=%s: %d %s", sort, r.Status, r.Raw)
-		}
-	}
 }
 
 func TestPullsLinkFollowsTheRepositoryID(t *testing.T) {

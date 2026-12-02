@@ -67,6 +67,32 @@ func capped(p pagination, total, limit int) (projection.PageArgs, int) {
 	return a, min(total, limit)
 }
 
+// The deep-page cap of the repository's issue comments (captured 2026-12-02
+// on cli/cli, pr-orders): per_page=1 pages to 30000 and per_page=100 pages to
+// 300 answer, with page 1's last link at that page and no next link on it;
+// per_page=1 page 30001 (and 100000) and per_page=100 page 301 are this 422.
+// Pull requests have no such cap (pulls?per_page=100&page=1000 is a 200).
+const (
+	deepPageLimit = 30000
+	errDeepPage   = "In order to keep the API fast for everyone, pagination is limited for this resource."
+	deepPageDocs  = "https://docs.github.com/v3/#pagination"
+)
+
+// deepPage is the window of a list GitHub stops paging at deepPageLimit rows:
+// a page that starts at or past the limit is GitHub's 422, and otherwise the
+// rows up to the limit, as capped (the Link header counts at most
+// deepPageLimit rows). believed: the rule
+// for a per_page that doesn't divide 30000 (that the page starting before the
+// limit answers, with the rows up to it), and that the cap holds however few
+// rows the list has (cli/cli has more than 30000).
+func (x *exchange) deepPage(p pagination) (projection.PageArgs, error) {
+	if p.args().Offset >= deepPageLimit {
+		return projection.PageArgs{}, x.failDocs(http.StatusUnprocessableEntity, errDeepPage, deepPageDocs)
+	}
+	a, _ := capped(p, 0, deepPageLimit)
+	return a, nil
+}
+
 // desc reads a direction as GitHub does for the comment lists and pulls
 // (observed): "asc" is ascending, no value is the list's default, and any
 // other value, "bogus" included, is descending.
@@ -123,7 +149,13 @@ func (x *exchange) commentQuery(sort, direction, since string, directionNeedsSor
 //     or all;
 //   - sort is created (the default, newest first), updated, popularity or
 //     long-running (oldest first by default), and an unknown sort is created,
-//     oldest first; popularity and long-running aren't implemented (501);
+//     oldest first;
+//   - popularity is by the issue comment count (review comments don't
+//     count), long-running by created_at, each then by ID in the same
+//     direction (captured 2026-12-02, pr-orders). believed: long-running
+//     keeps every pull request; GitHub's docs say it keeps those open more
+//     than a month with activity in the last month, but the capture's
+//     closed ones, a few days old, were all listed, and it had none open;
 //   - head is "owner:branch" and keeps nothing for another owner; a value
 //     without a colon is ignored;
 //   - base is a branch name.
@@ -133,10 +165,7 @@ func (s *service) PullsList(ctx context.Context, params oas.PullsListParams) (oa
 	if err != nil {
 		return nil, err
 	}
-	q, empty, err := pullQuery(x, params, r.Owner.Login)
-	if err != nil {
-		return nil, err
-	}
+	q, empty := pullQuery(params, r.Owner.Login)
 	p, err := x.paginate(params.PerPage.Value, params.Page.Value)
 	if err != nil {
 		return nil, err
@@ -165,7 +194,7 @@ func (s *service) PullsList(ctx context.Context, params oas.PullsListParams) (oa
 
 // pullQuery reads PullsList's filters and order. empty is a head on another
 // owner, which keeps nothing: the twin has no forks.
-func pullQuery(x *exchange, params oas.PullsListParams, owner string) (q prproj.PullQuery, empty bool, err error) {
+func pullQuery(params oas.PullsListParams, owner string) (q prproj.PullQuery, empty bool) {
 	q = prproj.PullQuery{Base: params.Base.Value}
 	switch params.State.Value {
 	case stateClosed:
@@ -180,9 +209,9 @@ func pullQuery(x *exchange, params oas.PullsListParams, owner string) (q prproj.
 		q.Sort, byDefault = prproj.SortCreated, true
 	case sortUpdated:
 		q.Sort = prproj.SortUpdated
-	case "popularity", "long-running":
-		return q, false, x.notImplemented("sort=" + params.Sort.Value)
-	default:
+	case "popularity":
+		q.Sort = prproj.SortIssueComments
+	default: // long-running (captured: created's order), and an unknown sort
 		q.Sort = prproj.SortCreated
 	}
 	q.Descending = desc(params.Direction.Value, byDefault)
@@ -190,7 +219,7 @@ func pullQuery(x *exchange, params oas.PullsListParams, owner string) (q prproj.
 		q.Head = branch
 		empty = !strings.EqualFold(headOwner, owner)
 	}
-	return q, empty, nil
+	return q, empty
 }
 
 // PullsGet is GET /repos/{owner}/{repo}/pulls/{pull_number}.
@@ -532,7 +561,8 @@ func (s *service) IssuesListComments(ctx context.Context, params oas.IssuesListC
 }
 
 // IssuesListCommentsForRepo is GET /repos/{owner}/{repo}/issues/comments: the
-// issue comments of every pull request (the twin has no issues).
+// issue comments of every pull request (the twin has no issues), up to the
+// deep-page cap (deepPage).
 func (s *service) IssuesListCommentsForRepo(ctx context.Context, params oas.IssuesListCommentsForRepoParams) (oas.IssuesListCommentsForRepoRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)
@@ -547,7 +577,9 @@ func (s *service) IssuesListCommentsForRepo(ctx context.Context, params oas.Issu
 	if err != nil {
 		return nil, err
 	}
-	q.Page = pg.args()
+	if q.Page, err = x.deepPage(pg); err != nil {
+		return nil, err
+	}
 	page, err := s.pulls.RepoIssueComments(ctx, v, r.FullName(), q)
 	if err != nil {
 		return nil, fmt.Errorf("issue comments: %w", err)
@@ -557,7 +589,7 @@ func (s *service) IssuesListCommentsForRepo(ctx context.Context, params oas.Issu
 		return nil, err
 	}
 	path := fmt.Sprintf("/repositories/%d/issues/comments", r.ID)
-	return &oas.IssuesListCommentsForRepoOKHeaders{Link: optLink(x.link(path, pg, page.Total)), Response: items}, nil
+	return &oas.IssuesListCommentsForRepoOKHeaders{Link: optLink(x.link(path, pg, min(page.Total, deepPageLimit))), Response: items}, nil
 }
 
 // issueCommentIn finds an issue comment of the path's repository: one in

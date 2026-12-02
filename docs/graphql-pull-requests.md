@@ -33,12 +33,20 @@ The organisation domain's argument checks, caps (100 per connection, nested ones
 
 | Kind | Connections | Cursor | Under change |
 | --- | --- | --- | --- |
-| Keyed | `pullRequests`, `comments`, `reviews`, `reviewThreads`, thread and review `comments`, `reactions`, `reviewRequests` | `cursor:v2:` MessagePack: `[id]`, `[key, id]`, or for reviews `[submittedAt, createdAt, id]` | Nothing read twice or skipped |
+| Keyed | `pullRequests`, `comments`, `reviews`, `reviewThreads`, thread and review `comments`, `reactions`, `reviewRequests` | `cursor:v2:` MessagePack: `[id]`, `[key, id]`, or for reviews `[submittedAt, createdAt, id]`; `pullRequests` by `COMMENTS` `[null, id]`, which pages to nothing (below) | Nothing read twice or skipped |
 | Positional | `files`, `commits`, `labels`, `assignees`, `Commit.parents` | base64 of `"1"`, `"2"`, ... | A row added before the cursor shifts the next page |
 
 Keyed cursors are made by `projection.Paginate` (now with an optional second key, `Spec.Key2`); positional ones by `projection.PaginatePositions` ([`positions.go`](../internal/projection/positions.go)), which copies GitHub's window rule for `before` with and without `after`. A cursor that can't be read fails only the parts that need a page (observed): `totalCount` still answers, and `edges` and `nodes` are null with the error at their own path. With `pageInfo` selected too, the whole connection fails instead, a known divergence (GitHub puts the error at `pageInfo`'s first field; see `connection.go`). A keyed cursor on a positional connection, or the reverse, is a bad cursor.
 
-`pullRequests` filters: `states` (an empty list is every state), `labels` (any of the names, case-insensitive; an empty list matches nothing: observed on `cli/cli`, two labels counted their union and `labels: []` counted 0), `baseRefName`, `headRefName`. Orders: none (oldest first, by ID), `CREATED_AT`, `UPDATED_AT`, each with the ID tie-break in the same direction.
+`pullRequests` filters: `states` (an empty list is every state), `labels` (any of the names, case-insensitive; an empty list matches nothing: observed on `cli/cli`, two labels counted their union and `labels: []` counted 0), `baseRefName`, `headRefName`. Orders: none (oldest first, by ID), `CREATED_AT`, `UPDATED_AT` and `COMMENTS`, each with the ID tie-break in the same direction. A pull request's `comments` are by ID, or with `orderBy: {field: UPDATED_AT}` by `updatedAt` (an edit moves a comment), cursors `[updatedAt, id]`.
+
+### Orders, captured
+
+`pr-orders` (2026-12-02) read each order both ways, two pages of three, on both sandboxes, and `#6`'s 100 comments by `UPDATED_AT`, all replayed:
+
+- **`CREATED_AT` and `UPDATED_AT`** page as keysets, `[timestamp, id]`, as the twin did already.
+- **`COMMENTS`** orders by `comments.totalCount`, the issue comments: `sandbox-a` #2 (8 in `totalCommentsCount`, none of them issue comments) sorts with the 0s, and ties (four at 0, three at 1) break by ID in the direction. Its cursors are `[null, id]`, without the count, and **a page after one is empty**: no edges, `hasNextPage` and `hasPreviousPage` false, null cursors, `totalCount` still the whole list's (all four second pages). So a consumer gets the first page and no more; the twin does the same (`countless.go`). Believed: `before` such a cursor is empty too, and a cursor of another order is `INVALID_CURSOR_ARGUMENTS`.
+- **`comments(orderBy: UPDATED_AT)`** pages as a keyset, `[updatedAt, id]`, and same-second comments break by ID in the direction (ascending at 13:52:21, descending at 13:53:44); the comment edited later (13:54:04) sorts by its edit.
 
 ## Derived fields and constants
 
@@ -55,7 +63,7 @@ Keyed cursors are made by `projection.Paginate` (now with an optional second key
 
 ## Not implemented
 
-Arguments the twin can't honour answer `NOT_IMPLEMENTED` naming them: `pullRequests(orderBy: COMMENTS)` (its cursors aren't a keyset, observed `[null, id]`), `comments(orderBy:)`, `labels(orderBy: ISSUE_COUNT)`, a thread's `comments(skip:)`. Also not served: `timelineItems`, the `viewer*` fields, reaction group users and reactors beyond `totalCount`, file `viewerViewedState`, commit stats, signatures and checks, and node IDs of labels, milestones, review requests, reactions and commits.
+Arguments the twin can't honour answer `NOT_IMPLEMENTED` naming them: `labels(orderBy: ISSUE_COUNT)`, a thread's `comments(skip:)`. Also not served: `timelineItems`, the `viewer*` fields, reaction group users and reactors beyond `totalCount`, file `viewerViewedState`, commit stats, signatures and checks, and node IDs of labels, milestones, review requests, reactions and commits.
 
 ## What is observed, what is believed
 

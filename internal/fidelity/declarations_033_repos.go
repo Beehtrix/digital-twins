@@ -22,7 +22,7 @@ func repoLifecycleDeclarations() []Declared {
 		empty    = "an empty repository: GitHub sets pushed_at and updated_at two seconds after created_at with no commit, and answers contents/ with 404 \"This repository is empty.\" and a docs.github.com/v3 documentation_url; the twin has pushed_at null, which REST's schema can't hold (repos/get answers 500), and GraphQL reads null (card 033)"
 		contents = "GET /repos/{o}/{r}/contents/ (the root, an empty path) matches no route in the twin, so it is an unknown route's 404 rather than repos/get-content's not implemented: the route table wants a path (card 033 reads it for the empty repository; backlog: repository-contents-api)"
 		deleted  = "new-repos deletes both its repositories (04:04:53); the twin has no repository deletion, so they stay in the lab: still readable after, counted in the organisation's repository counts, and listed in every repository list after them, which shifts the lists (card 033)"
-		refPush  = "deleting a branch through the git refs API moved the repository's pushed_at on GitHub (sandbox-a's to push-lag's deletion at 04:05:02, and to review-extras' at 04:10:39); the twin's head_ref_deleted doesn't (card 033)"
+		refPush  = "deleting a branch through the git refs API moved the repository's pushed_at on GitHub (sandbox-a's to push-lag's deletion at 04:05:02, and to review-extras' at 04:10:39; sandbox-b's to merge-ok's last at 04:07:01, seen first in pr-orders' popularity lists); the twin's head_ref_deleted doesn't (card 033)"
 	)
 	const times = "body*updated_at|body*pushed_at|body*updatedAt|body*pushedAt|header last-modified"
 	return []Declared{
@@ -42,6 +42,6 @@ func repoLifecycleDeclarations() []Declared {
 		{Cause: causeRepoDeleted, Reason: deleted, Scenario: scOrgReads, Steps: []int{2, 3, 4, 74}, Where: "body.public_repos|body.total_private_repos|body.owned_private_repos", Kind: DivValue},
 		{Cause: causeRepoDeleted, Reason: deleted, Scenario: scOrgReads, Steps: []int{70}, Where: WhereItems},
 		{Cause: causeRepoDeleted, Reason: deleted, Scenario: scForks, Steps: []int{11}, Where: WhereItems},
-		{Cause: causeRefPushedAt, Reason: refPush, Scenario: scPROrders, Steps: []int{12, 27, 29}, Where: "body[*].closed_at|body[*].updated_at", Kind: DivOrder},
+		{Cause: causeRefPushedAt, Reason: refPush, Scenario: scPROrders, Steps: []int{8, 19, 21}, Where: "body[*].closed_at|body[*].updated_at", Kind: DivOrder},
 	}
 }

@@ -80,9 +80,9 @@ func (rr repositoryResolver) PullRequest(ctx context.Context, obj *model.Reposit
 }
 
 // PullRequests lists the repository's pull requests: oldest first without an
-// orderBy (observed), or by CREATED_AT or UPDATED_AT. COMMENTS is not served:
-// its cursors aren't keyset (observed [null, id]), so what paging it under
-// change does is unknown. states, labels and the two branch names filter.
+// orderBy (observed), or by CREATED_AT, UPDATED_AT or COMMENTS (the issue
+// comment count, whose cursors can't page: countless). states, labels and
+// the two branch names filter.
 func (rr repositoryResolver) PullRequests(ctx context.Context, obj *model.Repository, after, baseRefName, before *string, first *int, headRefName *string, labels []string, last *int, orderBy *model.IssueOrder, states []model.PullRequestState) (*model.PullRequestConnection, error) {
 	v := viewerOf(ctx)
 	q := prproj.PullQuery{Labels: labels}
@@ -100,15 +100,18 @@ func (rr repositoryResolver) PullRequests(ctx context.Context, obj *model.Reposi
 		case model.IssueOrderFieldUpdatedAt:
 			q.Sort = prproj.SortUpdated
 		case model.IssueOrderFieldComments:
-			return nil, notImplementedArg("Repository.pullRequests(orderBy: COMMENTS)")
+			q.Sort = prproj.SortIssueComments
 		}
 		q.Descending = orderBy.Direction == model.OrderDirectionDesc
 	}
-	return serveConn(ctx, prArgs(first, last, after, before, "pullRequests"), false,
-		func(p projection.PageArgs) (projection.Paged[prproj.Pull], error) {
-			q.Page = p
-			return rr.r.pulls.Pulls(ctx, v, obj.NameWithOwner, q)
-		},
+	read := func(p projection.PageArgs) (projection.Paged[prproj.Pull], error) {
+		q.Page = p
+		return rr.r.pulls.Pulls(ctx, v, obj.NameWithOwner, q)
+	}
+	if q.Sort == prproj.SortIssueComments {
+		read = countless(read)
+	}
+	return serveConn(ctx, prArgs(first, last, after, before, "pullRequests"), false, read,
 		plainConn[model.PullRequestEdge, model.PullRequestConnection](func(x prproj.Pull) (*model.PullRequest, error) { return pullModel(x, isBot(v)) }))
 }
 
@@ -206,19 +209,29 @@ func (pr pullRequestResolver) Commits(ctx context.Context, obj *model.PullReques
 		plainConn[model.PullRequestCommitEdge, model.PullRequestCommitConnection](infallible(pullCommitModel)))
 }
 
-// Comments lists the pull request's comments by ID. The one ordering the
-// schema offers (UPDATED_AT) is not served: its cursors weren't observed.
+// Comments lists the pull request's comments by ID, or with the one ordering
+// the schema offers, UPDATED_AT: [updatedAt, id] cursors, ties by ID in the
+// same direction (captured 2026-12-02, pr-orders, on 100 comments with
+// same-second ties).
 func (pr pullRequestResolver) Comments(ctx context.Context, obj *model.PullRequest, after, before *string, first, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error) {
 	id, err := pullIDOf(obj.ID)
 	if err != nil {
 		return nil, err
 	}
+	var q *prproj.CommentQuery
 	if orderBy != nil {
-		return nil, notImplementedArg(fmt.Sprintf("PullRequest.comments(orderBy: %s)", orderBy.Field))
+		if orderBy.Field != model.IssueCommentOrderFieldUpdatedAt {
+			return nil, notImplementedArg(fmt.Sprintf("PullRequest.comments(orderBy: %s)", orderBy.Field))
+		}
+		q = &prproj.CommentQuery{Sort: prproj.CommentsByUpdated, Descending: orderBy.Direction == model.OrderDirectionDesc}
 	}
 	v := viewerOf(ctx)
 	return serveConn(ctx, prArgs(first, last, after, before, "comments"), false,
 		func(p projection.PageArgs) (projection.Paged[prproj.IssueComment], error) {
+			if q != nil {
+				q.Page = p
+				return pr.r.pulls.PullIssueComments(ctx, v, id, *q)
+			}
 			return pr.r.pulls.IssueComments(ctx, v, id, p)
 		},
 		plainConn[model.IssueCommentEdge, model.IssueCommentConnection](infallible(issueCommentModel)))

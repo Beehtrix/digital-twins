@@ -50,8 +50,6 @@ func Declarations() []Declared {
 		repoLifecycleDeclarations(),
 		// card 034: declarations_034_reviews.go
 		reviewExtrasDeclarations(),
-		// card 035: declarations_035_orders.go
-		ordersDeclarations(),
 		// card 036: declarations_036_org.go
 		orgReadsDeclarations(),
 		// card 037: declarations_037_forks.go

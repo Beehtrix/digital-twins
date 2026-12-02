@@ -135,9 +135,8 @@ type ListState = prdomain.State
 // PullSort is how pull requests are ordered.
 type PullSort string
 
-// The orderings of Repository.pullRequests the twin serves. The ID order is
-// GitHub's default (oldest first, observed); COMMENTS is not served (its
-// cursors aren't keyset: docs/domain-pull-requests.md).
+// The orderings of pull request listings the twin serves. The ID order is
+// GitHub's default (oldest first, observed).
 const (
 	SortID      PullSort = ""
 	SortCreated PullSort = "created"
@@ -145,6 +144,11 @@ const (
 	// SortComments is REST's issue list sort=comments: by TotalComments
 	// (observed 2026-12-01), keyset like the others.
 	SortComments PullSort = "comments"
+	// SortIssueComments is by the issue comment count (Comments): REST's
+	// pulls sort=popularity and GraphQL's pullRequests(orderBy: COMMENTS)
+	// (captured 2026-12-02, pr-orders: review comments don't count), then
+	// the ID in the same direction.
+	SortIssueComments PullSort = "issue-comments"
 )
 
 // The values of PullQuery.Assignee and Milestone that aren't a login or a
@@ -486,9 +490,10 @@ func placeholders(n int) string {
 
 // Pulls lists the pull requests of the repository "owner/name" the viewer can
 // read, as Repository.pullRequests does: oldest first by default, or by
-// created or updated time, each ending in the ID as a tie-break in the same
-// direction (believed, as the organisation listings). An unknown or hidden
-// repository is ErrNotFound.
+// created or updated time or a comment count, each ending in the ID as a
+// tie-break in the same direction (captured for the issue comment count,
+// 2026-12-02 pr-orders; believed for the times, as the organisation
+// listings). An unknown or hidden repository is ErrNotFound.
 func (r *Reader) Pulls(ctx context.Context, v Viewer, repo string, q PullQuery) (projection.Paged[Pull], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
@@ -516,6 +521,8 @@ func (r *Reader) Pulls(ctx context.Context, v Viewer, repo string, q PullQuery) 
 	case SortComments:
 		// Zero-padded, so the count sorts as text as it does as a number.
 		spec.Key, spec.CheckKey = `printf('%010d', p.total_comment_count)`, isCount
+	case SortIssueComments:
+		spec.Key, spec.CheckKey = `printf('%010d', p.comment_count)`, isCount
 	default:
 		return projection.Paged[Pull]{}, fmt.Errorf("%w: %q", orgproj.ErrSort, q.Sort)
 	}

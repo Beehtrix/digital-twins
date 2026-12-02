@@ -930,8 +930,6 @@ func TestPullRequestNotImplemented(t *testing.T) {
 		{"commit stats", `{ ` + api3 + `{ commits(first: 1) { nodes { commit { additions } } } } } }`, `["repository","pullRequest","commits","nodes",0,"commit","additions"]`, "not implemented: Commit.additions"},
 		{"reaction viewerHasReacted", `{ ` + api3 + `{ reactionGroups { viewerHasReacted } } } }`, `["repository","pullRequest","reactionGroups",0,"viewerHasReacted"]`, "not implemented: ReactionGroup.viewerHasReacted"},
 		{"the users of a group", `{ ` + api3 + `{ reactionGroups { users(first: 1) { nodes { login } } } } } }`, `["repository","pullRequest","reactionGroups",0,"users","nodes"]`, "not implemented: ReactingUserConnection.nodes"},
-		{"ordering by comments", `{ ` + apiPRs + `(first: 1, orderBy: {field: COMMENTS, direction: DESC}) { totalCount } } }`, `["repository","pullRequests"]`, "not implemented: Repository.pullRequests(orderBy: COMMENTS)"},
-		{"ordering comments", `{ ` + api3 + `{ comments(first: 1, orderBy: {field: UPDATED_AT, direction: ASC}) { totalCount } } } }`, `["repository","pullRequest","comments"]`, "not implemented: PullRequest.comments(orderBy: UPDATED_AT)"},
 		{"ordering labels by issue count", `{ ` + api3 + `{ labels(first: 1, orderBy: {field: ISSUE_COUNT, direction: ASC}) { totalCount } } } }`, `["repository","pullRequest","labels"]`, "not implemented: PullRequest.labels(orderBy: ISSUE_COUNT)"},
 		{"skipping comments", `{ ` + api3 + `{ reviewThreads(first: 1) { nodes { comments(first: 1, skip: 1) { totalCount } } } } } }`, `["repository","pullRequest","reviewThreads","nodes",0,"comments"]`, "not implemented: PullRequestReviewThread.comments(skip)"},
 	} {

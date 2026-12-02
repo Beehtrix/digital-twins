@@ -56,7 +56,7 @@ Observed unless marked. As for the organisation domain, GitHub ignores what it d
 
 | Operation | Rules |
 | --- | --- |
-| `pulls` | `state`: `open` (also anything unknown), `closed` (closed and merged), `all`. `sort`: `created` (default, newest first), `updated` (oldest first by default), an unknown value meaning `created` oldest first; `popularity` and `long-running` are 501. `direction`: `asc` ascending, anything else (`bogus` included) descending. `head`: `owner:branch`, the owner ignoring case; another owner keeps nothing (the twin has no forks); a value without a colon is ignored. `base`: a branch name |
+| `pulls` | `state`: `open` (also anything unknown), `closed` (closed and merged), `all`. `sort`: `created` (default, newest first), `updated`, `popularity` and `long-running` (oldest first by default), an unknown value meaning `created` oldest first. `popularity` is by the issue comment count (review comments don't count), `long-running` by `created_at`, each then by ID in the same direction (captured, `pr-orders`: see below). `direction`: `asc` ascending, anything else (`bogus` included) descending. `head`: `owner:branch`, the owner ignoring case; another owner keeps nothing (the twin has no forks); a value without a colon is ignored. `base`: a branch name |
 | `issues/comments`, `issues/{n}/comments` | By ID. `sort`: `created` (also anything unknown) or `updated` (then ID). `direction` alone reverses; `asc` ascending, anything else descending |
 | `pulls/comments`, `pulls/{n}/comments` | By ID. `sort` as above, and **`direction` without a `sort` is ignored** |
 | every comment list with `since` | `updated_at` at or after it. A whole second is inclusive; a fraction rounds up (`…:20.5Z` leaves out a comment at `…:20`). A date alone is midnight UTC. Anything else is a 422 "Time values must be in ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ" |
@@ -79,7 +79,14 @@ Ties in `sort=comments` came back in an order with no rule (a declared divergenc
 
 Every paginated list links with the `/repositories/{id}/...` form, the request's query kept: `pulls`, `pulls/{n}/{files,commits,reviews,comments}`, `pulls/{n}/reviews/{id}/comments`, `pulls/comments`, `issues/{n}/comments`, `issues/comments` and the reactions (observed for all but the reactions, which are believed), and the alias routes serve them. `requested_reviewers` has no `Link`.
 
-`issues/comments` on a large repository reported `last` as page 30000 at `per_page=1`: a deep-page cap, not modelled (backlog).
+## Sorts and the deep-page cap
+
+Captured by `pr-orders` (2026-12-02, `scripts/capture/pr-orders.sh`) and replayed for both sandboxes:
+
+- **`sort=popularity`** orders by `comments`, the issue comment count: on `sandbox-a` #2 (8 in `totalCommentsCount`, all review comments and reviews) sorts with the 0s, and the 0s and the 1s (#1, #4, #5) break their ties by ID in the sort's direction. Page 2 without a `direction` continued ascending, so `asc` is the default, as the docs say for every sort but `created`. No pull request had a reaction then, so whether reactions count is unseen (believed not: GitHub's docs say "the number of comments").
+- **`sort=long-running`** gave exactly `created`'s order, both ways, on both sandboxes, and listed every pull request (all closed, a few days old). GitHub's docs say it keeps only those open more than a month with activity in the last month; the capture had none open, so the twin keeps every pull request (believed for open ones).
+- **The deep-page cap**, on `issues/comments` (captured on `cli/cli`, which has more than 30000 issue comments; not replayed, since the lab doesn't hold it: `TestDeepPageCap` and `TestDeepPageWindow` test the rule): `per_page=1` pages 300, 301, 3000 and 30000 answer, page 1's `last` is page 30000 (page 300 at `per_page=100`), and page 30000 has no `next` or `last` though rows lie beyond it. `per_page=1&page=30001`, `page=100000` and `per_page=100&page=301` are a 422 `In order to keep the API fast for everyone, pagination is limited for this resource.` with `documentation_url` `https://docs.github.com/v3/#pagination`. The twin answers the 422 for a page that starts at or past row 30000, and otherwise counts at most 30000 rows for the `Link` and returns none past the 30000th. Believed: the rule for a `per_page` that doesn't divide 30000 (`per_page=7&page=4286` answers, with 5 rows), that the 422 comes however few rows the list has, and that the other comment lists have no cap (not captured).
+- **`pulls` has no such cap**: `cli/cli`'s `pulls?state=all&per_page=100&page=1000` is a 200 with no rows, `prev` and `last` at page 50 (its last) and `first`, which the twin already did.
 
 ## Believed, not observed
 
@@ -96,4 +103,4 @@ Issue comments carry `performed_via_github_app` (`null`: no App comments through
 
 ## Deferred
 
-In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): the test merge's `merge_commit_sha`, `mergeable_state`, `rebaseable`, `stack`, the `popularity` and `long-running` sorts, label `archived_at` (sent by GitHub, absent from its description), and the deep-page cap. Plain issues are the issues domain, not modelled.
+In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): the test merge's `merge_commit_sha`, `mergeable_state`, `rebaseable`, `stack`, and label `archived_at` (sent by GitHub, absent from its description). Plain issues are the issues domain, not modelled.

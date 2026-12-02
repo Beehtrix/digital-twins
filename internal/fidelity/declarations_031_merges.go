@@ -23,7 +23,7 @@ func mergeDeclarations() []Declared {
 	)
 	return []Declared{
 		{Cause: causeBaseFrozen, Reason: frozen, Scenario: scMergeGate, FromStep: 49, Where: baseSHA, Kind: DivIdentity},
-		{Cause: causeBaseFrozen, Reason: frozen, Scenario: scPROrders, Steps: []int{27, 31}, Where: "body[*].base.sha", Kind: DivIdentity},
+		{Cause: causeBaseFrozen, Reason: frozen, Scenario: scPROrders, Steps: []int{19, 23, 27, 31}, Where: "body[*].base.sha", Kind: DivIdentity},
 		{Cause: causeMergeableBase, Reason: retest, Scenario: scMergeGate, Steps: []int{8, 50, 51, 81, 82, 125, 126, 127, 128, 129}, Where: mergeable},
 		{Cause: causeMergePush, Reason: push, Scenario: scMergeOK, Steps: []int{23}, Where: "body.closed_at|body.merged_at|body.updated_at|header last-modified", Kind: DivOrder},
 	}
