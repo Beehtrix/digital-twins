@@ -36,11 +36,14 @@ The twin gets absolute-form proxy requests with `Host: api.github.localhost`, so
 | `gh repo view --json …stargazerCount` | `Repository.stargazerCount` | here |
 | `gh repo clone` | `Repository.mergeCommitAllowed`, `rebaseMergeAllowed`, `squashMergeAllowed` | here (031 may model them) |
 | `gh pr view --json commits` | `Commit.authors`, `Commit.messageBody`, and the like | here |
-| `gh pr view --json comments`, `--comments` | `IssueComment.includesCreatedEdit`, `isMinimized`, `minimizedReason` | here (034 may cover some) |
+| `gh pr view --json comments`, `--comments` | `IssueComment.includesCreatedEdit`, `isMinimized`, `minimizedReason`, `viewerDidAuthor` | here |
+| `gh pr view` (default, after 039) | `PullRequest.autoMergeRequest`, `maintainerCanModify`, `headRepositoryOwner` (037), the `IssueComment` fields above, `Commit.statusCheckRollup` | here, except checks |
 | `gh pr checks`, `--json statusCheckRollup` | `Commit.statusCheckRollup`: checks aren't a domain yet | stays not implemented, a backlog idea |
 | `gh pr list --search/--author`, `gh search prs`, `gh issue list` | `Query.search`, `search/issues`, `Repository.issues`: outside the domains | stays not implemented |
 
 gh prints `Token scopes` only for tokens that start `ghp_` or `gho_` (found by card 040). The base world's `fake-token-*` tokens log in but show no scopes, so the test should issue a `gho_`-style token through `POST /_twin/events` (`token_issued`), or the base world should give its personas such tokens.
+
+Card 039 saved the 243 queries gh 2.105.0 sends to `internal/github/graphql/testdata/gh-queries.json` (`scripts/gh-queries.sh` makes them) and checks they fail only with "not implemented". Start from that set.
 
 ## In scope
 
