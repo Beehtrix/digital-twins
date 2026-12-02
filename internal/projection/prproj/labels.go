@@ -1,0 +1,55 @@
+package prproj
+
+import (
+	"context"
+	"database/sql"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+)
+
+// GitHub makes a new repository's default labels after it has finished
+// creating it, five a second: captured twice (2026-12-02, new-repos), the
+// first five a second or three after pushed_at and the other five a second
+// later. The twin makes the first five defaultLabelsAfter the repository's
+// setup and each next five a second later, which keeps GitHub's order.
+const (
+	defaultLabelsAfter     = time.Second
+	defaultLabelsPerSecond = 5
+)
+
+// runDefaultLabels gives a new repository, but not a fork, GitHub's default
+// labels (prdomain.DefaultLabels), as the domain's index does. Their IDs are
+// children of the repository's creation, in the order GitHub makes them.
+func runDefaultLabels(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	p, ok := ev.Payload.(orgdomain.RepoCreated)
+	if !ok {
+		return nil
+	}
+	repoID, err := repoIDOf(ctx, tx, p.Owner+"/"+p.Name)
+	if err != nil {
+		return err
+	}
+	first := ev.At.Add(orgdomain.SetupTime + defaultLabelsAfter)
+	for i, l := range prdomain.DefaultLabels() {
+		at := projection.FormatTime(first.Add(time.Duration(i/defaultLabelsPerSecond) * time.Second))
+		if err := exec(ctx, tx, `INSERT INTO labels (id, repo_id, name, name_key, color, description, is_default, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`, ids.Child(ev.Seq, i+1), repoID, l.Name, key(l.Name), l.Color, null(l.Description), at, at); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// runDeletedLabels removes the labels label_deleted marked, and by cascade
+// takes them off the pull requests that carried them.
+func runDeletedLabels(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	if _, ok := ev.Payload.(prdomain.LabelDeleted); !ok {
+		return nil
+	}
+	return exec(ctx, tx, `DELETE FROM labels WHERE deleted = 1`)
+}

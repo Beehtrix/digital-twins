@@ -18,6 +18,9 @@ import "slices"
 //   - Columns marked derived are written only by systems.
 //   - Tables are STRICT with foreign keys on, so a dangling reference fails
 //     loudly instead of reading as an empty result.
+//   - A row that belongs to a repository references repos (or a row that
+//     does) ON DELETE CASCADE, so deleting the repository (repo_deleted)
+//     deletes it, in every module.
 func schema() []string {
 	return slices.Concat(accountTables(), repoTables(), appTables())
 }
@@ -134,7 +137,7 @@ func repoTables() []string {
 		// Direct grants: a collaborator, who is an outside collaborator when not
 		// a member of the owning organisation.
 		`CREATE TABLE collaborations (
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		user_id INTEGER NOT NULL REFERENCES actors (id),
 		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
 		PRIMARY KEY (repo_id, user_id)
@@ -146,7 +149,7 @@ func repoTables() []string {
 		// collaborations; whether it has expired is read against the clock.
 		`CREATE TABLE repo_invitations (
 		id INTEGER PRIMARY KEY,
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		invitee_id INTEGER NOT NULL REFERENCES actors (id),
 		inviter_id INTEGER NOT NULL REFERENCES actors (id),
 		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
@@ -163,7 +166,7 @@ func repoTables() []string {
 		// orgdomain.Permission.Rank, so reads can compare. Derived.
 		`CREATE TABLE repo_permissions (
 		actor_id INTEGER NOT NULL REFERENCES actors (id),
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
 		rank INTEGER NOT NULL,
 		PRIMARY KEY (actor_id, repo_id)
@@ -198,7 +201,7 @@ func appTables() []string {
 	) STRICT`,
 		`CREATE TABLE installation_repos (
 		installation_id INTEGER NOT NULL REFERENCES installations (id),
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		PRIMARY KEY (installation_id, repo_id)
 	) STRICT, WITHOUT ROWID`,
 		`CREATE TABLE installation_permissions (

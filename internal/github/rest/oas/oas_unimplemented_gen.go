@@ -82,6 +82,15 @@ func (UnimplementedHandler) IssuesGetComment(ctx context.Context, params IssuesG
 	return r, ht.ErrNotImplemented
 }
 
+// IssuesGetLabel implements issues/get-label operation.
+//
+// Gets a label using the given name.
+//
+// GET /repos/{owner}/{repo}/labels/{name}
+func (UnimplementedHandler) IssuesGetLabel(ctx context.Context, params IssuesGetLabelParams) (r IssuesGetLabelRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // IssuesListComments implements issues/list-comments operation.
 //
 // You can use the REST API to list comments on issues and pull requests. Every pull request is an
@@ -159,6 +168,15 @@ func (UnimplementedHandler) IssuesListCommentsForRepo(ctx context.Context, param
 //
 // [List pull requests]: https://docs.github.com/rest/pulls/pulls#list-pull-requests
 func (UnimplementedHandler) IssuesListForRepo(ctx context.Context, params IssuesListForRepoParams) (r IssuesListForRepoRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesListLabelsForRepo implements issues/list-labels-for-repo operation.
+//
+// Lists all labels for a repository.
+//
+// GET /repos/{owner}/{repo}/labels
+func (UnimplementedHandler) IssuesListLabelsForRepo(ctx context.Context, params IssuesListLabelsForRepoParams) (r IssuesListLabelsForRepoRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

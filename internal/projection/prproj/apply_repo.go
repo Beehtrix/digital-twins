@@ -7,6 +7,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
@@ -16,7 +17,18 @@ func applyLabelCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prd
 		return err
 	}
 	return execOne(ctx, tx, `INSERT INTO labels (id, repo_id, name, name_key, color, description, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ev.Seq, repoID, p.Name, key(p.Name), p.ColorOrDefault(), null(p.Description), ts(ev), ts(ev))
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ids.Child(ev.Seq, 1), repoID, p.Name, key(p.Name), p.ColorOrDefault(), null(p.Description), ts(ev), ts(ev))
+}
+
+// applyLabelDeleted marks the label deleted. The updated_at system then bumps
+// the pull requests that carry it, and the deleted_labels system removes it
+// (and, by cascade, from those pull requests) in the same tick.
+func applyLabelDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.LabelDeleted) error {
+	repoID, err := repoIDOf(ctx, tx, p.Repo)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE labels SET deleted = 1 WHERE repo_id = ? AND name_key = ?`, repoID, key(p.Label))
 }
 
 // applyLabelChanged changes the label; its updated_at is bumpRules'.

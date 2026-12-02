@@ -150,6 +150,7 @@ PermissionSource.source
 # served.
 Repository.pullRequests
 Repository.pullRequest
+Repository.labels
 
 # PullRequest. reviewDecision is computed by the projection's reviews system
 # (card 014).

@@ -55,6 +55,8 @@ issues/list-for-repo
 issues/list-comments
 issues/list-comments-for-repo
 issues/get-comment
+issues/list-labels-for-repo
+issues/get-label
 reactions/list-for-issue
 reactions/list-for-issue-comment
 reactions/list-for-pull-request-review-comment

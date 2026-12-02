@@ -54,6 +54,8 @@ issues/list-for-repo                           | repo                           
 issues/list-comments                           |                                          | -
 issues/list-comments-for-repo                  | repo                                     | -
 issues/get-comment                             |                                          | repo
+issues/list-labels-for-repo                    | repo                                     | -
+issues/get-label                               | repo                                     | =
 reactions/list-for-issue                       | repo                                     | -
 reactions/list-for-issue-comment               |                                          | -
 reactions/list-for-pull-request-review-comment |                                          | -

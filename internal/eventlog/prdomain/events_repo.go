@@ -16,6 +16,7 @@ import (
 const (
 	TypeLabelCreated     eventlog.Type = "label_created"
 	TypeLabelChanged     eventlog.Type = "label_changed"
+	TypeLabelDeleted     eventlog.Type = "label_deleted"
 	TypeMilestoneCreated eventlog.Type = "milestone_created"
 	TypeMilestoneChanged eventlog.Type = "milestone_changed"
 	TypeReviewRuleSet    eventlog.Type = "review_rule_set"
@@ -26,9 +27,9 @@ const (
 // from its docs).
 const maxLabelName = 50
 
-// LabelCreated is someone with triage defining a label. The twin creates no
-// labels on its own, not even GitHub's ten defaults: a story that wants them
-// creates them (docs/domain-pull-requests.md "Pull request").
+// LabelCreated is someone with triage defining a label. A new repository
+// already has GitHub's default labels (DefaultLabels), so a label of one of
+// their names exists unless it was deleted.
 type LabelCreated struct {
 	Repo        string `json:"repo"`
 	Name        string `json:"name"`
@@ -128,6 +129,36 @@ func (p LabelChanged) apply(d *Domain, _ eventlog.Event) {
 			delete(pr.labels, fold(p.Label))
 			pr.labels[fold(*p.Name)] = true
 		}
+	}
+}
+
+// LabelDeleted is someone with triage deleting a label: every pull request
+// that carried it loses it, and its name is free again. Deleting one of the
+// default labels is the same.
+type LabelDeleted struct {
+	Repo  string `json:"repo"`
+	Label string `json:"label"` // its current name
+}
+
+// EventType implements eventlog.Payload.
+func (LabelDeleted) EventType() eventlog.Type { return TypeLabelDeleted }
+
+func (p LabelDeleted) check(d *Domain, ev eventlog.Event) error {
+	a, err := d.repoAccess(ev, p.Repo, orgdomain.Triage)
+	if err != nil {
+		return err
+	}
+	if a.rs.labels[fold(p.Label)] == nil {
+		return fmt.Errorf("%w: label %q in %s", eventlog.ErrReference, p.Label, p.Repo)
+	}
+	return nil
+}
+
+func (p LabelDeleted) apply(d *Domain, _ eventlog.Event) {
+	rs := d.state(p.Repo)
+	delete(rs.labels, fold(p.Label))
+	for _, pr := range rs.prs {
+		delete(pr.labels, fold(p.Label))
 	}
 }
 

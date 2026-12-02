@@ -122,6 +122,11 @@ func story() []step {
 		{"dave", orgdomain.RepoVisibilityChanged{Repo: "dave/tools", Visibility: orgdomain.Private}},
 		// A fork of a private repository is private, and only its owner sees it.
 		{"bob", orgdomain.RepoForked{Source: "acme/api", Owner: "bob", Name: "api"}},
+		// A repository with a collaborator, deleted: its rows go with it.
+		{"alice", orgdomain.RepoCreated{Owner: "acme", Name: "scratch", Visibility: orgdomain.Private}},
+		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/scratch", User: "dave", Permission: orgdomain.Read}},
+		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/scratch", User: "carol", Permission: orgdomain.Write}},
+		{"alice", orgdomain.RepoDeleted{Repo: "acme/scratch"}},
 		// Tokens: a user's own, one the harness issues for a user, and a bot's.
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
@@ -418,7 +423,7 @@ func TestRepoColumnsFromEvents(t *testing.T) {
 		t.Fatal(err)
 	}
 	if tools.ID != created.Seq || tools.NodeID() == "" || tools.IsEmpty || tools.DefaultBranch != "trunk" ||
-		tools.PushedAt == nil || !tools.PushedAt.Equal(created.At) || tools.Owner.Login != "dave" || tools.Owner.Kind != "User" {
+		tools.PushedAt == nil || !tools.PushedAt.Equal(created.At.Add(orgdomain.SetupTime)) || !tools.UpdatedAt.Equal(*tools.PushedAt) || tools.Owner.Login != "dave" || tools.Owner.Kind != "User" {
 		t.Errorf("dave/tools: %+v", tools)
 	}
 	forked, err := rd.Repo(ctx, "bob", "bob/tools")
@@ -433,7 +438,9 @@ func TestRepoColumnsFromEvents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !api.IsEmpty || api.PushedAt != nil || api.Description != nil || api.Homepage != nil || api.DefaultBranch != "main" ||
+	// An empty repository's pushed_at is set too, when GitHub finishes
+	// creating it (captured 2026-12-02).
+	if !api.IsEmpty || api.PushedAt == nil || !api.PushedAt.Equal(api.CreatedAt.Add(orgdomain.SetupTime)) || api.Description != nil || api.Homepage != nil || api.DefaultBranch != "main" ||
 		!api.HasIssues || !api.HasWiki || api.HasDiscussions || !api.Private() || api.Permission != orgdomain.Admin ||
 		api.FullName() != "acme/api" {
 		t.Errorf("acme/api: %+v", api)

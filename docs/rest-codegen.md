@@ -66,7 +66,7 @@ GitHub's behaviour, observed 2026-11-29, that the twin copies:
 - An unknown route's 404 has no `X-GitHub-Api-Version-Selected`. Every response from a known route has it, except the version errors.
 - The 404 body is `{"message": "Not Found", "documentation_url": "https://docs.github.com/rest", "status": "404"}`.
 
-Matching is by path segment: a literal beats a parameter, and a parameter matches one non-empty segment. `{path}`, `{ref}`, `{branch}` and `{basehead}` at the end of a template also span several segments when nothing narrower matches, because they can hold slashes (believed). Version rules are in "REST API versions" in [domain.md](domain.md).
+Matching is by path segment: a literal beats a parameter, and a parameter matches one non-empty segment. `{path}`, `{ref}`, `{branch}` and `{basehead}` at the end of a template also span several segments when nothing narrower matches, because they can hold slashes (believed). A `{path}` tail also matches an empty last segment, so `contents/` (the repository's root) is `repos/get-content` (captured 2026-12-02: GitHub answers it as the root's contents). Version rules are in "REST API versions" in [domain.md](domain.md).
 
 ## Not implemented
 

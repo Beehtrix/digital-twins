@@ -10286,6 +10286,8 @@ type QueryResolver interface {
 type RepositoryResolver interface {
 	Collaborators(ctx context.Context, obj *model.Repository, affiliation *model.CollaboratorAffiliation, after *string, before *string, first *int, last *int, login *string, query *string) (*model.RepositoryCollaboratorConnection, error)
 
+	Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error)
+
 	Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error)
 
 	Parent(ctx context.Context, obj *model.Repository) (*model.Repository, error)
@@ -317884,7 +317886,8 @@ func (ec *executionContext) _Repository_labels(ctx context.Context, field graphq
 			return ec.fieldContext_Repository_labels(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Labels, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().Labels(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.LabelOrder), fc.Args["query"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.LabelConnection) graphql.Marshaler {
@@ -317898,8 +317901,8 @@ func (ec *executionContext) fieldContext_Repository_labels(ctx context.Context, 
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_LabelConnection(ctx, field)
 		},
@@ -454457,10 +454460,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "labels":
-			out.Values[i] = ec._Repository_labels(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_labels(ctx, field, obj)
+				})
 		case "languages":
 			out.Values[i] = ec._Repository_languages(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {

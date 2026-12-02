@@ -29,6 +29,7 @@ var gqlUnmatched = []reasoned{
 	{"Query.nodes", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.repositoryOwner", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.rateLimit", "compared with GET /rate_limit by TestRateLimitAgrees"},
+	{"Repository.isEmpty", "GraphQL only: REST has no emptiness, and an empty repository's pushed_at is set at creation (captured 2026-12-02), so it can't stand in; tested in internal/github/graphql"},
 	{"PullRequest.reviewDecision", "GraphQL only: REST has no review decision (docs/domain-pull-requests.md)"},
 	{"PullRequest.reviewThreads", "GraphQL only: REST has review comments with in_reply_to_id and no thread (docs/domain-pull-requests.md)"},
 	{"PullRequest.latestReviews", "GraphQL only: a subset of the reviews REST lists, which the reviews entity compares"},

@@ -191,10 +191,7 @@ func (s *service) labels(ctx context.Context, x *exchange, v auth.Viewer, p prpr
 	}
 	out := make([]*obj, len(page.Items))
 	for i, l := range page.Items {
-		out[i] = newObj().set("id", l.ID).set("node_id", l.NodeID()).
-			set("url", x.repoAPI(l.Repo)+"/labels/"+url.PathEscape(l.Name)).
-			set("name", l.Name).set("description", optString(l.Description)).set("color", l.Color).
-			set("default", isDefaultLabel(l)).set("archived_by", labelArchivedBy(l))
+		out[i] = x.labelObj(l).set("archived_by", labelArchivedBy(l))
 	}
 	return out, nil
 }

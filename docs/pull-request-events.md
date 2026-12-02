@@ -32,6 +32,7 @@ The actor is always recorded and must exist and be able to see the repository (a
 | --- | --- | --- |
 | `commits_pushed` (repo, branch, from, force, commits) | write | commits carry their files' content, and optional author and committer (name, email, date) |
 | `label_created`, `label_changed` | triage | colour six hex digits; renaming follows the label onto every pull request |
+| `label_deleted` (repo, label) | triage | the label leaves the repository and every pull request; its pull requests' bump is delayed |
 | `milestone_created`, `milestone_changed` | triage | numbered per repository; due date and state |
 | `review_rule_set` (branch, required approvals, dismiss stale) | admin | read by the `reviews` system (`reviewDecision`, stale approvals) |
 | `pr_opened` (base, head, title, body, draft) | write (the head is in the repository) | the head must have commits the base hasn't (`No commits between`), and no open pull request may join the two |
@@ -81,12 +82,14 @@ Tables are in [`schema.go`](../internal/projection/prproj/schema.go) (convention
 
 Systems, in order, each in the tick of the event that needs it:
 
-1. `initial_commits` (for the organisation domain's `repo_created` with `auto_init` and `repo_forked`): the initial commit and default branch.
-2. `pull_git` (every open pull request): head, base and merge base, commits, changed files, additions and deletions, the patch of each file. Not run for closed or merged pull requests, which keep what they had.
-3. `threads` (every open pull request's threads): outdated, and the lines now. believed: a thread on the new side follows its line through the changes since the commit it was made on and is outdated when the line changed or went or the file left the diff; on the old side it is outdated when its file leaves the diff. The line of an outdated thread is null (observed).
-4. `counts`: comment and review counts, and each repository's `open_issues`.
-5. `reviews` (card 014, `decision.go`; every event, the organisation domain's too, since a reviewer's permission decides whether their review counts): a push first dismisses the approvals it makes stale under a rule that says so (state `DISMISSED`, `updated_at` the push's time, no message or actor); then every pull request's `review_decision` is recomputed from the reviews, the base branch's rule and `repo_permissions`. The domain marks the same approvals dismissed in its index, so dismissing one again is refused.
-6. `updated_at`: the bump table, `bump.go`, one entry per event type from [the doc](domain-pull-requests.md#updatedat), for pull requests and their children ([projection.md](projection.md#updatedat-bump-rules)).
+1. `initial_commits` (for the organisation domain's `repo_created` with `auto_init` and `repo_forked`): the initial commit and default branch. The `auto_init` commit is dated `orgdomain.SetupTime` (2 s) after the creation.
+1. `default_labels` (for `repo_created`, not `repo_forked`): GitHub's ten default labels, `prdomain.DefaultLabels`, IDs `ids.Child(seq, 1..10)`.
+1. `pull_git` (every open pull request): head, base and merge base, commits, changed files, additions and deletions, the patch of each file. Not run for closed or merged pull requests, which keep what they had.
+1. `threads` (every open pull request's threads): outdated, and the lines now. believed: a thread on the new side follows its line through the changes since the commit it was made on and is outdated when the line changed or went or the file left the diff; on the old side it is outdated when its file leaves the diff. The line of an outdated thread is null (observed).
+1. `counts`: comment and review counts, and each repository's `open_issues`.
+1. `reviews` (card 014, `decision.go`; every event, the organisation domain's too, since a reviewer's permission decides whether their review counts): a push first dismisses the approvals it makes stale under a rule that says so (state `DISMISSED`, `updated_at` the push's time, no message or actor); then every pull request's `review_decision` is recomputed from the reviews, the base branch's rule and `repo_permissions`. The domain marks the same approvals dismissed in its index, so dismissing one again is refused.
+1. `updated_at`: the bump table, `bump.go`, one entry per event type from [the doc](domain-pull-requests.md#updatedat), for pull requests and their children ([projection.md](projection.md#updatedat-bump-rules)).
+1. `deleted_labels` (for `label_deleted`): `label_deleted`'s apply only marks the label `deleted`, so the bump can still find its pull requests; this purges it (its `pull_labels` rows go with it, `ON DELETE CASCADE`).
 
 The tests: incremental equals rebuilt after every event (clock still and stepping); the validation index equals the tables for every pull request and every repository's commits after every event; counts and the `updated_at` of pull requests and their children are recomputed by separate code (written from the doc, not from `bump.go`); and the base world passes the same.
 

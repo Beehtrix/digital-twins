@@ -16,7 +16,7 @@ flowchart LR
 
 ## What resolves
 
-- **Entry points**: `Repository.pullRequest(number:)`, `Repository.pullRequests(states, labels, baseRefName, headRefName, orderBy)`, and `node`/`nodes` for pull requests, reviews, review comments, review threads and issue comments.
+- **Entry points**: `Repository.pullRequest(number:)`, `Repository.pullRequests(states, labels, baseRefName, headRefName, orderBy)`, `Repository.labels(orderBy)` (card 033), and `node`/`nodes` for pull requests, reviews, review comments, review threads and issue comments.
 - **`PullRequest`**: IDs (`id`, `databaseId`, `fullDatabaseId`, `number`), `title`, `body`, `state`, `closed`, `merged`, `isDraft`, `locked`, `activeLockReason`, `author`, `authorAssociation`, the four timestamps, head and base refs and OIDs and repositories, `isCrossRepository`, `mergedBy`, `mergeCommit`, `mergeable`, `reviewDecision` (below), `milestone`, `additions`, `deletions`, `changedFiles`, `url`, `resourcePath`, `permalink`.
 - **Connections**: `labels`, `files`, `commits` (`PullRequestCommit { commit }` with `Commit.parents`), `comments`, `reviews` (with `states` and `author`), `reviewThreads` and each thread's `comments`, a review's `comments`, `reactions` (with `content`) and `reactionGroups` (counts only), `assignees`, `reviewRequests`.
 - Each child points back (`pullRequest`), and a review comment to its `pullRequestReview`, `replyTo`, `commit` and `originalCommit`.
@@ -63,7 +63,7 @@ Keyed cursors are made by `projection.Paginate` (now with an optional second key
 
 ## Not implemented
 
-Arguments the twin can't honour answer `NOT_IMPLEMENTED` naming them: `labels(orderBy: ISSUE_COUNT)`, a thread's `comments(skip:)`. Also not served: `timelineItems`, the `viewer*` fields, reaction group users and reactors beyond `totalCount`, file `viewerViewedState`, commit stats, signatures and checks, and node IDs of labels, milestones, review requests, reactions and commits.
+Arguments the twin can't honour answer `NOT_IMPLEMENTED` naming them: `labels(orderBy: ISSUE_COUNT)`, `Repository.labels(query:)`, a thread's `comments(skip:)`. Also not served: `timelineItems`, the `viewer*` fields, reaction group users and reactors beyond `totalCount`, file `viewerViewedState`, commit stats, signatures and checks, and node IDs of labels, milestones, review requests, reactions and commits.
 
 ## What is observed, what is believed
 

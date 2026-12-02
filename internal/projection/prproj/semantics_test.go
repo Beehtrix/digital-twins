@@ -207,8 +207,10 @@ func TestFirstPushToAnEmptyRepositoryEndsIsEmpty(t *testing.T) {
 	}
 	tw := newTwin(t)
 	tw.replay(events[:len(events)-1], nil)
-	if got := tw.value(`SELECT is_empty || ' ' || COALESCE(pushed_at, 'never') FROM repos`); got != "1 never" {
-		t.Fatalf("before the push: %q", got)
+	// GitHub sets an empty repository's pushed_at when it finishes creating
+	// it, with no push (captured 2026-12-02).
+	if got, want := tw.value(`SELECT is_empty || ' ' || COALESCE(pushed_at, 'never') FROM repos`), "1 "+projection.FormatTime(events[len(events)-2].At.Add(orgdomain.SetupTime)); got != want {
+		t.Fatalf("before the push: %q, want %q", got, want)
 	}
 	tw.replay(events[len(events)-1:], nil)
 	if got := tw.value(`SELECT is_empty FROM repos`); got != "0" {

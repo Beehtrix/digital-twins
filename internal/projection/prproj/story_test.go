@@ -38,7 +38,7 @@ func tellStory(step time.Duration) *story.World {
 	acme.Repo("ops").Private().AutoInit().Collaborator("bob", orgdomain.Write)
 
 	api := w.Repo("acme/api").By("alice")
-	api.Label("bug", "d73a4a", "Something is broken").Label("feature", "", "")
+	api.Label("feature", "", "") // "bug" is a default label
 	v1 := api.Milestone("v1")
 	api.RequireReviews("main", 1, true)
 	firstPull(api, v1)
@@ -50,6 +50,16 @@ func tellStory(step time.Duration) *story.World {
 	ops := w.Repo("acme/ops").By("bob")
 	ops.Branch("secret").From("main").Push(story.Commit("A secret").File("s.txt", "s\n"))
 	ops.OpenPR("bob", "A secret").Head("secret")
+
+	// A repository with a pull request, reviewed and labelled, deleted.
+	acme.Repo("scratch").AutoInit().Collaborator("bob", orgdomain.Write)
+	scratch := w.Repo("acme/scratch").By("alice")
+	scratch.Branch("try").From("main").By("bob").Push(story.Commit("Try").File("t.txt", "t\n"))
+	tryPR := scratch.OpenPR("bob", "Try").Head("try")
+	tryPR.Number()
+	tryPR.By("alice").Label("bug").Comment("Hmm.")
+	tryPR.By("alice").RequestChanges("No.", story.Inline("t.txt", 1, "why?"))
+	scratch.Delete()
 	return w
 }
 
@@ -128,6 +138,9 @@ func forcePushed(api *story.RepoRef) {
 	pr3.By("erin").StartReview("", story.Inline("c.txt", 1, "never sent")).Delete()
 	// main adds c.txt too, differently: pr3 conflicts.
 	api.Branch("main").By("alice").Push(story.Commit("Clash").File("c.txt", "main\n"))
+	// A label on an open pull request, deleted from the repository.
+	pr3.By("alice").Label("documentation")
+	api.By("alice").DeleteLabel("documentation")
 }
 
 // mergedOtherWays are PRs 4 and 5: merged by rebase after main moved on, and

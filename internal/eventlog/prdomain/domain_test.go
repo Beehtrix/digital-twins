@@ -35,7 +35,7 @@ func base() *story.World {
 	api := w.Repo("acme/api")
 	api.Branch("feature").From("main").By("bob").Push(story.Commit("Add a").File("a.txt", "one\ntwo\nthree\n"))
 	api.OpenPR("bob", "Add a").Head("feature").Number()
-	api.By("alice").Label("bug", "", "")
+	// "bug" is one of the default labels every new repository has.
 	return w
 }
 

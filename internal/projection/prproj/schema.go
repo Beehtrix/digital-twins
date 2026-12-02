@@ -9,7 +9,9 @@ import "slices"
 // second and later comments of one review; node IDs are never stored;
 // timestamps are text in projection.TimeFormat; empty optional text is NULL;
 // columns marked derived are written only by systems; tables are STRICT with
-// foreign keys on.
+// foreign keys on; and every row that belongs to a repository goes with it
+// (ON DELETE CASCADE, through the repository, its pull request, its label or
+// its commit), so repo_deleted deletes it.
 //
 // A pull request has two database IDs on GitHub (the pull's and the issue's).
 // pulls.id is the pull's; the issue's is ids.Child(id, 1), computed when a
@@ -32,7 +34,7 @@ func gitTables() []string {
 		// Dates are RFC 3339 with the zone the commit has, which is part of its
 		// hash; they are the commits' own, not the clock's.
 		`CREATE TABLE git_commits (
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		sha TEXT NOT NULL,
 		tree_sha TEXT NOT NULL,
 		message TEXT NOT NULL,
@@ -50,7 +52,7 @@ func gitTables() []string {
 		pos INTEGER NOT NULL,
 		parent_sha TEXT NOT NULL,
 		PRIMARY KEY (repo_id, sha, pos),
-		FOREIGN KEY (repo_id, sha) REFERENCES git_commits (repo_id, sha),
+		FOREIGN KEY (repo_id, sha) REFERENCES git_commits (repo_id, sha) ON DELETE CASCADE,
 		FOREIGN KEY (repo_id, parent_sha) REFERENCES git_commits (repo_id, sha)
 	) STRICT, WITHOUT ROWID`,
 		// A commit's whole tree: every file it has, not only the ones it changed.
@@ -60,7 +62,7 @@ func gitTables() []string {
 		path TEXT NOT NULL,
 		blob_sha TEXT NOT NULL REFERENCES git_blobs (sha),
 		PRIMARY KEY (repo_id, sha, path),
-		FOREIGN KEY (repo_id, sha) REFERENCES git_commits (repo_id, sha)
+		FOREIGN KEY (repo_id, sha) REFERENCES git_commits (repo_id, sha) ON DELETE CASCADE
 	) STRICT, WITHOUT ROWID`,
 	}
 }
@@ -73,14 +75,14 @@ func gitRefTables() []string {
 		name TEXT NOT NULL,
 		tip_sha TEXT NOT NULL,
 		PRIMARY KEY (repo_id, name),
-		FOREIGN KEY (repo_id, tip_sha) REFERENCES git_commits (repo_id, sha)
+		FOREIGN KEY (repo_id, tip_sha) REFERENCES git_commits (repo_id, sha) ON DELETE CASCADE
 	) STRICT, WITHOUT ROWID`,
 
 		// What the initial commit of an auto-initialised repository is made from,
 		// so a fork can start from the same one. Rows are made by the
 		// initial_commits system.
 		`CREATE TABLE repo_origins (
-		repo_id INTEGER PRIMARY KEY REFERENCES repos (id),
+		repo_id INTEGER PRIMARY KEY REFERENCES repos (id) ON DELETE CASCADE,
 		name TEXT NOT NULL,
 		description TEXT,
 		creator_id INTEGER NOT NULL REFERENCES actors (id),
@@ -96,11 +98,16 @@ func repoTables() []string {
 	return []string{
 		`CREATE TABLE labels (
 		id INTEGER PRIMARY KEY,
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		name TEXT NOT NULL,
 		name_key TEXT NOT NULL,
 		color TEXT NOT NULL,
 		description TEXT,
+		-- one of GitHub's defaults, made by the default_labels system
+		is_default INTEGER NOT NULL DEFAULT 0,
+		-- set by label_deleted and removed, with the label, by the
+		-- deleted_labels system in the same tick, so no read sees it
+		deleted INTEGER NOT NULL DEFAULT 0,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
 		UNIQUE (repo_id, name_key)
@@ -108,7 +115,7 @@ func repoTables() []string {
 
 		`CREATE TABLE milestones (
 		id INTEGER PRIMARY KEY,
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		number INTEGER NOT NULL,
 		title TEXT NOT NULL,
 		description TEXT,
@@ -123,7 +130,7 @@ func repoTables() []string {
 
 		// What a branch requires of reviews. The reviews system reads it.
 		`CREATE TABLE review_rules (
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		branch TEXT NOT NULL,
 		required_approvals INTEGER NOT NULL,
 		dismiss_stale INTEGER NOT NULL,
@@ -142,7 +149,7 @@ func pullTables() []string {
 		// The comment counts are derived by the counts system.
 		`CREATE TABLE pulls (
 		id INTEGER PRIMARY KEY,
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		number INTEGER NOT NULL,
 		author_id INTEGER NOT NULL REFERENCES actors (id),
 		title TEXT NOT NULL,
@@ -156,7 +163,7 @@ func pullTables() []string {
 		head_deleted INTEGER NOT NULL DEFAULT 0,
 		frozen_head_sha TEXT,
 		frozen_merge_base_sha TEXT,
-		milestone_id INTEGER REFERENCES milestones (id),
+		milestone_id INTEGER REFERENCES milestones (id) ON DELETE SET NULL,
 		created_at TEXT NOT NULL,
 		-- updated_at is the last bump readable once any pending one is; a
 		-- delayed bump (bump.go, consistency's updated_at_delay) waits in
@@ -206,7 +213,7 @@ func testMergeTables() []string {
 		// not in git_commits, which holds what the domain's index holds. Its
 		// tree is the merged files', which aren't kept.
 		`CREATE TABLE test_merges (
-		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		sha TEXT NOT NULL,
 		tree_sha TEXT NOT NULL,
 		message TEXT NOT NULL,
@@ -230,19 +237,19 @@ func attachmentTables() []string {
 		// seq is the event that attached it, which is the order labels,
 		// assignees and review requests keep on a pull request.
 		`CREATE TABLE pull_labels (
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
-		label_id INTEGER NOT NULL REFERENCES labels (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
+		label_id INTEGER NOT NULL REFERENCES labels (id) ON DELETE CASCADE,
 		seq INTEGER NOT NULL,
 		PRIMARY KEY (pull_id, label_id)
 	) STRICT, WITHOUT ROWID`,
 		`CREATE TABLE pull_assignees (
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		user_id INTEGER NOT NULL REFERENCES actors (id),
 		seq INTEGER NOT NULL,
 		PRIMARY KEY (pull_id, user_id)
 	) STRICT, WITHOUT ROWID`,
 		`CREATE TABLE pull_review_requests (
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		user_id INTEGER NOT NULL REFERENCES actors (id),
 		seq INTEGER NOT NULL,
 		PRIMARY KEY (pull_id, user_id)
@@ -252,13 +259,13 @@ func attachmentTables() []string {
 		// changed files by path, with the patch GitHub shows. Both derived by
 		// the pull_git system.
 		`CREATE TABLE pull_commits (
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		pos INTEGER NOT NULL,
 		sha TEXT NOT NULL,
 		PRIMARY KEY (pull_id, pos)
 	) STRICT, WITHOUT ROWID`,
 		`CREATE TABLE pull_files (
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		path TEXT NOT NULL,
 		status TEXT NOT NULL CHECK (status IN ('added', 'removed', 'modified', 'renamed')),
 		-- previous_path is a renamed file's path at the merge base.
@@ -278,7 +285,7 @@ func conversationTables() []string {
 	return []string{
 		`CREATE TABLE issue_comments (
 		id INTEGER PRIMARY KEY,
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		author_id INTEGER NOT NULL REFERENCES actors (id),
 		body TEXT NOT NULL,
 		created_at TEXT NOT NULL,
@@ -299,7 +306,7 @@ func conversationTables() []string {
 		// captured). commit_sha is the head when it was started.
 		`CREATE TABLE reviews (
 		id INTEGER PRIMARY KEY,
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		author_id INTEGER NOT NULL REFERENCES actors (id),
 		state TEXT NOT NULL CHECK (state IN ('approved', 'changes_requested', 'commented', 'pending')),
 		body TEXT,
@@ -328,7 +335,7 @@ func reviewTables() []string {
 		// which is what GitHub reads for one (captured 2026-12-02).
 		`CREATE TABLE review_threads (
 		id INTEGER PRIMARY KEY,
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		path TEXT NOT NULL,
 		subject_type TEXT NOT NULL CHECK (subject_type IN ('line', 'file')),
 		side TEXT NOT NULL CHECK (side IN ('LEFT', 'RIGHT')),
@@ -351,7 +358,7 @@ func reviewTables() []string {
 		`CREATE TABLE review_comments (
 		id INTEGER PRIMARY KEY,
 		thread_id INTEGER NOT NULL REFERENCES review_threads (id),
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		review_id INTEGER NOT NULL REFERENCES reviews (id),
 		author_id INTEGER NOT NULL REFERENCES actors (id),
 		reply_to_id INTEGER REFERENCES review_comments (id),
@@ -375,7 +382,7 @@ func reactionTables() []string {
 		// deletes its reactions in the same apply.
 		`CREATE TABLE reactions (
 		id INTEGER PRIMARY KEY,
-		pull_id INTEGER NOT NULL REFERENCES pulls (id),
+		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
 		subject TEXT NOT NULL CHECK (subject IN ('pull_request', 'issue_comment', 'review', 'review_comment')),
 		subject_id INTEGER NOT NULL,
 		user_id INTEGER NOT NULL REFERENCES actors (id),

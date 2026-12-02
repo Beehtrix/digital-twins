@@ -115,6 +115,43 @@ func (rr repositoryResolver) PullRequests(ctx context.Context, obj *model.Reposi
 		plainConn[model.PullRequestEdge, model.PullRequestConnection](func(x prproj.Pull) (*model.PullRequest, error) { return pullModel(x, isBot(v)) }))
 }
 
+// Labels is Repository.labels: the repository's labels, GitHub's defaults
+// among them, by position as PullRequest.labels is (believed for a
+// repository's), created first by default. query (a search by name) is not
+// implemented.
+func (rr repositoryResolver) Labels(ctx context.Context, obj *model.Repository, after, before *string, first, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error) {
+	if query != nil {
+		return nil, notImplementedArg("Repository.labels(query:)")
+	}
+	sortBy, descending, err := labelOrder(orderBy, "Repository.labels(orderBy: ISSUE_COUNT)")
+	if err != nil {
+		return nil, err
+	}
+	v := viewerOf(ctx)
+	return serveConn(ctx, prArgs(first, last, after, before, "labels"), true,
+		func(p projection.PageArgs) (projection.Paged[prproj.Label], error) {
+			return rr.r.pulls.RepoLabels(ctx, v, obj.NameWithOwner, sortBy, descending, p)
+		},
+		plainConn[model.LabelEdge, model.LabelConnection](infallible(labelModel)))
+}
+
+// labelOrder is a LabelOrder as the reader sorts: creation by default.
+// ISSUE_COUNT is not implemented.
+func labelOrder(orderBy *model.LabelOrder, issueCount string) (prproj.LabelSort, bool, error) {
+	if orderBy == nil {
+		return prproj.LabelsByCreated, false, nil
+	}
+	sortBy := prproj.LabelsByCreated
+	switch orderBy.Field {
+	case model.LabelOrderFieldCreatedAt:
+	case model.LabelOrderFieldName:
+		sortBy = prproj.LabelsByName
+	case model.LabelOrderFieldIssueCount:
+		return "", false, notImplementedArg(issueCount)
+	}
+	return sortBy, orderBy.Direction == model.OrderDirectionDesc, nil
+}
+
 // statesOf maps the states a client filters by to the reader's.
 func statesOf(in []model.PullRequestState) []prdomain.State {
 	var out []prdomain.State
@@ -164,16 +201,9 @@ func (pr pullRequestResolver) Labels(ctx context.Context, obj *model.PullRequest
 	if err != nil {
 		return nil, err
 	}
-	sortBy, descending := prproj.LabelsByCreated, false
-	if orderBy != nil {
-		switch orderBy.Field {
-		case model.LabelOrderFieldCreatedAt:
-		case model.LabelOrderFieldName:
-			sortBy = prproj.LabelsByName
-		case model.LabelOrderFieldIssueCount:
-			return nil, notImplementedArg("PullRequest.labels(orderBy: ISSUE_COUNT)")
-		}
-		descending = orderBy.Direction == model.OrderDirectionDesc
+	sortBy, descending, err := labelOrder(orderBy, "PullRequest.labels(orderBy: ISSUE_COUNT)")
+	if err != nil {
+		return nil, err
 	}
 	v := viewerOf(ctx)
 	return serveConn(ctx, prArgs(first, last, after, before, "labels"), true,

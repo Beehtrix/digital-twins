@@ -21,6 +21,7 @@ The operations are in [`service_pr.go`](../internal/github/rest/service_pr.go) a
 | `.../issues/{n}/comments`, `.../issues/comments`, `.../issues/comments/{id}` | Issue comments on pull requests (the twin has no issues, so `{n}` must be a pull request). `sort`, `direction`, `since` |
 | `.../issues/{n}/reactions`, `.../issues/comments/{id}/reactions`, `.../pulls/comments/{id}/reactions` | Oldest first. `content` |
 | `GET /repos/{o}/{r}/issues/{n}`, `GET /repos/{o}/{r}/issues` | A pull request read as an issue ([below](#issues), card 026) |
+| `GET /repos/{o}/{r}/labels`, `GET /repos/{o}/{r}/labels/{name}` | The repository's labels, by ID (GitHub's ten defaults first); a deleted or unknown name is a 404 "Not Found" (card 033) |
 
 Everything under a pull request is visible exactly when its repository is: a hidden repository, a missing one and a missing number are all the same 404 with the operation's `documentation_url` (observed, also for `pulls/abc`, `pulls/0` and a number too large for 64 bits). A comment or review ID that exists but isn't under the path's repository or pull request is a 404 too (observed: a review comment through another repository, a review through another pull request, a review comment's ID as an issue comment's).
 
@@ -33,7 +34,7 @@ Modelled or derived from identity, except the constants in [`constants.go`](../i
 | `maintainer_can_modify` | `false` | only a fork's pull request can allow it; the twin has none (observed `false` on a same-repository one) |
 | `requested_teams`, `teams` | `[]` | no teams |
 | `auto_merge` | `null` | nothing enables auto-merge |
-| label `default`, `archived_by` | `false`, `null` | no default or archived labels |
+| label `archived_by` | `null` | no archived labels (`default` is the label's: GitHub's ten are default, card 033) |
 | `is_copilot_code_review`, `copilot_code_review_*` | `false`, `null`, `[]` | no Copilot reviews (observed on a human's) |
 | commit `comment_count` | `0` | no commit comments |
 | commit `verification` | unsigned: `verified: false`, `reason: "unsigned"`, the rest `null` | nothing signs (observed for an unsigned commit) |
@@ -110,7 +111,7 @@ A param after a preview counts (`…-preview.diff` is the diff), and a param bes
 
 ## `Link` headers
 
-Every paginated list links with the `/repositories/{id}/...` form, the request's query kept: `pulls`, `pulls/{n}/{files,commits,reviews,comments}`, `pulls/{n}/reviews/{id}/comments`, `pulls/comments`, `issues/{n}/comments`, `issues/comments` and the reactions (observed for all but the reactions, which are believed), and the alias routes serve them. `requested_reviewers` has no `Link`.
+Every paginated list links with the `/repositories/{id}/...` form, the request's query kept: `pulls`, `pulls/{n}/{files,commits,reviews,comments}`, `pulls/{n}/reviews/{id}/comments`, `pulls/comments`, `issues/{n}/comments`, `issues/comments`, `labels` and the reactions (observed for all but the reactions, which are believed), and the alias routes serve them. `requested_reviewers` has no `Link`.
 
 ## Sorts and the deep-page cap
 

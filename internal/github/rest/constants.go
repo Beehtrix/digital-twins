@@ -38,7 +38,7 @@ func orgSafe() []string {
 	return []string{
 		"user_created", "user_profile_changed", "org_created", "org_profile_changed", "org_setting_changed", "org_plan_set",
 		"member_invited", "invitation_accepted", "member_role_changed", "membership_publicised", "membership_concealed", "member_removed",
-		"repo_created", "repo_settings_changed", "repo_visibility_changed", "repo_archived", "repo_unarchived", "repo_forked",
+		"repo_created", "repo_settings_changed", "repo_visibility_changed", "repo_archived", "repo_unarchived", "repo_forked", "repo_deleted",
 		"collaborator_added", "collaborator_permission_changed", "collaborator_removed",
 		"collaborator_invited", "collaborator_invitation_accepted", "collaborator_invitation_removed",
 		"app_registered", "app_installed", "app_installation_changed", "app_uninstalled", "token_issued",
@@ -48,7 +48,8 @@ func orgSafe() []string {
 // repoSafe are the event types known not to change the repository constants
 // (stars and watchers, language, topics, pages, mirror): none of them stars or
 // watches, sets a topic or publishes pages. repo_forked changes forks_count,
-// which is modelled, not a constant. An auto-initialised repository stands in
+// which is modelled, not a constant, and repo_deleted takes the repository
+// away, with its counts in the owner's. An auto-initialised repository stands in
 // for a push without content, so language stays null.
 //
 // The pull request domain's events are on it too, with two reviewed
@@ -71,7 +72,7 @@ func faultSafe() []string { return []string{"fault_scripted", "faults_cleared", 
 // prSafe are the pull request domain's event types, reviewed for both groups.
 func prSafe() []string {
 	return []string{
-		"label_created", "label_changed", "milestone_created", "milestone_changed", "review_rule_set", "commits_pushed",
+		"label_created", "label_changed", "label_deleted", "milestone_created", "milestone_changed", "review_rule_set", "commits_pushed",
 		"pr_opened", "pr_edited", "pr_closed", "pr_reopened", "pr_merged", "pr_ready_for_review", "pr_converted_to_draft",
 		"pr_labeled", "pr_unlabeled", "pr_milestoned", "pr_demilestoned", "pr_assigned", "pr_unassigned",
 		"pr_review_requested", "pr_review_request_removed", "pr_locked", "pr_unlocked", "head_ref_deleted",
@@ -136,10 +137,6 @@ func requestedTeams(prproj.Pull) []any { return []any{} }
 
 // autoMerge is null: nothing enables auto-merge.
 func autoMerge(prproj.Pull) any { return nil }
-
-// isDefaultLabel is false: the twin makes no default labels (as GraphQL's
-// isDefault).
-func isDefaultLabel(prproj.Label) bool { return false }
 
 // labelArchivedBy is null: nothing archives a label.
 func labelArchivedBy(prproj.Label) any { return nil }

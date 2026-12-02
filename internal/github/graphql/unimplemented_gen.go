@@ -1512,6 +1512,10 @@ func (UnimplementedRepository) Collaborators(ctx context.Context, obj *model.Rep
 	var zero *model.RepositoryCollaboratorConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedRepository) Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error) {
+	var zero *model.LabelConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedRepository) Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error) {
 	var zero model.RepositoryOwner
 	return zero, notImplemented(ctx)

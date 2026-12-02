@@ -9,6 +9,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
 // pullIDOf finds a pull request by repository and number.
@@ -266,8 +267,11 @@ func applyPRUnlocked(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdoma
 }
 
 // applyHeadRefDeleted deletes the branch, and freezes every open pull request
-// whose head it was at its head commit (the domain does the same).
-func applyHeadRefDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.HeadRefDeleted) error {
+// whose head it was at its head commit (the domain does the same). Deleting a
+// branch is a push of the ref to GitHub: it moves the repository's pushed_at
+// (captured 2026-12-02: sandbox-a's moved to push-lag's and review-extras'
+// branch deletions, read by pr-orders).
+func applyHeadRefDeleted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.HeadRefDeleted) error {
 	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
 	if err != nil {
 		return err
@@ -283,5 +287,11 @@ func applyHeadRefDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p pr
 	if err := exec(ctx, tx, `UPDATE pulls SET head_deleted = 1 WHERE repo_id = ? AND head_branch = ? AND head_deleted = 0`, repoID, head); err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `DELETE FROM git_branches WHERE repo_id = ? AND name = ?`, repoID, head)
+	if err := execOne(ctx, tx, `DELETE FROM git_branches WHERE repo_id = ? AND name = ?`, repoID, head); err != nil {
+		return err
+	}
+	if err := orgproj.RecordBranchDeleted(ctx, tx, repoID, ev.At); err != nil {
+		return fmt.Errorf("record the branch deletion: %w", err)
+	}
+	return nil
 }

@@ -14,14 +14,11 @@ const (
 // newRepos is captures/20261202T040356Z-new-repos: admin creates a public
 // empty repository and a private auto_init one, pushes a first commit to the
 // empty one, labels an issue in the other and deletes the labels, then
-// deletes both repositories.
+// deletes both repositories. GitHub gives each its default labels, as the
+// twin does.
 //
-// Left out (card 033): the twin has no issues but pull requests, no label
-// deletion and no repository deletion, so the "capture" label (created
-// 04:04:44 and deleted 04:04:48, seen only on issue #1), issue #1 (04:04:45)
-// and the label deletions are left out, and both repositories stay in the lab
-// after 04:04:54. GitHub's default labels aren't made either: the twin makes
-// none.
+// Left out: the twin has no issues but pull requests (backlog: issues-domain),
+// so issue #1 (04:04:45) is, and with it the labels' effect on it.
 func newRepos() []act {
 	return []act{
 		{dec2(4, 3, 56), func(w *story.World) {
@@ -36,5 +33,10 @@ func newRepos() []act {
 		{dec2(4, 4, 37), func(w *story.World) {
 			contentsPush(w, CapEmpty, Admin, "main", "", "First", "README.md", "hi\n", dec2(4, 4, 36))
 		}},
+		{dec2(4, 4, 44), func(w *story.World) { w.Repo(CapInit).By(Admin).Label("capture", "123456", "A capture label") }},
+		{dec2(4, 4, 48), func(w *story.World) { w.Repo(CapInit).By(Admin).DeleteLabel("capture") }},
+		{dec2(4, 4, 50), func(w *story.World) { w.Repo(CapInit).By(Admin).DeleteLabel("bug") }},
+		{dec2(4, 4, 53), func(w *story.World) { w.Repo(CapEmpty).By(Admin).Delete() }},
+		{dec2(4, 4, 54), func(w *story.World) { w.Repo(CapInit).By(Admin).Delete() }},
 	}
 }

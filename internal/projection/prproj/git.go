@@ -187,7 +187,7 @@ func initialCommit(ctx context.Context, tx *sql.Tx, ev eventlog.Event, fullName,
 	if err != nil {
 		return err
 	}
-	root := gitmodel.RootCommit(name, description, gitmodel.Signature{Identity: prdomain.ActorIdentity(ev.Actor, creator), When: ev.At})
+	root := gitmodel.RootCommit(name, description, gitmodel.Signature{Identity: prdomain.ActorIdentity(ev.Actor, creator), When: ev.At.Add(orgdomain.SetupTime)})
 	if err := insertCommit(ctx, tx, repoID, root); err != nil {
 		return err
 	}

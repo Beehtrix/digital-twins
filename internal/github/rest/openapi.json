@@ -1409,6 +1409,114 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/labels": {
+      "get": {
+        "summary": "List labels for a repository",
+        "description": "Lists all labels for a repository.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/list-labels-for-repo",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#list-labels-for-a-repository"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/label"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/labels/{name}": {
+      "get": {
+        "summary": "Get a label",
+        "description": "Gets a label using the given name.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/get-label",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#get-a-label"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/label"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/pulls": {
       "get": {
         "summary": "List pull requests",
@@ -4217,6 +4325,58 @@
           "node_id",
           "name",
           "description"
+        ]
+      },
+      "label": {
+        "title": "Label",
+        "description": "Color-coded labels help you categorize and filter your issues (just like labels in Gmail).",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique identifier for the label.",
+            "type": "integer",
+            "format": "int64",
+            "example": 208045946
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDU6TGFiZWwyMDgwNDU5NDY="
+          },
+          "url": {
+            "description": "URL for the label",
+            "example": "https://api.github.com/repositories/42/labels/bug",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the label.",
+            "example": "bug",
+            "type": "string"
+          },
+          "description": {
+            "description": "Optional description of the label, such as its purpose.",
+            "type": "string",
+            "example": "Something isn't working",
+            "nullable": true
+          },
+          "color": {
+            "description": "6-character hex code, without the leading #, identifying the color",
+            "example": "FFFFFF",
+            "type": "string"
+          },
+          "default": {
+            "description": "Whether this label comes by default in a new repository.",
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "node_id",
+          "url",
+          "name",
+          "description",
+          "color",
+          "default"
         ]
       },
       "link": {

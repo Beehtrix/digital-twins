@@ -83,7 +83,7 @@ func (e *env) milestone(ctx context.Context, ref PullRef, id int64) (*Milestone,
 	return &m, nil
 }
 
-// Label is a label a pull request carries.
+// Label is a repository's label, or one a pull request carries.
 type Label struct {
 	ID, RepoID int64
 	// Repo is "owner/name".
@@ -91,6 +91,9 @@ type Label struct {
 	Name, Color          string
 	Description          *string
 	CreatedAt, UpdatedAt time.Time
+	// Default is true for one of GitHub's default labels (prdomain.DefaultLabels)
+	// that the repository was given when it was created.
+	Default bool
 }
 
 // NodeID is the label's node ID.
@@ -118,11 +121,70 @@ func (r *Reader) Labels(ctx context.Context, v Viewer, pullID int64, sortBy Labe
 	if err != nil {
 		return projection.Paged[Label]{}, err
 	}
-	all, err := queryAll(ctx, e.db, func(rows *sql.Rows) (Label, error) {
-		l := Label{RepoID: ref.RepoID, Repo: ref.Repo}
+	all, err := e.labels(ctx, ref.RepoID, ref.Repo, `FROM pull_labels pl JOIN labels l ON l.id = pl.label_id WHERE pl.pull_id = ?`, pullID)
+	if err != nil {
+		return projection.Paged[Label]{}, err
+	}
+	return paginatePositions(sortLabels(all, sortBy, descending), page)
+}
+
+// RepoLabels lists the labels of the repository "owner/name" the viewer can
+// read, by position, in the order given (by default their creation, then ID:
+// GitHub's default labels come first, in their names' order). An unknown or
+// hidden repository is ErrNotFound.
+func (r *Reader) RepoLabels(ctx context.Context, v Viewer, repo string, sortBy LabelSort, descending bool, page projection.PageArgs) (projection.Paged[Label], error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return projection.Paged[Label]{}, err
+	}
+	repoID, err := e.visibleRepo(ctx, repo)
+	if err != nil {
+		return projection.Paged[Label]{}, err
+	}
+	rp, err := e.repo(ctx, repoID)
+	if err != nil {
+		return projection.Paged[Label]{}, err
+	}
+	all, err := e.labels(ctx, repoID, rp.FullName(), `FROM labels l WHERE l.repo_id = ?`, repoID)
+	if err != nil {
+		return projection.Paged[Label]{}, err
+	}
+	return paginatePositions(sortLabels(all, sortBy, descending), page)
+}
+
+// RepoLabel is the label of a repository the viewer can read by its name,
+// ignoring case. An unknown or hidden repository, or an unknown label, is
+// ErrNotFound.
+func (r *Reader) RepoLabel(ctx context.Context, v Viewer, repo, name string) (Label, error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return Label{}, err
+	}
+	repoID, err := e.visibleRepo(ctx, repo)
+	if err != nil {
+		return Label{}, err
+	}
+	rp, err := e.repo(ctx, repoID)
+	if err != nil {
+		return Label{}, err
+	}
+	all, err := e.labels(ctx, repoID, rp.FullName(), `FROM labels l WHERE l.repo_id = ? AND l.name_key = ?`, repoID, strings.ToLower(name))
+	if err != nil {
+		return Label{}, err
+	}
+	if len(all) == 0 {
+		return Label{}, fmt.Errorf("%w: label %q in %s", ErrNotFound, name, repo)
+	}
+	return all[0], nil
+}
+
+// labels reads the labels a FROM clause (with its WHERE) selects, as l.
+func (e *env) labels(ctx context.Context, repoID int64, repo, from string, args ...any) ([]Label, error) {
+	return queryAll(ctx, e.db, func(rows *sql.Rows) (Label, error) {
+		l := Label{RepoID: repoID, Repo: repo}
 		var desc sql.NullString
 		var created, updated string
-		if err := rows.Scan(&l.ID, &l.Name, &l.Color, &desc, &created, &updated); err != nil {
+		if err := rows.Scan(&l.ID, &l.Name, &l.Color, &desc, &l.Default, &created, &updated); err != nil {
 			return Label{}, scanErr(err)
 		}
 		l.Description = optional(desc)
@@ -132,11 +194,11 @@ func (r *Reader) Labels(ctx context.Context, v Viewer, pullID int64, sortBy Labe
 		}
 		l.UpdatedAt, perr = parseTime(updated, "updated_at", l.ID)
 		return l, perr
-	}, `SELECT l.id, l.name, l.color, l.description, l.created_at, l.updated_at
-		FROM pull_labels pl JOIN labels l ON l.id = pl.label_id WHERE pl.pull_id = ?`, pullID)
-	if err != nil {
-		return projection.Paged[Label]{}, err
-	}
+	}, `SELECT l.id, l.name, l.color, l.description, l.is_default, l.created_at, l.updated_at `+from, args...)
+}
+
+// sortLabels orders labels by sortBy, then ID, in the direction given.
+func sortLabels(all []Label, sortBy LabelSort, descending bool) []Label {
 	slices.SortFunc(all, func(a, b Label) int {
 		var c int
 		switch sortBy {
@@ -153,7 +215,7 @@ func (r *Reader) Labels(ctx context.Context, v Viewer, pullID int64, sortBy Labe
 		}
 		return c
 	})
-	return paginatePositions(all, page)
+	return all
 }
 
 func paginatePositions[T any](items []T, page projection.PageArgs) (projection.Paged[T], error) {

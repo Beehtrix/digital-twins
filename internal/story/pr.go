@@ -45,7 +45,8 @@ func (r *RepoRef) At(t time.Time) *RepoRef {
 }
 
 // Label defines a label (someone with triage). A colour of "" is GitHub's
-// grey. The twin creates no labels of its own, not even GitHub's defaults.
+// grey. A new repository already has GitHub's default labels
+// (prdomain.DefaultLabels).
 func (r *RepoRef) Label(name, color, description string) *RepoRef {
 	r.w.settle()
 	r.w.emit(r.actor, prdomain.LabelCreated{Repo: r.name, Name: name, Color: color, Description: description})
@@ -57,6 +58,19 @@ func (r *RepoRef) RenameLabel(label, name string) *RepoRef {
 	r.w.settle()
 	r.w.emit(r.actor, prdomain.LabelChanged{Repo: r.name, Label: label, Name: &name})
 	return r
+}
+
+// DeleteLabel deletes a label, which every pull request carrying it loses.
+func (r *RepoRef) DeleteLabel(label string) *RepoRef {
+	r.w.settle()
+	r.w.emit(r.actor, prdomain.LabelDeleted{Repo: r.name, Label: label})
+	return r
+}
+
+// Delete deletes the repository (a repository admin), with everything in it.
+func (r *RepoRef) Delete() {
+	r.w.settle()
+	r.w.emit(r.actor, orgdomain.RepoDeleted{Repo: r.name})
 }
 
 // Milestone defines a milestone and returns it. Its number is the

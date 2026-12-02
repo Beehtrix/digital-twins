@@ -67,6 +67,12 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/issues/comments/{comment_id}
 	IssuesGetComment(ctx context.Context, params IssuesGetCommentParams) (IssuesGetCommentRes, error)
+	// IssuesGetLabel implements issues/get-label operation.
+	//
+	// Gets a label using the given name.
+	//
+	// GET /repos/{owner}/{repo}/labels/{name}
+	IssuesGetLabel(ctx context.Context, params IssuesGetLabelParams) (IssuesGetLabelRes, error)
 	// IssuesListComments implements issues/list-comments operation.
 	//
 	// You can use the REST API to list comments on issues and pull requests. Every pull request is an
@@ -137,6 +143,12 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/issues
 	IssuesListForRepo(ctx context.Context, params IssuesListForRepoParams) (IssuesListForRepoRes, error)
+	// IssuesListLabelsForRepo implements issues/list-labels-for-repo operation.
+	//
+	// Lists all labels for a repository.
+	//
+	// GET /repos/{owner}/{repo}/labels
+	IssuesListLabelsForRepo(ctx context.Context, params IssuesListLabelsForRepoParams) (IssuesListLabelsForRepoRes, error)
 	// MetaRoot implements meta/root operation.
 	//
 	// Get Hypermedia links to resources accessible in GitHub's REST API.

@@ -132,22 +132,23 @@ Everything else (the many `*_enabled_for_new_repositories` flags, sponsors, proj
 
 | Event | Actor | Effect |
 | --- | --- | --- |
-| Repository created | Owner, or a member if the org allows it | Creates the repo, with an initial commit if requested. In the test org, members can't create repos |
+| Repository created | Owner, or a member if the org allows it | Creates the repo, with an initial commit if requested, and GitHub's ten [default labels](domain-pull-requests.md#labels-and-milestones) (not on a fork). In the test org, members can't create repos |
 | Settings changed (description, homepage, features, default branch, merge options) | Repo admin | Bumps `updated_at` |
 | Visibility changed (public to private and back) | Org owner, or repo admin if the org allows it | Changes who can see the repo. `internal` is a known gap |
 | Archived or unarchived | Repo admin | Sets `isArchived` |
-| Commits pushed | Anyone with write | Sets `pushed_at`, makes the repo non-empty |
+| Commits pushed | Anyone with write | Sets `pushed_at`, makes the repo non-empty. Deleting a branch sets `pushed_at` too (captured 2026-12-02, through the git refs API) |
 | Forked | Anyone who can read it, into an account they can create repos in | Creates a repo with `fork: true` and a `parent` |
-| Deleted, renamed, transferred | Repo admin or org owner | Not in v1. Renames would need 301 redirects from the old name |
+| Deleted (`repo_deleted`) | Repo admin or org owner | The repository and everything in it go: REST 404 and GraphQL `NOT_FOUND` for everyone, gone from every list and the organisation's counts (captured 2026-12-02). Its name is free again. The twin refuses to delete a repository that has forks (what happens to them isn't modelled) |
+| Renamed, transferred | Repo admin or org owner | Not in v1. Renames would need 301 redirects from the old name |
 
 **Derived state**
 
 | Field | Rule |
 | --- | --- |
-| `pushed_at` | Time of the last push. Null on a repo with no push |
-| `updated_at` | Believed: bumps on settings changes. Whether a push, an issue or a PR bumps it is open |
+| `pushed_at` | Time of the last push or branch deletion. GitHub finishes creating a repository about 2 s after `created_at` (`orgdomain.SetupTime`), and `pushed_at` starts at that moment, push or none: never null. Captured 2026-12-02: an empty repository's `pushed_at` and `updated_at` 2 s after `created_at`, an `auto_init` one's 1 s after, the README commit's own time; the lab's repositories 1 to 3 s |
+| `updated_at` | Starts as `pushed_at` does, at the set-up moment; then believed: bumps on settings changes (never back to before set-up). Whether a push, an issue or a PR bumps it is open |
 | `created_at` | The clock's time at the creation event |
-| `isEmpty` | True until the first push |
+| `isEmpty` | True until the first push; false from creation with `auto_init`. An empty repository reads `branches` `[]`, `commits` 409 "Git Repository is empty.", `contents/` 404 "This repository is empty." and `readme` 404 (captured 2026-12-02; the twin implements none of those reads yet: [repository-contents-api](../tasks/backlog/repository-contents-api.md)) |
 | Viewer's `permissions` / `viewerPermission` | The [effective permission](#repository-permissions) of the viewer |
 | `private`, `isPrivate` | `visibility != public`. REST `private` is true for `internal` too |
 
@@ -477,7 +478,7 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 1. The exact field set and nullability of `GET /orgs/{org}` for an owner, including the `plan` object's values on a Free org and which `members_can_*` flags appear. Which of those GraphQL can read at all (believed: none of base permission and plan). **REST observed 2026-11-29**: a plain member and an owner get the plan (`{"name":"free","space":976562499,"private_repos":10000,"filled_seats":4,"seats":0}` on the Free test org); an owner gets 31 more keys than a member, a non-member 29 profile keys only; the `members_can_*` flags are present for a member. GraphQL can read none of base permission and plan.
 2. Does `default_repository_permission` read `read`, and does `none` appear as `null` or `"none"`? **Observed**: `"read"`; `none` was not tried. **REST observed 2026-11-29**: `"read"`; `none` was not tried.
 3. Ordering of `GET /orgs/{org}/members` and `/orgs/{org}/repos` (default sort, direction, tie-break), and the `Link` header's exact shape. **REST observed**: `GET /orgs/{org}/repos` with no `sort` is by ID ascending, with a `sort` descending (full_name ascending); members by user ID; the `Link` shape is in [REST lists](#rest-lists-observed-not-yet-a-recording).
-4. For a repo created in the web UI with a README: `created_at`, `updated_at` and `pushed_at` relative to each other, and what bumps `updated_at` afterwards (a push, an issue, a PR, a settings change).
+4. For a repo created in the web UI with a README: `created_at`, `updated_at` and `pushed_at` relative to each other, and what bumps `updated_at` afterwards (a push, an issue, a PR, a settings change). **Captured 2026-12-02 through the API** (`auto_init`): `updated_at` and `pushed_at` are the README commit's time, 1 s after `created_at` (2 s for an empty one, with no commit). What bumps `updated_at` afterwards is open.
 5. Node ID format for an org, user, repo, bot and App: new (`O_kgDO...`) or legacy, and whether `node_id` equals GraphQL `id`. **GraphQL observed 2026-11-29: new format for an organisation, user and repository** (`O_kgDOFZhgGw` is the test org, as computed); a legacy ID is accepted on input. Bot and App are still open, and so is REST's `node_id`.
 6. What `GET .../collaborators` lists on a repo where base permission is read: every member as `read`, owners as `admin`, direct collaborators at their level? And `role_name` values. **REST observed** on the public `sandbox-a`: owners as `admin`, every member listed with their effective role (`read` by base permission, `write` by direct grant), `role_name` values `admin`, `write`, `read`; `affiliation=direct` omits the owner; `permission=push` keeps writers and admins.
 7. Pending state: what `GET /orgs/{org}/memberships/{user}` and `/orgs/{org}/invitations` return for an invited user who hasn't accepted. Record it with `charlie`'s pending invite, before withdrawing that invite (which makes `charlie` a clean non-member).
@@ -529,8 +530,8 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 35. Whether the REST org repo type filter `member` and GraphQL `affiliations` / `ownerAffiliations` line up, and the default `ownerAffiliations` of `[OWNER, COLLABORATOR]` on `Organization.repositories`. **GraphQL observed 2026-11-29**: no effect on `Organization.repositories`; on `User.repositories` they are two filters ([graphql-organisation.md](graphql-organisation.md#a-users-repositories)). The REST side is open.
 36. A retired REST API version: the 410 body, and whether a request without a header moves to the next version or gets the 410. Unrecordable until GitHub retires `2022-11-28`.
 37. An unknown REST API version without a token, from a URL that isn't cached.
-38. A repository created with an initial commit: is `pushed_at` equal to `created_at`, a moment later, or null? (The projection sets it to `created_at`, believed.)
-39. A fork: is its `pushed_at` the source's, its own creation time, or null, and does it start non-empty? (The projection copies the source's, believed.)
+38. A repository created with an initial commit: is `pushed_at` equal to `created_at`, a moment later, or null? **Captured 2026-12-02: a moment later**, the README commit's time (1 s after `created_at` in `new-repos`, 1 to 3 s over the lab's repositories). The twin uses 2 s (`orgdomain.SetupTime`) for both kinds, and dates the commit then.
+39. A fork: is its `pushed_at` the source's, its own creation time, or null, and does it start non-empty? (The projection copies the source's, believed.) Does it get default labels or the source's labels? (The twin gives it none, believed: card 037.)
 40. `filled_seats` in the organisation's `plan`: active members only, or also pending invitations and outside collaborators? **Captured 2026-12-01: pending invitations count** (3 members and charlie's invitation filled 4). Outside collaborators: open.
 
 ## Pull request domain

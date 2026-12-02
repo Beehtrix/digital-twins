@@ -105,12 +105,6 @@ func mergeStateStatus(p prproj.Pull) model.MergeStateStatus {
 // this read the projection, and headRepository with it.
 func isCrossRepository(prproj.Pull) bool { return false }
 
-// isDefaultLabel is whether GitHub made the label itself, one of the ten a new
-// repository gets. The twin makes none (docs/domain-pull-requests.md "Labels
-// and milestones": a label exists only through label_created, which has no
-// such flag), so false is true for every label the model can produce.
-func isDefaultLabel(prproj.Label) bool { return false }
-
 // threadSubjectType is whether a thread is on a line or a whole file (card
 // 034).
 func threadSubjectType(t prproj.Thread) model.PullRequestReviewThreadSubjectType {
@@ -186,7 +180,7 @@ func milestoneModel(ms prproj.Milestone) *model.Milestone {
 func labelModel(l prproj.Label) *model.Label {
 	path := fmt.Sprintf("/%s/labels/%s", l.Repo, url.PathEscape(l.Name))
 	return &model.Label{
-		ID: l.NodeID(), Name: l.Name, Color: l.Color, Description: l.Description, IsDefault: isDefaultLabel(l),
+		ID: l.NodeID(), Name: l.Name, Color: l.Color, Description: l.Description, IsDefault: l.Default,
 		CreatedAt: new(timestamp(l.CreatedAt)), UpdatedAt: new(timestamp(l.UpdatedAt)),
 		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
 	}

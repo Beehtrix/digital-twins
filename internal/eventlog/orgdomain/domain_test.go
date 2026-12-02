@@ -106,6 +106,8 @@ func story() []step {
 		{"alice", orgdomain.RepoUnarchived{Repo: "acme/web"}},
 		{"dave", orgdomain.RepoCreated{Owner: "dave", Name: "tools", Visibility: orgdomain.Public, AutoInit: true}},
 		{"bob", orgdomain.RepoForked{Source: "dave/tools", Owner: "bob", Name: "tools"}},
+		{"dave", orgdomain.RepoCreated{Owner: "dave", Name: "scratch", Visibility: orgdomain.Public}},
+		{"dave", orgdomain.RepoDeleted{Repo: "dave/scratch"}},
 		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "dave", Permission: orgdomain.Triage}},
 		{"alice", orgdomain.CollaboratorPermissionChanged{Repo: "acme/api", User: "dave", Permission: orgdomain.Write}},
 		{"alice", orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "dave"}},
@@ -270,6 +272,8 @@ func repoRejections() []rejection {
 		{"fork into a name in use", "carol", orgdomain.RepoForked{Source: "acme/web", Owner: "acme", Name: "api"}, eventlog.ErrNotAllowed},
 		{"fork into the source's own owner", "alice", orgdomain.RepoForked{Source: "acme/web", Owner: "acme", Name: "web2"}, eventlog.ErrInvalid},
 		{"fork into someone's account", "carol", orgdomain.RepoForked{Source: "acme/web", Owner: "dave", Name: "web"}, eventlog.ErrNotAllowed},
+		{"delete without admin", "bob", orgdomain.RepoDeleted{Repo: "acme/web"}, eventlog.ErrNotAllowed},
+		{"delete an unknown repo", "alice", orgdomain.RepoDeleted{Repo: "acme/nope"}, eventlog.ErrReference},
 	}
 }
 
@@ -666,4 +670,37 @@ func TestCollaboratorInvitationRules(t *testing.T) {
 		t.Errorf("accepting an expired invitation: error = %v, want ErrNotAllowed", err)
 	}
 	w.do("dave", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/web", User: "dave"})
+}
+
+func TestRepoDeleted(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	w.do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "tools", Visibility: orgdomain.Public, AutoInit: true})
+	w.do("bob", orgdomain.RepoForked{Source: "dave/tools", Owner: "bob", Name: "tools"})
+	if err := w.try("dave", orgdomain.RepoDeleted{Repo: "dave/tools"}); !errors.Is(err, eventlog.ErrInvalid) {
+		t.Errorf("deleting a repository with a fork: %v, want ErrInvalid", err)
+	}
+	w.do("bob", orgdomain.RepoDeleted{Repo: "bob/tools"})
+	w.do("dave", orgdomain.RepoDeleted{Repo: "dave/tools"})
+	if w.org.RepoExists("dave/tools") || w.org.RepoExists("bob/tools") {
+		t.Error("a deleted repository still exists")
+	}
+	if err := w.try("dave", orgdomain.RepoSettingsChanged{Repo: "dave/tools", Description: new("x")}); !errors.Is(err, eventlog.ErrReference) {
+		t.Errorf("changing a deleted repository: %v, want ErrReference", err)
+	}
+
+	// The name is free again, and the new repository is a new one: not in
+	// the App installation the old one was selected for.
+	if !w.org.CanRead("builder[bot]", "acme/api") {
+		t.Fatal("the App can't read acme/api before the delete")
+	}
+	w.do("alice", orgdomain.RepoDeleted{Repo: "acme/api"})
+	ev := w.do("alice", orgdomain.RepoCreated{Owner: "acme", Name: "api", Visibility: orgdomain.Private})
+	if info, ok := w.org.Repo("acme/api"); !ok || info.ID != ev.Seq {
+		t.Errorf("the recreated repository: %+v, %v; want ID %d", info, ok, ev.Seq)
+	}
+	if w.org.CanRead("builder[bot]", "acme/api") {
+		t.Error("the App can read a recreated repository its installation never selected")
+	}
 }

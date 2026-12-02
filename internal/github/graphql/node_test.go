@@ -159,12 +159,14 @@ func TestRepositoryFields(t *testing.T) {
 		"name":"api","nameWithOwner":"acme/api","visibility":"PUBLIC","isPrivate":false,"description":"The public API","homepageUrl":null,
 		"isFork":false,"isArchived":false,"isDisabled":false,"isEmpty":false,"isTemplate":false,"defaultBranchRef":{"name":"main"},
 		"hasIssuesEnabled":true,"hasWikiEnabled":true,"hasProjectsEnabled":true,"hasDiscussionsEnabled":false,"hasPullRequestsEnabled":true,
-		"createdAt":"2025-04-08T09:00:00Z","updatedAt":"2025-04-08T09:00:00Z","pushedAt":"2025-05-19T09:40:00Z",
+		"createdAt":"2025-04-08T09:00:00Z","updatedAt":"2025-04-08T09:00:02Z","pushedAt":"2025-05-19T09:40:01Z",
 		"url":"https://github.com/acme/api","resourcePath":"/acme/api","sshUrl":"git@github.com:acme/api.git",
 		"viewerPermission":"ADMIN","viewerCanAdminister":true,"owner":{"__typename":"Organization","login":"acme"},"parent":null}}`)
-	// A repository with no commit has no default branch ref and was never pushed.
-	r := f.ask("owen", `{ repository(owner: "acme", name: "empty") { isEmpty defaultBranchRef { name } pushedAt visibility } }`)
-	r.want(t, `{"repository":{"isEmpty":true,"defaultBranchRef":null,"pushedAt":null,"visibility":"PRIVATE"}}`)
+	// A repository with no commit has no default branch ref, and its pushedAt
+	// is when GitHub finished creating it (captured 2026-12-02), as is its
+	// updatedAt.
+	r := f.ask("owen", `{ repository(owner: "acme", name: "empty") { isEmpty defaultBranchRef { name } createdAt updatedAt pushedAt visibility } }`)
+	r.want(t, `{"repository":{"isEmpty":true,"defaultBranchRef":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:02Z","pushedAt":"2026-01-01T00:00:02Z","visibility":"PRIVATE"}}`)
 	// A fork's parent is its source, and a user can own it.
 	f.ask("erin", `{ repository(owner: "bob", name: "api") { isFork owner { __typename login ... on User { name } } parent { nameWithOwner owner { login } } } }`).
 		want(t, `{"repository":{"isFork":true,"owner":{"__typename":"User","login":"bob","name":"Bob Reviewer"},"parent":{"nameWithOwner":"acme/api","owner":{"login":"acme"}}}}`)

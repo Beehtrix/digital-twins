@@ -83,22 +83,22 @@ Each recorded value counts as one comparison, and a missing object counts every 
 | Edge errors' headers (401, unknown route, Varnish, fasthttp) | [edge-error-headers](../tasks/backlog/edge-error-headers.md) |
 | Nested repository fields `fields.txt` leaves out | [REST organisation](rest-organisation.md) |
 | GitHub sends `archived_at` on labels and `secret_scanning_validity_checks_enabled` on an owner's organisation; the spec lacks them | [spec-gaps](../tasks/backlog/spec-gaps.md) |
-| `auto_init`'s commit 2 s after the repository | [auto-init-commit-time](../tasks/backlog/auto-init-commit-time.md) |
-| Label deletion, default labels; review body edits | [label-deletion-and-defaults](../tasks/backlog/label-deletion-and-defaults.md), [review-body-edits](../tasks/ready/027-graphql-pull-extras.md) |
+| Review body edits | [review-body-edits](../tasks/ready/027-graphql-pull-extras.md) |
+| Milestone deletion; milestoning bumps the milestone | [milestone-deletion-bumps](../tasks/backlog/milestone-deletion-bumps.md) |
 | Asynchronous writes beyond the modelled delays: a push reaching the PR about 1 s late, writes straddling a second; the lagging sort key | [push-visibility-lag](../tasks/backlog/push-visibility-lag.md), [consistency](consistency.md#evidence-and-what-isnt-modelled) |
 | GitHub's `mergeable` window after a push varies (one of four known at 5 s) | [consistency](consistency.md#evidence-and-what-isnt-modelled) (nothing to fix: the lab's 7 s fits the rest) |
 | Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
 | Issues that aren't pull requests (`new-repos` reads issue #1) | [issues-domain](../tasks/backlog/issues-domain.md) |
 
-The 2026-12-02 captures' causes are in one file per card that will model them, `declarations_0NN_*.go`, so those cards can work in parallel and each delete its own file (and its line in `Declarations()`) when it is done. Causes they share with the earlier captures (weak ETags, the `mergeable` window, spec gaps) are in `declarations_dec02.go`; `causeTestMerge`, `causeAutoInit` and `causeLabels` moved to their card's file, with the earlier declarations that use them left where they were.
+The 2026-12-02 captures' causes are in one file per card that will model them, `declarations_0NN_*.go`, so those cards can work in parallel and each delete its own file (and its line in `Declarations()`) when it is done. Causes they share with the earlier captures (weak ETags, the `mergeable` window, spec gaps) are in `declarations_dec02.go`; `causeTestMerge` moved to its card's file, with the earlier declarations that use them left where they were.
 
 | Card | Causes (declarations) |
 | --- | --- |
 | [031](../tasks/done/031-merges-and-mergeability.md) | done: `mergeable_state` and `merge_commit_sha` move with `mergeable`'s push timing (4, for 032 to revisit); the merge moves the base a second before `merged_at` (1) |
 | [032](../tasks/ready/032-push-visibility-lag.md) | a push reaches the PR a second or two late (7); `pushed_at` is the commit's time (2) |
-| [033](../tasks/ready/033-repository-lifecycle.md) | `auto_init`'s commit time (3 new); default labels and label deletion (1 new); empty repository reads (4); repository deletion (4); deleting a branch moves `pushed_at` (1); `contents/` with an empty path isn't routed (2) |
+| [033](../tasks/done/033-repository-lifecycle.md) | done: its causes are modelled. Left: a deleted label's bump landed sooner than `updated_at_delay` (1); milestoning bumps the milestone (1) |
 | [034](../tasks/done/034-review-extras.md) | done: what is left is GitHub's `review_comments` counter (1), a late bump (1), a `latestReviews` order (1) and a node ID in an error message (1) |
-| [036](../tasks/done/036-outside-collaborators.md) | done: its causes are modelled; `declarations_036_org.go` keeps the earlier causes its newly served reads show, `auto_init`'s commit time (1, card 033's) and weak ETags (1) |
+| [036](../tasks/done/036-outside-collaborators.md) | done: its causes are modelled; `declarations_036_org.go` keeps the earlier cause its newly served reads show, weak ETags (1; `auto_init`'s commit time went with card 033) |
 | [037](../tasks/ready/037-pull-request-forks.md) | a PR whose head is in a fork (2); a fork's own fields (2) |
 
 ## The lab world
@@ -111,28 +111,28 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
-| `reads`           | 92.9%    | 0           |
-| `ties`            | 97.2%    | 0           |
-| `pr-bumps`        | 97.1%    | 0           |
-| `review-decision` | 97.6%    | 0           |
-| `edges`           | 98.7%    | 0           |
-| `diffs`           | 92.3%    | 0           |
-| `diff-lines`      | 89.7%    | 0           |
-| `limits`          | 95.0%    | 0           |
-| `issues`          | 99.4%    | 0           |
-| `scopes`          | 96.6%    | 0           |
-| `merge-gate`      | 95.7%    | 0           |
-| `push-lag`        | 90.8%    | 0           |
-| `new-repos`       | 57.1%    | 0           |
-| `merge-ok`        | 77.0%    | 0           |
-| `pr-orders`       | 95.8%    | 0           |
-| `review-extras`   | 98.3%    | 0           |
-| `org-reads`       | 86.5%    | 0           |
-| `forks`           | 72.6%    | 0           |
+| `reads`           | 94.1%    | 0           |
+| `ties`            | 97.5%    | 0           |
+| `pr-bumps`        | 97.7%    | 0           |
+| `review-decision` | 97.8%    | 0           |
+| `edges`           | 98.8%    | 0           |
+| `diffs`           | 92.5%    | 0           |
+| `diff-lines`      | 90.0%    | 0           |
+| `limits`          | 95.4%    | 0           |
+| `issues`          | 99.5%    | 0           |
+| `scopes`          | 97.0%    | 0           |
+| `merge-gate`      | 96.3%    | 0           |
+| `push-lag`        | 91.2%    | 0           |
+| `new-repos`       | 79.3%    | 0           |
+| `merge-ok`        | 77.3%    | 0           |
+| `pr-orders`       | 96.7%    | 0           |
+| `review-extras`   | 98.5%    | 0           |
+| `org-reads`       | 87.2%    | 0           |
+| `forks`           | 76.8%    | 0           |
 | `validation`      | 100.0%   | 0           |
-| total             | 94.3%    | 0           |
+| total             | 95.5%    | 0           |
 
-The earlier ten total 97.0%. The 2026-12-02 scenarios score lower because most of what they show is cards 031 to 037: `new-repos` empty and deleted repositories, labels and issues. The rest is mostly nested repository fields, `auto_init`'s commit time, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
+The earlier ten total 97.6%. The 2026-12-02 scenarios score lower because most of what they show is cards 031 to 037: `new-repos` the issue and the contents, commits, branches and README reads. The rest is mostly nested repository fields, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
 
 ## Adding a scenario
 

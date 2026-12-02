@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
@@ -211,7 +212,7 @@ func TestUpdatedAtFollowsTheDoc(t *testing.T) {
 
 func checkUpdatedAt(t *testing.T, events []eventlog.Event) {
 	t.Helper()
-	o := &bumpOracle{updated: map[string]string{}, opened: map[string]int{}, head: map[string]string{}, base: map[string]string{}, open: map[string]bool{}}
+	o := &bumpOracle{updated: map[string]string{}, opened: map[string]int{}, head: map[string]string{}, base: map[string]string{}, open: map[string]bool{}, labels: map[string]map[string]bool{}}
 	w := newTwin(t)
 	w.replay(events, func(i int, ev eventlog.Event) {
 		o.apply(ev)
@@ -233,6 +234,7 @@ type bumpOracle struct {
 	head    map[string]string // "repo#n" to its head branch
 	base    map[string]string // "repo#n" to its base branch
 	open    map[string]bool
+	labels  map[string]map[string]bool // "repo#n" to the folded names of its labels
 }
 
 // pushed bumps the open pull requests whose head is the branch.
@@ -250,6 +252,9 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 	pullOf := func() string {
 		repo, n := ev.Payload.(prdomain.PullEvent).Pull() //nolint:forcetypeassert // only called for cases that are pull events
 		return key(repo, n)
+	}
+	if o.applyLabels(ev, at, pullOf) {
+		return
 	}
 	switch p := ev.Payload.(type) {
 	case prdomain.PROpened:
@@ -277,8 +282,14 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 	case prdomain.PRReopened:
 		k := pullOf()
 		o.updated[k], o.open[k] = at, true
+	case orgdomain.RepoDeleted:
+		for k := range o.updated {
+			if strings.HasPrefix(k, strings.ToLower(p.Repo)+"#") {
+				delete(o.updated, k)
+			}
+		}
 	case prdomain.PRReadyForReview, prdomain.PRConvertedToDraft,
-		prdomain.PRLabeled, prdomain.PRUnlabeled, prdomain.PRMilestoned, prdomain.PRDemilestoned,
+		prdomain.PRMilestoned, prdomain.PRDemilestoned,
 		prdomain.PRAssigned, prdomain.PRUnassigned, prdomain.PRReviewRequested, prdomain.PRReviewRequestRemoved,
 		prdomain.PRLocked, prdomain.PRUnlocked, prdomain.HeadRefDeleted,
 		prdomain.IssueCommentPosted, prdomain.IssueCommentEdited, prdomain.IssueCommentDeleted,
@@ -288,6 +299,51 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 	// Captured not to bump: reactions, thread resolution, review comment
 	// edits, label renames and review rules. Nor do defining a label or
 	// milestone, or mergeability (believed).
+}
+
+// applyLabels is apply for labels on pull requests, true if the event was
+// one: labelling bumps, and so does deleting a label the pull request has.
+func (o *bumpOracle) applyLabels(ev eventlog.Event, at string, pullOf func() string) bool {
+	switch p := ev.Payload.(type) {
+	case prdomain.PRLabeled:
+		k := pullOf()
+		if o.labels[k] == nil {
+			o.labels[k] = map[string]bool{}
+		}
+		o.labels[k][strings.ToLower(p.Label)] = true
+		o.updated[k] = at
+	case prdomain.PRUnlabeled:
+		k := pullOf()
+		delete(o.labels[k], strings.ToLower(p.Label))
+		o.updated[k] = at
+	case prdomain.LabelChanged:
+		o.renameLabel(p)
+	case prdomain.LabelDeleted:
+		// Deleting a label bumps the pull requests that carried it (on the
+		// delayed path, which this world leaves off).
+		for k, names := range o.labels {
+			if strings.HasPrefix(k, strings.ToLower(p.Repo)+"#") && names[strings.ToLower(p.Label)] {
+				delete(names, strings.ToLower(p.Label))
+				o.updated[k] = at
+			}
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+// renameLabel follows a renamed label onto the pull requests that carry it.
+func (o *bumpOracle) renameLabel(p prdomain.LabelChanged) {
+	if p.Name == nil {
+		return
+	}
+	for k, names := range o.labels {
+		if strings.HasPrefix(k, strings.ToLower(p.Repo)+"#") && names[strings.ToLower(p.Label)] {
+			delete(names, strings.ToLower(p.Label))
+			names[strings.ToLower(*p.Name)] = true
+		}
+	}
 }
 
 // TestChildUpdatedAtFollowsTheDoc is TestUpdatedAtFollowsTheDoc for the
@@ -303,7 +359,7 @@ func TestChildUpdatedAtFollowsTheDoc(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		o := &childOracle{updated: map[string]string{}, labels: map[string]int64{}, milestones: map[string]int64{}, opened: map[string]int{}, emptiable: map[int64]int{}, pending: map[int64]int{}}
+		o := &childOracle{updated: map[string]string{}, repo: map[string]string{}, labels: map[string]int64{}, milestones: map[string]int64{}, opened: map[string]int{}, emptiable: map[int64]int{}, pending: map[int64]int{}}
 		w := newTwin(t)
 		w.replay(events, func(i int, ev eventlog.Event) {
 			o.apply(ev)
@@ -326,6 +382,7 @@ func TestChildUpdatedAtFollowsTheDoc(t *testing.T) {
 
 type childOracle struct {
 	updated    map[string]string // "kind id" to the time
+	repo       map[string]string // "kind id" to its repository (folded), for a deletion
 	labels     map[string]int64  // "repo name" (folded) to the label's ID
 	milestones map[string]int64  // "repo number" to the milestone's ID
 	opened     map[string]int    // milestones created per repo
@@ -342,40 +399,23 @@ func (o *childOracle) apply(ev eventlog.Event) {
 	if o.applyLabelsAndMilestones(ev, at, id) {
 		return
 	}
+	set := func(repo, k string) {
+		o.updated[k], o.repo[k] = at, strings.ToLower(repo)
+	}
+	if d, ok := ev.Payload.(orgdomain.RepoDeleted); ok {
+		o.repoDeleted(d.Repo)
+		return
+	}
+	if o.applyReviews(ev, set, id) {
+		return
+	}
 	switch p := ev.Payload.(type) {
 	case prdomain.IssueCommentPosted:
-		o.updated[id("issue comment", ev.Seq)] = at
+		set(p.Repo, id("issue comment", ev.Seq))
 	case prdomain.IssueCommentEdited:
 		o.updated[id("issue comment", p.Comment)] = at
 	case prdomain.IssueCommentDeleted:
 		delete(o.updated, id("issue comment", p.Comment))
-	case prdomain.ReviewStarted:
-		o.updated[id("review", ev.Seq)] = at
-		for i := range p.Comments {
-			o.updated[id("review comment", ev.Seq*1000+int64(i)+1)] = at
-		}
-		o.pending[ev.Seq] = len(p.Comments)
-	case prdomain.ReviewSubmitted:
-		// Submitting a pending review moves it and its comments to the
-		// submission (captured 2026-12-02).
-		review, n := ev.Seq, len(p.Comments)
-		if p.Review != 0 {
-			review, n = p.Review, o.pending[p.Review]
-			delete(o.pending, p.Review)
-		}
-		o.updated[id("review", review)] = at
-		for i := range n {
-			o.updated[id("review comment", review*1000+int64(i)+1)] = at
-		}
-		if p.Review == 0 && p.State == prdomain.Commented && p.Body == "" {
-			o.emptiable[ev.Seq] = len(p.Comments)
-		}
-	case prdomain.ReviewDeleted:
-		delete(o.updated, id("review", p.Review))
-		for i := range o.pending[p.Review] {
-			delete(o.updated, id("review comment", p.Review*1000+int64(i)+1))
-		}
-		delete(o.pending, p.Review)
 	case prdomain.ReviewDismissed:
 		o.updated[id("review", p.Review)] = at
 	case prdomain.ReviewEdited:
@@ -389,14 +429,78 @@ func (o *childOracle) apply(ev eventlog.Event) {
 	// itself leave the children alone.
 }
 
+// applyReviews is apply for a review's start, submission and deletion, true
+// if the event was one.
+func (o *childOracle) applyReviews(ev eventlog.Event, set func(repo, k string), id func(string, int64) string) bool {
+	switch p := ev.Payload.(type) {
+	case prdomain.ReviewStarted:
+		set(p.Repo, id("review", ev.Seq))
+		for i := range p.Comments {
+			set(p.Repo, id("review comment", ev.Seq*1000+int64(i)+1))
+		}
+		o.pending[ev.Seq] = len(p.Comments)
+	case prdomain.ReviewSubmitted:
+		// Submitting a pending review moves it and its comments to the
+		// submission (captured 2026-12-02).
+		review, n := ev.Seq, len(p.Comments)
+		if p.Review != 0 {
+			review, n = p.Review, o.pending[p.Review]
+			delete(o.pending, p.Review)
+		}
+		set(p.Repo, id("review", review))
+		for i := range n {
+			set(p.Repo, id("review comment", review*1000+int64(i)+1))
+		}
+		if p.Review == 0 && p.State == prdomain.Commented && p.Body == "" {
+			o.emptiable[ev.Seq] = len(p.Comments)
+		}
+	case prdomain.ReviewDeleted:
+		delete(o.updated, id("review", p.Review))
+		for i := range o.pending[p.Review] {
+			delete(o.updated, id("review comment", p.Review*1000+int64(i)+1))
+		}
+		delete(o.pending, p.Review)
+	default:
+		return false
+	}
+	return true
+}
+
+// repoDeleted removes every child of a deleted repository.
+func (o *childOracle) repoDeleted(repo string) {
+	for k, r := range o.repo {
+		if r == strings.ToLower(repo) {
+			delete(o.updated, k)
+			delete(o.repo, k)
+		}
+	}
+}
+
 // applyLabelsAndMilestones is apply for labels and milestones, true if the
 // event was one.
 func (o *childOracle) applyLabelsAndMilestones(ev eventlog.Event, at string, id func(string, int64) string) bool {
 	repoKey := func(repo, s string) string { return strings.ToLower(repo) + " " + strings.ToLower(s) }
 	switch p := ev.Payload.(type) {
+	case orgdomain.RepoCreated:
+		// GitHub's ten default labels, made a second after the repository is
+		// set up, five a second, with IDs from the creation in their order.
+		repo := p.Owner + "/" + p.Name
+		for i, l := range prdomain.DefaultLabels() {
+			lid := ev.Seq*1000 + int64(i) + 1
+			o.labels[repoKey(repo, l.Name)] = lid
+			k := id("label", lid)
+			o.updated[k] = projection.FormatTime(ev.At.Add(orgdomain.SetupTime + time.Second + time.Duration(i/5)*time.Second))
+			o.repo[k] = strings.ToLower(repo)
+		}
+		return true
 	case prdomain.LabelCreated:
-		o.labels[repoKey(p.Repo, p.Name)] = ev.Seq
-		o.updated[id("label", ev.Seq)] = at
+		lid := ev.Seq*1000 + 1
+		o.labels[repoKey(p.Repo, p.Name)] = lid
+		o.updated[id("label", lid)], o.repo[id("label", lid)] = at, strings.ToLower(p.Repo)
+	case prdomain.LabelDeleted:
+		lid := o.labels[repoKey(p.Repo, p.Label)]
+		delete(o.labels, repoKey(p.Repo, p.Label))
+		delete(o.updated, id("label", lid))
 	case prdomain.LabelChanged:
 		lid := o.labels[repoKey(p.Repo, p.Label)]
 		if p.Name != nil {
@@ -407,7 +511,7 @@ func (o *childOracle) applyLabelsAndMilestones(ev eventlog.Event, at string, id 
 	case prdomain.MilestoneCreated:
 		o.opened[strings.ToLower(p.Repo)]++
 		o.milestones[repoKey(p.Repo, strconv.Itoa(o.opened[strings.ToLower(p.Repo)]))] = ev.Seq
-		o.updated[id("milestone", ev.Seq)] = at
+		o.updated[id("milestone", ev.Seq)], o.repo[id("milestone", ev.Seq)] = at, strings.ToLower(p.Repo)
 	case prdomain.MilestoneChanged:
 		o.updated[id("milestone", o.milestones[repoKey(p.Repo, strconv.Itoa(p.Number))])] = at
 	default:

@@ -63,9 +63,10 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 // in this order, each reading what the ones above it wrote:
 //
 //  1. initial_commits: a new auto-initialised repository (or a fork of one)
-//     gets its initial commit and default branch. It reacts to the
-//     organisation domain's events, so it runs for those; the rest run only for
-//     this module's events.
+//     gets its initial commit and default branch, and default_labels: a new
+//     repository (not a fork) gets GitHub's default labels. They react to the
+//     organisation domain's events, so they run for those; the rest run only
+//     for this module's events.
 //  2. pull_git: for every open pull request, the commits it spans, its changed
 //     files, and the counts that come from them.
 //  3. threads: whether each open pull request's review threads are outdated,
@@ -82,10 +83,13 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 //  8. mergeable: the test merge, made again after an open, reopen, base
 //     change or a head or base move, and when mergeable reads null after it
 //     (mergeable.go).
+//  9. deleted_labels: removes a label label_deleted marked, after the
+//     updated_at system has bumped the pull requests that carried it.
 func (m *Module) Systems() []projection.System {
 	own := func(ev eventlog.Event) bool { _, ok := m.handlers[ev.Type()]; return ok }
 	return []projection.System{
 		{Name: "initial_commits", Run: runInitialCommits},
+		{Name: "default_labels", Run: runDefaultLabels},
 		{Name: "pull_git", Run: ifOwn(own, runPullGit)},
 		{Name: "threads", Run: ifOwn(own, runThreads)},
 		{Name: "counts", Run: ifOwn(own, runCounts)},
@@ -93,6 +97,7 @@ func (m *Module) Systems() []projection.System {
 		{Name: "reviews", Run: runReviews},
 		{Name: "updated_at", Run: runBumps(m.bumps)},
 		{Name: "mergeable", Run: ifOwn(own, runMergeability)},
+		{Name: "deleted_labels", Run: ifOwn(own, runDeletedLabels)},
 	}
 }
 
@@ -116,6 +121,7 @@ func handlers() map[eventlog.Type]handler {
 	return map[eventlog.Type]handler{
 		prdomain.TypeLabelCreated:           handle(applyLabelCreated),
 		prdomain.TypeLabelChanged:           handle(applyLabelChanged),
+		prdomain.TypeLabelDeleted:           handle(applyLabelDeleted),
 		prdomain.TypeMilestoneCreated:       handle(applyMilestoneCreated),
 		prdomain.TypeMilestoneChanged:       handle(applyMilestoneChanged),
 		prdomain.TypeReviewRuleSet:          handle(applyReviewRuleSet),

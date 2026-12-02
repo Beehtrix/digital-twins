@@ -15,6 +15,7 @@ const (
 	TypeRepoArchived                  eventlog.Type = "repo_archived"
 	TypeRepoUnarchived                eventlog.Type = "repo_unarchived"
 	TypeRepoForked                    eventlog.Type = "repo_forked"
+	TypeRepoDeleted                   eventlog.Type = "repo_deleted"
 	TypeCollaboratorAdded             eventlog.Type = "collaborator_added"
 	TypeCollaboratorPermissionChanged eventlog.Type = "collaborator_permission_changed"
 	TypeCollaboratorRemoved           eventlog.Type = "collaborator_removed"
@@ -24,7 +25,8 @@ const (
 // organisation's. In an organisation the actor must be an owner, or a member
 // if the organisation lets members create repositories. Commits pushed are a
 // separate cause, so a repository starts empty unless AutoInit asks for the
-// initial commit.
+// initial commit. GitHub finishes creating it SetupTime later: that is its
+// updated_at and pushed_at, and the initial commit's date.
 type RepoCreated struct {
 	Owner      string     `json:"owner"`
 	Name       string     `json:"name"`
@@ -57,7 +59,7 @@ func (p RepoCreated) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p RepoCreated) apply(d *Domain, ev eventlog.Event) {
-	r := d.addRepo(p.Owner, p.Name, p.Visibility)
+	r := d.addRepo(p.Owner, p.Name, p.Visibility, ev.Seq)
 	r.defaultBranch = p.Branch()
 	if p.AutoInit {
 		r.origin = &Origin{Name: p.Name, Description: p.Description, Creator: ev.Actor, CreatedAt: ev.At, Branch: p.Branch()}
@@ -89,14 +91,14 @@ func (d *Domain) checkCanCreateIn(ownerLogin, name string, ev eventlog.Event) er
 	return nil
 }
 
-func (d *Domain) addRepo(ownerLogin, name string, vis Visibility) *repo {
+func (d *Domain) addRepo(ownerLogin, name string, vis Visibility, id int64) *repo {
 	owner, isOrg := ownerLogin, false
 	if o := d.orgs[fold(ownerLogin)]; o != nil {
 		owner, isOrg = o.login, true
 	} else if u := d.users[fold(ownerLogin)]; u != nil {
 		owner = u.login
 	}
-	r := &repo{owner: owner, ownerIsOrg: isOrg, name: name, visibility: vis, collaborators: map[string]Permission{}}
+	r := &repo{id: id, owner: owner, ownerIsOrg: isOrg, name: name, visibility: vis, collaborators: map[string]Permission{}}
 	d.repos[fold(r.fullName())] = r
 	return r
 }
@@ -263,12 +265,55 @@ func (p RepoForked) check(d *Domain, ev eventlog.Event) error {
 	return nil
 }
 
-func (p RepoForked) apply(d *Domain, _ eventlog.Event) {
+func (p RepoForked) apply(d *Domain, ev eventlog.Event) {
 	src := d.repos[fold(p.Source)]
-	r := d.addRepo(p.Owner, p.Name, src.visibility)
+	r := d.addRepo(p.Owner, p.Name, src.visibility, ev.Seq)
 	r.parent = src.fullName()
 	r.defaultBranch = src.defaultBranch
 	r.origin = src.origin // a fork starts from the source's initial commit (believed: see docs/domain-pull-requests.md)
+}
+
+// RepoDeleted is a repository admin deleting a repository: it is gone, with
+// everything in it (its collaborators, pull requests, labels and commits),
+// and its name is free again. believed: GitHub lets repository admins delete
+// unless the organisation turns that off (its "members can delete
+// repositories" setting, on by default; not modelled). GitHub keeps a deleted
+// repository restorable for 90 days, which the twin doesn't model.
+//
+// A repository with forks can't be deleted yet: what becomes of the forks
+// (GitHub deletes a private repository's and keeps a public one's, one of
+// them becoming the new parent) is not modelled, so it is refused rather than
+// guessed. Deleting a fork is fine.
+type RepoDeleted struct {
+	Repo string `json:"repo"`
+}
+
+// EventType implements eventlog.Payload.
+func (RepoDeleted) EventType() eventlog.Type { return TypeRepoDeleted }
+
+func (p RepoDeleted) check(d *Domain, ev eventlog.Event) error {
+	r, err := d.requireRepoAdmin(p.Repo, ev)
+	if err != nil {
+		return err
+	}
+	for _, other := range d.repos {
+		if fold(other.parent) == fold(r.fullName()) {
+			return fmt.Errorf("%w: %s has forks (%s); deleting a repository with forks is not modelled", eventlog.ErrInvalid, r.fullName(), other.fullName())
+		}
+	}
+	return nil
+}
+
+func (p RepoDeleted) apply(d *Domain, _ eventlog.Event) {
+	r := d.repos[fold(p.Repo)]
+	delete(d.repos, fold(p.Repo))
+	if r.ownerIsOrg {
+		for k, inst := range d.installations {
+			if strings.HasPrefix(k, fold(r.owner)+"/") {
+				delete(inst.repos, fold(r.name))
+			}
+		}
+	}
 }
 
 // CollaboratorAdded is a repository admin granting a user a direct

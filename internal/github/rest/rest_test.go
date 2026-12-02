@@ -212,6 +212,8 @@ func TestRouterPrecedence(t *testing.T) {
 		{"/repos/o/r/contents/README.md", "contents"}, // ...
 		{"/repos/o/r/contents/a/b/c.go", "contents"},  // a final parameter can span segments
 		{"/repos/o/r/contents/a/history", "history"},  // but a narrower template wins
+		{"/repos/o/r/contents/", "contents"},          // a file path may be empty: the root (observed)
+		{"/repos/o/r/contents//x", ""},                // but no segment of it
 		{"/", "root"},
 		{"/repos/o/r/pulls/", ""},    // a parameter never matches an empty segment
 		{"/repos/o/r/pulls", ""},     // no template

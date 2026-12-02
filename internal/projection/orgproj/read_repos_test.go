@@ -111,7 +111,10 @@ func TestOwnerReposSortsByTimestamps(t *testing.T) {
 
 	w := newWorld(t, time.Second).base()
 	fiveRepos(w)
-	// Touching r2 makes it the most recently updated.
+	// Wait for the last repository's set-up (orgdomain.SetupTime), which is
+	// its updated_at; then touching r2 makes it the most recently updated.
+	w.do("bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")})
+	w.do("bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Robert")})
 	w.do("alice", orgdomain.RepoSettingsChanged{Repo: "acme/r2", Description: new("touched")})
 	w.do("alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("touched")})
 	rd := orgproj.NewReader(w.proj)

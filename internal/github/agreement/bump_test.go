@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
@@ -35,6 +36,9 @@ type bumpCase struct {
 	watch []string
 	// want are the subjects whose updatedAt must become the event's time.
 	want func(b *bumpRun) []string
+	// late is how long after the event they read it: a new repository's
+	// updated_at is when GitHub finishes creating it (orgdomain.SetupTime).
+	late time.Duration
 }
 
 // bumpRun is the state of a run: the env, the clock's now, and the subjects
@@ -98,7 +102,7 @@ func (b *bumpRun) run(c bumpCase) {
 	b.en.appendEvents(event)
 	after := b.snapshot()
 
-	now := b.now.Format(time.RFC3339)
+	now := b.now.Add(c.late).Format(time.RFC3339)
 	want := c.want(b)
 	for _, s := range want {
 		apis := 0
@@ -417,6 +421,10 @@ func repoCases() []bumpCase {
 		{name: "label created", typ: "label_created", event: fixed(`{"actor":"alice","type":"label_created","payload":{"repo":"acme/api","name":"urgent"}}`), want: nothing},
 		{name: "label renamed on a pull request", typ: "label_changed", setup: `{"actor":"alice","type":"pr_labeled","payload":{` + p3 + `,"label":"urgent"}}`,
 			event: fixed(`{"actor":"alice","type":"label_changed","payload":{"repo":"acme/api","label":"urgent","name":"critical"}}`), want: subjects("acme/api label critical")},
+		// Deleting it bumps the pull request that carried it (delayed on
+		// GitHub, captured; at once here, with no delay set).
+		{name: "label deleted from a pull request", typ: "label_deleted",
+			event: fixed(`{"actor":"alice","type":"label_deleted","payload":{"repo":"acme/api","label":"critical"}}`), want: pr3},
 		{name: "milestone created", typ: "milestone_created", event: fixed(`{"actor":"alice","type":"milestone_created","payload":{"repo":"acme/api","title":"v2.0"}}`), want: nothing},
 		{name: "milestone changed", typ: "milestone_changed", event: fixed(`{"actor":"alice","type":"milestone_changed","payload":{"repo":"acme/api","number":2,"description":"The next one"}}`), want: subjects("acme/api milestone 2")},
 		{name: "review rule set", typ: "review_rule_set", event: fixed(`{"actor":"owen","type":"review_rule_set","payload":{"repo":"acme/api","branch":"main","required_approving_review_count":2,"dismiss_stale_reviews":true}}`), want: nothing},
@@ -439,7 +447,7 @@ func orgCases() []bumpCase {
 		{name: "membership publicised", typ: "membership_publicised", event: fixed(`{"actor":"zed","type":"membership_publicised","payload":{"org":"acme","member":"zed"}}`), want: nothing},
 		{name: "membership concealed", typ: "membership_concealed", event: fixed(`{"actor":"zed","type":"membership_concealed","payload":{"org":"acme","member":"zed"}}`), want: nothing},
 		{name: "member removed", typ: "member_removed", event: fixed(`{"actor":"owen","type":"member_removed","payload":{"org":"acme","member":"zed"}}`), want: nothing},
-		{name: "repository created", typ: "repo_created", watch: []string{"repo acme/web"}, event: fixed(`{"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"web","visibility":"public","auto_init":true}}`), want: subjects("repo acme/web")},
+		{name: "repository created", typ: "repo_created", watch: []string{"repo acme/web"}, event: fixed(`{"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"web","visibility":"public","auto_init":true}}`), want: subjects("repo acme/web"), late: orgdomain.SetupTime},
 		{name: "repository forked", typ: "repo_forked", event: fixed(`{"actor":"alice","type":"repo_forked","payload":{"source":"acme/api","owner":"alice","name":"api"}}`), want: nothing},
 		{name: "repository settings changed", typ: "repo_settings_changed", event: fixed(`{"actor":"owen","type":"repo_settings_changed","payload":{"repo":"acme/api","homepage":"https://example.com"}}`), want: subjects("repo acme/api")},
 		{name: "repository made private", typ: "repo_visibility_changed", event: fixed(`{"actor":"owen","type":"repo_visibility_changed","payload":{"repo":"acme/web","visibility":"private"}}`), want: subjects("repo acme/web")},
@@ -461,5 +469,7 @@ func orgCases() []bumpCase {
 		{name: "App installation changed", typ: "app_installation_changed", event: fixed(`{"actor":"owen","type":"app_installation_changed","payload":{"app":"acme-writer","org":"acme","repository_selection":"selected","repositories":["api"],"permissions":{"metadata":"read"}}}`), want: nothing},
 		{name: "App uninstalled", typ: "app_uninstalled", event: fixed(`{"actor":"owen","type":"app_uninstalled","payload":{"app":"acme-writer","org":"acme"}}`), want: nothing},
 		{name: "token issued", typ: "token_issued", event: fixed(`{"actor":"zed","type":"token_issued","payload":{"token":"fake-token-zed","login":"zed","scopes":["repo"]}}`), want: nothing},
+		// Last, as later cases would need the repository.
+		{name: "repository deleted", typ: "repo_deleted", event: fixed(`{"actor":"owen","type":"repo_deleted","payload":{"repo":"acme/web"}}`), want: nothing},
 	}
 }

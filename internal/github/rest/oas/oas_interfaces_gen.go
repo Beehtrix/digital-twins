@@ -9,6 +9,10 @@ type IssuesGetCommentRes interface {
 	issuesGetCommentRes()
 }
 
+type IssuesGetLabelRes interface {
+	issuesGetLabelRes()
+}
+
 type IssuesGetRes interface {
 	issuesGetRes()
 }
@@ -23,6 +27,10 @@ type IssuesListCommentsRes interface {
 
 type IssuesListForRepoRes interface {
 	issuesListForRepoRes()
+}
+
+type IssuesListLabelsForRepoRes interface {
+	issuesListLabelsForRepoRes()
 }
 
 type OrgsCheckMembershipForUserRes interface {

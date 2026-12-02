@@ -104,6 +104,32 @@ func repoBumpRules() map[eventlog.Type]rule {
 				return []bump{{query: bumpLabel, args: []any{key(name), key(p.Repo)}}}
 			}),
 		},
+		prdomain.TypeLabelDeleted: {
+			Bumps: "the pull requests that carried it", Delayed: true, Status: projection.Captured,
+			Source: "domain-pull-requests.md updatedAt: a label on the PR deleted from the repository",
+			rows: func(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error) {
+				d, ok := p.(prdomain.LabelDeleted)
+				if !ok {
+					return nil, fmt.Errorf("%w: %T", ErrPayload, p)
+				}
+				// The label is still there, marked deleted, until the
+				// deleted_labels system runs after this one.
+				numbers, err := queryAll(ctx, tx, func(r *sql.Rows) (int, error) {
+					var n int
+					return n, scanErr(r.Scan(&n))
+				}, `SELECT p.number FROM pull_labels pl JOIN pulls p ON p.id = pl.pull_id JOIN labels l ON l.id = pl.label_id
+					WHERE l.deleted = 1 AND l.name_key = ? AND l.repo_id = (SELECT id FROM repos WHERE full_name_key = ?)
+					ORDER BY p.number`, key(d.Label), key(d.Repo))
+				if err != nil {
+					return nil, err
+				}
+				out := make([]bump, len(numbers))
+				for i, n := range numbers {
+					out[i] = pullBump(d.Repo, n)
+				}
+				return out, nil
+			},
+		},
 		prdomain.TypeMilestoneCreated: none(projection.Believed, "creation sets it"),
 		prdomain.TypeMilestoneChanged: {
 			Bumps: "the milestone, not its pull requests", Status: projection.Believed,

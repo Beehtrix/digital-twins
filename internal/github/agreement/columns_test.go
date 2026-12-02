@@ -178,8 +178,6 @@ var repoCols = []column{
 	{name: "archived", rest: "archived", gql: "isArchived"},
 	{name: "disabled", rest: "disabled", gql: "isDisabled"},
 	{name: "is_template", rest: "is_template", gql: "isTemplate"},
-	// pushed_at is null until the first push, which is when isEmpty ends.
-	{name: "empty", rest: "pushed_at", gql: "isEmpty", restMap: func(v any, p bool) (any, bool) { return v == nil, p }},
 	{name: "has_issues", rest: "has_issues", gql: "hasIssuesEnabled"},
 	{name: "has_wiki", rest: "has_wiki", gql: "hasWikiEnabled"},
 	{name: "has_projects", rest: "has_projects", gql: "hasProjectsEnabled"},

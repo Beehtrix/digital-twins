@@ -76,12 +76,13 @@ func (p *pulls) open(pr *story.PR) *story.PR {
 	return pr
 }
 
-// acme/api gets labels, milestones, a review rule and a scaffold pushed straight to main.
+// acme/api gets labels, milestones, a review rule and a scaffold pushed
+// straight to main. "bug" is one of GitHub's default labels, which every new
+// repository has.
 func (p *pulls) apiSetup() {
 	// ---- 2025-04-16: acme/api gets labels, milestones, a review rule and a scaffold.
 	p.hour(time.April, 16, 10, 0)
 	p.api(Alice).
-		Label("bug", "d73a4a", "Something isn't working").
 		Label("feature", "a2eeef", "New feature or request").
 		Label("docs", "0075ca", "Improvements or additions to documentation").
 		Label("wip", "fbca04", "Work in progress").

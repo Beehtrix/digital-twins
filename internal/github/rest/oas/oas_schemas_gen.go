@@ -1269,7 +1269,9 @@ func (s *BasicError) SetStatus(val OptString) {
 }
 
 func (*BasicError) issuesGetCommentRes()                         {}
+func (*BasicError) issuesGetLabelRes()                           {}
 func (*BasicError) issuesListCommentsForRepoRes()                {}
+func (*BasicError) issuesListLabelsForRepoRes()                  {}
 func (*BasicError) orgsGetRes()                                  {}
 func (*BasicError) orgsListPendingInvitationsRes()               {}
 func (*BasicError) pullsGetReviewCommentRes()                    {}
@@ -4214,6 +4216,124 @@ func (s *IssuesListForRepoOKHeaders) SetResponse(val []Issue) {
 }
 
 func (*IssuesListForRepoOKHeaders) issuesListForRepoRes() {}
+
+// IssuesListLabelsForRepoOKHeaders wraps []Label with response headers.
+type IssuesListLabelsForRepoOKHeaders struct {
+	Link     OptString
+	Response []Label
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListLabelsForRepoOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListLabelsForRepoOKHeaders) GetResponse() []Label {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListLabelsForRepoOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListLabelsForRepoOKHeaders) SetResponse(val []Label) {
+	s.Response = val
+}
+
+func (*IssuesListLabelsForRepoOKHeaders) issuesListLabelsForRepoRes() {}
+
+// Color-coded labels help you categorize and filter your issues (just like labels in Gmail).
+// Ref: #/components/schemas/label
+type Label struct {
+	// Unique identifier for the label.
+	ID     int64  `json:"id"`
+	NodeID string `json:"node_id"`
+	// URL for the label.
+	URL string `json:"url"`
+	// The name of the label.
+	Name string `json:"name"`
+	// Optional description of the label, such as its purpose.
+	Description NilString `json:"description"`
+	// 6-character hex code, without the leading #, identifying the color.
+	Color string `json:"color"`
+	// Whether this label comes by default in a new repository.
+	Default bool `json:"default"`
+}
+
+// GetID returns the value of ID.
+func (s *Label) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *Label) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *Label) GetURL() string {
+	return s.URL
+}
+
+// GetName returns the value of Name.
+func (s *Label) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *Label) GetDescription() NilString {
+	return s.Description
+}
+
+// GetColor returns the value of Color.
+func (s *Label) GetColor() string {
+	return s.Color
+}
+
+// GetDefault returns the value of Default.
+func (s *Label) GetDefault() bool {
+	return s.Default
+}
+
+// SetID sets the value of ID.
+func (s *Label) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *Label) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *Label) SetURL(val string) {
+	s.URL = val
+}
+
+// SetName sets the value of Name.
+func (s *Label) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *Label) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetColor sets the value of Color.
+func (s *Label) SetColor(val string) {
+	s.Color = val
+}
+
+// SetDefault sets the value of Default.
+func (s *Label) SetDefault(val bool) {
+	s.Default = val
+}
+
+func (*Label) issuesGetLabelRes() {}
 
 // Hypermedia Link.
 // Ref: #/components/schemas/link

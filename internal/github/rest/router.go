@@ -19,7 +19,9 @@ type operation struct {
 //
 // A literal segment beats a parameter, and a parameter matches one non-empty
 // segment. A few parameters that end a template also match several segments
-// when nothing narrower does, because they hold slashes: see spanning.
+// when nothing narrower does, because they hold slashes: see spanning. A
+// file path that ends a template may also be empty, the repository's root
+// (contents/, observed).
 type router struct {
 	root *routeNode
 }
@@ -29,10 +31,11 @@ type routeNode struct {
 	param    *routeNode
 	ops      map[string]operation // by method: templates that end at this node
 	tail     map[string]operation // by method: templates whose final parameter starts here
+	root     map[string]operation // by method: the templates in tail whose final parameter may be empty
 }
 
 func newRouteNode() *routeNode {
-	return &routeNode{literals: map[string]*routeNode{}, ops: map[string]operation{}, tail: map[string]operation{}}
+	return &routeNode{literals: map[string]*routeNode{}, ops: map[string]operation{}, tail: map[string]operation{}, root: map[string]operation{}}
 }
 
 func newRouter(ops []operation) *router {
@@ -58,6 +61,9 @@ func (r *router) add(op operation) {
 		}
 		if i == len(segs)-1 && spanning(s) {
 			n.tail[op.method] = op
+			if s == "{path}" {
+				n.root[op.method] = op
+			}
 		}
 		if n.param == nil {
 			n.param = newRouteNode()
@@ -82,13 +88,20 @@ func (n *routeNode) match(method string, segs []string) (operation, bool) {
 			return op, true
 		}
 	}
-	if slices.Contains(segs, "") {
+	if segs[0] == "" {
+		if len(segs) == 1 {
+			op, ok := n.root[method] // a trailing slash: an empty file path
+			return op, ok
+		}
 		return operation{}, false // a parameter never matches an empty segment
 	}
 	if n.param != nil {
 		if op, ok := n.param.match(method, segs[1:]); ok {
 			return op, true
 		}
+	}
+	if slices.Contains(segs, "") {
+		return operation{}, false // nor does a spanning one span one
 	}
 	op, ok := n.tail[method]
 	return op, ok

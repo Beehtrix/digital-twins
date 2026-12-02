@@ -109,5 +109,6 @@ One event per line, keys in this order:
 Causes from [domain.md](domain.md) left out of card 005:
 
 - **Commits pushed** are in the log since card 017, as `commits_pushed` of the pull request domain, with the content inline ([pull request events](pull-request-events.md)). `RepoCreated.AutoInit` makes the initial commit.
-- **Deleted, renamed and transferred repositories.** Not in v1 per domain.md.
+- **Deleted repositories** are in the log since card 033, as `repo_deleted` (repo admin): the domain forgets the repository (its name is free again) and the projection deletes its row, with everything that references it by `ON DELETE CASCADE`. A repository with forks can't be deleted yet (`ErrInvalid`).
+- **Renamed and transferred repositories.** Not in v1 per domain.md.
 - **Billing managers**, `internal` visibility, teams, and installations on user accounts. All out of v1.

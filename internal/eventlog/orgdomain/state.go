@@ -62,6 +62,7 @@ func DefaultSettings() Settings {
 }
 
 type repo struct {
+	id            int64 // the sequence of the event that created it
 	owner         string
 	ownerIsOrg    bool
 	name          string
@@ -84,6 +85,9 @@ type app struct {
 // from: the creator and the time, the repository's first name and
 // description, and the branch it started on. A fork has the same initial
 // commit as its source, so it copies the source's.
+//
+// CreatedAt is the repository's creation; the commit is dated CommittedAt,
+// SetupTime later.
 type Origin struct {
 	Name        string
 	Description string
@@ -91,6 +95,18 @@ type Origin struct {
 	CreatedAt   time.Time
 	Branch      string
 }
+
+// CommittedAt is the initial commit's date: when GitHub finished creating the
+// repository.
+func (o Origin) CommittedAt() time.Time { return o.CreatedAt.Add(SetupTime) }
+
+// SetupTime is how long after a repository's created_at GitHub finishes
+// creating it. Its updated_at and pushed_at are then, whether it is empty or
+// not, and so is an auto_init repository's initial commit: captured on six
+// repositories of ghtwin-lab (2026-11-28 and 2026-12-02), 1 to 3 s, two of
+// them empty. The twin takes the middle, 2 s, which keeps GitHub's order
+// (created_at, then updated_at and pushed_at, then the default labels).
+const SetupTime = 2 * time.Second
 
 type installation struct {
 	selection   Selection
@@ -128,7 +144,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		MemberInvited{}, InvitationAccepted{}, MemberRoleChanged{},
 		MembershipPublicised{}, MembershipConcealed{}, MemberRemoved{},
 		RepoCreated{}, RepoSettingsChanged{}, RepoVisibilityChanged{},
-		RepoArchived{}, RepoUnarchived{}, RepoForked{},
+		RepoArchived{}, RepoUnarchived{}, RepoForked{}, RepoDeleted{},
 		CollaboratorAdded{}, CollaboratorPermissionChanged{}, CollaboratorRemoved{},
 		CollaboratorInvited{}, CollaboratorInvitationAccepted{}, CollaboratorInvitationRemoved{},
 		AppRegistered{}, AppInstalled{}, AppInstallationChanged{}, AppUninstalled{},
@@ -173,6 +189,12 @@ func (d *Domain) AccountID(login string) (int64, bool) {
 
 // RepoInfo is what a later domain needs to know about a repository.
 type RepoInfo struct {
+	// ID is the repository's database ID: the sequence of the event that
+	// created it. A repository deleted and created again under the same name
+	// has a new one.
+	ID int64
+	// Fork is true for a fork.
+	Fork bool
 	// DefaultBranch is the repository's current default branch.
 	DefaultBranch string
 	// Archived repositories are read-only.
@@ -188,7 +210,7 @@ func (d *Domain) Repo(fullName string) (RepoInfo, bool) {
 	if !ok {
 		return RepoInfo{}, false
 	}
-	return RepoInfo{DefaultBranch: r.defaultBranch, Archived: r.archived, Origin: r.origin}, true
+	return RepoInfo{ID: r.id, Fork: r.parent != "", DefaultBranch: r.defaultBranch, Archived: r.archived, Origin: r.origin}, true
 }
 
 // ActorExists reports whether login is something that can act: a user, an

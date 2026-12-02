@@ -15,20 +15,18 @@ const (
 	repoID  = `(SELECT id FROM repos WHERE full_name_key = ?)`
 )
 
-// applyRepoCreated: a repository starts empty, with no push, unless AutoInit
-// stands in for the initial commit, which makes it non-empty and pushed at its
-// creation (believed: GitHub's pushed_at on a repository created with a
-// README is about its created_at).
+// applyRepoCreated: a repository starts empty unless AutoInit stands in for
+// the initial commit. Either way GitHub finishes creating it
+// orgdomain.SetupTime after created_at, and its updated_at and pushed_at are
+// that moment, with no push for an empty one (captured: docs/domain.md
+// "Repository").
 func applyRepoCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoCreated) error {
-	var pushed any
-	if p.AutoInit {
-		pushed = ts(ev)
-	}
+	setUp := projection.FormatTime(ev.At.Add(orgdomain.SetupTime))
 	return execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description,
 			default_branch, is_empty, created_at, updated_at, pushed_at)
 		VALUES (?, `+ownerID+`, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), string(p.Visibility), null(p.Description),
-		p.Branch(), b2i(!p.AutoInit), ts(ev), ts(ev), pushed)
+		p.Branch(), b2i(!p.AutoInit), ts(ev), setUp, setUp)
 }
 
 func applyRepoSettingsChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoSettingsChanged) error {
@@ -80,6 +78,14 @@ func applyRepoForked(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdo
 		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), ts(ev), ts(ev), key(p.Source))
 }
 
+// applyRepoDeleted deletes the repository's row. Every row that belongs to
+// it, in this module and the others (collaborations, permissions, pull
+// requests, labels, commits), references it ON DELETE CASCADE, so it goes too:
+// a table that references repos must say so, or the delete fails the tick.
+func applyRepoDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoDeleted) error {
+	return execOne(ctx, tx, `DELETE FROM repos WHERE full_name_key = ?`, key(p.Repo))
+}
+
 func applyCollaboratorAdded(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.CollaboratorAdded) error {
 	return execOne(ctx, tx, `INSERT INTO collaborations (repo_id, user_id, permission) VALUES (`+repoID+`, `+userID+`, ?)`,
 		key(p.Repo), key(p.User), string(p.Permission))
@@ -103,4 +109,12 @@ func applyCollaboratorRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 // (question 4 in docs/domain.md) and would be a row in bumpRules.
 func RecordPush(ctx context.Context, tx *sql.Tx, repoID int64, at time.Time) error {
 	return execOne(ctx, tx, `UPDATE repos SET is_empty = 0, pushed_at = ? WHERE id = ?`, projection.FormatTime(at), repoID)
+}
+
+// RecordBranchDeleted is what deleting a branch does to a repository's own
+// row: GitHub's pushed_at moves to it, as for a push (captured 2026-12-02:
+// branches deleted through the git refs API, read by pr-orders). The pull
+// request module calls it from the apply of head_ref_deleted.
+func RecordBranchDeleted(ctx context.Context, tx *sql.Tx, repoID int64, at time.Time) error {
+	return execOne(ctx, tx, `UPDATE repos SET pushed_at = ? WHERE id = ?`, projection.FormatTime(at), repoID)
 }

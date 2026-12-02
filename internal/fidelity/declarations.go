@@ -89,25 +89,16 @@ func headerDeclarations() []Declared {
 }
 
 func repoDeclarations() []Declared {
-	const (
-		nested   = "a pull request's head.repo and base.repo are the repository schema, which fields.txt cuts to what the twin models; X-Twin-Omitted-Fields lists top-level fields only (docs/rest-organisation.md)"
-		autoInit = "GitHub commits the README of an auto_init repository about 2 s after creating it, and updated_at and pushed_at are that commit's; the twin's RepoCreated makes the commit in the same tick (backlog: auto-init-commit-time)"
-	)
-	var d []Declared
+	const nested = "a pull request's head.repo and base.repo are the repository schema, which fields.txt cuts to what the twin models; X-Twin-Omitted-Fields lists top-level fields only (docs/rest-organisation.md)"
+	d := make([]Declared, 0, 5)
 	for _, f := range []string{"size", "license", "allow_forking", "web_commit_signoff_required", "pull_request_creation_policy"} {
 		d = append(d, Declared{Cause: causeNested, Reason: nested, Where: "body*repo." + f, Kind: DivMissing})
 	}
-	return append(d,
-		Declared{Cause: causeAutoInit, Reason: autoInit, Where: "body*repo.updated_at", Kind: DivOrder},
-		Declared{Cause: causeAutoInit, Reason: autoInit, Scenario: scReads, Where: "body*updated_at", Kind: DivOrder},
-		Declared{Cause: causeAutoInit, Reason: autoInit, Scenario: scReads, Where: "body*pushed_at", Kind: DivOrder},
-		Declared{Cause: causeAutoInit, Reason: autoInit, Scenario: scIssues, Steps: []int{2}, Where: "body.updated_at|header last-modified", Kind: DivOrder},
-	)
+	return d
 }
 
 func pullDeclarations() []Declared {
 	const (
-		labels    = "the lab deletes a label (03:48:46) and labels with GitHub's default \"bug\"; the twin has no label deletion and creates no default labels, so the renamed label stays on the pull request and \"bug\" isn't default (backlog: label-deletion-and-defaults)"
 		specGap   = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
 		async     = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023): a push reaches the pull request about 1 s after pushed_at, a force push didn't bump it at all, and some writes straddle a second; the twin applies each cause in its tick (backlog: push-visibility-lag)"
 		mergeable = "after a push to the head GitHub's mergeable read null from 2 to 6 s and was known by 9 s, but once known again at 5 s; the lab's mergeable_push_delay is 7 s, which fits every other read (card 023)"
@@ -121,8 +112,6 @@ func pullDeclarations() []Declared {
 		// the push, so it reads null.
 		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167, 176}, Where: "body.mergeable", Kind: DivType},
 		Declared{Cause: causeSpecGap, Reason: specGap, Where: "body*labels[*].archived_at", Kind: DivMissing},
-		Declared{Cause: causeLabels, Reason: labels, Where: "body*labels*", Kind: DivExtra},
-		Declared{Cause: causeLabels, Reason: labels, Where: "body*labels[*].default", Kind: DivValue},
 		// The push lag shows as the head SHA and the URLs made from it.
 		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Where: "body*head.sha", Kind: DivIdentity},
 		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Where: "body*statuses*", Kind: DivValue},
@@ -149,7 +138,7 @@ func pullDeclarations() []Declared {
 		// latestOpinionatedReviews read was newest first.
 		Declared{Cause: causeLatestOrder, Reason: "latestReviews twice put an older review first (review-decision 127 and 135), where its other reads and every latestOpinionatedReviews read were newest first by submission; the twin orders newest first (prproj.LatestReviews)",
 			Scenario: scReviewDecision, Steps: []int{127, 135}, Where: "body.data.repository.pullRequest.latestReviews.nodes*"},
-		Declared{Cause: causeMilestones, Reason: "the twin has no milestone_deleted event, so a milestone GitHub deleted (pr-bumps' cleanup) still exists in the lab world and milestone=1 is a 200, not GitHub's 422 (backlog: label-deletion-and-defaults)",
+		Declared{Cause: causeMilestones, Reason: "the twin has no milestone_deleted event, so a milestone GitHub deleted (pr-bumps' cleanup) still exists in the lab world and milestone=1 is a 200, not GitHub's 422 (backlog: milestone-deletion-bumps)",
 			Scenario: scIssues, Steps: []int{31}, Where: "status|body|header cache-control|header etag|header vary"},
 	)
 }
@@ -173,28 +162,26 @@ func gitDataDeclarations() []Declared {
 // these steps: a bump the twin makes where GitHub makes none, such as on a
 // reaction, still fails.
 func lagDeclarations(async string) []Declared {
-	const labelLag = "the lab can't delete a label (03:48:46), whose delayed bump moves the PR's updatedAt on GitHub (backlog: label-deletion-and-defaults)"
 	const times = "body*updatedAt|body*updated_at|body*pushed_at|body*submitted_at|body*createdAt|body*publishedAt|body*submittedAt"
-	lag := func(cause, reason, scenario string, steps ...int) []Declared {
-		return []Declared{{Cause: cause, Reason: reason, Scenario: scenario, Steps: steps, Where: times, Kind: DivOrder}}
+	lag := func(reason, scenario string, steps ...int) []Declared {
+		return []Declared{{Cause: causeAsync, Reason: reason, Scenario: scenario, Steps: steps, Where: times, Kind: DivOrder}}
 	}
 	return slices.Concat(
-		lag(causeLabels, labelLag, scPRBumps, 67, 70),
 		// Pushes reach the PR about 1 s after pushed_at (contents API, the
 		// 2021 fast-forward); the force push didn't bump it at all.
-		lag(causeAsync, async, scPRBumps, 151, 152, 167, 168, 172, 176, 181, 184),
+		lag(async, scPRBumps, 151, 152, 167, 168, 172, 176, 181, 184),
 		// The issue comment edit (03:50:50), read a second later, unseen.
-		lag(causeAsync, async, scPRBumps, 192),
+		lag(async, scPRBumps, 192),
 		// Writes that straddle a second: the review whose updatedAt is a
 		// second after its createdAt (251), the reply's bump a second after
 		// the reply (253), the review body edit's (285). The reviews' 10 s
 		// delay itself is modelled (the lab's updated_at_delay).
-		lag(causeAsync, async, scPRBumps, 249, 251, 253, 285),
+		lag(async, scPRBumps, 249, 251, 253, 285),
 		// The head branch deleted 8 s after the merge, read before it showed.
-		lag(causeAsync, async, scPRBumps, 397),
+		lag(async, scPRBumps, 397),
 		// A review created a second before it was submitted (29), and the
 		// pushes that reached the PR a second after pushed_at (57, 106).
-		lag(causeAsync, async, scReviewDecision, 29, 57, 106),
+		lag(async, scReviewDecision, 29, 57, 106),
 		// A review of three comments that straddled a second: the first's
 		// updated_at and the third's created_at a second after the first's
 		// created_at and the review's submitted_at.
@@ -208,13 +195,12 @@ func lagDeclarations(async string) []Declared {
 // can't know or doesn't model yet, beyond the causes other scenarios share.
 func scopesDeclarations() []Declared {
 	const (
-		budgets  = "the lab's personas spend GitHub's budgets outside the capture, so used, remaining and reset differ (docs/rate-limits.md)"
-		weak     = "GitHub marks an ETag weak when it streams the body, which depends on its servers, not the resource (docs/rate-limits.md)"
-		autoInit = "GitHub commits the README of an auto_init repository about 2 s after creating it; the twin makes it in the same tick (backlog: auto-init-commit-time)"
-		specGap  = "an owner's GET /orgs/{org} has secret_scanning_validity_checks_enabled, which the pinned REST description doesn't, so the generated server can't send it (backlog: spec-gaps)"
-		flagged  = "GitHub flagged ghtwin-charlie at sign-up (docs/test-org.md): its rate limits are lower than a normal account's on every resource but core and graphql, and its pending invitation, which REST's invitations list shows, is missing from GraphQL's pendingMembers for everyone; the twin has no flagged accounts, and charlie can't be replaced (no new accounts)"
-		legacy   = "GitHub gave the lab's commit dated 2020-01-02 a legacy MDY6 node ID and its 2026 commits next-generation C_ IDs, in the same repository; the cutoff date isn't known, so the twin gives every commit the new format (backlog: graphql-legacy-node-ids)"
-		invite   = "GitHub sends an invitation's created_at with milliseconds and a +11:00 offset, unlike every other timestamp; which offset (the inviter's, a server's) isn't known (docs/rest-organisation.md)"
+		budgets = "the lab's personas spend GitHub's budgets outside the capture, so used, remaining and reset differ (docs/rate-limits.md)"
+		weak    = "GitHub marks an ETag weak when it streams the body, which depends on its servers, not the resource (docs/rate-limits.md)"
+		specGap = "an owner's GET /orgs/{org} has secret_scanning_validity_checks_enabled, which the pinned REST description doesn't, so the generated server can't send it (backlog: spec-gaps)"
+		flagged = "GitHub flagged ghtwin-charlie at sign-up (docs/test-org.md): its rate limits are lower than a normal account's on every resource but core and graphql, and its pending invitation, which REST's invitations list shows, is missing from GraphQL's pendingMembers for everyone; the twin has no flagged accounts, and charlie can't be replaced (no new accounts)"
+		legacy  = "GitHub gave the lab's commit dated 2020-01-02 a legacy MDY6 node ID and its 2026 commits next-generation C_ IDs, in the same repository; the cutoff date isn't known, so the twin gives every commit the new format (backlog: graphql-legacy-node-ids)"
+		invite  = "GitHub sends an invitation's created_at with milliseconds and a +11:00 offset, unlike every other timestamp; which offset (the inviter's, a server's) isn't known (docs/rest-organisation.md)"
 	)
 	// The resources whose limit is lower for charlie; core and graphql
 	// aren't.
@@ -235,7 +221,6 @@ func scopesDeclarations() []Declared {
 		{Cause: causeFlagged, Reason: flagged, Scenario: scScopes, Steps: []int{163}, Where: "body.data.repositoryOwner.pendingMembers.totalCount", Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scScopes, Steps: []int{48, 94, 140}, Where: "body.rate.*|body.resources.*.used|body.resources.*.remaining|body.resources.*.reset", Kind: DivValue},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scScopes, Steps: []int{26, 118, 142, 143, 145}, Where: "header etag", Kind: DivFormat},
-		{Cause: causeAutoInit, Reason: autoInit, Scenario: scScopes, Steps: []int{19, 20, 21}, Where: "body*updated_at|body*pushed_at|header last-modified", Kind: DivOrder},
 		{Cause: causeSpecGap, Reason: specGap, Scenario: scScopes, Steps: []int{53}, Where: "body.secret_scanning_validity_checks_enabled", Kind: DivMissing},
 		{Cause: causeLegacyNode, Reason: legacy, Scenario: scScopes, Steps: []int{31, 77, 123}, Where: "body[*].node_id", Kind: DivValue},
 		{Cause: causeInviteTime, Reason: invite, Scenario: scScopes, Steps: []int{63}, Where: "body[*].created_at", Kind: DivFormat},

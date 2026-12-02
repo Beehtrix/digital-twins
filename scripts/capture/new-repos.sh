@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Capture: a repository from creation to deletion (backlog:
-# empty-repository-reads, auto-init-commit-time, label-deletion-and-defaults).
+# Capture: a repository from creation to deletion (card 033,
+# which modelled what it showed).
 # admin creates an empty public repository and an auto_init private one in
 # ghtwin-lab, both are read on both APIs straight away and a few seconds
 # later, a label is added, put on an issue and deleted, and both repositories

@@ -2,6 +2,7 @@ package agreement
 
 import (
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -529,6 +530,47 @@ func prChildEntities() []entity {
 	return []entity{labels, files, commits, comments, reviews, reactions, assignees, requests}
 }
 
+// repoLabelEntities are a repository's labels (card 033): the list, and each
+// label read by its name, against GraphQL's Repository.labels (by creation,
+// which is ID order: GitHub's defaults first).
+func repoLabelEntities() []entity {
+	onlyREST := []reasoned{{"id", "GraphQL's Label has no databaseId"}, {"url", "the API URL"}}
+	graphql := func(c *client, v world.Viewer, s string, _ variant) result {
+		return gqlMany(c, v, connection{root: gqlRepoRoot(s), field: "labels"}, labelCols)
+	}
+	return []entity{
+		{
+			name: "repository labels", ops: []string{"issues/list-labels-for-repo"}, nodeType: "Label", gqlCovers: []string{"Repository.labels"},
+			columns: labelCols, restOnly: onlyREST, subjects: repos,
+			rest: func(c *client, v world.Viewer, s string, _ variant) result {
+				return restMany(c, v, "/repos/"+s+"/labels", labelCols)
+			},
+			graphql: graphql,
+		},
+		{
+			name: "repository label by name", ops: []string{"issues/get-label"}, nodeType: "Label",
+			columns: labelCols, restOnly: onlyREST, subjects: repos,
+			rest: func(c *client, v world.Viewer, s string, _ variant) result {
+				list := restMany(c, v, "/repos/"+s+"/labels", labelCols)
+				if list.outcome != answered {
+					return list
+				}
+				out := result{outcome: answered, rows: []fact{}, detail: list.detail}
+				for _, row := range list.rows {
+					one := restOne(c, v, "/repos/"+s+"/labels/"+url.PathEscape(str(row["name"])), labelCols)
+					if one.outcome != answered {
+						return one
+					}
+					out.rows = append(out.rows, one.rows...)
+					out.keys = dedupe(append(out.keys, one.keys...))
+				}
+				return out
+			},
+			graphql: graphql,
+		},
+	}
+}
+
 func prEntities() []entity {
 	children := append(prChildEntities(), prReviewEntities()...)
 	return append([]entity{
@@ -566,7 +608,7 @@ func prEntities() []entity {
 			},
 			differences: append([]difference{listWithoutCounts}, pullDifferences...),
 		},
-	}, slices.Concat(children, issueEntities(), prCommentEntities(), prRepoCommentEntities())...)
+	}, slices.Concat(children, issueEntities(), prCommentEntities(), prRepoCommentEntities(), repoLabelEntities())...)
 }
 
 // issueEntities are a pull request read through REST's issues API (card

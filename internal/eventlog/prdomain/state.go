@@ -22,6 +22,7 @@ type Domain struct {
 // first time a pull request event names the repository.
 type repoState struct {
 	fullName   string
+	repoID     int64 // the repository's ID when this was made (orgdomain.RepoInfo.ID)
 	nextNumber int
 	prs        map[int]*pull
 	labels     map[string]*label // by lowercase name
@@ -118,7 +119,7 @@ type payload interface {
 // Payloads implements eventlog.Domain.
 func (*Domain) Payloads() []eventlog.Payload {
 	return []eventlog.Payload{
-		LabelCreated{}, LabelChanged{}, MilestoneCreated{}, MilestoneChanged{}, ReviewRuleSet{}, CommitsPushed{},
+		LabelCreated{}, LabelChanged{}, LabelDeleted{}, MilestoneCreated{}, MilestoneChanged{}, ReviewRuleSet{}, CommitsPushed{},
 		PROpened{}, PREdited{}, PRClosed{}, PRReopened{}, PRMerged{}, PRReadyForReview{}, PRConvertedToDraft{},
 		PRLabeled{}, PRUnlabeled{}, PRMilestoned{}, PRDemilestoned{}, PRAssigned{}, PRUnassigned{},
 		PRReviewRequested{}, PRReviewRequestRemoved{}, PRLocked{}, PRUnlocked{}, HeadRefDeleted{},
@@ -154,17 +155,36 @@ func ActorIdentity(login string, accountID int64) gitmodel.Identity {
 	return gitmodel.Identity{Name: login, Email: gitmodel.NoReplyEmail(accountID, login)}
 }
 
-// state returns the index entry for a repository, creating it on first use.
-// Creating an empty entry changes nothing the rules can see, so Check may.
+// state returns the index entry for a repository, creating it on first use,
+// with GitHub's default labels unless it is a fork. An entry left by a
+// repository of the same name that was deleted is replaced. Creating an entry
+// changes nothing the rules can see, so Check may.
 func (d *Domain) state(fullName string) *repoState {
 	key := fold(fullName)
+	info, _ := d.org.Repo(fullName)
 	rs := d.repos[key]
-	if rs == nil {
+	if rs == nil || rs.repoID != info.ID {
 		rs = &repoState{
-			fullName: fullName, nextNumber: 1, prs: map[int]*pull{}, labels: map[string]*label{},
+			fullName: fullName, repoID: info.ID, nextNumber: 1, prs: map[int]*pull{}, labels: map[string]*label{},
 			milestones: map[int]*milestone{}, rules: map[string]ReviewRule{},
 		}
+		if !info.Fork {
+			for _, l := range DefaultLabels() {
+				rs.labels[fold(l.Name)] = &label{name: l.Name}
+			}
+		}
 		d.repos[key] = rs
+	}
+	return rs
+}
+
+// current is the index entry of a repository that exists now, or nil: not one
+// left by a deleted repository of the same name.
+func (d *Domain) current(fullName string) *repoState {
+	info, ok := d.org.Repo(fullName)
+	rs := d.repos[fold(fullName)]
+	if !ok || rs == nil || rs.repoID != info.ID {
+		return nil
 	}
 	return rs
 }
@@ -180,7 +200,7 @@ func (d *Domain) git(rs *repoState) *gitmodel.Store {
 	if info, ok := d.org.Repo(rs.fullName); ok && info.Origin != nil {
 		o := info.Origin
 		id, _ := d.org.AccountID(o.Creator)
-		root := gitmodel.RootCommit(o.Name, o.Description, gitmodel.Signature{Identity: ActorIdentity(o.Creator, id), When: o.CreatedAt})
+		root := gitmodel.RootCommit(o.Name, o.Description, gitmodel.Signature{Identity: ActorIdentity(o.Creator, id), When: o.CommittedAt()})
 		rs.store.Add(root)
 		rs.store.SetBranch(o.Branch, root.SHA)
 	}
@@ -308,7 +328,7 @@ type PullInfo struct {
 
 // Pull returns what the index says of pull request number in a repository.
 func (d *Domain) Pull(repo string, number int) (PullInfo, bool) {
-	rs := d.repos[fold(repo)]
+	rs := d.current(repo)
 	if rs == nil || rs.prs[number] == nil {
 		return PullInfo{}, false
 	}
@@ -331,7 +351,7 @@ func (d *Domain) Pull(repo string, number int) (PullInfo, bool) {
 
 // PullNumbers lists a repository's pull request numbers, ascending.
 func (d *Domain) PullNumbers(repo string) []int {
-	rs := d.repos[fold(repo)]
+	rs := d.current(repo)
 	if rs == nil {
 		return nil
 	}

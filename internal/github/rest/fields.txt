@@ -87,6 +87,7 @@ issue-comment: id node_id url body html_url user created_at updated_at issue_url
 issue: id node_id url repository_url labels_url comments_url events_url html_url number state state_reason title body user labels assignee assignees milestone locked active_lock_reason comments pull_request closed_at created_at updated_at draft closed_by timeline_url type performed_via_github_app author_association reactions issue_field_values
 issue.labels: id node_id url name description color default archived_by
 issue.pull_request: merged_at diff_url html_url patch_url url
+label: id node_id url name description color default
 # Never produced: no App acts through the API yet, the twin has no issue
 # types, issue fields or minimised comments, so each of these
 # is null or empty (constants.go). Listed, cut to a few fields, so the

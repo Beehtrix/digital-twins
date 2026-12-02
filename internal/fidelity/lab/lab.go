@@ -144,9 +144,9 @@ func on(day, hour, minute, second int) time.Time {
 func at29(hour, minute, second int) time.Time { return on(29, hour, minute, second) }
 
 // setup is the test org as docs/test-org.md describes it, on 2026-11-28.
-// Repository times are their created_at; GitHub's auto_init commit lands two
-// seconds later (updated_at and pushed_at), which the twin doesn't model (a
-// declared divergence). Account times are GitHub's created_at and
+// Repository times are their created_at; GitHub's auto_init commit, and
+// updated_at and pushed_at, land 1 to 3 s later (the twin: 2 s). Each gets
+// GitHub's default labels, "bug" among them, which pr-bumps uses. Account times are GitHub's created_at and
 // updated_at (the scopes capture): each persona's bio, and the org's
 // description and repository visibility setting, were set by hand a few
 // minutes after it was created.
@@ -157,11 +157,6 @@ func setup() []act {
 		{on(28, 11, 28, 25), bio(Admin)},
 		{on(28, 11, 31, 45), createOrg},
 		{on(28, 11, 44, 42), repo("sandbox-a", "", orgdomain.Public)},
-		// "bug" is one of the labels GitHub gives every new repository. The
-		// twin doesn't (backlog: default-labels), and pr-bumps labels with it.
-		{on(28, 11, 44, 42), func(w *story.World) {
-			w.Repo(SandboxA).By(Admin).Label("bug", "d73a4a", "Something isn't working")
-		}},
 		{on(28, 11, 45, 10), repo("sandbox-b", "", orgdomain.Public)},
 		{on(28, 11, 45, 29), repo("private-sandbox", "", orgdomain.Private)},
 		{on(28, 12, 5, 57), user(Alpha)},

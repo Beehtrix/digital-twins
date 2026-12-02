@@ -59,7 +59,7 @@ func prBumps() []act {
 		{at29(3, 48, 26), func(w *story.World) { pr(w, Alpha).Label(bumpsLabel).Label("bug") }},
 		{at29(3, 48, 33), func(w *story.World) { pr(w, Alpha).Unlabel("bug") }},
 		{at29(3, 48, 40), func(w *story.World) { a(w).By(Admin).RenameLabel(bumpsLabel, renamed) }},
-		// 03:48:46 the label is deleted: not expressible (backlog: label-deletion).
+		{at29(3, 48, 46), func(w *story.World) { a(w).By(Admin).DeleteLabel(renamed) }},
 		{at29(3, 48, 53), func(w *story.World) { pr(w, Alpha).Milestone(1) }},
 		{at29(3, 49, 0), func(w *story.World) { pr(w, Alpha).Demilestone() }},
 		{at29(3, 49, 8), func(w *story.World) { pr(w, Alpha).Assign(Bravo) }},

@@ -19,8 +19,7 @@ const (
 // Stand-ins (card 037): the twin can't open a pull request whose head is in
 // a fork, so #11's head is a branch of the same name in sandbox-a, pushed
 // with the same commits at the same moments as the fork's. A fork starts from
-// its source's initial commit in the twin, not its default branch's tip. The
-// fork's deletion (04:13:16) has no event, so it stays.
+// its source's initial commit in the twin, not its default branch's tip.
 func forks() []act {
 	push := func(w *story.World, repo, from, message, content string, at [3]int) {
 		contentsPush(w, repo, Admin, forkBranch, from, message, forkFile, content, dec2(at[0], at[1], at[2]))
@@ -41,5 +40,6 @@ func forks() []act {
 			push(w, SandboxA, "", "Again", "from a fork\nagain\n", [3]int{4, 13, 4})
 		}},
 		act{dec2(4, 13, 16), func(w *story.World) { w.Repo(SandboxA).PR(11).By(Admin).Close() }},
+		act{dec2(4, 13, 17), func(w *story.World) { w.Repo(Fork).By(Admin).Delete() }},
 	)
 }
