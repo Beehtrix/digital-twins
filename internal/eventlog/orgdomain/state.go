@@ -73,7 +73,8 @@ type repo struct {
 	invitations   map[string]invitation // pending repository invitations, by invitee
 	parent        string                // the source's full name, for a fork
 	defaultBranch string
-	origin        *Origin // the initial commit's facts, nil if the repository is empty
+	origin        *Origin   // the initial commit's facts, nil if the repository is empty
+	setUpAt       time.Time // when GitHub finished creating it (SetupTime); zero for a fork
 }
 
 type app struct {
@@ -208,6 +209,10 @@ type RepoInfo struct {
 	// Origin is the facts of the initial commit, nil if the repository was
 	// created empty.
 	Origin *Origin
+	// SetUpAt is when GitHub finished creating the repository, SetupTime
+	// after its creation: before then nothing can push to it. Zero for a
+	// fork, which has no set-up time.
+	SetUpAt time.Time
 }
 
 // Repo returns facts about a repository, and false if it doesn't exist.
@@ -216,7 +221,7 @@ func (d *Domain) Repo(fullName string) (RepoInfo, bool) {
 	if !ok {
 		return RepoInfo{}, false
 	}
-	return RepoInfo{ID: r.id, FullName: r.fullName(), OwnerIsOrg: r.ownerIsOrg, Fork: r.parent != "", DefaultBranch: r.defaultBranch, Archived: r.archived, Origin: r.origin}, true
+	return RepoInfo{ID: r.id, FullName: r.fullName(), OwnerIsOrg: r.ownerIsOrg, Fork: r.parent != "", DefaultBranch: r.defaultBranch, Archived: r.archived, Origin: r.origin, SetUpAt: r.setUpAt}, true
 }
 
 // ActorExists reports whether login is something that can act: a user, an

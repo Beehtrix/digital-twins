@@ -29,6 +29,7 @@ func mini(step time.Duration) *story.World {
 	acme := w.Org("acme", "alice")
 	acme.Member("bob")
 	acme.Repo("api").AutoInit().Collaborator("bob", orgdomain.Write)
+	w.Wait(orgdomain.SetupTime) // nothing can push before GitHub sets it up
 	w.Repo("acme/api").Branch("feature").From("main").By("bob").
 		Push(story.Commit("Add a").File("a.txt", "one\ntwo\nthree\n"))
 	return w
@@ -200,6 +201,7 @@ func TestFirstPushToAnEmptyRepositoryEndsIsEmpty(t *testing.T) {
 
 	w := story.New(start())
 	w.User("bob").Repo("empty")
+	w.Wait(orgdomain.SetupTime)
 	w.Repo("bob/empty").By("bob").Branch("main").Push(story.Commit("First").File("README.md", "hi\n"))
 	events, err := w.Events()
 	if err != nil {
@@ -218,6 +220,52 @@ func TestFirstPushToAnEmptyRepositoryEndsIsEmpty(t *testing.T) {
 	}
 	if got := tw.value(`SELECT pushed_at FROM repos`); got != projection.FormatTime(events[len(events)-1].At) {
 		t.Errorf("pushed_at = %s, want the push's time", got)
+	}
+}
+
+// A repository's pushed_at starts when GitHub finishes creating it
+// (orgdomain.SetupTime after created_at) and never goes back: a push can't
+// come before then (the domain refuses it), and one at that moment leaves it
+// where it is.
+func TestPushedAtNeverGoesBack(t *testing.T) {
+	t.Parallel()
+
+	w := story.New(start())
+	w.User("alice")
+	w.Org("acme", "alice").Repo("api").AutoInit()
+	created := w.Now().Add(-time.Second)
+	push := func() {
+		w.Repo("acme/api").Branch("feature").From("main").By("alice").Push(story.Commit("Add a").File("a.txt", "one\n"))
+	}
+	push() // a second after the creation
+	if err := w.Err(); !errors.Is(err, eventlog.ErrInvalid) {
+		t.Fatalf("a push before the set-up: %v, want ErrInvalid", err)
+	}
+
+	w = story.New(start())
+	w.User("alice")
+	w.Org("acme", "alice").Repo("api").AutoInit()
+	w.At(created.Add(orgdomain.SetupTime))
+	push()
+	w.Repo("acme/api").Branch("feature").By("alice").Push(story.Commit("Add b").File("b.txt", "two\n"))
+	events, err := w.Events()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tw := newTwin(t)
+	last := ""
+	tw.replay(events, func(i int, ev eventlog.Event) {
+		got := tw.strings(`SELECT pushed_at FROM repos`)
+		if len(got) == 0 {
+			return
+		}
+		if got[0] < last {
+			t.Errorf("after event %d (%s): pushed_at %s, before %s", i+1, ev.Type(), got[0], last)
+		}
+		last = got[0]
+	})
+	if want := projection.FormatTime(events[len(events)-1].At); last != want {
+		t.Errorf("pushed_at %s, want the last push's %s", last, want)
 	}
 }
 

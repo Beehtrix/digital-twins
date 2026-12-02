@@ -406,8 +406,10 @@ type PullInfo struct {
 	// Files the paths changed.
 	Commits []string
 	Files   []string
-	// HeadSHA is the head commit the pull request spans.
-	HeadSHA string
+	// HeadSHA is the head commit the pull request spans, and HeadDeleted
+	// whether its head branch was deleted since it was opened.
+	HeadSHA     string
+	HeadDeleted bool
 	// Decision is reviewDecision as the merge gate counts it (one of the
 	// Decision constants, "" for null), and Conflicts the paths its test
 	// merge into the base's tip conflicts on now (merge.go), or
@@ -426,7 +428,7 @@ func (d *Domain) Pull(repo string, number int) (PullInfo, bool) {
 	pr := rs.prs[number]
 	info := PullInfo{
 		Number: pr.number, Author: pr.author, State: pr.state, Draft: pr.draft, Locked: pr.locked,
-		Base: pr.base, Head: pr.head, HeadRepo: pr.headRepo, Milestone: pr.milestone,
+		Base: pr.base, Head: pr.head, HeadRepo: pr.headRepo, HeadDeleted: pr.headDeleted, Milestone: pr.milestone,
 		Labels: sortedKeys(pr.labels), Assignees: sortedKeys(pr.assignees), Requested: sortedKeys(pr.requested),
 	}
 	if head, mb, ok := d.span(rs, pr); ok {

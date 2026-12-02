@@ -109,6 +109,10 @@ func applyCollaboratorRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 // the rule stays beside the schema (docs/projection.md "Who owns
 // repos.pushed_at and is_empty"). Whether a push also bumps updated_at is open
 // (question 4 in docs/domain.md) and would be a row in bumpRules.
+//
+// It sets pushed_at, not the maximum: at is never before the set-up moment
+// pushed_at starts at, because the domain refuses a push before it
+// (prdomain.CommitsPushed), and the clock only moves forward.
 func RecordPush(ctx context.Context, tx *sql.Tx, repoID int64, at time.Time) error {
 	return execOne(ctx, tx, `UPDATE repos SET is_empty = 0, pushed_at = ? WHERE id = ?`, projection.FormatTime(at), repoID)
 }

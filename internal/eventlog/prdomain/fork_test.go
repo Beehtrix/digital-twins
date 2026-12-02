@@ -144,6 +144,7 @@ func TestForkRejections(t *testing.T) {
 		{"a head branch the fork doesn't have", nil, "dave", prdomain.PROpened{Repo: "acme/api", Title: "x", Base: "main", Head: "gone", HeadRepo: "dave/api"}, eventlog.ErrReference},
 		{"a head repository outside the network", func(w *story.World) {
 			w.Do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "other", Visibility: orgdomain.Public, AutoInit: true})
+			w.Wait(orgdomain.SetupTime)
 			w.Repo("dave/other").Branch("fix").From("main").By("dave").Push(story.Commit("x").File("x.txt", "x\n"))
 		}, "dave", open("dave/other", false), eventlog.ErrInvalid},
 		{"a head repository the actor can't see", func(w *story.World) {

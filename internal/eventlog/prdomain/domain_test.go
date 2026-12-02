@@ -98,7 +98,14 @@ func rejections2() []rejection {
 		{"an archived repository is read-only", func(w *story.World) { w.Do("alice", orgdomain.RepoArchived{Repo: "acme/api"}) }, "bob", pushed(story.Commit("x").File("x", "x")), eventlog.ErrNotAllowed},
 		{"the first push to an empty repository must be to the default branch", func(w *story.World) {
 			w.Do("alice", orgdomain.RepoCreated{Owner: "acme", Name: "empty", Visibility: orgdomain.Public})
+			w.Wait(orgdomain.SetupTime)
 		}, "alice", prdomain.CommitsPushed{Repo: "acme/empty", Branch: "other", Commits: []prdomain.PushedCommit{story.Commit("x").File("x", "x").Pushed()}}, eventlog.ErrInvalid},
+		{"a push before GitHub finishes creating the repository", func(w *story.World) {
+			w.Do("alice", orgdomain.RepoCreated{Owner: "acme", Name: "new", Visibility: orgdomain.Public, AutoInit: true}) // the push is a second later
+		}, "alice", prdomain.CommitsPushed{Repo: "acme/new", Branch: "x", From: "main", Commits: []prdomain.PushedCommit{story.Commit("x").File("x", "x").Pushed()}}, eventlog.ErrInvalid},
+		{"a first push to an empty repository before GitHub finishes creating it", func(w *story.World) {
+			w.Do("alice", orgdomain.RepoCreated{Owner: "acme", Name: "empty", Visibility: orgdomain.Public})
+		}, "alice", prdomain.CommitsPushed{Repo: "acme/empty", Branch: "main", Commits: []prdomain.PushedCommit{story.Commit("x").File("x", "x").Pushed()}}, eventlog.ErrInvalid},
 	}
 }
 

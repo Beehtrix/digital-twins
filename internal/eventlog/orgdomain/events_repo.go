@@ -2,6 +2,7 @@ package orgdomain
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
@@ -61,6 +62,7 @@ func (p RepoCreated) check(d *Domain, ev eventlog.Event) error {
 func (p RepoCreated) apply(d *Domain, ev eventlog.Event) {
 	r := d.addRepo(p.Owner, p.Name, p.Visibility, ev.Seq)
 	r.defaultBranch = p.Branch()
+	r.setUpAt = ev.At.Add(SetupTime)
 	if p.AutoInit {
 		r.origin = &Origin{Name: p.Name, Description: p.Description, Creator: ev.Actor, CreatedAt: ev.At, Branch: p.Branch()}
 	}
@@ -311,10 +313,15 @@ func (p RepoDeleted) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
+	var forks []string
 	for _, other := range d.repos {
 		if fold(other.parent) == fold(r.fullName()) {
-			return fmt.Errorf("%w: %s has forks (%s); deleting a repository with forks is not modelled", eventlog.ErrInvalid, r.fullName(), other.fullName())
+			forks = append(forks, other.fullName())
 		}
+	}
+	if len(forks) > 0 {
+		slices.Sort(forks) // not map order: the error is the same on every run
+		return fmt.Errorf("%w: %s has forks (%s); deleting a repository with forks is not modelled", eventlog.ErrInvalid, r.fullName(), strings.Join(forks, ", "))
 	}
 	return nil
 }

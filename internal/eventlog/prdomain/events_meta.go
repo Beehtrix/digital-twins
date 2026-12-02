@@ -356,9 +356,12 @@ func (p PRUnlocked) apply(d *Domain, _ eventlog.Event) {
 // HeadRefDeleted is someone with write deleting a pull request's head branch,
 // as the "delete branch" button does after a merge. The pull request keeps
 // the head commit. It is not a core field but a timeline event that bumps
-// updatedAt (observed), so it is a cause. Another open pull request from the
-// same head is frozen too, as it would lose its head. Deleting a head branch
-// in a fork (which needs write on the fork) is not modelled, so it is refused.
+// updatedAt (observed), so it is a cause. Every other open pull request from
+// the same branch is frozen too, as it would lose its head: in this
+// repository and, when it is a fork, upstream in its network (believed:
+// GitHub's upstream pull request shows its head deleted). Deleting a head
+// branch in a fork (which needs write on the fork) through the upstream pull
+// request is not modelled, so it is refused.
 type HeadRefDeleted struct {
 	Repo   string `json:"repo"`
 	Number int    `json:"number"`
@@ -387,13 +390,16 @@ func (p HeadRefDeleted) check(d *Domain, ev eventlog.Event) error {
 func (p HeadRefDeleted) apply(d *Domain, _ eventlog.Event) {
 	rs := d.state(p.Repo)
 	pr := rs.prs[p.Number]
-	for _, other := range rs.prs {
-		if other.head == pr.head && !other.cross() && !other.headDeleted {
-			if other.state == Open {
-				d.freezeHead(rs, other)
-			}
-			other.headDeleted = true
+	// Every pull request from the branch, here or upstream of this fork, as
+	// the projection does.
+	for base, other := range d.branchPulls(p.Repo, pr.head) {
+		if other.headDeleted {
+			continue
 		}
+		if other.state == Open {
+			d.freezeHead(base, other)
+		}
+		other.headDeleted = true
 	}
 	d.git(rs).DeleteBranch(pr.head)
 }

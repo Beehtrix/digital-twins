@@ -36,6 +36,7 @@ func tellStory(step time.Duration) *story.World {
 		Collaborator("bob", orgdomain.Write).
 		Collaborator("dave", orgdomain.Write)
 	acme.Repo("ops").Private().AutoInit().Collaborator("bob", orgdomain.Write)
+	w.Wait(orgdomain.SetupTime) // nothing can push before GitHub sets them up
 
 	api := w.Repo("acme/api").By("alice")
 	api.Label("feature", "", "") // "bug" is a default label
@@ -53,6 +54,7 @@ func tellStory(step time.Duration) *story.World {
 
 	// A repository with a pull request, reviewed and labelled, deleted.
 	acme.Repo("scratch").AutoInit().Collaborator("bob", orgdomain.Write)
+	w.Wait(orgdomain.SetupTime)
 	scratch := w.Repo("acme/scratch").By("alice")
 	scratch.Branch("try").From("main").By("bob").Push(story.Commit("Try").File("t.txt", "t\n"))
 	tryPR := scratch.OpenPR("bob", "Try").Head("try")

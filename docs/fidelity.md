@@ -132,7 +132,7 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 | `validation`      | 100.0%   | 0           |
 | total             | 96.1%    | 0           |
 
-The earlier ten total 97.6%. The 2026-12-02 scenarios score lower because most of what they show is cards 031 to 037: `new-repos` the issue and the contents, commits, branches and README reads. The rest is mostly nested repository fields, fields not implemented, and the other declared causes; `mise run fidelity` prints it by area and cause.
+The earlier ten total 97.7%. The 2026-12-02 scenarios score lower for what they read that the twin doesn't serve yet: `new-repos` its issue (outside the twin's domains) and the contents, commits, branches and README reads; `merge-ok` the branch, commit list and issue events reads; `org-reads` the viewer's own repository list (`GET /user/repos`); `forks` the commits, contents and branches; and over all of them the repository fields REST leaves out (`X-Twin-Omitted-Fields`) and the nested repository fields `fields.txt` leaves out. The rest is the other declared causes; `mise run fidelity` prints it by area and cause.
 
 ## Adding a scenario
 

@@ -3,6 +3,7 @@ package prproj_test
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -116,6 +117,51 @@ func TestStaleApprovals(t *testing.T) {
 	}
 }
 
+// TestForkHeadDeletedInTheFork: a branch of a fork is the head of pull
+// requests upstream and in the fork itself. Deleting it through the fork's
+// pull request freezes the open upstream one at its head and marks every one
+// from the branch, upstream too, as having lost its head, in the domain as in
+// the projection; a push that brings the branch back moves none of them.
+func TestForkHeadDeletedInTheFork(t *testing.T) {
+	t.Parallel()
+
+	w := story.New(start(), story.WithStep(time.Second))
+	w.User("alice")
+	w.User("dave")
+	w.Org("acme", "alice").Repo("api").AutoInit()
+	w.Wait(orgdomain.SetupTime)
+	w.Do("dave", orgdomain.RepoForked{Source: "acme/api", Owner: "dave", Name: "api"})
+	fork := w.Repo("dave/api").By("dave")
+	fork.Branch("b").From("main").Push(story.Commit("B").File("b.txt", "b\n"))
+	closed := w.Repo("acme/api").OpenPR("dave", "B, first try").Head("b").HeadIn("dave/api")
+	closed.Number() // acme/api#1
+	closed.By("dave").Close()
+	w.Repo("acme/api").OpenPR("dave", "B").Head("b").HeadIn("dave/api").Number() // acme/api#2
+	inFork := fork.OpenPR("dave", "B in the fork").Head("b")
+	inFork.Number() // dave/api#1
+	inFork.By("dave").Close()
+	inFork.By("dave").DeleteHeadBranch()
+	fork.Branch("b").From("main").Push(story.Commit("B again").File("b.txt", "b again\n"))
+	events, err := w.Events()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkDomainAgreement(t, events, []string{"acme/api", "dave/api"})
+
+	tw := newTwin(t)
+	tw.replay(events, nil)
+	got := strings.Join(tw.strings(`SELECT r.full_name_key || '#' || p.number || ' ' || p.state || ' deleted=' || p.head_deleted || ' frozen=' || (p.frozen_head_sha IS NOT NULL)
+		FROM pulls p JOIN repos r ON r.id = p.repo_id ORDER BY r.full_name_key, p.number`), "; ")
+	if want := "acme/api#1 closed deleted=1 frozen=1; acme/api#2 open deleted=1 frozen=1; dave/api#1 closed deleted=1 frozen=1"; got != want {
+		t.Errorf("after the branch came back:\n got %s\nwant %s", got, want)
+	}
+	reopen := w.Repo("acme/api").PR(1).By("dave")
+	reopen.Reopen()
+	if err := w.Err(); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("reopening acme/api#1 after its head was deleted in the fork: %v, want ErrNotAllowed", err)
+	}
+}
+
 func checkDomainAgreement(t *testing.T, events []eventlog.Event, repos []string) {
 	t.Helper()
 	w := newTwin(t)
@@ -180,6 +226,7 @@ func (w *twin) checkPull(step int, ev eventlog.Event, repo string, number int) {
 		{"branches", value(`p.base_branch || '<-' || p.head_branch`), want.Base + "<-" + want.Head},
 		{"author", value(`(SELECT login FROM actors WHERE id = p.author_id)`), want.Author},
 		{"head", value(`COALESCE(p.head_sha, '')`), want.HeadSHA},
+		{"head deleted", value(`p.head_deleted`), flag(want.HeadDeleted)},
 		{"milestone", value(`COALESCE((SELECT m.number FROM milestones m WHERE m.id = p.milestone_id), 0)`), strconv.Itoa(want.Milestone)},
 		{"labels", list(`pull_labels x JOIN labels l ON l.id = x.label_id`, `l.name_key`, `l.name_key`), strings.Join(want.Labels, ",")},
 		{"assignees", list(`pull_assignees x JOIN actors a ON a.id = x.user_id`, `lower(a.login)`, `lower(a.login)`), strings.Join(want.Assignees, ",")},

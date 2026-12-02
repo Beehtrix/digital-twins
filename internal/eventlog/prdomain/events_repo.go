@@ -335,7 +335,8 @@ type PushedCommit struct {
 // an existing branch fast-forwards it. A new branch starts at the tip of From.
 // A forced push resets an existing branch onto the tip of From (the twin's
 // way of saying "rebased onto"). In a repository with no branches, the first
-// push starts history with a parentless commit.
+// push starts history with a parentless commit. Nothing can push to a new
+// repository before GitHub finishes creating it (orgdomain.SetupTime).
 //
 // The dates are the commits' own, not the clock's: a commit pushed today can be
 // years old. The projection sets the repository's pushed_at to the event's
@@ -410,7 +411,30 @@ func (p CommitsPushed) check(d *Domain, ev eventlog.Event) error {
 	if !ok {
 		return fmt.Errorf("%w: %q has no account to push as", eventlog.ErrNotAllowed, ev.Actor)
 	}
-	for i, c := range p.Commits {
+	if err := checkCommits(p.Commits); err != nil {
+		return err
+	}
+	if _, err := d.git(a.rs).PlanPush(p.Branch, p.From, p.Force, p.Specs(ActorIdentity(ev.Actor, id), ev.At)); err != nil {
+		return planError(err)
+	}
+	if ev.At.Before(a.info.SetUpAt) {
+		// GitHub answers the creation only once it has set the repository up
+		// (captured 2026-12-02, new-repos: the response's Date is after its
+		// pushed_at), so no push can come before; and one would be dated
+		// before an auto_init repository's initial commit.
+		return fmt.Errorf("%w: a push to %s at %s, before GitHub finishes creating it at %s (orgdomain.SetupTime)",
+			eventlog.ErrInvalid, p.Repo, ev.At.UTC().Format(time.RFC3339), a.info.SetUpAt.UTC().Format(time.RFC3339))
+	}
+	if a.info.Origin == nil && d.git(a.rs).Empty() && p.Branch != a.info.DefaultBranch {
+		return fmt.Errorf("%w: the first push to empty %s must be to its default branch %q", eventlog.ErrInvalid, p.Repo, a.info.DefaultBranch)
+	}
+	return nil
+}
+
+// checkCommits checks what a push's commits carry: a message, valid files and
+// dates in whole seconds.
+func checkCommits(commits []PushedCommit) error {
+	for i, c := range commits {
 		if c.Message == "" {
 			return fmt.Errorf("%w: commit %d has no message", eventlog.ErrInvalid, i+1)
 		}
@@ -426,12 +450,6 @@ func (p CommitsPushed) check(d *Domain, ev eventlog.Event) error {
 				}
 			}
 		}
-	}
-	if _, err := d.git(a.rs).PlanPush(p.Branch, p.From, p.Force, p.Specs(ActorIdentity(ev.Actor, id), ev.At)); err != nil {
-		return planError(err)
-	}
-	if a.info.Origin == nil && d.git(a.rs).Empty() && p.Branch != a.info.DefaultBranch {
-		return fmt.Errorf("%w: the first push to empty %s must be to its default branch %q", eventlog.ErrInvalid, p.Repo, a.info.DefaultBranch)
 	}
 	return nil
 }
@@ -476,6 +494,18 @@ func (d *Domain) moveHead(repo, branch string) {
 // repository, with their base repositories: its own, and those whose head is
 // in it as a fork. The order doesn't matter to what a caller does with them.
 func (d *Domain) headPulls(repo, branch string) iter.Seq2[*repoState, *pull] {
+	return func(yield func(*repoState, *pull) bool) {
+		for rs, pr := range d.branchPulls(repo, branch) {
+			if pr.state == Open && !yield(rs, pr) {
+				return
+			}
+		}
+	}
+}
+
+// branchPulls are headPulls in every state: the pull requests, open, closed
+// or merged, whose head is a branch of a repository.
+func (d *Domain) branchPulls(repo, branch string) iter.Seq2[*repoState, *pull] {
 	info, _ := d.org.Repo(repo)
 	return func(yield func(*repoState, *pull) bool) {
 		for _, rs := range d.repos {
@@ -483,7 +513,7 @@ func (d *Domain) headPulls(repo, branch string) iter.Seq2[*repoState, *pull] {
 				continue // a deleted repository's entry
 			}
 			for _, pr := range rs.prs {
-				if pr.state != Open || pr.head != branch {
+				if pr.head != branch {
 					continue
 				}
 				own := !pr.cross() && rs.repoID == info.ID
