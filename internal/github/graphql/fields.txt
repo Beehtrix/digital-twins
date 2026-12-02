@@ -140,6 +140,10 @@ RepositoryCollaboratorConnection.totalCount
 RepositoryCollaboratorEdge.cursor
 RepositoryCollaboratorEdge.node
 RepositoryCollaboratorEdge.permission
+RepositoryCollaboratorEdge.permissionSources
+# Card 036: where a collaborator's access comes from (needs admin:org).
+PermissionSource.permission
+PermissionSource.source
 
 # The pull request domain (card 018): docs/domain-pull-requests.md lists these
 # as core. docs/graphql-pull-requests.md says what each does and what isn't

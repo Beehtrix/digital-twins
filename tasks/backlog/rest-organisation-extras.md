@@ -15,7 +15,6 @@ Fields and parameters of the organisation REST endpoints that card 011 left out,
 - **Owner-only values**: `billing_email`, `disk_usage`, `collaborators` and `private_gists` (null for a member, a value for an owner).
 - **Repository settings**: `size`, `license`, `allow_forking`, `web_commit_signoff_required`, `pull_request_creation_policy`, `custom_properties`, `security_and_analysis` and the merge options (a viewer with push sees them), `network_count` and `subscribers_count`. The merge options come with the pull request domain.
 - **`users/{slug}[bot]`** for an App's bot (type `Bot`): `GET /users/{user}` answers 404 for one today.
-- **`GET /users/{user}/repos?type=member`** for a user: 501 today; the rule (direct grants, organisation membership, concealed memberships) needs observing.
-- **`GET /user/repos` `since` and `before`**, and `GET /orgs/{org}/members?filter=2fa_disabled` (needs per-user two-factor state).
+- **`GET /orgs/{org}/members?filter=2fa_disabled`** on an organisation that doesn't require two-factor, and `2fa_insecure` (need per-user two-factor state). `since` and `before` on `/user/repos`: [user-repos-since-before](user-repos-since-before.md).
 - **Invitation timestamps** with GitHub's milliseconds and offset (`2026-11-28T23:54:52.000+11:00`), which the generated type's `date-time` can't carry.
 - **The `Link` header's `X-GitHub-*` companions**: `X-GitHub-Request-Id`, `X-OAuth-Scopes` and `X-Accepted-GitHub-Permissions` (rate-limit headers, ETags and conditional requests are done: [rate limits](../../docs/rate-limits.md)).

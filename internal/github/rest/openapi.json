@@ -754,6 +754,45 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/collaborators/{username}": {
+      "get": {
+        "summary": "Check if a user is a repository collaborator",
+        "description": "For organization-owned repositories, the list of collaborators includes outside collaborators, organization members that are direct collaborators, organization members with access through team memberships, organization members with access through default organization permissions, and organization owners.\n\nTeam members will include the members of child teams.\n\nThe authenticated user must have push access to the repository to use this endpoint.\n\nOAuth app tokens and personal access tokens (classic) need the `read:org` and `repo` scopes to use this endpoint.",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/check-collaborator",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/collaborators/collaborators#check-if-a-user-is-a-repository-collaborator"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/username"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response if user is a collaborator"
+          },
+          "404": {
+            "description": "Not Found if user is not a collaborator"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "collaborators",
+          "subcategory": "collaborators"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/collaborators/{username}/permission": {
       "get": {
         "summary": "Get repository permissions for a user",
@@ -797,6 +836,60 @@
           "enabledForGitHubApps": true,
           "category": "collaborators",
           "subcategory": "collaborators"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/invitations": {
+      "get": {
+        "summary": "List repository invitations",
+        "description": "When authenticating as a user with admin rights to a repository, this endpoint will list all currently open repository invitations.",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/list-invitations",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/collaborators/invitations#list-repository-invitations"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/repository-invitation"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "collaborators",
+          "subcategory": "invitations"
         }
       }
     },
@@ -2404,6 +2497,66 @@
           "enabledForGitHubApps": false,
           "category": "repos",
           "subcategory": "repos"
+        }
+      }
+    },
+    "/user/repository_invitations": {
+      "get": {
+        "summary": "List repository invitations for the authenticated user",
+        "description": "When authenticating as a user, this endpoint will list all currently open repository invitations for that user.",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/list-invitations-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/collaborators/invitations#list-repository-invitations-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/repository-invitation"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "collaborators",
+          "subcategory": "invitations"
         }
       }
     },
@@ -7203,6 +7356,73 @@
           "permission",
           "role_name",
           "user"
+        ]
+      },
+      "repository-invitation": {
+        "title": "Repository Invitation",
+        "description": "Repository invitations let you manage who you collaborate with.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the repository invitation.",
+            "example": 42,
+            "type": "integer",
+            "format": "int64"
+          },
+          "repository": {
+            "$ref": "#/components/schemas/minimal-repository"
+          },
+          "invitee": {
+            "$ref": "#/components/schemas/nullable-simple-user"
+          },
+          "inviter": {
+            "$ref": "#/components/schemas/nullable-simple-user"
+          },
+          "permissions": {
+            "description": "The permission associated with the invitation.",
+            "example": "read",
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "admin",
+              "triage",
+              "moderate",
+              "maintain"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2016-06-13T14:52:50-05:00"
+          },
+          "expired": {
+            "description": "Whether or not the invitation has expired",
+            "type": "boolean"
+          },
+          "url": {
+            "description": "URL for the repository invitation",
+            "example": "https://api.github.com/user/repository-invitations/1",
+            "type": "string"
+          },
+          "html_url": {
+            "type": "string",
+            "example": "https://github.com/octocat/Hello-World/invitations"
+          },
+          "node_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "node_id",
+          "permissions",
+          "inviter",
+          "invitee",
+          "repository",
+          "url",
+          "html_url",
+          "created_at"
         ]
       },
       "review-comment": {

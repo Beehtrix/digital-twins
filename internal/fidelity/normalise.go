@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -213,9 +214,14 @@ func (n *normaliser) embed(s string) (string, error) {
 	// any address matches it.
 	s = strings.ReplaceAll(s, "<client ip>", placeholder{class: clsIP}.String())
 	// A REST list's keyset cursors in a URL (the issue list's Link, and the
-	// requests that follow it), kept URL-encoded as sent.
+	// requests that follow it), kept URL-encoded as sent. GET /user/repos'
+	// before is a timestamp, not a cursor (captured: org-reads), and is kept
+	// as the request sent it, as since is.
 	s = urlCursorRE.ReplaceAllStringFunc(s, func(m string) string {
 		at := strings.IndexByte(m, '=') + 1
+		if isTimestamp(m[at:]) {
+			return m
+		}
 		return m[:at] + placeholder{class: clsCursor, key: number(n.cursors, m[at:])}.String()
 	})
 	s = shaInRE.ReplaceAllStringFunc(s, func(m string) string {
@@ -451,4 +457,13 @@ func (n *normaliser) sentDate(v string) string {
 		return placeholder{class: clsTime, key: k, tag: timeFormat(v)}.String()
 	}
 	return v
+}
+
+// isTimestamp says whether a query value, URL-encoded or not, is a timestamp.
+func isTimestamp(v string) bool {
+	if u, err := url.QueryUnescape(v); err == nil {
+		v = u
+	}
+	_, err := parseTime(v)
+	return err == nil
 }

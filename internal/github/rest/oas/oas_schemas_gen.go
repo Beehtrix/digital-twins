@@ -5774,15 +5774,16 @@ func (o NilString) Or(d string) string {
 // Ref: #/components/responses/not_modified
 type NotModified struct{}
 
-func (*NotModified) appsListReposAccessibleToInstallationRes()   {}
-func (*NotModified) issuesGetRes()                               {}
-func (*NotModified) orgsListForAuthenticatedUserRes()            {}
-func (*NotModified) orgsListMembershipsForAuthenticatedUserRes() {}
-func (*NotModified) pullsGetRes()                                {}
-func (*NotModified) pullsGetReviewCommentRes()                   {}
-func (*NotModified) pullsListRes()                               {}
-func (*NotModified) reposListForAuthenticatedUserRes()           {}
-func (*NotModified) usersGetAuthenticatedRes()                   {}
+func (*NotModified) appsListReposAccessibleToInstallationRes()    {}
+func (*NotModified) issuesGetRes()                                {}
+func (*NotModified) orgsListForAuthenticatedUserRes()             {}
+func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()  {}
+func (*NotModified) pullsGetRes()                                 {}
+func (*NotModified) pullsGetReviewCommentRes()                    {}
+func (*NotModified) pullsListRes()                                {}
+func (*NotModified) reposListForAuthenticatedUserRes()            {}
+func (*NotModified) reposListInvitationsForAuthenticatedUserRes() {}
+func (*NotModified) usersGetAuthenticatedRes()                    {}
 
 // Collaborator.
 // Ref: #/components/schemas/nullable-collaborator
@@ -13483,6 +13484,16 @@ func (s *ReactionsListForPullRequestReviewCommentOKHeaders) SetResponse(val []Re
 func (*ReactionsListForPullRequestReviewCommentOKHeaders) reactionsListForPullRequestReviewCommentRes() {
 }
 
+// ReposCheckCollaboratorNoContent is response for ReposCheckCollaborator operation.
+type ReposCheckCollaboratorNoContent struct{}
+
+func (*ReposCheckCollaboratorNoContent) reposCheckCollaboratorRes() {}
+
+// ReposCheckCollaboratorNotFound is response for ReposCheckCollaborator operation.
+type ReposCheckCollaboratorNotFound struct{}
+
+func (*ReposCheckCollaboratorNotFound) reposCheckCollaboratorRes() {}
+
 type ReposGetForbidden BasicError
 
 func (*ReposGetForbidden) reposGetRes() {}
@@ -13608,6 +13619,76 @@ func (s *ReposListForUserOKHeaders) SetLink(val OptString) {
 
 // SetResponse sets the value of Response.
 func (s *ReposListForUserOKHeaders) SetResponse(val []MinimalRepository) {
+	s.Response = val
+}
+
+type ReposListInvitationsForAuthenticatedUserForbidden BasicError
+
+func (*ReposListInvitationsForAuthenticatedUserForbidden) reposListInvitationsForAuthenticatedUserRes() {
+}
+
+type ReposListInvitationsForAuthenticatedUserNotFound BasicError
+
+func (*ReposListInvitationsForAuthenticatedUserNotFound) reposListInvitationsForAuthenticatedUserRes() {
+}
+
+// ReposListInvitationsForAuthenticatedUserOKHeaders wraps []RepositoryInvitation with response headers.
+type ReposListInvitationsForAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []RepositoryInvitation
+}
+
+// GetLink returns the value of Link.
+func (s *ReposListInvitationsForAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ReposListInvitationsForAuthenticatedUserOKHeaders) GetResponse() []RepositoryInvitation {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ReposListInvitationsForAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ReposListInvitationsForAuthenticatedUserOKHeaders) SetResponse(val []RepositoryInvitation) {
+	s.Response = val
+}
+
+func (*ReposListInvitationsForAuthenticatedUserOKHeaders) reposListInvitationsForAuthenticatedUserRes() {
+}
+
+type ReposListInvitationsForAuthenticatedUserUnauthorized BasicError
+
+func (*ReposListInvitationsForAuthenticatedUserUnauthorized) reposListInvitationsForAuthenticatedUserRes() {
+}
+
+// ReposListInvitationsOKHeaders wraps []RepositoryInvitation with response headers.
+type ReposListInvitationsOKHeaders struct {
+	Link     OptString
+	Response []RepositoryInvitation
+}
+
+// GetLink returns the value of Link.
+func (s *ReposListInvitationsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ReposListInvitationsOKHeaders) GetResponse() []RepositoryInvitation {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ReposListInvitationsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ReposListInvitationsOKHeaders) SetResponse(val []RepositoryInvitation) {
 	s.Response = val
 }
 
@@ -14518,6 +14599,195 @@ func (s *RepositoryCollaboratorPermission) SetUser(val NilNullableCollaborator) 
 }
 
 func (*RepositoryCollaboratorPermission) reposGetCollaboratorPermissionLevelRes() {}
+
+// Repository invitations let you manage who you collaborate with.
+// Ref: #/components/schemas/repository-invitation
+type RepositoryInvitation struct {
+	// Unique identifier of the repository invitation.
+	ID         int64                 `json:"id"`
+	Repository MinimalRepository     `json:"repository"`
+	Invitee    NilNullableSimpleUser `json:"invitee"`
+	Inviter    NilNullableSimpleUser `json:"inviter"`
+	// The permission associated with the invitation.
+	Permissions RepositoryInvitationPermissions `json:"permissions"`
+	CreatedAt   time.Time                       `json:"created_at"`
+	// Whether or not the invitation has expired.
+	Expired OptBool `json:"expired"`
+	// URL for the repository invitation.
+	URL     string `json:"url"`
+	HTMLURL string `json:"html_url"`
+	NodeID  string `json:"node_id"`
+}
+
+// GetID returns the value of ID.
+func (s *RepositoryInvitation) GetID() int64 {
+	return s.ID
+}
+
+// GetRepository returns the value of Repository.
+func (s *RepositoryInvitation) GetRepository() MinimalRepository {
+	return s.Repository
+}
+
+// GetInvitee returns the value of Invitee.
+func (s *RepositoryInvitation) GetInvitee() NilNullableSimpleUser {
+	return s.Invitee
+}
+
+// GetInviter returns the value of Inviter.
+func (s *RepositoryInvitation) GetInviter() NilNullableSimpleUser {
+	return s.Inviter
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *RepositoryInvitation) GetPermissions() RepositoryInvitationPermissions {
+	return s.Permissions
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *RepositoryInvitation) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetExpired returns the value of Expired.
+func (s *RepositoryInvitation) GetExpired() OptBool {
+	return s.Expired
+}
+
+// GetURL returns the value of URL.
+func (s *RepositoryInvitation) GetURL() string {
+	return s.URL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *RepositoryInvitation) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *RepositoryInvitation) GetNodeID() string {
+	return s.NodeID
+}
+
+// SetID sets the value of ID.
+func (s *RepositoryInvitation) SetID(val int64) {
+	s.ID = val
+}
+
+// SetRepository sets the value of Repository.
+func (s *RepositoryInvitation) SetRepository(val MinimalRepository) {
+	s.Repository = val
+}
+
+// SetInvitee sets the value of Invitee.
+func (s *RepositoryInvitation) SetInvitee(val NilNullableSimpleUser) {
+	s.Invitee = val
+}
+
+// SetInviter sets the value of Inviter.
+func (s *RepositoryInvitation) SetInviter(val NilNullableSimpleUser) {
+	s.Inviter = val
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *RepositoryInvitation) SetPermissions(val RepositoryInvitationPermissions) {
+	s.Permissions = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *RepositoryInvitation) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetExpired sets the value of Expired.
+func (s *RepositoryInvitation) SetExpired(val OptBool) {
+	s.Expired = val
+}
+
+// SetURL sets the value of URL.
+func (s *RepositoryInvitation) SetURL(val string) {
+	s.URL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *RepositoryInvitation) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *RepositoryInvitation) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// The permission associated with the invitation.
+type RepositoryInvitationPermissions string
+
+const (
+	RepositoryInvitationPermissionsRead     RepositoryInvitationPermissions = "read"
+	RepositoryInvitationPermissionsWrite    RepositoryInvitationPermissions = "write"
+	RepositoryInvitationPermissionsAdmin    RepositoryInvitationPermissions = "admin"
+	RepositoryInvitationPermissionsTriage   RepositoryInvitationPermissions = "triage"
+	RepositoryInvitationPermissionsModerate RepositoryInvitationPermissions = "moderate"
+	RepositoryInvitationPermissionsMaintain RepositoryInvitationPermissions = "maintain"
+)
+
+// AllValues returns all RepositoryInvitationPermissions values.
+func (RepositoryInvitationPermissions) AllValues() []RepositoryInvitationPermissions {
+	return []RepositoryInvitationPermissions{
+		RepositoryInvitationPermissionsRead,
+		RepositoryInvitationPermissionsWrite,
+		RepositoryInvitationPermissionsAdmin,
+		RepositoryInvitationPermissionsTriage,
+		RepositoryInvitationPermissionsModerate,
+		RepositoryInvitationPermissionsMaintain,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RepositoryInvitationPermissions) MarshalText() ([]byte, error) {
+	switch s {
+	case RepositoryInvitationPermissionsRead:
+		return []byte(s), nil
+	case RepositoryInvitationPermissionsWrite:
+		return []byte(s), nil
+	case RepositoryInvitationPermissionsAdmin:
+		return []byte(s), nil
+	case RepositoryInvitationPermissionsTriage:
+		return []byte(s), nil
+	case RepositoryInvitationPermissionsModerate:
+		return []byte(s), nil
+	case RepositoryInvitationPermissionsMaintain:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RepositoryInvitationPermissions) UnmarshalText(data []byte) error {
+	switch RepositoryInvitationPermissions(data) {
+	case RepositoryInvitationPermissionsRead:
+		*s = RepositoryInvitationPermissionsRead
+		return nil
+	case RepositoryInvitationPermissionsWrite:
+		*s = RepositoryInvitationPermissionsWrite
+		return nil
+	case RepositoryInvitationPermissionsAdmin:
+		*s = RepositoryInvitationPermissionsAdmin
+		return nil
+	case RepositoryInvitationPermissionsTriage:
+		*s = RepositoryInvitationPermissionsTriage
+		return nil
+	case RepositoryInvitationPermissionsModerate:
+		*s = RepositoryInvitationPermissionsModerate
+		return nil
+	case RepositoryInvitationPermissionsMaintain:
+		*s = RepositoryInvitationPermissionsMaintain
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 type RepositoryPermissions struct {
 	Admin    bool    `json:"admin"`

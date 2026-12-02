@@ -3461,6 +3461,108 @@ func (s *Server) handleReactionsListForPullRequestReviewCommentRequest(args [3]s
 	}
 }
 
+// handleReposCheckCollaboratorRequest handles repos/check-collaborator operation.
+//
+// For organization-owned repositories, the list of collaborators includes outside collaborators,
+// organization members that are direct collaborators, organization members with access through team
+// memberships, organization members with access through default organization permissions, and
+// organization owners.
+//
+// Team members will include the members of child teams.
+//
+// The authenticated user must have push access to the repository to use this endpoint.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:org` and `repo` scopes to use
+// this endpoint.
+//
+// GET /repos/{owner}/{repo}/collaborators/{username}
+func (s *Server) handleReposCheckCollaboratorRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposCheckCollaboratorOperation,
+			ID:   "repos/check-collaborator",
+		}
+	)
+	params, err := decodeReposCheckCollaboratorParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReposCheckCollaboratorRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposCheckCollaboratorOperation,
+			OperationSummary: "Check if a user is a repository collaborator",
+			OperationID:      "repos/check-collaborator",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposCheckCollaboratorParams
+			Response = ReposCheckCollaboratorRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposCheckCollaboratorParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposCheckCollaborator(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposCheckCollaborator(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposCheckCollaboratorResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleReposGetRequest handles repos/get operation.
 //
 // The `parent` and `source` objects are present when the repository is a fork. `parent` is the
@@ -4111,6 +4213,192 @@ func (s *Server) handleReposListForUserRequest(args [1]string, argsEscaped bool,
 	}
 
 	if err := encodeReposListForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReposListInvitationsRequest handles repos/list-invitations operation.
+//
+// When authenticating as a user with admin rights to a repository, this endpoint will list all
+// currently open repository invitations.
+//
+// GET /repos/{owner}/{repo}/invitations
+func (s *Server) handleReposListInvitationsRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposListInvitationsOperation,
+			ID:   "repos/list-invitations",
+		}
+	)
+	params, err := decodeReposListInvitationsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *ReposListInvitationsOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposListInvitationsOperation,
+			OperationSummary: "List repository invitations",
+			OperationID:      "repos/list-invitations",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposListInvitationsParams
+			Response = *ReposListInvitationsOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposListInvitationsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposListInvitations(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposListInvitations(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposListInvitationsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReposListInvitationsForAuthenticatedUserRequest handles repos/list-invitations-for-authenticated-user operation.
+//
+// When authenticating as a user, this endpoint will list all currently open repository invitations for
+// that user.
+//
+// GET /user/repository_invitations
+func (s *Server) handleReposListInvitationsForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposListInvitationsForAuthenticatedUserOperation,
+			ID:   "repos/list-invitations-for-authenticated-user",
+		}
+	)
+	params, err := decodeReposListInvitationsForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReposListInvitationsForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposListInvitationsForAuthenticatedUserOperation,
+			OperationSummary: "List repository invitations for the authenticated user",
+			OperationID:      "repos/list-invitations-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposListInvitationsForAuthenticatedUserParams
+			Response = ReposListInvitationsForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposListInvitationsForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposListInvitationsForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposListInvitationsForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposListInvitationsForAuthenticatedUserResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

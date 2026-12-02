@@ -48,7 +48,7 @@ flowchart LR
 - **Fault rules are events (card 021).** The fault domain (`faultdomain`) has `fault_scripted` and `faults_cleared`, caused only by the harness, so a seed carries a run's fault script ([faults](faults.md)). How often a rule fires depends on requests, so it is not in the log.
 - **Consistency settings are events (card 023).** The consistency domain (`consistdomain`) has `consistency_set`, caused only by the harness, so a seed carries the delays a run used ([consistency](consistency.md)).
 - **Tokens are events (card 008).** `token_issued` (holder: a user, or an App's bot) declares a bearer token, so who a request acts as is in the log like everything else ([server](server.md#tokens)). Users issue their own; the harness issues a bot's. It bumps nothing.
-- **Seeding is direct.** Invitations are accepted and collaborators granted in one event each, with no pending state for collaborators ([backlog](../tasks/backlog/collaborator-invitations.md)).
+- **Seeding is direct.** Invitations are accepted and collaborators granted in one event each. A repository invitation can also be told as GitHub has it (card 036): `collaborator_invited`, then `collaborator_invitation_accepted` by the invitee, or `collaborator_invitation_removed`; `collaborator_added` for a non-member stays as the shortcut.
 
 ## Events from outside
 

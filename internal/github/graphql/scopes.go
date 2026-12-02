@@ -20,15 +20,21 @@ const typeInsufficientScopes = "INSUFFICIENT_SCOPES"
 // fieldScopes are the implemented fields that need a scope, any one of the
 // list, in the order GitHub's message names them. Captured
 // (captures/20261201T131250Z-scopes) for the scopes the persona tokens lack:
-// user, read:user and user:email for all of them, admin:org for a member.
+// user, read:user and user:email for all of them, admin:org for a member
+// (and captures/20261202T041114Z-org-reads for permissionSources).
 // Every other implemented field answered tokens with gist, read:org and repo,
 // so a field that needs only repo or read:org would not show here: what a
 // token without them gets is not captured (backlog: token-scopes).
+const scopeAdminOrg orgdomain.Scope = "admin:org"
+
 func fieldScopes() map[string][]orgdomain.Scope {
 	return map[string][]orgdomain.Scope{
 		"User.email": {"user:email", "read:user"},
-		"Organization.requiresTwoFactorAuthentication": {"admin:org"},
-		"Organization.pendingMembers":                  {"admin:org"},
+		"Organization.requiresTwoFactorAuthentication": {scopeAdminOrg},
+		"Organization.pendingMembers":                  {scopeAdminOrg},
+		// Captured (org-reads): alpha's query got one error for each.
+		"RepositoryCollaboratorEdge.permissionSources": {scopeAdminOrg},
+		"PermissionSource.permission":                  {scopeAdminOrg},
 	}
 }
 

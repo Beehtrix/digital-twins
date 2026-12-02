@@ -86,6 +86,6 @@ Each domain is a small change:
 ## Not compared yet
 
 - `GET /installation/repositories` for users (403 for every user token: matrix tests), and `user(login).organizations` (REST has no operation for it: `GET /users/{u}/orgs` isn't served yet).
-- Bots as accounts (no REST route serves them), `permissionSources`, `hasTwoFactorEnabled` (not served).
+- Bots as accounts (no REST route serves them), `hasTwoFactorEnabled` (not served), `permissionSources` (REST has nothing like it), repository invitations (GraphQL serves none), and `GET .../collaborators/{user}` (a status with no body; `restUnmatched` gives the reasons).
 - ETags and error bodies (each API's tests cover them; the shapes differ by design). Rate limits only as `TestRateLimitAgrees`: GraphQL's `rateLimit` against `GET /rate_limit`. The harness raises every budget (`ratelimit.Raised`), since it reads far more than an hour allows, and nests pages of 100 then 40 to stay under GraphQL's node limit.
 - Against real GitHub: that is the fidelity work.

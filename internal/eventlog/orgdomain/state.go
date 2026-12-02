@@ -68,7 +68,8 @@ type repo struct {
 	visibility    Visibility
 	archived      bool
 	collaborators map[string]Permission
-	parent        string // the source's full name, for a fork
+	invitations   map[string]invitation // pending repository invitations, by invitee
+	parent        string                // the source's full name, for a fork
 	defaultBranch string
 	origin        *Origin // the initial commit's facts, nil if the repository is empty
 }
@@ -129,6 +130,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		RepoCreated{}, RepoSettingsChanged{}, RepoVisibilityChanged{},
 		RepoArchived{}, RepoUnarchived{}, RepoForked{},
 		CollaboratorAdded{}, CollaboratorPermissionChanged{}, CollaboratorRemoved{},
+		CollaboratorInvited{}, CollaboratorInvitationAccepted{}, CollaboratorInvitationRemoved{},
 		AppRegistered{}, AppInstalled{}, AppInstallationChanged{}, AppUninstalled{},
 		TokenIssued{},
 	}

@@ -1,0 +1,54 @@
+package graphql
+
+import (
+	"fmt"
+	"testing"
+)
+
+const sourcesQuery = `{ repository(owner: "%s", name: "%s") { collaborators(first: 10) { edges { node { login }
+	permissionSources { permission source { __typename ... on Organization { login } ... on Repository { nameWithOwner } } } } } } }`
+
+// Captured (org-reads) on the lab's organisation repositories: an owner has
+// the organisation's admin and the repository's, a member the base
+// permission and then any direct grant, an outside collaborator their grant.
+func TestPermissionSources(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	const (
+		org  = `{"__typename":"Organization","login":"acme"}`
+		api  = `{"__typename":"Repository","nameWithOwner":"acme/api"}`
+		bill = `{"__typename":"Repository","nameWithOwner":"acme/billing"}`
+	)
+	f.ask("owen", fmt.Sprintf(sourcesQuery, "acme", "api")).want(t, `{"repository":{"collaborators":{"edges":[
+		{"node":{"login":"owen"},"permissionSources":[{"permission":"ADMIN","source":`+org+`},{"permission":"ADMIN","source":`+api+`}]},
+		{"node":{"login":"alice"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`}]},
+		{"node":{"login":"bob"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`}]},
+		{"node":{"login":"dana"},"permissionSources":[{"permission":"READ","source":`+org+`}]}]}}}`)
+	f.ask("owen", fmt.Sprintf(sourcesQuery, "acme", "billing")).want(t, `{"repository":{"collaborators":{"edges":[
+		{"node":{"login":"owen"},"permissionSources":[{"permission":"ADMIN","source":`+org+`},{"permission":"ADMIN","source":`+bill+`}]},
+		{"node":{"login":"alice"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
+		{"node":{"login":"bob"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
+		{"node":{"login":"dana"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
+		{"node":{"login":"dave"},"permissionSources":[{"permission":"WRITE","source":`+bill+`}]}]}}}`)
+
+	// A user's repository (believed): its owner holds the repository's admin.
+	f.append(`{"actor":"frank","type":"token_issued","payload":{"token":"frank-admin","login":"frank","scopes":["admin:org","repo"]}}`)
+	notes := `{"__typename":"Repository","nameWithOwner":"frank/notes"}`
+	f.ask("token:frank-admin", fmt.Sprintf(sourcesQuery, "frank", "notes")).want(t, `{"repository":{"collaborators":{"edges":[
+		{"node":{"login":"frank"},"permissionSources":[{"permission":"ADMIN","source":`+notes+`}]},
+		{"node":{"login":"alice"},"permissionSources":[{"permission":"WRITE","source":`+notes+`}]}]}}}`)
+}
+
+// Captured (org-reads): permissionSources and its permission need admin:org,
+// so a token without it gets one INSUFFICIENT_SCOPES for each and no data.
+func TestPermissionSourcesNeedAdminOrg(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	r := f.ask("alice", fmt.Sprintf(sourcesQuery, "acme", "api"))
+	r.wantData(t, `null`)
+	if len(r.Errors) != 2 ||
+		r.Errors[0]["message"] != scopeMessage("permissionSources", "['admin:org']", "['gist', 'read:org', 'repo', 'user']") ||
+		r.Errors[1]["message"] != scopeMessage("permission", "['admin:org']", "['gist', 'read:org', 'repo', 'user']") {
+		t.Errorf("errors: %s", r.Raw)
+	}
+}

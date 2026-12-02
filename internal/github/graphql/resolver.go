@@ -488,12 +488,56 @@ func (rr repositoryResolver) Collaborators(ctx context.Context, obj *model.Repos
 		func(cursor string, n *model.User) *model.RepositoryCollaboratorEdge {
 			return &model.RepositoryCollaboratorEdge{Cursor: cursor, Node: n}
 		})
+	var org model.PermissionGranter // the owning organisation, read once if a source needs it
 	for i, c := range page.Items {
 		if edges[i].Permission, err = permissionOf(c.Permission); err != nil {
 			return nil, err
 		}
+		for _, src := range c.Sources {
+			ps := &model.PermissionSource{Permission: sourcePermissionOf(src.Permission), Source: obj}
+			if src.Org {
+				if org == nil {
+					if org, err = rr.ownerOrg(ctx, obj); err != nil {
+						return nil, err
+					}
+				}
+				ps.Source = org
+			}
+			edges[i].PermissionSources = append(edges[i].PermissionSources, ps)
+		}
 	}
 	return &model.RepositoryCollaboratorConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
+}
+
+// ownerOrg is the organisation that owns a repository, as a permission
+// source.
+func (rr repositoryResolver) ownerOrg(ctx context.Context, obj *model.Repository) (model.PermissionGranter, error) {
+	owner, err := rr.Owner(ctx, obj)
+	if err != nil {
+		return nil, err
+	}
+	o, ok := owner.(*model.Organization)
+	if !ok {
+		return nil, fmt.Errorf("%w: %s's owner is a %T, not an organisation", ErrUnexpected, obj.NameWithOwner, owner)
+	}
+	return o, nil
+}
+
+// sourcePermissionOf is a permission source's level, which GraphQL types as
+// the base permission's enum (none, read, write, admin). Captured (org-reads)
+// for read, write and admin; believed: triage reads as READ and maintain as
+// WRITE, as REST's legacy permission names them.
+func sourcePermissionOf(p orgdomain.Permission) model.DefaultRepositoryPermissionField {
+	switch p {
+	case orgdomain.Admin:
+		return model.DefaultRepositoryPermissionFieldAdmin
+	case orgdomain.Maintain, orgdomain.Write:
+		return model.DefaultRepositoryPermissionFieldWrite
+	case orgdomain.Triage, orgdomain.Read:
+		return model.DefaultRepositoryPermissionFieldRead
+	case orgdomain.None:
+	}
+	return model.DefaultRepositoryPermissionFieldNone
 }
 
 // ---- repositories arguments ----

@@ -54,6 +54,7 @@ Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields 
 | `memberships` | Members and pending invitations | `role`, `state`, `public`. Sort by user ID. A pending invitation also has its ID (the event's sequence), time and inviter, for REST's invitations list |
 | `repos` | Repositories | Indexed for the listing sorts, each ending in the ID tie-break |
 | `collaborations` | Direct grants | An outside collaborator is one whose user has no active membership |
+| `repo_invitations` | Pending repository invitations (card 036) | Accepting moves the row into `collaborations`; `expired` is computed at the read clock |
 | `repo_permissions` | Effective permission of each user and bot on each repository, at least read | Derived. The viewer join for every read. A public repository gives everyone a row, so a row means "can read", not "is related": use `RepoFilter.Related` and `Installed` for that |
 | `apps`, `installations`, `installation_repos`, `installation_permissions` | Apps and their installations |  |
 

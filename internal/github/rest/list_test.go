@@ -88,14 +88,22 @@ func TestUserRepositories(t *testing.T) { // GET /users/{user}/repos
 		{alice, "/users/acme/repos?type=member", nil}, // observed for an organisation
 		{alice, "/users/alice/repos", nil},
 		{alice, "/users/frank/repos?sort=created", []string{"frank/dotfiles"}},
+		// type=member is the public repositories with a direct grant, and all
+		// adds them to the owned ones (captured: org-reads). alice's grant on
+		// frank's private notes isn't listed, even to frank; an owner's
+		// ownership isn't a grant.
+		{anon, "/users/alice/repos?type=member", []string{"acme/api"}},
+		{frank, "/users/alice/repos?type=member", []string{"acme/api"}},
+		{alice, "/users/alice/repos?type=all", []string{"acme/api"}},
+		{alice, "/users/frank/repos?type=member", nil},
+		{alice, "/users/frank/repos?type=all", []string{"frank/dotfiles"}},
+		{alice, "/users/owen/repos?type=member", nil},
+		{alice, "/users/dave/repos?type=member", nil},
 	} {
 		got := fullNames(t, f, tc.viewer, tc.path)
 		if !slices.Equal(got, tc.want) && (len(got) != 0 || len(tc.want) != 0) {
 			t.Errorf("%q %s: %v, want %v", tc.viewer, tc.path, got, tc.want)
 		}
-	}
-	if r := f.get(alice, "/users/frank/repos?type=member"); r.Status != 501 {
-		t.Errorf("type=member for a user: %d %s", r.Status, r.Raw)
 	}
 	r := f.get(alice, "/users/nosuchuser/repos")
 	if msg, docs, _ := errorOf(t, r); r.Status != 404 || msg != "Not Found" || docs != "https://docs.github.com/rest/repos/repos#list-repositories-for-a-user" {
@@ -160,8 +168,9 @@ func TestViewerRepositories(t *testing.T) { // GET /user/repos
 			t.Errorf("%s: %d %q %q", q, r.Status, msg, docs)
 		}
 	}
-	// since and before aren't modelled: said so, not ignored.
-	for _, q := range []string{"?since=2025-01-01T00:00:00Z", "?before=2025-01-01T00:00:00Z"} {
+	// since and before aren't modelled: said so, not ignored (captured:
+	// org-reads, GitHub isn't ignoring them, but the rule is unknown).
+	for _, q := range []string{"?since=2025-01-01T00:00:00Z", "?before=2025-01-01T00:00:00Z", "?since=nope"} {
 		if r := f.get(alice, "/user/repos"+q); r.Status != 501 {
 			t.Errorf("%s: %d", q, r.Status)
 		}

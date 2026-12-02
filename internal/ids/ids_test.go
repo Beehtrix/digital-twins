@@ -147,3 +147,11 @@ func TestParseCommitNode(t *testing.T) {
 		}
 	}
 }
+
+func TestRepositoryInvitationNodeMatchesCapturedGitHubID(t *testing.T) {
+	t.Parallel()
+	// Captured (org-reads): invitation 347869858 to repository 1475568571.
+	if got, want := RepositoryInvitationNode(1475568571, 347869858), "RI_kwDOV_Nju84UvBKi"; got != want {
+		t.Errorf("RepositoryInvitationNode = %q, want %q", got, want)
+	}
+}

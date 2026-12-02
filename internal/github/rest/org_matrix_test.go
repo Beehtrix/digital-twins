@@ -142,15 +142,20 @@ func TestMembersList(t *testing.T) { // GET /orgs/{org}/members
 			t.Errorf("%s: %v, want %v", q, got, want)
 		}
 	}
-	// filter=2fa_disabled is the owner's: 422 for anyone else (observed), and
-	// "not implemented" for an owner, as the twin models no per-user 2FA.
+	// filter=2fa_disabled is the owner's: 422 for anyone else (observed). acme
+	// requires two-factor authentication, so nobody lacks it (captured on the
+	// lab: org-reads); 2fa_insecure is "not implemented", as the twin models
+	// no per-user two-factor state.
 	msg, docs, _ := errorOf(t, f.get(alice, "/orgs/acme/members?filter=2fa_disabled"))
 	if f.get(alice, "/orgs/acme/members?filter=2fa_disabled").Status != 422 || msg != "Only owners can use this filter." ||
 		docs != "https://docs.github.com/v3/orgs/members/#audit-two-factor-auth" {
 		t.Errorf("member with filter: %q %q", msg, docs)
 	}
-	if got := f.get(owen, "/orgs/acme/members?filter=2fa_disabled"); got.Status != 501 {
+	if got := f.get(owen, "/orgs/acme/members?filter=2fa_disabled"); got.Status != 200 || got.Raw != "[]" {
 		t.Errorf("owner with filter: %d %s", got.Status, got.Raw)
+	}
+	if got := f.get(owen, "/orgs/acme/members?filter=2fa_insecure"); got.Status != 501 {
+		t.Errorf("owner with 2fa_insecure: %d %s", got.Status, got.Raw)
 	}
 	if got := f.get(owen, "/orgs/acme/members?filter=2FA_DISABLED"); got.Status != 200 {
 		t.Errorf("the filter is case-sensitive (observed): %d", got.Status)
@@ -286,8 +291,11 @@ func TestOutsideCollaborators(t *testing.T) { // GET /orgs/{org}/outside_collabo
 	if got := logins(t, f.get(owen, "/orgs/acme/outside_collaborators"), "login"); !slices.Equal(got, []string{"dave"}) {
 		t.Errorf("outside collaborators: %v", got)
 	}
-	if got := f.get(owen, "/orgs/acme/outside_collaborators?filter=2fa_disabled"); got.Status != 501 {
-		t.Errorf("filter: %d", got.Status)
+	if got := f.get(owen, "/orgs/acme/outside_collaborators?filter=2fa_disabled"); got.Status != 200 || got.Raw != "[]" {
+		t.Errorf("filter: %d %s", got.Status, got.Raw)
+	}
+	if got := f.get(owen, "/orgs/acme/outside_collaborators?filter=2fa_insecure"); got.Status != 501 {
+		t.Errorf("2fa_insecure: %d", got.Status)
 	}
 }
 

@@ -17,6 +17,9 @@ import (
 // restUnmatched are served operations no entity compares, and why.
 var restUnmatched = []reasoned{
 	{"meta/root", "REST only: GET / is URL templates, no entity; GraphQL has no API root (TestAPIRoot in internal/github/rest)"},
+	{"repos/check-collaborator", "a status with no body (204 or 404); it reads the collaborators the collaborators entity compares, by login (TestCheckCollaborator)"},
+	{"repos/list-invitations", "GraphQL serves no repository invitations (card 036)"},
+	{"repos/list-invitations-for-authenticated-user", "GraphQL serves no repository invitations (card 036)"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.

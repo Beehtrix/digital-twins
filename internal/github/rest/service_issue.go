@@ -132,7 +132,7 @@ func (s *service) issueQuery(ctx context.Context, x *exchange, v auth.Viewer, re
 		q.States = []prdomain.State{prdomain.Open}
 	case stateClosed:
 		q.States = []prdomain.State{prdomain.Closed, prdomain.Merged}
-	case "all":
+	case wordAll:
 	default:
 		return q, x.invalidParam("Issue", "state", params.State.Value, issuesValidationDocs)
 	}

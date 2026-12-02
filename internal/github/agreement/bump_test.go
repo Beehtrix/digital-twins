@@ -450,6 +450,11 @@ func orgCases() []bumpCase {
 		{name: "collaborator added", typ: "collaborator_added", event: fixed(`{"actor":"owen","type":"collaborator_added","payload":{"repo":"acme/api","user":"frank","permission":"write"}}`), want: nothing},
 		{name: "collaborator's permission changed", typ: "collaborator_permission_changed", event: fixed(`{"actor":"owen","type":"collaborator_permission_changed","payload":{"repo":"acme/api","user":"frank","permission":"read"}}`), want: nothing},
 		{name: "collaborator removed", typ: "collaborator_removed", event: fixed(`{"actor":"owen","type":"collaborator_removed","payload":{"repo":"acme/api","user":"frank"}}`), want: nothing},
+		{name: "collaborator invited", typ: "collaborator_invited", event: fixed(`{"actor":"owen","type":"collaborator_invited","payload":{"repo":"acme/api","user":"frank","permission":"read"}}`), want: nothing},
+		{name: "repository invitation removed", typ: "collaborator_invitation_removed", event: fixed(`{"actor":"owen","type":"collaborator_invitation_removed","payload":{"repo":"acme/api","user":"frank"}}`), want: nothing},
+		{name: "repository invitation accepted", typ: "collaborator_invitation_accepted",
+			setup: `{"actor":"owen","type":"collaborator_invited","payload":{"repo":"acme/web","user":"frank","permission":"write"}}`,
+			event: fixed(`{"actor":"frank","type":"collaborator_invitation_accepted","payload":{"repo":"acme/web","user":"frank"}}`), want: nothing},
 		// An installation's updatedAt is served by no implemented operation, so
 		// these show only that nothing else moves; the projection's tests
 		// cover the installation's own.

@@ -40,6 +40,7 @@ func orgSafe() []string {
 		"member_invited", "invitation_accepted", "member_role_changed", "membership_publicised", "membership_concealed", "member_removed",
 		"repo_created", "repo_settings_changed", "repo_visibility_changed", "repo_archived", "repo_unarchived", "repo_forked",
 		"collaborator_added", "collaborator_permission_changed", "collaborator_removed",
+		"collaborator_invited", "collaborator_invitation_accepted", "collaborator_invitation_removed",
 		"app_registered", "app_installed", "app_installation_changed", "app_uninstalled", "token_issued",
 	}
 }

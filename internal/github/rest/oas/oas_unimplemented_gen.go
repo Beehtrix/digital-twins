@@ -621,6 +621,25 @@ func (UnimplementedHandler) ReactionsListForPullRequestReviewComment(ctx context
 	return r, ht.ErrNotImplemented
 }
 
+// ReposCheckCollaborator implements repos/check-collaborator operation.
+//
+// For organization-owned repositories, the list of collaborators includes outside collaborators,
+// organization members that are direct collaborators, organization members with access through team
+// memberships, organization members with access through default organization permissions, and
+// organization owners.
+//
+// Team members will include the members of child teams.
+//
+// The authenticated user must have push access to the repository to use this endpoint.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:org` and `repo` scopes to use
+// this endpoint.
+//
+// GET /repos/{owner}/{repo}/collaborators/{username}
+func (UnimplementedHandler) ReposCheckCollaborator(ctx context.Context, params ReposCheckCollaboratorParams) (r ReposCheckCollaboratorRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ReposGet implements repos/get operation.
 //
 // The `parent` and `source` objects are present when the repository is a fork. `parent` is the
@@ -722,6 +741,26 @@ func (UnimplementedHandler) ReposListForOrg(ctx context.Context, params ReposLis
 //
 // GET /users/{username}/repos
 func (UnimplementedHandler) ReposListForUser(ctx context.Context, params ReposListForUserParams) (r *ReposListForUserOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReposListInvitations implements repos/list-invitations operation.
+//
+// When authenticating as a user with admin rights to a repository, this endpoint will list all
+// currently open repository invitations.
+//
+// GET /repos/{owner}/{repo}/invitations
+func (UnimplementedHandler) ReposListInvitations(ctx context.Context, params ReposListInvitationsParams) (r *ReposListInvitationsOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReposListInvitationsForAuthenticatedUser implements repos/list-invitations-for-authenticated-user operation.
+//
+// When authenticating as a user, this endpoint will list all currently open repository invitations for
+// that user.
+//
+// GET /user/repository_invitations
+func (UnimplementedHandler) ReposListInvitationsForAuthenticatedUser(ctx context.Context, params ReposListInvitationsForAuthenticatedUserParams) (r ReposListInvitationsForAuthenticatedUserRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

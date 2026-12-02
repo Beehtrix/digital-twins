@@ -109,6 +109,10 @@ func story() []step {
 		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "dave", Permission: orgdomain.Triage}},
 		{"alice", orgdomain.CollaboratorPermissionChanged{Repo: "acme/api", User: "dave", Permission: orgdomain.Write}},
 		{"alice", orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "dave"}},
+		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/api", User: "dave", Permission: orgdomain.Read}},
+		{"dave", orgdomain.CollaboratorInvitationAccepted{Repo: "acme/api", User: "dave"}},
+		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/web", User: "dave", Permission: orgdomain.Write}},
+		{"dave", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/web", User: "dave"}},
 		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
 		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
 		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
@@ -619,4 +623,47 @@ func TestFactsForLaterDomains(t *testing.T) {
 	if _, ok := w.org.Repo("dave/nope"); ok {
 		t.Error("a repository that doesn't exist")
 	}
+}
+
+func TestCollaboratorInvitationRules(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	// A member is added directly; only someone outside the organisation is
+	// invited.
+	if err := w.try("alice", orgdomain.CollaboratorInvited{Repo: "acme/api", User: "bob", Permission: orgdomain.Read}); !errors.Is(err, eventlog.ErrInvalid) {
+		t.Errorf("inviting a member: error = %v, want ErrInvalid", err)
+	}
+	if err := w.try("bob", orgdomain.CollaboratorInvited{Repo: "acme/api", User: "carol", Permission: orgdomain.Read}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("a member inviting: error = %v, want ErrNotAllowed", err)
+	}
+	w.do("alice", orgdomain.CollaboratorInvited{Repo: "acme/api", User: "carol", Permission: orgdomain.Triage})
+	if err := w.try("alice", orgdomain.CollaboratorInvited{Repo: "acme/api", User: "carol", Permission: orgdomain.Read}); !errors.Is(err, eventlog.ErrExists) {
+		t.Errorf("inviting twice: error = %v, want ErrExists", err)
+	}
+	// Pending, the invitee has no access.
+	if p, _ := w.org.Permission("carol", "acme/api"); p != orgdomain.None {
+		t.Errorf("pending invitee's permission = %q, want none", p)
+	}
+	if err := w.try("alice", orgdomain.CollaboratorInvitationAccepted{Repo: "acme/api", User: "carol"}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("someone else accepting: error = %v, want ErrNotAllowed", err)
+	}
+	if err := w.try("dave", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/api", User: "carol"}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("a stranger removing it: error = %v, want ErrNotAllowed", err)
+	}
+	w.do("carol", orgdomain.CollaboratorInvitationAccepted{Repo: "acme/api", User: "carol"})
+	if p, _ := w.org.Permission("carol", "acme/api"); p != orgdomain.Triage {
+		t.Errorf("after accepting, permission = %q, want triage", p)
+	}
+	if err := w.try("carol", orgdomain.CollaboratorInvitationAccepted{Repo: "acme/api", User: "carol"}); !errors.Is(err, eventlog.ErrReference) {
+		t.Errorf("accepting again: error = %v, want ErrReference", err)
+	}
+
+	// An invitation can't be accepted once it has expired, but can be removed.
+	invited := w.do("alice", orgdomain.CollaboratorInvited{Repo: "acme/web", User: "dave", Permission: orgdomain.Write})
+	late := eventlog.Draft{Actor: "dave", At: invited.At.Add(orgdomain.InvitationLifetime), Payload: orgdomain.CollaboratorInvitationAccepted{Repo: "acme/web", User: "dave"}}
+	if _, err := w.log.Append(late); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("accepting an expired invitation: error = %v, want ErrNotAllowed", err)
+	}
+	w.do("dave", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/web", User: "dave"})
 }

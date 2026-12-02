@@ -277,7 +277,10 @@ The spec says there is "presently not a way to differentiate between an organiza
 
 | Event | Actor | Effect |
 | --- | --- | --- |
-| Collaborator added (with level) | Repo admin, or org owner | A direct grant. For a non-member this makes them an outside collaborator, after the invitation is accepted. The test org does it with `PUT repos/<repo>/collaborators/<login>` and `push` |
+| Collaborator added (with level) | Repo admin, or org owner | A direct grant. For a member, GitHub's `PUT repos/<repo>/collaborators/<login>` grants at once; the twin also takes it for a non-member, as a seeding shortcut for an accepted invitation |
+| Collaborator invited (`collaborator_invited`, card 036) | Repo admin | For a non-member, `PUT .../collaborators/<login>` is a 201 with a pending invitation, not a grant (captured: `org-reads`). Refused for an active member (that is collaborator added), a collaborator or someone already invited |
+| Invitation accepted (`collaborator_invitation_accepted`) | The invitee | The invitation becomes the direct grant at its level, which makes a non-member an outside collaborator (captured). Refused once it has expired, 7 days after (believed) |
+| Invitation removed (`collaborator_invitation_removed`) | The invitee (declining) or a repo admin | The invitation is gone (believed: not captured) |
 | Collaborator level changed | Repo admin | Changes the grant |
 | Collaborator removed | Repo admin | Removes it |
 | Base permission changed | Owner | Changes every member's baseline |
@@ -285,7 +288,7 @@ The spec says there is "presently not a way to differentiate between an organiza
 
 **Derived state.** The viewer's effective permission (above), the list of collaborators with their highest role, whether a collaborator is "outside" (not an org member), `viewerCanAdminister`.
 
-**Core fields.** REST collaborator: the `simple-user` fields, plus `permissions` and `role_name`. GraphQL `RepositoryCollaboratorEdge`: `node`, `permission`, `permissionSources`. Not implemented: `permissionSources` in v1 unless cards 010 and 011 need it.
+**Core fields.** REST collaborator: the `simple-user` fields, plus `permissions` and `role_name`. GraphQL `RepositoryCollaboratorEdge`: `node`, `permission`, `permissionSources` (card 036: `permission` and `source`, gated by `admin:org`; an organisation owner has the organisation's `ADMIN` then the repository's, a member the base permission from the organisation then any direct grant from the repository, anyone else their grant; captured on `org-reads`). REST invitation: `repository-invitation`, its `repository` the minimal identity and URL templates only.
 
 **Endpoints**
 
@@ -295,6 +298,8 @@ The spec says there is "presently not a way to differentiate between an organiza
 | One user's level | filter `collaborators(login:)` | `GET /repos/{owner}/{repo}/collaborators/{username}/permission` |
 | Viewer's level | `viewerPermission` (null for an App) | `permissions` on the repo |
 | Outside collaborators of an org | `collaborators(affiliation: OUTSIDE)` per repo | `GET /orgs/{org}/outside_collaborators` |
+| Is a collaborator | `collaborators(login:)` | `GET /repos/{owner}/{repo}/collaborators/{username}`: 204 or 404 |
+| Pending invitations | not served | `GET /repos/{owner}/{repo}/invitations` (admins), `GET /user/repository_invitations` (the invitee's own) |
 
 Listing collaborators needs write, maintain or admin on the repo (from the spec), and for an org repo the caller must be an org member. For org-owned repos the list includes owners, members with base permission, direct collaborators and outside collaborators.
 
@@ -322,7 +327,7 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 | `GET /orgs/{org}/members/{user}` | 204 or 404 (observed) | 204 or 404 (observed) | 302 to `/organizations/{id}/public_members/{user}` (?) | **302** to the same, even for a user that exists and is no member (observed); about themselves, the 404 (captured 2026-12-01) | **302** (observed) | 204 or 404 (?) | 302 (?) |
 | `GET /orgs/{org}/memberships/{user}` | 200 (observed) | 200 (observed) | 403 (?) | **403** "You must be a member of `{org}` to see membership information for `{user}`." for a user that exists, 404 for one that doesn't (observed) | **401** `Requires authentication` (observed) | 200 (?) | 403 (?) |
 | `GET /orgs/{org}/invitations` (pending) | 200 (observed) | **403** "You must be an admin to view organization pending invitations." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
-| `GET /orgs/{org}/outside_collaborators` | 200 (observed) | **403** "You must be an owner of this organization to list outside collaborators." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
+| `GET /orgs/{org}/outside_collaborators` | 200 (observed); lists an accepted invitee, not a pending one (captured); `filter=2fa_disabled` `[]` when the organisation requires two-factor (captured) | **403** "You must be an owner of this organization to list outside collaborators." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
 | GraphQL `membersWithRole` | all, `hasTwoFactorEnabled` set | all (observed 2026-11-29, as a plain member), `hasTwoFactorEnabled` null | public only (?) | public only: an empty connection, not an error (observed; no membership of the test org is public) | 403 | all, with the `members` permission (?) | public only (?) |
 | GraphQL `pendingMembers` | list | `INSUFFICIENT_SCOPES` without `admin:org` (captured); behind an abstract fragment a connection, not an error (captured; the same list, believed) | as a member (?) | as a member (?) | 403 | `FORBIDDEN` (?) | as a member (?) |
 
@@ -331,9 +336,9 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 | Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `GET /repos/{o}/{r}`, public repo | 200, `permissions` all true (observed) | 200, `permissions` from base and direct grants (observed: write is `push`, `triage`, `pull`) | 200, `permissions.pull` only | 200, **`permissions.pull` only** (observed) | 200, **no `permissions` key** (observed) | 200 | 200 (?) |
-| `GET /repos/{o}/{r}`, private repo | 200 | 200 (base read; observed) | 200 if granted, else 404 | **404** (observed) | **404** (observed) | 200 | 404 (?) or 403 |
+| `GET /repos/{o}/{r}`, private repo | 200 | 200 (base read; observed) | 200 once the invitation is accepted, 404 while it is pending (captured: charlie) | **404** (observed) | **404** (observed) | 200 | 404 (?) or 403 |
 | `GET /repos/{o}/{r}`, repo that doesn't exist | 404 | 404 | 404 | 404, **the same body as a private repo, `documentation_url` included** (observed) | 404, the same (observed) | 404 | 404 |
-| `GET /orgs/{org}/repos` | all repos (observed) | all (base read; observed) | public, and the repositories they hold a grant on (the cell said "public only", which holds when they have none) | public only (observed) | public only (observed) | all in the selection | public only (?) |
+| `GET /orgs/{org}/repos` | all repos (observed) | all (base read; observed) | public, and the repositories they hold a grant on (captured: charlie, after accepting) | public only (observed) | public only (observed) | all in the selection | public only (?) |
 | GraphQL `repository(owner, name)` private | repo | repo | repo if granted, else `null` + `NOT_FOUND` | `null` + `NOT_FOUND` (observed, with the message of a missing repository) | 403 | repo | `null` + `NOT_FOUND` (?) |
 | GraphQL `Organization.repositories` | all | all | public, and any repository they hold a grant on (the cell said "public only", which holds when they have no grant) | public only (observed) | 403 | all | public only (?) |
 | `viewerPermission` | `ADMIN` (observed) | `READ` or the direct grant (observed: `WRITE` for base read plus direct push) | the grant, or `READ` if public | `READ` (public; observed) | 403 | `null` (schema says so) | `null` |
@@ -343,8 +348,12 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 
 | Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `GET .../collaborators` | 200, all sources (observed) | 200 with write or above (observed); with base read **404 on a private repository** (observed) and 403 on a public one (?) | the same rule | **403** "Must have push access to view repository collaborators." on a public repository, **404** on a private one (observed) | **401** (observed) | 403 or 404 below write (?) | the same (?) |
-| `GET .../collaborators/{user}/permission` | 200 (observed) | 200 with write or above; 404 for base read on a private repository (observed) | the same rule | **403** "Must have push access to view collaborator permission." (public), 404 (private) (observed) | **401** (observed) | (?) | (?) |
+| `GET .../collaborators` | 200, all sources (observed) | 200 with write or above (captured: `org-reads`, private-sandbox); with base read **404 on a private repository, with an empty `X-Accepted-OAuth-Scopes`** (captured: alpha and bravo on private-collab) and 403 on a public one (?) | the same rule: charlie, with read, got the 404 (captured) | **403** "Must have push access to view repository collaborators." on a public repository, **404** on a private one (observed) | **401** (observed) | 403 or 404 below write (?) | the same (?) |
+| `GET .../collaborators/{user}/permission` | 200 (observed); `none` for a pending invitee (captured) | 200 with write or above; 404 for base read on a private repository (captured) | the same rule | **403** "Must have push access to view collaborator permission." (public), 404 (private) (observed) | **401** (observed) | (?) | (?) |
+| `GET .../collaborators/{user}` | 204, or 404 for a pending invitee and a non-collaborator (captured) | 204 or 404 with write or above; 404 for base read on a private repository (captured) | the same rule | 404 (believed: the description gives no 403) | **401** (believed) | (?) | (?) |
+| `GET .../invitations` | 200, the pending invitations, `[]` once accepted (captured) | **403** "Must have admin rights to Repository." (captured: alpha) | 403 (believed) | 404 for a private repository (believed) | **401** (believed) | (?) | (?) |
+| `GET /user/repository_invitations` | the viewer's own | the viewer's own | the invitee's, naming the private repository they can't read yet (captured: charlie) | the viewer's own | **401** (believed) | (?) | (?) |
+| `GET /users/{u}/repos?type=member` and `type=all` | for a user: the public repositories they hold a direct grant on (`all` adds their own), the same for every viewer (captured: alpha and bravo, read by admin, alpha and anonymous); `[]` for an organisation's login, and for a user with no grant (captured: admin, charlie) | the same | the same | the same | the same | (?) | (?) |
 | GraphQL `collaborators` | connection | connection if write or above, else `null` with `FORBIDDEN` "You do not have permission to view repository collaborators." (observed: a member with base read) | the same rule, so a connection with a grant of write or above (?) | `null` + `FORBIDDEN`, even on a public repository (observed) | 403 | the same rule, from the installation's level (?) | `null` + `FORBIDDEN` (?) |
 
 **Actors**
@@ -420,7 +429,7 @@ Observed 2026-11-29 with the persona accounts against `ghtwin-lab` (four reposit
 - **`GET /orgs/{org}/members/{user}`**: 204, or 404 with "User does not exist or is not a member of the organization" (a user that exists) or "Not Found" (one that doesn't); a viewer who can't see concealed members gets a 302 to `https://api.github.com/organizations/{id}/public_members/{user}`.
 - **404 bodies carry the operation's `documentation_url`**, except `GET /users/{user}`, which sends the generic `https://docs.github.com/rest`; a 401 sends the generic one except on `GET /user/repos` and `GET /installation/repositories`.
 - **Unauthenticated**: a repository's collaborators, invitations, outside collaborators, memberships and `/user/*` are 401 `Requires authentication`; the public reads (`/orgs/{org}`, its members and repositories, a public repository, a user) are 200.
-- **`filter=2fa_disabled`** on the members list is a 422 "Only owners can use this filter." for a non-owner and an empty list for the owner; **`/user/repos?type=...` with `visibility` or `affiliation`** is a 422 "If you specify visibility or affiliation, you cannot specify type." (even `type=all`).
+- **`filter=2fa_disabled`** on the members list is a 422 "Only owners can use this filter." for a non-owner and an empty list for the owner (captured in `org-reads`; the twin gives `[]` when the organisation requires two-factor, which the lab does); **`/user/repos?type=...` with `visibility` or `affiliation`** is a 422 "If you specify visibility or affiliation, you cannot specify type." (even `type=all`).
 - **Fields**: `GET /repos/{o}/{r}` carries the merge options only for a viewer with push; `has_downloads` and `use_squash_pr_title_as_default` disappear under `2026-03-10`; an organisation with no name has no `name` key; an invitation's `created_at` is `2026-11-28T23:54:52.000+11:00`, with milliseconds and an offset; an invitation's node ID is `OI_` and base64 of the MessagePack `[0, organisationID, invitationID]`.
 
 ### Cross-cutting rules
@@ -486,10 +495,10 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 
 **Outside collaborator (needs setup: `charlie` as a collaborator on `private-collab`; fallback `bravo` temporarily removed from the org, then re-invited with write restored)**
 
-16. Read of the private repo: 200? `permissions` and `viewerPermission`? Does `GET /orgs/{org}/repos` list it, and does `GET /user/repos?affiliation=collaborator` do so?
-17. Are they listed in `outside_collaborators`, in `collaborators`, and absent from `members`?
+16. Read of the private repo: 200? `permissions` and `viewerPermission`? Does `GET /orgs/{org}/repos` list it, and does `GET /user/repos?affiliation=collaborator` do so? **Captured (`org-reads`, charlie after accepting read on private-collab)**: 200, `viewerPermission` `READ`, and both list it.
+17. Are they listed in `outside_collaborators`, in `collaborators`, and absent from `members`? **Captured**: in `outside_collaborators` and `collaborators?affiliation=outside`, once accepted.
 18. Do they get a 302 or a 404 on `members/{user}`, and a 404 or 403 on `memberships/{user}`?
-19. Is the invitation itself a pending state (`GET /repos/{o}/{r}/invitations`) before acceptance?
+19. Is the invitation itself a pending state (`GET /repos/{o}/{r}/invitations`) before acceptance? **Captured (`org-reads`, 2026-12-02; modelled, card 036)**: yes. `PUT .../collaborators/{u}` for a non-member is a 201 with the invitation; the admin's invitations list has it (a reader gets a 403), the invitee's `/user/repository_invitations` names the repository, `collaborators/{u}` is a 404 and the permission `none`, and the repository is a 404 to the invitee until they accept. charlie was also a pending org invitee and flagged: that the org invitation made no difference is believed.
 
 **Non-member (`ghtwin-charlie`, flagged so mark the recordings; before the grant above, and after record Q7 and withdrawing its invite)**
 

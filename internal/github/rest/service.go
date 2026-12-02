@@ -12,6 +12,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
@@ -38,6 +39,7 @@ const genericDocs = restDocs
 const (
 	wordAdmin   = "admin"
 	wordMember  = "member"
+	wordAll     = "all"
 	wordPublic  = "public"
 	wordPrivate = "private"
 )
@@ -192,18 +194,27 @@ const filter2FADocs = "https://docs.github.com/v3/orgs/members/#audit-two-factor
 
 // twoFactorFilter handles the filter parameter of the member lists.
 // 2fa_disabled and 2fa_insecure are the owner's (observed 2026-11-29: a
-// member gets a 422 "Only owners can use this filter."), and the twin models
-// no two-factor state per user, so an owner gets "not implemented". Any
-// other value is ignored, as GitHub does (observed for "bogus" and
-// "2FA_DISABLED").
-func (x *exchange) twoFactorFilter(filter string, isOwner bool) error {
+// member gets a 422 "Only owners can use this filter."). The twin models no
+// two-factor state per user, but an organisation that requires two-factor
+// authentication has nobody without it (GitHub removes members and outside
+// collaborators who don't enable it when the requirement is turned on, and
+// nobody can join without it), so 2fa_disabled lists nobody there (captured:
+// org-reads, an empty list for the owner of the lab, which requires it). Any
+// other case of the two filters is "not implemented": which methods count as
+// insecure, and who lacks two-factor authentication where it isn't required,
+// aren't modelled. empty says the list is known to be empty. Any other value
+// is ignored, as GitHub does (observed for "bogus" and "2FA_DISABLED").
+func (x *exchange) twoFactorFilter(filter string, o orgproj.Org) (empty bool, err error) {
 	if filter != "2fa_disabled" && filter != "2fa_insecure" {
-		return nil
+		return false, nil
 	}
-	if !isOwner {
-		return x.failDocs(http.StatusUnprocessableEntity, "Only owners can use this filter.", filter2FADocs)
+	if !o.ViewerIsOwner {
+		return false, x.failDocs(http.StatusUnprocessableEntity, "Only owners can use this filter.", filter2FADocs)
 	}
-	return x.notImplemented("filter=" + filter + " (the twin models no per-user two-factor state)")
+	if filter == "2fa_disabled" && o.Settings != nil && o.Settings.TwoFactorRequired {
+		return true, nil
+	}
+	return false, x.notImplemented("filter=" + filter + " (the twin models no per-user two-factor state)")
 }
 
 // OrgsListMembers is GET /orgs/{org}/members. A member sees everyone, anyone
@@ -216,8 +227,12 @@ func (s *service) OrgsListMembers(ctx context.Context, params oas.OrgsListMember
 	if err != nil {
 		return nil, err
 	}
-	if err := x.twoFactorFilter(params.Filter.Value, o.ViewerIsOwner); err != nil {
+	nobody, err := x.twoFactorFilter(params.Filter.Value, o)
+	if err != nil {
 		return nil, err
+	}
+	if nobody {
+		return &oas.OrgsListMembersOKHeaders{Response: []oas.SimpleUser{}}, nil
 	}
 	var role orgdomain.Role
 	switch params.Role.Value {
@@ -513,8 +528,12 @@ func (s *service) OrgsListOutsideCollaborators(ctx context.Context, params oas.O
 	case err != nil:
 		return nil, fmt.Errorf("outside collaborators: %w", err)
 	}
-	if err := x.twoFactorFilter(params.Filter.Value, true); err != nil {
+	nobody, err := x.twoFactorFilter(params.Filter.Value, o)
+	if err != nil {
 		return nil, err
+	}
+	if nobody {
+		return &oas.OrgsListOutsideCollaboratorsOKHeaders{Response: []oas.SimpleUser{}}, nil
 	}
 	items, err := x.simpleUsers(page.Items)
 	if err != nil {
@@ -764,12 +783,19 @@ func (s *service) ReposListForOrg(ctx context.Context, params oas.ReposListForOr
 	return &oas.ReposListForOrgOKHeaders{Link: optLink(x.link(orgPath(o, "/repos"), p, page.Total)), Response: items}, nil
 }
 
-// ReposListForUser is GET /users/{username}/repos: the public repositories
-// an account owns (observed: the same for every viewer, an organisation's
-// login included, and type=public or private changes nothing), by full name
-// unless sorted. type=member lists those the user is a member of or
-// collaborates on; the twin only knows that for an organisation, which is
-// none (observed), and answers "not implemented" for a user.
+// ReposListForUser is GET /users/{username}/repos: an account's public
+// repositories, the same for every viewer, by full name unless sorted.
+// Observed 2026-11-29: type=public or private changes nothing, and an
+// organisation's login is taken. type picks which (captured: org-reads):
+//
+//   - member: the public repositories the user has a direct grant on but
+//     doesn't own; none for an organisation, and none for an owner of an
+//     organisation for its repositories, which ownership reaches without a
+//     grant (ghtwin-admin's list is empty). A private repository with a
+//     grant isn't listed, even to a viewer who can read it (admin asking
+//     about alpha);
+//   - all: owner and member together;
+//   - owner, or anything else: the ones the account owns.
 func (s *service) ReposListForUser(ctx context.Context, params oas.ReposListForUserParams) (*oas.ReposListForUserOKHeaders, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	owner, err := s.reader.Owner(ctx, params.Username)
@@ -783,27 +809,31 @@ func (s *service) ReposListForUser(ctx context.Context, params oas.ReposListForU
 	if err != nil {
 		return nil, err
 	}
-	var items []oas.MinimalRepository
-	total := 0
-	switch {
-	case params.Type.Value == wordMember && owner.Kind == orgproj.KindUser:
-		return nil, x.notImplemented("type=member for a user's repositories")
-	case params.Type.Value == wordMember:
-		items = []oas.MinimalRepository{}
-	default:
-		sort, desc := repoOrder(params.Sort.Value, params.Direction.Value, orgproj.SortFullName)
-		page, err := s.reader.OwnerRepos(ctx, v, owner.Login, orgproj.RepoQuery{
-			Sort: sort, Descending: desc, Filter: orgproj.RepoFilter{Visibility: orgdomain.Public}, Page: p.args(),
-		})
-		if err != nil {
-			return nil, fmt.Errorf("repositories: %w", err)
-		}
-		if items, err = s.minimalRepos(ctx, x, v, page.Items); err != nil {
-			return nil, err
-		}
-		total = page.Total
+	link := fmt.Sprintf("/user/%d/repos", owner.ID)
+	if params.Type.Value == wordMember && owner.Kind != orgproj.KindUser {
+		return &oas.ReposListForUserOKHeaders{Response: []oas.MinimalRepository{}}, nil
 	}
-	return &oas.ReposListForUserOKHeaders{Link: optLink(x.link(fmt.Sprintf("/user/%d/repos", owner.ID), p, total)), Response: items}, nil
+	sort, desc := repoOrder(params.Sort.Value, params.Direction.Value, orgproj.SortFullName)
+	q := orgproj.RepoQuery{Sort: sort, Descending: desc, Filter: orgproj.RepoFilter{Visibility: orgdomain.Public}, Page: p.args()}
+	var page projection.Paged[orgproj.Repo]
+	switch {
+	case owner.Kind == orgproj.KindUser && (params.Type.Value == wordMember || params.Type.Value == wordAll):
+		rel := orgproj.UserRepoRelation{OwnerAffiliations: []orgproj.Affiliation{orgproj.AffiliationCollaborator}}
+		if params.Type.Value == wordAll {
+			rel.OwnerAffiliations = append(rel.OwnerAffiliations, orgproj.AffiliationOwner)
+		}
+		page, err = s.reader.UserRepos(ctx, v, owner.Login, rel, q)
+	default:
+		page, err = s.reader.OwnerRepos(ctx, v, owner.Login, q)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("repositories: %w", err)
+	}
+	items, err := s.minimalRepos(ctx, x, v, page.Items)
+	if err != nil {
+		return nil, err
+	}
+	return &oas.ReposListForUserOKHeaders{Link: optLink(x.link(link, p, page.Total)), Response: items}, nil
 }
 
 // affiliations reads REST's comma-separated affiliation: the three values it
@@ -871,7 +901,12 @@ func (s *service) ReposListForAuthenticatedUser(ctx context.Context, params oas.
 // viewerRepoSelection reads GET /user/repos' affiliation, visibility and type
 // into the affiliations and visibility to list, and refuses what the twin
 // can't honour: type with either of the others (a 422, observed), and since
-// and before.
+// and before. Those two are not ignored on GitHub, but follow no rule the
+// twin can copy yet (captured: org-reads): with either, any value (a
+// timestamp before or after every repository, 2030, or "nope"), alpha's list
+// was private-collab alone, the one repository alpha reaches only through
+// the organisation, where without them it is all four (the scopes capture).
+// The timestamps made no difference (backlog: user-repos-since-before).
 func (x *exchange) viewerRepoSelection(params oas.ReposListForAuthenticatedUserParams) ([]orgproj.Affiliation, orgdomain.Visibility, error) {
 	if params.Type.Set && (params.Visibility.Set || params.Affiliation.Set) {
 		return nil, "", x.failDocs(http.StatusUnprocessableEntity, "If you specify visibility or affiliation, you cannot specify type.",

@@ -26,6 +26,9 @@ type (
 	column string
 )
 
+// bumpsNothing is the Bumps of a rule that moves no updated_at.
+const bumpsNothing = "nothing"
+
 const (
 	tblActors        table = "actors"
 	tblRepos         table = "repos"
@@ -85,6 +88,11 @@ func bumpRules() map[eventlog.Type]rule {
 		orgdomain.TypeCollaboratorAdded:             none("open: domain.md question 8"),
 		orgdomain.TypeCollaboratorPermissionChanged: none("open: domain.md question 8"),
 		orgdomain.TypeCollaboratorRemoved:           none("open: domain.md question 8"),
+		// Captured (org-reads): neither the repository's nor the organisation's
+		// updated_at moved through charlie's invitation and acceptance.
+		orgdomain.TypeCollaboratorInvited:            {Bumps: bumpsNothing, Status: projection.Captured, Source: "org-reads"},
+		orgdomain.TypeCollaboratorInvitationAccepted: {Bumps: bumpsNothing, Status: projection.Captured, Source: "org-reads"},
+		orgdomain.TypeCollaboratorInvitationRemoved:  none("open: domain.md question 8"),
 
 		orgdomain.TypeAppRegistered: none("creation sets it"),
 		orgdomain.TypeAppInstalled:  none("creation sets it"),
@@ -110,7 +118,7 @@ func bumpRules() map[eventlog.Type]rule {
 
 // none is a rule that bumps nothing, believed for the reason given.
 func none(why string) rule {
-	return rule{Bumps: "nothing", Status: projection.Believed, Source: why}
+	return rule{Bumps: bumpsNothing, Status: projection.Believed, Source: why}
 }
 
 // on is a believed rule that bumps the one row f names.

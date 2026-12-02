@@ -27,10 +27,45 @@ const (
 )
 
 // Collaborator is a user with access to a repository, at their effective
-// permission on it.
+// permission on it, and where that access comes from.
 type Collaborator struct {
 	Account
 	Permission orgdomain.Permission
+	// Sources are where the access comes from (GraphQL's permissionSources).
+	Sources []PermissionSource
+}
+
+// PermissionSource is one grant behind a collaborator's access: the owning
+// organisation's (ownership or the base permission) or the repository's own
+// (a direct grant).
+type PermissionSource struct {
+	Permission orgdomain.Permission
+	// Org is true for the organisation's grant, false for the repository's.
+	Org bool
+}
+
+// permissionSources is GraphQL's permissionSources rule. Captured (org-reads)
+// on an organisation's repositories: an owner has the organisation's admin and
+// the repository's admin, though no direct grant shows under
+// affiliation=direct; a member has the organisation's base permission, then
+// their direct grant if any; an outside collaborator has their direct grant.
+// Believed: a user's own repository gives its owner the repository's admin,
+// and a member under a base permission of none has only their grant (teams
+// would be more sources; there are none).
+func permissionSources(ownerIsOrg bool, role orgdomain.Role, base, direct orgdomain.Permission, isOwner bool) []PermissionSource {
+	var out []PermissionSource
+	switch {
+	case ownerIsOrg && role == orgdomain.RoleAdmin:
+		return []PermissionSource{{Permission: orgdomain.Admin, Org: true}, {Permission: orgdomain.Admin}}
+	case ownerIsOrg && role != "" && base != orgdomain.None:
+		out = append(out, PermissionSource{Permission: base, Org: true})
+	case !ownerIsOrg && isOwner:
+		return []PermissionSource{{Permission: orgdomain.Admin}}
+	}
+	if direct != "" {
+		out = append(out, PermissionSource{Permission: direct})
+	}
+	return out
 }
 
 // CollaboratorQuery is one page of a repository's collaborators.
@@ -60,6 +95,44 @@ func (r *Reader) Collaborators(ctx context.Context, v Viewer, fullName string, q
 	if !repo.Permission.AtLeast(orgdomain.Write) {
 		return projection.Paged[Collaborator]{}, fmt.Errorf("%w: collaborators of %q", ErrForbidden, fullName)
 	}
+	conds, args, err := collaboratorConds(repo.ID, q)
+	if err != nil {
+		return projection.Paged[Collaborator]{}, err
+	}
+	ownerIsOrg := repo.Owner.Kind == KindOrganization
+	spec := projection.Spec[Collaborator]{
+		Select: accountColumns + `, rp.permission,
+			COALESCE((SELECT c.permission FROM collaborations c WHERE c.repo_id = rp.repo_id AND c.user_id = a.id), ''),
+			COALESCE((SELECT m.role FROM memberships m WHERE m.org_id = ? AND m.user_id = a.id AND m.state = 'active'), ''),
+			COALESCE((SELECT o.base_permission FROM orgs o WHERE o.actor_id = ?), 'none')`,
+		SelectArgs: []any{repo.Owner.ID, repo.Owner.ID},
+		From:       `FROM actors a JOIN repo_permissions rp ON rp.actor_id = a.id AND rp.repo_id = ?`,
+		Where:      conds, Args: args, ID: accountID, Page: q.Page,
+		Scan: func(scan func(dest ...any) error) (Collaborator, error) {
+			var perm, direct, role, base string
+			a, err := scanAccount(scan, &perm, &direct, &role, &base)
+			return Collaborator{
+				Account: a, Permission: orgdomain.Permission(perm),
+				Sources: permissionSources(ownerIsOrg, orgdomain.Role(role), orgdomain.Permission(base),
+					orgdomain.Permission(direct), a.ID == repo.Owner.ID),
+			}, err
+		},
+	}
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return projection.Paged[Collaborator]{}, fmt.Errorf("read collaborators: %w", err)
+	}
+	out, err := projection.Paginate(ctx, db, spec)
+	if err != nil {
+		return projection.Paged[Collaborator]{}, fmt.Errorf("list collaborators: %w", err)
+	}
+	return out, nil
+}
+
+// collaboratorConds are the conditions on repo_permissions rp and actors a
+// that pick a collaborator query's rows, and their arguments after the
+// repository's ID.
+func collaboratorConds(repoID int64, q CollaboratorQuery) ([]string, []any, error) {
 	const (
 		direct = `EXISTS (SELECT 1 FROM collaborations c WHERE c.repo_id = rp.repo_id AND c.user_id = a.id)`
 		// A user's own repository, or an organisation's that the user owns or
@@ -81,9 +154,9 @@ func (r *Reader) Collaborators(ctx context.Context, v Viewer, fullName string, q
 	case CollaboratorsAll, "":
 		conds = append(conds, direct+` OR `+access)
 	default:
-		return projection.Paged[Collaborator]{}, fmt.Errorf("%w: collaborator affiliation %q", ErrFilter, q.Affiliation)
+		return nil, nil, fmt.Errorf("%w: collaborator affiliation %q", ErrFilter, q.Affiliation)
 	}
-	args := []any{repo.ID}
+	args := []any{repoID}
 	if q.Login != "" {
 		conds, args = append(conds, `a.login_key = ?`), append(args, key(q.Login))
 	}
@@ -94,23 +167,5 @@ func (r *Reader) Collaborators(ctx context.Context, v Viewer, fullName string, q
 		conds = append(conds, `instr(a.login_key, ?) > 0 OR instr(lower(COALESCE(a.name, '')), ?) > 0`)
 		args = append(args, key(q.Query), key(q.Query))
 	}
-	spec := projection.Spec[Collaborator]{
-		Select: accountColumns + `, rp.permission`,
-		From:   `FROM actors a JOIN repo_permissions rp ON rp.actor_id = a.id AND rp.repo_id = ?`,
-		Where:  conds, Args: args, ID: accountID, Page: q.Page,
-		Scan: func(scan func(dest ...any) error) (Collaborator, error) {
-			var perm string
-			a, err := scanAccount(scan, &perm)
-			return Collaborator{Account: a, Permission: orgdomain.Permission(perm)}, err
-		},
-	}
-	db, err := r.p.Read(ctx)
-	if err != nil {
-		return projection.Paged[Collaborator]{}, fmt.Errorf("read collaborators: %w", err)
-	}
-	out, err := projection.Paginate(ctx, db, spec)
-	if err != nil {
-		return projection.Paged[Collaborator]{}, fmt.Errorf("list collaborators: %w", err)
-	}
-	return out, nil
+	return conds, args, nil
 }

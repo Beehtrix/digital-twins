@@ -26,13 +26,14 @@ Every field in [`fields.txt`](../internal/github/graphql/fields.txt), nothing el
 | `User` | `id`, `databaseId`, `login`, `name`, `email`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `isSiteAdmin`, `repositories`, `organizations` |
 | `Bot` | `id`, `databaseId`, `login`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt` |
 | `Repository` | `id`, `databaseId`, `fullDatabaseId`, `name`, `nameWithOwner`, `owner`, `visibility`, `isPrivate`, `description`, `homepageUrl`, `isFork`, `parent`, `isArchived`, `isDisabled`, `isEmpty`, `isTemplate`, `defaultBranchRef { name }`, the five `has*Enabled`, `createdAt`, `updatedAt`, `pushedAt`, `url`, `resourcePath`, `sshUrl`, `viewerPermission`, `viewerCanAdminister`, `collaborators` |
-| Connections | `edges`, `nodes`, `pageInfo`, `totalCount`, and each edge's `cursor`, `node` (`role` on a member, `permission` on a collaborator) |
+| Connections | `edges`, `nodes`, `pageInfo`, `totalCount`, and each edge's `cursor`, `node` (`role` on a member, `permission` and `permissionSources` on a collaborator) |
+| `PermissionSource` | `permission`, `source` (the `Organization` or the `Repository`) |
 
 Implement a type's non-null fields together: one unimplemented non-null field nulls its parent. `Organization.membersCanForkPrivateRepositories` is non-null and owner-only, so it nulls the organisation for everyone else, as on GitHub.
 
 Two fields are constants, on purpose: `User.isSiteAdmin` is always false and `Organization.archivedAt` always null. Each is the true value for every account the model can produce, since the twin has no site-admin cause and no cause that archives an organisation. They are derived in one place each (`isSiteAdmin` and `archivedAt` in `convert.go`), and `TestNoSiteAdminOrArchiveCause` fails when an event type that could change either is added, so whoever adds the cause makes them read the projection. `repository(followRenames:)` is ignored for the same reason: no rename is modelled, so both values find the same repository.
 
-Not served: `permissionSources`, `hasTwoFactorEnabled` (nothing models two-factor per user), `avatarUrl` beyond `size`, `Ref` beyond `name`, `Organization.repository(name:)`, `orderBy` on `organizations`, the `STARGAZERS` order, `isLocked`.
+Not served: `hasTwoFactorEnabled` (nothing models two-factor per user), `avatarUrl` beyond `size`, `Ref` beyond `name`, `Organization.repository(name:)`, `orderBy` on `organizations`, the `STARGAZERS` order, `isLocked`.
 
 ## The viewer
 
@@ -50,6 +51,8 @@ Not served: `permissionSources`, `hasTwoFactorEnabled` (nothing models two-facto
 | `User.organizations` | A user's active memberships the viewer may see: public ones, their own, and those of an organisation the viewer is a member of. |
 
 `collaborators` lists, with `affiliation: ALL` (the default), the direct collaborators, and for an organisation's repository its owners and the members its base permission lets in, each at their effective permission, ordered by user ID. `DIRECT` lists the direct grants only, `OUTSIDE` the direct grants of non-members (none on a user's repository), `login` matches one login and `query` a part of a login or name. Public read isn't collaboration.
+
+`permissionSources` (card 036, captured on `org-reads`) needs `admin:org`, as does its `permission`: without it the query is refused with `INSUFFICIENT_SCOPES` ([token scopes](server.md#token-scopes)). An organisation owner's sources are the organisation's `ADMIN` then the repository's `ADMIN`; a member's are the base permission from the organisation (when it isn't none), then any direct grant from the repository; an outside collaborator's, and anyone's on a user's repository, the direct grant (the owner of a user's repository: its `ADMIN`, believed). `TRIAGE` and `MAINTAIN` show as `READ` and `WRITE` (believed: the field's enum has only `ADMIN`, `WRITE`, `READ` and `NONE`).
 
 ## Connections
 
@@ -81,4 +84,4 @@ Observed 2026-11-29 and not yet a recording: node ID formats and prefix behaviou
 
 Believed (and labelled `believed:` in the code): the order of the argument checks, the position and cursor key of a never-pushed repository in the `PUSHED_AT` order (null sorts first, key empty), `NAME` order for non-ASCII names (SQLite folds ASCII only; GitHub names are ASCII), everything about an App's bot (its `viewer`, its `members` permission), `pendingMembers` for non-owners, public-only `membersWithRole` for a non-member when some memberships are public, the owner and base-permission rows of `collaborators` beyond the owner, the `ORGANIZATION_MEMBER` rule, every other connection's argument-error wording, and the order the argument checks run in.
 
-Deferred: legacy node IDs ([backlog](../tasks/backlog/graphql-legacy-node-ids.md)), token scopes beyond the persona tokens ([backlog](../tasks/backlog/token-scopes.md)), `permissionSources` ([backlog](../tasks/backlog/graphql-permission-sources.md)).
+Deferred: legacy node IDs ([backlog](../tasks/backlog/graphql-legacy-node-ids.md)), token scopes beyond the persona tokens ([backlog](../tasks/backlog/token-scopes.md)).

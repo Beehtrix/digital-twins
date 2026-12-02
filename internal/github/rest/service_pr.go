@@ -199,7 +199,7 @@ func pullQuery(params oas.PullsListParams, owner string) (q prproj.PullQuery, em
 	switch params.State.Value {
 	case stateClosed:
 		q.States = []prdomain.State{prdomain.Closed, prdomain.Merged}
-	case "all":
+	case wordAll:
 	default:
 		q.States = []prdomain.State{prdomain.Open}
 	}

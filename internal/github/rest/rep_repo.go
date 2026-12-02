@@ -24,15 +24,7 @@ func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r org
 	if err != nil {
 		return nil, fmt.Errorf("fork count: %w", err)
 	}
-	api := x.repoAPI(r.FullName())
-	o := newObj().
-		set("id", r.ID).set("node_id", r.NodeID()).set("name", r.Name).set("full_name", r.FullName()).
-		set("owner", x.simpleUser(r.Owner)).set("private", r.Private()).
-		set("html_url", webURL+r.FullName()).set("description", optString(r.Description)).
-		set("fork", r.Fork).set("url", api)
-	for _, t := range repoTemplates() {
-		o.set(t.field, api+t.suffix)
-	}
+	o := x.simpleRepoObj(r)
 	o.set("git_url", gitURL+r.FullName()+".git").set("ssh_url", sshURL+r.FullName()+".git").
 		set("clone_url", webURL+r.FullName()+".git").set("svn_url", webURL+r.FullName()).
 		set("mirror_url", nil).set("homepage", optString(r.Homepage)).set("language", nil).
@@ -50,6 +42,23 @@ func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r org
 		o.set("pushed_at", timestamp(*r.PushedAt))
 	}
 	return o.setIf(v != "", "permissions", permissions(r.Permission)), nil
+}
+
+// simpleRepoObj is the identity of a repository and its URL templates, the
+// fields every repository representation starts with: all a repository
+// invitation shows of it (captured: org-reads), and the fields
+// minimal-repository requires.
+func (x *exchange) simpleRepoObj(r orgproj.Repo) *obj {
+	api := x.repoAPI(r.FullName())
+	o := newObj().
+		set("id", r.ID).set("node_id", r.NodeID()).set("name", r.Name).set("full_name", r.FullName()).
+		set("owner", x.simpleUser(r.Owner)).set("private", r.Private()).
+		set("html_url", webURL+r.FullName()).set("description", optString(r.Description)).
+		set("fork", r.Fork).set("url", api)
+	for _, t := range repoTemplates() {
+		o.set(t.field, api+t.suffix)
+	}
+	return o
 }
 
 // fullRepoObj is a repository's own representation: the shared fields, the

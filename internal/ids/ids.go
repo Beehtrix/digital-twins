@@ -118,6 +118,14 @@ func InvitationNode(orgID, invitationID int64) string {
 	return "OI_" + base64.RawURLEncoding.EncodeToString(buf)
 }
 
+// RepositoryInvitationNode is the node ID of a repository invitation: "RI_"
+// and the same array as InvitationNode's, with the repository's ID
+// (captured: org-reads, "RI_kwDOV_Nju84UvBKi" is invitation 347869858 to
+// repository 1475568571; one invitation, so believed beyond it).
+func RepositoryInvitationNode(repoID, invitationID int64) string {
+	return "RI" + strings.TrimPrefix(InvitationNode(repoID, invitationID), "OI")
+}
+
 // ParseNode is the inverse of Node. It accepts only the current format.
 func ParseNode(id string) (Kind, int64, error) {
 	prefix, body, ok := strings.Cut(id, "_")

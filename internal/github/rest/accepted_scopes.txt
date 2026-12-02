@@ -32,8 +32,11 @@ repos/get                                      | repo                           
 repos/list-for-org                             |                                          | -
 repos/list-for-user                            |                                          | -
 repos/list-for-authenticated-user              |                                          | -
-repos/list-collaborators                       |                                          | -
-repos/get-collaborator-permission-level        |                                          | -
+repos/list-collaborators                       |                                          | =
+repos/get-collaborator-permission-level        |                                          | =
+repos/check-collaborator                       |                                          | =
+repos/list-invitations                         |                                          | -
+repos/list-invitations-for-authenticated-user  | public_repo, repo, repo:invite           | -
 pulls/list                                     |                                          | =
 pulls/get                                      | repo                                     | =
 pulls/list-files                               |                                          | -

@@ -1,3 +1,0 @@
-# GraphQL permissionSources
-
-`RepositoryCollaboratorEdge.permissionSources` says where each collaborator's access comes from, which REST's collaborator endpoints can't (domain.md). Observed 2026-11-29 on the test org: an owner has `[{ADMIN, Organization}, {ADMIN, Repository}]`, and a member with a direct grant `[{READ, Organization}, {WRITE, Repository}]`, where `source` is an `Organization` or `Repository` (`PermissionGranter`). Card 010 left it unimplemented. The twin already has the pieces (base permission, owner, direct grant, installation level); it needs the order of the sources and what a team source would look like (teams are out of v1).

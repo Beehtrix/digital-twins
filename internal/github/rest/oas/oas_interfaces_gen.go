@@ -97,6 +97,10 @@ type ReactionsListForPullRequestReviewCommentRes interface {
 	reactionsListForPullRequestReviewCommentRes()
 }
 
+type ReposCheckCollaboratorRes interface {
+	reposCheckCollaboratorRes()
+}
+
 type ReposGetCollaboratorPermissionLevelRes interface {
 	reposGetCollaboratorPermissionLevelRes()
 }
@@ -111,6 +115,10 @@ type ReposListCollaboratorsRes interface {
 
 type ReposListForAuthenticatedUserRes interface {
 	reposListForAuthenticatedUserRes()
+}
+
+type ReposListInvitationsForAuthenticatedUserRes interface {
+	reposListInvitationsForAuthenticatedUserRes()
 }
 
 type UsersGetAuthenticatedRes interface {

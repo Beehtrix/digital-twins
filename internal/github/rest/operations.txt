@@ -32,6 +32,9 @@ repos/list-for-user
 repos/list-for-authenticated-user
 repos/list-collaborators
 repos/get-collaborator-permission-level
+repos/check-collaborator
+repos/list-invitations
+repos/list-invitations-for-authenticated-user
 apps/list-repos-accessible-to-installation
 
 # Pull requests (docs/rest-pull-requests.md)

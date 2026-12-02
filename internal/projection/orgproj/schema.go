@@ -140,6 +140,21 @@ func repoTables() []string {
 		PRIMARY KEY (repo_id, user_id)
 	) STRICT, WITHOUT ROWID`,
 
+		// Pending repository invitations (card 036), one per invitee and
+		// repository: the ID is the collaborator_invited event's sequence, the
+		// time the event's, the inviter its actor. Accepting moves the row to
+		// collaborations; whether it has expired is read against the clock.
+		`CREATE TABLE repo_invitations (
+		id INTEGER PRIMARY KEY,
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		invitee_id INTEGER NOT NULL REFERENCES actors (id),
+		inviter_id INTEGER NOT NULL REFERENCES actors (id),
+		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
+		created_at TEXT NOT NULL,
+		UNIQUE (repo_id, invitee_id)
+	) STRICT`,
+		`CREATE INDEX repo_invitations_by_invitee ON repo_invitations (invitee_id, id)`,
+
 		// The viewer's effective permission on a repository, for every actor that
 		// can act (users and bots) who has at least read, computed by the
 		// permissions system with orgdomain's rule. A repository is visible to a
