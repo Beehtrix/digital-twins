@@ -13,7 +13,11 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/story"
 )
 
 // The oracles recompute derived state with code other than the systems', and
@@ -47,6 +51,69 @@ func TestDomainAgreesWithProjection(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkDomainAgreement(t, events, []string{"acme/api", "acme/ops"})
+}
+
+// TestLabAgreesWithProjection runs the same oracle over the lab world, whose
+// merge-gate and review-extras chapters hold what the base world lacks: a
+// review rule that gates merges, a moving base, a conflict and its
+// resolution, and pending reviews.
+func TestLabAgreesWithProjection(t *testing.T) {
+	t.Parallel()
+
+	w, err := lab.Tell()
+	if err != nil {
+		t.Fatal(err)
+	}
+	events, err := w.Events()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkDomainAgreement(t, events, []string{lab.SandboxA, lab.SandboxB})
+}
+
+// TestStaleApprovals checks the two ways an approval goes stale under a rule
+// that dismisses them, through the same oracle: a push to the pull request's
+// head, and another pull request merged into its head (believed: a head move
+// like a push, as mergeability treats it).
+func TestStaleApprovals(t *testing.T) {
+	t.Parallel()
+
+	w := story.New(start(), story.WithStep(time.Second))
+	for _, u := range []string{"alice", "bob", "carol"} {
+		w.User(u)
+	}
+	acme := w.Org("acme", "alice")
+	acme.Member("bob")
+	acme.Member("carol")
+	acme.Repo("api").AutoInit().Collaborator("bob", orgdomain.Write).Collaborator("carol", orgdomain.Write)
+	api := w.Repo("acme/api").By("alice")
+	api.RequireReviews("main", 1, true)
+	api.Branch("feature").From("main").By("bob").Push(story.Commit("Feature").File("f.txt", "f\n"))
+	feature := api.OpenPR("bob", "Feature").Head("feature")
+	feature.Number() // opened by bob
+	feature.By("alice").Approve("")
+	api.Branch("feature").By("bob").Push(story.Commit("More").File("g.txt", "g\n")) // stale
+	feature.By("alice").Approve("Again.")
+	api.Branch("fix").From("feature").By("carol").Push(story.Commit("Fix").File("h.txt", "h\n"))
+	fix := api.OpenPR("carol", "Fix").Head("fix").Base("feature")
+	fix.Number()
+	fix.By("alice").Merge(gitmodel.MergeCommit) // stale again
+	events, err := w.Events()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkDomainAgreement(t, events, []string{"acme/api"})
+
+	tw := newTwin(t)
+	tw.replay(events, func(int, eventlog.Event) {})
+	const where = ` FROM pulls p JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = 'acme/api' AND p.number = 1`
+	if got := tw.strings(`SELECT COALESCE(p.review_decision, '')` + where); got[0] != prproj.DecisionReviewRequired {
+		t.Errorf("#1's reviewDecision = %q, want %s", got[0], prproj.DecisionReviewRequired)
+	}
+	if got := tw.strings(`SELECT count(*) FROM reviews x JOIN pulls p ON p.id = x.pull_id JOIN repos r ON r.id = p.repo_id
+		WHERE r.full_name_key = 'acme/api' AND p.number = 1 AND x.dismissed = 1`); got[0] != "2" {
+		t.Errorf("#1 has %s dismissed approvals, want 2", got[0])
+	}
 }
 
 func checkDomainAgreement(t *testing.T, events []eventlog.Event, repos []string) {
@@ -129,6 +196,9 @@ func (w *twin) checkPull(step int, ev eventlog.Event, repo string, number int) {
 	// The merge gate's conflict check is the mergeable system's test merge,
 	// while the pull request is open (a closed one keeps its last).
 	if want.State == prdomain.Open {
+		if want.TestMergeErr != nil {
+			w.t.Fatalf("step %d (%s): %s#%d: %v", step, ev.Type(), repo, number, want.TestMergeErr)
+		}
 		if got := value(`COALESCE(p.conflicting, -1)`); got != flag(len(want.Conflicts) > 0) {
 			w.t.Fatalf("step %d (%s): %s#%d conflicting: projection %s, domain %v", step, ev.Type(), repo, number, got, want.Conflicts)
 		}

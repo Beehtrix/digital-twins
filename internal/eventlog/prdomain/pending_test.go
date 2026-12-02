@@ -23,7 +23,10 @@ func carolsPending(w *story.World) *story.Review {
 func TestPendingReviewRejections(t *testing.T) {
 	t.Parallel()
 
-	var pending *story.Review
+	var (
+		pending *story.Review
+		thread  int64
+	)
 	start := func(w *story.World) { pending = carolsPending(w) }
 	submit := func(actor string, state prdomain.ReviewState, cs ...prdomain.InlineComment) func() (string, eventlog.Payload) {
 		return func() (string, eventlog.Payload) {
@@ -44,6 +47,15 @@ func TestPendingReviewRejections(t *testing.T) {
 	}{
 		{"a second pending review", start, func() (string, eventlog.Payload) {
 			return "carol", prdomain.ReviewStarted{Repo: "acme/api", Number: 1, Body: "again"}
+		}, eventlog.ErrExists},
+		{"a direct review beside a pending one", start, func() (string, eventlog.Payload) {
+			return "carol", reviewOf(prdomain.Approved, "")
+		}, eventlog.ErrExists},
+		{"a reply beside a pending review", func(w *story.World) {
+			thread = w.Repo("acme/api").PR(1).By("alice").ReviewComment("", story.Inline("a.txt", 1, "look")).Comment(0)
+			start(w)
+		}, func() (string, eventlog.Payload) {
+			return "carol", reviewOf(prdomain.Commented, "", prdomain.InlineComment{ReplyTo: thread, Body: "seen it"})
 		}, eventlog.ErrExists},
 		{"someone else submits it", start, submit("alice", prdomain.Commented), eventlog.ErrReference},
 		{"submitted with comments of its own", start, submit("carol", prdomain.Commented, story.Inline("a.txt", 1, "late")), eventlog.ErrInvalid},

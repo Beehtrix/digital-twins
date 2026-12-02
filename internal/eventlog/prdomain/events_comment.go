@@ -173,6 +173,14 @@ func (c InlineComment) SideOrDefault() Side {
 // replaces the pending one (captured 2026-12-02, review-extras). The review
 // and its comments keep their IDs and their creation times.
 //
+// Without Review, a reviewer with a pending review is refused, a reply in a
+// thread too (believed: GitHub's 422 "User can only have one pending review
+// per pull request", which REST's review and review comment creation and
+// GraphQL's addPullRequestReview answer). So a reviewer's reviews are
+// submitted in the order they were made, and ranking them by ID (a pending
+// review's is its start's sequence) ranks them by submission, as
+// reviewDecision and latestReviews need.
+//
 // The pull request's author can't approve or request changes on it
 // (believed: GitHub refuses it). A review on a closed or merged pull request
 // is allowed (believed: no source forbids it). A review that says nothing (no
@@ -205,6 +213,9 @@ func (p ReviewSubmitted) check(d *Domain, ev eventlog.Event) error {
 	}
 	if p.Review != 0 {
 		return p.checkPending(pr, ev)
+	}
+	if id, ok := pr.pendingOf(ev.Actor); ok {
+		return fmt.Errorf("%w: %q has pending review %d on #%d, so can't review it again until that is submitted or deleted", eventlog.ErrExists, ev.Actor, id, p.Number)
 	}
 	if p.State != Approved && p.Body == "" && len(p.Comments) == 0 {
 		return fmt.Errorf("%w: a %s review needs a body or a comment", eventlog.ErrInvalid, p.State)

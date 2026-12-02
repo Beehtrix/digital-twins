@@ -321,9 +321,11 @@ type PullInfo struct {
 	HeadSHA string
 	// Decision is reviewDecision as the merge gate counts it (one of the
 	// Decision constants, "" for null), and Conflicts the paths its test
-	// merge into the base's tip conflicts on now (merge.go).
-	Decision  string
-	Conflicts []string
+	// merge into the base's tip conflicts on now (merge.go), or
+	// TestMergeErr why that test merge failed.
+	Decision     string
+	Conflicts    []string
+	TestMergeErr error
 }
 
 // Pull returns what the index says of pull request number in a repository.
@@ -345,7 +347,8 @@ func (d *Domain) Pull(repo string, number int) (PullInfo, bool) {
 			info.Files = append(info.Files, f.Path)
 		}
 	}
-	info.Decision, info.Conflicts = d.decision(rs, pr, repo), d.conflicts(rs, pr)
+	info.Decision = d.decision(rs, pr, repo)
+	info.Conflicts, info.TestMergeErr = d.conflicts(rs, pr)
 	return info, true
 }
 

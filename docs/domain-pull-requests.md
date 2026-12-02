@@ -78,7 +78,7 @@ A proposal to merge a head branch into a base branch of one repository, with its
 | `pr_opened` (base branch, head branch and commit, title, body, draft) | Read on the base repo. Same-repo head needs write; a fork head needs read on the fork | Creates the PR with the next number, state `open`, `createdAt` the event's time |
 | `pr_edited` (title, body, base branch) | The author, or write | Changes the fields. A base change can change the diff and the merge base |
 | `pr_closed`, `pr_reopened` | The author, or write | `closed`, `closedAt`. Reopening clears `closedAt` (believed) |
-| `pr_merged` (method: merge, squash, rebase; the merge commit's SHA) | Write, and the rules in [mergeability](#mergeability) | `merged`, `mergedAt` equal to `closedAt` (observed: `MergedEvent` and `ClosedEvent` in the same second), `mergedBy`, `mergeCommit`. The twin makes the merge in git (card 031) |
+| `pr_merged` (method: merge, squash, rebase; the merge commit's SHA) | Write, and the rules in [mergeability](#mergeability) | `merged`, `mergedAt` equal to `closedAt` (observed: `MergedEvent` and `ClosedEvent` in the same second), `mergedBy`, `mergeCommit`. The twin makes the merge in git (card 031). A base that is another open PR's head moves that PR's head, as a push would for its test merge and stale approvals (believed) |
 | `pr_ready_for_review`, `pr_converted_to_draft` | The author, or write | `isDraft` |
 | `pr_labeled`, `pr_unlabeled` (label) | Triage | The labels |
 | `pr_milestoned`, `pr_demilestoned` (milestone) | Triage | The milestone |
@@ -287,7 +287,8 @@ Where the twin goes beyond the captures (**believed**, each a question for the t
 
 - **Only reviewers with write count**, judged by their permission now, so granting or removing write changes the decision at once. This explains both of the sample's anomalies above (approvals that left it null, the change request an approval outvoted), but no capture has a reviewer without write.
 - **A rule requiring 0 approvals is no rule** for the decision (null until a verdict); its `dismiss_stale_reviews` still applies.
-- **Stale dismissal** happens on a push to the head of an open PR only: not a push to the base, nor to the head of a closed PR. A stale-dismissed review has no dismissal message or actor, and can't be dismissed again.
+- **Stale dismissal** happens when the head of an open PR moves: a push to it, or another PR merged into it (the merge is a head move as for [mergeability](#mergeability); only the push is captured). Not a push to the base, nor to the head of a closed PR. A stale-dismissed review has no dismissal message or actor, and can't be dismissed again.
+- **A reviewer's reviews rank by ID**, which is submission order: a pending review's ID is its start's, but while it is pending its author can't submit another review or reply (believed: GitHub's 422 "User can only have one pending review per pull request"; [pending reviews](#pending-reviews-file-level-comments-and-dismissals)), so nothing of theirs can come between its start and its submission. One function, `prdomain.Decide`, applies these rules for both the projection's `reviews` system and the merge gate.
 - **Closed and merged PRs keep following** their reviews, their reviewers' permissions and their base branch's rule (rule 8 captures only that the decision survives the close and merge).
 - **A merge is refused** under an unmet rule unless by an admin (captured, merge-gate; [Mergeability](#mergeability)).
 
@@ -373,7 +374,7 @@ Card 034, from the `review-extras` capture (2026-12-02, [raw captures](raw-captu
 
 **A dismissal** of bravo's `CHANGES_REQUESTED` by admin made it `DISMISSED` on both APIs (`submitted_at` kept, `updatedAt` the dismissal's) and `reviewDecision` null again (no rule on sandbox-a), as [rule 3](#review-decision) says; `latestReviews` listed it `DISMISSED`.
 
-What the twin doesn't copy, declared in the [replay](fidelity.md): REST's `review_comments` counted bravo's pending comment in alpha's read a second after it was made (and not bravo's own at 5 s, nor admin's later pending comment), and lagged admin's file-level comment by a read; the file-level comment's delayed bump was still unseen 10 s after it; after the change request `latestReviews` put the older review first ([review decision](#review-decision)). believed, not captured: one pending review per reviewer per pull request (GitHub's 422); an empty one may be started; a pending review can't be edited, nor its comments answered, deleted alone, resolved or reacted to (the twin models it started, submitted or deleted whole).
+What the twin doesn't copy, declared in the [replay](fidelity.md): REST's `review_comments` counted bravo's pending comment in alpha's read a second after it was made (and not bravo's own at 5 s, nor admin's later pending comment), and lagged admin's file-level comment by a read; the file-level comment's delayed bump was still unseen 10 s after it; after the change request `latestReviews` put the older review first ([review decision](#review-decision)). believed, not captured: one pending review per reviewer per pull request (GitHub's 422), and no other review or reply from them beside it (the same 422); an empty one may be started; a pending review can't be edited, nor its comments answered, deleted alone, resolved or reacted to (the twin models it started, submitted or deleted whole).
 
 ## Reactions
 

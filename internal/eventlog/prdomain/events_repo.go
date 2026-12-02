@@ -440,10 +440,15 @@ func (p CommitsPushed) apply(d *Domain, ev eventlog.Event) {
 		store.Add(c)
 	}
 	store.SetBranch(p.Branch, commits[len(commits)-1].SHA)
-	// The approvals the push makes stale are dismissed, as the projection's
-	// reviews system dismisses them, so a review_dismissed of one is refused.
+	rs.dismissStale(p.Branch)
+}
+
+// dismissStale dismisses the approvals a move of branch makes stale (a push
+// to it, or a merge into it), as the projection's reviews system dismisses
+// them, so a review_dismissed of one is refused.
+func (rs *repoState) dismissStale(branch string) {
 	for _, pr := range rs.prs {
-		if pr.state != Open || pr.head != p.Branch || !rs.rules[pr.base].DismissStale {
+		if pr.state != Open || pr.head != branch || !rs.rules[pr.base].DismissStale {
 			continue
 		}
 		for _, r := range pr.reviews {

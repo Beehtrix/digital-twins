@@ -92,7 +92,11 @@ func (p PRMerged) check(d *Domain, ev eventlog.Event) error {
 	if p.SHA != "" && p.SHA != head {
 		return fmt.Errorf("%w: %w: #%d's head is %s, not %s", eventlog.ErrNotAllowed, ErrHeadModified, p.Number, head, p.SHA)
 	}
-	if conflicts := d.conflicts(a.rs, pr); len(conflicts) > 0 {
+	conflicts, err := d.conflicts(a.rs, pr)
+	if err != nil {
+		return err
+	}
+	if len(conflicts) > 0 {
 		return fmt.Errorf("%w: %w: #%d: %s", eventlog.ErrNotAllowed, ErrMergeConflicts, p.Number, strings.Join(conflicts, ", "))
 	}
 	if err := d.reviewGate(a, pr, p.Repo); err != nil {
@@ -125,22 +129,23 @@ func MergeRefusal(err error, method gitmodel.MergeMethod, required int) (status 
 
 // conflicts are the paths that conflict when the pull request's head is
 // merged into its base now: GitHub's test merge, the same one the projection
-// makes (mergeable.go).
-func (d *Domain) conflicts(rs *repoState, pr *pull) []string {
+// makes (mergeable.go). There are none without a base or a head branch; the
+// test merge failing (a commit missing from the store) is an error.
+func (d *Domain) conflicts(rs *repoState, pr *pull) ([]string, error) {
 	g := d.git(rs)
 	base, ok := g.Tip(pr.base)
 	if !ok {
-		return nil
+		return nil, nil
 	}
 	head, _, ok := d.span(rs, pr)
 	if !ok {
-		return nil
+		return nil, nil
 	}
 	_, conflicts, err := g.TestMerge(base.SHA, head)
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("test merge of #%d: %w", pr.number, err)
 	}
-	return conflicts
+	return conflicts, nil
 }
 
 // reviewGate refuses a merge into a branch whose review rule isn't met: a
@@ -168,37 +173,63 @@ const (
 	DecisionReviewRequired   = "REVIEW_REQUIRED"
 )
 
-// decision is the pull request's reviewDecision from the index, by the rules
-// the projection's reviews system computes it with (docs/domain-pull-
-// requests.md "Review decision"): each reviewer with write's latest approval
-// or change request is their vote, a dismissed one no vote; a standing change
-// request wins; under a rule, enough approvals approve and fewer leave it
-// REVIEW_REQUIRED; without one it is "" until a verdict. The merge gate
-// reads it here because a command can't read the projection; a test checks
-// the two agree after every event.
+// decision is the pull request's reviewDecision from the index, by Decide,
+// as the projection's reviews system computes it from its tables. The merge
+// gate reads it here because a command can't read the projection; a test
+// checks the two agree after every event.
 func (d *Domain) decision(rs *repoState, pr *pull, repo string) string {
-	votes := map[string]*review{}
+	var votes []Vote
 	for _, id := range slices.Sorted(maps.Keys(pr.reviews)) {
 		r := pr.reviews[id]
-		if r.state != Approved && r.state != ChangesRequested {
+		if perm, _ := d.org.Permission(r.author, repo); r.pending || !perm.AtLeast(orgdomain.Write) {
 			continue
 		}
-		if perm, _ := d.org.Permission(r.author, repo); !perm.AtLeast(orgdomain.Write) {
-			continue
+		votes = append(votes, Vote{Reviewer: fold(r.author), State: r.state, Dismissed: r.dismissed})
+	}
+	return Decide(rs.rules[pr.base].RequiredApprovals, votes)
+}
+
+// Vote is a submitted review as reviewDecision counts it: who wrote it (any
+// key that tells reviewers apart), its state and whether it is dismissed.
+type Vote struct {
+	Reviewer  string
+	State     ReviewState
+	Dismissed bool
+}
+
+// Decide is reviewDecision (docs/domain-pull-requests.md "Review decision"),
+// the one rule the domain's merge gate and the projection's reviews system
+// both use. reviews are the submitted reviews of reviewers with write, in ID
+// order, which is submission order (a reviewer has one pending review and
+// can't review beside it, ReviewSubmitted); required is the number of
+// approvals the base branch's rule requires, 0 for no rule.
+//
+// Rule 1: each reviewer's latest approval or change request, dismissed or
+// not, is their vote; a comment never replaces one, and a dismissed one is no
+// vote (rule 3). A standing change request wins (rule 2); under a rule,
+// enough approvals approve and fewer leave it REVIEW_REQUIRED (rules 4 and
+// 5); without one it is "" (GraphQL's null) until someone gives a verdict,
+// then the verdict (rule 4). It is worked out whatever the pull request's
+// state, so it persists after close and merge (rule 8) and a rule change
+// applies at once (rule 9). believed: a rule requiring no approvals behaves
+// as no rule.
+func Decide(required int, reviews []Vote) string {
+	latest := map[string]Vote{}
+	for _, v := range reviews {
+		if v.State == Approved || v.State == ChangesRequested {
+			latest[v.Reviewer] = v
 		}
-		votes[fold(r.author)] = r
 	}
 	approvals, changes := 0, false
-	for _, r := range votes {
+	for _, v := range latest {
 		switch {
-		case r.dismissed:
-		case r.state == Approved:
+		case v.Dismissed:
+		case v.State == Approved:
 			approvals++
 		default:
 			changes = true
 		}
 	}
-	required := rs.rules[pr.base].RequiredApprovals
 	switch {
 	case changes:
 		return DecisionChangesRequested
@@ -337,4 +368,5 @@ func (p PRMerged) apply(d *Domain, ev eventlog.Event) {
 	}
 	g.SetBranch(pr.base, commits[len(commits)-1].SHA)
 	pr.state = Merged
+	rs.dismissStale(pr.base) // the base may be another pull request's head
 }
