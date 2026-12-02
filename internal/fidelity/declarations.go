@@ -18,7 +18,7 @@ const (
 	causeAsync       = "GitHub's asynchronous writes and bumps"
 	causeMergeable   = "GitHub's mergeable window after a push varies"
 	causeSortLag     = "GitHub's sort key lags updatedAt for a few seconds"
-	causeLatestOrder = "GitHub's latestReviews order once followed no rule"
+	causeLatestOrder = "GitHub's latestReviews order sometimes follows no rule"
 	causeEdge        = "some errors come from GitHub's edge, with its headers"
 	causeTieOrder    = "GitHub's same-second order on repository-wide comment lists follows no rule"
 	causeCountTie    = "GitHub's order among issues with the same comment count follows no rule"

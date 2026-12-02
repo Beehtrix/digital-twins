@@ -519,7 +519,7 @@ func TestPagingCursors(t *testing.T) {
 	// Reviews are chronological, ties by ID.
 	for i := 1; i < len(all.Items); i++ {
 		a, b := all.Items[i-1], all.Items[i]
-		if a.SubmittedAt.After(b.SubmittedAt) || (a.SubmittedAt.Equal(b.SubmittedAt) && a.ID > b.ID) {
+		if a.SubmittedAt.After(*b.SubmittedAt) || (a.SubmittedAt.Equal(*b.SubmittedAt) && a.ID > b.ID) {
 			t.Errorf("reviews out of order: %d (%s) before %d (%s)", a.ID, a.SubmittedAt, b.ID, b.SubmittedAt)
 		}
 	}

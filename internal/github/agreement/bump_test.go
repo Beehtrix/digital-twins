@@ -279,7 +279,7 @@ var (
 )
 
 func bumpCases() []bumpCase {
-	return slices.Concat(pullCases(), commentCases(), repoCases(), orgCases())
+	return slices.Concat(pullCases(), commentCases(), pendingCases(), repoCases(), orgCases())
 }
 
 // pullCases are what is done to a pull request itself, and pushes.
@@ -396,6 +396,18 @@ func commentCases() []bumpCase {
 			b.t.Fatal("acme/api#3 has no reply to delete")
 			return ""
 		}, want: pr3},
+	}
+}
+
+// pendingCases are a pending review started and deleted, which bump nothing
+// (captured 2026-12-02, review-extras: card 034).
+func pendingCases() []bumpCase {
+	return []bumpCase{
+		{name: "review started", typ: "review_started", event: fixed(`{"actor":"owen","type":"review_started","payload":{` + p3 + `,"body":"Draft.","comments":[{"path":"config.go","subject_type":"file","body":"About the file."}]}}`), want: nothing},
+		{name: "review deleted", typ: "review_deleted", event: func(b *bumpRun) string {
+			id := b.find("/repos/acme/api/pulls/3/reviews?per_page=100", func(x map[string]any) bool { return x["state"] == "PENDING" })
+			return fmt.Sprintf(`{"actor":"owen","type":"review_deleted","payload":{`+p3+`,"review":%d}}`, id)
+		}, want: nothing},
 	}
 }
 

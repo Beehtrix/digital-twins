@@ -522,7 +522,12 @@ func InlineLeft(path string, line int, body string) prdomain.InlineComment {
 	return prdomain.InlineComment{Path: path, Line: line, Side: prdomain.Left, Body: body}
 }
 
-// Review is a submitted review.
+// FileComment is a comment of a review on a new thread about a whole file.
+func FileComment(path, body string) prdomain.InlineComment {
+	return prdomain.InlineComment{Path: path, SubjectType: prdomain.OnFile, Body: body}
+}
+
+// Review is a review: submitted, or pending until Submit.
 type Review struct {
 	pr       *PR
 	id       int64
@@ -541,6 +546,28 @@ func (p *PR) Review(state prdomain.ReviewState, body string, comments ...prdomai
 	p.w.settle()
 	ev := p.w.emitEvent(p.actor, prdomain.ReviewSubmitted{Repo: p.repo, Number: p.number, State: state, Body: body, Comments: comments})
 	return &Review{pr: p, id: ev.Seq, comments: len(comments)}
+}
+
+// StartReview starts a pending review, with an optional body and inline
+// comments, that only its author sees until Submit.
+func (p *PR) StartReview(body string, comments ...prdomain.InlineComment) *Review {
+	p.w.settle()
+	ev := p.w.emitEvent(p.actor, prdomain.ReviewStarted{Repo: p.repo, Number: p.number, Body: body, Comments: comments})
+	return &Review{pr: p, id: ev.Seq, comments: len(comments)}
+}
+
+// Submit submits a pending review with a verdict; a body, if not empty,
+// replaces the one it was started with.
+func (r *Review) Submit(state prdomain.ReviewState, body string) *Review {
+	r.pr.w.settle()
+	r.pr.w.emit(r.pr.actor, prdomain.ReviewSubmitted{Repo: r.pr.repo, Number: r.pr.number, Review: r.id, State: state, Body: body})
+	return r
+}
+
+// Delete deletes a pending review (its author).
+func (r *Review) Delete() {
+	r.pr.w.settle()
+	r.pr.w.emit(r.pr.actor, prdomain.ReviewDeleted{Repo: r.pr.repo, Number: r.pr.number, Review: r.id})
 }
 
 // Approve submits an approving review.

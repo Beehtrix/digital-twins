@@ -19,8 +19,9 @@ const (
 // tellStory is a pull request world with at least one event of every type of
 // the domain, told with the builder (so every event passed validation): two
 // repositories, five people, an App's bot, pull requests that are merged,
-// closed and open, reviews of every state, threads that are replied to,
-// resolved and outdated, reactions, and a force push. step is how far the
+// closed and open, reviews of every state (pending ones too), threads that
+// are replied to, resolved and outdated, a file-level one, reactions, and a
+// force push. step is how far the
 // clock moves per event, 0 for same-second ties.
 func tellStory(step time.Duration) *story.World {
 	w := story.New(start(), story.WithStep(step))
@@ -120,6 +121,12 @@ func forcePushed(api *story.RepoRef) {
 		story.Commit("Tidy").File("d.txt", "d\n"),
 	)
 	pr3.By("carol").Review(prdomain.Commented, "Looks like a rebase.")
+	// A pending review submitted later, around a file-level comment, and
+	// one started and deleted (card 034).
+	pending := pr3.By("dave").StartReview("Draft thoughts", story.Inline("d.txt", 1, "why d?"))
+	pr3.By("carol").ReviewComment("", story.FileComment("c.txt", "The whole file"))
+	pending.Submit(prdomain.Approved, "")
+	pr3.By("erin").StartReview("", story.Inline("c.txt", 1, "never sent")).Delete()
 	pr3.By("alice").Mergeability(true)
 }
 

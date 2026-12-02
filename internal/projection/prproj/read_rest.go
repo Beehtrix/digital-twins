@@ -136,7 +136,9 @@ func (r *Reader) HasMilestone(ctx context.Context, v Viewer, repo string, number
 
 // PullReviewComments lists a pull request's review comments as REST's
 // /pulls/{n}/comments does: replies and outdated ones included, by ID
-// ascending unless sorted, with since.
+// ascending unless sorted, with since. Pending comments are left out, even
+// for their author (captured 2026-12-02: bravo's list was empty while its
+// comment was pending).
 func (r *Reader) PullReviewComments(ctx context.Context, v Viewer, pullID int64, q CommentQuery) (projection.Paged[ReviewComment], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
@@ -147,14 +149,15 @@ func (r *Reader) PullReviewComments(ctx context.Context, v Viewer, pullID int64,
 		return projection.Paged[ReviewComment]{}, err
 	}
 	return e.reviewCommentsIn(ctx, commentScope{
-		repoID: ref.RepoID, cond: `c.pull_id = ?`, args: []any{pullID},
+		repoID: ref.RepoID, cond: `c.pull_id = ? AND ` + published, args: []any{pullID},
 		ref: func(int64) (PullRef, error) { return ref, nil },
 	}, q)
 }
 
 // RepoReviewComments lists the review comments of every pull request of the
-// repository "owner/name", as REST's /pulls/comments does. An unknown or
-// hidden repository is ErrNotFound.
+// repository "owner/name", as REST's /pulls/comments does, without pending
+// ones as PullReviewComments (believed: the same rule). An unknown or hidden
+// repository is ErrNotFound.
 func (r *Reader) RepoReviewComments(ctx context.Context, v Viewer, repo string, q CommentQuery) (projection.Paged[ReviewComment], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
@@ -164,7 +167,7 @@ func (r *Reader) RepoReviewComments(ctx context.Context, v Viewer, repo string, 
 	if err != nil {
 		return projection.Paged[ReviewComment]{}, err
 	}
-	return e.reviewCommentsIn(ctx, commentScope{repoID: repoID, cond: `p.repo_id = ?`, args: []any{repoID}, ref: e.cachedRef(ctx)}, q)
+	return e.reviewCommentsIn(ctx, commentScope{repoID: repoID, cond: `p.repo_id = ? AND ` + published, args: []any{repoID}, ref: e.cachedRef(ctx)}, q)
 }
 
 // visibleRepo is the ID of the repository "owner/name" if the viewer can read

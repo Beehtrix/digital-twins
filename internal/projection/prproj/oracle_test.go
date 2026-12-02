@@ -163,8 +163,9 @@ func checkCounts(t *testing.T, events []eventlog.Event) {
 			want := []string{
 				f[0],
 				count(`SELECT count(*) FROM issue_comments WHERE pull_id = ?`),
-				count(`SELECT count(*) FROM review_comments WHERE pull_id = ?`),
-				count(`SELECT count(*) FROM reviews WHERE pull_id = ?`),
+				// A pending review and its comments count for nobody.
+				count(`SELECT count(*) FROM review_comments c JOIN reviews r ON r.id = c.review_id WHERE c.pull_id = ? AND r.state <> 'pending'`),
+				count(`SELECT count(*) FROM reviews WHERE pull_id = ? AND submitted_at IS NOT NULL`),
 				count(`SELECT count(*) FROM pull_commits WHERE pull_id = ?`),
 				count(`SELECT count(*) FROM pull_files WHERE pull_id = ?`),
 				count(`SELECT COALESCE(sum(additions), 0) FROM pull_files WHERE pull_id = ?`),
@@ -293,7 +294,7 @@ func TestChildUpdatedAtFollowsTheDoc(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		o := &childOracle{updated: map[string]string{}, labels: map[string]int64{}, milestones: map[string]int64{}, opened: map[string]int{}, emptiable: map[int64]int{}}
+		o := &childOracle{updated: map[string]string{}, labels: map[string]int64{}, milestones: map[string]int64{}, opened: map[string]int{}, emptiable: map[int64]int{}, pending: map[int64]int{}}
 		w := newTwin(t)
 		w.replay(events, func(i int, ev eventlog.Event) {
 			o.apply(ev)
@@ -322,6 +323,8 @@ type childOracle struct {
 	// emptiable is, per comment-only review with no body, how many comments
 	// it has left: at none GitHub deletes it (observed 2026-11-29).
 	emptiable map[int64]int
+	// pending is, per pending review, how many comments it has.
+	pending map[int64]int
 }
 
 func (o *childOracle) apply(ev eventlog.Event) {
@@ -337,14 +340,33 @@ func (o *childOracle) apply(ev eventlog.Event) {
 		o.updated[id("issue comment", p.Comment)] = at
 	case prdomain.IssueCommentDeleted:
 		delete(o.updated, id("issue comment", p.Comment))
-	case prdomain.ReviewSubmitted:
+	case prdomain.ReviewStarted:
 		o.updated[id("review", ev.Seq)] = at
 		for i := range p.Comments {
 			o.updated[id("review comment", ev.Seq*1000+int64(i)+1)] = at
 		}
-		if p.State == prdomain.Commented && p.Body == "" {
+		o.pending[ev.Seq] = len(p.Comments)
+	case prdomain.ReviewSubmitted:
+		// Submitting a pending review moves it and its comments to the
+		// submission (captured 2026-12-02).
+		review, n := ev.Seq, len(p.Comments)
+		if p.Review != 0 {
+			review, n = p.Review, o.pending[p.Review]
+			delete(o.pending, p.Review)
+		}
+		o.updated[id("review", review)] = at
+		for i := range n {
+			o.updated[id("review comment", review*1000+int64(i)+1)] = at
+		}
+		if p.Review == 0 && p.State == prdomain.Commented && p.Body == "" {
 			o.emptiable[ev.Seq] = len(p.Comments)
 		}
+	case prdomain.ReviewDeleted:
+		delete(o.updated, id("review", p.Review))
+		for i := range o.pending[p.Review] {
+			delete(o.updated, id("review comment", p.Review*1000+int64(i)+1))
+		}
+		delete(o.pending, p.Review)
 	case prdomain.ReviewDismissed:
 		o.updated[id("review", p.Review)] = at
 	case prdomain.ReviewEdited:

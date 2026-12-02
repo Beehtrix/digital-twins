@@ -127,10 +127,12 @@ func isCrossRepository(prproj.Pull) bool { return false }
 // such flag), so false is true for every label the model can produce.
 func isDefaultLabel(prproj.Label) bool { return false }
 
-// threadSubjectType is whether a thread is on a line or a whole file. The
-// twin has file-level comments in neither its events nor its tables (backlog:
-// review-comment-extras), so every thread is on a line.
-func threadSubjectType(prproj.Thread) model.PullRequestReviewThreadSubjectType {
+// threadSubjectType is whether a thread is on a line or a whole file (card
+// 034).
+func threadSubjectType(t prproj.Thread) model.PullRequestReviewThreadSubjectType {
+	if t.SubjectType == prdomain.OnFile {
+		return model.PullRequestReviewThreadSubjectTypeFile
+	}
 	return model.PullRequestReviewThreadSubjectTypeLine
 }
 
@@ -287,6 +289,7 @@ func reviewState(s prproj.ReviewState) (model.PullRequestReviewState, error) {
 	case prproj.ReviewDismissed:
 		return model.PullRequestReviewStateDismissed, nil
 	case prproj.ReviewPending:
+		return model.PullRequestReviewStatePending, nil
 	}
 	return "", fmt.Errorf("%w: review state %q", ErrUnexpected, s)
 }
@@ -300,10 +303,12 @@ func reviewModel(rv prproj.Review) (*model.PullRequestReview, error) {
 		return nil, err
 	}
 	path := fmt.Sprintf("%s#pullrequestreview-%d", rv.WebPath(), rv.ID)
-	at := timestamp(rv.SubmittedAt) // the twin's created, published and submitted times are one (no pending reviews)
+	// publishedAt is the creation, pending or not (captured 2026-12-02: a
+	// review started at 04:08:49 and submitted at 04:09:11 read 04:08:49).
+	created := timestamp(rv.CreatedAt)
 	return &model.PullRequestReview{
 		ID: rv.NodeID(), DatabaseID: intp(rv.ID), Author: actorModel(rv.Author), AuthorAssociation: association(rv.AuthorAssociation),
-		State: state, Body: rv.Body, SubmittedAt: &at, CreatedAt: at, UpdatedAt: timestamp(rv.UpdatedAt), PublishedAt: &at,
+		State: state, Body: rv.Body, SubmittedAt: optionalTimestamp(rv.SubmittedAt), CreatedAt: created, UpdatedAt: timestamp(rv.UpdatedAt), PublishedAt: &created,
 		LastEditedAt: optionalTimestamp(rv.LastEditedAt),
 		URL:          webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
 	}, nil
@@ -349,16 +354,24 @@ func threadModel(t prproj.Thread) (*model.PullRequestReviewThread, error) {
 	return m, nil
 }
 
+// reviewCommentModel is a review comment. publishedAt is its review's
+// submission, null while pending (captured 2026-12-02); a file-level comment
+// has no line here (line and originalLine null, captured), though REST and the
+// thread read 1.
 func reviewCommentModel(c prproj.ReviewComment) *model.PullRequestReviewComment {
 	path := fmt.Sprintf("%s#discussion_r%d", c.WebPath(), c.ID)
-	return &model.PullRequestReviewComment{
+	m := &model.PullRequestReviewComment{
 		ID: c.NodeID(), DatabaseID: intp(c.ID), Author: actorModel(c.Author), AuthorAssociation: association(c.AuthorAssociation),
 		Body: c.Body, Path: c.Path, Line: c.Line, OriginalLine: &c.OriginalLine, StartLine: c.StartLine, OriginalStartLine: c.OriginalStartLine,
 		Position: &c.Position, OriginalPosition: c.OriginalPosition, Outdated: c.Outdated, DiffHunk: c.DiffHunk,
 		CreatedAt: timestamp(c.CreatedAt), UpdatedAt: timestamp(c.UpdatedAt),
-		PublishedAt: new(timestamp(c.CreatedAt)), LastEditedAt: optionalTimestamp(c.LastEditedAt),
+		PublishedAt: optionalTimestamp(c.PublishedAt), LastEditedAt: optionalTimestamp(c.LastEditedAt),
 		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
 	}
+	if c.SubjectType == prdomain.OnFile {
+		m.Line, m.OriginalLine = nil, nil
+	}
+	return m
 }
 
 func reactionContent(c prdomain.Content) (model.ReactionContent, error) {

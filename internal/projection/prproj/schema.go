@@ -265,22 +265,25 @@ func conversationTables() []string {
 	) STRICT`,
 		`CREATE INDEX issue_comments_by_pull ON issue_comments (pull_id, id)`,
 
-		// state is the verdict submitted; dismissed says a dismissal followed:
-		// a review_dismissed event (with its message and who), or a push that
-		// made an approval stale under a rule that dismisses them (the reviews
-		// system: no message or actor, and updated_at the push's time).
-		// created and published times are submitted_at in the twin
-		// (docs/domain-pull-requests.md "Reviews": pending reviews are not
-		// modelled); updated_at starts there and the bump rules move it (a
-		// dismissal, captured). commit_sha is the head when it was submitted.
+		// state is the verdict submitted, or pending until it is (card 034:
+		// only the author sees a pending review); dismissed says a dismissal
+		// followed: a review_dismissed event (with its message and who), or a
+		// push that made an approval stale under a rule that dismisses them
+		// (the reviews system: no message or actor, and updated_at the push's
+		// time). created_at is when it was started (the submission, for a
+		// review submitted at once), and is also GraphQL's publishedAt
+		// (captured); submitted_at is NULL while pending. updated_at starts at
+		// creation and the submission and the bump rules move it (a dismissal,
+		// captured). commit_sha is the head when it was started.
 		`CREATE TABLE reviews (
 		id INTEGER PRIMARY KEY,
 		pull_id INTEGER NOT NULL REFERENCES pulls (id),
 		author_id INTEGER NOT NULL REFERENCES actors (id),
-		state TEXT NOT NULL CHECK (state IN ('approved', 'changes_requested', 'commented')),
+		state TEXT NOT NULL CHECK (state IN ('approved', 'changes_requested', 'commented', 'pending')),
 		body TEXT,
 		commit_sha TEXT NOT NULL,
-		submitted_at TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		submitted_at TEXT CHECK ((state = 'pending') = (submitted_at IS NULL)),
 		updated_at TEXT NOT NULL,
 		dismissed INTEGER NOT NULL DEFAULT 0,
 		dismissal_message TEXT,
@@ -298,11 +301,14 @@ func reviewTables() []string {
 		// A thread's ID is its first comment's. path, side, line and start_line
 		// are where the first comment was made, on original_commit_sha (the
 		// head then). is_outdated, current_line and current_start_line follow the
-		// head: derived by the threads system (NULL lines when outdated).
+		// head: derived by the threads system (NULL lines when outdated). A
+		// file-level thread (subject_type file) is on line 1 of the RIGHT side,
+		// which is what GitHub reads for one (captured 2026-12-02).
 		`CREATE TABLE review_threads (
 		id INTEGER PRIMARY KEY,
 		pull_id INTEGER NOT NULL REFERENCES pulls (id),
 		path TEXT NOT NULL,
+		subject_type TEXT NOT NULL CHECK (subject_type IN ('line', 'file')),
 		side TEXT NOT NULL CHECK (side IN ('LEFT', 'RIGHT')),
 		line INTEGER NOT NULL,
 		start_line INTEGER,
@@ -317,6 +323,9 @@ func reviewTables() []string {
 
 		// reply_to_id is the thread's first comment for a reply and NULL for the
 		// first comment itself (observed: replies all point at the root).
+		// published_at is its review's submission, NULL while that is pending
+		// (captured: GraphQL's publishedAt); created_at is when it was made,
+		// and a pending one's updated_at moves to the submission.
 		`CREATE TABLE review_comments (
 		id INTEGER PRIMARY KEY,
 		thread_id INTEGER NOT NULL REFERENCES review_threads (id),
@@ -328,6 +337,7 @@ func reviewTables() []string {
 		commit_sha TEXT NOT NULL,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
+		published_at TEXT,
 		last_edited_at TEXT
 	) STRICT`,
 		`CREATE INDEX review_comments_by_pull ON review_comments (pull_id, id)`,

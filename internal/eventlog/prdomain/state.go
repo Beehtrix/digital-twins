@@ -72,11 +72,14 @@ type pull struct {
 
 type issueComment struct{ author string }
 
+// review is a review; a pending one (review_started, not yet submitted) has
+// no state, and only its author can see it.
 type review struct {
 	author    string
 	state     ReviewState
 	body      string
 	dismissed bool
+	pending   bool
 }
 
 type reviewComment struct {
@@ -122,6 +125,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		PRReviewRequested{}, PRReviewRequestRemoved{}, PRLocked{}, PRUnlocked{}, HeadRefDeleted{}, MergeabilityCalculated{},
 		IssueCommentPosted{}, IssueCommentEdited{}, IssueCommentDeleted{},
 		ReviewSubmitted{}, ReviewDismissed{}, ReviewEdited{}, ReviewThreadResolved{}, ReviewThreadUnresolved{},
+		ReviewStarted{}, ReviewDeleted{},
 		ReviewCommentEdited{}, ReviewCommentDeleted{},
 		ReactionAdded{}, ReactionRemoved{},
 	}

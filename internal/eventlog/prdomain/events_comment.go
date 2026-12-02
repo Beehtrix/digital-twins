@@ -129,15 +129,27 @@ func (p IssueCommentDeleted) apply(d *Domain, _ eventlog.Event) {
 // A new thread names a Path and a Line (the last line of the range, on Side:
 // RIGHT, the new file, unless it says LEFT), and optionally a StartLine for a
 // range. The place must be in the pull request's diff, as GitHub requires
-// ("Line could not be resolved"; believed). A reply names ReplyTo, the ID of
-// a comment in the thread, and nothing about the place, which it inherits.
+// ("Line could not be resolved"; believed). A file-level comment names
+// SubjectType file and a Path in the diff, and no line or side (captured
+// 2026-12-02, review-extras). A reply names ReplyTo, the ID of a published
+// comment in the thread, and nothing about the place, which it inherits.
 type InlineComment struct {
-	Path      string `json:"path,omitempty"`
-	Line      int    `json:"line,omitempty"`
-	StartLine int    `json:"start_line,omitempty"`
-	Side      Side   `json:"side,omitempty"`
-	Body      string `json:"body"`
-	ReplyTo   int64  `json:"reply_to,omitempty"`
+	Path        string         `json:"path,omitempty"`
+	Line        int            `json:"line,omitempty"`
+	StartLine   int            `json:"start_line,omitempty"`
+	Side        Side           `json:"side,omitempty"`
+	SubjectType CommentSubject `json:"subject_type,omitempty"`
+	Body        string         `json:"body"`
+	ReplyTo     int64          `json:"reply_to,omitempty"`
+}
+
+// SubjectOrDefault is what the comment's thread is on: a line unless it says
+// otherwise.
+func (c InlineComment) SubjectOrDefault() CommentSubject {
+	if c.SubjectType == "" {
+		return OnLine
+	}
+	return c.SubjectType
 }
 
 // SideOrDefault is the comment's side: RIGHT unless it says otherwise.
@@ -155,6 +167,12 @@ func (c InlineComment) SideOrDefault() Side {
 // sequence, and its comments' are ids.Child(sequence, 1), (sequence, 2), ...;
 // a new thread's ID is its first comment's.
 //
+// With Review it submits that pending review (review_started) instead, as
+// REST's POST .../reviews/{id}/events does: only its author, with no comments
+// of its own (they were given when it was started), and a Body, if any,
+// replaces the pending one (captured 2026-12-02, review-extras). The review
+// and its comments keep their IDs and their creation times.
+//
 // The pull request's author can't approve or request changes on it
 // (believed: GitHub refuses it). A review on a closed or merged pull request
 // is allowed (believed: no source forbids it). A review that says nothing (no
@@ -162,6 +180,7 @@ func (c InlineComment) SideOrDefault() Side {
 type ReviewSubmitted struct {
 	Repo     string          `json:"repo"`
 	Number   int             `json:"number"`
+	Review   int64           `json:"review,omitempty"`
 	State    ReviewState     `json:"state"`
 	Body     string          `json:"body,omitempty"`
 	Comments []InlineComment `json:"comments,omitempty"`
@@ -184,17 +203,51 @@ func (p ReviewSubmitted) check(d *Domain, ev eventlog.Event) error {
 	if p.State != Commented && pr.isAuthor(ev.Actor) {
 		return fmt.Errorf("%w: %q wrote #%d, so can't %s it", eventlog.ErrNotAllowed, ev.Actor, p.Number, map[ReviewState]string{Approved: "approve", ChangesRequested: "request changes on"}[p.State])
 	}
+	if p.Review != 0 {
+		return p.checkPending(pr, ev)
+	}
 	if p.State != Approved && p.Body == "" && len(p.Comments) == 0 {
 		return fmt.Errorf("%w: a %s review needs a body or a comment", eventlog.ErrInvalid, p.State)
 	}
-	if len(p.Comments) >= ids.ChildrenPerSequence {
-		return fmt.Errorf("%w: %d comments in one review (the most is %d)", eventlog.ErrInvalid, len(p.Comments), ids.ChildrenPerSequence-1)
+	return d.checkComments(a, pr, p.Comments)
+}
+
+// checkPending is the rest of a pending review's submission.
+func (p ReviewSubmitted) checkPending(pr *pull, ev eventlog.Event) error {
+	r := pr.reviews[p.Review]
+	switch {
+	case r == nil || (r.pending && fold(r.author) != fold(ev.Actor)): // someone else's pending review is hidden
+		return fmt.Errorf("%w: review %d on #%d", eventlog.ErrReference, p.Review, p.Number)
+	case !r.pending:
+		return fmt.Errorf("%w: review %d is already submitted", eventlog.ErrInvalid, p.Review)
+	case len(p.Comments) > 0:
+		return fmt.Errorf("%w: a pending review's comments are given when it is started", eventlog.ErrInvalid)
+	case p.State != Approved && p.Body == "" && r.body == "" && !pr.hasComments(p.Review):
+		return fmt.Errorf("%w: a %s review needs a body or a comment", eventlog.ErrInvalid, p.State)
+	}
+	return nil
+}
+
+// hasComments says whether a review holds any comment.
+func (pr *pull) hasComments(review int64) bool {
+	for _, c := range pr.reviewCmts {
+		if c.review == review {
+			return true
+		}
+	}
+	return false
+}
+
+// checkComments checks a new review's comments against the diff now.
+func (d *Domain) checkComments(a access, pr *pull, comments []InlineComment) error {
+	if len(comments) >= ids.ChildrenPerSequence {
+		return fmt.Errorf("%w: %d comments in one review (the most is %d)", eventlog.ErrInvalid, len(comments), ids.ChildrenPerSequence-1)
 	}
 	var files []gitmodel.FileDiff
-	if len(p.Comments) > 0 {
+	if len(comments) > 0 {
 		files = d.diff(a.rs, pr)
 	}
-	for i, c := range p.Comments {
+	for i, c := range comments {
 		if err := c.check(pr, files); err != nil {
 			return fmt.Errorf("comment %d: %w", i+1, err)
 		}
@@ -207,13 +260,23 @@ func (c InlineComment) check(pr *pull, files []gitmodel.FileDiff) error {
 		return fmt.Errorf("%w: a comment with no body", eventlog.ErrInvalid)
 	}
 	if c.ReplyTo != 0 {
-		if pr.reviewCmts[c.ReplyTo] == nil {
-			return fmt.Errorf("%w: reply to comment %d, which is not a review comment on #%d", eventlog.ErrReference, c.ReplyTo, pr.number)
+		// believed: a pending comment can't be answered from another review
+		// (only its author can see it, and GitHub's replies to one go into the
+		// same pending review, which the twin doesn't model).
+		if to := pr.reviewCmts[c.ReplyTo]; to == nil || pr.reviews[to.review].pending {
+			return fmt.Errorf("%w: reply to comment %d, which is not a published review comment on #%d", eventlog.ErrReference, c.ReplyTo, pr.number)
 		}
-		if c.Path != "" || c.Line != 0 || c.StartLine != 0 || c.Side != "" {
-			return fmt.Errorf("%w: a reply takes its place from the thread, so names no path, line or side", eventlog.ErrInvalid)
+		if c.Path != "" || c.Line != 0 || c.StartLine != 0 || c.Side != "" || c.SubjectType != "" {
+			return fmt.Errorf("%w: a reply takes its place from the thread, so names no path, line, side or subject", eventlog.ErrInvalid)
 		}
 		return nil
+	}
+	switch c.SubjectOrDefault() {
+	case OnFile:
+		return c.checkFile(pr, files)
+	case OnLine:
+	default:
+		return fmt.Errorf("%w: subject type %q (want line or file)", eventlog.ErrInvalid, c.SubjectType)
 	}
 	if c.Side != "" && c.Side != Left && c.Side != Right {
 		return fmt.Errorf("%w: side %q (want LEFT or RIGHT)", eventlog.ErrInvalid, c.Side)
@@ -242,10 +305,39 @@ func (c InlineComment) check(pr *pull, files []gitmodel.FileDiff) error {
 	return nil
 }
 
+// checkFile checks a file-level comment: a file in the diff, and no place in
+// it (believed: GitHub's REST takes a line with subject_type file and ignores
+// it; the event says only what is meant).
+func (c InlineComment) checkFile(pr *pull, files []gitmodel.FileDiff) error {
+	if c.Line != 0 || c.StartLine != 0 || c.Side != "" {
+		return fmt.Errorf("%w: a file-level comment names a path and no line or side", eventlog.ErrInvalid)
+	}
+	for _, f := range files {
+		if f.Path == c.Path {
+			return nil
+		}
+	}
+	return fmt.Errorf("%w: %q is not in the diff of #%d", eventlog.ErrInvalid, c.Path, pr.number)
+}
+
 func (p ReviewSubmitted) apply(d *Domain, ev eventlog.Event) {
 	pr := d.state(p.Repo).prs[p.Number]
+	if p.Review != 0 {
+		r := pr.reviews[p.Review]
+		r.pending, r.state = false, p.State
+		if p.Body != "" {
+			r.body = p.Body
+		}
+		return
+	}
 	pr.reviews[ev.Seq] = &review{author: ev.Actor, state: p.State, body: p.Body}
-	for i, c := range p.Comments {
+	pr.addComments(ev, p.Comments)
+}
+
+// addComments makes a new review's comments: each starts a thread or joins
+// the thread of the comment it answers.
+func (pr *pull) addComments(ev eventlog.Event, comments []InlineComment) {
+	for i, c := range comments {
 		id := ids.Child(ev.Seq, i+1)
 		threadID := id
 		if c.ReplyTo != 0 {
@@ -280,7 +372,7 @@ func (p ReviewDismissed) check(d *Domain, ev eventlog.Event) error {
 	}
 	r := pr.reviews[p.Review]
 	switch {
-	case r == nil:
+	case r == nil || r.pending: // a pending review is its author's alone, and has no verdict to dismiss
 		return fmt.Errorf("%w: review %d on #%d", eventlog.ErrReference, p.Review, p.Number)
 	case r.state == Commented:
 		return fmt.Errorf("%w: review %d only commented, and a comment review can't be dismissed", eventlog.ErrNotAllowed, p.Review)
@@ -322,6 +414,8 @@ func (p ReviewEdited) check(d *Domain, ev eventlog.Event) error {
 		return fmt.Errorf("%w: review %d on #%d", eventlog.ErrReference, p.Review, p.Number)
 	case fold(r.author) != fold(ev.Actor):
 		return fmt.Errorf("%w: %q didn't write review %d", eventlog.ErrNotAllowed, ev.Actor, p.Review)
+	case r.pending: // believed: not modelled; review_submitted gives a pending review its final body
+		return fmt.Errorf("%w: review %d is pending: submit it with the body instead", eventlog.ErrInvalid, p.Review)
 	case p.Body == "":
 		return fmt.Errorf("%w: a review edit needs a body", eventlog.ErrInvalid)
 	}
@@ -339,7 +433,7 @@ func (d *Domain) threadAccess(ev eventlog.Event, repo string, number int, thread
 		return nil, err
 	}
 	t := pr.threads[threadID]
-	if t == nil {
+	if t == nil || pr.pendingComment(threadID) { // a pending thread is its author's alone (believed)
 		return nil, fmt.Errorf("%w: review thread %d on #%d", eventlog.ErrReference, threadID, number)
 	}
 	if err := a.authorOrWrite(pr, ev, "resolve its threads"); err != nil {
@@ -452,6 +546,9 @@ func (p ReviewCommentDeleted) check(d *Domain, ev eventlog.Event) error {
 	if c == nil {
 		return fmt.Errorf("%w: review comment %d on #%d", eventlog.ErrReference, p.Comment, p.Number)
 	}
+	if pr.pendingComment(p.Comment) { // believed: not modelled; review_deleted removes a pending review whole
+		return fmt.Errorf("%w: review comment %d is in a pending review: delete the review instead", eventlog.ErrInvalid, p.Comment)
+	}
 	if fold(c.author) != fold(ev.Actor) && !a.perm.AtLeast(orgdomain.Write) {
 		return fmt.Errorf("%w: %q didn't write review comment %d and doesn't have write", eventlog.ErrNotAllowed, ev.Actor, p.Comment)
 	}
@@ -533,12 +630,18 @@ func (pr *pull) hasSubject(s Subject, id int64) bool {
 		return id == 0
 	case OnIssueComment:
 		return pr.issueCmts[id] != nil
-	case OnReview:
-		return pr.reviews[id] != nil
+	case OnReview: // believed: nothing pending can be reacted to, not even by its author
+		return pr.reviews[id] != nil && !pr.reviews[id].pending
 	case OnReviewComment:
-		return pr.reviewCmts[id] != nil
+		return pr.reviewCmts[id] != nil && !pr.pendingComment(id)
 	}
 	return false
+}
+
+// pendingComment says whether a review comment belongs to a pending review.
+func (pr *pull) pendingComment(id int64) bool {
+	c := pr.reviewCmts[id]
+	return c != nil && pr.reviews[c.review] != nil && pr.reviews[c.review].pending
 }
 
 func checkReaction(pr *pull, s Subject, id int64, content Content) error {

@@ -232,17 +232,20 @@ A reviewer's verdict on the PR: a state, an optional body, and the inline commen
 | `review_submitted` (PR, state `approved`, `changes_requested` or `commented`, body, commit, comments each with path, line, side, optional start line, body, optional `reply_to`) | Read on the repo. **Not the PR's author, for approve and request changes** (believed: the API refuses it). A review on a closed PR is allowed (believed) | Creates the review and its comments, each starting a thread or joining the one `reply_to` names |
 | `review_dismissed` (review, message) | Write | State becomes `DISMISSED`, and a dismissal message is kept |
 | `review_edited` (review, body) | The review's author | The body changes; `lastEditedAt` and the review's `updatedAt` become the edit's time at once (captured, card 027) |
+| `review_started` (PR, body, comments) | Read on the repo | A `PENDING` review only its author sees ([below](#pending-reviews-file-level-comments-and-dismissals)) |
+| `review_submitted` (review, state, body) | The pending review's author | Submits it ([below](#pending-reviews-file-level-comments-and-dismissals)) |
+| `review_deleted` (review) | The pending review's author | Removes it and its comments ([below](#pending-reviews-file-level-comments-and-dismissals)) |
 | Stale approvals dismissed by a push | the projection, when `review_rule_set` says so | Same effect as a dismissal, with no actor; a system of the tick, not an event |
 
-**Pending reviews** (`PENDING`: drafted, unsubmitted, visible only to their author) are not in v1. The state is in both enums, and the twin never produces it. The cost: a review's `createdAt` is when it was started and `submittedAt` when it was submitted, and they differ (observed: a review with 5 comments started 18:23:35 and submitted 18:24:03). In the twin they are equal, a believed simplification that a story cannot express and the first recording may have to bring back: the comments' `createdAt` equals the review's `createdAt`, and their `updatedAt` its `submittedAt`.
+**Pending reviews** (`PENDING`: started, unsubmitted, visible only to their author) are modelled since card 034: [below](#pending-reviews-file-level-comments-and-dismissals).
 
 **Derived state**
 
 | Field | Rule |
 | --- | --- |
 | `state` | The submitted state, `DISMISSED` after a dismissal. REST and GraphQL both use the upper-case values (observed) |
-| `submittedAt` | The event's time (null for `PENDING`, which does not occur) |
-| `createdAt`, `publishedAt`, `updatedAt` | Equal to `submittedAt` in the twin. Observed to differ by 0 to 1 s after submission (a review at 18:48:19 was updated at :20) |
+| `submittedAt` | The submission's time; null while `PENDING` (REST leaves `submitted_at` out) |
+| `createdAt`, `publishedAt`, `updatedAt` | `createdAt` and `publishedAt` are when it was started (the submission, for a review submitted at once); `updatedAt` the submission. Observed to differ by 0 to 1 s after submission (a review at 18:48:19 was updated at :20) |
 | `commit` | The head at submission. Not moved by later pushes (observed: reviews on one PR show three different commits) |
 | `authorAssociation` | [The rule](#authorassociation) |
 | Counts | `comments.totalCount` |
@@ -270,7 +273,7 @@ Not implemented: `isCopilotCodeReview`, Copilot effort fields, `isMinimized`, `r
 
 `reviewDecision` (GraphQL only; REST has no equivalent) is the PR's status "with respect to code review": `APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED` or null. Card 014 built it (the `reviews` system in [pull request events](pull-request-events.md#projection)). The rules come from two sources: a bulk read of about 1,800 PRs on 2026-11-29, in repositories with rules and without, and **captures on the test org** the same day ([raw captures](raw-captures.md#what-the-captures-show): `review-decision` on `sandbox-b` under branch protection, `pr-bumps` and `bump-timing` on `sandbox-a` with none). Every reviewer in the captures has write.
 
-1. **Only each reviewer's latest opinionated review counts.** `COMMENTED` never replaces a verdict, and a later `APPROVED` replaces an earlier `CHANGES_REQUESTED` and the reverse. **Captured** (admin's `CHANGES_REQUESTED` then `COMMENTED` stayed `CHANGES_REQUESTED`; bravo's `CHANGES_REQUESTED` then `APPROVED` gave `APPROVED`); also observed in the sample. `PENDING` is not captured.
+1. **Only each reviewer's latest opinionated review counts.** `COMMENTED` never replaces a verdict, and a later `APPROVED` replaces an earlier `CHANGES_REQUESTED` and the reverse. **Captured** (admin's `CHANGES_REQUESTED` then `COMMENTED` stayed `CHANGES_REQUESTED`; bravo's `CHANGES_REQUESTED` then `APPROVED` gave `APPROVED`); also observed in the sample. A `PENDING` review has no vote (captured 2026-12-02, [below](#pending-reviews-file-level-comments-and-dismissals)).
 2. **A standing `CHANGES_REQUESTED` wins** over any number of approvals. **Captured**, with and without a rule. The sample's one exception (a merged `home-assistant/core` PR, `APPROVED` with both) is unexplained; a reviewer without write is the guess, and the captures can't test it.
 3. **A `DISMISSED` review has no vote.** **Captured**: dismissing the only change request gave `APPROVED` from the remaining approval; dismissing one of two required approvals gave `REVIEW_REQUIRED`.
 4. **Without a rule requiring reviews, null until someone gives a verdict, then the verdict.** **Captured** on `sandbox-a`: null after opening and after a `COMMENTED` review, `APPROVED` after one approval, `CHANGES_REQUESTED` after a change request. This **overturns the sample's belief** that an approval leaves it null without a rule (six `golang/go` PRs and `cli/cli#52`): those approvers probably lacked write. `REVIEW_REQUIRED` only occurs under a rule. Under a rule with nothing approved it is `REVIEW_REQUIRED`, open or closed (captured on opening; observed in the sample for closed PRs).
@@ -302,7 +305,7 @@ A thread is the discussion at one place in the diff: a root review comment and i
 
 | Event | Actor needs | Effect |
 | --- | --- | --- |
-| a comment in `review_submitted` with no `reply_to` | as a review | Starts a thread at (path, side, line, start line) on the commit the review names |
+| a comment in `review_submitted` or `review_started` with no `reply_to` | as a review | Starts a thread at (path, side, line, start line) on the commit the review names, or about the whole file (`subject_type: file`, card 034) |
 | a comment in `review_submitted` with `reply_to` | as a review; the thread must exist | Joins that thread |
 | `review_thread_resolved`, `review_thread_unresolved` | The PR's author, or write (believed) | `isResolved`, `resolvedBy` |
 | `review_comment_edited`, `review_comment_deleted` | The author (edit), write (delete) | The comment's `updatedAt`, or removal (a thread that loses its last comment goes) |
@@ -342,6 +345,35 @@ Computing `isOutdated`, `line` and `diffHunk` needs the diff at each commit, so 
 A comment's `updatedAt` is its review's `submittedAt` or its last edit. The thread's own ID is `PRRT_...` and exists only in GraphQL, so a consumer that joins REST comments to GraphQL threads does it through `databaseId` and `in_reply_to_id`.
 
 **Endpoints**: GraphQL `PullRequest.reviewThreads(first, after)`, `PullRequestReviewThread.comments(first, after, skip)`, `PullRequestReview.comments`; REST `GET .../pulls/{n}/comments?sort&direction&since` (ascending by ID by default, observed), the repository-wide `GET .../pulls/comments`, `GET .../pulls/comments/{id}`. Thread order and cursors: [below](#pagination-and-ordering).
+
+## Pending reviews, file-level comments and dismissals
+
+Card 034, from the `review-extras` capture (2026-12-02, [raw captures](raw-captures.md)): sandbox-a #10 by alpha, read on both APIs by alpha and bravo after each step. **Captured**, one run, unless marked believed.
+
+**A pending review** is `review_started` (REST's `POST .../reviews` with no `event`): state `PENDING`, an optional body, inline comments. Only its author sees it:
+
+| Read | Its author (bravo) | Anyone else (alpha) |
+| --- | --- | --- |
+| REST `pulls/{n}/reviews` | Listed, `PENDING`, with **no `submitted_at` key** (not a null) | Not listed |
+| REST `reviews/{id}` | 200 | **404 with a GraphQL error**: `{"type": "NOT_FOUND", "path": ["review"], "message": "Could not resolve to a node with the global id of '<node ID>'.", ...}` and an empty `X-Accepted-OAuth-Scopes`. believed: an ID that is no review gets the plain 404 |
+| REST `reviews/{id}/comments` | Its comments | (not read; the review's 404) |
+| REST `pulls/{n}/comments` | **Not listed, even for its author** | Not listed |
+| GraphQL `reviews` | Listed, `PENDING`, `submittedAt` null, `publishedAt` its creation | Not listed |
+| GraphQL `reviewThreads` | Its threads, comments with `publishedAt` null | Not listed |
+| GraphQL `latestReviews`, `latestOpinionatedReviews` | **Not listed** | Not listed |
+| REST `review_comments`, GraphQL `totalCommentsCount` | Not counted | Not counted (but see below) |
+| `updatedAt` | Not bumped | Not bumped |
+| `reviewDecision` | No vote | No vote |
+
+**Submitting it** is `review_submitted` naming the review (REST's `POST .../reviews/{id}/events`): its author only, with the verdict and a body that replaces the pending one. The review keeps its ID, `createdAt` and `publishedAt` (when it was started: 04:08:49) and gets `submittedAt` and `updatedAt` (04:09:11). Its comments keep `createdAt` (04:08:49) and take `updatedAt` and `publishedAt` from the submission. The pull request's `updatedAt` moves on the delayed path, as for any review, and `totalCommentsCount` is recounted (it read 2: the comment and the body).
+
+**Deleting it** is `review_deleted` (REST's `DELETE .../reviews/{id}`, 200 with the review, still `PENDING`): its author only, and only a pending one (documented). It and its comments go; nobody else ever saw them, and nothing was bumped.
+
+**A file-level comment** (`subject_type: file`, REST's `POST .../comments` with a path and no line) is a one-comment `COMMENTED` review like any single comment. REST reads it as `subject_type` `file`, `line` and `original_line` 1, `side` `RIGHT`, the start fields null, `position` and `original_position` 1, and `diff_hunk` empty; GraphQL's thread has `subjectType` `FILE`, `line` and `originalLine` 1, and its comment `line` and `originalLine` null. believed: a file-level thread is outdated only when its file leaves the diff. A **multi-line comment** (`start_line` 3 to `line` 5) read as card 017 modelled.
+
+**A dismissal** of bravo's `CHANGES_REQUESTED` by admin made it `DISMISSED` on both APIs (`submitted_at` kept, `updatedAt` the dismissal's) and `reviewDecision` null again (no rule on sandbox-a), as [rule 3](#review-decision) says; `latestReviews` listed it `DISMISSED`.
+
+What the twin doesn't copy, declared in the [replay](fidelity.md): REST's `review_comments` counted bravo's pending comment in alpha's read a second after it was made (and not bravo's own at 5 s, nor admin's later pending comment), and lagged admin's file-level comment by a read; the file-level comment's delayed bump was still unseen 10 s after it; after the change request `latestReviews` put the older review first ([review decision](#review-decision)). believed, not captured: one pending review per reviewer per pull request (GitHub's 422); an empty one may be started; a pending review can't be edited, nor its comments answered, deleted alone, resolved or reacted to (the twin models it started, submitted or deleted whole).
 
 ## Reactions
 
@@ -396,7 +428,8 @@ The rules that matter most: a sync windows on the PR's `updatedAt`, so a missed 
 | A merge into a branch that is another open PR's head | That PR, at the merge's time | Believed: a merge is a push to its base, and a push bumps the PRs it is the head of |
 | `issue_comment_posted` | Yes, at once, on an open, closed or merged PR | **Captured**, including after the merge; also observed in the sample |
 | `issue_comment_edited`, `issue_comment_deleted` | Yes, at once | **Captured** |
-| `review_submitted` (any state, with or without a body or comments) | Yes, **delayed** | **Captured**: `COMMENTED` with inline comments, `APPROVED` with no body, `CHANGES_REQUESTED` |
+| `review_submitted` (any state, with or without a body or comments) | Yes, **delayed** | **Captured**: `COMMENTED` with inline comments, `APPROVED` with no body, `CHANGES_REQUESTED`, and a pending review submitted (2026-12-02) |
+| `review_started`, `review_deleted` (a pending review) | **No** | **Captured** (2026-12-02: 12 s and 13 s) |
 | A reply in a thread (a `COMMENTED` review with one comment) | Yes, delayed | **Captured** |
 | A review's body edited | Yes, delayed | **Captured** |
 | `review_dismissed` | Yes, delayed; the review's own `updatedAt` becomes the dismissal's time | **Captured** (the review at once, the PR delayed) |
@@ -500,7 +533,7 @@ Declared differences for the [agreement tests](api-agreement.md#adding-a-domain)
 
 ## Not modelled
 
-Stated so a gap is never read as an empty value (the explicit "not implemented" of [AGENTS.md](../AGENTS.md)): pending reviews and draft comments; suggestions and "apply suggestion"; minimised and hidden comments; edit history; locked-conversation rules beyond posting; the timeline and issue events; auto-merge, merge queue and the merge endpoint; check runs, statuses and required checks; code owners; teams (review requests to a team); projects; stacked PRs; mannequins and deleted users (`ghost`); Copilot review fields; token scopes; PR search. Writes and webhooks come later, and each cause above is one write endpoint or one webhook.
+Stated so a gap is never read as an empty value (the explicit "not implemented" of [AGENTS.md](../AGENTS.md)): comments added to a pending review after it is started, and editing one; suggestions and "apply suggestion"; minimised and hidden comments; edit history; locked-conversation rules beyond posting; the timeline and issue events; auto-merge, merge queue and the merge endpoint; check runs, statuses and required checks; code owners; teams (review requests to a team); projects; stacked PRs; mannequins and deleted users (`ghost`); Copilot review fields; token scopes; PR search. Writes and webhooks come later, and each cause above is one write endpoint or one webhook.
 
 ## Open questions
 

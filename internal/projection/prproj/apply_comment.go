@@ -39,9 +39,61 @@ func applyIssueCommentDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 
 // applyReviewSubmitted makes the review, and for each comment either a new
 // thread (whose ID is the comment's) or a reply in the thread of the comment
-// it answers, on the head the pull request has now.
+// it answers, on the head the pull request has now. A pending review's
+// submission gives it its state, its body if one is given, and its submission
+// time, which its comments take as their updated and published times while
+// keeping their creation (captured 2026-12-02, review-extras).
 func applyReviewSubmitted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.ReviewSubmitted) error {
-	pull, err := pullIDOf(ctx, tx, p.Repo, p.Number)
+	if p.Review != 0 {
+		if err := execOne(ctx, tx, `UPDATE reviews SET state = ?, body = coalesce(?, body), submitted_at = ?, updated_at = ? WHERE id = ?`,
+			string(p.State), null(p.Body), ts(ev), ts(ev), p.Review); err != nil {
+			return err
+		}
+		return exec(ctx, tx, `UPDATE review_comments SET updated_at = ?, published_at = ? WHERE review_id = ?`, ts(ev), ts(ev), p.Review)
+	}
+	return insertReview(ctx, tx, ev, p.Repo, p.Number, string(p.State), p.Body, p.Comments)
+}
+
+// applyReviewStarted makes a pending review and its comments, as
+// applyReviewSubmitted does a submitted one, with no submission time.
+func applyReviewStarted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.ReviewStarted) error {
+	return insertReview(ctx, tx, ev, p.Repo, p.Number, pendingState, p.Body, p.Comments)
+}
+
+// pendingState is reviews.state for a review not yet submitted.
+const pendingState = "pending"
+
+// applyReviewDeleted removes a pending review, its comments and the threads
+// they started (its comments' reactions too, though the log allows none).
+func applyReviewDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.ReviewDeleted) error {
+	started, err := queryAll(ctx, tx, func(r *sql.Rows) (int64, error) {
+		var id int64
+		return id, scanErr(r.Scan(&id))
+	}, `SELECT id FROM review_comments WHERE review_id = ? AND reply_to_id IS NULL ORDER BY id`, p.Review)
+	if err != nil {
+		return err
+	}
+	for _, q := range []string{
+		`DELETE FROM reactions WHERE subject = 'review_comment' AND subject_id IN (SELECT id FROM review_comments WHERE review_id = ?)`,
+		`DELETE FROM reactions WHERE subject = 'review' AND subject_id = ?`,
+		`DELETE FROM review_comments WHERE review_id = ?`,
+	} {
+		if err := exec(ctx, tx, q, p.Review); err != nil {
+			return err
+		}
+	}
+	for _, id := range started {
+		if err := execOne(ctx, tx, `DELETE FROM review_threads WHERE id = ?`, id); err != nil {
+			return err
+		}
+	}
+	return execOne(ctx, tx, `DELETE FROM reviews WHERE id = ? AND state = 'pending'`, p.Review)
+}
+
+// insertReview makes a review in state (pending or a verdict) and its
+// comments.
+func insertReview(ctx context.Context, tx *sql.Tx, ev eventlog.Event, repo string, number int, state, body string, comments []prdomain.InlineComment) error {
+	pull, err := pullIDOf(ctx, tx, repo, number)
 	if err != nil {
 		return err
 	}
@@ -53,11 +105,15 @@ func applyReviewSubmitted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p 
 	if err != nil {
 		return err
 	}
-	if err := execOne(ctx, tx, `INSERT INTO reviews (id, pull_id, author_id, state, body, commit_sha, submitted_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		ev.Seq, pull, author, string(p.State), null(p.Body), head, ts(ev), ts(ev)); err != nil {
+	var submitted any = ts(ev)
+	if state == pendingState {
+		submitted = nil
+	}
+	if err := execOne(ctx, tx, `INSERT INTO reviews (id, pull_id, author_id, state, body, commit_sha, created_at, submitted_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		ev.Seq, pull, author, state, null(body), head, ts(ev), submitted, ts(ev)); err != nil {
 		return err
 	}
-	for i, c := range p.Comments {
+	for i, c := range comments {
 		id := ids.Child(ev.Seq, i+1)
 		var thread int64
 		var replyTo any
@@ -68,22 +124,36 @@ func applyReviewSubmitted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p 
 			replyTo = thread
 		} else {
 			thread = id
-			var startLine any
-			if c.StartLine != 0 {
-				startLine = c.StartLine
-			}
-			if err := execOne(ctx, tx, `INSERT INTO review_threads (id, pull_id, path, side, line, start_line, original_commit_sha, current_line, current_start_line)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				id, pull, c.Path, string(c.SideOrDefault()), c.Line, startLine, head, c.Line, startLine); err != nil {
+			if err := insertThread(ctx, tx, id, pull, head, c); err != nil {
 				return err
 			}
 		}
-		if err := execOne(ctx, tx, `INSERT INTO review_comments (id, thread_id, pull_id, review_id, author_id, reply_to_id, body, commit_sha, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, thread, pull, ev.Seq, author, replyTo, c.Body, head, ts(ev), ts(ev)); err != nil {
+		if err := execOne(ctx, tx, `INSERT INTO review_comments (id, thread_id, pull_id, review_id, author_id, reply_to_id, body, commit_sha, created_at, updated_at, published_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, thread, pull, ev.Seq, author, replyTo, c.Body, head, ts(ev), ts(ev), submitted); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// fileThreadLine is the line GitHub reads for a file-level thread, and for its
+// comment over REST: 1 (captured 2026-12-02, review-extras; GraphQL's comment
+// reads null, which the read side says).
+const fileThreadLine = 1
+
+// insertThread makes the thread a comment starts, at its place.
+func insertThread(ctx context.Context, tx *sql.Tx, id, pull int64, head string, c prdomain.InlineComment) error {
+	line, side := c.Line, string(c.SideOrDefault())
+	if c.SubjectOrDefault() == prdomain.OnFile {
+		line, side = fileThreadLine, string(prdomain.Right)
+	}
+	var startLine any
+	if c.StartLine != 0 {
+		startLine = c.StartLine
+	}
+	return execOne(ctx, tx, `INSERT INTO review_threads (id, pull_id, path, subject_type, side, line, start_line, original_commit_sha, current_line, current_start_line)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, pull, c.Path, string(c.SubjectOrDefault()), side, line, startLine, head, line, startLine)
 }
 
 func applyReviewDismissed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.ReviewDismissed) error {

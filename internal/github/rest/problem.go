@@ -3,6 +3,7 @@ package rest
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -47,8 +48,43 @@ type problem struct {
 	status  int
 	message string
 	docs    string
-	// invalid is a validation failure's errors list.
-	invalid []invalidField
+	// invalid is a validation failure's errors list, and unresolved a 404's
+	// for a node GitHub's GraphQL couldn't resolve.
+	invalid    []invalidField
+	unresolved []unresolvedNode
+}
+
+// unresolvedNode is the GraphQL error GitHub puts in a REST 404 when the
+// operation is served by a node lookup that finds nothing the viewer can see
+// (captured 2026-12-02, review-extras: alpha's GET of bravo's pending review),
+// in GitHub's key order.
+type unresolvedNode struct {
+	Type           string             `json:"type"`
+	Path           []string           `json:"path"`
+	Locations      []unresolvedOffset `json:"locations"`
+	Message        string             `json:"message"`
+	NormalizedPath []string           `json:"normalizedPath"`
+}
+
+type unresolvedOffset struct {
+	Line   int `json:"line"`
+	Column int `json:"column"`
+}
+
+// notFoundNode is the 404 for a thing that exists but the viewer can't see,
+// on an operation GitHub serves through GraphQL: field is the query's field
+// (review), nodeID the thing's. The location is where the field sits in
+// GitHub's own query, line 2 column 7, as captured.
+func (x *exchange) notFoundNode(field, nodeID string) error {
+	x.problem = &problem{
+		status: http.StatusNotFound, message: "Not Found", docs: x.op.docs,
+		unresolved: []unresolvedNode{{
+			Type: "NOT_FOUND", Path: []string{field}, Locations: []unresolvedOffset{{Line: 2, Column: 7}},
+			Message:        fmt.Sprintf("Could not resolve to a node with the global id of '%s'.", nodeID),
+			NormalizedPath: []string{"data", field},
+		}},
+	}
+	return ErrProblem
 }
 
 // invalidField is one entry of GitHub's "Validation Failed" errors, in

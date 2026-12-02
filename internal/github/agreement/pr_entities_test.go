@@ -227,7 +227,7 @@ var commentOnlyREST = []reasoned{
 	{"minimized", "documented constant: nothing minimises a comment"},
 	{"is_copilot_code_review", "documented constant: no Copilot reviews"},
 	{"copilot_code_review_*", "documented constants: no Copilot reviews"},
-	{"subject_type", "documented constant: every thread is on a line"},
+	{"subject_type", "on the thread in GraphQL (subjectType), compared by the GraphQL tests"},
 	{"side", "on the thread in GraphQL (diffSide), compared by the GraphQL tests"},
 	{"start_side", "on the thread in GraphQL (startDiffSide), compared by the GraphQL tests"},
 }

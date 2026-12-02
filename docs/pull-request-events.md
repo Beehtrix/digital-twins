@@ -45,14 +45,16 @@ The actor is always recorded and must exist and be able to see the repository (a
 | `head_ref_deleted` | write | deletes the head branch, freezing the pull requests that had it |
 | `mergeability_calculated` | the harness (`twin`) | stands in for GitHub's background test merge until the twin finds conflicts itself |
 | `issue_comment_posted`, `_edited`, `_deleted` | read; author or admin; author or write | on a closed or merged pull request too (observed) |
-| `review_submitted` (state, body, comments) | read; not the author for approve and request changes | a closed or merged pull request still takes one (believed). A reply in a thread is a one-comment `commented` review |
+| `review_submitted` (state, body, comments; or review) | read; not the author for approve and request changes | a closed or merged pull request still takes one (believed). A reply in a thread is a one-comment `commented` review. With `review` it submits that pending review: its author only, no comments of its own, and a body replaces the pending one (card 034) |
+| `review_started` (body, comments) | read | a `PENDING` review only its author sees; one per reviewer per pull request (believed) (card 034) |
+| `review_deleted` (review) | the pending review's author | removes it, its comments and their threads; a submitted review can't be deleted (card 034) |
 | `review_dismissed` | write | an approval or a request for changes, with a message |
 | `review_edited` | the review's author | a new body; sets `lastEditedAt` and the review's `updatedAt`, and bumps the pull request late, like a review |
 | `review_thread_resolved`, `_unresolved` | author or write |  |
 | `review_comment_edited`, `_deleted` | the author; author or write | the first comment of a thread with replies can't be deleted (believed) |
 | `reaction_added`, `reaction_removed` | read | one per actor, subject and content; adding twice is `ErrExists` |
 
-An inline review comment must be in the pull request's diff, on the side it names (`Line could not be resolved` otherwise; believed), which the index works out from the same git model the projection uses.
+An inline review comment must be in the pull request's diff, on the side it names (`Line could not be resolved` otherwise; believed), which the index works out from the same git model the projection uses. A file-level one (`subject_type: file`) names a file of the diff and no line or side. A pending review's comments can't be answered, deleted, resolved or reacted to, and the review can't be edited or dismissed (believed: the twin models starting, submitting and deleting it whole).
 
 ## Identifiers
 
@@ -97,4 +99,4 @@ The tests: incremental equals rebuilt after every event (clock still and steppin
 - **IDs of children are `ids.Child`.** The alternative, a counter in the log, would make IDs depend on state rather than the sequence.
 - **No default actor for a story's repository or existing pull request handles.** `RepoRef` and `PR(n)` must be told `By`, because who may push, label or merge is the point of the rules.
 - **Bots may comment, review and react at read** (the coarse bot permission, [backlog](../tasks/backlog/app-bot-permissions.md)), and can't open a pull request, which needs write.
-- **Deferred**, with their reasons in the card's outcome: forks as heads, file-level review comments, pending reviews, rename detection, conflict detection, `diffHunk`, `position` and the other read-side derivations (cards 018 and 019).
+- **Deferred**, with their reasons in the card's outcome: forks as heads, rename detection, conflict detection, `diffHunk`, `position` and the other read-side derivations (cards 018 and 019).

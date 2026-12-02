@@ -78,6 +78,12 @@ func (p IssueCommentDeleted) Pull() (string, int) { return p.Repo, p.Number }
 func (p ReviewSubmitted) Pull() (string, int) { return p.Repo, p.Number }
 
 // Pull implements PullEvent.
+func (p ReviewStarted) Pull() (string, int) { return p.Repo, p.Number }
+
+// Pull implements PullEvent.
+func (p ReviewDeleted) Pull() (string, int) { return p.Repo, p.Number }
+
+// Pull implements PullEvent.
 func (p ReviewDismissed) Pull() (string, int) { return p.Repo, p.Number }
 
 // Pull implements PullEvent.
@@ -124,6 +130,8 @@ var (
 	_ PullEvent = IssueCommentEdited{}
 	_ PullEvent = IssueCommentDeleted{}
 	_ PullEvent = ReviewSubmitted{}
+	_ PullEvent = ReviewStarted{}
+	_ PullEvent = ReviewDeleted{}
 	_ PullEvent = ReviewDismissed{}
 	_ PullEvent = ReviewEdited{}
 	_ PullEvent = ReviewThreadResolved{}

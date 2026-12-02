@@ -356,6 +356,12 @@ func (s *service) PullsListReviews(ctx context.Context, params oas.PullsListRevi
 // another is the same 404 (observed).
 func (s *service) review(ctx context.Context, x *exchange, v auth.Viewer, p prproj.Pull, id int) (prproj.Review, error) {
 	r, err := s.pulls.ReviewByID(ctx, v, int64(id))
+	if errors.Is(err, prproj.ErrHidden) {
+		// Someone else's pending review: GitHub's 404 names the node it
+		// couldn't resolve (captured 2026-12-02, on the review's own pull
+		// request). believed: an ID that is no review gets the plain 404.
+		return prproj.Review{}, x.notFoundNode("review", prproj.Review{PullRef: p.PullRef, ID: int64(id)}.NodeID())
+	}
 	if errors.Is(err, prproj.ErrNotFound) || (err == nil && r.PullRef.ID != p.ID) {
 		return prproj.Review{}, x.notFound()
 	}

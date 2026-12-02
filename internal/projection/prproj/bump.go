@@ -179,6 +179,8 @@ func commentBumpRules() map[eventlog.Type]rule {
 		},
 		prdomain.TypeIssueCommentDeleted: pull(false, "issue_comment_deleted"),
 		prdomain.TypeReviewSubmitted:     pull(true, "review_submitted, any state, and a reply in a thread"),
+		prdomain.TypeReviewStarted:       none(projection.Captured, "domain-pull-requests.md updatedAt: review_started (a pending review, 12 s)"),
+		prdomain.TypeReviewDeleted:       none(projection.Captured, "domain-pull-requests.md updatedAt: review_deleted (a pending review, 13 s)"),
 		prdomain.TypeReviewDismissed: {
 			Bumps: "the pull request (delayed) and the review", Delayed: true, Status: projection.Captured,
 			Source: "domain-pull-requests.md updatedAt: review_dismissed; the review's updatedAt becomes the dismissal's time",

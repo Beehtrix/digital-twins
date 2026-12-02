@@ -308,8 +308,8 @@ func (s *service) issueComment(ctx context.Context, x *exchange, v auth.Viewer, 
 		set("minimized", commentMinimized(c)), nil
 }
 
-// review is a pull-request-review. The twin has no pending reviews, so every
-// review has submitted_at.
+// review is a pull-request-review. A pending one has no submitted_at at all,
+// not a null (captured 2026-12-02, review-extras).
 func (x *exchange) review(r prproj.Review) *obj {
 	html := fmt.Sprintf("%s#pullrequestreview-%d", webOf(r.PullRef), r.ID)
 	self := x.pullURLs(r.PullRef).self
@@ -319,15 +319,16 @@ func (x *exchange) review(r prproj.Review) *obj {
 		set("copilot_code_review_effort", nil).
 		set("html_url", html).set("pull_request_url", self).
 		set("_links", newObj().set("html", link(html)).set("pull_request", link(self))).
-		set("submitted_at", timestamp(r.SubmittedAt)).set("commit_id", r.CommitSHA).
+		setIf(r.SubmittedAt != nil, "submitted_at", optTimestamp(r.SubmittedAt)).set("commit_id", r.CommitSHA).
 		set("author_association", string(r.AuthorAssociation))
 }
 
 // reviewComment is a review comment: pull-request-review-comment (where), or
 // review-comment in a review's list, which has no line or side fields
 // (observed 2026-11-29). line and start_line are null when outdated; a
-// one-line comment has null start fields (observed). Every thread is on a
-// line (graphql's threadSubjectType says why).
+// one-line comment has null start fields (observed). A file-level comment
+// reads subject_type file, line and original_line 1 on the RIGHT side
+// (captured 2026-12-02).
 func (s *service) reviewComment(ctx context.Context, x *exchange, v auth.Viewer, c prproj.ReviewComment, where bool) (*obj, error) {
 	api := fmt.Sprintf("%s/pulls/comments/%d", x.repoAPI(c.Repo), c.ID)
 	html := fmt.Sprintf("%s#discussion_r%d", webOf(c.PullRef), c.ID)
@@ -357,7 +358,7 @@ func (s *service) reviewComment(ctx context.Context, x *exchange, v auth.Viewer,
 	}
 	return o.set("start_line", optInt(c.StartLine)).set("original_start_line", optInt(c.OriginalStartLine)).
 		set("start_side", startSide).set("line", optInt(c.Line)).set("original_line", c.OriginalLine).
-		set("side", c.Side).set("subject_type", "line"), nil
+		set("side", c.Side).set("subject_type", string(c.SubjectType)), nil
 }
 
 // reaction is one reaction.

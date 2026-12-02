@@ -225,8 +225,11 @@ func (h *Handler) apiError(ctx context.Context, w http.ResponseWriter, _ *http.R
 	case errors.Is(err, ErrProblem) && x.problem != nil:
 		p := x.problem
 		body := errorBody{Message: p.message, DocumentationURL: p.docs, Status: strconv.Itoa(p.status)}
-		if len(p.invalid) > 0 {
+		switch {
+		case len(p.invalid) > 0:
 			body.Errors = p.invalid
+		case len(p.unresolved) > 0:
+			body.Errors = p.unresolved
 		}
 		if p.status == http.StatusNotImplemented {
 			// The twin's own: say which operation, as the route table's does.
@@ -255,7 +258,8 @@ const restDocs = "https://docs.github.com/rest"
 // errors. Field order matches GitHub's.
 type errorBody struct {
 	Message string `json:"message"`
-	// Errors is a version error's text, or a validation failure's list.
+	// Errors is a version error's text, a validation failure's list, or an
+	// unresolved node's.
 	Errors           any    `json:"errors,omitempty"`
 	DocumentationURL string `json:"documentation_url,omitempty"`
 	Operation        string `json:"operation,omitempty"`

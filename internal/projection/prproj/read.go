@@ -22,12 +22,18 @@ import (
 // diff) and read_decision.go (reviewDecision). Every read
 // takes the Viewer, so who may see what is decided here, once: a pull request
 // and everything on it is visible exactly when its repository is (docs/
-// domain-pull-requests.md "Visibility").
+// domain-pull-requests.md "Visibility"), except a pending review and its
+// comments, which only their author sees (card 034).
 
 // ErrNotFound means there is no such thing, or the viewer can't see it: the
 // same answer (a 404 on REST, NOT_FOUND on GraphQL). It is the organisation
 // reader's, so one check serves both modules.
 var ErrNotFound = orgproj.ErrNotFound
+
+// ErrHidden is wrapped with ErrNotFound for a review, thread or review
+// comment that exists but is pending and not the viewer's: REST's 404 for one
+// differs from its 404 for an unknown ID (captured 2026-12-02, review-extras).
+var ErrHidden = errors.New("pending, and not the viewer's")
 
 // ErrInconsistent means the projection holds something its own rules forbid
 // (a review comment on a line that is in no diff): a bug, never answered with

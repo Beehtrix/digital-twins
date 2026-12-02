@@ -615,16 +615,35 @@ func findOne[T any](ctx context.Context, r *Reader, v Viewer, table string, id i
 	if err != nil {
 		return zero, err
 	}
+	if len(page.Items) == 0 && hideable(table) {
+		return zero, fmt.Errorf("%w: %s %d: %w", ErrNotFound, table, id, ErrHidden)
+	}
 	if len(page.Items) != 1 {
 		return zero, fmt.Errorf("%w: %s %d is on pull request %d but wasn't found there", ErrInconsistent, table, id, ref.ID)
 	}
 	return page.Items[0], nil
 }
 
+// hideable are the tables whose rows a viewer may not see on a pull request
+// they can see: a pending review's, its threads' and its comments'.
+func hideable(table string) bool {
+	return table == `reviews` || table == `review_threads` || table == `review_comments`
+}
+
+// The conditions that a pending review r, or a pending review comment c, is
+// the viewer's (its one argument is orgproj.ViewerKey): what makes it
+// visible. A submitted review, and a published comment, are visible to all
+// who can see the pull request.
+const (
+	reviewVisible  = `(r.state <> 'pending' OR r.author_id IN (SELECT id FROM actors WHERE login_key = ?))`
+	commentVisible = `(c.published_at IS NOT NULL OR c.author_id IN (SELECT id FROM actors WHERE login_key = ?))`
+)
+
 // ReviewState is a review's state as GraphQL names it.
 type ReviewState string
 
-// Review states served. PENDING is not modelled.
+// Review states served. PENDING is a review_started review until it is
+// submitted, which only its author sees.
 const (
 	ReviewApproved         ReviewState = "APPROVED"
 	ReviewChangesRequested ReviewState = "CHANGES_REQUESTED"
@@ -644,11 +663,14 @@ type Review struct {
 	// Body is empty for a review with no text (GraphQL's is non-null).
 	Body      string
 	CommitSHA string
-	// SubmittedAt is also when the review was created and published: pending
-	// reviews aren't modelled (docs/domain-pull-requests.md).
-	SubmittedAt time.Time
-	// UpdatedAt starts at SubmittedAt and moves by the bump rules (a
-	// dismissal moves it, captured).
+	// CreatedAt is when it was started, which is also GraphQL's publishedAt
+	// (captured 2026-12-02: a review started at :49 and submitted at 04:09:11
+	// read publishedAt :49), and SubmittedAt when it was submitted, nil while
+	// pending. A review submitted at once has them equal.
+	CreatedAt   time.Time
+	SubmittedAt *time.Time
+	// UpdatedAt starts at CreatedAt and moves at the submission and by the
+	// bump rules (a dismissal moves it, captured).
 	UpdatedAt time.Time
 	// Comments is how many review comments it holds.
 	Comments int
@@ -680,17 +702,19 @@ func reviewStateCond(s ReviewState) (string, bool) {
 	case ReviewDismissed:
 		return `(r.dismissed = 1)`, true
 	case ReviewPending:
-		return `(0)`, true // none: not modelled
+		return `(r.state = 'pending')`, true // the viewer's own, as reviews filters the rest
 	}
 	return "", false
 }
 
-const reviewColumns = `r.id, r.author_id, r.state, r.dismissed, r.body, r.commit_sha, r.submitted_at, r.updated_at,
+const reviewColumns = `r.id, r.author_id, r.state, r.dismissed, r.body, r.commit_sha, r.created_at, r.submitted_at, r.updated_at,
 	(SELECT COUNT(*) FROM review_comments c WHERE c.review_id = r.id), r.last_edited_at`
 
 // Reviews lists a pull request's reviews in the order GitHub does (observed:
 // by submission time, then creation time, then ID, with those three in the
-// cursor; the twin's two times are the same).
+// cursor), with the viewer's pending review among them (captured 2026-12-02:
+// bravo's own listed it, alpha's didn't), at its creation time (believed:
+// one pending review was never listed beside another).
 func (r *Reader) Reviews(ctx context.Context, v Viewer, pullID int64, q ReviewQuery) (projection.Paged[Review], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
@@ -750,13 +774,15 @@ func (r *Reader) LatestReviews(ctx context.Context, v Viewer, pullID int64, q La
 	if err != nil {
 		return projection.Paged[Review]{}, err
 	}
-	conds := []string{`r.pull_id = ?`, `r.author_id <> (SELECT author_id FROM pulls WHERE id = r.pull_id)`}
+	// A pending review is nobody's latest, its author's included (captured
+	// 2026-12-02: bravo's latestReviews was empty beside its pending review).
+	conds := []string{`r.pull_id = ?`, `r.author_id <> (SELECT author_id FROM pulls WHERE id = r.pull_id)`, `r.state <> 'pending'`}
 	args := []any{pullID}
 	if q.Opinionated {
 		conds = append(conds, `r.id = (SELECT MAX(l.id) FROM reviews l WHERE l.pull_id = r.pull_id AND l.author_id = r.author_id
 			AND l.state IN ('approved', 'changes_requested'))`, `r.dismissed = 0`)
 	} else {
-		conds = append(conds, `r.id = (SELECT MAX(l.id) FROM reviews l WHERE l.pull_id = r.pull_id AND l.author_id = r.author_id)`)
+		conds = append(conds, `r.id = (SELECT MAX(l.id) FROM reviews l WHERE l.pull_id = r.pull_id AND l.author_id = r.author_id AND l.state <> 'pending')`)
 	}
 	if q.WritersOnly {
 		conds = append(conds, `EXISTS (SELECT 1 FROM repo_permissions rp WHERE rp.repo_id = ? AND rp.actor_id = r.author_id AND rp.rank >= ?)`)
@@ -774,19 +800,19 @@ func (r *Reader) ReviewByID(ctx context.Context, v Viewer, id int64) (Review, er
 
 func (e *env) reviews(ctx context.Context, ref PullRef, conds []string, args []any, page projection.PageArgs, desc bool) (projection.Paged[Review], error) {
 	type row struct {
-		rv               Review
-		author           int64
-		state, submitted string
-		updated          string
-		dismissed        int
-		body, edited     sql.NullString
+		rv                         Review
+		author                     int64
+		state, created, updated    string
+		dismissed                  int
+		body, edited, submittedRaw sql.NullString
 	}
+	conds, args = append(slices.Clone(conds), reviewVisible), append(slices.Clone(args), orgproj.ViewerKey(e.v))
 	paged, err := projection.Paginate(ctx, e.db, projection.Spec[row]{
 		Select: reviewColumns, From: `FROM reviews r`, Where: conds, Args: args,
-		Key: `r.submitted_at`, Key2: `r.submitted_at`, ID: `r.id`, CheckKey: isTimestamp, Page: page, Descending: desc,
+		Key: `coalesce(r.submitted_at, r.created_at)`, Key2: `r.created_at`, ID: `r.id`, CheckKey: isTimestamp, Page: page, Descending: desc,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			x := row{rv: Review{PullRef: ref}}
-			return x, scanErr(scan(&x.rv.ID, &x.author, &x.state, &x.dismissed, &x.body, &x.rv.CommitSHA, &x.submitted, &x.updated, &x.rv.Comments, &x.edited))
+			return x, scanErr(scan(&x.rv.ID, &x.author, &x.state, &x.dismissed, &x.body, &x.rv.CommitSHA, &x.created, &x.submittedRaw, &x.updated, &x.rv.Comments, &x.edited))
 		},
 	})
 	if err != nil {
@@ -808,7 +834,10 @@ func (e *env) reviews(ctx context.Context, ref PullRef, conds []string, args []a
 		if x.dismissed != 0 {
 			rv.State = ReviewDismissed
 		}
-		if rv.SubmittedAt, err = parseTime(x.submitted, "submitted_at", rv.ID); err != nil {
+		if rv.CreatedAt, err = parseTime(x.created, "created_at", rv.ID); err != nil {
+			return Review{}, err
+		}
+		if rv.SubmittedAt, err = parseOptionalTime(x.submittedRaw, "submitted_at", rv.ID); err != nil {
 			return Review{}, err
 		}
 		if rv.LastEditedAt, err = parseOptionalTime(x.edited, "last_edited_at", rv.ID); err != nil {
@@ -826,6 +855,8 @@ type Thread struct {
 	// ID is the root comment's database ID.
 	ID   int64
 	Path string
+	// SubjectType is what it is on: "line" (a line or a range) or "file".
+	SubjectType prdomain.CommentSubject
 	// Side is "LEFT" or "RIGHT". Line and StartLine are where the thread was
 	// made, on OriginalCommitSHA.
 	Side              string
@@ -843,14 +874,16 @@ type Thread struct {
 // NodeID is the thread's node ID.
 func (t Thread) NodeID() string { return ids.NodeInRepo(ids.ReviewThread, t.RepoID, t.ID) }
 
-const threadColumns = `t.id, t.path, t.side, t.line, t.start_line, t.original_commit_sha, t.is_resolved, t.resolved_by_id,
+const threadColumns = `t.id, t.path, t.subject_type, t.side, t.line, t.start_line, t.original_commit_sha, t.is_resolved, t.resolved_by_id,
 	t.is_outdated, t.current_line, t.current_start_line`
 
 // rootCreated is a thread's order key: its root comment's creation time.
 const rootCreated = `(SELECT c.created_at FROM review_comments c WHERE c.id = t.id)`
 
 // Threads lists a pull request's review threads by the root comment's
-// creation time, then ID (observed: cursors are [createdAt, threadID]).
+// creation time, then ID (observed: cursors are [createdAt, threadID]). A
+// thread whose root comment is pending is its author's alone (captured
+// 2026-12-02: bravo's reviewThreads held it, alpha's didn't).
 func (r *Reader) Threads(ctx context.Context, v Viewer, pullID int64, page projection.PageArgs) (projection.Paged[Thread], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
@@ -879,11 +912,13 @@ func (e *env) threads(ctx context.Context, ref PullRef, cond string, args []any,
 		start, curLine, curStart sql.NullInt64
 	}
 	paged, err := projection.Paginate(ctx, e.db, projection.Spec[row]{
-		Select: threadColumns, From: `FROM review_threads t`, Where: []string{cond}, Args: args,
-		Key: rootCreated, ID: `t.id`, CheckKey: isTimestamp, Page: page,
+		Select: threadColumns, From: `FROM review_threads t`,
+		Where: []string{cond, `EXISTS (SELECT 1 FROM review_comments c WHERE c.id = t.id AND ` + commentVisible + `)`},
+		Args:  append(slices.Clone(args), orgproj.ViewerKey(e.v)),
+		Key:   rootCreated, ID: `t.id`, CheckKey: isTimestamp, Page: page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			x := row{t: Thread{PullRef: ref}}
-			return x, scanErr(scan(&x.t.ID, &x.t.Path, &x.t.Side, &x.t.Line, &x.start, &x.t.OriginalCommitSHA,
+			return x, scanErr(scan(&x.t.ID, &x.t.Path, &x.t.SubjectType, &x.t.Side, &x.t.Line, &x.start, &x.t.OriginalCommitSHA,
 				&x.resolved, &x.resolver, &x.outdated, &x.curLine, &x.curStart))
 		},
 	})
@@ -923,6 +958,10 @@ type ReviewComment struct {
 	// ReplyToID is the thread's root comment for a reply, 0 for the root.
 	ReplyToID int64
 	Path      string
+	// SubjectType is its thread's: "line" or "file". A file-level comment is
+	// on line 1 of the RIGHT side, with no diff hunk and at position 1, as
+	// GitHub's REST reads it (captured 2026-12-02, review-extras).
+	SubjectType prdomain.CommentSubject
 	// Side is "LEFT" or "RIGHT". OriginalLine and OriginalStartLine are where
 	// the comment was made; Line and StartLine where it is now (nil when
 	// outdated; StartLine is nil for a one-line comment).
@@ -933,6 +972,8 @@ type ReviewComment struct {
 	Outdated                     bool
 	OriginalCommitSHA, CommitSHA string
 	CreatedAt, UpdatedAt         time.Time
+	// PublishedAt is its review's submission, nil while that is pending.
+	PublishedAt *time.Time
 	// LastEditedAt is the last edit's time, nil if never edited.
 	LastEditedAt *time.Time
 	// DiffHunk, Position and OriginalPosition come from the diff (read_place.go).
@@ -984,10 +1025,14 @@ func (r *Reader) reviewComments(ctx context.Context, v Viewer, table string, id 
 	return e.reviewComments(ctx, ref, cond, []any{id}, page)
 }
 
+// reviewComments reads comments of a thread, a review or one by ID: the
+// viewer's pending ones among them (captured 2026-12-02: bravo's
+// reviews/{id}/comments and reviewThreads held its pending comment).
 func (e *env) reviewComments(ctx context.Context, ref PullRef, cond string, args []any, page projection.PageArgs) (projection.Paged[ReviewComment], error) {
 	return e.reviewCommentsIn(ctx, commentScope{
-		repoID: ref.RepoID, cond: `c.pull_id = ? AND ` + cond, args: append([]any{ref.ID}, args...),
-		ref: func(int64) (PullRef, error) { return ref, nil },
+		repoID: ref.RepoID, cond: `c.pull_id = ? AND ` + cond + ` AND ` + commentVisible,
+		args: append(append([]any{ref.ID}, args...), orgproj.ViewerKey(e.v)),
+		ref:  func(int64) (PullRef, error) { return ref, nil },
 	}, CommentQuery{Page: page, byCreated: true})
 }
 
@@ -997,7 +1042,7 @@ func (e *env) reviewCommentsIn(ctx context.Context, sc commentScope, q CommentQu
 		pull, author             int64
 		replyTo                  sql.NullInt64
 		created, updated         string
-		edited                   sql.NullString
+		edited, published        sql.NullString
 		start, curLine, curStart sql.NullInt64
 		outdated                 int
 		mergeBase, head          sql.NullString
@@ -1005,14 +1050,14 @@ func (e *env) reviewCommentsIn(ctx context.Context, sc commentScope, q CommentQu
 	conds, args := q.where(sc)
 	spec := projection.Spec[row]{
 		Select: `c.id, c.pull_id, c.thread_id, c.review_id, c.author_id, c.reply_to_id, c.body, c.created_at, c.updated_at,
-			t.path, t.side, t.line, t.start_line, t.original_commit_sha, t.is_outdated, t.current_line, t.current_start_line,
-			p.merge_base_sha, p.head_sha, c.last_edited_at`,
+			t.path, t.subject_type, t.side, t.line, t.start_line, t.original_commit_sha, t.is_outdated, t.current_line, t.current_start_line,
+			p.merge_base_sha, p.head_sha, c.last_edited_at, c.published_at`,
 		From:  `FROM review_comments c JOIN review_threads t ON t.id = c.thread_id JOIN pulls p ON p.id = c.pull_id`,
 		Where: conds, Args: args, ID: `c.id`, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			var x row
 			err := scan(&x.c.ID, &x.pull, &x.c.ThreadID, &x.c.ReviewID, &x.author, &x.replyTo, &x.c.Body, &x.created, &x.updated,
-				&x.c.Path, &x.c.Side, &x.c.OriginalLine, &x.start, &x.c.OriginalCommitSHA, &x.outdated, &x.curLine, &x.curStart, &x.mergeBase, &x.head, &x.edited)
+				&x.c.Path, &x.c.SubjectType, &x.c.Side, &x.c.OriginalLine, &x.start, &x.c.OriginalCommitSHA, &x.outdated, &x.curLine, &x.curStart, &x.mergeBase, &x.head, &x.edited, &x.published)
 			return x, scanErr(err)
 		},
 	}
@@ -1051,11 +1096,21 @@ func (e *env) reviewCommentsIn(ctx context.Context, sc commentScope, q CommentQu
 		if c.Outdated {
 			c.CommitSHA = c.OriginalCommitSHA
 		}
-		if c.CreatedAt, c.UpdatedAt, c.LastEditedAt, err = commentTimes(x.created, x.updated, x.edited, c.ID); err != nil {
+		if err = setCommentTimes(&c, x.created, x.updated, x.edited, x.published); err != nil {
 			return ReviewComment{}, err
 		}
 		return c, e.place(ctx, &c, x.mergeBase.String, x.head.String)
 	})
+}
+
+// setCommentTimes parses a review comment's stored times.
+func setCommentTimes(c *ReviewComment, created, updated string, edited, published sql.NullString) error {
+	var err error
+	if c.CreatedAt, c.UpdatedAt, c.LastEditedAt, err = commentTimes(created, updated, edited, c.ID); err != nil {
+		return err
+	}
+	c.PublishedAt, err = parseOptionalTime(published, "published_at", c.ID)
+	return err
 }
 
 // Reaction is one actor's emoji on a pull request, comment or review.

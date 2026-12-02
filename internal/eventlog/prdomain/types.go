@@ -23,8 +23,9 @@ const (
 // ReviewState is the verdict a review is submitted with.
 type ReviewState string
 
-// Review states. DISMISSED is not one a reviewer submits: a dismissal event
-// makes it. PENDING is not modelled (docs/domain-pull-requests.md "Reviews").
+// Review states, the verdicts a review is submitted with. DISMISSED is not
+// one a reviewer submits: a dismissal event makes it; nor is PENDING, which a
+// review_started review is until review_submitted names it (card 034).
 const (
 	Approved         ReviewState = "approved"
 	ChangesRequested ReviewState = "changes_requested"
@@ -43,6 +44,16 @@ type Side string
 const (
 	Left  Side = "LEFT"
 	Right Side = "RIGHT"
+)
+
+// CommentSubject is what a new thread's first comment is on: a line (or a
+// range of lines) of the diff, or the whole file (REST's subject_type).
+type CommentSubject string
+
+// Comment subjects. A comment that names none is on a line.
+const (
+	OnLine CommentSubject = "line"
+	OnFile CommentSubject = "file"
 )
 
 // Subject is what a reaction is on.

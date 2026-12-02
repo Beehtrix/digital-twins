@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
 )
 
@@ -12,6 +13,9 @@ import (
 // comment on both of its APIs: 1 (observed 2026-11-29, 8 of 8 outdated
 // comments; GitHub's docs call the field closing down).
 const outdatedPosition = 1
+
+// filePosition is a file-level comment's position and original position.
+const filePosition = 1
 
 // place fills a review comment's diffHunk, position and originalPosition from
 // the diff, which is derived from git and never stored (docs/
@@ -31,7 +35,14 @@ const outdatedPosition = 1
 // branch moved. A comment in no diff is ErrInconsistent: the log refuses one
 // when it is made, so a base that moved under it is the only way, and the
 // twin says so rather than invent a hunk.
+//
+// A file-level comment has no hunk and reads position and originalPosition 1
+// (captured 2026-12-02, review-extras: diff_hunk "", both positions 1).
 func (e *env) place(ctx context.Context, c *ReviewComment, mergeBase, head string) error {
+	if c.SubjectType == prdomain.OnFile {
+		c.DiffHunk, c.Position, c.OriginalPosition = "", filePosition, filePosition
+		return nil
+	}
 	right := c.Side == "RIGHT"
 	fd, err := e.fileDiff(ctx, c.RepoID, mergeBase, c.OriginalCommitSHA, c.Path)
 	if err != nil {

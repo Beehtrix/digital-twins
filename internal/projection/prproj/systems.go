@@ -141,8 +141,9 @@ func fileAt(ctx context.Context, q rowQuerier, repoID int64, sha, path string) (
 // thread on the new side (RIGHT) follows its line through the changes between
 // the commit it was made on and the head, and is outdated when the line was
 // changed or removed, or the file is no longer in the pull request; a thread
-// on the old side (LEFT) is outdated only when its file leaves the pull
-// request. The line of an outdated thread is NULL (observed). GitHub's own rule
+// on the old side (LEFT), or on the whole file (card 034), is outdated only
+// when its file leaves the pull request. The line of an outdated thread is
+// NULL (observed). GitHub's own rule
 // is not documented, so this is the simplest one that fits what was observed.
 func runThreads(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	scope, ok, err := gitScope(ctx, tx, ev)
@@ -153,22 +154,23 @@ func runThreads(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 		id, pullID, repoID, line int64
 		path, side, origin, head string
 		startLine                sql.NullInt64
-		inDiff                   bool
+		inDiff, wholeFile        bool
 	}
 	threads, err := queryAll(ctx, tx, func(r *sql.Rows) (threadRow, error) {
 		var x threadRow
 		var inDiff int
-		err := r.Scan(&x.id, &x.pullID, &x.repoID, &x.path, &x.side, &x.line, &x.startLine, &x.origin, &x.head, &inDiff)
-		x.inDiff = inDiff == 1
+		var subject string
+		err := r.Scan(&x.id, &x.pullID, &x.repoID, &x.path, &subject, &x.side, &x.line, &x.startLine, &x.origin, &x.head, &inDiff)
+		x.inDiff, x.wholeFile = inDiff == 1, subject == string(prdomain.OnFile)
 		return x, scanErr(err)
-	}, `SELECT t.id, t.pull_id, p.repo_id, t.path, t.side, t.line, t.start_line, t.original_commit_sha, p.head_sha,
+	}, `SELECT t.id, t.pull_id, p.repo_id, t.path, t.subject_type, t.side, t.line, t.start_line, t.original_commit_sha, p.head_sha,
 			EXISTS (SELECT 1 FROM pull_files f WHERE f.pull_id = p.id AND f.path = t.path)
 		FROM review_threads t JOIN pulls p ON p.id = t.pull_id WHERE p.state = 'open' AND `+scope.where+` ORDER BY t.id`, scope.args...)
 	if err != nil {
 		return err
 	}
 	for _, t := range threads {
-		outdated, line, start, err := threadNow(ctx, tx, t.repoID, t.path, t.side, t.origin, t.head, int(t.line), t.startLine, t.inDiff)
+		outdated, line, start, err := threadNow(ctx, tx, t.repoID, t.path, t.side, t.origin, t.head, int(t.line), t.startLine, t.inDiff, t.wholeFile)
 		if err != nil {
 			return err
 		}
@@ -181,8 +183,9 @@ func runThreads(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 }
 
 // threadNow works out where a thread is at the head: whether it is outdated
-// and the line and start line it sits on, NULL if outdated (or unset).
-func threadNow(ctx context.Context, tx *sql.Tx, repoID int64, path, side, origin, head string, line int, startLine sql.NullInt64, inDiff bool) (outdated bool, curLine, curStart any, err error) {
+// and the line and start line it sits on, NULL if outdated (or unset). A
+// file-level thread (wholeFile) keeps its line while its file is in the diff.
+func threadNow(ctx context.Context, tx *sql.Tx, repoID int64, path, side, origin, head string, line int, startLine sql.NullInt64, inDiff, wholeFile bool) (outdated bool, curLine, curStart any, err error) {
 	keep := func() (bool, any, any, error) {
 		var start any
 		if startLine.Valid {
@@ -193,7 +196,7 @@ func threadNow(ctx context.Context, tx *sql.Tx, repoID int64, path, side, origin
 	switch {
 	case !inDiff:
 		return true, nil, nil, nil
-	case side == string(prdomain.Left) || origin == head:
+	case wholeFile || side == string(prdomain.Left) || origin == head:
 		return keep()
 	}
 	was, okWas, err := fileAt(ctx, tx, repoID, origin, path)
@@ -310,16 +313,23 @@ func runCounts(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	}
 	return exec(ctx, tx, `UPDATE pulls SET
 		comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id),
-		review_comment_count = (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id),
-		review_count = (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id)
+		review_comment_count = (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id AND `+published+`),
+		review_count = (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id AND r.state <> 'pending')
 		WHERE repo_id = ?`, repoID)
 }
+
+// published is the condition that review comment c is published: a pending
+// review's comments count for nobody, its author included (captured
+// 2026-12-02, review-extras: bravo's review_comments read 0 while its comment
+// was pending, and admin's pending comment never counted; one read of alpha's
+// counted bravo's, a declared divergence).
+const published = `c.published_at IS NOT NULL`
 
 // totalComments is the count GraphQL's totalCommentsCount gives once
 // recounted: issue comments, review comments and reviews with a body.
 const totalComments = `total_comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id)
-	+ (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id)
-	+ (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id AND COALESCE(r.body, '') <> '')`
+	+ (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id AND ` + published + `)
+	+ (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id AND r.state <> 'pending' AND COALESCE(r.body, '') <> '')`
 
 // runTotalComments is the totalComments system (card 027). GitHub's
 // totalCommentsCount is a stored count that only some events recount
@@ -328,7 +338,9 @@ const totalComments = `total_comment_count = (SELECT COUNT(*) FROM issue_comment
 // deleted, a dismissal and a push to the head recount it; a review of a body
 // alone, an approval, a close and the other events leave it as it was, so a
 // change request with a body can go uncounted until the next recount
-// (review-decision's #1 read 3 against 4 to the end). believed: the events
+// (review-decision's #1 read 3 against 4 to the end). A pending review's
+// submission recounts when it holds comments (captured 2026-12-02,
+// review-extras); starting and deleting one change nothing counted. believed: the events
 // not seen either way (an edit, a merge) don't recount.
 func runTotalComments(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	switch p := ev.Payload.(type) {
@@ -336,7 +348,14 @@ func runTotalComments(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error 
 		return exec(ctx, tx, `UPDATE pulls SET `+totalComments+` WHERE state = 'open' AND head_branch = ?
 			AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, p.Branch, key(p.Repo))
 	case prdomain.ReviewSubmitted:
-		if len(p.Comments) == 0 {
+		n := len(p.Comments)
+		if p.Review != 0 {
+			var err error
+			if n, err = one[int](ctx, tx, `SELECT COUNT(*) FROM review_comments WHERE review_id = ?`, p.Review); err != nil {
+				return err
+			}
+		}
+		if n == 0 {
 			return nil
 		}
 		return recountPull(ctx, tx, p.Repo, p.Number)

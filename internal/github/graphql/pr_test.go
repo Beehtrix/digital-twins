@@ -955,8 +955,7 @@ func TestPullRequestConstants(t *testing.T) {
 		"HeadRepo": "a head in another repository: isCrossRepository and headRepository", "HeadRepository": "a head in another repository: isCrossRepository and headRepository",
 		"HeadOwner": "a head in another repository: isCrossRepository and headRepository", "Fork": "a head in another repository: isCrossRepository and headRepository",
 		"Default": "a default label: Label.isDefault", "IsDefault": "a default label: Label.isDefault",
-		"SubjectType": "a file-level review comment: the thread's subjectType", "StartSide": "a start side of its own: startDiffSide",
-		"Pending": "a pending review: its createdAt differs from its submittedAt",
+		"StartSide": "a start side of its own: startDiffSide",
 	}
 	for _, payload := range prPayloads() {
 		for _, field := range payload.fields {
