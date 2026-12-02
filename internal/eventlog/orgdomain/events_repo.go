@@ -338,6 +338,13 @@ func (p CollaboratorAdded) check(d *Domain, ev eventlog.Event) error {
 	if _, ok := r.collaborators[fold(p.User)]; ok {
 		return fmt.Errorf("%w: %q is already a collaborator on %s", eventlog.ErrExists, p.User, r.fullName())
 	}
+	// believed: a user is never both a collaborator and invited to the same
+	// repository on GitHub, so a direct grant beside a pending invitation is
+	// refused (accepting it later would grant twice); remove the invitation
+	// first.
+	if _, ok := r.invitations[fold(p.User)]; ok {
+		return fmt.Errorf("%w: %q has a pending invitation to %s", eventlog.ErrExists, p.User, r.fullName())
+	}
 	return nil
 }
 

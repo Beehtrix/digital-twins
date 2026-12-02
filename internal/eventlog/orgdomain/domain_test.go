@@ -645,6 +645,11 @@ func TestCollaboratorInvitationRules(t *testing.T) {
 	if err := w.try("alice", orgdomain.CollaboratorInvited{Repo: "acme/api", User: "carol", Permission: orgdomain.Read}); !errors.Is(err, eventlog.ErrExists) {
 		t.Errorf("inviting twice: error = %v, want ErrExists", err)
 	}
+	// Pending, the invitee can't also be added directly (accepting would
+	// grant twice).
+	if err := w.try("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "carol", Permission: orgdomain.Read}); !errors.Is(err, eventlog.ErrExists) {
+		t.Errorf("adding a pending invitee: error = %v, want ErrExists", err)
+	}
 	// Pending, the invitee has no access.
 	if p, _ := w.org.Permission("carol", "acme/api"); p != orgdomain.None {
 		t.Errorf("pending invitee's permission = %q, want none", p)
@@ -661,6 +666,10 @@ func TestCollaboratorInvitationRules(t *testing.T) {
 	}
 	if err := w.try("carol", orgdomain.CollaboratorInvitationAccepted{Repo: "acme/api", User: "carol"}); !errors.Is(err, eventlog.ErrReference) {
 		t.Errorf("accepting again: error = %v, want ErrReference", err)
+	}
+	// And a collaborator can't be invited.
+	if err := w.try("alice", orgdomain.CollaboratorInvited{Repo: "acme/api", User: "carol", Permission: orgdomain.Read}); !errors.Is(err, eventlog.ErrExists) {
+		t.Errorf("inviting a collaborator: error = %v, want ErrExists", err)
 	}
 
 	// An invitation can't be accepted once it has expired, but can be removed.
