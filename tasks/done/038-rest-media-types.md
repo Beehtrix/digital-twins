@@ -2,7 +2,7 @@
 
 Depends on: none
 
-Needs test org: for the diff and patch bodies only (record first). The 501 needs nothing.
+Needs test org: no. Recording the diff and patch is card 042, with the script this card wrote.
 
 ## Goal
 
@@ -26,13 +26,13 @@ The other media types (`.raw`, `.html`, `.full`, commit `.sha`): the gate turns 
 
 ## Done when
 
-- [ ] No REST request with a non-default GitHub media type gets the default JSON. Each one is either served or a 501.
+- [x] No REST request with a non-default GitHub media type gets the default JSON. Each one is either served or a 501.
 - [ ] `gh pr diff` and `gh pr diff --patch` against the twin print what they print against GitHub for the same pull request, checked against a recording.
 - [ ] The new captures replay in `mise run fidelity` with nothing unexplained.
 
-## Progress (offline part, 2026-12-02)
+## Outcome
 
-Done on a machine without the test org; the card stays in `ready/` until the recording replays.
+Offline part done, 2026-12-02, on a machine without the test org's persona tokens. Closed at believed: the recording, and the two boxes above that need it, are card 042.
 
 **Built:**
 
@@ -42,10 +42,10 @@ Done on a machine without the test org; the card stays in `ready/` until the rec
 - **501 rather than guessed:** the patch of a commit that changes a binary file (GitHub's `GIT binary patch` is deflated by its zlib; observed on cli/cli #12866 to differ from local git's), and a diff or patch of 300 files or 20,000 lines or more (GitHub's 406 limits are believed).
 - **The recording step:** `scripts/capture/media-types.sh` (read-only, alpha and anonymous, about 90 requests; `lib.sh` gained `ACCEPT=`). Dry-run against a local twin with the paths swapped; not run against GitHub. The replay compares a text body as one string (`internal/fidelity/compare.go`).
 
-**Needs the test org (what remains):**
+**Left for card 042 (needs the test org):**
 
 1. Run `scripts/capture/media-types.sh`. It reads existing pull requests, so it needs no lab chapter.
 2. Add the scenario to `internal/fidelity/scenarios.go`, `mise run gen`, `mise run fidelity`, and explain or fix what diverges. Likely: the abbreviation length (GitHub's automatic length for `sandbox-a` may be more than 7), what GitHub answers for the types the twin 501s (415, 406 or JSON), the `X-GitHub-Media-Type` for previews, `diff-lines`' size against the diff limits, and 304s of the diff. Then check `gh pr diff` and `--patch` against the test org and the twin on the same pull request.
-3. Move the rules the replay confirms from believed to known in the docs, and the card to `done/`.
+3. Move the rules the replay confirms from believed to captured in the docs.
 
 **Found:** `GET /pulls/abc` is a 500 on the twin with or without a media type (ogen's parameter decoding), where GitHub answers 404: [rest-malformed-path-params](../backlog/rest-malformed-path-params.md). The other media types are [rest-media-type-extras](../backlog/rest-media-type-extras.md). Card 041's `gh pr diff` row is now served.

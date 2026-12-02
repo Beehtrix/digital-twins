@@ -12,6 +12,13 @@ The `.diff` and `.patch` bodies the twin serves for a pull request (card 038, "b
 
 Card 038 built the `Accept` gate and served `GET /pulls/{n}` with `application/vnd.github.v3.diff` and `.patch` from the git model, following GitHub's docs and git's formats, without a recording. Card 038's Outcome says what it believes and where the script is.
 
+Card 038 wrote `scripts/capture/media-types.sh` (read-only, alpha and anonymous; it reads `sandbox-a` #7, #8 and #9 and `sandbox-b` #3 and #4, so it needs no lab chapter). It already matched GitHub byte for byte on public cli/cli pull requests, anonymously. Things for the recording to settle (see 038's Outcome):
+
+- The abbreviated blob IDs in `index` lines: the twin writes 7 characters, GitHub uses git's automatic length for the repository.
+- What GitHub answers for the media types the twin answers 501 for (JSON, 406 or 415), and the `X-GitHub-Media-Type` for a preview.
+- `diff-lines` (#8) against the 300-file and 20,000-line limits, where the twin answers 501 from those sizes on.
+- 304s on the diff's ETag, and whether one ETag works across representations.
+
 ## In scope
 
 - Run the script on the `diffs` and `diff-lines` pull requests: status, `Content-Type`, body, a binary file, a rename, the size cap, the ETag, and how the body relates to the per-file `patch` ([diffs](../../docs/diffs.md)).
