@@ -3,6 +3,7 @@ package lab
 import (
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
 	"github.com/jay-aye-see-kay/digital-twins/internal/story"
 )
@@ -13,10 +14,9 @@ const mergeOKBranch = "capture/merge-ok-20261202T040527Z-"
 // rule requiring one approval, each merged a different way, at GitHub's
 // merged_at.
 //
-// The twin's merge takes no commit title, so #3's merge commit has the
-// default message where GitHub's has "Capture merge one" (card 031). Merging
-// #3 a second time (04:06:03) answered the first merge again and changed
-// nothing, so nothing stands for it.
+// #3 is merged with the commit title GitHub was sent. Merging #3 a second
+// time (04:06:03) answered the first merge again and changed nothing, so
+// nothing stands for it (prdomain.ErrAlreadyMerged).
 func mergeOK() []act {
 	b := func(w *story.World) *story.RepoRef { return w.Repo(SandboxB) }
 	one := func(n int, name string, committed, pushed, opened time.Time) []act {
@@ -32,7 +32,9 @@ func mergeOK() []act {
 	acts = append(acts, one(3, "one", dec2(4, 5, 30), dec2(4, 5, 31), dec2(4, 5, 32))...)
 	acts = append(acts,
 		act{dec2(4, 5, 44), func(w *story.World) { pr(w, 3, Bravo).Approve("") }},
-		act{dec2(4, 5, 55), func(w *story.World) { pr(w, 3, Bravo).Merge(gitmodel.MergeCommit) }},
+		act{dec2(4, 5, 55), func(w *story.World) {
+			pr(w, 3, Bravo).MergeAs(prdomain.PRMerged{Method: gitmodel.MergeCommit, CommitTitle: "Capture merge one"})
+		}},
 	)
 	acts = append(acts, one(4, "two", dec2(4, 6, 6), dec2(4, 6, 6), dec2(4, 6, 7))...)
 	acts = append(acts, act{dec2(4, 6, 20), func(w *story.World) { pr(w, 4, Admin).Merge(gitmodel.Squash) }})

@@ -92,7 +92,6 @@ func firstPull(api *story.RepoRef, v1 *story.Milestone) {
 	pr1.By("alice").Approve("Good now.")
 	pr1.By("bob").Unlabel("feature").Demilestone().Unassign("bob").WithdrawReviewRequest("carol")
 	pr1.By("bob").Edit(new("Add a greeting"), new("Says hello."), nil)
-	pr1.By("alice").Mergeability(false)
 	pr1.By("alice").Merge(gitmodel.MergeCommit)
 	pr1.By("carol").Comment("Thanks!").Delete()
 	pr1.By("alice").DeleteHeadBranch()
@@ -127,7 +126,8 @@ func forcePushed(api *story.RepoRef) {
 	pr3.By("carol").ReviewComment("", story.FileComment("c.txt", "The whole file"))
 	pending.Submit(prdomain.Approved, "")
 	pr3.By("erin").StartReview("", story.Inline("c.txt", 1, "never sent")).Delete()
-	pr3.By("alice").Mergeability(true)
+	// main adds c.txt too, differently: pr3 conflicts.
+	api.Branch("main").By("alice").Push(story.Commit("Clash").File("c.txt", "main\n"))
 }
 
 // mergedOtherWays are PRs 4 and 5: merged by rebase after main moved on, and

@@ -161,7 +161,6 @@ func pullBumpRules() map[eventlog.Type]rule {
 		prdomain.TypePRLocked:               pull(false, "pr_locked"),
 		prdomain.TypePRUnlocked:             pull(false, "pr_unlocked"),
 		prdomain.TypeHeadRefDeleted:         pull(false, "head_ref_deleted"),
-		prdomain.TypeMergeabilityCalculated: none(projection.Believed, "GitHub's background test merge, not a change to the pull request"),
 	}
 }
 

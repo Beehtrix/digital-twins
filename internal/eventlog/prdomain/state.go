@@ -44,16 +44,15 @@ type ReviewRule struct {
 
 // pull is one pull request in the index.
 type pull struct {
-	number   int
-	author   string
-	state    State
-	draft    bool
-	locked   bool
-	conflict bool // mergeability_calculated said so
-	title    string
-	body     string
-	base     string
-	head     string
+	number int
+	author string
+	state  State
+	draft  bool
+	locked bool
+	title  string
+	body   string
+	base   string
+	head   string
 	// frozenHead and frozenMergeBase pin the commits the pull request spans
 	// once it is closed or its head branch is deleted (gitmodel.PullRange).
 	frozenHead, frozenMergeBase string
@@ -122,7 +121,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		LabelCreated{}, LabelChanged{}, MilestoneCreated{}, MilestoneChanged{}, ReviewRuleSet{}, CommitsPushed{},
 		PROpened{}, PREdited{}, PRClosed{}, PRReopened{}, PRMerged{}, PRReadyForReview{}, PRConvertedToDraft{},
 		PRLabeled{}, PRUnlabeled{}, PRMilestoned{}, PRDemilestoned{}, PRAssigned{}, PRUnassigned{},
-		PRReviewRequested{}, PRReviewRequestRemoved{}, PRLocked{}, PRUnlocked{}, HeadRefDeleted{}, MergeabilityCalculated{},
+		PRReviewRequested{}, PRReviewRequestRemoved{}, PRLocked{}, PRUnlocked{}, HeadRefDeleted{},
 		IssueCommentPosted{}, IssueCommentEdited{}, IssueCommentDeleted{},
 		ReviewSubmitted{}, ReviewDismissed{}, ReviewEdited{}, ReviewThreadResolved{}, ReviewThreadUnresolved{},
 		ReviewStarted{}, ReviewDeleted{},
@@ -300,6 +299,11 @@ type PullInfo struct {
 	Files   []string
 	// HeadSHA is the head commit the pull request spans.
 	HeadSHA string
+	// Decision is reviewDecision as the merge gate counts it (one of the
+	// Decision constants, "" for null), and Conflicts the paths its test
+	// merge into the base's tip conflicts on now (merge.go).
+	Decision  string
+	Conflicts []string
 }
 
 // Pull returns what the index says of pull request number in a repository.
@@ -321,6 +325,7 @@ func (d *Domain) Pull(repo string, number int) (PullInfo, bool) {
 			info.Files = append(info.Files, f.Path)
 		}
 	}
+	info.Decision, info.Conflicts = d.decision(rs, pr, repo), d.conflicts(rs, pr)
 	return info, true
 }
 

@@ -261,28 +261,26 @@ type MergeSpec struct {
 	Method MergeMethod
 	// Base and Head are the tips of the two branches.
 	Base, Head string
-	// Number, Title and Body are the pull request's, and HeadLabel is
-	// "owner/branch" for a merge commit's message.
-	Number    int
-	Title     string
-	Body      string
-	HeadLabel string
-	// Author is the pull request's author, who authors a squashed commit.
-	Author Identity
-	// Merger is who merged it and when: the committer of everything made.
+	// Message is the whole message of the commit a merge commit or a squash
+	// makes; the caller composes it (GitHub's titles are its conventions,
+	// not git's). A rebase keeps each commit's own.
+	Message string
+	// Author authors the commit a merge commit or a squash makes, and
+	// Committer commits it.
+	Author, Committer Identity
+	// Merger is who merged it and when: the committer of a rebase's commits,
+	// and the time of everything made.
 	Merger Signature
 }
 
 // PlanMerge plans merging head into base and returns the commits it makes,
-// oldest first; the last is the new tip of base. The result's tree is base's
-// with head's changes since the merge base applied, head winning where both
-// changed the same file: the twin detects no conflicts (a seeded
-// mergeability event stands in, docs/domain-pull-requests.md "Mergeability").
+// oldest first; the last is the new tip of base. The tree is git's
+// three-way merge (MergeTrees), and a merge that conflicts is ErrConflict:
 //
 //   - merge makes one commit with parents base and head;
-//   - squash makes one commit on base, authored by the PR's author, titled
-//     "title (#n)" (believed: GitHub's default for the squash title);
-//   - rebase replays each of the PR's commits on base, keeping its author and
+//   - squash makes one commit on base with the merged tree;
+//   - rebase replays each of the PR's commits on base, each a three-way
+//     merge against its parent (a cherry-pick), keeping its author and
 //     message, committed by the merger now.
 func (s *Store) PlanMerge(spec MergeSpec) ([]*Commit, error) {
 	if !spec.Method.Valid() {
@@ -292,59 +290,34 @@ func (s *Store) PlanMerge(spec MergeSpec) ([]*Commit, error) {
 	if !ok {
 		return nil, fmt.Errorf("%w: base %s", ErrCommit, spec.Base)
 	}
-	head, ok := s.commits[spec.Head]
-	if !ok {
+	if _, ok := s.commits[spec.Head]; !ok {
 		return nil, fmt.Errorf("%w: head %s", ErrCommit, spec.Head)
 	}
 	if err := spec.Merger.Valid(); err != nil {
 		return nil, err
 	}
-	switch spec.Method {
-	case Rebase:
+	if spec.Method == Rebase {
 		return s.planRebase(spec, base)
-	case Squash:
-		files := s.mergedFiles(base, head)
-		author := Signature{Identity: spec.Author, When: spec.Merger.When}
-		msg := fmt.Sprintf("%s (#%d)", spec.Title, spec.Number)
-		if spec.Body != "" {
-			msg += "\n\n" + spec.Body
-		}
-		return []*Commit{finish([]string{base.SHA}, files, author, spec.Merger, msg)}, nil
-	case MergeCommit:
-		files := s.mergedFiles(base, head)
-		msg := fmt.Sprintf("Merge pull request #%d from %s", spec.Number, spec.HeadLabel)
-		if spec.Title != "" {
-			msg += "\n\n" + spec.Title
-		}
-		return []*Commit{finish([]string{base.SHA, head.SHA}, files, spec.Merger, spec.Merger, msg)}, nil
 	}
-	return nil, fmt.Errorf("%w: merge method %q", ErrBranch, spec.Method)
-}
-
-// mergedFiles is base's tree with head's changes since their merge base.
-func (s *Store) mergedFiles(base, head *Commit) map[string]string {
-	var from map[string]string
-	if mb, ok := s.MergeBase(base.SHA, head.SHA); ok {
-		from = s.commits[mb].Files
+	files, conflicts, err := s.TestMerge(spec.Base, spec.Head)
+	if err != nil {
+		return nil, err
 	}
-	return applyDiffs(base.Files, DiffTrees(from, head.Files), head.Files)
-}
-
-// applyDiffs applies the files in diffs to files, taking each one's content
-// from target (a deleted file is absent from it).
-func applyDiffs(files map[string]string, diffs []FileDiff, target map[string]string) map[string]string {
-	out := maps.Clone(files)
-	if out == nil {
-		out = map[string]string{}
+	if len(conflicts) > 0 {
+		return nil, fmt.Errorf("%w: %s", ErrConflict, strings.Join(conflicts, ", "))
 	}
-	for _, d := range diffs {
-		if content, ok := target[d.Path]; ok {
-			out[d.Path] = content
-		} else {
-			delete(out, d.Path)
+	author := Signature{Identity: spec.Author, When: spec.Merger.When}
+	committer := Signature{Identity: spec.Committer, When: spec.Merger.When}
+	for _, who := range []Signature{author, committer} {
+		if err := who.Valid(); err != nil {
+			return nil, err
 		}
 	}
-	return out
+	parents := []string{base.SHA}
+	if spec.Method == MergeCommit {
+		parents = append(parents, spec.Head)
+	}
+	return []*Commit{finish(parents, files, author, committer, spec.Message)}, nil
 }
 
 func (s *Store) planRebase(spec MergeSpec, base *Commit) ([]*Commit, error) {
@@ -359,7 +332,10 @@ func (s *Store) planRebase(spec MergeSpec, base *Commit) ([]*Commit, error) {
 				parentFiles = p.Files
 			}
 		}
-		files := applyDiffs(tip.Files, DiffTrees(parentFiles, c.Files), c.Files)
+		files, conflicts := MergeTrees(parentFiles, tip.Files, c.Files)
+		if len(conflicts) > 0 {
+			return nil, fmt.Errorf("%w: rebasing %s: %s", ErrConflict, sha, strings.Join(conflicts, ", "))
+		}
 		next := finish([]string{tip.SHA}, files, c.Author, spec.Merger, c.Message)
 		out = append(out, next)
 		tip = next

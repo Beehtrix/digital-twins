@@ -46,9 +46,11 @@ func applyPREdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 	if p.Body != nil {
 		body = null(*p.Body)
 	}
+	// A new base is a new base_sha (believed): pull_git takes the base's tip.
 	return execOne(ctx, tx, `UPDATE pulls SET title = COALESCE(?, title), base_branch = COALESCE(?, base_branch),
+			base_sha = CASE WHEN ? IS NULL THEN base_sha END,
 			body = CASE WHEN ? THEN ? ELSE body END, last_edited_at = CASE WHEN ? THEN ? ELSE last_edited_at END WHERE id = ?`,
-		title, base, p.Body != nil, body, p.Body != nil, ts(ev), id)
+		title, base, base, p.Body != nil, body, p.Body != nil, ts(ev), id)
 }
 
 // freeze pins a pull request to the commits it spans now, which the
@@ -77,7 +79,8 @@ func applyPRReopened(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdoma
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `UPDATE pulls SET state = 'open', closed_at = NULL, closed_by_id = NULL, frozen_head_sha = NULL, frozen_merge_base_sha = NULL WHERE id = ?`, id)
+	return execOne(ctx, tx, `UPDATE pulls SET state = 'open', closed_at = NULL, closed_by_id = NULL, frozen_head_sha = NULL, frozen_merge_base_sha = NULL,
+		base_sha = NULL WHERE id = ?`, id) // believed: a reopen takes the base's tip again
 }
 
 // applyPRMerged makes the merge in git, with the function the domain's index
@@ -116,9 +119,9 @@ func applyPRMerged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 		return fmt.Errorf("%w: %w", projection.ErrApply, err)
 	}
 	commits, err := prdomain.PlanMerge(store, prdomain.MergeInput{
-		Method: p.Method, Base: base.SHA, Head: pr.headSHA, Number: pr.number, Title: pr.title, Body: pr.body.String,
-		HeadLabel: owner + "/" + pr.head,
-		Author:    prdomain.ActorIdentity(pr.authorLog, pr.author), Merger: prdomain.ActorIdentity(ev.Actor, merger), At: ev.At,
+		Method: p.Method, Base: base.SHA, Head: pr.headSHA, Number: pr.number, Title: pr.title,
+		HeadLabel: owner + "/" + pr.head, CommitTitle: p.CommitTitle, CommitMessage: p.CommitMessage,
+		Author: prdomain.ActorIdentity(pr.authorLog, pr.author), Merger: prdomain.ActorIdentity(ev.Actor, merger), At: ev.At,
 	})
 	if err != nil {
 		return fmt.Errorf("%w: %w", projection.ErrApply, err)
@@ -281,12 +284,4 @@ func applyHeadRefDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p pr
 		return err
 	}
 	return execOne(ctx, tx, `DELETE FROM git_branches WHERE repo_id = ? AND name = ?`, repoID, head)
-}
-
-func applyMergeability(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.MergeabilityCalculated) error {
-	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
-	if err != nil {
-		return err
-	}
-	return execOne(ctx, tx, `UPDATE pulls SET conflicting = ?, mergeability_at = ? WHERE id = ?`, b2i(p.Conflicting), ts(ev), id)
 }

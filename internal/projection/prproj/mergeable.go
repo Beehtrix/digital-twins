@@ -8,62 +8,195 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/consistproj"
 )
 
-// runMergeableTiming is the mergeable system (card 023): when an event
-// changes what a pull request's test merge would be made of, mergeable reads
-// null (UNKNOWN) until the event's time plus the consistency setting
-// mergeable_delay, or mergeable_push_delay for a head move. GitHub computes
-// the test merge in the background, and mergeable is null until it does:
-// captured for about 2 s after an open or a reopen, and longer after a push
-// (docs/domain-pull-requests.md "Mergeability"). The value it shows after
-// that is still the last mergeability_calculated, as the twin finds no
-// conflicts itself (backlog: merge-conflict-detection).
+// mergeMove is why a pull request's test merge is made again, which decides
+// how long mergeable reads null after it.
+type mergeMove int
+
+const (
+	// moveOpened: opened, reopened, or given a new base (mergeable_delay).
+	moveOpened mergeMove = iota
+	// moveHead: its head branch moved, by a push or a merge into it
+	// (mergeable_push_delay).
+	moveHead
+	// moveBase: its base branch moved (mergeable_delay).
+	moveBase
+)
+
+// runMergeability is the mergeable system (cards 023 and 031). When an event
+// changes what a pull request's test merge is made of, it makes the test merge
+// again, as GitHub does in the background: head merged into the base branch's
+// tip by git's three-way merge (gitmodel.Store.TestMergeCommit), which
+// conflicts or makes a merge commit (test_merges, REST's merge_commit_sha,
+// GraphQL's potentialMergeCommit). It runs in the tick; what GitHub's
+// background job looks like is the read side's: mergeable reads null (UNKNOWN)
+// until the event's time plus a consistency setting (docs/consistency.md).
 //
-// The causes are the ones captured: the pull request opened or reopened, and
-// its head moved (a push to its head branch, or a merge into the branch it is
-// headed at). A move of the base is believed to reset it too, but isn't
-// captured, so it doesn't (docs/domain-pull-requests.md open question P8).
-// With the delay at 0 the hiding ends at the event's own time, which no read
-// can be before.
-func runMergeableTiming(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
-	var (
-		where string
-		args  []any
-		push  bool
-	)
-	switch p := ev.Payload.(type) {
-	case prdomain.PROpened:
-		where, args = `id = ?`, []any{ev.Seq}
-	case prdomain.PRReopened:
-		where, args = `number = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, []any{p.Number, key(p.Repo)}
-	case prdomain.CommitsPushed:
-		where, args, push = headPullsWhere, []any{p.Branch, key(p.Repo)}, true
-	case prdomain.PRMerged:
-		repoID, err := repoIDOf(ctx, tx, p.Repo)
-		if err != nil {
-			return err
-		}
-		base, err := one[string](ctx, tx, `SELECT base_branch FROM pulls WHERE repo_id = ? AND number = ?`, repoID, p.Number)
-		if err != nil {
-			return err
-		}
-		where, args, push = headPullsWhere, []any{base, key(p.Repo)}, true
-	default:
-		return nil
+// The causes, all captured (docs/domain-pull-requests.md "Mergeability"):
+//
+//   - opened or reopened: hidden for mergeable_delay (believed: a new base
+//     the same);
+//   - a push to its head branch, or a merge into it: hidden for
+//     mergeable_push_delay, except that a conflict already known that the
+//     push doesn't resolve stays known (merge-gate 125 to 150: REST read
+//     false throughout);
+//   - a push to its base branch, or a merge into it: hidden for
+//     mergeable_delay, then the new test merge (merge-gate 049 to 052 and 080
+//     to 083: about 2 s of null, and a new SHA).
+//
+// While hidden, REST's merge_commit_sha is shown_merge_sha (captured): null
+// after an open or a reopen (pr-bumps 376; believed for a new base), the test
+// merge readable before after a head move (push-lag 039), the new one at once
+// after a base move that merges cleanly (merge-gate 049 and 051), and the old
+// one after a base move into a conflict (080 and 082). With a delay of 0 nothing is hidden at any time a
+// read can be.
+//
+// Card 032's push lag will shift when a push reaches the pull request: that
+// is movedAt, the one place a head or base move's time is taken.
+func runMergeability(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	moved, err := mergeMoves(ctx, tx, ev)
+	if err != nil || len(moved) == 0 {
+		return err
 	}
 	s, err := consistproj.Load(ctx, tx)
 	if err != nil {
-		return fmt.Errorf("mergeable timing: %w", err)
+		return fmt.Errorf("mergeable: %w", err)
 	}
-	delay := s.MergeableDelay
-	if push {
-		delay = s.MergeablePushDelay
+	stores := map[int64]*gitmodel.Store{}
+	for _, m := range moved {
+		store := stores[m.repoID]
+		if store == nil {
+			if store, err = loadStore(ctx, tx, m.repoID); err != nil {
+				return err
+			}
+			stores[m.repoID] = store
+		}
+		delay := s.MergeableDelay
+		if m.move == moveHead {
+			delay = s.MergeablePushDelay
+		}
+		if err := testMerge(ctx, tx, store, m, movedAt(ev), time.Duration(delay)*time.Second); err != nil {
+			return err
+		}
 	}
-	until := projection.FormatTime(ev.At.Add(time.Duration(delay) * time.Second))
-	return exec(ctx, tx, `UPDATE pulls SET mergeable_hidden_until = ? WHERE `+where, append([]any{until}, args...)...)
+	return nil
+}
+
+// movedAt is when the pull request sees the event's move: the event's time.
+func movedAt(ev eventlog.Event) time.Time { return ev.At }
+
+// movedPull is an open pull request whose test merge an event changed.
+type movedPull struct {
+	id, repoID int64
+	move       mergeMove
+}
+
+// mergeMoves are the open pull requests whose test merge the event changes,
+// and why.
+func mergeMoves(ctx context.Context, tx *sql.Tx, ev eventlog.Event) ([]movedPull, error) {
+	var (
+		repo, branch string
+		number       int
+		move         = moveOpened
+	)
+	switch p := ev.Payload.(type) {
+	case prdomain.PROpened:
+		return pullsWhere(ctx, tx, moveOpened, `id = ?`, ev.Seq)
+	case prdomain.PRReopened:
+		repo, number = p.Repo, p.Number
+	case prdomain.PREdited:
+		if p.Base == nil {
+			return nil, nil
+		}
+		repo, number = p.Repo, p.Number
+	case prdomain.CommitsPushed:
+		repo, branch = p.Repo, p.Branch
+	case prdomain.PRMerged:
+		base, err := one[string](ctx, tx, `SELECT base_branch FROM pulls WHERE number = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, p.Number, key(p.Repo))
+		if err != nil {
+			return nil, err
+		}
+		repo, branch = p.Repo, base
+	default:
+		return nil, nil
+	}
+	if branch == "" {
+		return pullsWhere(ctx, tx, move, `state = 'open' AND number = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, number, key(repo))
+	}
+	heads, err := pullsWhere(ctx, tx, moveHead, headPullsWhere, branch, key(repo))
+	if err != nil {
+		return nil, err
+	}
+	bases, err := pullsWhere(ctx, tx, moveBase, `state = 'open' AND base_branch = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, branch, key(repo))
+	if err != nil {
+		return nil, err
+	}
+	return append(heads, bases...), nil
+}
+
+func pullsWhere(ctx context.Context, tx *sql.Tx, move mergeMove, where string, args ...any) ([]movedPull, error) {
+	return queryAll(ctx, tx, func(r *sql.Rows) (movedPull, error) {
+		x := movedPull{move: move}
+		return x, scanErr(r.Scan(&x.id, &x.repoID))
+	}, `SELECT id, repo_id FROM pulls WHERE `+where+` ORDER BY id`, args...)
+}
+
+// testMerge makes one pull request's test merge again at the time it moved.
+func testMerge(ctx context.Context, tx *sql.Tx, store *gitmodel.Store, m movedPull, at time.Time, delay time.Duration) error {
+	var (
+		base, head, login        string
+		frozenHead, frozenMB     sql.NullString
+		authorID                 int64
+		conflicting              sql.NullInt64
+		testSHA, shown, hiddenTo sql.NullString
+	)
+	if err := tx.QueryRowContext(ctx, `SELECT p.base_branch, p.head_branch, p.frozen_head_sha, p.frozen_merge_base_sha, p.author_id, a.login,
+			p.conflicting, p.test_merge_sha, p.shown_merge_sha, p.mergeable_hidden_until
+		FROM pulls p JOIN actors a ON a.id = p.author_id WHERE p.id = ?`, m.id).Scan(
+		&base, &head, &frozenHead, &frozenMB, &authorID, &login, &conflicting, &testSHA, &shown, &hiddenTo); err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+	}
+	tip, ok := store.Tip(base)
+	headSHA, _, okHead := store.PullRange(base, head, frozenHead.String, frozenMB.String)
+	if !ok || !okHead {
+		return fmt.Errorf("%w: pull request %d has no head or base commit", projection.ErrSystem, m.id)
+	}
+	c, conflicts, err := store.TestMergeCommit(tip.SHA, headSHA, prdomain.ActorIdentity(login, authorID), prdomain.GitHubIdentity(), at)
+	if err != nil {
+		return fmt.Errorf("%w: %w", projection.ErrSystem, err)
+	}
+	now := projection.FormatTime(at)
+	visible := !hiddenTo.Valid || hiddenTo.String <= now
+	if visible {
+		shown = testSHA // null for a conflict, or before the first test merge
+	}
+	switch {
+	case m.move == moveOpened:
+		shown = sql.NullString{} // captured: null after a reopen (pr-bumps 376)
+	case m.move == moveBase && c != nil:
+		shown = sql.NullString{String: c.SHA, Valid: true} // captured: merge-gate 049 and 051
+	}
+	until := hiddenTo
+	knownConflict := visible && conflicting.Valid && conflicting.Int64 != 0
+	if m.move != moveHead || !knownConflict || len(conflicts) == 0 {
+		until = sql.NullString{String: projection.FormatTime(at.Add(delay)), Valid: true}
+	}
+	var sha any
+	if c != nil {
+		sha = c.SHA
+		if err := exec(ctx, tx, `INSERT OR IGNORE INTO test_merges (repo_id, sha, tree_sha, message, author_name, author_email, authored_at,
+				committer_name, committer_email, committed_at, base_sha, head_sha) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			m.repoID, c.SHA, c.Tree, c.Message, c.Author.Name, c.Author.Email, c.Author.When.Format(gitTime),
+			c.Committer.Name, c.Committer.Email, c.Committer.When.Format(gitTime), tip.SHA, headSHA); err != nil {
+			return err
+		}
+	}
+	return exec(ctx, tx, `UPDATE pulls SET conflicting = ?, test_merge_sha = ?, shown_merge_sha = ?, mergeable_hidden_until = ? WHERE id = ?`,
+		b2i(len(conflicts) > 0), sha, shown, until, m.id)
 }
 
 // headPullsWhere is the open pull requests whose head is a branch (its first

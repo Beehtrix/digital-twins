@@ -306,10 +306,13 @@ func (g *gitTwin) agreeREST(cl clone) (int, int) {
 		if sha := str(p, "head", "sha"); cl.refs["refs/pull/"+n+"/head"] != sha {
 			t.Errorf("%s#%s: refs/pull/%s/head = %s, REST head.sha %s", cl.repo, n, n, cl.refs["refs/pull/"+n+"/head"], sha)
 		}
-		for _, side := range []string{"head", "base"} {
-			if sha, ok := cl.refs["refs/heads/"+str(p, side, "ref")]; ok && str(p, "state") == "open" && sha != str(p, side, "sha") {
-				t.Errorf("%s#%s: %s branch %s at %s, REST %s.sha %s", cl.repo, n, side, str(p, side, "ref"), sha, side, str(p, side, "sha"))
-			}
+		if sha, ok := cl.refs["refs/heads/"+str(p, "head", "ref")]; ok && str(p, "state") == "open" && sha != str(p, "head", "sha") {
+			t.Errorf("%s#%s: head branch %s at %s, REST head.sha %s", cl.repo, n, str(p, "head", "ref"), sha, str(p, "head", "sha"))
+		}
+		// base.sha is the base's tip when the pull request was opened
+		// (captured, card 031), so it is in the clone, not always the tip.
+		if base := str(p, "base", "sha"); !hasCommit(t, cl.dir, base) {
+			t.Errorf("%s#%s: base.sha %s isn't in the clone", cl.repo, n, base)
 		}
 		if mc := str(p, "merge_commit_sha"); str(p, "merged_at") != "" && !hasCommit(t, cl.dir, mc) {
 			t.Errorf("%s#%s: merge commit %s isn't in the clone", cl.repo, n, mc)

@@ -2,11 +2,9 @@ package prdomain
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
-	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
 )
 
 // Event types for a pull request's own life.
@@ -29,7 +27,6 @@ const (
 	TypePRLocked               eventlog.Type = "pr_locked"
 	TypePRUnlocked             eventlog.Type = "pr_unlocked"
 	TypeHeadRefDeleted         eventlog.Type = "head_ref_deleted"
-	TypeMergeabilityCalculated eventlog.Type = "mergeability_calculated"
 )
 
 // PROpened is someone opening a pull request from a branch of the repository
@@ -240,110 +237,4 @@ func (p PRReopened) apply(d *Domain, _ eventlog.Event) {
 	pr := d.state(p.Repo).prs[p.Number]
 	pr.state = Open
 	pr.frozenHead, pr.frozenMergeBase = "", ""
-}
-
-// PRMerged is someone with write merging a pull request, by merge commit,
-// squash or rebase. The twin makes the merge in git: base moves to the commit
-// (or commits) it makes, whose tree is base's with the pull request's changes
-// applied (gitmodel.Store.PlanMerge), and the merge commit's SHA is the new
-// tip. It refuses a draft and one marked conflicting by a
-// mergeability_calculated event. believed: it does not refuse a pull request
-// whose review rule is unmet, which GitHub does for a non-admin on a protected
-// branch (backlog: merge-review-gate).
-type PRMerged struct {
-	Repo   string               `json:"repo"`
-	Number int                  `json:"number"`
-	Method gitmodel.MergeMethod `json:"method"`
-}
-
-// EventType implements eventlog.Payload.
-func (PRMerged) EventType() eventlog.Type { return TypePRMerged }
-
-func (p PRMerged) check(d *Domain, ev eventlog.Event) error {
-	a, pr, err := d.pullAccess(ev, p.Repo, p.Number, orgdomain.Write)
-	if err != nil {
-		return err
-	}
-	if !p.Method.Valid() {
-		return fmt.Errorf("%w: merge method %q (want merge, squash or rebase)", eventlog.ErrInvalid, p.Method)
-	}
-	switch {
-	case pr.state != Open:
-		return fmt.Errorf("%w: #%d is %s, not open", eventlog.ErrNotAllowed, p.Number, pr.state)
-	case pr.draft:
-		return fmt.Errorf("%w: #%d is a draft", eventlog.ErrNotAllowed, p.Number)
-	case pr.conflict:
-		return fmt.Errorf("%w: #%d has conflicts", eventlog.ErrNotAllowed, p.Number)
-	}
-	_, err = d.planMerge(a.rs, pr, p.Method, ev)
-	return err
-}
-
-// planMerge plans the commits a merge makes, for check and apply alike.
-func (d *Domain) planMerge(rs *repoState, pr *pull, method gitmodel.MergeMethod, ev eventlog.Event) ([]*gitmodel.Commit, error) {
-	g := d.git(rs)
-	base, ok := g.Tip(pr.base)
-	if !ok {
-		return nil, fmt.Errorf("%w: base branch %q in %s", eventlog.ErrReference, pr.base, rs.fullName)
-	}
-	head, _, ok := d.span(rs, pr)
-	if !ok {
-		return nil, fmt.Errorf("%w: head branch %q in %s", eventlog.ErrReference, pr.head, rs.fullName)
-	}
-	merger, ok := d.org.AccountID(ev.Actor)
-	if !ok {
-		return nil, fmt.Errorf("%w: %q has no account to merge as", eventlog.ErrNotAllowed, ev.Actor)
-	}
-	author, _ := d.org.AccountID(pr.author)
-	owner, _, _ := orgdomain.SplitRepo(rs.fullName)
-	return PlanMerge(g, MergeInput{
-		Method: method, Base: base.SHA, Head: head, Number: pr.number, Title: pr.title, Body: pr.body,
-		HeadLabel: owner + "/" + pr.head,
-		Author:    ActorIdentity(pr.author, author), Merger: ActorIdentity(ev.Actor, merger), At: ev.At,
-	})
-}
-
-// MergeInput is everything a merge needs beyond the repository's commits. The
-// domain builds it from its index and the projection from its tables, and both
-// call PlanMerge, so a merge makes the same commits in each.
-type MergeInput struct {
-	Method     gitmodel.MergeMethod
-	Base, Head string // tips
-	Number     int
-	Title      string
-	Body       string
-	HeadLabel  string // "owner/branch"
-	Author     gitmodel.Identity
-	Merger     gitmodel.Identity
-	At         time.Time
-}
-
-// PlanMerge plans merging a pull request: the commits it makes, oldest first,
-// the last being base's new tip. See gitmodel.Store.PlanMerge for what each
-// method makes.
-func PlanMerge(g *gitmodel.Store, in MergeInput) ([]*gitmodel.Commit, error) {
-	commits, err := g.PlanMerge(gitmodel.MergeSpec{
-		Method: in.Method, Base: in.Base, Head: in.Head, Number: in.Number, Title: in.Title, Body: in.Body,
-		HeadLabel: in.HeadLabel, Author: in.Author, Merger: gitmodel.Signature{Identity: in.Merger, When: in.At},
-	})
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", eventlog.ErrInvalid, err)
-	}
-	return commits, nil
-}
-
-func (p PRMerged) apply(d *Domain, ev eventlog.Event) {
-	rs := d.state(p.Repo)
-	pr := rs.prs[p.Number]
-	commits, err := d.planMerge(rs, pr, p.Method, ev)
-	if err != nil {
-		return // Check passed, so this does not happen
-	}
-	d.freeze(rs, pr) // the commits the pull request spans, before the merge moves the base
-	g := d.git(rs)
-	for _, c := range commits {
-		g.Add(c)
-	}
-	g.SetBranch(pr.base, commits[len(commits)-1].SHA)
-	pr.state = Merged
 }

@@ -107,7 +107,6 @@ func repoDeclarations() []Declared {
 
 func pullDeclarations() []Declared {
 	const (
-		testMerge = "GitHub sends the SHA of its test merge for an open pull request; the twin makes no test merge and sends null (docs/rest-pull-requests.md; backlog: test-merge-commits)"
 		labels    = "the lab deletes a label (03:48:46) and labels with GitHub's default \"bug\"; the twin has no label deletion and creates no default labels, so the renamed label stays on the pull request and \"bug\" isn't default (backlog: label-deletion-and-defaults)"
 		specGap   = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
 		async     = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023): a push reaches the pull request about 1 s after pushed_at, a force push didn't bump it at all, and some writes straddle a second; the twin applies each cause in its tick (backlog: push-visibility-lag)"
@@ -121,7 +120,6 @@ func pullDeclarations() []Declared {
 		// on GitHub, mergeable still had the old head's value; the twin has
 		// the push, so it reads null.
 		Declared{Cause: causeAsync, Reason: async, Scenario: scPRBumps, Steps: []int{151, 167, 176}, Where: "body.mergeable", Kind: DivType},
-		Declared{Cause: causeTestMerge, Reason: testMerge, Where: "body*merge_commit_sha", Kind: DivType},
 		Declared{Cause: causeSpecGap, Reason: specGap, Where: "body*labels[*].archived_at", Kind: DivMissing},
 		Declared{Cause: causeLabels, Reason: labels, Where: "body*labels*", Kind: DivExtra},
 		Declared{Cause: causeLabels, Reason: labels, Where: "body*labels[*].default", Kind: DivValue},

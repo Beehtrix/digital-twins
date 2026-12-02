@@ -2,6 +2,7 @@ package graphql
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
@@ -843,8 +844,7 @@ func TestPullRequestNodes(t *testing.T) {
 // reviewDecision is what the projection's reviews system computed: under
 // acme/api's rule, api#3's approval went stale and dana's doesn't count;
 // without a rule, bob's approval of ops#2 is the verdict and billing#1's
-// comments leave it null. mergeable is what the projection holds.
-// mergeStateStatus, which needs mergeability modelled further, stays gated.
+// comments leave it null. mergeable is the twin's test merge's (card 031).
 func TestReviewDecisionAndMergeability(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
@@ -859,19 +859,64 @@ func TestReviewDecisionAndMergeability(t *testing.T) {
 }
 
 // mergeStateStatus follows mergeable, the base's rule and reviewDecision
-// (convert_pr.go mergeStateStatus).
+// (prproj.Pull.MergeState).
 func TestMergeStateStatus(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
 	for _, tc := range []struct{ repo, number, want string }{
 		{"ops", "2", "CLEAN"},   // approved under a rule
 		{"api", "3", "BLOCKED"}, // review required
-		{"api", "5", "UNKNOWN"}, // closed before mergeability was calculated
+		{"api", "5", "BLOCKED"}, // closed: keeps its last value (observed)
 		{"api", "7", "BLOCKED"}, // no approval yet
 	} {
 		f.ask("alice", `{ repository(owner: "acme", name: "`+tc.repo+`") { pullRequest(number: `+tc.number+`) { mergeStateStatus } } }`).
 			want(t, `{"repository":{"pullRequest":{"mergeStateStatus":"`+tc.want+`"}}}`)
 	}
+}
+
+// potentialMergeCommit is the twin's test merge (card 031): parents the base's
+// tip and the head, and null for a merged pull request.
+func TestPotentialMergeCommit(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	r := f.ask("alice", `{ repository(owner: "acme", name: "ops") { pullRequest(number: 2) {
+		mergeable headRefOid potentialMergeCommit { oid message parents(first: 2) { nodes { oid } } } } } }`)
+	type commit struct {
+		Oid     string `json:"oid"`
+		Message string `json:"message"`
+		Parents struct {
+			Nodes []struct {
+				Oid string `json:"oid"`
+			} `json:"nodes"`
+		} `json:"parents"`
+	}
+	var got struct {
+		Data struct {
+			Repository struct {
+				PullRequest struct {
+					Mergeable            string  `json:"mergeable"`
+					HeadRefOid           string  `json:"headRefOid"`
+					PotentialMergeCommit *commit `json:"potentialMergeCommit"`
+				} `json:"pullRequest"`
+			} `json:"repository"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(r.Raw), &got); err != nil || len(r.Errors) != 0 {
+		t.Fatalf("%v: %s", err, r.Raw)
+	}
+	pr := got.Data.Repository.PullRequest
+	pmc := pr.PotentialMergeCommit
+	if pr.Mergeable != "MERGEABLE" || pmc == nil {
+		t.Fatalf("a mergeable pull request has a potentialMergeCommit: %s", r.Raw)
+	}
+	if ps := pmc.Parents.Nodes; len(ps) != 2 || ps[1].Oid != pr.HeadRefOid {
+		t.Errorf("parents %v, want the base's tip and the head %s", ps, pr.HeadRefOid)
+	}
+	if !strings.HasPrefix(pmc.Message, "Merge "+pr.HeadRefOid+" into ") {
+		t.Errorf("message %q", pmc.Message)
+	}
+	f.ask("alice", `{ repository(owner: "acme", name: "api") { pullRequest(number: 1) { potentialMergeCommit { oid } } } }`).
+		want(t, `{"repository":{"pullRequest":{"potentialMergeCommit":null}}}`)
 }
 
 // latestReviews and latestOpinionatedReviews (prproj.LatestReviews), and the

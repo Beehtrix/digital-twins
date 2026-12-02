@@ -94,7 +94,16 @@ type Pull struct {
 	HeadSHA, BaseSHA string
 	// MergeCommit is the commit a merge made, nil unless merged.
 	MergeCommit *Commit
-	MergedBy    *orgproj.Account
+	// TestMergeSHA is REST's merge_commit_sha while not merged: the test
+	// merge's SHA, "" for null (it conflicts, or none is readable yet). While
+	// mergeable is hidden it is the one readable before (captured: the old
+	// SHA through the null after a base move; mergeable.go).
+	TestMergeSHA string
+	// PotentialMergeCommit is GraphQL's potentialMergeCommit: the test merge
+	// while mergeable reads true, else nil (captured: null while UNKNOWN or
+	// CONFLICTING, and on a merged pull request believed).
+	PotentialMergeCommit *Commit
+	MergedBy             *orgproj.Account
 	// ClosedBy is who last closed or merged it, nil while open (REST's
 	// closed_by: observed null again after a reopen).
 	ClosedBy *orgproj.Account
@@ -115,8 +124,8 @@ type Pull struct {
 	// TotalComments is GraphQL's totalCommentsCount: issue comments, review
 	// comments and reviews with a body (docs/domain-pull-requests.md).
 	TotalComments int
-	// conflicting is what mergeability_calculated last said, nil if it never
-	// has or mergeable is hidden at the clock's now (mergeable.go).
+	// conflicting is whether the test merge conflicts, nil while mergeable is
+	// hidden at the clock's now (mergeable.go).
 	conflicting *bool
 	// RequiresReview says the base branch has a review rule requiring at
 	// least one approval.
@@ -124,15 +133,44 @@ type Pull struct {
 }
 
 // Mergeable says what GitHub's mergeable reads: known is false for UNKNOWN,
-// which a merged pull request always is (observed) and a pull request is
-// until a mergeability calculation has been seeded. A closed one keeps its
-// last value. For the consistency setting mergeable_delay after it is opened,
-// reopened or its head moves, it is unknown again (mergeable.go).
+// which a merged pull request always is (observed). A closed one keeps its
+// last value. For a consistency setting's time after it is opened, reopened,
+// given a new base or its head or base moves, it is unknown (mergeable.go).
 func (p Pull) Mergeable() (known, mergeable bool) {
 	if p.State == prdomain.Merged || p.conflicting == nil {
 		return false, false
 	}
 	return true, !*p.conflicting
+}
+
+// The merge states the twin models: GraphQL's MergeStateStatus values, and
+// REST's mergeable_state in lower case (captured alike in merge-gate).
+const (
+	MergeStateUnknown = "UNKNOWN"
+	MergeStateDirty   = "DIRTY"
+	MergeStateBlocked = "BLOCKED"
+	MergeStateClean   = "CLEAN"
+)
+
+// MergeState is GraphQL's mergeStateStatus and REST's mergeable_state
+// (captured in pr-bumps, review-decision and merge-gate): UNKNOWN while
+// mergeable is (after an open or a move, once merged); DIRTY for a conflict,
+// whatever the reviews (merge-gate 083); BLOCKED when the base's rule
+// requires approvals and reviewDecision isn't APPROVED; CLEAN otherwise, a
+// draft and a closed pull request included (a change request without a rule
+// is CLEAN). BEHIND, UNSTABLE, HAS_HOOKS and DRAFT need rules and checks the
+// twin doesn't model, so it never says them.
+func (p Pull) MergeState() string {
+	known, ok := p.Mergeable()
+	switch {
+	case !known:
+		return MergeStateUnknown
+	case !ok:
+		return MergeStateDirty
+	case p.RequiresReview && p.Decision != DecisionApproved:
+		return MergeStateBlocked
+	}
+	return MergeStateClean
 }
 
 // ListState is a pull request state to filter a listing by.
@@ -197,6 +235,7 @@ const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, p.auth
 	p.additions, p.deletions, p.changed_files, p.commit_count, p.comment_count, p.review_count, p.review_comment_count,
 	p.total_comment_count, p.closed_by_id, p.last_edited_at, COALESCE(p.review_decision, ''),
 	CASE WHEN p.mergeable_hidden_until > ` + projection.ReadNow + ` THEN NULL ELSE p.conflicting END,
+	CASE WHEN p.mergeable_hidden_until > ` + projection.ReadNow + ` THEN p.shown_merge_sha ELSE p.test_merge_sha END,
 	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch AND rr.required_approvals > 0)`
 
 // pullUpdatedAt is a pull request's updatedAt as read at the clock's now: a
@@ -224,6 +263,7 @@ type pullRow struct {
 	state                   string
 	draft, locked           int
 	conflictKnown           sql.NullInt64
+	testMergeSHA            sql.NullString
 }
 
 func scanPull(scan func(dest ...any) error) (pullRow, error) {
@@ -235,7 +275,7 @@ func scanPull(scan func(dest ...any) error) (pullRow, error) {
 		&x.draft, &x.locked, &x.lockReason, &x.BaseBranch, &x.HeadBranch, &x.headSHA, &x.baseSHA,
 		&x.mergeSHA, &x.mergedByID, &x.milestoneID, &x.created, &x.updated, &x.closed, &x.merged,
 		&x.Additions, &x.Deletions, &x.ChangedFiles, &x.Commits, &x.Comments, &x.Reviews, &x.ReviewComments,
-		&x.TotalComments, &x.closedByID, &x.lastEdited, &x.Decision, &x.conflictKnown, &require); err != nil {
+		&x.TotalComments, &x.closedByID, &x.lastEdited, &x.Decision, &x.conflictKnown, &x.testMergeSHA, &require); err != nil {
 		return pullRow{}, scanErr(err)
 	}
 	x.RequiresReview = require != 0
@@ -375,6 +415,8 @@ func (e *env) pull(ctx context.Context, x pullRow) (Pull, error) {
 			return Pull{}, err
 		}
 		p.MergeCommit = &c
+	} else if err := e.withTestMerge(ctx, &p, x.testMergeSHA); err != nil {
+		return Pull{}, err
 	}
 	assoc, err := e.associations(ctx, p.RepoID, []int64{x.authorID})
 	if err != nil {
@@ -382,6 +424,24 @@ func (e *env) pull(ctx context.Context, x pullRow) (Pull, error) {
 	}
 	p.AuthorAssociation = assoc[x.authorID]
 	return p, nil
+}
+
+// withTestMerge sets an unmerged pull request's test merge: REST's SHA, and
+// GraphQL's potentialMergeCommit while mergeable reads true.
+func (e *env) withTestMerge(ctx context.Context, p *Pull, sha sql.NullString) error {
+	if !sha.Valid {
+		return nil
+	}
+	p.TestMergeSHA = sha.String
+	if known, ok := p.Mergeable(); !known || !ok {
+		return nil
+	}
+	c, err := e.testMerge(ctx, p.RepoID, p.TestMergeSHA)
+	if err != nil {
+		return err
+	}
+	p.PotentialMergeCommit = &c
+	return nil
 }
 
 // optionalAccount is the account with the ID, or nil for a NULL one.

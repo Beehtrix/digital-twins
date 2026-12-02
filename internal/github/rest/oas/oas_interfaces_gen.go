@@ -61,6 +61,10 @@ type OrgsListPendingInvitationsRes interface {
 	orgsListPendingInvitationsRes()
 }
 
+type PullsCheckIfMergedRes interface {
+	pullsCheckIfMergedRes()
+}
+
 type PullsGetRes interface {
 	pullsGetRes()
 }

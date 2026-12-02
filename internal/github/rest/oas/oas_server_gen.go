@@ -240,6 +240,13 @@ type Handler interface {
 	//
 	// GET /orgs/{org}/public_members
 	OrgsListPublicMembers(ctx context.Context, params OrgsListPublicMembersParams) (*OrgsListPublicMembersOKHeaders, error)
+	// PullsCheckIfMerged implements pulls/check-if-merged operation.
+	//
+	// Checks if a pull request has been merged into the base branch. The HTTP status of the response
+	// indicates whether or not the pull request has been merged; the response body is empty.
+	//
+	// GET /repos/{owner}/{repo}/pulls/{pull_number}/merge
+	PullsCheckIfMerged(ctx context.Context, params PullsCheckIfMergedParams) (PullsCheckIfMergedRes, error)
 	// PullsGet implements pulls/get operation.
 	//
 	// Draft pull requests are available in public repositories with GitHub Free and GitHub Free for

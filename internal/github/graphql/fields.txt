@@ -207,6 +207,9 @@ PullRequest.latestOpinionatedReviews
 PullRequest.lastEditedAt
 PullRequest.totalCommentsCount
 PullRequest.mergeStateStatus
+# Card 031: the twin's own test merge (its oid is the twin's, as REST's
+# merge_commit_sha; docs/domain-pull-requests.md "Mergeability").
+PullRequest.potentialMergeCommit
 
 PullRequestConnection.edges
 PullRequestConnection.nodes

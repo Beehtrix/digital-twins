@@ -41,8 +41,9 @@ Modelled or derived from identity, except the constants in [`constants.go`](../i
 Derived and modelled fields worth knowing:
 
 - **`head` and `base`**: `label` is `owner:ref`, `user` the repository's owner, `repo` the repository **without `permissions`** (observed), `sha` GraphQL's `headRefOid` and `baseRefOid` (a closed or merged pull request keeps the head it had).
-- **`merge_commit_sha`** (2022-11-28 only, as `assignee`) is the merge commit once merged and `null` otherwise. **A known divergence**: GitHub gives an open pull request the SHA of its test merge (observed); the twin makes no test merge. Backlog.
-- **`mergeable`** is the projection's (null until computed or once merged: observed `null` on a merged one). **`mergeable_state` is not served** (listed in `X-Twin-Omitted-Fields`): it needs the review decision (card 014 computes it) and mergeability modelled beyond the seeded event (draft, behind, checks), and the twin never guesses. `rebaseable` and `stack` are not served either.
+- **`merge_commit_sha`** (2022-11-28 only, as `assignee`) is the merge commit once merged, and before that the test merge's SHA, `null` for a conflict (captured; card 031, [Mergeability](domain-pull-requests.md#mergeability)). The twin's test merge SHAs are its own: GitHub's can't be reproduced.
+- **`mergeable`** is the twin's test merge's (null while hidden and once merged: observed `null` on a merged one). **`mergeable_state`** is GraphQL's `mergeStateStatus` in lower case: `unknown`, `dirty`, `blocked` or `clean` (captured, card 031). `rebaseable` and `stack` are not served (listed in `X-Twin-Omitted-Fields`).
+- **`GET /pulls/{n}/merge`** is 204 with no body once merged, else 404 (captured). Merging over HTTP (`PUT`) isn't served: the twin has no write endpoints yet ([backlog](../tasks/backlog/writes-and-webhooks.md)); `prdomain.MergeRefusal` has GitHub's answers ready for it.
 - **Labels** are in creation order (believed; GraphQL's default). **Milestone** `open_issues` and `closed_issues` count its pull requests (merged counts as closed), as the twin has no issues.
 - **Files**: `blob_url`, `raw_url` and `contents_url` name the head commit, or the base for a removed file, with the path escaped as **one segment** (`docs%2Foncall.md`, observed); `sha` is the blob there (the old blob for a removed file, observed); `patch` is absent when there is none to show (a binary file, an unchanged rename, an empty file, or a file over GitHub's caps of 3000 changes and 100 KiB of patch); a renamed file has `previous_filename`, last ([diffs](diffs.md)).
 - **Commits**: `author` and `committer` are the accounts the emails map to, `null` for none; `commit.tree` and `parents` are git's.
@@ -95,12 +96,10 @@ The caps of 250 commits and 3000 files; label order; the reactions lists' `Link`
 ## Decisions
 
 - **One read per list, shared with GraphQL.** `prproj.Reader` grew `PullIssueComments`, `RepoIssueComments`, `PullReviewComments` and `RepoReviewComments` (with `CommentQuery`: sort, direction, `since`), and the GraphQL connections use the same queries keyed on `created_at`; nothing is queried twice.
-- **`mergeable_state` waits for mergeability** (backlog) rather than being computed from half its inputs; the review decision it needs exists since card 014.
-- **`merge_commit_sha` is null for an unmerged pull request** until a test merge is modelled.
 - **A path ID that isn't under the path is a 404**, checked after the read, so a review or comment can't be reached through another pull request or repository.
 
 Issue comments carry `performed_via_github_app` (`null`: no App comments through the API; a bot's comment answers not implemented rather than guess its App) and `minimized` (`null`: nothing minimises a comment), as GitHub sends them (observed). `pin` isn't served: GitHub sends none.
 
 ## Deferred
 
-In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): the test merge's `merge_commit_sha`, `mergeable_state`, `rebaseable`, `stack`, and label `archived_at` (sent by GitHub, absent from its description). Plain issues are the issues domain, not modelled.
+In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): `rebaseable`, `stack`, and label `archived_at` (sent by GitHub, absent from its description). Plain issues are the issues domain, not modelled.

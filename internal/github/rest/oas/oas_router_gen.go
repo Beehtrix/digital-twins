@@ -1128,6 +1128,35 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 											return
 										}
 
+									case 'm': // Prefix: "merge"
+
+										if l := len("merge"); len(elem) >= l && elem[0:l] == "merge" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch r.Method {
+											case "GET":
+												s.handlePullsCheckIfMergedRequest([3]string{
+													args[0],
+													args[1],
+													args[2],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "GET",
+													allowedHeaders: nil,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
+										}
+
 									case 'r': // Prefix: "re"
 
 										if l := len("re"); len(elem) >= l && elem[0:l] == "re" {
@@ -2590,6 +2619,31 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 												r.operationID = "pulls/list-files"
 												r.operationGroup = ""
 												r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/files"
+												r.args = args
+												r.count = 3
+												return r, true
+											default:
+												return
+											}
+										}
+
+									case 'm': // Prefix: "merge"
+
+										if l := len("merge"); len(elem) >= l && elem[0:l] == "merge" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch method {
+											case "GET":
+												r.name = PullsCheckIfMergedOperation
+												r.summary = "Check if a pull request has been merged"
+												r.operationID = "pulls/check-if-merged"
+												r.operationGroup = ""
+												r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/merge"
 												r.args = args
 												r.count = 3
 												return r, true

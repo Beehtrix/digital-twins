@@ -15,9 +15,11 @@ const (
 // The merge attempts (405, 409, 422) are refusals: they change nothing on
 // GitHub, so nothing stands for them, and the replay skips writes. Branch
 // protection is the twin's review rule (as in reviewDecision), and removing
-// it the rule requiring nothing. Mergeability is seeded, as in the earlier
-// chapters, when GitHub first showed it: the twin doesn't test merges or
-// notice the base moving (card 031).
+// it the rule requiring nothing. Mergeability is the twin's own test merge,
+// made again as main moves (card 031).
+//
+// The refusals are tested directly, in prdomain's tests (TestMergeRefusals):
+// the same order of checks and GitHub's status and message for each.
 func mergeGate() []act {
 	b := func(w *story.World) *story.RepoRef { return w.Repo(SandboxB) }
 	pr := func(w *story.World, who string) *story.PR { return w.Repo(SandboxB).PR(2).By(who) }
@@ -37,8 +39,6 @@ func mergeGate() []act {
 		act{dec2(4, 2, 34), func(w *story.World) {
 			contentsPush(w, SandboxB, Admin, "main", "", "Move main", mergeGateFile, "one\nTWO\nthree\n", dec2(4, 2, 33))
 		}},
-		// GitHub's GraphQL first read CONFLICTING at 04:02:36.
-		act{dec2(4, 2, 36), func(w *story.World) { pr(w, Alpha).Mergeability(true) }},
 		// 04:03:00 bravo refused: the conflict.
 		act{dec2(4, 3, 2), func(w *story.World) { pr(w, Bravo).Approve("") }},
 		// 04:03:09 and 04:03:10 bravo and admin refused: the conflict.

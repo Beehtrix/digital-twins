@@ -41,7 +41,6 @@ func edges() []act {
 				Push(story.Commit("Edges file").File(edgesBranch+".txt", "edges").AuthoredAt(at29(13, 52, 15)))
 		}},
 		{at29(13, 52, 17), func(w *story.World) { a(w).OpenPR(Alpha, "Capture: page edges").Head(edgesBranch).Number() }},
-		{at29(13, 52, 17).Add(mergeableAfter), func(w *story.World) { a(w).PR(6).By(Alpha).Mergeability(false) }},
 	}
 	for c := range strings.FieldsSeq(edgesComments) {
 		at, n := edgesComment(c)

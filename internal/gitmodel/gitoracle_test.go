@@ -117,7 +117,8 @@ func TestObjectIDsMatchGit(t *testing.T) {
 		},
 	})
 	second := record(t, s, "main", "", false, spec("Carol", day(3), "second", "a.txt", "changed\n"))
-	merge := gitmodel.MergeSpec{Method: gitmodel.MergeCommit, Base: second[0].SHA, Head: first[0].SHA, Number: 1, Title: "t", HeadLabel: "x/y", Merger: sig("Dan", day(4))}
+	merge := gitmodel.MergeSpec{Method: gitmodel.MergeCommit, Base: second[0].SHA, Head: first[0].SHA, Message: "Merge pull request #1 from x/y\n\nt",
+		Author: sig("Dan", day(4)).Identity, Committer: sig("GitHub", day(4)).Identity, Merger: sig("Dan", day(4))}
 	mc, err := s.PlanMerge(merge)
 	if err != nil {
 		t.Fatal(err)

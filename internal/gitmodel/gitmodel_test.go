@@ -226,15 +226,16 @@ func newMergeWorld(t *testing.T) mergeWorld {
 	return mergeWorld{
 		s: s, root: root, mainMore: mainMore, topic: topic, merger: merger,
 		base: gitmodel.MergeSpec{
-			Base: mainMore.SHA, Head: topic[1].SHA, Number: 7, Title: "Add c", Body: "body", HeadLabel: "acme/topic",
-			Author: gitmodel.Identity{Name: "Bob", Email: "bob@example.com"}, Merger: merger,
+			Base: mainMore.SHA, Head: topic[1].SHA, Message: "Merge pull request #7 from acme/topic\n\nAdd c",
+			Author: gitmodel.Identity{Name: "Bob", Email: "bob@example.com"}, Committer: gitmodel.Identity{Name: "GitHub", Email: "noreply@github.com"},
+			Merger: merger,
 		},
 		wantFiles: map[string]string{"a": "A\n", "c": "c\n", "m": "m\n"},
 	}
 }
 
 // plan plans a merge by method and checks what every method makes: the tree,
-// and that the merger committed it.
+// and that the committer (the merger for a rebase) committed it then.
 func (m mergeWorld) plan(t *testing.T, method gitmodel.MergeMethod) []*gitmodel.Commit {
 	t.Helper()
 	spec := m.base
@@ -247,7 +248,11 @@ func (m mergeWorld) plan(t *testing.T, method gitmodel.MergeMethod) []*gitmodel.
 	if fmt.Sprint(tip.Files) != fmt.Sprint(m.wantFiles) {
 		t.Errorf("%s: files %v, want %v", method, tip.Files, m.wantFiles)
 	}
-	if tip.Committer.Name != "carol" || !tip.Committer.When.Equal(day(10)) {
+	committer := "GitHub"
+	if method == gitmodel.Rebase {
+		committer = "carol"
+	}
+	if tip.Committer.Name != committer || !tip.Committer.When.Equal(day(10)) {
 		t.Errorf("%s: committer %+v", method, tip.Committer)
 	}
 	return cs
@@ -271,7 +276,7 @@ func TestSquash(t *testing.T) {
 	m := newMergeWorld(t)
 	cs := m.plan(t, gitmodel.Squash)
 	c := cs[0]
-	if len(c.Parents) != 1 || c.Parents[0] != m.mainMore.SHA || c.Author.Name != "Bob" || c.Message != "Add c (#7)\n\nbody" {
+	if len(c.Parents) != 1 || c.Parents[0] != m.mainMore.SHA || c.Author.Name != "Bob" || !c.Author.When.Equal(day(10)) {
 		t.Errorf("squash commit: %+v", c)
 	}
 }
@@ -302,6 +307,50 @@ func TestMergeRefusals(t *testing.T) {
 	}
 	if _, err := m.s.PlanMerge(gitmodel.MergeSpec{Method: gitmodel.Squash, Base: "nope", Head: m.root.SHA, Merger: m.merger}); !errors.Is(err, gitmodel.ErrCommit) {
 		t.Errorf("a missing base: %v", err)
+	}
+}
+
+// TestMergeConflicts: a merge whose sides changed one file differently is
+// refused by every method, and the test merge says which path.
+func TestMergeConflicts(t *testing.T) {
+	t.Parallel()
+
+	s := gitmodel.NewStore()
+	record(t, s, "main", "", false, spec("alice", day(1), "root", "a", "one\ntwo\nthree\n"))
+	topic := record(t, s, "topic", "main", false, spec("bob", day(2), "t", "a", "one\nTWO\nthree\n"))[0]
+	main := record(t, s, "main", "", false, spec("alice", day(3), "m", "a", "one\n2\nthree\n"))[0]
+	for _, method := range []gitmodel.MergeMethod{gitmodel.MergeCommit, gitmodel.Squash, gitmodel.Rebase} {
+		_, err := s.PlanMerge(gitmodel.MergeSpec{Method: method, Base: main.SHA, Head: topic.SHA, Message: "m",
+			Author: sig("bob", day(4)).Identity, Committer: sig("GitHub", day(4)).Identity, Merger: sig("carol", day(4))})
+		if !errors.Is(err, gitmodel.ErrConflict) {
+			t.Errorf("%s: %v, want a conflict", method, err)
+		}
+	}
+	c, conflicts, err := s.TestMergeCommit(main.SHA, topic.SHA, sig("bob", day(4)).Identity, sig("GitHub", day(4)).Identity, day(4))
+	if err != nil || c != nil || len(conflicts) != 1 || conflicts[0] != "a" {
+		t.Errorf("test merge: %v, %v, %v", c, conflicts, err)
+	}
+}
+
+// TestTestMergeCommit: a clean test merge is a merge commit of base and head
+// with the merged tree, and the same inputs give the same SHA.
+func TestTestMergeCommit(t *testing.T) {
+	t.Parallel()
+
+	m := newMergeWorld(t)
+	who := gitmodel.Identity{Name: "Bob", Email: "bob@example.com"}
+	gh := gitmodel.Identity{Name: "GitHub", Email: "noreply@github.com"}
+	c, conflicts, err := m.s.TestMergeCommit(m.mainMore.SHA, m.topic[1].SHA, who, gh, day(9))
+	if err != nil || len(conflicts) != 0 {
+		t.Fatal(conflicts, err)
+	}
+	if fmt.Sprint(c.Files) != fmt.Sprint(m.wantFiles) || len(c.Parents) != 2 || c.Parents[0] != m.mainMore.SHA ||
+		c.Message != "Merge "+m.topic[1].SHA+" into "+m.mainMore.SHA {
+		t.Errorf("test merge: %+v", c)
+	}
+	again, _, _ := m.s.TestMergeCommit(m.mainMore.SHA, m.topic[1].SHA, who, gh, day(9))
+	if again.SHA != c.SHA {
+		t.Error("the same test merge hashed twice differently")
 	}
 }
 

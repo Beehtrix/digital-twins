@@ -118,9 +118,18 @@ func (w *twin) checkPull(step int, ev eventlog.Event, repo string, number int) {
 		{"review requests", list(`pull_review_requests x JOIN actors a ON a.id = x.user_id`, `lower(a.login)`, `lower(a.login)`), strings.Join(want.Requested, ",")},
 		{"commits", list(`pull_commits x`, `x.sha`, `x.pos`), strings.Join(want.Commits, ",")},
 		{"files", list(`pull_files x`, `x.path`, `x.path`), strings.Join(want.Files, ",")},
+		// The merge gate's reading of the reviews is the reviews system's.
+		{"review decision", value(`COALESCE(p.review_decision, '')`), want.Decision},
 	} {
 		if f.got != f.want {
 			w.t.Fatalf("step %d (%s): %s#%d %s: projection %q, domain %q", step, ev.Type(), repo, number, f.what, f.got, f.want)
+		}
+	}
+	// The merge gate's conflict check is the mergeable system's test merge,
+	// while the pull request is open (a closed one keeps its last).
+	if want.State == prdomain.Open {
+		if got := value(`COALESCE(p.conflicting, -1)`); got != flag(len(want.Conflicts) > 0) {
+			w.t.Fatalf("step %d (%s): %s#%d conflicting: projection %s, domain %v", step, ev.Type(), repo, number, got, want.Conflicts)
 		}
 	}
 }

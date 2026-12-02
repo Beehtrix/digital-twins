@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
@@ -59,10 +60,7 @@ const (
 )
 
 // pullObj builds the fields pull-request-simple and pull-request share. full
-// adds the single GET's own fields (counts, merge state). mergeable_state is
-// not served yet: it needs mergeability modelled beyond the seeded event
-// (draft, behind, checks) as well as the review decision, and the twin never
-// guesses (docs/rest-pull-requests.md; backlog: rest-pull-request-extras).
+// adds the single GET's own fields (counts, merge state).
 func (s *service) pullObj(ctx context.Context, x *exchange, v auth.Viewer, p prproj.Pull, full bool) (*obj, error) {
 	u := x.pullURLs(p.PullRef)
 	statuses := u.repo + "/statuses/" + p.HeadSHA
@@ -150,20 +148,24 @@ func (x *exchange) fullPull(o *obj, p prproj.Pull) *obj {
 		mergedBy = x.simpleUser(p.MergedBy.Actor)
 	}
 	return o.set("merged", p.State == prdomain.Merged).set("mergeable", mergeable).
-		set("merged_by", mergedBy).set("comments", p.Comments).set("review_comments", p.ReviewComments).
+		set("mergeable_state", strings.ToLower(p.MergeState())).set("merged_by", mergedBy).set("comments", p.Comments).set("review_comments", p.ReviewComments).
 		set("maintainer_can_modify", maintainerCanModify(p)).set("commits", p.Commits).
 		set("additions", p.Additions).set("deletions", p.Deletions).set("changed_files", p.ChangedFiles)
 }
 
-// mergeCommitSHA is the merge commit of a merged pull request. GitHub also
-// sends the SHA of its test merge for an open one (observed); the twin makes
-// no test merge, so an open or closed one has null (a known divergence:
-// docs/rest-pull-requests.md).
+// mergeCommitSHA is the merge commit of a merged pull request, and the test
+// merge's of one that isn't (captured): null while it conflicts, and the one
+// readable before while mergeable is hidden (merge-gate 051 and 082). The
+// twin's test merge SHAs are its own (docs/domain-pull-requests.md
+// "Mergeability").
 func mergeCommitSHA(p prproj.Pull) any {
-	if p.MergeCommit == nil {
-		return nil
+	switch {
+	case p.MergeCommit != nil:
+		return p.MergeCommit.SHA
+	case p.TestMergeSHA != "":
+		return p.TestMergeSHA
 	}
-	return p.MergeCommit.SHA
+	return nil
 }
 
 // branchObj is head or base: the branch in the pull request's repository

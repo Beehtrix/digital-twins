@@ -14,7 +14,7 @@ curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_dela
 | Setting | Seconds that | Captured on GitHub |
 | --- | --- | --- |
 | `updated_at_delay` | a delayed cause's bump of the pull request's `updatedAt` waits before it is readable. A second delayed bump that arrives while one is pending is **dropped** | About 10 s, and the drop, for reviews, replies, dismissals and review comment deletes ([updatedAt](domain-pull-requests.md#updatedat)) |
-| `mergeable_delay` | `mergeable` reads `null` (`UNKNOWN`) after the pull request is opened or reopened | `null` at once, known 2 s later |
+| `mergeable_delay` | `mergeable` reads `null` (`UNKNOWN`) after the pull request is opened, reopened or given a new base, or its base branch moves | `null` 2 s after `created_at`, known by 3 s; about 2 s of `null` after a base move |
 | `mergeable_push_delay` | the same after its head moves: a push to the head branch, or a merge into it | `null` from 2 to 6 s, known by 9 s (once by 5 s) |
 
 `POST` appends a `consistency_set` event and answers as `POST /_twin/events` does. A field left out keeps its value, `at` schedules the change, and values run from 0 to 3600. `GET` answers the settings in force at the clock's now. Only the harness (`twin`) may cause the event, so a seed line works too: `{"actor":"twin","type":"consistency_set","payload":{"updated_at_delay":10}}`. A story sets them with `w.Delays(consistdomain.Settings{...})`.
@@ -33,11 +33,11 @@ curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_dela
 - A child's own bump in the same rule is at once either way (a dismissed review's `updatedAt`), as captured.
 - Lists ordered by `updated` sort and build cursors on the readable value, so for the window a pull request sorts by its stale time, as on GitHub.
 
-**`mergeable`** (`prproj/mergeable.go`): an open, a reopen or a head move sets `mergeable_hidden_until`. Until then `mergeable` is `null` on REST and `UNKNOWN` on GraphQL. After it, the value is the last `mergeability_calculated` again: the twin finds no conflicts itself ([backlog](../tasks/backlog/merge-conflict-detection.md)). A base move is believed to reset it too, but that isn't captured (open question P8), so it doesn't.
+**`mergeable`** (`prproj/mergeable.go`): an open, a reopen, a new base, a head move or a base move makes the test merge again (card 031) and sets `mergeable_hidden_until`. Until then `mergeable` is `null` on REST and `UNKNOWN` on GraphQL, `potentialMergeCommit` is null and REST's `merge_commit_sha` is what [Mergeability](domain-pull-requests.md#mergeability) says. After it, the value is the new test merge's. A head push that leaves a known conflict leaves it known (captured: merge-gate). The time a move takes effect is the event's (`movedAt` in `mergeable.go`): card 032's push lag changes it there.
 
 ## Evidence and what isn't modelled
 
-The [fidelity replay](fidelity.md) runs the lab world with GitHub's values (10, 2 and 7). With them on, the delayed-review lag declared on 18 steps of `pr-bumps` and 20 of `review-decision` is gone, and so are all but four `mergeable` divergences. Turning either delay off in the lab fails the replay with unexplained divergences, so the declarations can't hide a regression. What is left:
+The [fidelity replay](fidelity.md) runs the lab world with GitHub's values (10, 3 and 7). With them on, the delayed-review lag declared on 18 steps of `pr-bumps` and 20 of `review-decision` is gone, and so are all but four `mergeable` divergences. Turning either delay off in the lab fails the replay with unexplained divergences, so the declarations can't hide a regression. What is left:
 
 - **The push lag.** A push reaches the pull request on GitHub about 1 s after `pushed_at`, so a read in that second sees the old head, the old `updatedAt` and the old `mergeable`. Some writes also straddle a second. Tracked in [push visibility lag](../tasks/backlog/push-visibility-lag.md).
 - **The push window varies.** After one of the four captured pushes, `mergeable` was known again at 5 s. The lab's 7 s fits the other reads.

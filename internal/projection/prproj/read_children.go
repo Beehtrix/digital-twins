@@ -354,6 +354,36 @@ func (e *env) withUsers(ctx context.Context, x commitScan) (Commit, error) {
 	return c, err
 }
 
+// testMerge reads a pull request's test merge (test_merges), parents base
+// then head. A missing one is a bug, as for commit.
+func (e *env) testMerge(ctx context.Context, repoID int64, sha string) (Commit, error) {
+	type row struct {
+		commitScan
+		base, head string
+	}
+	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (row, error) {
+		var x row
+		c, err := scanCommit(func(dest ...any) error { return rows.Scan(append(dest, &x.base, &x.head)...) })
+		x.commitScan = c
+		return x, err
+	}, `SELECT c.sha, c.message, c.author_name, c.author_email, c.authored_at, c.committer_name, c.committer_email, c.committed_at,
+		2, o.login || '/' || r.name, c.repo_id, c.tree_sha, c.base_sha, c.head_sha
+		FROM test_merges c JOIN repos r ON r.id = c.repo_id JOIN actors o ON o.id = r.owner_id WHERE c.repo_id = ? AND c.sha = ?`, repoID, sha)
+	if err != nil {
+		return Commit{}, err
+	}
+	if len(rows) == 0 {
+		return Commit{}, fmt.Errorf("%w: test merge %s of repository %d", ErrInconsistent, sha, repoID)
+	}
+	c := rows[0].Commit
+	c.ParentSHAs = []string{rows[0].base, rows[0].head}
+	if c.Author.User, err = e.userOfEmail(ctx, c.Author.Email); err != nil {
+		return Commit{}, err
+	}
+	c.Committer.User, err = e.userOfEmail(ctx, c.Committer.Email)
+	return c, err
+}
+
 // commit reads one commit of a repository the viewer can see. A commit that
 // isn't there is a bug, as the caller read its SHA from a table that points
 // at it.
@@ -466,6 +496,19 @@ func (r *Reader) Parents(ctx context.Context, v Viewer, repoID int64, sha string
 	}, `SELECT parent_sha FROM git_parents WHERE repo_id = ? AND sha = ? ORDER BY pos`, repoID, sha)
 	if err != nil {
 		return projection.Paged[Commit]{}, err
+	}
+	if len(parents) == 0 { // a test merge (potentialMergeCommit) keeps its own
+		tm, err := queryAll(ctx, e.db, func(rows *sql.Rows) ([]string, error) {
+			var b, h string
+			err := scanErr(rows.Scan(&b, &h))
+			return []string{b, h}, err
+		}, `SELECT base_sha, head_sha FROM test_merges WHERE repo_id = ? AND sha = ?`, repoID, sha)
+		if err != nil {
+			return projection.Paged[Commit]{}, err
+		}
+		if len(tm) == 1 {
+			parents = tm[0]
+		}
 	}
 	paged, err := paginatePositions(parents, page)
 	if err != nil {

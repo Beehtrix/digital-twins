@@ -9,9 +9,10 @@ import (
 )
 
 // mergeableAfter is how long GitHub took to compute a new pull request's
-// mergeability in the captures: unknown in the answer to the POST, known by
-// the first read after (about 2 s; docs/domain-pull-requests.md).
-const mergeableAfter = 2 * time.Second
+// mergeability in the captures: null 2 s after its created_at (pr-bumps 009,
+// merge-gate 008) and known 3 s after (merge-gate 009, bump-timing 008;
+// docs/domain-pull-requests.md). It is the lab's mergeable_delay.
+const mergeableAfter = 3 * time.Second
 
 // bumpDelay is how many seconds after a review, a reply or a dismissal
 // GitHub's bump of the pull request's updatedAt became readable in the
@@ -46,7 +47,6 @@ func reviewDecision() []act {
 		{at29(3, 51, 27), rule(1, true)},
 		{at29(3, 51, 30), push("Add the review file", "a\n", at29(3, 51, 30), true)},
 		{opened, func(w *story.World) { b(w).OpenPR(Alpha, "Capture: review decision").Head(reviewBranch).Number() }},
-		{opened.Add(mergeableAfter), func(w *story.World) { pr(w, Alpha).Mergeability(false) }},
 		{at29(3, 51, 46), func(w *story.World) { pr(w, Bravo).Review(prdomain.Commented, "Only a comment.") }},
 		{at29(3, 51, 53), func(w *story.World) { pr(w, Bravo).Approve("") }},
 		{at29(3, 52, 0), func(w *story.World) { pr(w, Admin).RequestChanges("Changes, please.") }},
@@ -92,7 +92,6 @@ func bumpTiming() []act {
 		{opened, func(w *story.World) {
 			w.Repo(SandboxA).OpenPR(Alpha, "Capture: bump timing").Head(timingBranch).Number()
 		}},
-		{opened.Add(mergeableAfter), func(w *story.World) { pr(w, Alpha).Mergeability(false) }},
 		{at29(3, 56, 17), func(w *story.World) {
 			thread = pr(w, Bravo).ReviewComment("Review with a comment.", story.Inline(timingFile, 2, "On line two.")).Comment(0)
 		}},
@@ -125,7 +124,6 @@ func ties() []act {
 					Push(story.Commit("Tie file").File(branch+".txt", fmt.Sprintf("tie %d", i)).AuthoredAt(committed))
 			}},
 			{opened, func(w *story.World) { a(w).OpenPR(Alpha, fmt.Sprintf("Capture: tie %d", i)).Head(branch).Number() }},
-			{opened.Add(mergeableAfter), func(w *story.World) { a(w).PR(i + 2).By(Alpha).Mergeability(false) }},
 		}
 	}
 	comment := func(n int, body string) func(w *story.World) {

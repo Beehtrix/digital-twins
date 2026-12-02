@@ -401,39 +401,3 @@ func (d *Domain) freezeHead(rs *repoState, pr *pull) {
 		pr.frozenHead = head
 	}
 }
-
-// MergeabilityCalculated stands in for GitHub's background test merge: it
-// says whether the pull request conflicts with its base. Until the twin
-// merges in git for real, a story seeds it ("Mergeability" in
-// docs/domain-pull-requests.md); the "unknown until N seconds later" timing is
-// a read-side visibility rule. The actor is the harness (GitHub's own doing).
-type MergeabilityCalculated struct {
-	Repo        string `json:"repo"`
-	Number      int    `json:"number"`
-	Conflicting bool   `json:"conflicting"`
-}
-
-// EventType implements eventlog.Payload.
-func (MergeabilityCalculated) EventType() eventlog.Type { return TypeMergeabilityCalculated }
-
-func (p MergeabilityCalculated) check(d *Domain, ev eventlog.Event) error {
-	if ev.Actor != orgdomain.HarnessActor {
-		return fmt.Errorf("%w: mergeability is GitHub's own doing, so the actor is %q, not %q", eventlog.ErrNotAllowed, orgdomain.HarnessActor, ev.Actor)
-	}
-	rs := d.repos[fold(p.Repo)]
-	if rs == nil {
-		return fmt.Errorf("%w: pull request #%d in %s", eventlog.ErrReference, p.Number, p.Repo)
-	}
-	pr, err := rs.pull(p.Number)
-	if err != nil {
-		return err
-	}
-	if pr.state != Open {
-		return fmt.Errorf("%w: #%d is %s, and GitHub no longer computes it", eventlog.ErrInvalid, p.Number, pr.state)
-	}
-	return nil
-}
-
-func (p MergeabilityCalculated) apply(d *Domain, _ eventlog.Event) {
-	d.state(p.Repo).prs[p.Number].conflict = p.Conflicting
-}

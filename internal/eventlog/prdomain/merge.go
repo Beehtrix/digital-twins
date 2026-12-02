@@ -1,0 +1,340 @@
+package prdomain
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
+)
+
+// Why a merge is refused, beyond the kinds every event has. Each is wrapped
+// with eventlog's kind (ErrInvalid, ErrNotAllowed), so both errors.Is checks
+// work. MergeRefusal maps them to GitHub's answer.
+var (
+	// ErrMergeConflicts means the pull request conflicts with its base.
+	ErrMergeConflicts = errors.New("the pull request has merge conflicts")
+	// ErrReviewRequired means the base branch's review rule isn't met.
+	ErrReviewRequired = errors.New("the review rule is not met")
+	// ErrHeadModified means the head isn't the SHA the merger expected.
+	ErrHeadModified = errors.New("the head branch was modified")
+	// ErrMergeMethod means the merge method is none of the three.
+	ErrMergeMethod = errors.New("not a merge method")
+	// ErrAlreadyMerged means the pull request was merged before. GitHub
+	// answers the first merge again (captured); nothing is recorded.
+	ErrAlreadyMerged = errors.New("the pull request is already merged")
+)
+
+// GitHubIdentity is who commits what GitHub's merge button makes: a merge
+// commit and a squash (observed on both, 2026-12-02 merge-ok, signed with
+// its web-flow key, which the twin can't reproduce). A rebase's commits are
+// committed by the merger instead (observed).
+func GitHubIdentity() gitmodel.Identity {
+	return gitmodel.Identity{Name: "GitHub", Email: "noreply@github.com"}
+}
+
+// PRMerged is someone with write merging a pull request, by merge commit,
+// squash or rebase. The twin makes the merge in git: base moves to the commit
+// (or commits) it makes, whose tree is git's three-way merge
+// (gitmodel.Store.PlanMerge), and the merge commit's SHA is the new tip.
+//
+// It is refused as GitHub refuses PUT /pulls/{n}/merge (captured 2026-12-02
+// in merge-gate; MergeRefusal), checked in GitHub's order: an unknown method;
+// a pull request that isn't open (a merged one answers its first merge again
+// on GitHub, ErrAlreadyMerged) or is a draft; a SHA that isn't the head; a
+// conflict with the base, for everyone, an admin included; and the base
+// branch's review rule, which an admin bypasses (enforce_admins off, the
+// only setting the twin models: reviewGate). believed: the draft check's
+// place, and the SHA check before the conflict.
+type PRMerged struct {
+	Repo   string               `json:"repo"`
+	Number int                  `json:"number"`
+	Method gitmodel.MergeMethod `json:"method"`
+	// SHA, if set, is the head the merger expects (REST's sha).
+	SHA string `json:"sha,omitempty"`
+	// CommitTitle and CommitMessage, if set, replace the title and the body
+	// of the commit a merge commit or a squash makes (REST's commit_title and
+	// commit_message; a rebase keeps each commit's own).
+	CommitTitle   string  `json:"commit_title,omitempty"`
+	CommitMessage *string `json:"commit_message,omitempty"`
+}
+
+// EventType implements eventlog.Payload.
+func (PRMerged) EventType() eventlog.Type { return TypePRMerged }
+
+func (p PRMerged) check(d *Domain, ev eventlog.Event) error {
+	a, pr, err := d.pullAccess(ev, p.Repo, p.Number, orgdomain.Write)
+	if err != nil {
+		return err
+	}
+	if !p.Method.Valid() {
+		return fmt.Errorf("%w: %w: %q (want merge, squash or rebase)", eventlog.ErrInvalid, ErrMergeMethod, p.Method)
+	}
+	switch {
+	case pr.state == Merged:
+		return fmt.Errorf("%w: %w: #%d", eventlog.ErrNotAllowed, ErrAlreadyMerged, p.Number)
+	case pr.state != Open:
+		return fmt.Errorf("%w: #%d is %s, not open", eventlog.ErrNotAllowed, p.Number, pr.state)
+	case pr.draft:
+		return fmt.Errorf("%w: #%d is a draft", eventlog.ErrNotAllowed, p.Number)
+	}
+	head, _, ok := d.span(a.rs, pr)
+	if !ok {
+		return fmt.Errorf("%w: head branch %q in %s", eventlog.ErrReference, pr.head, p.Repo)
+	}
+	if p.SHA != "" && p.SHA != head {
+		return fmt.Errorf("%w: %w: #%d's head is %s, not %s", eventlog.ErrNotAllowed, ErrHeadModified, p.Number, head, p.SHA)
+	}
+	if conflicts := d.conflicts(a.rs, pr); len(conflicts) > 0 {
+		return fmt.Errorf("%w: %w: #%d: %s", eventlog.ErrNotAllowed, ErrMergeConflicts, p.Number, strings.Join(conflicts, ", "))
+	}
+	if err := d.reviewGate(a, pr, p.Repo); err != nil {
+		return err
+	}
+	_, err = d.planMerge(a.rs, pr, p, ev)
+	return err
+}
+
+// MergeRefusal is GitHub's answer to PUT /repos/{o}/{r}/pulls/{n}/merge for a
+// merge the domain refused with err: the status and message (captured
+// 2026-12-02 in merge-gate, except where marked believed). ok is false for
+// an error that isn't one of the merge's own refusals. A write endpoint
+// answers with it; the twin serves none yet (card 031's outcome).
+func MergeRefusal(err error, method gitmodel.MergeMethod, required int) (status int, message string, ok bool) {
+	switch {
+	case errors.Is(err, ErrMergeMethod):
+		return http.StatusUnprocessableEntity, fmt.Sprintf("Invalid request.\n\n%s is not a member of [\"merge\", \"squash\", \"rebase\"].", method), true
+	case errors.Is(err, ErrHeadModified):
+		return http.StatusConflict, "Head branch was modified. Review and try the merge again.", true
+	case errors.Is(err, ErrMergeConflicts):
+		return http.StatusMethodNotAllowed, "Pull Request has merge conflicts", true
+	case errors.Is(err, ErrReviewRequired) && required > 1: // believed: the plural
+		return http.StatusMethodNotAllowed, fmt.Sprintf("At least %d approving reviews are required by reviewers with write access.", required), true
+	case errors.Is(err, ErrReviewRequired):
+		return http.StatusMethodNotAllowed, "At least 1 approving review is required by reviewers with write access.", true
+	}
+	return 0, "", false
+}
+
+// conflicts are the paths that conflict when the pull request's head is
+// merged into its base now: GitHub's test merge, the same one the projection
+// makes (mergeable.go).
+func (d *Domain) conflicts(rs *repoState, pr *pull) []string {
+	g := d.git(rs)
+	base, ok := g.Tip(pr.base)
+	if !ok {
+		return nil
+	}
+	head, _, ok := d.span(rs, pr)
+	if !ok {
+		return nil
+	}
+	_, conflicts, err := g.TestMerge(base.SHA, head)
+	if err != nil {
+		return nil
+	}
+	return conflicts
+}
+
+// reviewGate refuses a merge into a branch whose review rule isn't met: a
+// standing change request, or fewer approvals than it requires, counted as
+// reviewDecision counts them (decision). An admin bypasses it (captured: an
+// admin squash-merged with no approval, enforce_admins false), and the author
+// doesn't (captured: refused alike). believed: a standing change request
+// refuses with the same answer as a missing approval.
+func (d *Domain) reviewGate(a access, pr *pull, repo string) error {
+	rule := a.rs.rules[pr.base]
+	if rule.RequiredApprovals == 0 || a.perm.AtLeast(orgdomain.Admin) {
+		return nil
+	}
+	if decision := d.decision(a.rs, pr, repo); decision != DecisionApproved {
+		return fmt.Errorf("%w: %w: #%d is %s under %s's rule of %d approvals", eventlog.ErrNotAllowed, ErrReviewRequired, pr.number, decision, pr.base, rule.RequiredApprovals)
+	}
+	return nil
+}
+
+// The values of reviewDecision, GraphQL's PullRequestReviewDecision, with ""
+// for its null.
+const (
+	DecisionApproved         = "APPROVED"
+	DecisionChangesRequested = "CHANGES_REQUESTED"
+	DecisionReviewRequired   = "REVIEW_REQUIRED"
+)
+
+// decision is the pull request's reviewDecision from the index, by the rules
+// the projection's reviews system computes it with (docs/domain-pull-
+// requests.md "Review decision"): each reviewer with write's latest approval
+// or change request is their vote, a dismissed one no vote; a standing change
+// request wins; under a rule, enough approvals approve and fewer leave it
+// REVIEW_REQUIRED; without one it is "" until a verdict. The merge gate
+// reads it here because a command can't read the projection; a test checks
+// the two agree after every event.
+func (d *Domain) decision(rs *repoState, pr *pull, repo string) string {
+	votes := map[string]*review{}
+	for _, id := range slices.Sorted(maps.Keys(pr.reviews)) {
+		r := pr.reviews[id]
+		if r.state != Approved && r.state != ChangesRequested {
+			continue
+		}
+		if perm, _ := d.org.Permission(r.author, repo); !perm.AtLeast(orgdomain.Write) {
+			continue
+		}
+		votes[fold(r.author)] = r
+	}
+	approvals, changes := 0, false
+	for _, r := range votes {
+		switch {
+		case r.dismissed:
+		case r.state == Approved:
+			approvals++
+		default:
+			changes = true
+		}
+	}
+	required := rs.rules[pr.base].RequiredApprovals
+	switch {
+	case changes:
+		return DecisionChangesRequested
+	case required > 0 && approvals >= required:
+		return DecisionApproved
+	case required > 0:
+		return DecisionReviewRequired
+	case approvals > 0:
+		return DecisionApproved
+	}
+	return ""
+}
+
+// planMerge plans the commits a merge makes, for check and apply alike.
+func (d *Domain) planMerge(rs *repoState, pr *pull, p PRMerged, ev eventlog.Event) ([]*gitmodel.Commit, error) {
+	g := d.git(rs)
+	base, ok := g.Tip(pr.base)
+	if !ok {
+		return nil, fmt.Errorf("%w: base branch %q in %s", eventlog.ErrReference, pr.base, rs.fullName)
+	}
+	head, _, ok := d.span(rs, pr)
+	if !ok {
+		return nil, fmt.Errorf("%w: head branch %q in %s", eventlog.ErrReference, pr.head, rs.fullName)
+	}
+	merger, ok := d.org.AccountID(ev.Actor)
+	if !ok {
+		return nil, fmt.Errorf("%w: %q has no account to merge as", eventlog.ErrNotAllowed, ev.Actor)
+	}
+	author, _ := d.org.AccountID(pr.author)
+	owner, _, _ := orgdomain.SplitRepo(rs.fullName)
+	return PlanMerge(g, MergeInput{
+		Method: p.Method, Base: base.SHA, Head: head, Number: pr.number, Title: pr.title,
+		HeadLabel: owner + "/" + pr.head, CommitTitle: p.CommitTitle, CommitMessage: p.CommitMessage,
+		Author: ActorIdentity(pr.author, author), Merger: ActorIdentity(ev.Actor, merger), At: ev.At,
+	})
+}
+
+// MergeInput is everything a merge needs beyond the repository's commits. The
+// domain builds it from its index and the projection from its tables, and both
+// call PlanMerge, so a merge makes the same commits in each.
+type MergeInput struct {
+	Method     gitmodel.MergeMethod
+	Base, Head string // tips
+	Number     int
+	Title      string
+	HeadLabel  string // "owner/branch"
+	// CommitTitle and CommitMessage are PRMerged's.
+	CommitTitle   string
+	CommitMessage *string
+	Author        gitmodel.Identity
+	Merger        gitmodel.Identity
+	At            time.Time
+}
+
+// PlanMerge plans merging a pull request: the commits it makes, oldest first,
+// the last being base's new tip, with GitHub's conventions for what its merge
+// button makes (observed 2026-12-02 in merge-ok):
+//
+//   - a merge commit is authored by the merger and committed by GitHub, titled
+//     "Merge pull request #n from owner/branch" (believed: not captured with
+//     the default title) with the pull request's title as its body;
+//   - a squash is authored by the pull request's author and committed by
+//     GitHub; one commit gives its own title and body with " (#n)" after the
+//     title, several the pull request's title with " (#n)" and each commit's
+//     message as a "* " item (believed: GitHub's documented default);
+//   - a rebase keeps each commit's author and message, committed by the
+//     merger.
+//
+// The commit title and message given with the merge replace the title and
+// body. Everything is dated at the merge.
+func PlanMerge(g *gitmodel.Store, in MergeInput) ([]*gitmodel.Commit, error) {
+	spec := gitmodel.MergeSpec{
+		Method: in.Method, Base: in.Base, Head: in.Head, Committer: GitHubIdentity(),
+		Merger: gitmodel.Signature{Identity: in.Merger, When: in.At},
+	}
+	switch in.Method {
+	case gitmodel.MergeCommit:
+		spec.Author = in.Merger
+		spec.Message = message(in, "Merge pull request #"+strconv.Itoa(in.Number)+" from "+in.HeadLabel, in.Title)
+	case gitmodel.Squash:
+		spec.Author = in.Author
+		title, body := in.Title+fmt.Sprintf(" (#%d)", in.Number), squashBody(g, in)
+		if commits := g.Between(in.Base, in.Head); len(commits) == 1 {
+			c, _ := g.Commit(commits[0])
+			first, rest, _ := strings.Cut(c.Message, "\n")
+			title, body = first+fmt.Sprintf(" (#%d)", in.Number), strings.TrimLeft(rest, "\n")
+		}
+		spec.Message = message(in, title, body)
+	case gitmodel.Rebase:
+	}
+	commits, err := g.PlanMerge(spec)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", eventlog.ErrInvalid, err)
+	}
+	return commits, nil
+}
+
+// squashBody is a squash of several commits' body: each commit's message as
+// a "* " item, oldest first.
+func squashBody(g *gitmodel.Store, in MergeInput) string {
+	var items []string
+	for _, sha := range g.Between(in.Base, in.Head) {
+		if c, ok := g.Commit(sha); ok {
+			items = append(items, "* "+c.Message)
+		}
+	}
+	return strings.Join(items, "\n\n")
+}
+
+// message is a merge's commit message: the title and body given with the
+// merge, or the defaults.
+func message(in MergeInput, title, body string) string {
+	if in.CommitTitle != "" {
+		title = in.CommitTitle
+	}
+	if in.CommitMessage != nil {
+		body = *in.CommitMessage
+	}
+	if body == "" {
+		return title
+	}
+	return title + "\n\n" + body
+}
+
+func (p PRMerged) apply(d *Domain, ev eventlog.Event) {
+	rs := d.state(p.Repo)
+	pr := rs.prs[p.Number]
+	commits, err := d.planMerge(rs, pr, p, ev)
+	if err != nil {
+		return // Check passed, so this does not happen
+	}
+	d.freeze(rs, pr) // the commits the pull request spans, before the merge moves the base
+	g := d.git(rs)
+	for _, c := range commits {
+		g.Add(c)
+	}
+	g.SetBranch(pr.base, commits[len(commits)-1].SHA)
+	pr.state = Merged
+}

@@ -1843,6 +1843,99 @@ func (s *Server) handleOrgsListPublicMembersRequest(args [1]string, argsEscaped 
 	}
 }
 
+// handlePullsCheckIfMergedRequest handles pulls/check-if-merged operation.
+//
+// Checks if a pull request has been merged into the base branch. The HTTP status of the response
+// indicates whether or not the pull request has been merged; the response body is empty.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}/merge
+func (s *Server) handlePullsCheckIfMergedRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: PullsCheckIfMergedOperation,
+			ID:   "pulls/check-if-merged",
+		}
+	)
+	params, err := decodePullsCheckIfMergedParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response PullsCheckIfMergedRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    PullsCheckIfMergedOperation,
+			OperationSummary: "Check if a pull request has been merged",
+			OperationID:      "pulls/check-if-merged",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "pull_number",
+					In:   "path",
+				}: params.PullNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = PullsCheckIfMergedParams
+			Response = PullsCheckIfMergedRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackPullsCheckIfMergedParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.PullsCheckIfMerged(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.PullsCheckIfMerged(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodePullsCheckIfMergedResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handlePullsGetRequest handles pulls/get operation.
 //
 // Draft pull requests are available in public repositories with GitHub Free and GitHub Free for

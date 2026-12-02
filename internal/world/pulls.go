@@ -188,7 +188,6 @@ func (p *pulls) api3() {
 	p.pr3.By(Bob).Approve("Good now, thanks.")
 	p.hour(time.April, 23, 11, 45)
 	p.api(Alice).Branch("rework-config").Push(story.Commit("Read PORT as well").File("config.go", replace(config, "Addr: \":8080\"", "Addr: \":\" + os.Getenv(\"PORT\")")))
-	p.pr3.Mergeability(false)
 }
 
 // api#4 is a draft that stays one.
@@ -199,7 +198,6 @@ func (p *pulls) api4() {
 	p.hour(time.April, 23, 16, 0)
 	pr4 := p.open(p.api(Bob).OpenPR(Bob, "WIP: Add rate limiting").Head("rate-limiting").Body("Just a sketch to talk about.").AsDraft())
 	pr4.Label("wip")
-	pr4.Mergeability(false)
 }
 
 // api3Dana is api#3 the next morning: a read-only member approves, after api#4 was opened.
@@ -273,7 +271,6 @@ func (p *pulls) api7() {
 	pr7.By(Dana).ReviewComment("", story.Inline("middleware.go", lineOf(requestLog, "time.Since(start)"), "Maybe sample these in production?"))
 	pr7.By(AppBot).React(prdomain.Eyes)
 	p.w.Step(time.Second)
-	pr7.Mergeability(false)
 }
 
 // billingScaffold gives acme/billing something to fix, straight on main.
@@ -414,7 +411,6 @@ func (p *pulls) ops2() {
 	p.hour(time.May, 14, 11, 10)
 	opsPR2 := p.open(p.ops(Alice).OpenPR(Alice, "Update the on-call rota").Head("oncall-rota"))
 	opsPR2.Label("ops").RequestReview(Bob)
-	opsPR2.Mergeability(false)
 	p.hour(time.May, 14, 14, 0)
 	opsPR2.By(Bob).Approve("", story.Inline("docs/oncall.md", lineOf(oncall, "| 21 |"), "I'm away in week 21, can we swap?"))
 }
@@ -435,7 +431,6 @@ func (p *pulls) api11() {
 	p.api(Alice).Branch("rework-routes").From("main").Force().Push(
 		story.Commit("Serve /metrics").File("routes.go", routesV3).
 			File("metrics.go", "package api\n\nimport \"net/http\"\n\n// Metrics serves Prometheus metrics.\nfunc Metrics() http.Handler { return http.NotFoundHandler() }\n"))
-	pr11.Mergeability(false)
 	p.hour(time.May, 16, 9, 30)
 	pr11.By(Bob).Approve("Better, thanks.")
 	pr11.By(Alice).Edit(new("Serve /metrics from the router"), nil, nil)
@@ -481,7 +476,6 @@ func (p *pulls) ops3() {
 	p.hour(time.May, 28, 9, 10)
 	opsPR3 := p.open(p.ops(Bob).OpenPR(Bob, "Rotate the TLS certificates").Head("rotate-certs").Body("Not ready: needs the host list.").AsDraft())
 	opsPR3.Label("ops")
-	opsPR3.Mergeability(false)
 	p.hour(time.May, 28, 10, 0)
 	opsPR3.By(Dana).Comment("Do we have the host list somewhere?")
 	p.hour(time.May, 28, 11, 0)
@@ -508,7 +502,6 @@ func (p *pulls) notes() {
 	p.repo(RepoNotes, Frank).Branch("april-notes").From("main").Push(story.Commit("Write up the April meetings").File("notes/2025-04.md", "# April\n\n- Planning: ship the API in May.\n- Retro: fewer meetings.\n"))
 	p.hour(time.June, 3, 9, 5)
 	notes1 := p.open(p.repo(RepoNotes, Frank).OpenPR(Frank, "Meeting notes (April)").Head("april-notes"))
-	notes1.Mergeability(false)
 	p.hour(time.June, 3, 9, 30)
 	notes1.By(Alice).Approve("Looks accurate.")
 }

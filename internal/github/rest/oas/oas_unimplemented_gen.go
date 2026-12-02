@@ -301,6 +301,16 @@ func (UnimplementedHandler) OrgsListPublicMembers(ctx context.Context, params Or
 	return r, ht.ErrNotImplemented
 }
 
+// PullsCheckIfMerged implements pulls/check-if-merged operation.
+//
+// Checks if a pull request has been merged into the base branch. The HTTP status of the response
+// indicates whether or not the pull request has been merged; the response body is empty.
+//
+// GET /repos/{owner}/{repo}/pulls/{pull_number}/merge
+func (UnimplementedHandler) PullsCheckIfMerged(ctx context.Context, params PullsCheckIfMergedParams) (r PullsCheckIfMergedRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // PullsGet implements pulls/get operation.
 //
 // Draft pull requests are available in public repositories with GitHub Free and GitHub Free for

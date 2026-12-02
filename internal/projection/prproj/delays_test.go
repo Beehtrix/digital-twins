@@ -140,9 +140,13 @@ func TestDelayedBumpsAreAtOnceByDefault(t *testing.T) {
 }
 
 // With mergeable_delay on, mergeable reads null (UNKNOWN) for that long after
-// an open or a reopen, and with mergeable_push_delay after a head push, then
-// the last calculated value again (docs/domain-pull-requests.md "Mergeability").
-func TestMergeableIsUnknownAfterAChange(t *testing.T) {
+// an open, a reopen or a base move, and with mergeable_push_delay after a
+// head push; then the test merge the twin made (docs/domain-pull-requests.md
+// "Mergeability"). While hidden, merge_commit_sha is the test merge readable
+// before, but a clean base move's new one at once; a conflict has none; and
+// a head push that leaves a known conflict leaves it known (merge-gate 125
+// on).
+func TestMergeableFollowsTheTestMerge(t *testing.T) {
 	t.Parallel()
 
 	w := mini(time.Second)
@@ -151,31 +155,89 @@ func TestMergeableIsUnknownAfterAChange(t *testing.T) {
 	opened := w.Now()
 	pr := api.OpenPR("bob", "Add a").Head("feature")
 	pr.Number()
-	pr.Mergeability(false)
 	pushed := opened.Add(time.Minute)
 	api.Branch("feature").At(pushed).Push(story.Commit("More").File("a.txt", "one\ntwo\nthree\nfour\n"))
-	closed := pushed.Add(time.Minute)
+	moved := pushed.Add(time.Minute)
+	api.Branch("main").At(moved).Push(story.Commit("Elsewhere").File("b.txt", "b\n"))
+	clashed := moved.Add(time.Minute)
+	api.Branch("main").At(clashed).Push(story.Commit("Clash").File("a.txt", "ONE\n"))
+	stillClashing := clashed.Add(time.Minute)
+	api.Branch("feature").At(stillClashing).Push(story.Commit("Still").File("a.txt", "one\ntwo\n"))
+	closed := stillClashing.Add(time.Minute)
 	pr.At(closed).Close()
 	reopened := closed.Add(time.Minute)
 	pr.At(reopened).Reopen()
 	tl := newTimeline(t, w)
 
+	shas := testMergeNames{}
 	for _, c := range []struct {
-		now   time.Time
-		known bool
-		why   string
+		now  time.Time
+		want int
+		sha  string // a name for merge_commit_sha, "" for null
+		why  string
 	}{
-		{opened.Add(4 * time.Second), false, "4 s after opening"},
-		{opened.Add(5 * time.Second), true, "5 s after opening"},
-		{pushed.Add(6 * time.Second), false, "6 s after a push to the head"},
-		{pushed.Add(7 * time.Second), true, "7 s after the push"},
-		{reopened.Add(4 * time.Second), false, "4 s after a reopen"},
-		{reopened.Add(5 * time.Second), true, "5 s after the reopen"},
+		{opened.Add(4 * time.Second), mergeHidden, "", "4 s after opening: no test merge readable yet"},
+		{opened.Add(5 * time.Second), mergeClean, "first", "5 s after opening"},
+		{pushed.Add(6 * time.Second), mergeHidden, "first", "6 s after a push to the head"},
+		{pushed.Add(7 * time.Second), mergeClean, "pushed", "7 s after the push"},
+		{moved.Add(4 * time.Second), mergeHidden, "moved", "4 s after main moved: the new test merge's SHA at once (merge-gate 049)"},
+		{moved.Add(5 * time.Second), mergeClean, "moved", "5 s after main moved: a new test merge"},
+		{clashed.Add(4 * time.Second), mergeHidden, "moved", "4 s after main moved into a conflict"},
+		{clashed.Add(5 * time.Second), mergeConflicting, "", "5 s after: the conflict"},
+		{stillClashing, mergeConflicting, "", "a push that leaves the conflict"},
+		{reopened.Add(4 * time.Second), mergeHidden, "", "4 s after a reopen"},
+		{reopened.Add(5 * time.Second), mergeConflicting, "", "5 s after the reopen"},
 	} {
-		known, mergeable := tl.first(c.now).Mergeable()
-		if known != c.known || (known && !mergeable) {
-			t.Errorf("%s: known %v mergeable %v, want known %v", c.why, known, mergeable, c.known)
+		shas.check(t, c.why, tl.first(c.now), c.want, c.sha)
+	}
+}
+
+// What mergeable reads, for TestMergeableFollowsTheTestMerge.
+const (
+	mergeHidden = iota
+	mergeClean
+	mergeConflicting
+)
+
+// testMergeNames names the merge_commit_sha values a test has seen, so each
+// name is one SHA and each SHA one name.
+type testMergeNames map[string]string
+
+// check is one read: what mergeable reads, potentialMergeCommit with it, and
+// merge_commit_sha by name ("" for null).
+func (names testMergeNames) check(t *testing.T, why string, p prproj.Pull, want int, name string) {
+	t.Helper()
+	known, mergeable := p.Mergeable()
+	got := mergeHidden
+	switch {
+	case known && mergeable:
+		got = mergeClean
+	case known:
+		got = mergeConflicting
+	}
+	if got != want {
+		t.Errorf("%s: known %v mergeable %v, want %d", why, known, mergeable, want)
+	}
+	if (p.PotentialMergeCommit != nil) != (got == mergeClean) {
+		t.Errorf("%s: potentialMergeCommit %v", why, p.PotentialMergeCommit)
+	}
+	if name == "" {
+		if p.TestMergeSHA != "" {
+			t.Errorf("%s: merge_commit_sha %s, want null", why, p.TestMergeSHA)
 		}
+		return
+	}
+	if prev, ok := names[name]; ok && prev != p.TestMergeSHA {
+		t.Errorf("%s: merge_commit_sha %s, want %s's %s", why, p.TestMergeSHA, name, prev)
+	}
+	for other, sha := range names {
+		if other != name && sha == p.TestMergeSHA {
+			t.Errorf("%s: merge_commit_sha is %s's", why, other)
+		}
+	}
+	names[name] = p.TestMergeSHA
+	if pmc := p.PotentialMergeCommit; pmc != nil && (pmc.SHA != p.TestMergeSHA || len(pmc.ParentSHAs) != 2 || pmc.ParentSHAs[1] != p.HeadSHA) {
+		t.Errorf("%s: potentialMergeCommit %+v, merge_commit_sha %s, head %s", why, pmc, p.TestMergeSHA, p.HeadSHA)
 	}
 }
 

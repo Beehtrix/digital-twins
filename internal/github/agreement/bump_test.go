@@ -299,7 +299,6 @@ func pullCases() []bumpCase {
 		{name: "review request removed", typ: "pr_review_request_removed", event: fixed(`{"actor":"alice","type":"pr_review_request_removed","payload":{` + p3 + `,"reviewer":"owen"}}`), want: pr3},
 		{name: "locked", typ: "pr_locked", event: fixed(`{"actor":"alice","type":"pr_locked","payload":{` + p3 + `,"reason":"resolved"}}`), want: pr3},
 		{name: "unlocked", typ: "pr_unlocked", event: fixed(`{"actor":"alice","type":"pr_unlocked","payload":{` + p3 + `}}`), want: pr3},
-		{name: "mergeability computed", typ: "mergeability_calculated", event: fixed(`{"actor":"twin","type":"mergeability_calculated","payload":{` + p3 + `,"conflicting":false}}`), want: nothing},
 
 		// Pushes: the head's pull requests at the push's time, whatever the
 		// commits' dates (captured); not the base's (believed). acme/api's
@@ -321,8 +320,7 @@ func pullCases() []bumpCase {
 		{name: "closed", typ: "pr_closed", event: fixed(`{"actor":"alice","type":"pr_closed","payload":{"repo":"acme/api","number":13}}`), want: subjects("acme/api#13")},
 		{name: "reopened", typ: "pr_reopened", event: fixed(`{"actor":"alice","type":"pr_reopened","payload":{"repo":"acme/api","number":13}}`), want: subjects("acme/api#13")},
 		{name: "merged into another pull request's head", typ: "pr_merged", watch: []string{"acme/api#14"},
-			setup: `{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Stack b","base":"stack-a","head":"stack-b"}}
-{"actor":"twin","type":"mergeability_calculated","payload":{"repo":"acme/api","number":14,"conflicting":false}}`,
+			setup: `{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Stack b","base":"stack-a","head":"stack-b"}}`,
 			event: fixed(`{"actor":"alice","type":"pr_merged","payload":{"repo":"acme/api","number":14,"method":"merge"}}`), want: subjects("acme/api#14", "acme/api#13")},
 		{name: "head branch deleted", typ: "head_ref_deleted", event: fixed(`{"actor":"alice","type":"head_ref_deleted","payload":{"repo":"acme/api","number":14}}`), want: subjects("acme/api#14")},
 	}

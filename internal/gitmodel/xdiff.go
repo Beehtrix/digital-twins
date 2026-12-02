@@ -48,8 +48,14 @@ const (
 	maxBlanks        = 20
 )
 
-// xdiff is git's edit script from a to b, in order.
-func xdiff(a, b []string) []change {
+// xdiff is git's edit script from a to b, in order, as `git diff` makes it
+// (with the indent heuristic, on by default).
+func xdiff(a, b []string) []change { return xdiffWith(a, b, true) }
+
+// xdiffWith is xdiff with the indent heuristic on or off. Off is what git's
+// merges diff with (xdl_merge's callers set no XDF_INDENT_HEURISTIC), which
+// leaves each ambiguous group of changed lines slid as far down as it goes.
+func xdiffWith(a, b []string, indentHeuristic bool) []change {
 	x1, x2 := newXfile(a), newXfile(b)
 	classify(x1, x2)
 	trimEnds(x1, x2)
@@ -60,8 +66,8 @@ func xdiff(a, b []string) []change {
 	mxcost := bogosqrt(ndiags)
 	m.mxcost = max(mxcost, maxCostMin)
 	m.compare(0, n1, 0, n2, false)
-	changeCompact(x1, x2)
-	changeCompact(x2, x1)
+	changeCompact(x1, x2, indentHeuristic)
+	changeCompact(x2, x1, indentHeuristic)
 	return buildScript(x1, x2)
 }
 
@@ -461,10 +467,11 @@ func (g *group) slideUp(x *xfile) bool {
 
 // changeCompact slides each group of changed lines in x (with o the other
 // side, kept in step): to line up with a change on the other side if it can,
-// else to where the indent heuristic scores best.
+// else to where the indent heuristic scores best (when it is on; else as far
+// down as it goes).
 //
 //nolint:gocognit,cyclop // git's compaction, kept in one piece
-func changeCompact(x, o *xfile) {
+func changeCompact(x, o *xfile, indentHeuristic bool) {
 	g, gO := groupInit(x), groupInit(o)
 	for {
 		if g.end != g.start {
@@ -496,18 +503,9 @@ func changeCompact(x, o *xfile) {
 					g.slideUp(x)
 					gO.previous(o)
 				}
+			case !indentHeuristic:
 			default:
-				shift := max(earliestEnd, g.end-groupsize-1, g.end-indentMaxSliding)
-				bestShift := -1
-				var best splitScore
-				for ; shift <= g.end; shift++ {
-					var s splitScore
-					s.add(measureSplit(x, shift))
-					s.add(measureSplit(x, shift-groupsize))
-					if bestShift == -1 || s.cmp(best) <= 0 {
-						best, bestShift = s, shift
-					}
-				}
+				bestShift := indentShift(x, g.end, earliestEnd, groupsize)
 				for g.end > bestShift {
 					g.slideUp(x)
 					gO.previous(o)
@@ -519,6 +517,23 @@ func changeCompact(x, o *xfile) {
 		}
 		gO.next(o)
 	}
+}
+
+// indentShift is where the indent heuristic puts a group of groupsize lines
+// that ends at end and can slide up to earliestEnd: the end with the best
+// split score, the lowest on a tie.
+func indentShift(x *xfile, end, earliestEnd, groupsize int) int {
+	bestShift := -1
+	var best splitScore
+	for shift := max(earliestEnd, end-groupsize-1, end-indentMaxSliding); shift <= end; shift++ {
+		var s splitScore
+		s.add(measureSplit(x, shift))
+		s.add(measureSplit(x, shift-groupsize))
+		if bestShift == -1 || s.cmp(best) <= 0 {
+			best, bestShift = s, shift
+		}
+	}
+	return bestShift
 }
 
 // indentOf is a line's indent, tabs to the next multiple of 8, or -1 for a

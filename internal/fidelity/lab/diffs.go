@@ -57,7 +57,6 @@ func diffChapter(scenario string, trees [2]map[string]string, number int, t diff
 		{t.opened, func(w *story.World) {
 			a(w).OpenPR(Alpha, "Capture: "+scenario).Head(head).Base(base).Body("Opened by the capture script.").Number()
 		}},
-		{t.opened.Add(mergeableAfter), func(w *story.World) { a(w).PR(number).By(Alpha).Mergeability(false) }},
 		{t.closed, func(w *story.World) { a(w).PR(number).By(Alpha).Close() }},
 	}...)
 	return append(acts, extra...)

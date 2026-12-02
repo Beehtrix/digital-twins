@@ -70,7 +70,7 @@ func writePullGit(ctx context.Context, tx *sql.Tx, id int64, store *gitmodel.Sto
 		additions += f.Additions
 		deletions += f.Deletions
 	}
-	if err := exec(ctx, tx, `UPDATE pulls SET head_sha = ?, base_sha = ?, merge_base_sha = ?, additions = ?, deletions = ?, changed_files = ?, commit_count = ? WHERE id = ?`,
+	if err := exec(ctx, tx, `UPDATE pulls SET head_sha = ?, base_sha = COALESCE(base_sha, ?), merge_base_sha = ?, additions = ?, deletions = ?, changed_files = ?, commit_count = ? WHERE id = ?`,
 		head, null(baseSHA), null(mergeBase), additions, deletions, len(files), len(commits), id); err != nil {
 		return err
 	}

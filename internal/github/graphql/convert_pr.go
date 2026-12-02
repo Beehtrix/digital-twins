@@ -92,25 +92,9 @@ func mergeable(p prproj.Pull) model.MergeableState {
 }
 
 // mergeStateStatus is what the twin models of GitHub's merge state
-// (captured in pr-bumps and review-decision, 2026-11-29): UNKNOWN while
-// mergeable is (after a push, once merged); BLOCKED when the base's rule
-// requires approvals and reviewDecision isn't APPROVED (REVIEW_REQUIRED or
-// CHANGES_REQUESTED); CLEAN otherwise, a draft and a closed pull request
-// included (a change request without a rule is CLEAN). believed, from the
-// enum's description: DIRTY for a conflict. BEHIND, UNSTABLE, HAS_HOOKS and
-// DRAFT need rules and checks the twin doesn't model, so it never says them.
+// (prproj.Pull.MergeState, whose values are the enum's).
 func mergeStateStatus(p prproj.Pull) model.MergeStateStatus {
-	switch mergeable(p) {
-	case model.MergeableStateUnknown:
-		return model.MergeStateStatusUnknown
-	case model.MergeableStateConflicting:
-		return model.MergeStateStatusDirty
-	case model.MergeableStateMergeable:
-	}
-	if p.RequiresReview && p.Decision != prproj.DecisionApproved {
-		return model.MergeStateStatusBlocked
-	}
-	return model.MergeStateStatusClean
+	return model.MergeStateStatus(p.MergeState())
 }
 
 // isCrossRepository is whether the head is in another repository than the
@@ -175,6 +159,9 @@ func pullModel(p prproj.Pull, viewerIsBot bool) (*model.PullRequest, error) {
 	}
 	if p.MergeCommit != nil {
 		m.MergeCommit = commitModel(*p.MergeCommit)
+	}
+	if p.PotentialMergeCommit != nil {
+		m.PotentialMergeCommit = commitModel(*p.PotentialMergeCommit)
 	}
 	if p.Milestone != nil {
 		m.Milestone = milestoneModel(*p.Milestone)

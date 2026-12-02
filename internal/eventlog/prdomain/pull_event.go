@@ -63,7 +63,6 @@ func (p PRUnlocked) Pull() (string, int) { return p.Repo, p.Number }
 func (p HeadRefDeleted) Pull() (string, int) { return p.Repo, p.Number }
 
 // Pull implements PullEvent.
-func (p MergeabilityCalculated) Pull() (string, int) { return p.Repo, p.Number }
 
 // Pull implements PullEvent.
 func (p IssueCommentPosted) Pull() (string, int) { return p.Repo, p.Number }
@@ -125,7 +124,6 @@ var (
 	_ PullEvent = PRLocked{}
 	_ PullEvent = PRUnlocked{}
 	_ PullEvent = HeadRefDeleted{}
-	_ PullEvent = MergeabilityCalculated{}
 	_ PullEvent = IssueCommentPosted{}
 	_ PullEvent = IssueCommentEdited{}
 	_ PullEvent = IssueCommentDeleted{}

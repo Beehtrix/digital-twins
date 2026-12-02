@@ -360,8 +360,16 @@ func (p *PR) Reopen() *PR {
 // Merge merges the pull request by the method: gitmodel.MergeCommit,
 // Squash or Rebase.
 func (p *PR) Merge(method gitmodel.MergeMethod) *PR {
+	return p.MergeAs(prdomain.PRMerged{Method: method})
+}
+
+// MergeAs merges the pull request as the event says (its method, and the
+// commit title, message or expected head SHA a merge may give); its
+// repository and number are the pull request's.
+func (p *PR) MergeAs(m prdomain.PRMerged) *PR {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.PRMerged{Repo: p.repo, Number: p.number, Method: method})
+	m.Repo, m.Number = p.repo, p.number
+	p.w.emit(p.actor, m)
 	return p
 }
 
@@ -453,14 +461,6 @@ func (p *PR) Unlock() *PR {
 func (p *PR) DeleteHeadBranch() *PR {
 	p.w.settle()
 	p.w.emit(p.actor, prdomain.HeadRefDeleted{Repo: p.repo, Number: p.number})
-	return p
-}
-
-// Mergeability has GitHub's background merge test report whether the pull
-// request conflicts with its base: the harness's doing, not the actor's.
-func (p *PR) Mergeability(conflicting bool) *PR {
-	p.w.settle()
-	p.w.emit(orgdomain.HarnessActor, prdomain.MergeabilityCalculated{Repo: p.repo, Number: p.number, Conflicting: conflicting})
 	return p
 }
 

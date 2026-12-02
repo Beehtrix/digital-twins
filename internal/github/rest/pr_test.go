@@ -76,7 +76,7 @@ func TestPullRequestShape(t *testing.T) {
 	}
 	p := r.object(t)
 	for k, want := range map[string]any{
-		"state": "open", "merged": false, "draft": false, "merge_commit_sha": nil, "mergeable": true, "locked": false,
+		"state": "open", "merged": false, "draft": false, "mergeable": true, "locked": false,
 		"html_url": "https://github.com/acme/api/pull/3", "url": "http://twin.test/repos/acme/api/pulls/3",
 		"issue_url": "http://twin.test/repos/acme/api/issues/3", "auto_merge": nil, "maintainer_can_modify": false,
 		"author_association": "MEMBER",
@@ -84,6 +84,13 @@ func TestPullRequestShape(t *testing.T) {
 		if p[k] != want {
 			t.Errorf("%s = %v, want %v", k, p[k], want)
 		}
+	}
+	// An open pull request's merge_commit_sha is its test merge (card 031).
+	if sha, _ := p["merge_commit_sha"].(string); len(sha) != 40 {
+		t.Errorf("merge_commit_sha = %v, want the test merge's SHA", p["merge_commit_sha"])
+	}
+	if s := p["mergeable_state"]; s != "clean" && s != "blocked" {
+		t.Errorf("mergeable_state = %v, want clean or blocked", s)
 	}
 	head, base := sub(t, p, "head"), sub(t, p, "base")
 	if str(t, head, "label") != "acme:rework-config" || str(t, head, "ref") != "rework-config" || str(t, base, "label") != "acme:main" {
@@ -107,12 +114,12 @@ func TestPullRequestShape(t *testing.T) {
 	if links := sub(t, p, "_links"); sub(t, links, "self")["href"] != p["url"] || sub(t, links, "html")["href"] != p["html_url"] {
 		t.Errorf("_links %v", links)
 	}
-	if got := r.Header.Get("X-Twin-Omitted-Fields"); !strings.Contains(got, "mergeable_state") {
-		t.Errorf("mergeable_state is not served yet and says so: %q", got)
+	if got := r.Header.Get("X-Twin-Omitted-Fields"); !strings.Contains(got, "rebaseable") || strings.Contains(got, "mergeable_state") {
+		t.Errorf("rebaseable is not served and says so, mergeable_state is served: %q", got)
 	}
 
 	merged := f.get(alice, "/repos/acme/api/pulls/1").object(t)
-	if merged["state"] != "closed" || merged["merged"] != true || merged["mergeable"] != nil || merged["merge_commit_sha"] == nil {
+	if merged["state"] != "closed" || merged["merged"] != true || merged["mergeable"] != nil || merged["merge_commit_sha"] == nil || merged["mergeable_state"] != "unknown" {
 		t.Errorf("a merged pull request is closed, merged, mergeable null (observed) with its merge commit: %v %v %v %v",
 			merged["state"], merged["merged"], merged["mergeable"], merged["merge_commit_sha"])
 	}
@@ -123,6 +130,30 @@ func TestPullRequestShape(t *testing.T) {
 }
 
 // 2026-03-10 removes merge_commit_sha and assignee (docs/domain.md).
+// GET /pulls/{n}/merge is 204 with no body once merged, else 404 (captured
+// 2026-12-02 in merge-gate and merge-ok).
+func TestCheckIfMerged(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	for path, want := range map[string]int{
+		"/repos/acme/api/pulls/1/merge":  http.StatusNoContent, // merged
+		"/repos/acme/api/pulls/3/merge":  http.StatusNotFound,  // open
+		"/repos/acme/api/pulls/5/merge":  http.StatusNotFound,  // closed unmerged
+		"/repos/acme/api/pulls/99/merge": http.StatusNotFound,
+	} {
+		r := f.get(alice, path)
+		if r.Status != want {
+			t.Errorf("%s: %d %s, want %d", path, r.Status, r.Raw, want)
+		}
+		if want == http.StatusNoContent && len(r.Raw) != 0 {
+			t.Errorf("%s: a body %q", path, r.Raw)
+		}
+		if want == http.StatusNotFound && !strings.Contains(r.Raw, "check-if-a-pull-request-has-been-merged") {
+			t.Errorf("%s: %s, want the operation's documentation_url", path, r.Raw)
+		}
+	}
+}
+
 func TestPullRequestVersions(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)

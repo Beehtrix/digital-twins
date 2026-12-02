@@ -10440,6 +10440,7 @@ type PullRequest struct {
 	Draft          OptBool               `json:"draft"`
 	Merged         bool                  `json:"merged"`
 	Mergeable      NilBool               `json:"mergeable"`
+	MergeableState string                `json:"mergeable_state"`
 	MergedBy       NilNullableSimpleUser `json:"merged_by"`
 	Comments       int                   `json:"comments"`
 	ReviewComments int                   `json:"review_comments"`
@@ -10639,6 +10640,11 @@ func (s *PullRequest) GetMerged() bool {
 // GetMergeable returns the value of Mergeable.
 func (s *PullRequest) GetMergeable() NilBool {
 	return s.Mergeable
+}
+
+// GetMergeableState returns the value of MergeableState.
+func (s *PullRequest) GetMergeableState() string {
+	return s.MergeableState
 }
 
 // GetMergedBy returns the value of MergedBy.
@@ -10869,6 +10875,11 @@ func (s *PullRequest) SetMerged(val bool) {
 // SetMergeable sets the value of Mergeable.
 func (s *PullRequest) SetMergeable(val NilBool) {
 	s.Mergeable = val
+}
+
+// SetMergeableState sets the value of MergeableState.
+func (s *PullRequest) SetMergeableState(val string) {
+	s.MergeableState = val
 }
 
 // SetMergedBy sets the value of MergedBy.
@@ -12930,6 +12941,16 @@ func (s *PullRequestState) UnmarshalText(data []byte) error {
 		return errors.Errorf("invalid value: %q", data)
 	}
 }
+
+// PullsCheckIfMergedNoContent is response for PullsCheckIfMerged operation.
+type PullsCheckIfMergedNoContent struct{}
+
+func (*PullsCheckIfMergedNoContent) pullsCheckIfMergedRes() {}
+
+// PullsCheckIfMergedNotFound is response for PullsCheckIfMerged operation.
+type PullsCheckIfMergedNotFound struct{}
+
+func (*PullsCheckIfMergedNotFound) pullsCheckIfMergedRes() {}
 
 type PullsGetInternalServerError BasicError
 

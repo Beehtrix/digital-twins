@@ -16925,6 +16925,10 @@ func (s *PullRequest) encodeFields(e *jx.Encoder) {
 		s.Mergeable.Encode(e)
 	}
 	{
+		e.FieldStart("mergeable_state")
+		e.Str(s.MergeableState)
+	}
+	{
 		e.FieldStart("merged_by")
 		s.MergedBy.Encode(e)
 	}
@@ -16958,7 +16962,7 @@ func (s *PullRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfPullRequest = [46]string{
+var jsonFieldsNameOfPullRequest = [47]string{
 	0:  "url",
 	1:  "id",
 	2:  "node_id",
@@ -16997,14 +17001,15 @@ var jsonFieldsNameOfPullRequest = [46]string{
 	35: "draft",
 	36: "merged",
 	37: "mergeable",
-	38: "merged_by",
-	39: "comments",
-	40: "review_comments",
-	41: "maintainer_can_modify",
-	42: "commits",
-	43: "additions",
-	44: "deletions",
-	45: "changed_files",
+	38: "mergeable_state",
+	39: "merged_by",
+	40: "comments",
+	41: "review_comments",
+	42: "maintainer_can_modify",
+	43: "commits",
+	44: "additions",
+	45: "deletions",
+	46: "changed_files",
 }
 
 // Decode decodes PullRequest from json.
@@ -17461,8 +17466,20 @@ func (s *PullRequest) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"mergeable\"")
 			}
-		case "merged_by":
+		case "mergeable_state":
 			requiredBitSet[4] |= 1 << 6
+			if err := func() error {
+				v, err := d.Str()
+				s.MergeableState = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"mergeable_state\"")
+			}
+		case "merged_by":
+			requiredBitSet[4] |= 1 << 7
 			if err := func() error {
 				if err := s.MergedBy.Decode(d); err != nil {
 					return err
@@ -17472,7 +17489,7 @@ func (s *PullRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"merged_by\"")
 			}
 		case "comments":
-			requiredBitSet[4] |= 1 << 7
+			requiredBitSet[5] |= 1 << 0
 			if err := func() error {
 				v, err := d.Int()
 				s.Comments = int(v)
@@ -17484,7 +17501,7 @@ func (s *PullRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"comments\"")
 			}
 		case "review_comments":
-			requiredBitSet[5] |= 1 << 0
+			requiredBitSet[5] |= 1 << 1
 			if err := func() error {
 				v, err := d.Int()
 				s.ReviewComments = int(v)
@@ -17496,7 +17513,7 @@ func (s *PullRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"review_comments\"")
 			}
 		case "maintainer_can_modify":
-			requiredBitSet[5] |= 1 << 1
+			requiredBitSet[5] |= 1 << 2
 			if err := func() error {
 				v, err := d.Bool()
 				s.MaintainerCanModify = bool(v)
@@ -17508,7 +17525,7 @@ func (s *PullRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"maintainer_can_modify\"")
 			}
 		case "commits":
-			requiredBitSet[5] |= 1 << 2
+			requiredBitSet[5] |= 1 << 3
 			if err := func() error {
 				v, err := d.Int()
 				s.Commits = int(v)
@@ -17520,7 +17537,7 @@ func (s *PullRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"commits\"")
 			}
 		case "additions":
-			requiredBitSet[5] |= 1 << 3
+			requiredBitSet[5] |= 1 << 4
 			if err := func() error {
 				v, err := d.Int()
 				s.Additions = int(v)
@@ -17532,7 +17549,7 @@ func (s *PullRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"additions\"")
 			}
 		case "deletions":
-			requiredBitSet[5] |= 1 << 4
+			requiredBitSet[5] |= 1 << 5
 			if err := func() error {
 				v, err := d.Int()
 				s.Deletions = int(v)
@@ -17544,7 +17561,7 @@ func (s *PullRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"deletions\"")
 			}
 		case "changed_files":
-			requiredBitSet[5] |= 1 << 5
+			requiredBitSet[5] |= 1 << 6
 			if err := func() error {
 				v, err := d.Int()
 				s.ChangedFiles = int(v)
@@ -17570,7 +17587,7 @@ func (s *PullRequest) Decode(d *jx.Decoder) error {
 		0b11101111,
 		0b11000001,
 		0b11110111,
-		0b00111111,
+		0b01111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

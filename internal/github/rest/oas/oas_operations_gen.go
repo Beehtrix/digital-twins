@@ -24,6 +24,7 @@ const (
 	OrgsListOutsideCollaboratorsOperation             OperationName = "OrgsListOutsideCollaborators"
 	OrgsListPendingInvitationsOperation               OperationName = "OrgsListPendingInvitations"
 	OrgsListPublicMembersOperation                    OperationName = "OrgsListPublicMembers"
+	PullsCheckIfMergedOperation                       OperationName = "PullsCheckIfMerged"
 	PullsGetOperation                                 OperationName = "PullsGet"
 	PullsGetReviewOperation                           OperationName = "PullsGetReview"
 	PullsGetReviewCommentOperation                    OperationName = "PullsGetReviewComment"

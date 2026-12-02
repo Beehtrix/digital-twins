@@ -71,8 +71,8 @@ func world(t *testing.T) *gitmodel.Store {
 		Changes: []gitmodel.Change{{Path: "README.md", Content: "# api\n\nmore\n"}}})
 	main, _ := s.Tip("main")
 	feature, _ := s.Tip("feature")
-	merged, err := s.PlanMerge(gitmodel.MergeSpec{Method: gitmodel.MergeCommit, Base: main.SHA, Head: feature.SHA, Number: 1, Title: "Old work", HeadLabel: "acme:feature",
-		Author: sig("Bob", t0).Identity, Merger: sig("Carol", t0.Add(3*time.Hour))})
+	merged, err := s.PlanMerge(gitmodel.MergeSpec{Method: gitmodel.MergeCommit, Base: main.SHA, Head: feature.SHA, Message: "Merge pull request #1 from acme/feature\n\nOld work",
+		Author: sig("Carol", t0).Identity, Committer: sig("GitHub", t0).Identity, Merger: sig("Carol", t0.Add(3*time.Hour))})
 	if err != nil {
 		t.Fatal(err)
 	}

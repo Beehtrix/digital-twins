@@ -924,6 +924,23 @@ func encodeOrgsListPublicMembersResponse(response *OrgsListPublicMembersOKHeader
 	return nil
 }
 
+func encodePullsCheckIfMergedResponse(response PullsCheckIfMergedRes, w http.ResponseWriter) error {
+	switch response := response.(type) {
+	case *PullsCheckIfMergedNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *PullsCheckIfMergedNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodePullsGetResponse(response PullsGetRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
 	case *PullRequest:

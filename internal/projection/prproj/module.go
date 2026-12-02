@@ -79,7 +79,8 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 //     whether their review counts.
 //  7. updated_at: bumps, by the table in bump.go (one rule per event type),
 //     delayed when the consistency settings say so.
-//  8. mergeable: when mergeable reads null after an open, reopen or head move
+//  8. mergeable: the test merge, made again after an open, reopen, base
+//     change or a head or base move, and when mergeable reads null after it
 //     (mergeable.go).
 func (m *Module) Systems() []projection.System {
 	own := func(ev eventlog.Event) bool { _, ok := m.handlers[ev.Type()]; return ok }
@@ -91,7 +92,7 @@ func (m *Module) Systems() []projection.System {
 		{Name: "total_comments", Run: ifOwn(own, runTotalComments)},
 		{Name: "reviews", Run: runReviews},
 		{Name: "updated_at", Run: runBumps(m.bumps)},
-		{Name: "mergeable", Run: ifOwn(own, runMergeableTiming)},
+		{Name: "mergeable", Run: ifOwn(own, runMergeability)},
 	}
 }
 
@@ -137,7 +138,6 @@ func handlers() map[eventlog.Type]handler {
 		prdomain.TypePRLocked:               handle(applyPRLocked),
 		prdomain.TypePRUnlocked:             handle(applyPRUnlocked),
 		prdomain.TypeHeadRefDeleted:         handle(applyHeadRefDeleted),
-		prdomain.TypeMergeabilityCalculated: handle(applyMergeability),
 		prdomain.TypeIssueCommentPosted:     handle(applyIssueCommentPosted),
 		prdomain.TypeIssueCommentEdited:     handle(applyIssueCommentEdited),
 		prdomain.TypeIssueCommentDeleted:    handle(applyIssueCommentDeleted),

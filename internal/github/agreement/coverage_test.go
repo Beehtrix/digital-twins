@@ -17,6 +17,7 @@ import (
 // restUnmatched are served operations no entity compares, and why.
 var restUnmatched = []reasoned{
 	{"meta/root", "REST only: GET / is URL templates, no entity; GraphQL has no API root (TestAPIRoot in internal/github/rest)"},
+	{"pulls/check-if-merged", "a status only (204 once merged, else 404), checked against the pull request's merged by TestCheckIfMerged in internal/github/rest"},
 	{"repos/check-collaborator", "a status with no body (204 or 404); it reads the collaborators the collaborators entity compares, by login (TestCheckCollaborator)"},
 	{"repos/list-invitations", "GraphQL serves no repository invitations (card 036)"},
 	{"repos/list-invitations-for-authenticated-user", "GraphQL serves no repository invitations (card 036)"},
@@ -34,7 +35,6 @@ var gqlUnmatched = []reasoned{
 	{"PullRequest.latestOpinionatedReviews", "GraphQL only: a subset of the reviews REST lists, which the reviews entity compares"},
 	{"PullRequest.lastEditedAt", "GraphQL only: REST's pull request has no edit time"},
 	{"PullRequest.totalCommentsCount", "GraphQL only: REST's counts are per kind (comments, review_comments); it orders the issue list (sort=comments), tested in internal/github/rest"},
-	{"PullRequest.mergeStateStatus", "GraphQL only until REST serves mergeable_state (it answers not implemented: X-Twin-Omitted-Fields)"},
 	{"PullRequest.reactionGroups", "REST's counterpart is the reactions rollup of GET /issues/{n}, which the twin doesn't serve yet (backlog: rest-pull-request-extras); the comments' rollups are compared with GraphQL's reactions(content:) counts by the comment entities"},
 }
 

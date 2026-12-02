@@ -71,7 +71,10 @@ var pullCols = []column{
 	{name: "repo", rest: "base.repo.full_name", gql: "repository.nameWithOwner"},
 	{name: "merged_by", rest: "merged_by.login", gql: "mergedBy.login"},
 	{name: "merge_commit_sha", rest: "merge_commit_sha", gql: "mergeCommit.oid"},
+	// REST says the test merge in merge_commit_sha too: testMergeSHA.
+	{name: "potential_merge_commit", gql: "potentialMergeCommit.oid"},
 	{name: "mergeable", rest: "mergeable", gql: "mergeable", restMap: mergeable},
+	{name: "merge_state", rest: "mergeable_state", gql: "mergeStateStatus", restMap: upper},
 	{name: "milestone", rest: "milestone.number", gql: "milestone.number"},
 	{name: "milestone_title", rest: "milestone.title", gql: "milestone.title"},
 	{name: "milestone_id", rest: "milestone.node_id", gql: "milestone.id"},
@@ -309,7 +312,7 @@ var reviewRequestCols = []column{
 var issueDifferences = []difference{mergedIsClosed, bodyNullIsEmpty}
 
 // pullDifferences are the pull request's declared differences.
-var pullDifferences = []difference{mergedIsClosed, bodyNullIsEmpty, crossRepository}
+var pullDifferences = []difference{mergedIsClosed, bodyNullIsEmpty, crossRepository, testMergeSHA}
 
 // crossRepository is GraphQL's isCrossRepository, which REST says as head.repo
 // differing from base.repo.
@@ -325,6 +328,35 @@ var crossRepository = difference{
 				return true
 			}
 			return false
+		})
+	},
+}
+
+// testMergeSHA is REST's merge_commit_sha before a merge: the test merge,
+// which GraphQL has as potentialMergeCommit (captured, card 031). Once merged
+// it is the merge commit, GraphQL's mergeCommit, and the column compares it.
+var testMergeSHA = difference{
+	reason: "REST's merge_commit_sha is the merge commit once merged and the test merge before (captured); GraphQL has them apart, as mergeCommit and potentialMergeCommit.",
+	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+		return eachRow(rest, gql, func(r, g fact) bool {
+			if _, ok := r["potential_merge_commit"]; ok {
+				return false
+			}
+			sha, ok := r["merge_commit_sha"]
+			if !ok {
+				return false
+			}
+			switch {
+			case g["merge_commit_sha"] != nil || g["potential_merge_commit"] == nil:
+				// merged, or no test merge GraphQL shows: REST's is the
+				// merge commit, or null for a conflict
+			case sha == g["potential_merge_commit"]:
+				r["merge_commit_sha"] = nil
+			default:
+				return false
+			}
+			r["potential_merge_commit"] = g["potential_merge_commit"]
+			return true
 		})
 	},
 }
@@ -358,11 +390,11 @@ var bodyNullIsEmpty = difference{
 // listWithoutCounts is the pull-request-simple of a REST list: no counts,
 // merged or mergeable (observed, as the schema says).
 var listWithoutCounts = difference{
-	reason: "REST lists give pull-request-simple, without merged, mergeable, merged_by or the counts, which only the single GET has (observed).",
+	reason: "REST lists give pull-request-simple, without merged, mergeable, mergeable_state, merged_by or the counts, which only the single GET has (observed).",
 	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
 		return eachRow(rest, gql, func(r, g fact) bool {
 			fired := false
-			for _, k := range []string{"merged", "mergeable", "merged_by", "additions", "deletions", "changed_files", "commits", "comments"} {
+			for _, k := range []string{"merged", "mergeable", "merge_state", "merged_by", "additions", "deletions", "changed_files", "commits", "comments"} {
 				if _, ok := r[k]; !ok {
 					delete(g, k)
 					fired = true

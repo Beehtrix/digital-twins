@@ -246,7 +246,7 @@ func TestPullRequestFields(t *testing.T) {
 		t.Error("acme/api has a review rule on main")
 	}
 	if known, _ := p.Mergeable(); !known {
-		t.Error("the open base pull requests have a seeded mergeability")
+		t.Error("an open pull request of the base world has its test merge")
 	}
 	if p.UpdatedAt.Before(p.CreatedAt) {
 		t.Errorf("updated %s before created %s", p.UpdatedAt, p.CreatedAt)

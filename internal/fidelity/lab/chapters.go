@@ -45,7 +45,6 @@ func prBumps() []act {
 		review, reply, rc         *story.Review
 		approval                  *story.Review
 		thread                    int64
-		mergeable                 = func(w *story.World) { pr(w, Alpha).Mergeability(false) }
 		reactOnComment, unreactPR = prdomain.ThumbsUp, prdomain.Rocket
 	)
 	return []act{
@@ -55,7 +54,6 @@ func prBumps() []act {
 		{at29(3, 47, 45), func(w *story.World) {
 			a(w).OpenPR(Alpha, "Capture: bump rules").Head(bumpsBranch).Body("Opened by the capture script.").Number()
 		}},
-		{at29(3, 47, 49), mergeable},
 		{at29(3, 48, 11), func(w *story.World) { pr(w, Alpha).Edit(&title, nil, nil) }},
 		{at29(3, 48, 19), func(w *story.World) { pr(w, Alpha).Edit(nil, &body, nil) }},
 		{at29(3, 48, 26), func(w *story.World) { pr(w, Alpha).Label(bumpsLabel).Label("bug") }},
@@ -73,7 +71,6 @@ func prBumps() []act {
 		{at29(3, 49, 49), func(w *story.World) { pr(w, Alpha).Lock("resolved") }},
 		{at29(3, 49, 56), func(w *story.World) { pr(w, Alpha).Unlock() }},
 		{at29(3, 50, 3), func(w *story.World) { a(w).By(Alpha).Branch(bumpsBranch).Push(six) }},
-		{at29(3, 50, 8), mergeable},
 		{at29(3, 50, 29), func(w *story.World) { a(w).By(Alpha).Branch(bumpsBranch).Push(old2021) }},
 		// GitHub's force push puts the 2020 commit on "Add six"; the twin
 		// resets onto main, so the same three commits (same SHAs) are pushed.
@@ -107,7 +104,6 @@ func prBumps() []act {
 		{at29(3, 53, 13), func(w *story.World) { comment.By(Bravo).Delete() }},
 		{at29(3, 53, 19), func(w *story.World) { pr(w, Alpha).Close() }},
 		{at29(3, 53, 27), func(w *story.World) { pr(w, Alpha).Reopen() }},
-		{at29(3, 53, 30), mergeable},
 		{at29(3, 53, 54), func(w *story.World) { pr(w, Alpha).Merge(gitmodel.Squash) }},
 		{at29(3, 54, 2), func(w *story.World) { pr(w, Alpha).DeleteHeadBranch() }},
 		{at29(3, 54, 8), func(w *story.World) { pr(w, Bravo).Comment("A comment after the merge.") }},

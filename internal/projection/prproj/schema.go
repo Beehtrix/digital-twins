@@ -15,7 +15,7 @@ import "slices"
 // pulls.id is the pull's; the issue's is ids.Child(id, 1), computed when a
 // route serves issues.
 func schema() []string {
-	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
+	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
 }
 
 // gitTables are the commits the pull requests are made of, written by
@@ -172,16 +172,15 @@ func pullTables() []string {
 		last_edited_at TEXT, -- the last body edit's (a title edit doesn't set it: captured)
 		merge_commit_sha TEXT,
 		merge_method TEXT,
-		-- seeded by mergeability_calculated; NULL until the first one. The read
-		-- side hides it until mergeable_hidden_until (docs/domain-pull-requests.md).
+		-- the test merge (mergeable.go): hidden until mergeable_hidden_until,
+		-- with REST's merge_commit_sha showing shown_merge_sha meanwhile
 		conflicting INTEGER,
-		mergeability_at TEXT,
-		-- mergeable reads null until the clock reaches this: the last open,
-		-- reopen or head move plus consistency's mergeable_delay.
+		test_merge_sha TEXT,
+		shown_merge_sha TEXT,
 		mergeable_hidden_until TEXT,
 		-- derived
 		head_sha TEXT,
-		base_sha TEXT,
+		base_sha TEXT, -- the base's tip at the open, kept as the base moves
 		merge_base_sha TEXT,
 		additions INTEGER NOT NULL DEFAULT 0,
 		deletions INTEGER NOT NULL DEFAULT 0,
@@ -198,6 +197,29 @@ func pullTables() []string {
 	) STRICT`,
 		// The listings: by repository in each order, ending in the ID tie-break.
 		`CREATE INDEX pulls_by_repo_updated ON pulls (repo_id, updated_at, id)`,
+	}
+}
+
+func testMergeTables() []string {
+	return []string{
+		// GitHub's test merges (refs/pull/N/merge): commits on no branch, so
+		// not in git_commits, which holds what the domain's index holds. Its
+		// tree is the merged files', which aren't kept.
+		`CREATE TABLE test_merges (
+		repo_id INTEGER NOT NULL REFERENCES repos (id),
+		sha TEXT NOT NULL,
+		tree_sha TEXT NOT NULL,
+		message TEXT NOT NULL,
+		author_name TEXT NOT NULL,
+		author_email TEXT NOT NULL,
+		authored_at TEXT NOT NULL,
+		committer_name TEXT NOT NULL,
+		committer_email TEXT NOT NULL,
+		committed_at TEXT NOT NULL,
+		base_sha TEXT NOT NULL,
+		head_sha TEXT NOT NULL,
+		PRIMARY KEY (repo_id, sha)
+	) STRICT, WITHOUT ROWID`,
 	}
 }
 

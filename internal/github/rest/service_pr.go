@@ -241,6 +241,22 @@ func (s *service) PullsGet(ctx context.Context, params oas.PullsGetParams) (oas.
 	return &out, nil
 }
 
+// PullsCheckIfMerged is GET /repos/{owner}/{repo}/pulls/{pull_number}/merge:
+// 204 with no body once merged, else 404 Not Found as for a pull request
+// that isn't there (captured 2026-12-02 in merge-gate and merge-ok; neither
+// carries a last-modified).
+func (s *service) PullsCheckIfMerged(ctx context.Context, params oas.PullsCheckIfMergedParams) (oas.PullsCheckIfMergedRes, error) {
+	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.PullNumber)
+	if err != nil {
+		return nil, err
+	}
+	if p.State != prdomain.Merged {
+		return nil, x.notFound()
+	}
+	return &oas.PullsCheckIfMergedNoContent{}, nil
+}
+
 // PullsListFiles is GET /repos/{owner}/{repo}/pulls/{pull_number}/files, by
 // path, at most 3000.
 func (s *service) PullsListFiles(ctx context.Context, params oas.PullsListFilesParams) (oas.PullsListFilesRes, error) {
