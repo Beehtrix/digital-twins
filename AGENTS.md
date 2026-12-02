@@ -54,7 +54,7 @@ Generate the API's shape from GitHub's published specs; write behaviour by hand 
 - **Behaviour by hand:** `updatedAt` bump rules, ordering and tie-breaks, `Link` header pagination, page-size caps (100), rate-limit headers, search caps, `mergeable` timing.
 - **Cursors** are opaque keyset cursors (sort key + ID), not offsets or frozen snapshots, so pagination under change behaves like GitHub's and exercises the consumer's duplicate and gap handling.
 - **Consistent by default, inconsistent on request:** real GitHub's inconsistencies (`mergeable` starting `null`, search lagging writes, REST issues including PRs) are toggles tests can turn on.
-- **Derived state computed properly:** `reviewDecision` (the latest substantive review per reviewer, dismissals, stale approvals). Mergeability can be a seeded "mergeability calculated" event until real merges are needed.
+- **Derived state computed properly:** `reviewDecision` (the latest substantive review per reviewer, dismissals, stale approvals), and `mergeable` from a real test merge of the head into the base, made again whenever either moves ([mergeability](docs/domain-pull-requests.md#mergeability)).
 
 ## Git
 
