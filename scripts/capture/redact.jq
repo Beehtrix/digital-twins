@@ -2,8 +2,14 @@
 # They remove what identifies the machine that captured, nothing GitHub-shaped:
 # - IPv4 addresses in any string (the anonymous rate-limit message names the
 #   caller's IP) become <client ip>;
+# - anything shaped like a GitHub token (ghp_, gho_, ghu_, ghs_, ghr_,
+#   github_pat_) or a JWT (three base64url parts starting eyJ) becomes
+#   <redacted token>, in case a response or header echoes a credential;
 # - x-github-edge-region (the edge nearest the caller) becomes <redacted>.
-walk(if type == "string" then gsub("\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b"; "<client ip>") else . end)
+walk(if type == "string" then
+    gsub("\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b"; "<client ip>")
+    | gsub("\\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|eyJ[A-Za-z0-9_-]+\\.eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)"; "<redacted token>")
+  else . end)
 | if .kind == "exchange" then
     .response.headers |= map(if .[0] == "x-github-edge-region" then [.[0], "<redacted>"] else . end)
   else . end

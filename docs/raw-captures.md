@@ -62,6 +62,8 @@ scripts/capture/reads.sh             # read-only, about 30 s
 scripts/capture/pr-bumps.sh          # writes, about 7 min; bump-timing about 6 min
 ```
 
+**Acting as an App.** `reader-app` and `writer-app` act as the installation of `ghtwin-app-reader` or `ghtwin-app-writer`; `reader-app-jwt` and `writer-app-jwt` act as the App itself (an App JWT, for `GET /app` and `/app/installations`). The library reads the App's `app-id`, `installation-id` and `private-key.pem` from 1Password (`op`), signs a JWT with `openssl` (the key as a file descriptor), mints an installation token with it, keeps both in memory (re-minted before they expire), and revokes the installation tokens when the script exits. None reaches a command line, a file or the terminal; the saved request says `Bearer <reader-app token>`. `writer-app` fails with a message until the 1Password item exists ([card 046](../tasks/ready/046-test-org-personas.md)). `API_VERSION=2026-03-10 rest ...` records the other REST version. `scripts/capture/app-smoke.sh` is the smoke check (`APPS=0` skips the Apps).
+
 Each run writes a new `captures/<run>-<scenario>/` and refuses to overwrite one. The writing scenarios notify the personas (emails to the plus-addresses) and leave closed PRs behind, which is what the test org is for. To add a scenario, copy one: `capture_start`, then `note` before each cause, `rest`, `gql` or `rest_bg` (parallel, for ties) to act and read, `expect` after each write, and `last` to read the response. Write a note per step that says what the cause is, because the replay harness will read those notes.
 
 ## Redactions
@@ -70,6 +72,7 @@ Each run writes a new `captures/<run>-<scenario>/` and refuses to overwrite one.
 
 - IPv4 addresses in any string become `<client ip>` (the anonymous rate-limit message names the caller's address).
 - `x-github-edge-region` becomes `<redacted>`.
+- Anything shaped like a GitHub token (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`) or a JWT (`eyJ….eyJ….…`) becomes `<redacted token>`, in case a response echoes a credential. The library never writes the ones it uses.
 
 Tokens never reach a file. If a new kind of identifying value turns up, add it to `redact.jq` and run the filter over existing captures (`jq -f scripts/capture/redact.jq`): that is the only edit a capture may get.
 

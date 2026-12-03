@@ -22,8 +22,19 @@
 # ACCEPT=... to send another Accept than application/vnd.github+json (a
 # media type, application/vnd.github.v3.diff say).
 #
-# Tokens reach curl on stdin, never on a command line, and the saved request
-# names the persona instead of the token.
+# Apps. `reader-app` and `writer-app` act as the installation of
+# ghtwin-app-reader or ghtwin-app-writer: the library mints an installation
+# token from the App's key in 1Password (`op`), keeps it in memory for the run
+# and revokes it when the script exits. `reader-app-jwt` and `writer-app-jwt`
+# act as the App itself, with a short-lived App JWT (GET /app,
+# /app/installations: the `app` profile). A JWT needs "Authorization: Bearer"
+# (the only scheme used here). `writer-app` fails with a clear message until
+# the item `ghtwin-app-writer` exists (card 046).
+#
+# Tokens and JWTs reach curl on stdin, never on a command line, the key reaches
+# openssl as a file descriptor, and the saved request names the persona
+# instead of the token. redact.jq also scrubs anything shaped like a GitHub
+# token or a JWT, in case a response echoes one.
 set -euo pipefail
 
 _CAPTURE_LIB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -32,6 +43,8 @@ API=https://api.github.com
 API_VERSION=${API_VERSION-2022-11-28}
 USER_AGENT=ghtwin-capture
 declare -A _TOKENS=()
+declare -A _TOKEN_AT=()  # when an App token was minted (epoch seconds)
+_INSTALLATION_PERSONAS=() # the installation tokens to revoke at exit
 
 capture_start() { # <scenario>
   CAPTURE_DIR="$CAPTURE_ROOT/$1"
@@ -42,10 +55,84 @@ capture_start() { # <scenario>
   mkdir -p "$CAPTURE_DIR"
   CAPTURE_SEQ=0
   CAPTURE_TMP=$(mktemp -d)
-  trap 'rm -rf "$CAPTURE_TMP"' EXIT
+  trap '_capture_cleanup' EXIT
+}
+
+_capture_cleanup() {
+  local p
+  for p in ${_INSTALLATION_PERSONAS[@]+"${_INSTALLATION_PERSONAS[@]}"}; do
+    printf 'header = "Authorization: Bearer %s"\n' "${_TOKENS[$p]}" |
+      curl -sS -K - -X DELETE -H "Accept: application/vnd.github+json" -H "User-Agent: $USER_AGENT" \
+        -o /dev/null -w "$p installation token revoked: %{http_code}\n" "$API/installation/token" >&2 || true
+  done
+  rm -rf "${CAPTURE_TMP:-}"
+}
+
+_b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+
+# _app_ref <reader|writer> <field>: a field of the App's 1Password item.
+_app_ref() {
+  local item=ghtwin-app-$1
+  op read "op://ghtwin/$item/$2" 2>/dev/null || {
+    echo "cannot read op://ghtwin/$item/$2: the item may not exist yet (card 046 creates ghtwin-app-writer), or 1Password is locked" >&2
+    return 1
+  }
+}
+
+# _app_jwt <reader|writer>: print an App JWT (valid 9 minutes).
+_app_jwt() {
+  local app_id now header payload sig
+  app_id=$(_app_ref "$1" app-id) || return 1
+  now=$(date +%s)
+  header=$(printf '{"alg":"RS256","typ":"JWT"}' | _b64url)
+  payload=$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now - 60)) $((now + 540)) "$app_id" | _b64url)
+  sig=$(printf '%s.%s' "$header" "$payload" |
+    openssl dgst -sha256 -sign <(_app_ref "$1" private-key.pem) -binary | _b64url) || return 1
+  printf '%s.%s.%s' "$header" "$payload" "$sig"
+}
+
+# _load_app <persona>: persona is <reader|writer>-app or <reader|writer>-app-jwt.
+_load_app() {
+  local persona=$1 which=${1%%-*} now
+  now=$(date +%s)
+  # JWTs last 9 minutes and installation tokens an hour: re-mint well before.
+  if [ -n "${_TOKENS[$persona]:-}" ]; then
+    case $persona in
+    *-jwt) [ $((now - ${_TOKEN_AT[$persona]})) -lt 420 ] && return 0 ;;
+    *) [ $((now - ${_TOKEN_AT[$persona]})) -lt 3000 ] && return 0 ;;
+    esac
+  fi
+  local jwt
+  jwt=$(_app_jwt "$which") || exit 1
+  case $persona in
+  *-jwt) _TOKENS[$persona]=$jwt ;;
+  *)
+    local inst resp tok
+    inst=$(_app_ref "$which" installation-id) || exit 1
+    resp=$(printf 'header = "Authorization: Bearer %s"\n' "$jwt" |
+      curl -sS -K - -X POST -H "Accept: application/vnd.github+json" -H "User-Agent: $USER_AGENT" \
+        "$API/app/installations/$inst/access_tokens")
+    tok=$(jq -r '.token // empty' <<<"$resp")
+    [ -n "$tok" ] || {
+      echo "could not mint an installation token for $persona: $(jq -r '.message // "no message"' <<<"$resp")" >&2
+      exit 1
+    }
+    _TOKENS[$persona]=$tok
+    if ! printf '%s\n' ${_INSTALLATION_PERSONAS[@]+"${_INSTALLATION_PERSONAS[@]}"} | grep -qx "$persona"; then
+      _INSTALLATION_PERSONAS+=("$persona")
+    fi
+    ;;
+  esac
+  _TOKEN_AT[$persona]=$now
 }
 
 _load_token() { # <persona>
+  case $1 in
+  reader-app | writer-app | reader-app-jwt | writer-app-jwt)
+    _load_app "$1"
+    return
+    ;;
+  esac
   if [ -z "${_TOKENS[$1]:-}" ]; then
     _TOKENS[$1]=$(GH_CONFIG_DIR="$HOME/.config/gh-ghtwin/$1" gh auth token)
   fi
