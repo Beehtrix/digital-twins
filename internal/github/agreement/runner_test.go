@@ -179,14 +179,16 @@ func (e entity) parts(all bool) []part {
 // viewer and subject, and fails on any difference that isn't declared
 // (verdict). kinds, if not nil, are the viewer kinds to compare as (a sample:
 // see sampleViewers); nil is every viewer. With -agreement.exhaustive (the
-// mutation harness) every part is compared after a change too.
-func (e entity) check(t *testing.T, en *env, c cast, all bool, kinds map[string]bool) {
+// mutation harness) every part is compared after a change too. inVerify
+// says whether verify compares the twin's state at all (not after a thenOnly
+// step), for the cell recorder.
+func (e entity) check(t *testing.T, en *env, c cast, all bool, kinds map[string]bool, inVerify bool) {
 	t.Helper()
 	parts := e.parts(all || *exhaustive)
 	verified := e.parts(all)
 	reps := make([]outcomeReport, 0, len(parts))
 	for _, p := range parts {
-		p.verify = slices.ContainsFunc(verified, func(q part) bool { return q.size == p.size && q.variant.name == p.variant.name })
+		p.verify = inVerify && slices.ContainsFunc(verified, func(q part) bool { return q.size == p.size && q.variant.name == p.variant.name })
 		reps = append(reps, e.compare(t, en, c, p, kinds))
 	}
 	e.verdictCell(t, reps, all)

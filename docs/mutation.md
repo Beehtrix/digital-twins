@@ -20,7 +20,7 @@ flowchart LR
 ```
 
 - **A mutant** is one deliberate bug, an exact text replacement in one file of the twin (`scripts/mutants/mutants.go`). It is built with `go test -overlay`, so the tree is never edited and mutants run side by side.
-- **One run per mutant, over the exhaustive matrix.** With `-agreement.exhaustive` the change tests compare every variant in every page size after every step, which no tier does. With `-agreement.cells=FILE` each comparison of one viewer and one subject (a **cell**) runs in a subtest of its own and is written to FILE as a JSON line: its test, step, entity, viewer kind, subject, variant, page size, requests, whether `verify` compares it, and whether it failed. The format is `Record` in [`cells.go`](../internal/github/agreement/cells.go).
+- **One run per mutant, over the exhaustive matrix.** With `-agreement.exhaustive` the change tests compare every variant in every page size after every step, which no tier does, a `thenOnly` step's included (no tier compares the world after one; its cells are recorded as not `verify`'s). With `-agreement.cells=FILE` each comparison of one viewer and one subject (a **cell**) runs in a subtest of its own and is written to FILE as a JSON line: its test, step, entity, viewer kind, subject, variant, page size, requests (what it asked for, whether the server or the [memo](api-agreement.md) answered, so the count doesn't depend on which cells ran first), whether `verify` compares it, and whether it failed. The format is `Record` in [`cells.go`](../internal/github/agreement/cells.go).
 - **The baseline** is the same run with no mutation. It must pass: every cell, every test. It also records, with `-agreement.samples=N`, the viewers `-short` compares each entity as after each step at seeds 1 to N and the shipped seed. They come from the very function `checkThrough` samples with, so the scores follow any change to the sample.
 - **Scoring is offline.** A comparison only reads, so a cell's outcome doesn't depend on which other cells run. A tier kills a mutant if its selection holds a failed cell, or if the mutant fails something every tier runs: a step's own `then` checks, another test (`TestBumpRulesThroughTheAPIs`, `TestRESTVersionsAgree`, ...), or a base-world verdict (a stale declared difference, an unmapped REST key). Those show in `go test`'s output as failed tests that aren't a cell. The selections:
   - **exhaustive:** every cell;
@@ -62,6 +62,8 @@ The gate doesn't fail when `check`'s rate over other seeds falls, or when `verif
 
 A card that changes what the agreement suite selects, samples or skips (sampling, memos, sharding, skipped steps, read traces) runs `mise run mutants` and records its table in the card's Outcome. If it changes how `check` decides what to run in a way other than the viewer sample, it also makes the recorder say what `check` would run (`recordSamples` in `cells_test.go`), so the scores stay true.
 
+Card 058's changes keep the scores true this way: the memo answers a repeated read with the bytes the server gave, so every comparison and every cell still happens; a `thenOnly` step is compared only under `-agreement.exhaustive`, with its cells marked as not `verify`'s (and so not `check`'s); and the step actors are part of `sampleViewers`, which `-agreement.samples` records.
+
 ## The request counter
 
 `AGREEMENT_STATS=1` prints, at the end of the run, how many requests the harness sent: by test, by test and change step, and by entity, each split by API (REST, GraphQL, control plane) and page size. `AGREEMENT_STATS=FILE` writes the same to FILE. `go test` shows a passing package's output only with `-v` or in the package's directory, so:
@@ -69,13 +71,17 @@ A card that changes what the agreement suite selects, samples or skips (sampling
     cd internal/github/agreement && AGREEMENT_STATS=1 go test -count=1        # verify's run
     cd internal/github/agreement && AGREEMENT_STATS=1 go test -count=1 -short # check's run
 
-A request is one call into the server's handler. REST and GraphQL counts are exact and repeat run to run. Control requests (events appended, the clock moved, the event log read for the cast) vary by a few dozen, with how often the twin pool makes steps.
+A request is one call into the server's handler. A read the memo answers (card 058) never reaches it, so it isn't a request: the `memo` column counts those by test. REST and GraphQL counts are exact and repeat run to run: the first to ask for a read sends it and any other asking for it at once waits for its answer. Control requests (events appended, the clock moved, the event log read for the cast) vary by a few dozen, with how often the twin pool makes steps.
 
-Measured 2026-12-03 (card 057):
+Measured 2026-12-03:
 
-| Run      | Requests | REST    | GraphQL | Control |
-| -------- | -------- | ------- | ------- | ------- |
-| full     | 233,334  | 135,338 | 97,422  | 574     |
-| `-short` | 107,735  | 67,675  | 39,480  | 580     |
+| Run | Requests | REST | GraphQL | Control | Memo |
+| --- | --- | --- | --- | --- | --- |
+| full, card 057 | 233,334 | 135,338 | 97,422 | 574 |  |
+| `-short`, card 057 | 107,735 | 67,675 | 39,480 | 580 |  |
+| full, after card 061 (12 viewers, `Link` targets, conditions) | 296,888 | 174,123 | 122,095 | 670 |  |
+| `-short`, after card 061 | 145,812 | 91,685 | 53,462 | 665 |  |
+| full, card 058 | 205,479 | 124,157 | 80,643 | 679 | 74,555 |
+| `-short`, card 058 | 114,278 | 74,588 | 39,093 | 597 | 34,835 |
 
-The REST and GraphQL counts are the same as branch `inv-measure`'s, which counted 233,397 and 107,760 with its control requests.
+Card 057's REST and GraphQL counts are the same as branch `inv-measure`'s, which counted 233,397 and 107,760 with its control requests. Card 058's `-short` includes each step's actors in the sample, about 3,600 requests.

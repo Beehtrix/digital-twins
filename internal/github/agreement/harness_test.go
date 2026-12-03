@@ -38,6 +38,9 @@ type env struct {
 	// at is the number of change steps made, for the cell recorder and the
 	// request counter (0 for a twin not from a pool).
 	at int
+	// memo answers a read already made in the twin's state (memo_test.go),
+	// or nil while the state may change.
+	memo *memo
 }
 
 // origin is where the server is reached: the host REST's Link headers and
@@ -95,14 +98,15 @@ type twins struct {
 	owner *testing.T
 	steps []step
 
-	mu   sync.Mutex
-	idle map[int][]*env // by the number of steps made
-	cast map[int]cast   // who and what exists after n steps
+	mu    sync.Mutex
+	idle  map[int][]*env // by the number of steps made
+	cast  map[int]cast   // who and what exists after n steps
+	memos map[int]*memo  // the responses of the state after n steps
 }
 
 func newTwins(t *testing.T, steps []step) *twins {
 	t.Helper()
-	return &twins{owner: t, steps: steps, idle: map[int][]*env{}, cast: map[int]cast{}}
+	return &twins{owner: t, steps: steps, idle: map[int][]*env{}, cast: map[int]cast{}, memos: map[int]*memo{}}
 }
 
 // borrow returns a twin after n steps for t to use alone until it gives it
@@ -125,11 +129,15 @@ func (p *twins) borrow(t *testing.T, n int) (*env, cast) {
 		en = newEnvFor(t, p.owner)
 	}
 	en = en.with(t)
-	en.at = n
+	en.at, en.memo = n, nil
 	for _, s := range p.steps[at:n] {
-		s.change(en)
+		s.make(en)
 	}
 	p.mu.Lock()
+	if p.memos[n] == nil {
+		p.memos[n] = newMemo()
+	}
+	en.memo = p.memos[n]
 	c, ok := p.cast[n]
 	p.mu.Unlock()
 	if !ok {
@@ -157,13 +165,39 @@ type response struct {
 }
 
 // send makes a request as a viewer (an empty token is anonymous), without
-// following redirects: a 302 is an answer, not a detour. It is served as
-// net/http's server would serve it (httptest.NewRequest gives the request
-// its RequestURI, Host and a client address), straight into a recorder.
+// following redirects: a 302 is an answer, not a detour.
+//
+// On a twin with a memo, a read made before in the same state is answered
+// from the memo, with the same bytes (memo_test.go).
 func (c *client) send(method, path, token, version, body string) response {
 	t := c.t
 	t.Helper()
 	c.requests++
+	m := c.memo
+	if m != nil && changesState(method, path, body) {
+		t.Fatalf("%s %s on a twin whose responses are memoised: a change must be a step (twins.borrow)", method, path)
+	}
+	if m == nil || !memoisable(method, path, body) {
+		status, header, data := c.serve(method, path, token, version, body)
+		return decoded(status, header, data)
+	}
+	e, first := m.claim(memoKey{method: method, path: path, token: token, version: version, body: body})
+	if !first {
+		<-e.done
+		countMemoHit(c)
+		return decoded(e.status, e.header.Clone(), e.data)
+	}
+	defer close(e.done)
+	e.status, e.header, e.data = c.serve(method, path, token, version, body)
+	return decoded(e.status, e.header.Clone(), e.data)
+}
+
+// serve sends a request to the server's handler. It is served as net/http's
+// server would serve it (httptest.NewRequest gives the request its
+// RequestURI, Host and a client address), straight into a recorder.
+func (c *client) serve(method, path, token, version, body string) (int, http.Header, []byte) {
+	t := c.t
+	t.Helper()
 	countRequest(c, path)
 	// Not t.Context(): parallel subtests outlive the test that made the env.
 	req := httptest.NewRequestWithContext(context.WithoutCancel(t.Context()), method, origin+path, strings.NewReader(body))
@@ -176,8 +210,12 @@ func (c *client) send(method, path, token, version, body string) response {
 	}
 	rec := httptest.NewRecorder()
 	c.h.ServeHTTP(rec, req)
-	data := rec.Body.Bytes()
-	out := response{status: rec.Code, header: rec.Result().Header, raw: string(data)}
+	return rec.Code, rec.Result().Header, bytes.Clone(rec.Body.Bytes())
+}
+
+// decoded is a response, its body decoded as JSON if it is.
+func decoded(status int, header http.Header, data []byte) response {
+	out := response{status: status, header: header, raw: string(data)}
 	if err := json.Unmarshal(data, &out.body); err != nil {
 		out.body = nil
 	}
@@ -218,7 +256,9 @@ type client struct {
 	// facts are what declared differences' conditions have read
 	// (conditions_test.go), kept for the client's twin state.
 	facts *facts
-	// requests counts what the client sent, for the cell recorder.
+	// requests counts what the client asked for, for the cell recorder:
+	// what the comparison reads, whether the server or the memo answered
+	// (so a cell's count doesn't depend on which cells ran first).
 	requests int
 }
 

@@ -65,6 +65,11 @@ func wantForkPull(en *env) {
 // world and show the change. Each step is a cause the twin models.
 func TestAgreementUnderChange(t *testing.T) {
 	t.Parallel()
+	checkThrough(t, underChangeSteps())
+}
+
+// underChangeSteps are TestAgreementUnderChange's steps.
+func underChangeSteps() []step {
 	changes := []struct {
 		name   string
 		events string
@@ -109,38 +114,42 @@ func TestAgreementUnderChange(t *testing.T) {
 	}
 	steps := make([]step, 0, len(changes))
 	for _, c := range changes {
-		steps = append(steps, step{name: c.name, then: c.then, change: func(en *env) {
-			en.appendEvents(c.events)
-			// Each change lands on its own second, so updated_at moves.
-			en.advance(time.Hour)
-		}})
+		// Each change lands on its own second, so updated_at moves.
+		steps = append(steps, step{name: c.name, events: c.events, advance: time.Hour, then: c.then})
 	}
-	checkThrough(t, steps)
+	return steps
 }
 
 // TestAgreementAtTheSameClockTime: an event dated in the future is in neither
 // API until the clock reaches it, and in both the second it does.
 func TestAgreementAtTheSameClockTime(t *testing.T) {
 	t.Parallel()
+	checkThrough(t, sameClockSteps())
+}
+
+// sameClockSteps are TestAgreementAtTheSameClockTime's steps. At "a second
+// before" nothing becomes visible: every response is byte-identical to the
+// step before's (branch inv-measure), so only its then checks run after it.
+func sameClockSteps() []step {
 	at := epoch().Add(10 * time.Minute)
 	future := fmt.Sprintf(`{"at":%q,"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"later","visibility":"public","auto_init":true}}
 {"at":%q,"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"later-private","visibility":"private","auto_init":true}}`,
 		at.Format(time.RFC3339), at.Format(time.RFC3339))
 	moments := []struct {
-		name    string
-		advance time.Duration
-		want    bool
-	}{{"scheduled", 0, false}, {"a second before", 9*time.Minute + 59*time.Second, false}, {"at the time", time.Second, true}}
+		name     string
+		events   string
+		advance  time.Duration
+		want     bool
+		thenOnly bool
+	}{
+		{"scheduled", future, 0, false, false},
+		{"a second before", "", 9*time.Minute + 59*time.Second, false, true},
+		{"at the time", "", time.Second, true, false},
+	}
 	steps := make([]step, 0, len(moments))
-	for i, m := range moments {
+	for _, m := range moments {
 		steps = append(steps, step{
-			name: m.name,
-			change: func(en *env) {
-				if i == 0 {
-					en.appendEvents(future)
-				}
-				en.advance(m.advance)
-			},
+			name: m.name, events: m.events, advance: m.advance, thenOnly: m.thenOnly,
 			then: func(en *env) {
 				for _, login := range []string{"", "erin", "dana", "owen", world.AppBot} {
 					wantSeen(en.t, en, login, "acme/later", m.want)
@@ -150,5 +159,5 @@ func TestAgreementAtTheSameClockTime(t *testing.T) {
 			},
 		})
 	}
-	checkThrough(t, steps)
+	return steps
 }

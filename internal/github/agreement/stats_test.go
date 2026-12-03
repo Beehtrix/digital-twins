@@ -21,9 +21,11 @@ import (
 //
 //	cd internal/github/agreement && AGREEMENT_STATS=1 go test -count=1 [-short]
 //
-// A request is one call into the server's handler, control plane included.
-// REST and GraphQL counts are exact. Control requests depend a little on how
-// often the twin pool makes steps, which depends on scheduling.
+// A request is one call into the server's handler, control plane included;
+// a read the memo answers (memo_test.go) is counted apart, in the "memo"
+// column. REST and GraphQL counts are exact. Control requests depend a
+// little on how often the twin pool makes steps, which depends on
+// scheduling.
 var statsTo = os.Getenv("AGREEMENT_STATS")
 
 // statKey is where a request was made: its test, entity (or other second
@@ -40,7 +42,8 @@ var reqStats = struct {
 	sync.Mutex
 	n     map[statKey]int
 	steps map[string]map[int]string // the step names, by test and step
-}{n: map[statKey]int{}, steps: map[string]map[int]string{}}
+	hits  map[string]int            // the reads the memo answered, by test
+}{n: map[statKey]int{}, steps: map[string]map[int]string{}, hits: map[string]int{}}
 
 const (
 	apiREST    = "REST"
@@ -74,6 +77,17 @@ func countRequest(c *client, path string) {
 		}
 		reqStats.steps[k.test][c.at] = names[2]
 	}
+}
+
+// countMemoHit counts one read the memo answered (memo_test.go), when
+// counting. It isn't a request: the server never saw it.
+func countMemoHit(c *client) {
+	if statsTo == "" {
+		return
+	}
+	reqStats.Lock()
+	defer reqStats.Unlock()
+	reqStats.hits[topTest(c.t.Name())]++
 }
 
 // writeStats prints or writes the counts, when counting.
@@ -159,11 +173,15 @@ func printStats(out io.Writer) {
 	defer reqStats.Unlock()
 	st := sumStats()
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "\nAGREEMENT_STATS: %d requests (REST %d, GraphQL %d, control %d)\n\nBy test:\n",
-		st.all.total, st.all.api[apiREST], st.all.api[apiGraphQL], st.all.api[apiControl])
-	rows := append(make([][]string, 0, len(st.byTest)+1), st.header("test"))
+	hits := 0
+	for _, n := range reqStats.hits {
+		hits += n
+	}
+	fmt.Fprintf(&sb, "\nAGREEMENT_STATS: %d requests (REST %d, GraphQL %d, control %d), and %d reads answered from the memo\n\nBy test:\n",
+		st.all.total, st.all.api[apiREST], st.all.api[apiGraphQL], st.all.api[apiControl], hits)
+	rows := append(make([][]string, 0, len(st.byTest)+1), append(st.header("test"), "memo"))
 	for _, k := range sortedByTotal(st.byTest) {
-		rows = append(rows, st.line(st.byTest[k], k))
+		rows = append(rows, append(st.line(st.byTest[k], k), strconv.Itoa(reqStats.hits[k])))
 	}
 	writeTable(&sb, rows)
 	sb.WriteString("\nBy test and step (the step's number and name):\n")

@@ -28,7 +28,7 @@ These cards serve every milestone:
 | [054](done/054-cache-codegen.md)             | Skip codegen when nothing changed               |
 | [055](done/055-faster-agreement-suite.md)    | A faster agreement suite                        |
 | [057](done/057-agreement-mutation-gate.md)   | Agreement meters and a mutation gate            |
-| [058](ready/058-agreement-free-wins.md)      | Agreement waste and the step-actor sample       |
+| [058](done/058-agreement-free-wins.md)       | Agreement waste and the step-actor sample       |
 | [059](ready/059-agreement-process-shards.md) | Agreement in several processes                  |
 | [060](ready/060-verified-read-traces.md)     | Verified read traces for change steps           |
 | [061](done/061-agreement-coverage-gaps.md)   | Agreement coverage gaps                         |

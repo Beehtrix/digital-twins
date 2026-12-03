@@ -40,6 +40,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/gitrepo"
@@ -82,12 +83,21 @@ type Handler struct {
 // repository per repository ID) and serves them with the git binary on PATH.
 // If git isn't installed every request answers 500 saying so.
 func New(t Twin, authn *auth.Authenticator, pulls *prproj.Reader, dir string) *Handler {
+	return &Handler{twin: t, authn: authn, pulls: pulls, dir: dir, git: gitPath(), maxBody: 32 << 20}
+}
+
+// gitPath is the git binary on PATH, or "" if there is none, looked up once
+// per process. Every server makes a handler, and a test that builds a varying
+// number of servers would otherwise look git up a varying number of times:
+// go test keys its cache on the stats and environment reads a test makes, so
+// the result of an unchanged package would never be reused (card 058).
+var gitPath = sync.OnceValue(func() string { //nolint:gochecknoglobals // one lookup per process is the point
 	git, err := exec.LookPath("git")
 	if err != nil {
-		git = ""
+		return ""
 	}
-	return &Handler{twin: t, authn: authn, pulls: pulls, dir: dir, git: git, maxBody: 32 << 20}
-}
+	return git
+})
 
 // Request is a git request's parts, from its path.
 type Request struct {
