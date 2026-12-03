@@ -1,0 +1,81 @@
+# Agreement meters: mutation gate and request counter
+
+> How the agreement suite's power and cost are measured: a mutation harness that scores which tier (`check`, `verify`, the exhaustive matrix) catches each of a list of realistic bugs, the gate on those scores, and the request counter (card 057).
+
+The [agreement tests](api-agreement.md) don't run everything everywhere. After a change step, `verify` compares only each entity's first variant in pages of 100, and `check` (`-short`) compares that as a sample of the viewers. [Agreement scaling](agreement-scaling.md) cuts more over time. Each cut is paired with a meter that fails if the cut loses what the suite catches. This is that meter.
+
+## How it works
+
+```mermaid
+flowchart LR
+  m[mutant: old → new in one file] --> o[go test -overlay]
+  o --> x[agreement package over the exhaustive matrix]
+  x --> c[every cell, passed or failed]
+  x --> f[failures outside the matrix]
+  b[baseline: no mutation] --> s[-short's viewer sample at each seed]
+  c --> sc{score each tier offline}
+  f --> sc
+  s --> sc
+  sc --> t[table, scores.txt, gate]
+```
+
+- **A mutant** is one deliberate bug, an exact text replacement in one file of the twin (`scripts/mutants/mutants.go`). It is built with `go test -overlay`, so the tree is never edited and mutants run side by side.
+- **One run per mutant, over the exhaustive matrix.** With `-agreement.exhaustive` the change tests compare every variant in every page size after every step, which no tier does. With `-agreement.cells=FILE` each comparison of one viewer and one subject (a **cell**) runs in a subtest of its own and is written to FILE as a JSON line: its test, step, entity, viewer kind, subject, variant, page size, requests, whether `verify` compares it, and whether it failed. The format is `Record` in [`cells.go`](../internal/github/agreement/cells.go).
+- **The baseline** is the same run with no mutation. It must pass: every cell, every test. It also records, with `-agreement.samples=N`, the viewers `-short` compares each entity as after each step at seeds 1 to N and the shipped seed. They come from the very function `checkThrough` samples with, so the scores follow any change to the sample.
+- **Scoring is offline.** A comparison only reads, so a cell's outcome doesn't depend on which other cells run. A tier kills a mutant if its selection holds a failed cell, or if the mutant fails something every tier runs: a step's own `then` checks, another test (`TestBumpRulesThroughTheAPIs`, `TestRESTVersionsAgree`, ...), or a base-world verdict (a stale declared difference, an unmapped REST key). Those show in `go test`'s output as failed tests that aren't a cell. The selections:
+  - **exhaustive:** every cell;
+  - **verify:** the cells `verify` compares (the whole base world, then the first variant in pages of 100 at every step, as every viewer);
+  - **check at seed s:** `verify`'s cells, after each step only as the viewers `-short` samples at seed s.
+
+The scores are of `check` at the shipped seed (`-agreement.seed`'s default, the one `mise run check` uses) and `check`'s kill rate over seeds 1 to N (200 by default): how likely a different seed would have been to catch it.
+
+## Running it
+
+    mise run mutants                   # everything: about 34 runs, several minutes each
+    mise run mutants -- -j 2           # fewer at once (each run caps itself at 6 Ps)
+    mise run mutants -- -only baseline,rest-fork-false   # re-run some, score with the rest's last results
+    mise run mutants -- -score         # run nothing: re-score what .mutants/ holds
+
+The runs go to `.mutants/` (ignored by git): per run, `<id>.cells.jsonl`, `go test`'s output in `<id>.out`, and the mutated source with its overlay under `src/`. It prints each run's time, then the table, and writes the table to [`scripts/mutants/scores.txt`](../scripts/mutants/scores.txt), which is checked in, so a fall in what the suite catches shows in review. It exits 1 if the gate fails.
+
+The whole run takes minutes per mutant, so it is in neither `check` nor `verify`.
+
+## The gate
+
+`mise run mutants` fails if:
+
+1. **`check` misses a mutant `verify` kills**, at the shipped seed. A cut to `check` must not lose what `verify` catches.
+2. **A known gap is killed.** A mutant with a `gap` reason in `mutants.go` is one no agreement run can kill, the exhaustive matrix included: projection code both APIs share, a declared difference that hides it, a persona the base world lacks, an output nothing compares. Card 061 closes them. When one is killed, take its `gap` out.
+3. **An unlisted mutant survives the exhaustive matrix.** Either something stopped catching it, or it is a gap to list with its reason.
+4. **The unmutated twin fails**, a mutant's text no longer occurs exactly once in its file, or a run doesn't build: the scores would mean nothing.
+
+The gate doesn't fail when `check`'s rate over other seeds falls, or when `verify` stops killing an adversarial mutant. Those show in `scores.txt`.
+
+## Adding a mutant
+
+1. Add an entry to `mutants()` in `scripts/mutants/mutants.go`: an `id`, its `class` (`rest` or `graphql` for one API's rendering, `proj-rest` for a projection read only REST uses, `proj-shared` for one both use, `adversarial` for a bug built to sit where a sample is thin), the `file`, the exact `old` text (it must occur once) and its `new` text, and `bug`: one line naming the class of real bug it stands for.
+   - Model it on a bug this project had or could plausibly have, in the twin's code, not the tests'.
+   - If no agreement run can kill it by design, give the `gap` too.
+2. Run `mise run mutants -- -only <id>` (it reuses the other runs' last results in `.mutants/`, or run everything), and commit `scores.txt` with it.
+
+## The rule for cards
+
+A card that changes what the agreement suite selects, samples or skips (sampling, memos, sharding, skipped steps, read traces) runs `mise run mutants` and records its table in the card's Outcome. If it changes how `check` decides what to run in a way other than the viewer sample, it also makes the recorder say what `check` would run (`recordSamples` in `cells_test.go`), so the scores stay true.
+
+## The request counter
+
+`AGREEMENT_STATS=1` prints, at the end of the run, how many requests the harness sent: by test, by test and change step, and by entity, each split by API (REST, GraphQL, control plane) and page size. `AGREEMENT_STATS=FILE` writes the same to FILE. `go test` shows a passing package's output only with `-v` or in the package's directory, so:
+
+    cd internal/github/agreement && AGREEMENT_STATS=1 go test -count=1        # verify's run
+    cd internal/github/agreement && AGREEMENT_STATS=1 go test -count=1 -short # check's run
+
+A request is one call into the server's handler. REST and GraphQL counts are exact and repeat run to run. Control requests (events appended, the clock moved, the event log read for the cast) vary by a few dozen, with how often the twin pool makes steps.
+
+Measured 2026-12-03 (card 057):
+
+| Run      | Requests | REST    | GraphQL | Control |
+| -------- | -------- | ------- | ------- | ------- |
+| full     | 233,334  | 135,338 | 97,422  | 574     |
+| `-short` | 107,735  | 67,675  | 39,480  | 580     |
+
+The REST and GraphQL counts are the same as branch `inv-measure`'s, which counted 233,397 and 107,760 with its control requests.

@@ -78,11 +78,13 @@ func checkThrough(t *testing.T, steps []step) {
 		}
 	})
 	for _, ent := range allEntities() {
+		sample := func(seed uint64) []map[string]bool { return sampleViewers(ent, len(steps), seed) }
+		recordSamples(t, ent.name, sample)
 		t.Run(ent.name, func(t *testing.T) {
 			t.Parallel()
 			var kinds []map[string]bool
 			if testing.Short() {
-				kinds = sampleViewers(ent, len(steps), *sampleSeed)
+				kinds = sample(*sampleSeed)
 			}
 			for i, s := range steps {
 				t.Run(s.name, func(t *testing.T) {

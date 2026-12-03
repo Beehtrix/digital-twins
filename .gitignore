@@ -4,3 +4,6 @@
 
 # Stamps of the gen:* tasks that mise skips while their sources are unchanged (mise.toml)
 .gen-stamps/
+
+# The mutation harness's runs (mise run mutants, docs/mutation.md)
+.mutants/

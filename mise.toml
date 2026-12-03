@@ -121,6 +121,15 @@ run = [
   "go test ./...",
 ]
 
+# The agreement suite's mutation harness and gate (docs/mutation.md): runs the
+# agreement package over the exhaustive matrix once per mutant (and once
+# unmutated), prints which tiers kill each, writes scripts/mutants/scores.txt,
+# and fails if check misses a mutant verify kills or the list of known gaps is
+# out of date. It takes many minutes, so neither check nor verify runs it.
+# Flags after --, e.g. `mise run mutants -- -j 2` or `-- -score`.
+[tasks.mutants]
+run = "go run ./scripts/mutants"
+
 # Serves the base world on 127.0.0.1:8090 (or the port given) and prints the
 # settings that point gh at it (docs/server.md "Pointing gh at the twin").
 [tasks.gh-twin]

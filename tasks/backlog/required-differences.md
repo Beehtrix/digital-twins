@@ -1,0 +1,5 @@
+# Required differences
+
+From card 057's first mutation run after card 061. The mutant `rest-needs-push-readers` makes REST answer 403 instead of GitHub's observed 404 to a reader of a private repository below push. REST's 403 and GraphQL's `FORBIDDEN` then agree, so the agreement comparison passes. Before card 061 it was caught only by accident: `restHidesBelowPush` stopped applying for every viewer, so the stale-difference check failed. Card 061's triage persona keeps it applying, so the accident no longer happens. REST's own tests, `gh` and the fidelity replay still catch it.
+
+Idea: a declared difference whose condition holds for a comparison must apply to it. With that rule, "a private repository the viewer reads below push" with REST not answering 404 fails, instead of only "the difference never applies anywhere". The stale check becomes per situation, not per entity. Check that each difference's condition is exact enough for this before turning it on. Card 061 tightened them all, and `optional` differences would need a different rule.

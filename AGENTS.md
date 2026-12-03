@@ -126,8 +126,11 @@ The work is heading through the domain milestones in [tasks/milestones.md](tasks
     mise run check    # while working, report-only: go test, golangci-lint, gofmt via golangci-lint, oxfmt on the docs
     mise run verify   # before handing off, may auto-fix: regenerate (mise run gen), gofmt, go mod tidy, lint --fix, oxfmt on the docs, tests
     mise run fidelity # the replay against real GitHub's recordings: fidelity per area, divergences by root cause
+    mise run mutants  # the agreement suite's mutation gate: minutes per mutant, so in neither check nor verify
 
 Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`), pinned. For a narrow loop: `mise exec -- go test ./...`. There is no CI yet.
+
+A card that changes what the agreement suite selects, samples or skips runs `mise run mutants` and records its table in the Outcome: `check` must keep killing every mutant `verify` kills ([agreement meters](docs/mutation.md)).
 
 Codegen and cold builds are slow (gqlgen's output takes minutes to compile and lint): run long commands in the background and keep working. Don't clear the Go or golangci-lint caches unless you need a cold timing; to time a rebuild, touch one file instead.
 
@@ -165,5 +168,6 @@ Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and check
 - [Git](docs/git.md): how clones are served over smart HTTP at GitHub's paths: bare repositories written from the projection, `git http-backend`, the refs (`refs/pull/N/head`), who may clone what with GitHub's observed answers, how to point a consumer at it (`insteadOf`), and why not go-git.
 - [Fidelity replay](docs/fidelity.md): how captures become recordings, how they replay against the `ghtwin-lab` lab world, how values are matched and scored, and the declared divergences by root cause; `mise run fidelity`.
 - [Agreement scaling](docs/agreement-scaling.md): the 2026-12-03 decision on keeping the agreement suite fast as domains are added without losing what it catches (measured growth, mutant kill rates, why Go's test cache can't skip it), and cards 057 to 062.
+- [Agreement meters](docs/mutation.md): the mutation harness and gate (`mise run mutants`: which tier kills each of a list of realistic bugs, and a failure if `check` misses one `verify` kills), how to add a mutant, and the request counter (`AGREEMENT_STATS`).
 - Put new docs in `docs/` and link them here. Be concise, describe how things work now, use mermaid for diagrams, and start each doc with a `#` heading and a one-line `>` summary.
 - Record decisions that change direction as short notes in `docs/`, so the brief isn't the only record of intent.

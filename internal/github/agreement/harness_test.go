@@ -35,6 +35,9 @@ import (
 type env struct {
 	t *testing.T
 	h http.Handler
+	// at is the number of change steps made, for the cell recorder and the
+	// request counter (0 for a twin not from a pool).
+	at int
 }
 
 // origin is where the server is reached: the host REST's Link headers and
@@ -122,6 +125,7 @@ func (p *twins) borrow(t *testing.T, n int) (*env, cast) {
 		en = newEnvFor(t, p.owner)
 	}
 	en = en.with(t)
+	en.at = n
 	for _, s := range p.steps[at:n] {
 		s.change(en)
 	}
@@ -159,6 +163,8 @@ type response struct {
 func (c *client) send(method, path, token, version, body string) response {
 	t := c.t
 	t.Helper()
+	c.requests++
+	countRequest(c, path)
 	// Not t.Context(): parallel subtests outlive the test that made the env.
 	req := httptest.NewRequestWithContext(context.WithoutCancel(t.Context()), method, origin+path, strings.NewReader(body))
 	req.RemoteAddr = "127.0.0.1:50000"
@@ -212,6 +218,8 @@ type client struct {
 	// facts are what declared differences' conditions have read
 	// (conditions_test.go), kept for the client's twin state.
 	facts *facts
+	// requests counts what the client sent, for the cell recorder.
+	requests int
 }
 
 func (e *env) client(t *testing.T, version string, pageSize int) *client {

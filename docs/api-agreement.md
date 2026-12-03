@@ -34,6 +34,8 @@ The entities, in `org_entities_test.go` and `org_entities2_test.go`: user, viewe
 
 **The updatedAt bump rules** (`bump_test.go`, card 013): `TestBumpRulesThroughTheAPIs` appends one event of every type in the organisation and pull request domains to the base world, in order, an hour apart, each a cause a consumer could see. Before and after each it reads, as the owner, the `updatedAt` of every watched subject over both APIs: some pull requests and all their children (labels, milestone, issue and review comments, reviews), the organisation, a repository and a user. The subjects the case names must read the event's time on every API that serves them (a label's and a review's only on GraphQL; REST's label and review objects have none), and every other watched timestamp must not move. The expectations are written from the docs, not from the bump tables, and the test fails if a table has an event type no case covers. An installation's `updated_at` is served by no implemented operation, so its rule is checked only in the projection.
 
+**How much it catches, and costs** (card 057): `mise run mutants` runs the package once per deliberate bug over the exhaustive matrix (every variant and page size after every step) and scores which tier kills each; it fails if `check` misses one `verify` kills. `AGREEMENT_STATS=1` counts the requests by test, step and entity. See [agreement meters](mutation.md); a card that changes what this suite selects, samples or skips records `mise run mutants`'s table in its Outcome.
+
 ## Declared differences
 
 A difference is declared once, on the entity (or in `globalDifferences`), with its reason, as a function that rewrites the two results into the common form. Whatever still differs fails.

@@ -6,5 +6,6 @@
 // permissions. The tests ask the real HTTP server (internal/server) over both
 // APIs, as every kind of viewer, map each representation onto a common
 // model (a fact per row), and compare. A difference nobody declared fails.
-// There is no non-test code here.
+// The only non-test code is the format of the file the tests record for the
+// mutation harness (cells.go, docs/mutation.md).
 package agreement

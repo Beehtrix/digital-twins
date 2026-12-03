@@ -148,6 +148,9 @@ type outcomeReport struct {
 type part struct {
 	size    int
 	variant variant
+	// verify is whether mise run verify compares it, for the cell recorder:
+	// with -agreement.exhaustive, more is compared after a change.
+	verify bool
 }
 
 // parts are what is compared of the entity: with all (the base world), every
@@ -175,15 +178,18 @@ func (e entity) parts(all bool) []part {
 // check compares the entity's parts over both APIs on one twin, for every
 // viewer and subject, and fails on any difference that isn't declared
 // (verdict). kinds, if not nil, are the viewer kinds to compare as (a sample:
-// see sampleViewers); nil is every viewer.
+// see sampleViewers); nil is every viewer. With -agreement.exhaustive (the
+// mutation harness) every part is compared after a change too.
 func (e entity) check(t *testing.T, en *env, c cast, all bool, kinds map[string]bool) {
 	t.Helper()
-	parts := e.parts(all)
+	parts := e.parts(all || *exhaustive)
+	verified := e.parts(all)
 	reps := make([]outcomeReport, 0, len(parts))
 	for _, p := range parts {
+		p.verify = slices.ContainsFunc(verified, func(q part) bool { return q.size == p.size && q.variant.name == p.variant.name })
 		reps = append(reps, e.compare(t, en, c, p, kinds))
 	}
-	e.verdict(t, reps, all)
+	e.verdictCell(t, reps, all)
 }
 
 // compare compares one part of the entity as every viewer (or those of
@@ -198,7 +204,7 @@ func (e entity) compare(t *testing.T, en *env, c cast, p part, kinds map[string]
 			continue
 		}
 		for _, s := range e.subjects(c) {
-			e.compareOne(t, cl, c, v, s, p.variant, &rep)
+			e.compareCell(t, cl, c, v, s, p, &rep)
 		}
 	}
 	return rep

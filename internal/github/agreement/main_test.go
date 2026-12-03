@@ -1,6 +1,8 @@
 package agreement
 
 import (
+	"flag"
+	"fmt"
 	"os"
 	"runtime"
 	"testing"
@@ -17,5 +19,19 @@ func TestMain(m *testing.M) {
 	if runtime.GOMAXPROCS(0) > maxProcs {
 		runtime.GOMAXPROCS(maxProcs)
 	}
-	os.Exit(m.Run())
+	// The meters (docs/mutation.md): the cell recorder for the mutation
+	// harness, and the request counter.
+	flag.Parse()
+	if err := openCells(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	code := m.Run()
+	for _, err := range []error{closeCells(), writeStats()} {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			code = 1
+		}
+	}
+	os.Exit(code)
 }
