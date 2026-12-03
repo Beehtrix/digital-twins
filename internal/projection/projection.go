@@ -92,6 +92,7 @@ type Projection struct {
 	byType  map[eventlog.Type]Module
 	db      *sql.DB
 	reads   *stmtCache // the reads' prepared statements on db (stmts.go)
+	slot    *traceSlot // the trace of the request being read, if any (trace.go)
 	applied int64
 	fresh   func() (time.Time, error)
 	// readAt is the read clock as the last Read set it (ReadState), and
@@ -106,7 +107,7 @@ var _ eventlog.Observer = (*Projection)(nil)
 // database. Subscribe it to the log, then feed it the events the log already
 // holds (Log.Events) or call Rebuild with them.
 func New(modules ...Module) (*Projection, error) {
-	p := &Projection{modules: modules, byType: map[eventlog.Type]Module{}}
+	p := &Projection{modules: modules, byType: map[eventlog.Type]Module{}, slot: &traceSlot{}}
 	for _, m := range modules {
 		for _, typ := range m.Types() {
 			if other, dup := p.byType[typ]; dup {
@@ -119,7 +120,7 @@ func New(modules ...Module) (*Projection, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.db, p.reads = db, newStmtCache(db)
+	p.db, p.reads = db, newStmtCache(db, p.slot)
 	return p, nil
 }
 
@@ -129,7 +130,7 @@ func (p *Projection) open(ctx context.Context) (*sql.DB, error) {
 	// one, which never expires. That also serialises every statement, which is
 	// the single-writer rule. Rows must be fully read (and closed) before the
 	// next statement runs. The connection keeps the statements it runs (conn.go).
-	db := openDB("file::memory:?_pragma=foreign_keys(1)")
+	db := openDB("file::memory:?_pragma=foreign_keys(1)", p.slot)
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 	db.SetConnMaxLifetime(0)
@@ -219,7 +220,7 @@ func (p *Projection) tick(ctx context.Context, tx *sql.Tx, ev eventlog.Event) er
 // one by one: that is what the tests check.
 func (p *Projection) Rebuild(events []eventlog.Event) error {
 	ctx := context.Background()
-	fresh := &Projection{modules: p.modules, byType: p.byType}
+	fresh := &Projection{modules: p.modules, byType: p.byType, slot: p.slot}
 	db, err := fresh.open(ctx)
 	if err != nil {
 		return err
@@ -231,7 +232,7 @@ func (p *Projection) Rebuild(events []eventlog.Event) error {
 		}
 	}
 	old, oldReads := p.db, p.reads
-	p.db, p.reads, p.applied, p.readClock = db, newStmtCache(db), fresh.applied, ""
+	p.db, p.reads, p.applied, p.readClock = db, newStmtCache(db, p.slot), fresh.applied, ""
 	if err := errors.Join(oldReads.close(), old.Close()); err != nil {
 		return fmt.Errorf("%w: close old database: %w", ErrDatabase, err)
 	}
@@ -274,9 +275,14 @@ func (p *Projection) Read(ctx context.Context) (ReadDB, error) {
 	if p.fresh == nil {
 		return nil, ErrUnbound
 	}
+	applied := p.applied
 	now, err := p.fresh()
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrStale, err)
+	}
+	if t := p.slot.current(); t != nil && p.applied != applied {
+		// The read wrote: a traced request's rows aren't all of one state.
+		t.Incomplete("events were applied during the request")
 	}
 	// Only Read writes the read clock, so it is only written when it moves:
 	// a request reads many times at one moment (card 062).

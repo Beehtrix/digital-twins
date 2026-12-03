@@ -27,6 +27,16 @@ The projection holds exactly what the log has admitted. The log keeps future-dat
 
 A value a tick computes but GitHub shows late ([consistency settings](consistency.md), card 023) is the one exception, and it is still not a filter on events: the tick writes down when the value becomes readable, and `Read` sets the temporary table `read_clock` to the clock's now (the time `Bind`'s function returns), which SQL reads as `projection.ReadNow`. Only reads use it; a system uses the event's time. `Read` writes it only when it moves, and `ReadState` says which state the last read read (the last event applied and the read clock): `prproj.Memo` keys what one GraphQL request has read on it, so a review comment that each of its fields reads again is read once per request and state.
 
+## Read traces
+
+For the agreement tests (card 060, [read traces](api-agreement.md#read-traces)) a read can record what it read, so a test can later ask whether it would read the same. `Projection.Trace(t)` sets a `readtrace.Trace` that every statement records itself in until `Trace(nil)`; the twin sets it around one request, holding its lock (`Twin.Traced`), so nothing else runs meanwhile. The hooks are in the connection (`conn.go`, `trace.go`), below `database/sql`:
+
+- A statement the read path runs (`stmts.go` marks the context of each one) has its driver rows wrapped: each row is hashed as `Next` returns it, and on `Close` the statement, its arguments, the hashes and whether the rows were read to the end go into the trace. What is recorded is what the request saw, however it scanned it, and nothing runs twice. A statement prepared once and kept is wrapped too (`observedStmt`).
+- Anything else that happens while a trace is set makes it incomplete: a statement outside `Projection.Read` (a `Dump`, say), any write but `Read`'s update of the read clock (a tick), a statement that fails, or events applied by `Read`'s freshening.
+- `Projection.Rows` runs one statement as the read path runs it and returns the hash of every row: what a trace is verified against (`Twin.Verify`).
+
+With no trace set, a statement costs one atomic load more. Every read already goes through `Projection.Read` and its statement cache, and the projection's own tests cover each way a trace becomes incomplete (`trace_test.go`). A read that keeps something in memory across statements must keep it no longer than the request: `prproj.Memo` lives in the request's context, so a comment it answers came from rows the same trace holds. A cache across requests would be an input the trace can't see.
+
 ## Callers
 
 The `tokens` table (orgproj) holds each bearer token and the user or bot it acts as, from `token_issued` events. `Reader.ViewerForToken` resolves one (a miss is `ErrNotFound`), through `Projection.Read` like every read, so a token dated in the future isn't a credential yet. The server's `auth` package builds the viewer on it ([server](server.md#callers)).

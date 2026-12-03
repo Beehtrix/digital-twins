@@ -46,23 +46,25 @@ func releases() []release {
 	}
 }
 
-// selectVersion picks the version for a request at the simulated time now.
-// A version exists from its release date and is retired supportYears after
-// its successor's, so moving the clock forward retires versions as GitHub
-// will. Unknown and not-yet-released versions wrap ErrUnsupportedVersion;
-// retired ones (including the default, when the header is absent) wrap
-// ErrRetiredVersion.
-func selectVersion(header string, now time.Time) (Version, error) {
+// selectVersion picks the version for a request at the simulated time:
+// before(t) says whether now is before t. It asks only that, not for now
+// itself, so a request's read trace (card 060) holds for as long as the
+// answers do. A version exists from its release date and is retired
+// supportYears after its successor's, so moving the clock forward retires
+// versions as GitHub will. Unknown and not-yet-released versions wrap
+// ErrUnsupportedVersion; retired ones (including the default, when the
+// header is absent) wrap ErrRetiredVersion.
+func selectVersion(header string, before func(time.Time) bool) (Version, error) {
 	want := Version(requestedVersion(header))
 	rs := releases()
 	for i, r := range rs {
 		if r.version != want {
 			continue
 		}
-		if i+1 < len(rs) && !now.Before(rs[i+1].released.AddDate(supportYears, 0, 0)) {
+		if i+1 < len(rs) && !before(rs[i+1].released.AddDate(supportYears, 0, 0)) {
 			return "", fmt.Errorf("%w: %s", ErrRetiredVersion, want)
 		}
-		if header != "" && now.Before(r.released) {
+		if header != "" && before(r.released) {
 			break // not released yet, so GitHub doesn't know it
 		}
 		return want, nil

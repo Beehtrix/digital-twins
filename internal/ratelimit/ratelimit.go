@@ -308,3 +308,42 @@ func SetHeaders(h http.Header, b Budget) {
 	h.Set("X-Ratelimit-Used", strconv.Itoa(b.Used))
 	h.Set("X-Ratelimit-Resource", string(b.Resource))
 }
+
+// Clock gives the time a Clocked limiter reads its windows at.
+type Clock interface {
+	Now() time.Time
+}
+
+// On is l read at c's now, for a handler built without a twin (tests). A
+// twin's handlers spend through the twin's own (twin.Limits), which records
+// each read in the request's read trace (card 060).
+func (l *Limiter) On(c Clock) Clocked { return Clocked{l: l, c: c} }
+
+// Clocked is a Limiter read at a clock's now (On).
+type Clocked struct {
+	l *Limiter
+	c Clock
+}
+
+// Covers says whether s has cost left of r now.
+func (c Clocked) Covers(s Subject, r Resource, cost int) (bool, error) {
+	b, err := c.l.Budget(s, r, c.c.Now())
+	return err == nil && cost <= b.Remaining(), err
+}
+
+// Spend is Limiter.Spend now.
+func (c Clocked) Spend(s Subject, r Resource, cost int) (Budget, error) {
+	return c.l.Spend(s, r, cost, c.c.Now())
+}
+
+// Budget is Limiter.Budget now.
+func (c Clocked) Budget(s Subject, r Resource) (Budget, error) { return c.l.Budget(s, r, c.c.Now()) }
+
+// Overview is Limiter.Overview now.
+func (c Clocked) Overview(s Subject) []Budget { return c.l.Overview(s, c.c.Now()) }
+
+// Limit is Limiter.Limit.
+func (c Clocked) Limit(k Kind, r Resource) (int, bool) { return c.l.Limit(k, r) }
+
+// Reported does nothing: nothing is traced.
+func (Clocked) Reported() {}

@@ -6,11 +6,13 @@
 // suite's packages (internal/github/agreement/...: the whole-suite checks
 // and a package per shard) once per mutant over the exhaustive matrix
 // (-agreement.exhaustive), recording every comparison cell, a file per
-// package (-agreement.cells). The unmutated twin runs too, as the baseline, which
-// must pass and also records the viewers -short samples at each seed. Then
-// it scores each tier offline: a tier kills a mutant if its selection of the
-// matrix holds a failed cell, or the mutant fails something every tier runs
-// (a step's own checks, another test, a base-world verdict).
+// package (-agreement.cells), with whether check skips it because its read
+// traces held (card 060). The unmutated twin runs too, as the baseline, which
+// must pass. Then it scores each tier offline: a tier kills a mutant if its
+// selection of the matrix holds a failed cell, or the mutant fails something
+// every tier runs (a step's own checks, another test, a base-world verdict).
+// Check's selection at a seed is the cells it doesn't skip and the canary's
+// at that seed (cellfile.Canary).
 //
 //	go run ./scripts/mutants [-j N] [-only id,id] [-score] [-out DIR] [-seeds N] [-scores FILE]
 //
@@ -193,9 +195,6 @@ func runOne(ctx context.Context, o options, out string, m mutant) error {
 		args = append(args, "-overlay="+ov)
 	}
 	args = append(args, suite, "-args", "-agreement.cells="+cells, "-agreement.exhaustive")
-	if m.id == baselineID {
-		args = append(args, fmt.Sprintf("-agreement.samples=%d", o.seeds))
-	}
 	f, err := os.Create(filepath.Join(out, m.id+".out")) //nolint:gosec // G304: the harness's own output directory
 	if err != nil {
 		return fmt.Errorf("%w: %w", errNoRun, err)

@@ -31,6 +31,7 @@ Four investigations after card 055 measured the suite. Their prototypes are on t
    - After a step the reads are re-run, and the comparison is skipped only if all of them, and all of those inputs, are unchanged.
    - `verify` cross-checks that every comparison it would have skipped gave byte-identical responses.
    - Prototype: 84% of change-step requests skippable, 0 wrong skips.
+   - Done ([api-agreement.md](api-agreement.md#read-traces)): traces are recorded below `database/sql` and through the twin's `Clock` and `Limits`. `check` skips 51–94% of the cells after each step (83% in all), answers a running cell's reads whose own traces hold from its record, and runs a 1-in-32 canary. That made every viewer affordable, so the viewer sample is gone. Change-step requests under `-short` are 26k, against 57k for 059's sampled `-short` (−53%) and 148k for `verify`'s every-viewer matrix (−82%), at the same `check` time. The rest is mostly precision: rows that changed in columns the answer doesn't show (sets read whole, such as a repository's members for `authorAssociation`). `mise run mutants` passes, and `check` kills every mutant `verify` kills (27 realistic, 2 adversarial) at all 200 seeds.
 5. **Close the gaps no matrix reaches** (card 061):
    - declared differences conditioned on the viewer;
    - maintain and triage personas;

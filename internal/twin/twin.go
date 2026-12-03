@@ -42,6 +42,7 @@ import (
 	"io"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
@@ -53,6 +54,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
+	"github.com/jay-aye-see-kay/digital-twins/internal/readtrace"
 	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
 )
 
@@ -103,6 +105,9 @@ type Twin struct {
 	// limits are the rate-limit budgets, which requests spend; like hits,
 	// they aren't in the log (internal/ratelimit).
 	limits *ratelimit.Limiter
+	// trace is the read trace of the API request being served, if it has
+	// one (Traced, trace.go).
+	trace atomic.Pointer[readtrace.Trace]
 
 	reportedBroken bool
 }
@@ -174,16 +179,18 @@ func (t *Twin) Reader() *orgproj.Reader { return t.reader }
 // Pulls reads the pull request projection. Only use it inside Exclusive.
 func (t *Twin) Pulls() *prproj.Reader { return t.pulls }
 
-// Clock is the simulated clock. Only read it inside Exclusive: reading a wall
-// clock changes it. Move it with SetClock or AdvanceClock, never directly.
-func (t *Twin) Clock() *clock.Clock { return t.clock }
+// Clock is the simulated clock as API handlers read it, each read recorded in
+// the request's read trace (trace.go). Only read it inside Exclusive:
+// reading a wall clock changes it. Move it with SetClock or AdvanceClock.
+func (t *Twin) Clock() Clock { return Clock{t: t} }
 
 // Rand is the seeded random source. Only draw from it inside Exclusive.
 func (t *Twin) Rand() *rng.Source { return t.rand }
 
-// Limits are the rate-limit budgets. Only use them inside Exclusive: requests
-// spend them in the order the twin serialises them.
-func (t *Twin) Limits() *ratelimit.Limiter { return t.limits }
+// Limits are the rate-limit budgets as API handlers spend them, each read
+// recorded in the request's read trace (trace.go). Only use them inside
+// Exclusive: requests spend them in the order the twin serialises them.
+func (t *Twin) Limits() Limits { return Limits{t: t} }
 
 // Exclusive runs fn holding the twin, so nothing else reads or writes it
 // meanwhile. It first makes the twin current (releasing what the clock has

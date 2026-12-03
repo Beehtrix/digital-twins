@@ -11,13 +11,16 @@ import (
 // shards/<name>, runs TestBaseWorldAgrees, TestAgreementUnderChange,
 // TestAgreementAtTheSameClockTime and TestRESTVersionsAgree on its entities
 // alone. This package's own tests are the checks that need every entity
-// (coverage, the sample) and the tests that compare none.
+// (coverage, the memo, read traces) and the tests that compare none.
 //
 // An entity is the unit: it is compared whole in one shard, so a declared
 // difference that never applies over its whole matrix is still stale. The
 // shards are dealt by measured cost, so that they finish together: each
 // shard's serial seconds in a full run (verify) and under -short (check),
-// measured with -cpu 1 -parallel 1 (card 059), are in the comments. The
+// measured with -cpu 1 -parallel 1, are in the comments (card 060's: read
+// traces made the full run about 38% dearer, verifying and cross-checking,
+// and left -short about where it was; the shards stayed about as even as
+// card 059 dealt them, so they weren't dealt again). The
 // biggest entity, a repository's pull requests, is a shard alone, and
 // the others are dealt to about its cost. Entities that send the same
 // requests share a shard, so the memo (memo.go), which is per process,
@@ -30,34 +33,34 @@ import (
 // A new entity goes in the shard of the entities it shares requests with,
 // or the cheapest; a new domain's entities may need a shard of their own.
 var shards = []shard{
-	{name: "org", entities: []string{ // 5.1 s full, 2.9 s -short
-		"collaborator permission", // 1.8, 0.8
+	{name: "org", entities: []string{ // 7.1 s full, 3.2 s -short (card 060; 059: 5.1, 2.9)
+		"collaborator permission", // 2.2 full
 		"organization repositories", "user", "user repositories", "repository forks", "collaborators",
 		"repository", "membership role", "member check", "members", "viewer repositories",
 		"organization private repositories", "viewer's membership", "organization", "organization settings",
 		"pending members", "outside collaborators", "public members", "viewer's organisations",
 		"viewer's memberships", "installation repositories", "viewer",
 	}},
-	{name: "pulls", entities: []string{ // 4.1, 3.4
+	{name: "pulls", entities: []string{ // 5.5, 3.8
 		"repository pull requests",
 	}},
-	{name: "pull", entities: []string{ // 4.8, 2.9: GET /pulls/{n}
+	{name: "pull", entities: []string{ // 6.5, 3.0: GET /pulls/{n}
 		"pull request", "pull request labels", "pull request assignees",
 	}},
-	{name: "reviews", entities: []string{ // 4.6, 2.8: GET /pulls/{n}/reviews
+	{name: "reviews", entities: []string{ // 6.6, 2.8: GET /pulls/{n}/reviews
 		"pull request reviews", "pull request reviews by ID", "comments of each review",
 	}},
-	{name: "reviewcomments", entities: []string{ // 4.8, 3.2: GET /pulls/{n}/comments
+	{name: "reviewcomments", entities: []string{ // 6.7, 3.3: GET /pulls/{n}/comments
 		"pull request review comments", "review comments by ID", "review comment reactions",
 	}},
-	{name: "comments", entities: []string{ // 5.2, 3.3: GET /issues/{n}/comments, /repos/{o}/{r}/labels
+	{name: "comments", entities: []string{ // 7.0, 3.0: GET /issues/{n}/comments, /repos/{o}/{r}/labels
 		"pull request comments", "issue comments by ID", "issue comment reactions", "repository issue comments",
 		"repository labels", "repository label by name",
 	}},
-	{name: "issues", entities: []string{ // 4.6, 3.1
+	{name: "issues", entities: []string{ // 6.2, 3.3
 		"repository issues", "pull request as an issue", "pull request files",
 	}},
-	{name: "pullparts", entities: []string{ // 5.1, 3.1
+	{name: "pullparts", entities: []string{ // 7.1, 3.3
 		"repository review comments", "pull request commits", "pull request review requests", "pull request reactions",
 	}},
 }

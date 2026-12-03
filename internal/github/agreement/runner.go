@@ -177,39 +177,62 @@ func (e entity) parts(all bool) []part {
 
 // check compares the entity's parts over both APIs on one twin, for every
 // viewer and subject, and fails on any difference that isn't declared
-// (verdict). kinds, if not nil, are the viewer kinds to compare as (a sample:
-// see sampleViewers); nil is every viewer. With -agreement.exhaustive (the
+// (verdict). With -agreement.exhaustive (the
 // mutation harness) every part is compared after a change too. inVerify
 // says whether verify compares the twin's state at all (not after a thenOnly
-// step), for the cell recorder.
-func (e entity) check(t *testing.T, en *env, c cast, all bool, kinds map[string]bool, inVerify bool) {
+// step), for the cell recorder. ch is the entity's read-trace records
+// through a change test (traces.go), or nil for none.
+func (e entity) check(t *testing.T, en *env, c cast, all bool, inVerify bool, ch *chain) {
 	t.Helper()
 	parts := e.parts(all || *exhaustive)
 	verified := e.parts(all)
 	reps := make([]outcomeReport, 0, len(parts))
 	for _, p := range parts {
 		p.verify = inVerify && slices.ContainsFunc(verified, func(q part) bool { return q.size == p.size && q.variant.name == p.variant.name })
-		reps = append(reps, e.compare(t, en, c, p, kinds))
+		reps = append(reps, e.compare(t, en, c, p, ch))
 	}
 	e.verdictCell(t, reps, all)
 }
 
-// compare compares one part of the entity as every viewer (or those of
-// kinds) and for every subject, failing on each difference that isn't
-// declared, and reports what it found.
-func (e entity) compare(t *testing.T, en *env, c cast, p part, kinds map[string]bool) outcomeReport {
+// compare compares one part of the entity as every viewer and for every
+// subject, failing on each difference that isn't declared, and reports what
+// it found.
+func (e entity) compare(t *testing.T, en *env, c cast, p part, ch *chain) outcomeReport {
 	t.Helper()
 	rep := outcomeReport{fired: map[int]int{}, restKeys: map[string]bool{}}
 	cl := en.client(t, "", p.size)
 	for _, v := range world.Viewers() {
-		if e.viewers != nil && !e.viewers(v) || kinds != nil && !kinds[v.Kind] {
+		if e.viewers != nil && !e.viewers(v) {
 			continue
 		}
 		for _, s := range e.subjects(c) {
-			e.compareCell(t, cl, c, v, s, p, &rep)
+			e.compareCell(t, cl, c, v, s, p, &rep, ch)
 		}
 	}
 	return rep
+}
+
+// record compares the part check compares after a change (the first
+// variant in pages of 100) as every viewer and for every subject, as
+// compare does, and keeps what each cell asked in ch: the records the first
+// change step's read traces are verified from (traces.go).
+func (e entity) record(t *testing.T, en *env, c cast, ch *chain) {
+	t.Helper()
+	p := e.parts(false)[0]
+	rep := outcomeReport{fired: map[int]int{}, restKeys: map[string]bool{}}
+	cl := en.client(t, "", p.size)
+	for _, v := range world.Viewers() {
+		if e.viewers != nil && !e.viewers(v) {
+			continue
+		}
+		for _, s := range e.subjects(c) {
+			now := &cellTrace{}
+			cl.cell = now
+			e.compareOne(t, cl, c, v, s, p.variant, &rep)
+			cl.cell = nil
+			ch.records[cellID{viewer: v.Login, subject: s, variant: p.variant.name, size: p.size}] = now
+		}
+	}
 }
 
 // verdict fails if the parts compared nothing and, with requireUsed (the base
@@ -238,12 +261,18 @@ func (e entity) verdict(t *testing.T, reps []outcomeReport, requireUsed bool) {
 	}
 }
 
-func (e entity) compareOne(t *testing.T, cl *client, c cast, v world.Viewer, s string, vr variant, rep *outcomeReport) {
-	t.Helper()
+// label names a cell in a failure.
+func (e entity) label(v world.Viewer, s string, vr variant) string {
 	label := e.name + " as " + v.Kind + " (" + v.Login + ") of " + s
 	if vr.name != "" {
 		label += " [" + vr.name + "]"
 	}
+	return label
+}
+
+func (e entity) compareOne(t *testing.T, cl *client, c cast, v world.Viewer, s string, vr variant, rep *outcomeReport) {
+	t.Helper()
+	label := e.label(v, s, vr)
 	if e.rest == nil {
 		e.checkGraphQLAlone(t, cl, v, s, vr, label)
 		rep.compared++

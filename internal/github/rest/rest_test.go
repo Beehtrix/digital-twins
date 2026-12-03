@@ -17,13 +17,15 @@ type fixedClock time.Time
 
 func (c fixedClock) Now() time.Time { return time.Time(c) }
 
+func (c fixedClock) Before(t time.Time) bool { return time.Time(c).Before(t) }
+
 // newHandler is the REST handler over the base world, with the simulated
 // time the REST API versions follow set to now (the twin's own clock, which
 // dates events, is the fixture's).
 func newHandler(t *testing.T, now time.Time) (*Handler, *fixture) {
 	t.Helper()
 	f := newBase(t)
-	h, err := New(fixedClock(now), auth.New(f.tw.Reader(), fixedClock(now)), budget.New(f.tw.Reader(), ratelimit.New(ratelimit.Raised(1<<30)...), fixedClock(now)), f.tw.Reader(), f.tw.Pulls(), "")
+	h, err := New(fixedClock(now), auth.New(f.tw.Reader(), fixedClock(now)), budget.New(f.tw.Reader(), ratelimit.New(ratelimit.Raised(1<<30)...).On(fixedClock(now)), fixedClock(now)), f.tw.Reader(), f.tw.Pulls(), "")
 	if err != nil {
 		t.Fatal(err)
 	}

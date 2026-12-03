@@ -28,22 +28,40 @@ type Clock interface {
 	Now() time.Time
 }
 
+// Limits are the budgets, read at the clock's now: the twin's (twin.Limits,
+// which records each read in the request's read trace, card 060), or a
+// limiter of a handler's own (ratelimit.Limiter.On, in tests).
+type Limits interface {
+	// Covers says whether s has cost left of r.
+	Covers(s ratelimit.Subject, r ratelimit.Resource, cost int) (bool, error)
+	// Spend takes cost from s's budget of r (ratelimit.Limiter.Spend).
+	Spend(s ratelimit.Subject, r ratelimit.Resource, cost int) (ratelimit.Budget, error)
+	// Budget is s's budget of r.
+	Budget(s ratelimit.Subject, r ratelimit.Resource) (ratelimit.Budget, error)
+	// Overview is every budget s has.
+	Overview(s ratelimit.Subject) []ratelimit.Budget
+	// Limit is a kind of caller's limit for a resource.
+	Limit(k ratelimit.Kind, r ratelimit.Resource) (int, bool)
+	// Reported says the response shows a budget's numbers.
+	Reported()
+}
+
 // Meters makes each request's Meter. Like the limiter, it must only be used
 // while the server holds the twin.
 type Meters struct {
 	subjects Subjects
-	limits   *ratelimit.Limiter
+	limits   Limits
 	clock    Clock
 }
 
 // New returns Meters spending from limits.
-func New(subjects Subjects, limits *ratelimit.Limiter, clock Clock) *Meters {
+func New(subjects Subjects, limits Limits, clock Clock) *Meters {
 	return &Meters{subjects: subjects, limits: limits, clock: clock}
 }
 
 // Meter is one request's view of its caller's budgets.
 type Meter struct {
-	limits  *ratelimit.Limiter
+	limits  Limits
 	clock   Clock
 	subject ratelimit.Subject
 	caller  faults.Caller
@@ -94,7 +112,7 @@ func (m *Meter) Now() time.Time { return m.clock.Now() }
 
 // Budget is the caller's budget for a resource now.
 func (m *Meter) Budget(r ratelimit.Resource) (ratelimit.Budget, error) {
-	b, err := m.limits.Budget(m.subject, r, m.clock.Now())
+	b, err := m.limits.Budget(m.subject, r)
 	if err != nil {
 		return b, fmt.Errorf("budget: %w", err)
 	}
@@ -104,7 +122,7 @@ func (m *Meter) Budget(r ratelimit.Resource) (ratelimit.Budget, error) {
 // Spend takes cost from the caller's budget for a resource. A cost over what
 // is left wraps ratelimit.ErrExceeded and spends nothing.
 func (m *Meter) Spend(r ratelimit.Resource, cost int) (ratelimit.Budget, error) {
-	b, err := m.limits.Spend(m.subject, r, cost, m.clock.Now())
+	b, err := m.limits.Spend(m.subject, r, cost)
 	if err != nil {
 		return b, fmt.Errorf("spend: %w", err)
 	}
@@ -112,7 +130,12 @@ func (m *Meter) Spend(r ratelimit.Resource, cost int) (ratelimit.Budget, error) 
 }
 
 // Overview is every budget the caller has, for GET /rate_limit.
-func (m *Meter) Overview() []ratelimit.Budget { return m.limits.Overview(m.subject, m.clock.Now()) }
+func (m *Meter) Overview() []ratelimit.Budget { return m.limits.Overview(m.subject) }
+
+// Reported says the response shows the budget's numbers (GraphQL's
+// rateLimit), which depend on every request the twin has served: a read
+// trace of the request can't be verified.
+func (m *Meter) Reported() { m.limits.Reported() }
 
 // Limit is the caller's limit for a resource: what a scripted primary rate
 // limit reports as used up.
@@ -125,8 +148,15 @@ func (m *Meter) Limit(r ratelimit.Resource) int {
 // headers, if the caller has less than cost left of the resource, and
 // reports whether it did. GraphQL answers in its own shape.
 func (m *Meter) RefuseExhausted(w http.ResponseWriter, r ratelimit.Resource, cost int) (bool, error) {
+	ok, err := m.limits.Covers(m.subject, r, cost)
+	if err != nil {
+		return false, fmt.Errorf("budget: %w", err)
+	}
+	if ok {
+		return false, nil
+	}
 	b, err := m.Budget(r)
-	if err != nil || cost <= b.Remaining() {
+	if err != nil {
 		return false, err
 	}
 	faults.WritePrimary(w, faults.Request{

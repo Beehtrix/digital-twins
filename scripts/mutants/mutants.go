@@ -9,7 +9,7 @@ package main
 // class says where the bug is: rest and graphql are one API's rendering,
 // proj-rest a projection read only REST uses, proj-shared one both APIs use
 // (which agreement can't see when both APIs render it the same way), and
-// adversarial a bug built to sit where a tier's sample is thin. The others
+// adversarial a bug built to sit where a tier's selection is thin. The others
 // are the realistic mutants the scores count.
 //
 // gap, when set, says why no agreement run can kill the mutant, the

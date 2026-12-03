@@ -36,9 +36,12 @@ var ErrRouting = errors.New("route table and generated router disagree")
 
 // Clock gives the simulated time. The twin never reads the wall clock. The
 // server holds the twin (internal/twin) around every request, which is what
-// makes it safe to read a clock that isn't safe for concurrent use.
+// makes it safe to read a clock that isn't safe for concurrent use. Before
+// says whether now is before a time: a twin's clock records it as that
+// question, not as the moment, in the request's read trace (card 060).
 type Clock interface {
 	Now() time.Time
+	Before(t time.Time) bool
 }
 
 // Handler is the REST API as an http.Handler.
@@ -156,9 +159,9 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, path string, m *budget.Meter) {
 	op := x.op
 	header := r.Header.Get(versionHeader)
-	now := h.clock.Now()
-	version, err := selectVersion(header, now)
+	version, err := selectVersion(header, h.clock.Before)
 	if err != nil {
+		now := h.clock.Now() // the message lists the versions supported now
 		retired := errors.Is(err, ErrRetiredVersion)
 		status, message := http.StatusBadRequest, "Bad Request"
 		if retired {

@@ -11,7 +11,6 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
@@ -28,7 +27,7 @@ type injector struct {
 	twin   *twin.Twin
 	authn  *auth.Authenticator
 	meters *budget.Meters
-	clock  *clock.Clock
+	clock  twin.Clock
 }
 
 // inject counts the request against the rules and, if one fires, writes its

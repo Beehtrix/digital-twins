@@ -2,7 +2,7 @@
 
 > How the agreement suite's power and cost are measured: a mutation harness that scores which tier (`check`, `verify`, the exhaustive matrix) catches each of a list of realistic bugs, the gate on those scores, and the request counter (card 057).
 
-The [agreement tests](api-agreement.md) don't run everything everywhere. After a change step, `verify` compares only each entity's first variant in pages of 100, and `check` (`-short`) compares that as a sample of the viewers. [Agreement scaling](agreement-scaling.md) cuts more over time. Each cut is paired with a meter that fails if the cut loses what the suite catches. This is that meter.
+The [agreement tests](api-agreement.md) don't run everything everywhere. After a change step, `verify` compares only each entity's first variant in pages of 100, and `check` (`-short`) compares those cells but the ones whose [read traces](api-agreement.md#read-traces) still hold. [Agreement scaling](agreement-scaling.md) cuts more over time. Each cut is paired with a meter that fails if the cut loses what the suite catches. This is that meter.
 
 ## How it works
 
@@ -12,7 +12,7 @@ flowchart LR
   o --> x[agreement package over the exhaustive matrix]
   x --> c[every cell, passed or failed]
   x --> f[failures outside the matrix]
-  b[baseline: no mutation] --> s[-short's viewer sample at each seed]
+  b[baseline: no mutation] --> s[the cost of each cell]
   c --> sc{score each tier offline}
   f --> sc
   s --> sc
@@ -20,14 +20,16 @@ flowchart LR
 ```
 
 - **A mutant** is one deliberate bug, an exact text replacement in one file of the twin (`scripts/mutants/mutants.go`). It is built with `go test -overlay`, so the tree is never edited and mutants run side by side.
-- **One run per mutant, over the exhaustive matrix.** With `-agreement.exhaustive` the change tests compare every variant in every page size after every step, which no tier does, a `thenOnly` step's included (no tier compares the world after one; its cells are recorded as not `verify`'s). The run is of every package of the suite, its whole-suite checks and each [shard](api-agreement.md) (`go test ./internal/github/agreement/...`, card 059). With `-agreement.cells=DIR` each comparison of one viewer and one subject (a **cell**) runs in a subtest of its own and is written as a JSON line to its package's file, `DIR/<package>.jsonl` (the shard's name, or `agreement`): its test, step, entity, viewer kind, subject, variant, page size, requests (what it asked for, whether the server or the [memo](api-agreement.md) answered, so the count doesn't depend on which cells ran first), whether `verify` compares it, and whether it failed. The format is `Record` in [`cellfile`](../internal/github/agreement/cellfile/cellfile.go), a package of its own so the harness doesn't link the suite. The harness reads every package's file, and a run in which any package (as `go list` lists them) wrote none didn't build.
-- **The baseline** is the same run with no mutation. It must pass: every cell, every test. It also records, with `-agreement.samples=N`, the viewers `-short` compares each entity as after each step at seeds 1 to N and the shipped seed. They come from the very function `checkThrough` samples with, so the scores follow any change to the sample.
+- **One run per mutant, over the exhaustive matrix.** With `-agreement.exhaustive` the change tests compare every variant in every page size after every step, which no tier does, a `thenOnly` step's included (no tier compares the world after one; its cells are recorded as not `verify`'s). The run is of every package of the suite, its whole-suite checks and each [shard](api-agreement.md) (`go test ./internal/github/agreement/...`, card 059). With `-agreement.cells=DIR` each comparison of one viewer and one subject (a **cell**) runs in a subtest of its own and is written as a JSON line to its package's file, `DIR/<package>.jsonl` (the shard's name, or `agreement`): its test, step, entity, viewer kind, subject, variant, page size, requests (what it asked for, whether the server or the [memo](api-agreement.md) answered, so the count doesn't depend on which cells ran first), whether `verify` compares it, whether it failed, and, after a change, how `check` stands with it: whether it skips it because its read traces held (`Skip`), how many of its reads it answers from the cell's record (`Carried`), and whether the cell failed only the cross-check of such a read (`Missed`). The format is `Record` in [`cellfile`](../internal/github/agreement/cellfile/cellfile.go), a package of its own so the harness doesn't link the suite. The harness reads every package's file, and a run in which any package (as `go list` lists them) wrote none didn't build.
+- **The baseline** is the same run with no mutation. It must pass: every cell, every test, every cross-check. Its cells give each tier's cost.
 - **Scoring is offline.** A comparison only reads, so a cell's outcome doesn't depend on which other cells run. A tier kills a mutant if its selection holds a failed cell, or if the mutant fails something every tier runs: a step's own `then` checks, another test (`TestBumpRulesThroughTheAPIs`, `TestRESTVersionsAgree`, ...), or a base-world verdict (a stale declared difference, an unmapped REST key). Those show in `go test`'s output as failed tests that aren't a cell. The selections:
   - **exhaustive:** every cell;
   - **verify:** the cells `verify` compares (the whole base world, then the first variant in pages of 100 at every step, as every viewer);
-  - **check at seed s:** `verify`'s cells, after each step only as the viewers `-short` samples at seed s.
+  - **check at seed s:** `verify`'s cells, but after each step not those it skips (`Skip`) unless the canary picks them at seed s (`cellfile.Canary`, a hash of the seed and the cell), nor those that failed only in a read it answers from the record (`Missed`).
 
-The scores are of `check` at the shipped seed (`-agreement.seed`'s default, the one `mise run check` uses) and `check`'s kill rate over seeds 1 to N (200 by default): how likely a different seed would have been to catch it.
+Every tier keeps each cell's record as `check` keeps it (replaced when `check` runs the cell, carried on when it skips it), so the `Skip` a mutant's exhaustive run records is the decision `check` would make on that mutant, from the traces that mutant's code records. A mutant changes code, not inputs: the request path stays a deterministic function of its rows and conditions, so a cell `check` skips answers as its record does, and a mutant's failure in a skipped cell is a failure where `check` last ran it, or the cross-check's. That is why `check` can only miss what `verify` kills through the cross-check, which is what `Missed` and a skipped cell's failure score as `verify`'s alone.
+
+The scores are of `check` at the shipped seed (`-agreement.seed`'s default, the one `mise run check` uses) and `check`'s kill rate over seeds 1 to N (200 by default): how likely a different seed's canary would have been to catch it. Before card 060 the seed drew `check`'s viewer sample, so the rate measured the sample.
 
 ## Running it
 
@@ -53,18 +55,18 @@ The gate doesn't fail when `check`'s rate over other seeds falls, or when `verif
 
 ## Adding a mutant
 
-1. Add an entry to `mutants()` in `scripts/mutants/mutants.go`: an `id`, its `class` (`rest` or `graphql` for one API's rendering, `proj-rest` for a projection read only REST uses, `proj-shared` for one both use, `adversarial` for a bug built to sit where a sample is thin), the `file`, the exact `old` text (it must occur once) and its `new` text, and `bug`: one line naming the class of real bug it stands for.
+1. Add an entry to `mutants()` in `scripts/mutants/mutants.go`: an `id`, its `class` (`rest` or `graphql` for one API's rendering, `proj-rest` for a projection read only REST uses, `proj-shared` for one both use, `adversarial` for a bug built to sit where a tier's selection is thin), the `file`, the exact `old` text (it must occur once) and its `new` text, and `bug`: one line naming the class of real bug it stands for.
    - Model it on a bug this project had or could plausibly have, in the twin's code, not the tests'.
    - If no agreement run can kill it by design, give the `gap` too.
 2. Run `mise run mutants -- -only <id>` (it reuses the other runs' last results in `.mutants/`, or run everything), and commit `scores.txt` with it.
 
 ## The rule for cards
 
-A card that changes what the agreement suite selects, samples or skips (sampling, memos, sharding, skipped steps, read traces) runs `mise run mutants` and records its table in the card's Outcome. If it changes how `check` decides what to run in a way other than the viewer sample, it also makes the recorder say what `check` would run (`recordSamples` in `cells_test.go`), so the scores stay true.
+A card that changes what the agreement suite selects, samples or skips (sampling, memos, sharding, skipped steps, read traces) runs `mise run mutants` and records its table in the card's Outcome. If it changes how `check` decides what to run, it also makes the recorder say what `check` would run (as `Skip`, `Carried` and `Missed` do), so the scores stay true.
 
-Card 058's changes keep the scores true this way: the memo answers a repeated read with the bytes the server gave, so every comparison and every cell still happens; a `thenOnly` step is compared only under `-agreement.exhaustive`, with its cells marked as not `verify`'s (and so not `check`'s); and the step actors are part of `sampleViewers`, which `-agreement.samples` records.
+Card 058's changes keep the scores true this way: the memo answers a repeated read with the bytes the server gave, so every comparison and every cell still happens; a `thenOnly` step is compared only under `-agreement.exhaustive`, with its cells marked as not `verify`'s (and so not `check`'s); and the step actors were part of the viewer sample, which `-agreement.samples` recorded until card 060.
 
-Card 059's shards keep them true too: each entity is compared whole in one package, so every cell still runs, with the same requests asked for (a cell counts what it asks, whether its shard's memo or the server answers); each package writes its own cells and samples, and the scorer reads them all; and each step's own `then` checks run once, in `internal/github/agreement`, under the same test names (`TestAgreementUnderChange/what_each_change_shows/...`). The scores file was byte-identical.
+Card 059's shards keep them true too: each entity is compared whole in one package, so every cell still runs, with the same requests asked for (a cell counts what it asks, whether its shard's memo or the server answers); each package writes its own cells, and the scorer reads them all; and each step's own `then` checks run once, in `internal/github/agreement`, under the same test names (`TestAgreementUnderChange/what_each_change_shows/...`). The scores file was byte-identical.
 
 ## The request counter
 
@@ -88,5 +90,7 @@ Measured 2026-12-03:
 | `-short`, card 058 | 114,278 | 74,588 | 39,093 | 597 | 34,835 |
 | full, card 059 (nine packages, summed) | 205,838 | 124,182 | 80,643 | 1,013 | 74,530 |
 | `-short`, card 059 | 114,704 | 74,608 | 39,093 | 1,003 | 34,815 |
+| full, card 060 | 205,846 | 124,185 | 80,643 | 1,018 | 106,270 |
+| `-short`, card 060 (every viewer, read traces) | 84,525 | 57,531 | 25,983 | 1,011 | 63,365 |
 
-Card 057's REST and GraphQL counts are the same as branch `inv-measure`'s, which counted 233,397 and 107,760 with its control requests. Card 058's `-short` includes each step's actors in the sample, about 3,600 requests. Card 059's shards ask for exactly what one process asked for: the memo answers 25 fewer reads (20 under `-short`) and the server serves those, since entities that share requests share a shard. Control requests rise by about 400, as each package's pools make their own steps.
+Card 057's REST and GraphQL counts are the same as branch `inv-measure`'s, which counted 233,397 and 107,760 with its control requests. Card 058's `-short` includes each step's actors in the sample, about 3,600 requests. Card 059's shards ask for exactly what one process asked for: the memo answers 25 fewer reads (20 under `-short`) and the server serves those, since entities that share requests share a shard. Control requests rise by about 400, as each package's pools make their own steps. Card 060's full run asks for what 059's did, and the memo answers 31,740 more reads: each change test's pass over the base world, which records every cell's read traces, is answered by what the base world asked (`baseMemo`). Its `-short` compares every viewer after each step, not a sample, and still sends 26,437 change-step requests against 059's 56,624 (the full run's are 147,758); a cell's skipped reads aren't counted anywhere, as they are never asked. With `AGREEMENT_STATS` the counter also prints, per change step, how many cells there were, how many had traces that held, how many `check` skipped, how many reads it answered from a record, and how many distinct statements it ran to verify them.

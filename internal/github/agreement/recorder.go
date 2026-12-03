@@ -6,10 +6,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,9 +26,8 @@ import (
 // in every page size after every step, not only verify's first variant in
 // pages of 100, so one run records the whole matrix.
 var (
-	cellsDir    = flag.String("agreement.cells", "", "write every comparison cell of the agreement tests to DIR/<package>.jsonl, as JSON lines (scripts/mutants)")
-	exhaustive  = flag.Bool("agreement.exhaustive", false, "compare every variant and page size after every change step, not only the first variant in pages of 100")
-	sampleSeeds = flag.Int("agreement.samples", 0, "with -agreement.cells, also record the viewers -short samples at seeds 1 to N and the shipped seed")
+	cellsDir   = flag.String("agreement.cells", "", "write every comparison cell of the agreement tests to DIR/<package>.jsonl, as JSON lines (scripts/mutants)")
+	exhaustive = flag.Bool("agreement.exhaustive", false, "compare every variant and page size after every change step, not only the first variant in pages of 100")
 )
 
 var errCells = errors.New("agreement cell file")
@@ -110,15 +107,43 @@ func topTest(name string) string {
 // compareCell is compareOne and, when recording, its cell: run in a subtest
 // of its own on a client of its own, so its outcome (a read's t.Errorf or
 // t.Fatal included) and its requests are its own.
-func (e entity) compareCell(t *testing.T, cl *client, c cast, v world.Viewer, s string, p part, rep *outcomeReport) {
+//
+// After a change step, with ch, the cell's read traces decide (traces.go):
+// check skips a cell whose traces still hold, unless the canary picks it,
+// and every tier cross-checks a cell it runs whose traces held against its
+// record. A cell that runs with a record carries its reads whose traces
+// hold (carry): check answers them from the record, the others cross-check
+// them. A skipped cell is recorded as one, with Skip, and counts as
+// compared: its verdict is its record's.
+func (e entity) compareCell(t *testing.T, cl *client, c cast, v world.Viewer, s string, p part, rep *outcomeReport, ch *chain) {
 	t.Helper()
-	if !recording() {
-		e.compareOne(t, cl, c, v, s, p.variant, rep)
-		return
-	}
+	x := tracedCell(t, cl, c, ch, e.name, v, s, p)
+	countCell(cl, x)
 	rec := cellfile.Record{
 		Kind: cellfile.KindCell, Test: topTest(t.Name()), Step: cl.at, Entity: e.name, Viewer: v.Kind, Subject: s,
-		Variant: p.variant.name, Size: p.size, Verify: p.verify, Failed: true,
+		Variant: p.variant.name, Size: p.size, Verify: p.verify, Failed: true, Skip: x.skip,
+	}
+	if x.skip && testing.Short() && !x.canary {
+		rep.compared++
+		if recording() {
+			rec.Failed = false
+			cells.write(rec, false)
+		}
+		return
+	}
+	label := e.label(v, s, p.variant)
+	cy := x.carrying(label)
+	compare := func(t *testing.T, cl *client) {
+		t.Helper()
+		now := &cellTrace{}
+		cl.cell, cl.carry = now, cy
+		defer func() { cl.cell, cl.carry = nil, nil }()
+		e.compareOne(t, cl, c, v, s, p.variant, rep)
+		x.keep(t, label, cl.at, now)
+	}
+	if !recording() {
+		compare(t, cl)
+		return
 	}
 	written := false
 	passed := t.Run(cellfile.CellSubtest, func(t *testing.T) {
@@ -127,19 +152,21 @@ func (e entity) compareCell(t *testing.T, cl *client, c cast, v world.Viewer, s 
 		cc.facts = cl.facts // the conditions read for this twin state (conditions.go)
 		finished := false
 		defer func() {
-			rec.Requests = cc.requests
+			rec.Requests, rec.Carried = cc.requests, cc.carried
 			if !finished {
 				// A t.Fatal, or a panic, which ends the process before
 				// closeCells: write the failure out now.
+				rec.Missed = cy != nil && cy.missed
 				cells.write(rec, true)
 				written = true
 			}
 		}()
-		e.compareOne(t, cc, c, v, s, p.variant, rep)
+		compare(t, cc)
 		finished = true
 	})
 	if !written {
 		rec.Failed = !passed
+		rec.Missed = cy != nil && cy.missed
 		cells.write(rec, false)
 	}
 }
@@ -157,30 +184,4 @@ func (e entity) verdictCell(t *testing.T, reps []outcomeReport, requireUsed bool
 		t.Helper()
 		e.verdict(t, reps, requireUsed)
 	})
-}
-
-// recordSamples writes, when recording with -agreement.samples, the viewer
-// kinds -short compares an entity as after each step of t's change test at
-// seeds 1 to N and the shipped seed. sample is the very function
-// checkThrough samples with, so the harness scores what -short runs.
-func recordSamples(t *testing.T, entity string, sample func(seed uint64) []map[string]bool) {
-	t.Helper()
-	if !recording() || *sampleSeeds <= 0 {
-		return
-	}
-	seeds := make([]uint64, 0, *sampleSeeds+1)
-	for s := range *sampleSeeds {
-		seeds = append(seeds, uint64(s+1))
-	}
-	if shipped, err := strconv.ParseUint(flag.Lookup("agreement.seed").DefValue, 10, 64); err == nil && !slices.Contains(seeds, shipped) {
-		seeds = append(seeds, shipped)
-	}
-	for _, seed := range seeds {
-		steps := sample(seed)
-		viewers := make([][]string, len(steps))
-		for i, kinds := range steps {
-			viewers[i] = slices.Sorted(maps.Keys(kinds))
-		}
-		cells.write(cellfile.Record{Kind: cellfile.KindSample, Test: topTest(t.Name()), Entity: entity, Seed: seed, Viewers: viewers}, false)
-	}
 }

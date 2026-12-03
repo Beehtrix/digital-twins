@@ -32,46 +32,57 @@ type place struct {
 	verify bool
 }
 
-// sampleKey names one -short sample: a change test's entity at a seed.
-type sampleKey struct {
-	test, entity string
-	seed         uint64
+// cell is one recorded cell, as far as scoring cares: its place, and how
+// check (-short) stands with it after a change (card 060).
+type cell struct {
+	p place
+	// key names it for the canary (cellfile.CellKey).
+	key string
+	// skip: check skips it, its read traces holding, unless the canary picks
+	// it. missed: it failed only in what check doesn't send, a read check
+	// answers from its record (cellfile.Record.Missed).
+	skip, missed bool
+	// requests is what the cell asks, and carried those check answers from
+	// its record.
+	requests, carried int
 }
 
-// baseline is what the unmutated run says about the matrix: its cost by
-// place, and the viewers -short samples.
+func cellOf(r cellfile.Record) cell {
+	return cell{
+		p: placeOf(r), key: cellfile.CellKey(r.Test, r.Step, r.Entity, r.Viewer, r.Subject),
+		skip: r.Skip, missed: r.Missed, requests: r.Requests, carried: r.Carried,
+	}
+}
+
+// baseline is what the unmutated run says about the matrix: its cells.
 type baseline struct {
-	shipped  uint64
-	cells    int
-	requests map[place]int
-	samples  map[sampleKey][][]string
-	seeds    []uint64 // the seeds sampled, besides the shipped one
+	shipped uint64
+	cells   []cell
+	seeds   []uint64 // the seeds check is scored at, besides the shipped one
 }
 
 // outcome is what one mutant's run failed.
 type outcome struct {
-	failed   map[place]bool
+	failed   []cell
 	alwaysOn []string // failures outside the matrix, which every tier runs
 	crashed  bool
 }
 
-// inCheck says whether -short at seed compares the cell's place: verify's
-// parts, as the viewers its sample deals after each change.
-func (b *baseline) inCheck(p place, seed uint64) (bool, error) {
-	if !p.verify {
-		return false, nil
+// inCheck says whether -short at seed compares a cell, and sees what made it
+// fail if it failed: verify's parts, but after a change only the cells whose
+// read traces don't hold, and those the canary picks at seed. A cell that
+// failed only in a read check answers from its record isn't seen, unless the
+// canary runs it whole.
+func inCheck(c cell, seed uint64) bool {
+	switch {
+	case !c.p.verify:
+		return false
+	case c.p.step == 0:
+		return true
+	case c.skip:
+		return cellfile.Canary(seed, c.key)
 	}
-	if p.step == 0 {
-		return true, nil
-	}
-	steps, ok := b.samples[sampleKey{p.test, p.entity, seed}]
-	if !ok {
-		return false, fmt.Errorf("%w: no -short sample of %s in %s at seed %d (checkThrough records them)", errScore, p.entity, p.test, seed)
-	}
-	if p.step > len(steps) {
-		return false, fmt.Errorf("%w: %s in %s: step %d, but the sample has %d", errScore, p.entity, p.test, p.step, len(steps))
-	}
-	return slices.Contains(steps[p.step-1], p.viewer), nil
+	return !c.missed
 }
 
 // failLine is a test go test reports failed.
@@ -135,21 +146,16 @@ func placeOf(r cellfile.Record) place {
 	return place{test: r.Test, step: r.Step, entity: r.Entity, viewer: r.Viewer, verify: r.Verify}
 }
 
-// readBaseline reads the unmutated run, which must have sampled -short at
-// seeds 1 to seeds.
+// readBaseline reads the unmutated run, and scores check at seeds 1 to
+// seeds besides the shipped one.
 func readBaseline(dir string, seeds int) (*baseline, outcome, error) {
-	b := &baseline{requests: map[place]int{}, samples: map[sampleKey][][]string{}}
-	sampled := map[uint64]bool{}
+	b := &baseline{}
 	err := readRecords(cellsDir(dir, baselineID), func(r cellfile.Record) error {
 		switch r.Kind {
 		case cellfile.KindMeta:
 			b.shipped = r.ShippedSeed
 		case cellfile.KindCell:
-			b.cells++
-			b.requests[placeOf(r)] += r.Requests
-		case cellfile.KindSample:
-			b.samples[sampleKey{r.Test, r.Entity, r.Seed}] = r.Viewers
-			sampled[r.Seed] = true
+			b.cells = append(b.cells, cellOf(r))
 		}
 		return nil
 	})
@@ -159,11 +165,6 @@ func readBaseline(dir string, seeds int) (*baseline, outcome, error) {
 	for s := range uint64(max(seeds, 0)) {
 		b.seeds = append(b.seeds, s+1)
 	}
-	for _, s := range append([]uint64{b.shipped}, b.seeds...) {
-		if !sampled[s] {
-			return nil, outcome{}, fmt.Errorf("%w: the baseline has no -short sample at seed %d: run it again with -seeds %d", errScore, s, seeds)
-		}
-	}
 	o, err := readOutcome(dir, baselineID)
 	return b, o, err
 }
@@ -171,10 +172,10 @@ func readBaseline(dir string, seeds int) (*baseline, outcome, error) {
 // readOutcome reads a run's failed cells and, from go test's output, the
 // failures outside the matrix.
 func readOutcome(dir, id string) (outcome, error) {
-	o := outcome{failed: map[place]bool{}}
+	o := outcome{}
 	err := readRecords(cellsDir(dir, id), func(r cellfile.Record) error {
 		if r.Kind == cellfile.KindCell && r.Failed {
-			o.failed[placeOf(r)] = true
+			o.failed = append(o.failed, cellOf(r))
 		}
 		return nil
 	})
@@ -249,7 +250,10 @@ type report struct {
 	// costs are the requests each tier makes after a change; base is the
 	// base world's, which every tier runs whole.
 	base, exhaustiveCost, verifyCost, checkCost int
-	baseFail                                    []string
+	// changed are verify's cells after a change, skipped those check skips
+	// (their read traces held), and canaries those it compares anyway.
+	changed, skipped, canaries int
+	baseFail                   []string
 }
 
 func scoreDir(dir string, ms []mutant, seeds int) (*report, error) {
@@ -265,18 +269,16 @@ func scoreDir(dir string, ms []mutant, seeds int) (*report, error) {
 		}
 		outs[m.id] = o
 	}
-	return score(b, ms, outs)
+	return score(b, ms, outs), nil
 }
 
 // score scores each mutant's outcome against the baseline.
-func score(b *baseline, ms []mutant, outs map[string]outcome) (*report, error) {
+func score(b *baseline, ms []mutant, outs map[string]outcome) *report {
 	rep := &report{b: b}
-	if err := rep.costs(); err != nil {
-		return nil, err
-	}
+	rep.costs()
 	bo := outs[baselineID]
-	for p := range bo.failed {
-		rep.baseFail = append(rep.baseFail, fmt.Sprintf("%s step %d %s as %s", p.test, p.step, p.entity, p.viewer))
+	for _, c := range bo.failed {
+		rep.baseFail = append(rep.baseFail, fmt.Sprintf("%s step %d %s as %s", c.p.test, c.p.step, c.p.entity, c.p.viewer))
 	}
 	slices.Sort(rep.baseFail)
 	rep.baseFail = append(rep.baseFail, bo.alwaysOn...)
@@ -284,87 +286,72 @@ func score(b *baseline, ms []mutant, outs map[string]outcome) (*report, error) {
 		rep.baseFail = append(rep.baseFail, "it crashed")
 	}
 	for _, m := range ms {
-		r, err := b.scoreOne(m, outs[m.id])
-		if err != nil {
-			return nil, err
-		}
-		rep.rows = append(rep.rows, r)
+		rep.rows = append(rep.rows, b.scoreOne(m, outs[m.id]))
 	}
-	return rep, nil
+	return rep
 }
 
-// costs sums the requests of each tier's selection.
-func (r *report) costs() error {
-	for p, n := range r.b.requests {
-		in, err := r.b.inCheck(p, r.b.shipped)
-		if err != nil {
-			return err
-		}
-		if p.step == 0 {
-			r.base += n
+// costs sums the requests of each tier's selection: check's are those it
+// sends at the shipped seed, without the reads it answers from a record.
+func (r *report) costs() {
+	for _, c := range r.b.cells {
+		if c.p.step == 0 {
+			r.base += c.requests
 			continue
 		}
-		r.exhaustiveCost += n
-		if p.verify {
-			r.verifyCost += n
+		r.exhaustiveCost += c.requests
+		if !c.p.verify {
+			continue
 		}
-		if in {
-			r.checkCost += n
+		r.verifyCost += c.requests
+		r.changed++
+		switch {
+		case !c.skip:
+			r.checkCost += c.requests - c.carried
+		case cellfile.Canary(r.b.shipped, c.key):
+			r.skipped++
+			r.canaries++
+			r.checkCost += c.requests
+		default:
+			r.skipped++
 		}
 	}
-	return nil
 }
 
 // scoreOne is which tiers kill a mutant.
-func (b *baseline) scoreOne(m mutant, o outcome) (row, error) {
+func (b *baseline) scoreOne(m mutant, o outcome) row {
 	always := len(o.alwaysOn) > 0
 	r := row{m: m, alwaysOn: o.alwaysOn, crashed: o.crashed, where: where(o.failed)}
 	r.exhaustive = always || len(o.failed) > 0
-	r.verify = always || slices.ContainsFunc(slices.Collect(maps.Keys(o.failed)), func(p place) bool { return p.verify })
-	var err error
-	if r.check, err = b.checkKills(o, always, b.shipped); err != nil {
-		return r, err
-	}
+	r.verify = always || slices.ContainsFunc(o.failed, func(c cell) bool { return c.p.verify })
+	r.check = checkKills(o, always, b.shipped)
 	for _, s := range b.seeds {
-		k, err := b.checkKills(o, always, s)
-		if err != nil {
-			return r, err
-		}
-		if k {
+		if checkKills(o, always, s) {
 			r.checkKills++
 		} else if len(r.missed) < 5 {
 			r.missed = append(r.missed, s)
 		}
 	}
-	return r, nil
+	return r
 }
 
 // checkKills is whether -short at seed kills a mutant.
-func (b *baseline) checkKills(o outcome, always bool, seed uint64) (bool, error) {
-	if always {
-		return true, nil
-	}
-	for p := range o.failed {
-		in, err := b.inCheck(p, seed)
-		if err != nil || in {
-			return in, err
-		}
-	}
-	return false, nil
+func checkKills(o outcome, always bool, seed uint64) bool {
+	return always || slices.ContainsFunc(o.failed, func(c cell) bool { return inCheck(c, seed) })
 }
 
 // where summarises where a mutant's failed cells are.
-func where(failed map[place]bool) string {
+func where(failed []cell) string {
 	if len(failed) == 0 {
 		return ""
 	}
 	steps, viewers := map[string]bool{}, map[string]bool{}
-	for p := range failed {
-		if p.step == 0 {
+	for _, c := range failed {
+		if c.p.step == 0 {
 			return "base world"
 		}
-		steps[fmt.Sprintf("%s:%02d", strings.TrimPrefix(p.test, "TestAgreement"), p.step)] = true
-		viewers[p.viewer] = true
+		steps[fmt.Sprintf("%s:%02d", strings.TrimPrefix(c.p.test, "TestAgreement"), c.p.step)] = true
+		viewers[c.p.viewer] = true
 	}
 	vs := slices.Sorted(maps.Keys(viewers))
 	v := strings.Join(vs, ", ")
@@ -413,8 +400,9 @@ func (r *report) String() string {
 	var sb strings.Builder
 	n := len(r.b.seeds)
 	fmt.Fprintf(&sb, "Agreement mutation scores, written by mise run mutants (scripts/mutants, docs/mutation.md). Don't edit by hand.\n\n")
-	fmt.Fprintf(&sb, "The exhaustive matrix is %d cells. Requests after a change, by tier (the base world, %d, runs whole in every tier):\n", r.b.cells, r.base)
-	fmt.Fprintf(&sb, "  exhaustive %d, verify %d, check at seed %d %d\n\n", r.exhaustiveCost, r.verifyCost, r.b.shipped, r.checkCost)
+	fmt.Fprintf(&sb, "The exhaustive matrix is %d cells. Requests after a change, by tier (the base world, %d, runs whole in every tier):\n", len(r.b.cells), r.base)
+	fmt.Fprintf(&sb, "  exhaustive %d, verify %d, check at seed %d %d\n", r.exhaustiveCost, r.verifyCost, r.b.shipped, r.checkCost)
+	fmt.Fprintf(&sb, "After a change check compares verify's cells but the %d of %d whose read traces held, of which the canary compares %d at seed %d.\n\n", r.skipped, r.changed, r.canaries, r.b.shipped)
 	r.writeSums(&sb)
 	rows := slices.Clone(r.rows)
 	slices.SortStableFunc(rows, func(a, b row) int {

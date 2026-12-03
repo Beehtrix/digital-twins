@@ -1,0 +1,189 @@
+package twin
+
+// Read traces (card 060, internal/readtrace): what one API request read, so
+// a test can tell whether it would answer the same in a later state.
+//
+// The projection records the request's SQL (internal/projection). The twin
+// records the rest, the inputs a request reads in Go, through the Clock and
+// Limits it hands the server: it is their only way in (a lint rule keeps the
+// handlers off *clock.Clock and *ratelimit.Limiter, .golangci.yml). Each read
+// is recorded as a condition that Verify asks again:
+//
+//   - Clock.Before(at) as "now is before at" (or not): REST's version
+//     selection, so a request isn't tied to the moment it was made;
+//   - Clock.Now() as "now is exactly this": every other use of the time;
+//   - a budget that covers a cost, as "the caller has cost left";
+//   - the budget's numbers themselves (GET /rate_limit, GraphQL's
+//     rateLimit), a fault rule matching the request, or a budget that
+//     refuses it make the trace incomplete: those depend on every request
+//     the twin has served, which no state of the log holds.
+//
+// A new Go-side input a handler reads must come through here too, recorded
+// the same way, or the verify tier's cross-check fails on the first step it
+// changes (docs/api-agreement.md, "Read traces").
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
+	"github.com/jay-aye-see-kay/digital-twins/internal/readtrace"
+)
+
+// Traced is Exclusive with tr recording what fn reads: its SQL, the clock
+// and the budgets. A nil tr is Exclusive.
+func (t *Twin) Traced(tr *readtrace.Trace, fn func() error) error {
+	if tr == nil {
+		return t.Exclusive(fn)
+	}
+	return t.Exclusive(func() error {
+		t.trace.Store(tr)
+		t.proj.Trace(tr)
+		defer func() {
+			t.proj.Trace(nil)
+			t.trace.Store(nil)
+		}()
+		return fn()
+	})
+}
+
+// Verify says whether tr holds now: "" if every statement it ran returns the
+// rows it read and every condition on the clock and the budgets holds, or
+// the first input that doesn't. seen holds the rows of statements already
+// run in this state, and gets those Verify runs (it must be of this twin's
+// state).
+func (t *Twin) Verify(ctx context.Context, tr *readtrace.Trace, seen *readtrace.Seen) (string, error) {
+	var miss string
+	err := t.Exclusive(func() error {
+		var err error
+		miss, err = tr.Verify(verifier{t: t, ctx: ctx, seen: seen})
+		return err //nolint:wrapcheck // wrapped below
+	})
+	if err != nil {
+		return "", fmt.Errorf("verify trace: %w", err)
+	}
+	return miss, nil
+}
+
+// verifier is a state of the twin, as Verify asks it. The caller holds the
+// twin.
+type verifier struct {
+	t    *Twin
+	ctx  context.Context //nolint:containedctx // lives for one Verify call
+	seen *readtrace.Seen
+}
+
+func (v verifier) Rows(query string, args []any) ([]readtrace.Row, error) {
+	return v.seen.Rows(query, args, func() ([]readtrace.Row, error) { //nolint:wrapcheck // the projection's own error
+		return v.t.proj.Rows(v.ctx, query, args)
+	})
+}
+
+func (v verifier) Now() time.Time { return v.t.clock.Now() }
+
+func (v verifier) Covers(b readtrace.Budget) (bool, error) {
+	got, err := v.t.limits.Budget(ratelimit.Subject{Kind: ratelimit.Kind(b.Kind), Key: b.Key}, ratelimit.Resource(b.Resource), v.t.clock.Now())
+	if err != nil {
+		return false, fmt.Errorf("budget: %w", err)
+	}
+	return b.Cost <= got.Remaining(), nil
+}
+
+// recording is the trace of the request being served, or nil.
+func (t *Twin) recording() *readtrace.Trace { return t.trace.Load() }
+
+// Clock is the twin's clock as API handlers read it: each read is recorded
+// in the request's trace, if it has one. Only use it inside Exclusive.
+type Clock struct{ t *Twin }
+
+// Now is the clock's now, recorded as a read of the exact moment.
+func (c Clock) Now() time.Time {
+	now := c.t.clock.Now()
+	if tr := c.t.recording(); tr != nil {
+		tr.ClockIs(now)
+	}
+	return now
+}
+
+// Before says whether now is before at, recorded as that question: the
+// answer holds for every later now on the same side of at.
+func (c Clock) Before(at time.Time) bool {
+	before := c.t.clock.Now().Before(at)
+	if tr := c.t.recording(); tr != nil {
+		tr.ClockBefore(at, before)
+	}
+	return before
+}
+
+// Limits are the twin's rate-limit budgets as API handlers spend them
+// (internal/github/budget), at the clock's now, each read recorded in the
+// request's trace. Only use them inside Exclusive: requests spend them in
+// the order the twin serialises them.
+type Limits struct{ t *Twin }
+
+func (l Limits) subject(s ratelimit.Subject, r ratelimit.Resource, cost int) readtrace.Budget {
+	return readtrace.Budget{Kind: int(s.Kind), Key: s.Key, Resource: string(r), Cost: cost}
+}
+
+// Covers says whether s has cost left of r, recorded as that condition, or
+// as making the trace incomplete if it hasn't (the refusal shows the
+// budget's numbers).
+func (l Limits) Covers(s ratelimit.Subject, r ratelimit.Resource, cost int) (bool, error) {
+	b, err := l.t.limits.Budget(s, r, l.t.clock.Now())
+	if err != nil {
+		return false, fmt.Errorf("budget: %w", err)
+	}
+	ok := cost <= b.Remaining()
+	if tr := l.t.recording(); tr != nil {
+		if ok {
+			tr.Covers(l.subject(s, r, cost))
+		} else {
+			tr.Incomplete(fmt.Sprintf("the %s budget refused the request", r))
+		}
+	}
+	return ok, nil
+}
+
+// Spend takes cost from s's budget of r (ratelimit.Limiter.Spend), recorded
+// as needing the budget to cover it. The budget it returns goes into the
+// response's headers, which a comparison doesn't read; a handler that puts
+// it in the body says so (Reported).
+func (l Limits) Spend(s ratelimit.Subject, r ratelimit.Resource, cost int) (ratelimit.Budget, error) {
+	b, err := l.t.limits.Spend(s, r, cost, l.t.clock.Now())
+	if tr := l.t.recording(); tr != nil {
+		switch {
+		case err != nil:
+			tr.Incomplete(fmt.Sprintf("spending %s failed: %v", r, err))
+		case cost > 0:
+			tr.Covers(l.subject(s, r, cost))
+		}
+	}
+	return b, err //nolint:wrapcheck // the limiter's own answer, as budget wraps it
+}
+
+// Budget is s's budget of r now. Its numbers depend on every request
+// served, so a request that reads them can't be verified.
+func (l Limits) Budget(s ratelimit.Subject, r ratelimit.Resource) (ratelimit.Budget, error) {
+	l.Reported()
+	return l.t.limits.Budget(s, r, l.t.clock.Now()) //nolint:wrapcheck // as Spend
+}
+
+// Overview is every budget s has, for GET /rate_limit: as Budget.
+func (l Limits) Overview(s ratelimit.Subject) []ratelimit.Budget {
+	l.Reported()
+	return l.t.limits.Overview(s, l.t.clock.Now())
+}
+
+// Limit is a kind of caller's limit for a resource: configuration, the same
+// in every state.
+func (l Limits) Limit(k ratelimit.Kind, r ratelimit.Resource) (int, bool) {
+	return l.t.limits.Limit(k, r)
+}
+
+// Reported records that the response shows a budget's numbers.
+func (l Limits) Reported() {
+	if tr := l.t.recording(); tr != nil {
+		tr.Incomplete("the response shows the rate-limit budget")
+	}
+}

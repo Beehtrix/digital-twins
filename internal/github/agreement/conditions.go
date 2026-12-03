@@ -67,9 +67,11 @@ func (x situation) access(repo string) access { return x.accessOf(x.viewer, repo
 
 func (x situation) accessOf(v world.Viewer, repo string) access {
 	key := v.Login + " " + repo
-	if a, ok := x.cl.facts.access[key]; ok {
-		return a
+	if f, ok := x.cl.facts.access[key]; ok {
+		x.cl.cell.add(f.reqs...) // the cell depends on what the fact was read from (traces.go)
+		return f.access
 	}
+	start := x.cl.cell.mark()
 	a := access{level: "NONE"}
 	if r := x.cl.get(v, "/repos/"+repo); r.status == http.StatusOK {
 		b := obj(r.body)
@@ -80,9 +82,9 @@ func (x situation) accessOf(v world.Viewer, repo string) access {
 		}
 	}
 	if x.cl.facts.access == nil {
-		x.cl.facts.access = map[string]access{}
+		x.cl.facts.access = map[string]accessFact{}
 	}
-	x.cl.facts.access[key] = a
+	x.cl.facts.access[key] = accessFact{access: a, reqs: x.cl.cell.since(start)}
 	return a
 }
 
@@ -119,9 +121,11 @@ func (x situation) mayReadMemberships(org string) bool {
 // over REST as the base world's owner (the members and pending members
 // entities compare these lists with GraphQL's).
 func (x situation) roles(org string) (map[string]string, bool) {
-	if r, ok := x.cl.facts.roles[org]; ok {
-		return r, r != nil
+	if f, ok := x.cl.facts.roles[org]; ok {
+		x.cl.cell.add(f.reqs...)
+		return f.roles, f.roles != nil
 	}
+	start := x.cl.cell.mark()
 	owner := viewerNamed(world.Owner)
 	var roles map[string]string
 	for _, l := range []struct{ path, role string }{
@@ -142,9 +146,9 @@ func (x situation) roles(org string) (map[string]string, bool) {
 		}
 	}
 	if x.cl.facts.roles == nil {
-		x.cl.facts.roles = map[string]map[string]string{}
+		x.cl.facts.roles = map[string]rolesFact{}
 	}
-	x.cl.facts.roles[org] = roles
+	x.cl.facts.roles[org] = rolesFact{roles: roles, reqs: x.cl.cell.since(start)}
 	return roles, roles != nil
 }
 
@@ -157,8 +161,34 @@ func (x situation) hasScope(scope string) bool {
 	return slices.Contains(world.Scopes(x.gqlViewer.Login), scope)
 }
 
-// facts memoises what conditions read, for one client (one twin state).
+// isOrg says whether a name is an organisation in the log, as the cast
+// has it, and records the question in the cell: a cell whose answer changes
+// isn't skipped (traces.go).
+func (x situation) isOrg(name string) bool {
+	is := slices.Contains(x.cast.orgs, name)
+	if c := x.cl.cell; c != nil {
+		if c.orgs == nil {
+			c.orgs = map[string]bool{}
+		}
+		c.orgs[name] = is
+	}
+	return is
+}
+
+// facts memoises what conditions read, for one client (one twin state),
+// with the requests each was read from: a cell that reuses a fact depends
+// on them as if it had asked them (traces.go).
 type facts struct {
-	access map[string]access
-	roles  map[string]map[string]string
+	access map[string]accessFact
+	roles  map[string]rolesFact
+}
+
+type accessFact struct {
+	access access
+	reqs   []reqRecord
+}
+
+type rolesFact struct {
+	roles map[string]string
+	reqs  []reqRecord
 }

@@ -32,7 +32,7 @@ func connOf(t *testing.T, db *sql.DB, fn func(*stmtConn)) {
 
 func testDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db := openDB("file::memory:?_pragma=foreign_keys(1)")
+	db := openDB("file::memory:?_pragma=foreign_keys(1)", nil)
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 	db.SetConnMaxLifetime(0)
@@ -186,6 +186,13 @@ func TestDriverIsModerncs(t *testing.T) {
 	s, ok := ds.(innerStmt)
 	if !ok {
 		t.Fatalf("%T lacks what stmtConn uses", ds)
+	}
+	// A traced statement (observedStmt, trace.go) forwards only innerStmt.
+	if _, ok := ds.(driver.NamedValueChecker); ok {
+		t.Errorf("%T checks named values; observedStmt must forward that", ds)
+	}
+	if _, ok := ds.(driver.ColumnConverter); ok { //nolint:staticcheck // checking the deprecated interface is absent
+		t.Errorf("%T converts columns; observedStmt must forward that", ds)
 	}
 	r, err := s.QueryContext(context.Background(), nil)
 	if err != nil {

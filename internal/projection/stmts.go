@@ -28,6 +28,10 @@ const maxCachedStatements = 2048
 // request (gqlgen resolves fields concurrently), hence the lock.
 type stmtCache struct {
 	db *sql.DB
+	// slot is the trace of the request being served, if any: each statement
+	// this runs is marked as the read path's, so its rows go to the trace
+	// (trace.go).
+	slot *traceSlot
 
 	mu    sync.Mutex
 	stmts map[string]*sql.Stmt
@@ -35,8 +39,16 @@ type stmtCache struct {
 
 var _ ReadDB = (*stmtCache)(nil)
 
-func newStmtCache(db *sql.DB) *stmtCache {
-	return &stmtCache{db: db, stmts: map[string]*sql.Stmt{}}
+func newStmtCache(db *sql.DB, slot *traceSlot) *stmtCache {
+	return &stmtCache{db: db, slot: slot, stmts: map[string]*sql.Stmt{}}
+}
+
+// traced marks ctx as the read path's, when a request is traced.
+func (c *stmtCache) traced(ctx context.Context) context.Context {
+	if t := c.slot.current(); t != nil {
+		return observing(ctx, t)
+	}
+	return ctx
 }
 
 // prepared is the statement for query, prepared now if it isn't yet, or nil
@@ -61,6 +73,7 @@ func (c *stmtCache) prepared(ctx context.Context, query string) *sql.Stmt {
 
 // QueryContext runs query as a prepared statement.
 func (c *stmtCache) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	ctx = c.traced(ctx)
 	if s := c.prepared(ctx, query); s != nil { //nolint:sqlclosecheck // the cache owns it (close)
 		return s.QueryContext(ctx, args...) //nolint:wrapcheck // the database's own answer, as from *sql.DB
 	}
@@ -69,14 +82,17 @@ func (c *stmtCache) QueryContext(ctx context.Context, query string, args ...any)
 
 // QueryRowContext runs query as a prepared statement.
 func (c *stmtCache) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	ctx = c.traced(ctx)
 	if s := c.prepared(ctx, query); s != nil { //nolint:sqlclosecheck // the cache owns it (close)
 		return s.QueryRowContext(ctx, args...)
 	}
 	return c.db.QueryRowContext(ctx, query, args...)
 }
 
-// ExecContext runs a statement as a prepared one: the read clock's update.
+// ExecContext runs a statement as a prepared one: the read clock's update,
+// which is the one write a traced request may make.
 func (c *stmtCache) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	ctx = context.WithValue(ctx, readClockKey{}, true)
 	if s := c.prepared(ctx, query); s != nil { //nolint:sqlclosecheck // the cache owns it (close)
 		return s.ExecContext(ctx, args...) //nolint:wrapcheck // as QueryContext
 	}

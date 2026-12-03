@@ -1,15 +1,10 @@
 package agreement
 
 import (
-	"encoding/json"
 	"flag"
-	"maps"
-	"slices"
-	"strings"
 	"testing"
 	"time"
 
-	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
@@ -37,7 +32,7 @@ func BaseWorldAgrees(t *testing.T) {
 			t.Parallel()
 			en, c := pool.borrow(t, 0)
 			defer pool.giveBack(en, 0)
-			e.check(t, en, c, true, nil, true)
+			e.check(t, en, c, true, true, nil)
 		})
 	}
 }
@@ -67,102 +62,58 @@ func (s step) make(en *env) {
 	en.advance(s.advance)
 }
 
-// actors are the base-world viewers (by login) a step's events name: each
-// event's actor, and every login its payload names, as a value (a
-// collaborator's user, an invitee, a fork's owner) or as the owner of an
-// "owner/name" (a pull request's head repository). Those are the viewers a
-// change is most about, and the ones most likely to see what no one else
-// does: alice's private fork is invisible to the organisation's owner.
-func (s step) actors() []string {
-	logins := map[string]bool{}
-	for _, v := range world.Viewers() {
-		if v.Login != "" {
-			logins[v.Login] = true
-		}
-	}
-	var out []string
-	add := func(name string) {
-		if logins[name] && !slices.Contains(out, name) {
-			out = append(out, name)
-		}
-	}
-	var walk func(v any)
-	walk = func(v any) {
-		switch x := v.(type) {
-		case string:
-			add(x)
-			if owner, _, ok := strings.Cut(x, "/"); ok {
-				add(owner)
-			}
-		case []any:
-			for _, y := range x {
-				walk(y)
-			}
-		case map[string]any:
-			for _, k := range slices.Sorted(maps.Keys(x)) {
-				walk(x[k])
-			}
-		}
-	}
-	for line := range strings.SplitSeq(s.events, "\n") {
-		var ev struct {
-			Actor   string `json:"actor"`
-			Payload any    `json:"payload"`
-		}
-		// A line that isn't an event fails the step's append, loudly.
-		if json.Unmarshal([]byte(line), &ev) != nil {
-			continue
-		}
-		add(ev.Actor)
-		walk(ev.Payload)
-	}
-	return out
-}
-
-// sampleSeed seeds the sample of viewers that -short compares after each
-// change (sampleViewers). A failure under -short logs the seed; run the test
-// again with -agreement.seed=N to replay it.
-var sampleSeed = flag.Uint64("agreement.seed", 1, "the seed of the viewers -short samples after each change in the agreement tests")
+// canarySeed seeds the canary: the few cells check (-short) compares after a
+// change although their read traces held (traces.go, cellfile.Canary). A
+// failure under -short logs the seed; run the test again with
+// -agreement.seed=N to replay it.
+var canarySeed = flag.Uint64("agreement.seed", 1, "the seed of the canary: which cells -short compares after a change although their read traces held")
 
 // checkThrough makes the changes in order and, after each (but a thenOnly
 // step), compares each of the entities (its first variant in pages of 100:
-// entity.check), each entity in its own parallel subtest. What each step
-// must make visible is asserted once, by this package's own change tests
-// (checkThen), not by every shard.
+// entity.check) as every viewer, each entity in its own parallel subtest.
+// What each step must make visible is asserted once, by this package's own
+// change tests (checkThen), not by every shard.
 //
-// With -short (mise run check) each entity is compared after each step as
-// some of the viewers, not all: the owner, the step's actors, and a seeded
-// sample of the rest in which every entity is compared at every step, and as
-// every viewer kind at one step or more (sampleViewers). mise run verify
-// compares every viewer at every step.
+// Each entity first compares the state before the changes, the base world
+// (on the memo the base world's own comparison fills, so it costs no
+// requests), to record what each of its cells asks (traces.go). After each
+// step, a cell whose read traces still hold has the answers it had: with
+// -short (mise run check) it is skipped, but for the seeded canary, and
+// mise run verify compares it and checks its answers are byte-identical.
 func checkThrough(t *testing.T, steps []step, entities []entity) {
 	t.Helper()
 	if testing.Short() {
-		t.Logf("-short: viewers sampled with seed %d (replay with -agreement.seed=%d)", *sampleSeed, *sampleSeed)
+		t.Logf("-short: cells whose read traces hold are skipped but for a canary seeded %d (replay with -agreement.seed=%d)", *canarySeed, *canarySeed)
 	}
 	pool := newTwins(t, steps)
+	t.Cleanup(func() {
+		for n, s := range pool.states {
+			countStatements(topTest(t.Name()), n, s.seen.Len())
+		}
+	})
 	for _, ent := range entities {
-		sample := func(seed uint64) []map[string]bool { return sampleViewers(ent, steps, seed) }
-		recordSamples(t, ent.name, sample)
 		t.Run(ent.name, func(t *testing.T) {
 			t.Parallel()
-			var kinds []map[string]bool
-			if testing.Short() {
-				kinds = sample(*sampleSeed)
-			}
+			ch := newChain()
+			t.Run("before the changes", func(t *testing.T) {
+				en, c := pool.borrow(t, 0)
+				defer pool.giveBack(en, 0)
+				ent.record(t, en, c, ch)
+			})
 			for i, s := range steps {
 				if s.thenOnly && !*exhaustive {
 					continue
 				}
 				t.Run(s.name, func(t *testing.T) {
-					var only map[string]bool
-					if kinds != nil && !s.thenOnly {
-						only = kinds[i]
-						t.Logf("viewers (seed %d): %s", *sampleSeed, strings.Join(slices.Sorted(maps.Keys(only)), ", "))
-					}
 					en, c := pool.borrow(t, i+1)
 					defer pool.giveBack(en, i+1)
-					ent.check(t, en, c, false, only, !s.thenOnly)
+					if s.thenOnly {
+						// Compared only by the exhaustive matrix, and not by
+						// check, whose records it leaves as they are.
+						ent.check(t, en, c, false, false, nil)
+						return
+					}
+					ent.check(t, en, c, false, true, ch)
 				})
 			}
 		})
@@ -207,63 +158,6 @@ func AgreementAtTheSameClockTime(t *testing.T) {
 	t.Helper()
 	t.Parallel()
 	checkThrough(t, sameClockSteps(), shardEntities(t))
-}
-
-// viewerKinds are the kinds of viewer an entity is compared as, in
-// world.Viewers' order.
-func viewerKinds(e entity) []string {
-	var kinds []string
-	for _, v := range world.Viewers() {
-		if e.viewers == nil || e.viewers(v) {
-			kinds = append(kinds, v.Kind)
-		}
-	}
-	return kinds
-}
-
-// sampleViewers is, for each step, the viewer kinds an entity is compared as
-// under -short: none at a thenOnly step; at every other, the first of the
-// entity's viewers (the owner for most), the step's actors (step.actors),
-// and the others in an order drawn from the seed (forked by the entity's
-// name, so one entity's sample doesn't depend on the others), dealt out a
-// few to a step, so every viewer kind is used at least once.
-//
-// The owner doesn't see all a change can show: alice's private fork is
-// invisible to the owner, and three mutants wrong only for alice there were
-// killed at 20 to 69% of seeds before the actors were added (card 058).
-func sampleViewers(e entity, steps []step, seed uint64) []map[string]bool {
-	kinds := viewerKinds(e)
-	out := make([]map[string]bool, len(steps))
-	var compared []int
-	for i, s := range steps {
-		out[i] = map[string]bool{}
-		if !s.thenOnly {
-			compared = append(compared, i)
-		}
-	}
-	if len(kinds) == 0 || len(compared) == 0 {
-		return out
-	}
-	kindOf := map[string]string{}
-	for _, v := range world.Viewers() {
-		kindOf[v.Login] = v.Kind
-	}
-	first, rest := kinds[0], kinds[1:]
-	r := rng.New(seed).Fork(e.name)
-	r.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
-	per := (len(rest) + len(compared) - 1) / len(compared)
-	for j, i := range compared {
-		out[i][first] = true
-		for _, login := range steps[i].actors() {
-			if k := kindOf[login]; slices.Contains(kinds, k) {
-				out[i][k] = true
-			}
-		}
-		for x := range per {
-			out[i][rest[(j*per+x)%len(rest)]] = true
-		}
-	}
-	return out
 }
 
 // removedIn20260310 are the columns REST 2026-03-10 removes (docs/domain.md,

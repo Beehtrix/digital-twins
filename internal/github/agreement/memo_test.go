@@ -39,9 +39,15 @@ func TestMemoAnswersAsTheServerDoes(t *testing.T) {
 			}
 		}
 	}
-	if n := len(memoised.memo.seen); n != len(reads) {
-		t.Errorf("the memo holds %d reads, want %d", n, len(reads))
+	// The state's memo is the base world's, shared by the package's tests
+	// (baseMemo), so it holds these reads among others.
+	memoised.memo.mu.Lock()
+	for _, r := range reads {
+		if _, ok := memoised.memo.seen[memoKey{method: r.method, path: r.path, token: r.v.Token, body: r.body}]; !ok {
+			t.Errorf("the memo doesn't hold %s %s as %q", r.method, r.path, r.v.Login)
+		}
 	}
+	memoised.memo.mu.Unlock()
 	for _, c := range []struct {
 		method, path, body string
 		memoise, changes   bool

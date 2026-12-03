@@ -30,7 +30,7 @@ These cards serve every milestone:
 | [057](done/057-agreement-mutation-gate.md)  | Agreement meters and a mutation gate            |
 | [058](done/058-agreement-free-wins.md)      | Agreement waste and the step-actor sample       |
 | [059](done/059-agreement-process-shards.md) | Agreement in several processes                  |
-| [060](ready/060-verified-read-traces.md)    | Verified read traces for change steps           |
+| [060](done/060-verified-read-traces.md)     | Verified read traces for change steps           |
 | [061](done/061-agreement-coverage-gaps.md)  | Agreement coverage gaps                         |
 | [062](done/062-faster-check-loop.md)        | The rest of the check loop                      |
 

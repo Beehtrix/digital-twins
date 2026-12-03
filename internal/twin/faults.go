@@ -41,6 +41,10 @@ func (t *Twin) MatchFault(ctx context.Context, req faultdomain.Request) (*faultp
 		if !r.Matches(req) {
 			continue
 		}
+		if tr := t.recording(); tr != nil {
+			// A matched rule's count is the twin's, not the log's.
+			tr.Incomplete(fmt.Sprintf("fault rule %d matched the request", r.ID))
+		}
 		h := t.hits[r.ID]
 		if h == nil {
 			h = &FaultHits{}

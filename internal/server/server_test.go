@@ -15,6 +15,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/readtrace"
 	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
 	"github.com/jay-aye-see-kay/digital-twins/internal/twin"
 )
@@ -298,7 +299,7 @@ func TestWallClockDueEventsAppearOnRequest(t *testing.T) {
 // be broken by the projection failing, which the twin package tests.
 type failing struct{}
 
-func (failing) Exclusive(func() error) error {
+func (failing) Traced(*readtrace.Trace, func() error) error {
 	return fmt.Errorf("%w: event 9 (token_issued): observer failed: boom", twin.ErrBroken)
 }
 
