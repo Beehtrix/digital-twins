@@ -313,6 +313,9 @@ type env struct {
 	db       projection.ReadDB
 	accounts map[int64]orgproj.Account
 	repos    map[int64]orgproj.Repo
+	// assoc are each repository's association sets (read_assoc.go), read
+	// when first needed.
+	assoc map[int64]*repoSets
 }
 
 func (r *Reader) env(ctx context.Context, v Viewer) (*env, error) {

@@ -1,31 +1,177 @@
 package agreement
 
 import (
+	"flag"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/rng"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
-// checkAll compares every entity in its own parallel subtest.
-func checkAll(t *testing.T, en *env, requireUsed bool) {
+// Each comparison has a twin to itself (twins lends them out). Every request
+// holds the twin's one lock (docs/server.md), so comparisons sharing a twin
+// wait in line for it, and waking the waiters cost more than the reads (card
+// 055); on twins of their own they run on every core.
+
+// TestBaseWorldAgrees compares every entity in the base world, over every
+// variant and page size, and fails on a declared difference that never
+// applies. (Splitting an entity's variants over parallel subtests didn't
+// shorten it: the run is bound by the work, not by its longest entity.)
+func TestBaseWorldAgrees(t *testing.T) {
+	t.Parallel()
+	pool := newTwins(t, nil)
+	for _, e := range allEntities() {
+		t.Run(e.name, func(t *testing.T) {
+			t.Parallel()
+			en, c := pool.borrow(t, 0)
+			defer pool.giveBack(en, 0)
+			e.check(t, en, c, true, nil)
+		})
+	}
+}
+
+// A step is one change to the world, made over the control plane, and what
+// must then be visible (nil for nothing more than agreement).
+type step struct {
+	name   string
+	change func(en *env)
+	then   func(en *env)
+}
+
+// sampleSeed seeds the sample of viewers that -short compares after each
+// change (sampleViewers). A failure under -short logs the seed; run the test
+// again with -agreement.seed=N to replay it.
+var sampleSeed = flag.Uint64("agreement.seed", 1, "the seed of the viewers -short samples after each change in the agreement tests")
+
+// checkThrough makes the changes in order and, after each, compares every
+// entity (its first variant in pages of 100: entity.check), each entity in
+// its own parallel subtest, and asserts what each step must make visible.
+//
+// With -short (mise run check) each entity is compared after each step as
+// some of the viewers, not all: the owner, and a seeded sample of the rest in
+// which every entity is compared at every step, and as every viewer kind at
+// one step or more (sampleViewers). mise run verify compares every viewer at
+// every step.
+func checkThrough(t *testing.T, steps []step) {
 	t.Helper()
-	c := readCast(en)
-	t.Run("entities", func(t *testing.T) {
-		for _, e := range allEntities() {
-			t.Run(e.name, func(t *testing.T) {
-				t.Parallel()
-				e.check(t, en, c, requireUsed)
+	if testing.Short() {
+		t.Logf("-short: viewers sampled with seed %d (replay with -agreement.seed=%d)", *sampleSeed, *sampleSeed)
+	}
+	pool := newTwins(t, steps)
+	t.Run("what each change shows", func(t *testing.T) {
+		t.Parallel()
+		for i, s := range steps {
+			t.Run(s.name, func(t *testing.T) {
+				if s.then == nil {
+					return
+				}
+				en, _ := pool.borrow(t, i+1)
+				defer pool.giveBack(en, i+1)
+				s.then(en)
 			})
 		}
 	})
+	for _, ent := range allEntities() {
+		t.Run(ent.name, func(t *testing.T) {
+			t.Parallel()
+			var kinds []map[string]bool
+			if testing.Short() {
+				kinds = sampleViewers(ent, len(steps), *sampleSeed)
+			}
+			for i, s := range steps {
+				t.Run(s.name, func(t *testing.T) {
+					var only map[string]bool
+					if kinds != nil {
+						only = kinds[i]
+						t.Logf("viewers (seed %d): %s", *sampleSeed, strings.Join(slices.Sorted(maps.Keys(only)), ", "))
+					}
+					en, c := pool.borrow(t, i+1)
+					defer pool.giveBack(en, i+1)
+					ent.check(t, en, c, false, only)
+				})
+			}
+		})
+	}
 }
 
-func TestBaseWorldAgrees(t *testing.T) { //nolint:tparallel // checkAll runs each entity in a parallel subtest, under one non-parallel group
+// sampleViewers is, for each of n steps, the viewer kinds an entity is
+// compared as under -short: the first of the entity's viewers (the owner,
+// who sees all a change can show) at every step, and the others in an order
+// drawn from the seed (forked by the entity's name, so one entity's sample
+// doesn't depend on the others), dealt out a few to a step, so every viewer
+// kind is used at least once.
+func sampleViewers(e entity, n int, seed uint64) []map[string]bool {
+	var kinds []string
+	for _, v := range world.Viewers() {
+		if e.viewers == nil || e.viewers(v) {
+			kinds = append(kinds, v.Kind)
+		}
+	}
+	out := make([]map[string]bool, n)
+	for i := range out {
+		out[i] = map[string]bool{}
+	}
+	if len(kinds) == 0 {
+		return out
+	}
+	first, rest := kinds[0], kinds[1:]
+	r := rng.New(seed).Fork(e.name)
+	r.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
+	per := (len(rest) + n - 1) / n
+	for i := range out {
+		out[i][first] = true
+		for j := range per {
+			out[i][rest[(i*per+j)%len(rest)]] = true
+		}
+	}
+	return out
+}
+
+// TestSampleCoversEveryViewerAndStep: whatever the seed, -short compares
+// every entity at every step (always as its first viewer, the owner for most),
+// and as each of its viewer kinds at least once, for as many steps as the
+// change tests have.
+func TestSampleCoversEveryViewerAndStep(t *testing.T) {
 	t.Parallel()
-	checkAll(t, newEnv(t), true)
+	for _, seed := range []uint64{*sampleSeed, 1, 2, 3, 1 << 40} {
+		for _, n := range []int{1, 3, 10, 20} {
+			for _, e := range allEntities() {
+				checkSample(t, e, n, seed)
+			}
+		}
+	}
+}
+
+func checkSample(t *testing.T, e entity, n int, seed uint64) {
+	t.Helper()
+	sample := sampleViewers(e, n, seed)
+	if len(sample) != n {
+		t.Fatalf("%s, seed %d: %d steps sampled, want %d", e.name, seed, len(sample), n)
+	}
+	var kinds []string
+	for _, v := range world.Viewers() {
+		if e.viewers == nil || e.viewers(v) {
+			kinds = append(kinds, v.Kind)
+		}
+	}
+	seen := map[string]bool{}
+	for i, step := range sample {
+		if !step[kinds[0]] {
+			t.Errorf("%s, seed %d: step %d of %d isn't compared as %s", e.name, seed, i, n, kinds[0])
+		}
+		maps.Copy(seen, step)
+	}
+	for _, k := range kinds {
+		if !seen[k] {
+			t.Errorf("%s, seed %d, %d steps: never compared as %s", e.name, seed, n, k)
+		}
+	}
 }
 
 // removedIn20260310 are the columns REST 2026-03-10 removes (docs/domain.md,

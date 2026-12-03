@@ -13,6 +13,7 @@ import (
 // the IDs the commit reports, that the commit comes last, and that every
 // object a tree or commit names was yielded before it.
 func TestObjectsAreTheHashedBytes(t *testing.T) {
+	t.Parallel()
 	s := gitmodel.NewStore()
 	cs := record(t, s, "main", "", false,
 		spec("Alice", day(1), "first", "README.md", "# hi\n", "src/a/b.go", "package b\n", "src/c.go", "package c\n", "same.txt", "package c\n"),
@@ -48,6 +49,7 @@ func TestObjectsAreTheHashedBytes(t *testing.T) {
 
 // TestObjectsStops checks that Objects stops when told to.
 func TestObjectsStops(t *testing.T) {
+	t.Parallel()
 	s := gitmodel.NewStore()
 	cs := record(t, s, "main", "", false, spec("Alice", day(1), "first", "a", "1", "b/c", "2"))
 	n := 0

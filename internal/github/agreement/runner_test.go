@@ -3,6 +3,7 @@ package agreement
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -143,46 +144,89 @@ type outcomeReport struct {
 	compared int
 }
 
-// check compares the entity over both APIs for every viewer, subject, variant
-// and page size, and fails on any difference that isn't declared. With
-// requireUsed (the base world) it also fails on a declared difference that
-// never applied. Without it (after each change), it reads the first variant
-// in one page of 100: the base world has compared every order, filter and
-// page size, and a change is about what each viewer sees, which the first
-// variant shows. Every variant on every step made the suite take minutes.
-func (e entity) check(t *testing.T, en *env, c cast, requireUsed bool) {
-	t.Helper()
-	rep := outcomeReport{fired: map[int]int{}, restKeys: map[string]bool{}}
+// A part is one page size and one variant of an entity's comparison.
+type part struct {
+	size    int
+	variant variant
+}
+
+// parts are what is compared of the entity: with all (the base world), every
+// variant in every page size; otherwise (after each change) the first variant
+// in pages of 100. The base world has compared every order, filter and page
+// size, and a change is about what each viewer sees, which the first variant
+// shows. Every variant on every step made the suite take minutes.
+func (e entity) parts(all bool) []part {
 	variants, sizes := e.variants, pageSizes
 	if len(variants) == 0 {
 		variants = []variant{{}}
 	}
-	if !requireUsed {
+	if !all {
 		variants, sizes = variants[:1], pageSizes[:1]
 	}
+	out := make([]part, 0, len(variants)*len(sizes))
 	for _, size := range sizes {
-		cl := en.client(t, "", size)
-		for _, v := range world.Viewers() {
-			if e.viewers != nil && !e.viewers(v) {
-				continue
-			}
-			for _, s := range e.subjects(c) {
-				for _, vr := range variants {
-					e.compareOne(t, cl, v, s, vr, &rep)
-				}
-			}
+		for _, vr := range variants {
+			out = append(out, part{size: size, variant: vr})
 		}
 	}
-	if rep.compared == 0 {
+	return out
+}
+
+// check compares the entity's parts over both APIs on one twin, for every
+// viewer and subject, and fails on any difference that isn't declared
+// (verdict). kinds, if not nil, are the viewer kinds to compare as (a sample:
+// see sampleViewers); nil is every viewer.
+func (e entity) check(t *testing.T, en *env, c cast, all bool, kinds map[string]bool) {
+	t.Helper()
+	parts := e.parts(all)
+	reps := make([]outcomeReport, 0, len(parts))
+	for _, p := range parts {
+		reps = append(reps, e.compare(t, en, c, p, kinds))
+	}
+	e.verdict(t, reps, all)
+}
+
+// compare compares one part of the entity as every viewer (or those of
+// kinds) and for every subject, failing on each difference that isn't
+// declared, and reports what it found.
+func (e entity) compare(t *testing.T, en *env, c cast, p part, kinds map[string]bool) outcomeReport {
+	t.Helper()
+	rep := outcomeReport{fired: map[int]int{}, restKeys: map[string]bool{}}
+	cl := en.client(t, "", p.size)
+	for _, v := range world.Viewers() {
+		if e.viewers != nil && !e.viewers(v) || kinds != nil && !kinds[v.Kind] {
+			continue
+		}
+		for _, s := range e.subjects(c) {
+			e.compareOne(t, cl, v, s, p.variant, &rep)
+		}
+	}
+	return rep
+}
+
+// verdict fails if the parts compared nothing and, with requireUsed (the base
+// world, where every part is compared), on a declared difference that never
+// applied or a REST key nothing maps.
+func (e entity) verdict(t *testing.T, reps []outcomeReport, requireUsed bool) {
+	t.Helper()
+	all := outcomeReport{fired: map[int]int{}, restKeys: map[string]bool{}}
+	for _, r := range reps {
+		all.compared += r.compared
+		for i, n := range r.fired {
+			all.fired[i] += n
+		}
+		maps.Copy(all.restKeys, r.restKeys)
+	}
+	if all.compared == 0 {
 		t.Errorf("%s: nothing was compared", e.name)
 	}
 	if requireUsed {
 		for i, d := range e.differences {
-			if rep.fired[i] == 0 && !d.optional {
+			if all.fired[i] == 0 && !d.optional {
 				t.Errorf("%s: declared difference never applies, so remove it: %s", e.name, d.reason)
 			}
 		}
-		e.checkRestKeys(t, rep.restKeys)
+		e.checkRestKeys(t, all.restKeys)
 	}
 }
 

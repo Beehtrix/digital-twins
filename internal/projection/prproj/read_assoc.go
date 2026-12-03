@@ -59,36 +59,17 @@ func parseNoReply(email string) (id int64, login string, ok bool) {
 //     (identified by the account's noreply address);
 //  5. FIRST_TIME_CONTRIBUTOR: has opened a pull request here;
 //  6. NONE.
+//
+// The sets are read once per read (env) and repository, and the last two only
+// if an author gets that far: a page of pull requests asks for each one's
+// association, and walking the default branch's history for every row was a
+// fifth of the agreement tests' time (card 055).
 func (e *env) associations(ctx context.Context, repoID int64, authors []int64) (map[int64]Association, error) {
 	out := make(map[int64]Association, len(authors))
 	if len(authors) == 0 {
 		return out, nil
 	}
-	owner, ownerIsUser, err := e.owner(ctx, repoID)
-	if err != nil {
-		return nil, err
-	}
-	// A membership the viewer can't see doesn't make MEMBER: a concealed
-	// member with a grant reads COLLABORATOR to an anonymous viewer
-	// (observed, captures/20261201T083900Z-limits). Visible as everywhere
-	// else: public, the member themself, or the viewer a member too.
-	const viewer = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`
-	members, err := e.idSet(ctx, `SELECT m.user_id FROM memberships m WHERE m.org_id = ? AND m.state = 'active'
-		AND (m.public = 1 OR m.user_id = `+viewer+` OR EXISTS (SELECT 1 FROM memberships vm
-			WHERE vm.org_id = m.org_id AND vm.user_id = `+viewer+` AND vm.state = 'active'))`,
-		owner, key(string(e.v)), key(string(e.v)))
-	if err != nil {
-		return nil, err
-	}
-	collaborators, err := e.idSet(ctx, `SELECT user_id FROM collaborations WHERE repo_id = ?`, repoID)
-	if err != nil {
-		return nil, err
-	}
-	openers, err := e.idSet(ctx, `SELECT DISTINCT author_id FROM pulls WHERE repo_id = ?`, repoID)
-	if err != nil {
-		return nil, err
-	}
-	committers, err := e.committerEmails(ctx, repoID)
+	rs, err := e.assocSets(ctx, repoID)
 	if err != nil {
 		return nil, err
 	}
@@ -100,22 +81,85 @@ func (e *env) associations(ctx context.Context, repoID int64, authors []int64) (
 		if err != nil {
 			return nil, err
 		}
-		switch {
-		case ownerIsUser && id == owner:
-			out[id] = AssociationOwner
-		case members[id]:
-			out[id] = AssociationMember
-		case collaborators[id]:
-			out[id] = AssociationCollaborator
-		case committers[strings.ToLower(gitmodel.NoReplyEmail(id, a.Login))]:
-			out[id] = AssociationContributor
-		case openers[id]:
-			out[id] = AssociationFirstTimeContributor
-		default:
-			out[id] = AssociationNone
+		if out[id], err = rs.association(ctx, e, id, a.Login); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil
+}
+
+// repoSets are what associations reads of one repository, for one read.
+// committers and openers stay nil until an author needs them.
+type repoSets struct {
+	repoID                 int64
+	owner                  int64
+	ownerIsUser            bool
+	members, collaborators map[int64]bool
+	committers             map[string]bool
+	openers                map[int64]bool
+}
+
+// assocSets reads (once per read) the owner, members and collaborators of a
+// repository.
+func (e *env) assocSets(ctx context.Context, repoID int64) (*repoSets, error) {
+	if rs, ok := e.assoc[repoID]; ok {
+		return rs, nil
+	}
+	rs := &repoSets{repoID: repoID}
+	var err error
+	if rs.owner, rs.ownerIsUser, err = e.owner(ctx, repoID); err != nil {
+		return nil, err
+	}
+	// A membership the viewer can't see doesn't make MEMBER: a concealed
+	// member with a grant reads COLLABORATOR to an anonymous viewer
+	// (observed, captures/20261201T083900Z-limits). Visible as everywhere
+	// else: public, the member themself, or the viewer a member too.
+	const viewer = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`
+	if rs.members, err = e.idSet(ctx, `SELECT m.user_id FROM memberships m WHERE m.org_id = ? AND m.state = 'active'
+		AND (m.public = 1 OR m.user_id = `+viewer+` OR EXISTS (SELECT 1 FROM memberships vm
+			WHERE vm.org_id = m.org_id AND vm.user_id = `+viewer+` AND vm.state = 'active'))`,
+		rs.owner, key(string(e.v)), key(string(e.v))); err != nil {
+		return nil, err
+	}
+	if rs.collaborators, err = e.idSet(ctx, `SELECT user_id FROM collaborations WHERE repo_id = ?`, repoID); err != nil {
+		return nil, err
+	}
+	if e.assoc == nil {
+		e.assoc = map[int64]*repoSets{}
+	}
+	e.assoc[repoID] = rs
+	return rs, nil
+}
+
+// association is the first rule (associations) that matches the author.
+func (rs *repoSets) association(ctx context.Context, e *env, id int64, login string) (Association, error) {
+	switch {
+	case rs.ownerIsUser && id == rs.owner:
+		return AssociationOwner, nil
+	case rs.members[id]:
+		return AssociationMember, nil
+	case rs.collaborators[id]:
+		return AssociationCollaborator, nil
+	}
+	if rs.committers == nil {
+		var err error
+		if rs.committers, err = e.committerEmails(ctx, rs.repoID); err != nil {
+			return "", err
+		}
+	}
+	if rs.committers[strings.ToLower(gitmodel.NoReplyEmail(id, login))] {
+		return AssociationContributor, nil
+	}
+	if rs.openers == nil {
+		var err error
+		if rs.openers, err = e.idSet(ctx, `SELECT DISTINCT author_id FROM pulls WHERE repo_id = ?`, rs.repoID); err != nil {
+			return "", err
+		}
+	}
+	if rs.openers[id] {
+		return AssociationFirstTimeContributor, nil
+	}
+	return AssociationNone, nil
 }
 
 // owner is the ID of the account that owns a repository, and whether it is a

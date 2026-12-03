@@ -94,6 +94,7 @@ type Projection struct {
 	modules []Module
 	byType  map[eventlog.Type]Module
 	db      *sql.DB
+	reads   *stmtCache // the reads' prepared statements on db (stmts.go)
 	applied int64
 	fresh   func() (time.Time, error)
 }
@@ -117,7 +118,7 @@ func New(modules ...Module) (*Projection, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.db = db
+	p.db, p.reads = db, newStmtCache(db)
 	return p, nil
 }
 
@@ -231,9 +232,9 @@ func (p *Projection) Rebuild(events []eventlog.Event) error {
 			return errors.Join(fmt.Errorf("rebuild: %w", err), db.Close())
 		}
 	}
-	old := p.db
-	p.db, p.applied = db, fresh.applied
-	if err := old.Close(); err != nil {
+	old, oldReads := p.db, p.reads
+	p.db, p.reads, p.applied = db, newStmtCache(db), fresh.applied
+	if err := errors.Join(oldReads.close(), old.Close()); err != nil {
 		return fmt.Errorf("%w: close old database: %w", ErrDatabase, err)
 	}
 	return nil
@@ -279,15 +280,15 @@ func (p *Projection) Read(ctx context.Context) (ReadDB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrStale, err)
 	}
-	if _, err := p.db.ExecContext(ctx, `UPDATE temp.read_clock SET now = ?`, FormatTime(now)); err != nil {
+	if _, err := p.reads.ExecContext(ctx, `UPDATE temp.read_clock SET now = ?`, FormatTime(now)); err != nil {
 		return nil, fmt.Errorf("%w: set the read clock: %w", ErrDatabase, err)
 	}
-	return p.db, nil
+	return p.reads, nil
 }
 
 // Close releases the database.
 func (p *Projection) Close() error {
-	if err := p.db.Close(); err != nil {
+	if err := errors.Join(p.reads.close(), p.db.Close()); err != nil {
 		return fmt.Errorf("%w: close: %w", ErrDatabase, err)
 	}
 	return nil

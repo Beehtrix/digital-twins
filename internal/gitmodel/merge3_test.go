@@ -40,29 +40,40 @@ func gitMergeFile(t *testing.T, dir, base, ours, theirs string) (string, bool) {
 // (xdiff's merge, which git's merges use): whether it conflicts, and the
 // result when it doesn't. A quarter of the cases add the file on both sides
 // (an empty base), which conflicts unless the sides agree.
-func TestLineMergeMatchesGit(t *testing.T) {
+func TestLineMergeMatchesGit(t *testing.T) { //nolint:tparallel // inChunks runs the cases in parallel subtests under one group, which must finish before what they covered is counted
+	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
 	}
-	dir := t.TempDir()
 	r := rng.New(20261202)
-	seen := map[bool]int{}
-	for i := range 600 {
+	type mergeCase struct{ base, ours, theirs string }
+	cases := make([]mergeCase, 600)
+	for i := range cases {
 		base := randomFile(r)
 		ours, theirs := editFile(r, base), editFile(r, base)
 		if r.IntN(4) == 0 {
 			ours, theirs, base = base, editFile(r, base), ""
 		}
-		want, wantOK := gitMergeFile(t, dir, base, ours, theirs)
+		cases[i] = mergeCase{base, ours, theirs}
+	}
+	clean := make([]bool, len(cases))
+	inChunks(t, len(cases), func(t *testing.T, i int) {
+		t.Helper()
+		base, ours, theirs := cases[i].base, cases[i].ours, cases[i].theirs
+		want, wantOK := gitMergeFile(t, t.TempDir(), base, ours, theirs)
 		files, conflicts := gitmodel.MergeTrees(single(base), single(ours), single(theirs))
 		gotOK := len(conflicts) == 0
-		seen[gotOK]++
+		clean[i] = gotOK
 		if gotOK != wantOK {
 			t.Fatalf("case %d: twin merges %t, git %t\nbase %q\nours %q\ntheirs %q\ngit:\n%s", i, gotOK, wantOK, base, ours, theirs, want)
 		}
 		if gotOK && files["f"] != want {
 			t.Fatalf("case %d: twin %q, git %q\nbase %q\nours %q\ntheirs %q", i, files["f"], want, base, ours, theirs)
 		}
+	})
+	seen := map[bool]int{}
+	for _, ok := range clean {
+		seen[ok]++
 	}
 	if seen[true] < 150 || seen[false] < 150 {
 		t.Errorf("too few clean or conflicting cases: %v", seen)

@@ -18,7 +18,7 @@ gh = "2.105.0"
 [tasks.check]
 env = { TWIN_GH_REQUIRED = "1" }
 run = [
-  "go test ./...",
+  "go test -short ./...", # the agreement tests sample viewers after each change; verify compares them all (card 055)
   "golangci-lint run $(go list ./... | grep -v -E '/internal/github/graphql/(exec|model)$' | sed 's|^github.com/jay-aye-see-kay/digital-twins|.|')",
   "golangci-lint fmt --diff",
   "oxfmt --check --disable-nested-config",

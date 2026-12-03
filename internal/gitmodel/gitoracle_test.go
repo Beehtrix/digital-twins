@@ -105,6 +105,7 @@ func (g *gitRepo) commit(c *gitmodel.Commit, parents []string) string {
 }
 
 func TestObjectIDsMatchGit(t *testing.T) {
+	t.Parallel()
 	g := newGitRepo(t)
 	zone := time.FixedZone("", 5*3600+1800)
 	west := time.FixedZone("", -8*3600)
@@ -218,24 +219,32 @@ func twinNumstat(diffs []gitmodel.FileDiff) map[string]numstat {
 
 // The counts, renames and binary files of random trees, against `git diff`
 // with its defaults (renames on), the diff GitHub shows.
-func TestLineCountsMatchGit(t *testing.T) {
+func TestLineCountsMatchGit(t *testing.T) { //nolint:tparallel // inChunks runs the cases in parallel subtests under one group, which must finish before what they covered is counted
+	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
 	}
 	r := rng.New(20260101)
-	seen := map[string]int{}
-	for i := range 400 {
-		oldFiles, newFiles := randomTrees(r)
+	type treePair struct{ oldFiles, newFiles map[string]string }
+	cases := make([]treePair, 400)
+	for i := range cases {
+		cases[i].oldFiles, cases[i].newFiles = randomTrees(r)
+	}
+	seen := make([]map[string]int, len(cases))
+	inChunks(t, len(cases), func(t *testing.T, i int) {
+		t.Helper()
+		oldFiles, newFiles := cases[i].oldFiles, cases[i].newFiles
 		want := noIndexNumstat(t, oldFiles, newFiles)
 		got := twinNumstat(gitmodel.DiffTrees(oldFiles, newFiles))
+		seen[i] = map[string]int{}
 		for _, n := range got {
 			switch {
 			case n.from != "":
-				seen["renamed"]++
+				seen[i]["renamed"]++
 			case n.add == "-":
-				seen["binary"]++
+				seen[i]["binary"]++
 			default:
-				seen["other"]++
+				seen[i]["other"]++
 			}
 		}
 		if len(got) != len(want) {
@@ -246,11 +255,39 @@ func TestLineCountsMatchGit(t *testing.T) {
 				t.Fatalf("case %d: %s: twin %+v, git %+v\nold:\n%q\nnew:\n%q", i, p, got[p], w, oldFiles, newFiles)
 			}
 		}
-	}
+	})
 	// The random cases must cover what they claim to.
-	if seen["renamed"] < 100 || seen["binary"] < 100 {
-		t.Errorf("too few renames or binary files: %v", seen)
+	total := map[string]int{}
+	for _, m := range seen {
+		for k, n := range m {
+			total[k] += n
+		}
 	}
+	if total["renamed"] < 100 || total["binary"] < 100 {
+		t.Errorf("too few renames or binary files: %v", total)
+	}
+}
+
+// inChunks checks cases 0 to n-1 in parallel subtests of a few cases each,
+// stopping a subtest at its first failure: the oracle tests run git hundreds
+// of times, one after another, which took most of this package's time (card
+// 055). The caller makes the cases first, in order, so each is what it was
+// when they were made and checked one at a time.
+func inChunks(t *testing.T, n int, check func(t *testing.T, i int)) {
+	t.Helper()
+	const chunks = 16
+	size := max(1, (n+chunks-1)/chunks)
+	t.Run("cases", func(t *testing.T) {
+		for lo := 0; lo < n; lo += size {
+			hi := min(n, lo+size)
+			t.Run(fmt.Sprintf("%d-%d", lo, hi-1), func(t *testing.T) {
+				t.Parallel()
+				for i := lo; i < hi; i++ {
+					check(t, i)
+				}
+			})
+		}
+	})
 }
 
 // randomTrees are two versions of a few files: some only in one, some edited,
@@ -358,6 +395,7 @@ func hunksOnly(diff string) string {
 }
 
 func TestPatchesMatchGit(t *testing.T) {
+	t.Parallel()
 	g := newGitRepo(t)
 	for name, c := range patchCases() {
 		at := day(1)
@@ -437,6 +475,7 @@ func patchCases() map[string][2]string {
 // changed (its sliding and indent heuristic) shows, against GitHub's
 // settings. Every case is a file of one commit pair, diffed by git at once.
 func TestRandomPatchesMatchGit(t *testing.T) {
+	t.Parallel()
 	g := newGitRepo(t)
 	r := rng.New(20261201)
 	oldFiles, newFiles := map[string]string{}, map[string]string{}
@@ -484,6 +523,7 @@ func patchesByFile(diff string) map[string]string {
 // Large files with many edits, where git's search gives up on the shortest
 // path past an edit cost of 256 and takes a good one instead.
 func TestLargePatchesMatchGit(t *testing.T) {
+	t.Parallel()
 	g := newGitRepo(t)
 	r := rng.New(7)
 	at := day(1)
@@ -527,6 +567,7 @@ func TestLargePatchesMatchGit(t *testing.T) {
 }
 
 func TestMergeBaseMatchesGit(t *testing.T) {
+	t.Parallel()
 	g := newGitRepo(t)
 	s := gitmodel.NewStore()
 	gitOf := map[string]string{}

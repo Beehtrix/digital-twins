@@ -2,6 +2,7 @@ package gitmodel_test
 
 import (
 	"errors"
+	"os/exec"
 	"regexp"
 	"slices"
 	"strconv"
@@ -195,38 +196,47 @@ func (g *gitRepo) write(h textHistory) {
 	}
 }
 
-func TestDiffAndPatchMatchGit(t *testing.T) {
-	g := newGitRepo(t)
+func TestDiffAndPatchMatchGit(t *testing.T) { //nolint:tparallel // inChunks runs the cases in parallel subtests under one group, which must finish before what they covered is counted
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
 	r := rng.New(20261202)
 	at := time.Date(2026, 2, 3, 18, 26, 21, 0, time.UTC)
-	binary := 0
-	var all strings.Builder // git's output, to check the cases reach what they are for
 	const rounds = 80
-	for round := range rounds {
-		h := randomHistory(t, r, round, &at)
+	histories := make([]textHistory, rounds)
+	for round := range histories {
+		histories[round] = randomHistory(t, r, round, &at)
+	}
+	patches := make([]string, rounds) // git's output, to check the cases reach what they are for
+	binary := make([]bool, rounds)
+	inChunks(t, rounds, func(t *testing.T, round int) {
+		t.Helper()
+		h := histories[round]
+		g := newGitRepo(t)
 		g.write(h)
 		if want, got := g.run(nil, "diff", h.base, h.head), h.s.Diff(h.base, h.head); got != want {
 			t.Fatalf("round %d: diff differs at %s\ntwin:\n%s\ngit:\n%s", round, firstDifference(got, want), got, want)
 		}
 		want := g.run(nil, "format-patch", "--always", "--no-signature", "--stdout", h.base+".."+h.head)
-		all.WriteString(want)
+		patches[round] = want
 		got, err := h.s.FormatPatch(h.commits)
 		switch {
 		case strings.Contains(want, "\nGIT binary patch\n"):
 			if !errors.Is(err, gitmodel.ErrBinaryPatch) {
 				t.Fatalf("round %d: git wrote a binary patch, the twin: %v", round, err)
 			}
-			binary++
+			binary[round] = true
 		case err != nil:
 			t.Fatalf("round %d: %v", round, err)
 		case got != want:
 			t.Fatalf("round %d: patch differs at %s\ntwin:\n%s\ngit:\n%s", round, firstDifference(got, want), got, want)
 		}
+	})
+	if n := len(slices.DeleteFunc(slices.Clone(binary), func(b bool) bool { return !b })); n == 0 || n > rounds/2 {
+		t.Errorf("%d of %d rounds had a binary patch: the cases should cover both", n, rounds)
 	}
-	if binary == 0 || binary > rounds/2 {
-		t.Errorf("%d of %d rounds had a binary patch: the cases should cover both", binary, rounds)
-	}
-	checkTextCoverage(t, all.String())
+	checkTextCoverage(t, strings.Join(patches, ""))
 }
 
 // checkTextCoverage fails if git's output for the random histories lacks a

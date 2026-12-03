@@ -63,10 +63,9 @@ func wantForkPull(en *env) {
 // TestAgreementUnderChange appends events through the control plane and moves
 // the clock, and after each change both APIs must still agree on the whole
 // world and show the change. Each step is a cause the twin models.
-func TestAgreementUnderChange(t *testing.T) { //nolint:tparallel // the steps change one world in order; the entities within each step run in parallel
+func TestAgreementUnderChange(t *testing.T) {
 	t.Parallel()
-	en := newEnv(t)
-	steps := []struct {
+	changes := []struct {
 		name   string
 		events string
 		then   func(en *env)
@@ -108,39 +107,48 @@ func TestAgreementUnderChange(t *testing.T) { //nolint:tparallel // the steps ch
 			wantForkPull},
 		{"a repository is archived", `{"actor":"owen","type":"repo_archived","payload":{"repo":"acme/billing"}}`, nil},
 	}
-	for _, s := range steps {
-		t.Run(s.name, func(t *testing.T) {
-			e := en.with(t)
-			e.appendEvents(s.events)
+	steps := make([]step, 0, len(changes))
+	for _, c := range changes {
+		steps = append(steps, step{name: c.name, then: c.then, change: func(en *env) {
+			en.appendEvents(c.events)
 			// Each change lands on its own second, so updated_at moves.
-			e.advance(time.Hour)
-			if s.then != nil {
-				s.then(e)
-			}
-			checkAll(t, e, false)
-		})
+			en.advance(time.Hour)
+		}})
 	}
+	checkThrough(t, steps)
 }
 
 // TestAgreementAtTheSameClockTime: an event dated in the future is in neither
 // API until the clock reaches it, and in both the second it does.
-func TestAgreementAtTheSameClockTime(t *testing.T) { //nolint:tparallel // the clock moves in order; the entities within each moment run in parallel
+func TestAgreementAtTheSameClockTime(t *testing.T) {
 	t.Parallel()
-	en := newEnv(t)
 	at := epoch().Add(10 * time.Minute)
-	en.appendEvents(fmt.Sprintf(`{"at":%q,"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"later","visibility":"public","auto_init":true}}
+	future := fmt.Sprintf(`{"at":%q,"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"later","visibility":"public","auto_init":true}}
 {"at":%q,"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"later-private","visibility":"private","auto_init":true}}`,
-		at.Format(time.RFC3339), at.Format(time.RFC3339)))
-	for _, tc := range []struct {
+		at.Format(time.RFC3339), at.Format(time.RFC3339))
+	moments := []struct {
+		name    string
 		advance time.Duration
 		want    bool
-	}{{0, false}, {9*time.Minute + 59*time.Second, false}, {time.Second, true}} {
-		en.advance(tc.advance)
-		for _, login := range []string{"", "erin", "dana", "owen", world.AppBot} {
-			wantSeen(t, en, login, "acme/later", tc.want)
-		}
-		wantSeen(en.t, en, "erin", "acme/later-private", false)
-		wantSeen(en.t, en, "owen", "acme/later-private", tc.want)
-		checkAll(t, en, false)
+	}{{"scheduled", 0, false}, {"a second before", 9*time.Minute + 59*time.Second, false}, {"at the time", time.Second, true}}
+	steps := make([]step, 0, len(moments))
+	for i, m := range moments {
+		steps = append(steps, step{
+			name: m.name,
+			change: func(en *env) {
+				if i == 0 {
+					en.appendEvents(future)
+				}
+				en.advance(m.advance)
+			},
+			then: func(en *env) {
+				for _, login := range []string{"", "erin", "dana", "owen", world.AppBot} {
+					wantSeen(en.t, en, login, "acme/later", m.want)
+				}
+				wantSeen(en.t, en, "erin", "acme/later-private", false)
+				wantSeen(en.t, en, "owen", "acme/later-private", m.want)
+			},
+		})
 	}
+	checkThrough(t, steps)
 }
