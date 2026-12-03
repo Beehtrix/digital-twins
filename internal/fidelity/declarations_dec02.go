@@ -20,6 +20,6 @@ func dec02Declarations() []Declared {
 		{Cause: causeWeakETag, Reason: weak, Scenario: scForks, Steps: []int{7}, Where: etag, Kind: DivFormat},
 		{Cause: causeMergeable, Reason: mergeable, Scenario: scForks, Steps: []int{38}, Where: WhereMergeable, Kind: DivType},
 		{Cause: causeNoIssues, Reason: issues, Scenario: scNewRepos, Steps: []int{68, 70, 73, 74, 75}},
-		{Cause: causeSpecGap, Reason: spec, Scenario: scOrgReads, Steps: []int{2, 74}, Where: "body.secret_scanning_validity_checks_enabled", Kind: DivMissing},
+		{Cause: causeSpecGap, Reason: spec, Scenario: scOrgReads, Steps: []int{2, 74}, Where: whereValidityChecks, Kind: DivMissing},
 	}
 }

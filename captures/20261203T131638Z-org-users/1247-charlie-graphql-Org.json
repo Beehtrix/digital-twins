@@ -1,0 +1,156 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T13:27:50Z",
+  "persona": "charlie",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <charlie token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Org { organization(login: \"ghtwin-lab\") { id databaseId login name description email location url resourcePath avatarUrl createdAt updatedAt archivedAt\n  requiresTwoFactorAuthentication membersCanForkPrivateRepositories viewerIsAMember viewerCanAdminister\n  repositories(first: 3) { totalCount nodes { name visibility } }\n  membersWithRole(first: 5) { totalCount nodes { login } edges { role node { login } } }\n  pendingMembers(first: 5) { totalCount nodes { login } } } }",
+      "variables": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Thu, 03 Dec 2026 13:27:50 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4996"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796308068"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "4"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "F6B7:2E6456:3D7D78:61A183:6B116E56"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "errors": [
+        {
+          "type": "INSUFFICIENT_SCOPES",
+          "locations": [
+            {
+              "line": 2,
+              "column": 3
+            }
+          ],
+          "message": "Your token has not been granted the required scopes to execute this query. The 'requiresTwoFactorAuthentication' field requires one of the following scopes: ['admin:org'], but your token has only been granted the: ['gist', 'read:org', 'repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens."
+        },
+        {
+          "type": "INSUFFICIENT_SCOPES",
+          "locations": [
+            {
+              "line": 5,
+              "column": 420
+            }
+          ],
+          "message": "Your token has not been granted the required scopes to execute this query. The 'pendingMembers' field requires one of the following scopes: ['admin:org'], but your token has only been granted the: ['gist', 'read:org', 'repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens."
+        }
+      ]
+    }
+  }
+}

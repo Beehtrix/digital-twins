@@ -1,0 +1,180 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T13:24:45Z",
+  "persona": "charlie",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/user/1",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2026-03-10"
+      ],
+      [
+        "authorization",
+        "Bearer <charlie token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 13:24:45 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "1282"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"4dff73e4eb92b9ca9c67bd4c84207f8007cb930bd990b27de22b6b7f8d931325\""
+      ],
+      [
+        "last-modified",
+        "Wed, 18 Nov 2026 17:19:17 GMT"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2026-03-10"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4872"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796307453"
+      ],
+      [
+        "x-ratelimit-used",
+        "128"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "F554:255E5C:3F199B:62D813:6B116D9D"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "login": "mojombo",
+      "id": 1,
+      "node_id": "MDQ6VXNlcjE=",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/mojombo",
+      "html_url": "https://github.com/mojombo",
+      "followers_url": "https://api.github.com/users/mojombo/followers",
+      "following_url": "https://api.github.com/users/mojombo/following{/other_user}",
+      "gists_url": "https://api.github.com/users/mojombo/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/mojombo/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/mojombo/subscriptions",
+      "organizations_url": "https://api.github.com/users/mojombo/orgs",
+      "repos_url": "https://api.github.com/users/mojombo/repos",
+      "events_url": "https://api.github.com/users/mojombo/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/mojombo/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false,
+      "name": "Tom Preston-Werner",
+      "company": "@chatterbugapp, @redwoodjs, @preston-werner-ventures ",
+      "blog": "http://tom.preston-werner.com",
+      "location": "San Francisco",
+      "email": "tom@mojombo.com",
+      "hireable": null,
+      "bio": null,
+      "twitter_username": "mojombo",
+      "public_repos": 66,
+      "public_gists": 62,
+      "followers": 25155,
+      "following": 11,
+      "created_at": "2007-10-20T05:24:19Z",
+      "updated_at": "2026-11-18T17:19:17Z"
+    }
+  }
+}

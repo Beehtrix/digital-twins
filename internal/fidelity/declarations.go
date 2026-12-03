@@ -58,6 +58,8 @@ func Declarations() []Declared {
 		graphqlShapeDeclarations(),
 		// card 044: declarations_044_root.go
 		rootDeclarations(),
+		// card 049: declarations_049_milestone1.go
+		milestone1Declarations(),
 	)
 }
 
@@ -215,7 +217,7 @@ func scopesDeclarations() []Declared {
 		{Cause: causeFlagged, Reason: flagged, Scenario: scScopes, Steps: []int{163}, Where: "body.data.repositoryOwner.pendingMembers.totalCount", Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scScopes, Steps: []int{48, 94, 140}, Where: "body.rate.*|body.resources.*.used|body.resources.*.remaining|body.resources.*.reset", Kind: DivValue},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scScopes, Steps: []int{26, 118, 142, 143, 145}, Where: whereETag, Kind: DivFormat},
-		{Cause: causeSpecGap, Reason: specGap, Scenario: scScopes, Steps: []int{53}, Where: "body.secret_scanning_validity_checks_enabled", Kind: DivMissing},
+		{Cause: causeSpecGap, Reason: specGap, Scenario: scScopes, Steps: []int{53}, Where: whereValidityChecks, Kind: DivMissing},
 		{Cause: causeLegacyNode, Reason: legacy, Scenario: scScopes, Steps: []int{31, 77, 123}, Where: "body[*].node_id", Kind: DivValue},
 		{Cause: causeInviteTime, Reason: invite, Scenario: scScopes, Steps: []int{63}, Where: "body[*].created_at", Kind: DivFormat},
 	}

@@ -161,6 +161,15 @@ These were observed during setup. They aren't recordings yet, so they count as "
 - **`orgs/{org}/invitations` timestamps aren't GitHub's usual format.** `created_at` came back as `2026-11-28T23:49:03.000+11:00`: milliseconds and a local offset, not whole seconds with `Z`. The offset is probably the inviter's or Jack's time zone. Timestamp comparisons can't assume `Z` everywhere.
 - **No check suites** on initial commits made in the web UI, with Actions on and no workflows. Whether a git push creates an Actions check suite is still untested.
 
+## Leftovers
+
+**2026-12-03/04, card 049 part 1: the org is not as above until two things are restored.** Capture runs of `scripts/capture/org-writes.sh` spent GitHub's limit of 50 invitation-type changes per organisation per 24 hours (role changes count too), and one died after a role change, so the undo could not run:
+
+- `ghtwin-alpha` is an **owner** (`role: admin`), not a plain member. Restore with `PUT /orgs/ghtwin-lab/memberships/ghtwin-alpha` `{"role":"member"}` as `ghtwin-admin`.
+- `ghtwin-charlie` has **no pending invitation** (its invitation was cancelled and the re-invite was refused as "Over invitation rate limit"). Restore with `POST /orgs/ghtwin-lab/invitations` `{"invitee_id": 362330955, "role": "direct_member"}` as `ghtwin-admin`. It is a clean non-member until then, so reads of it recorded in the meantime (none: `org-users` ran before) would differ from the lab.
+
+Both calls answer 403 or 422 until the limit clears (the window is rolling: about 24 hours after the first of the day's changes, 2026-12-03 14:15Z). Nothing else was left: the throwaway repositories and teams the runs made were deleted, `alpha` has no public membership, and no member follows or stars anything. The `org-users` capture (13:16Z to 13:27Z) ran before any of this and saw the org as the tables above describe it.
+
 ## Known gaps against Enterprise Cloud
 
 Many consumers target Enterprise Cloud orgs, but this Free org can't reproduce:

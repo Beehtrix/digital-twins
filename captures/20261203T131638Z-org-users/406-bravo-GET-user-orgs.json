@@ -1,0 +1,157 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T13:20:16Z",
+  "persona": "bravo",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/user/orgs",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <bravo token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 13:20:16 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "671"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"2d33daff7fbe5490ea9d4dbbceadea3cf1502f11f2e9cdcbae6f783b2a4bcee9\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "admin:org, read:org, repo, user, write:org"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4929"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796304242"
+      ],
+      [
+        "x-ratelimit-used",
+        "71"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "F348:1996CD:3C62AF:5F9A37:6B116C90"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "login": "ghtwin-lab",
+        "id": 362307611,
+        "node_id": "O_kgDOFZhgGw",
+        "url": "https://api.github.com/orgs/ghtwin-lab",
+        "repos_url": "https://api.github.com/orgs/ghtwin-lab/repos",
+        "events_url": "https://api.github.com/orgs/ghtwin-lab/events",
+        "hooks_url": "https://api.github.com/orgs/ghtwin-lab/hooks",
+        "issues_url": "https://api.github.com/orgs/ghtwin-lab/issues",
+        "members_url": "https://api.github.com/orgs/ghtwin-lab/members{/member}",
+        "public_members_url": "https://api.github.com/orgs/ghtwin-lab/public_members{/member}",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362307611?v=4",
+        "description": "Test org for jay-aye-see-kay/digital-twins. Test data only, automation only."
+      }
+    ]
+  }
+}

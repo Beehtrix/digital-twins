@@ -30,3 +30,12 @@ Jack is the one who can run captures, on his personal machine, so plan for one s
 
 - [ ] Every in-scope operation of milestone 1 has at least one captured exchange for each viewer kind card 047 asks for, or a note saying why not.
 - [ ] `mise run check` passes with the new recordings in.
+
+## Progress
+
+2026-12-04 (part 1, on the accounts that exist: `admin`, `alpha`, `bravo`, `charlie`, `anon`; no App viewers, no `delta` or `outsider`):
+
+- `scripts/capture/org-users.sh` ran on 2026-12-03 (`captures/20261203T131638Z-org-users`, 1,270 exchanges, both REST API versions, GraphQL once) and is in `Scenarios()` as `org-users` with `Milestone` 1. 84 of the 139 in-scope REST operations now have a recorded call in both versions. `mise run fidelity` is green: 0 unexplained, 25.9% of this scenario's values matched, the rest "not implemented" or declared (`declarations_049_milestone1.go`).
+- `scripts/capture/org-writes.sh` (writes, both versions, GraphQL mutations) is written but **not run**: four attempts hit GitHub's limit of 50 invitation-type changes per org per 24 hours, and left alpha an owner and charlie without an invitation. The org must be restored first ([test-org.md leftovers](../../docs/test-org.md#leftovers)).
+- What remains, the 55 operations, and the next batch in order: [raw captures, card 049 progress](../../docs/raw-captures.md#card-049-progress).
+- New backlog ideas: [capture-small-numbers](../backlog/capture-small-numbers.md), [graphql-error-columns](../backlog/graphql-error-columns.md).

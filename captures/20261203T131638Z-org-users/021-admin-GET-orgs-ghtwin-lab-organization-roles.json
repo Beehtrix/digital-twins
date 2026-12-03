@@ -1,0 +1,291 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T13:16:49Z",
+  "persona": "admin",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/orgs/ghtwin-lab/organization-roles",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 13:16:49 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "4131"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"66d2b2864d364c1b05dec8d91f0d0db91b9a7cf89edfd42b33c554c95eb2429a\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "admin:org"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4980"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796307135"
+      ],
+      [
+        "x-ratelimit-used",
+        "20"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "F1B8:255E5C:3D30A8:5FE0BD:6B116BC1"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "total_count": 10,
+      "roles": [
+        {
+          "id": 8136,
+          "name": "all_repo_admin",
+          "description": "Grants admin access to all repositories in the organization.",
+          "permissions": [],
+          "organization": null,
+          "created_at": "2023-06-29T16:47:29Z",
+          "updated_at": "2023-06-29T16:47:29Z",
+          "source": "Predefined",
+          "base_role": "admin"
+        },
+        {
+          "id": 8135,
+          "name": "all_repo_maintain",
+          "description": "Grants maintenance access to all repositories in the organization.",
+          "permissions": [],
+          "organization": null,
+          "created_at": "2023-06-29T16:47:29Z",
+          "updated_at": "2023-06-29T16:47:29Z",
+          "source": "Predefined",
+          "base_role": "maintain"
+        },
+        {
+          "id": 105920,
+          "name": "all_repo_moderate",
+          "description": "Grants Moderate access to all repositories in the organization.",
+          "permissions": [],
+          "organization": null,
+          "created_at": "2026-11-05T23:09:44Z",
+          "updated_at": "2026-11-05T23:09:44Z",
+          "source": "Predefined",
+          "base_role": "moderate"
+        },
+        {
+          "id": 8132,
+          "name": "all_repo_read",
+          "description": "Grants read access to all repositories in the organization.",
+          "permissions": [],
+          "organization": null,
+          "created_at": "2023-06-29T16:47:29Z",
+          "updated_at": "2023-06-29T16:47:29Z",
+          "source": "Predefined",
+          "base_role": "read"
+        },
+        {
+          "id": 8133,
+          "name": "all_repo_triage",
+          "description": "Grants triage access to all repositories in the organization.",
+          "permissions": [],
+          "organization": null,
+          "created_at": "2023-06-29T16:47:29Z",
+          "updated_at": "2023-06-29T16:47:29Z",
+          "source": "Predefined",
+          "base_role": "triage"
+        },
+        {
+          "id": 8134,
+          "name": "all_repo_write",
+          "description": "Grants write access to all repositories in the organization.",
+          "permissions": [],
+          "organization": null,
+          "created_at": "2023-06-29T16:47:29Z",
+          "updated_at": "2023-06-29T16:47:29Z",
+          "source": "Predefined",
+          "base_role": "write"
+        },
+        {
+          "id": 33679,
+          "name": "app_manager",
+          "description": "Grants the ability to manage all GitHub Apps owned by an organization.",
+          "permissions": [],
+          "organization": null,
+          "created_at": "2025-02-11T14:55:18Z",
+          "updated_at": "2025-02-11T14:55:18Z",
+          "source": "Predefined",
+          "base_role": null
+        },
+        {
+          "id": 26237,
+          "name": "ci_cd_admin",
+          "description": "Grants admin access to manage Actions policies, runners, runner groups, network configurations, secrets, variables, and usage metrics for an organization.",
+          "permissions": [
+            "read_organization_actions_usage_metrics",
+            "write_organization_actions_secrets",
+            "write_organization_actions_settings",
+            "write_organization_actions_variables",
+            "write_organization_network_configurations",
+            "write_organization_runner_custom_images",
+            "write_organization_runners_and_runner_groups"
+          ],
+          "organization": null,
+          "created_at": "2024-09-24T17:57:43Z",
+          "updated_at": "2024-09-24T17:57:43Z",
+          "source": "Predefined",
+          "base_role": null
+        },
+        {
+          "id": 82849,
+          "name": "open_source_license_manager",
+          "description": "Grants the ability to review open-source license compliance closure requests and update repository license policies.",
+          "permissions": [
+            "review_license_compliance_closure_requests",
+            "view_license_compliance_closure_requests",
+            "view_repository_license_policy"
+          ],
+          "organization": null,
+          "created_at": "2026-06-05T15:17:33Z",
+          "updated_at": "2026-06-05T15:17:33Z",
+          "source": "Predefined",
+          "base_role": "read"
+        },
+        {
+          "id": 138,
+          "name": "security_manager",
+          "description": "Grants the ability to manage security policies, security alerts, and security configurations for an organization and all its repositories.",
+          "permissions": [
+            "delete_alerts_code_scanning",
+            "org_bypass_code_scanning_dismissal_requests",
+            "org_bypass_dependabot_alert_dismissal_requests",
+            "org_bypass_secret_scanning_closure_requests",
+            "org_review_and_manage_secret_scanning_bypass_requests",
+            "org_review_and_manage_secret_scanning_closure_requests",
+            "publish_repository_advisories",
+            "read_code_quality",
+            "read_code_scanning",
+            "read_repository_advisories",
+            "resolve_dependabot_alerts",
+            "resolve_secret_scanning_alerts",
+            "review_org_code_scanning_dismissal_requests",
+            "review_org_dependabot_alert_dismissal_requests",
+            "triage_repository_advisories",
+            "view_dependabot_alerts",
+            "view_org_code_scanning_dismissal_requests",
+            "view_org_dependabot_alert_dismissal_requests",
+            "view_secret_scanning_alerts",
+            "write_code_quality",
+            "write_code_scanning",
+            "write_repository_advisories"
+          ],
+          "organization": null,
+          "created_at": "2021-09-10T20:03:57Z",
+          "updated_at": "2024-05-15T23:50:27Z",
+          "source": "Predefined",
+          "base_role": "read"
+        }
+      ]
+    }
+  }
+}

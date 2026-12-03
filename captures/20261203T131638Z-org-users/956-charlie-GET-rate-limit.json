@@ -1,0 +1,231 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T13:25:12Z",
+  "persona": "charlie",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/rate_limit",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2026-03-10"
+      ],
+      [
+        "authorization",
+        "Bearer <charlie token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 13:25:12 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "1124"
+      ],
+      [
+        "cache-control",
+        "no-cache"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2026-03-10"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4839"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796307454"
+      ],
+      [
+        "x-ratelimit-used",
+        "161"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "F586:26EED4:3F2AAC:6310D8:6B116DB8"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "resources": {
+        "core": {
+          "limit": 5000,
+          "used": 161,
+          "remaining": 4839,
+          "reset": 1796307454
+        },
+        "search": {
+          "limit": 10,
+          "used": 5,
+          "remaining": 5,
+          "reset": 1796304368
+        },
+        "graphql": {
+          "limit": 5000,
+          "used": 0,
+          "remaining": 5000,
+          "reset": 1796307912
+        },
+        "integration_manifest": {
+          "limit": 5000,
+          "used": 0,
+          "remaining": 5000,
+          "reset": 1796307912
+        },
+        "source_import": {
+          "limit": 5,
+          "used": 0,
+          "remaining": 5,
+          "reset": 1796304372
+        },
+        "code_scanning_autofix": {
+          "limit": 0,
+          "used": 0,
+          "remaining": 0,
+          "reset": 1796304372
+        },
+        "actions_runner_registration": {
+          "limit": 60,
+          "used": 0,
+          "remaining": 60,
+          "reset": 1796307912
+        },
+        "scim": {
+          "limit": 60,
+          "used": 0,
+          "remaining": 60,
+          "reset": 1796307912
+        },
+        "dependency_snapshots": {
+          "limit": 60,
+          "used": 0,
+          "remaining": 60,
+          "reset": 1796304372
+        },
+        "dependency_sbom": {
+          "limit": 60,
+          "used": 0,
+          "remaining": 60,
+          "reset": 1796304372
+        },
+        "audit_log": {
+          "limit": 0,
+          "used": 0,
+          "remaining": 0,
+          "reset": 1796307912
+        },
+        "audit_log_streaming": {
+          "limit": 0,
+          "used": 0,
+          "remaining": 0,
+          "reset": 1796307912
+        },
+        "code_search": {
+          "limit": 0,
+          "used": 0,
+          "remaining": 0,
+          "reset": 1796304372
+        },
+        "copilot_usage_records": {
+          "limit": 0,
+          "used": 0,
+          "remaining": 0,
+          "reset": 1796307912
+        },
+        "enterprise_token_inventory": {
+          "limit": 60,
+          "used": 0,
+          "remaining": 60,
+          "reset": 1796307912
+        }
+      }
+    }
+  }
+}

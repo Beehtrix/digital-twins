@@ -1,0 +1,210 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T13:18:20Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/users?since=362317377&per_page=3",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 13:18:21 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2905"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"226f9e2e0d6e2260e615c16fac98d31e22d99e672c1db2a6eb446f22a9fb744c\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "link",
+        "<https://api.github.com/users?since=362317380&per_page=3>; rel=\"next\", <https://api.github.com/users{?since}>; rel=\"first\""
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4968"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796307134"
+      ],
+      [
+        "x-ratelimit-used",
+        "32"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "F269:2F195A:3CB45E:5F9FDF:6B116C1D"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "login": "ghtwin-alpha",
+        "id": 362317378,
+        "node_id": "U_kgDOFZiGQg",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362317378?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ghtwin-alpha",
+        "html_url": "https://github.com/ghtwin-alpha",
+        "followers_url": "https://api.github.com/users/ghtwin-alpha/followers",
+        "following_url": "https://api.github.com/users/ghtwin-alpha/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ghtwin-alpha/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ghtwin-alpha/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ghtwin-alpha/subscriptions",
+        "organizations_url": "https://api.github.com/users/ghtwin-alpha/orgs",
+        "repos_url": "https://api.github.com/users/ghtwin-alpha/repos",
+        "events_url": "https://api.github.com/users/ghtwin-alpha/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ghtwin-alpha/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      {
+        "login": "kijido",
+        "id": 362317379,
+        "node_id": "U_kgDOFZiGQw",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362317379?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/kijido",
+        "html_url": "https://github.com/kijido",
+        "followers_url": "https://api.github.com/users/kijido/followers",
+        "following_url": "https://api.github.com/users/kijido/following{/other_user}",
+        "gists_url": "https://api.github.com/users/kijido/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/kijido/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/kijido/subscriptions",
+        "organizations_url": "https://api.github.com/users/kijido/orgs",
+        "repos_url": "https://api.github.com/users/kijido/repos",
+        "events_url": "https://api.github.com/users/kijido/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/kijido/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      {
+        "login": "chassidysteerbat",
+        "id": 362317380,
+        "node_id": "U_kgDOFZiGRA",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362317380?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/chassidysteerbat",
+        "html_url": "https://github.com/chassidysteerbat",
+        "followers_url": "https://api.github.com/users/chassidysteerbat/followers",
+        "following_url": "https://api.github.com/users/chassidysteerbat/following{/other_user}",
+        "gists_url": "https://api.github.com/users/chassidysteerbat/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/chassidysteerbat/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/chassidysteerbat/subscriptions",
+        "organizations_url": "https://api.github.com/users/chassidysteerbat/orgs",
+        "repos_url": "https://api.github.com/users/chassidysteerbat/repos",
+        "events_url": "https://api.github.com/users/chassidysteerbat/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/chassidysteerbat/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      }
+    ]
+  }
+}

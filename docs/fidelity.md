@@ -119,6 +119,7 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
 | Issues that aren't pull requests (`new-repos` reads issue #1) | [issues-domain](../tasks/backlog/issues-domain.md) |
 | No teams, so a team can't be a requested reviewer (`graphql-shape`) | [teams-domain](../tasks/backlog/teams-domain.md) |
+| Milestone 1 not implemented yet (card 049: a pending invitee reading its own membership, a non-member's collaborator check, anonymous `permissions`); a capture's small numbers that collide with IDs; GraphQL error columns on later lines | `declarations_049_milestone1.go`; [capture-small-numbers](../tasks/backlog/capture-small-numbers.md), [graphql-error-columns](../tasks/backlog/graphql-error-columns.md) |
 
 The 2026-12-02 captures' causes are in one file per card that will model them, `declarations_0NN_*.go`, so those cards can work in parallel and each delete its own file (and its line in `Declarations()`) when it is done. Causes they share with the earlier captures (weak ETags, the `mergeable` window, spec gaps) are in `declarations_dec02.go`; `causeTestMerge` moved to its card's file, with the earlier declarations that use them left where they were.
 
@@ -165,7 +166,8 @@ The gh CLI is checked against the same world separately, as a consumer: [gh agai
 | `media-types`     | 79.3%    | 0           |
 | `graphql-shape`   | 46.7%    | 0           |
 | `root`            | 90.6%    | 0           |
-| total             | 87.3%    | 0           |
+| `org-users`       | 25.9%    | 0           |
+| total             | 64.3%    | 0           |
 
 Each figure counts reads and writes; the report splits them. The total is 87.3% over reads and writes, 95.4% over reads and 25.9% over writes, which the twin answers "not implemented" until [milestone](../tasks/milestones.md) cards implement them. The earlier ten total 97.7% over reads. The 2026-12-02 scenarios score lower for their writes and for what they read that the twin doesn't serve yet: `new-repos` its issue (outside the twin's domains) and the contents, commits, branches and README reads; `merge-ok` the branch, commit list and issue events reads; `org-reads` the viewer's own repository list (`GET /user/repos`); `forks` the commits, contents and branches; and over all of them the repository fields REST leaves out (`X-Twin-Omitted-Fields`) and the nested repository fields `fields.txt` leaves out. The rest is the other declared causes; `mise run fidelity` prints it by area and cause.
 

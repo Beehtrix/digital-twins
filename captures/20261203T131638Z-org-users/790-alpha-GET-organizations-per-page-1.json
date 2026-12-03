@@ -1,0 +1,161 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T13:23:42Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/organizations?per_page=1",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2026-03-10"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 13:23:43 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "593"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"de10532390cf6da03593adb0d25c5fe489437e6d0aec489343a449200fc7ab89\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "link",
+        "<https://api.github.com/organizations?per_page=1&since=81>; rel=\"next\", <https://api.github.com/organizations{?since}>; rel=\"first\""
+      ],
+      [
+        "x-github-api-version-selected",
+        "2026-03-10"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4870"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796307134"
+      ],
+      [
+        "x-ratelimit-used",
+        "130"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "F4DF:2F195A:3DE0CE:61843B:6B116D5E"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "login": "engineyard",
+        "id": 81,
+        "node_id": "MDEyOk9yZ2FuaXphdGlvbjgx",
+        "url": "https://api.github.com/orgs/engineyard",
+        "repos_url": "https://api.github.com/orgs/engineyard/repos",
+        "events_url": "https://api.github.com/orgs/engineyard/events",
+        "hooks_url": "https://api.github.com/orgs/engineyard/hooks",
+        "issues_url": "https://api.github.com/orgs/engineyard/issues",
+        "members_url": "https://api.github.com/orgs/engineyard/members{/member}",
+        "public_members_url": "https://api.github.com/orgs/engineyard/public_members{/member}",
+        "avatar_url": "https://avatars.githubusercontent.com/u/81?v=4",
+        "description": ""
+      }
+    ]
+  }
+}
