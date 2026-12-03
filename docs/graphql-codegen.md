@@ -27,7 +27,7 @@ Measured 2026-11-29 on the pinned schema (76,600 lines: 1,051 object types, 50 i
 | --- | --- | --- | --- |
 | Generates as published | No: one patch (`Query implements Node`) | same | same |
 | Generated Go | 545k lines, 21 MB (exec 491k, models 52k, resolvers 1.3k), about 1.35 MB gzipped | 547k lines, plus 6,688 resolver stubs | 24k lines |
-| Generation | 43 s, 4.6 GB peak; a few seconds when nothing changed, so `mise run verify` takes about 12 s | finished, then gqlgen's closing compile ran away (next row) | 4 s |
+| Generation | 43 s, 4.6 GB peak; skipped when nothing changed ([inputs](#inputs)) | finished, then gqlgen's closing compile ran away (next row) | 4 s |
 | Build of the generated package | 26 s alone, 38 s with the package's tests, 4.9 GB peak; 35 s cold | not finished: stopped after 33 CPU-minutes at 16.5 GB | 3 s |
 | Lint after a regeneration | 37 s (generated packages left out; 268 s with them) | n/a | n/a |
 | Binary (with the REST API) | 10 MB; 7 MB heap after `New` | n/a | n/a |
@@ -135,9 +135,29 @@ gqlgen resolves the fields of a selection in goroutines. The twin is single-thre
 
 ## Regenerating
 
-    mise run gen    # refresh.sh (verify the pinned specs), then go generate
+    mise run gen      # refresh.sh (verify the pinned specs), then each generator whose inputs changed
+    mise run -f gen   # every generator, changed or not (mise's flags go before the task name)
 
-- `go generate ./internal/github/graphql/...` runs `gen` (patch the schema into `schema.graphql`, remove the old resolvers), then gqlgen, then `gen -mark` (gqlgen writes its notice after the `package` clause, where Go doesn't see a file as generated, so `-mark` puts the standard header above it and formats the file).
+- `mise run gen:graphql` runs `go generate ./internal/github/graphql/...`: `gen` (patch the schema into `schema.graphql`, remove the old resolvers), then gqlgen, then `gen -mark` (gqlgen writes its notice after the `package` clause, where Go doesn't see a file as generated, so `-mark` puts the standard header above it and formats the file). `mise run gen` runs it along with the REST, world and recording generators.
 - To move the schema pin: `specs/github/refresh.sh update`, then `mise run gen`, and review the diff of `schema.graphql` and the generated code.
 - `mise run verify` runs `gen` first, so the generated files can't drift from the pin. The output is byte-stable.
 - gqlgen is pinned in `go.mod` as a `tool`. Generated Go files carry the `DO NOT EDIT` header, so lint skips them. `schema.graphql` is excluded from oxfmt.
+
+### Inputs
+
+mise skips `gen:graphql` while none of its `sources` in `mise.toml` has changed since it last succeeded (card 054). gqlgen's output depends only on these, because `gqlgen.yml` has `autobind: []` and binds no hand-written types:
+
+| Input | Why |
+| --- | --- |
+| `specs/github/schema.docs.graphql` | GitHub's schema, patched by `gen` |
+| `internal/github/graphql/gen/*.go`, `internal/genfile/*.go` | the patch and `-mark` |
+| `internal/github/graphql/generate.go` | the `go:generate` lines and their flags |
+| `internal/github/graphql/gqlgen.yml`, `unimplemented.gotpl` | gqlgen's configuration (the `resolver: true` fields) and the resolver template |
+| `go.mod` | gqlgen's version, and Go's |
+| `schema.graphql`, `unimplemented_gen.go`, `exec/*.go`, `model/*.go` | what it generates, so a hand edit or a deleted file is regenerated |
+
+`fields.txt` isn't one: the gate reads it at run time, so implementing a field that needs no `resolver: true` costs no regeneration. **A new input to the generator needs adding to `sources`**, or a change to it won't regenerate. `mise run gen:check` touches each input in turn and checks that `gen` re-runs this generator and not the REST one, that a second `gen` skips both and changes no file's mtime, and that the output is unchanged (`scripts/gen-check.sh`, about a minute).
+
+How mise decides, as tested with mise 2026.10.17: a task runs when a source is newer than its stamp (`.gen-stamps/graphql`, ignored by git, touched as the task's last step, so a failed run is retried), or when the set of sources or their sizes or mtimes differ from what mise recorded (so a deleted file counts). It compares metadata, not content: an edit that keeps a file's size and mtime isn't seen, and `mise run -n gen` (a dry run) records the sources as seen, so a dry run between deleting a file and the real run hides the deletion. `mise run -f gen` covers both. A stamp is used rather than listing the generated files as `outputs`, because mise re-runs a task whose outputs are also sources every time, and rather than `outputs = { auto = true }`, which a dry run marks as done.
+
+When gqlgen does run it rewrites everything it generates, which only costs a rebuild: Go keys its build and test caches on Go files' content. The repository's own generators write a file only when its content changes (`internal/genfile`), which matters for files tests open, such as the world's seeds and the fidelity recordings, whose cached test results Go keys on size and mtime.

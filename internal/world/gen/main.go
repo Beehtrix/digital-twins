@@ -1,7 +1,9 @@
 // Command gen writes the base world's seed file and each boundary story's
 // from the stories that tell them: `go run ./gen .` writes base.jsonl and
 // stories/<name>.jsonl into the directory given. go generate runs it in the
-// package above, and so does `mise run gen`.
+// package above, and so does `mise run gen`. A seed file is written only when
+// its content changes (internal/genfile), so Go's cached results of the tests
+// that read it survive a regeneration with nothing changed.
 package main
 
 import (
@@ -10,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/genfile"
 	"github.com/jay-aye-see-kay/digital-twins/internal/story"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
@@ -53,8 +56,8 @@ func write(path string, w *story.World) error {
 	if err != nil {
 		return fmt.Errorf("tell %s: %w", path, err)
 	}
-	if err := os.WriteFile(path, seed, 0o600); err != nil { //nolint:gosec // G703: under the directory go generate gives it
-		return fmt.Errorf("write %s: %w", path, err)
+	if _, err := genfile.Write(path, seed, 0o600); err != nil {
+		return err //nolint:wrapcheck // genfile names the file
 	}
 	return nil
 }

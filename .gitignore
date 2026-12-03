@@ -1,3 +1,6 @@
 # Agent worktrees and local Claude Code settings
 .claude/worktrees/
 .claude/settings.local.json
+
+# Stamps of the gen:* tasks that mise skips while their sources are unchanged (mise.toml)
+.gen-stamps/

@@ -83,10 +83,27 @@ Matching is by path segment: a literal beats a parameter, and a parameter matche
 
 ## Regenerating
 
-    mise run gen    # refresh.sh (fetch and verify the pinned specs), then go generate
+    mise run gen      # refresh.sh (fetch and verify the pinned specs), then each generator whose inputs changed
+    mise run -f gen   # every generator, changed or not (mise's flags go before the task name)
 
 - To implement an operation: add its `operationId` to `operations.txt` and the fields of the schemas it returns to `fields.txt`, run `mise run gen`, and implement the method on the ogen `Handler` (`internal/github/rest/service.go`).
 - To move the spec pins: `specs/github/refresh.sh update`, then `mise run gen`, and review the diff of `openapi.json` and `routes_gen.go`.
 - `mise run verify` runs `gen` first, so the generated files can't drift from the pins and `operations.txt`. The generator is byte-stable.
 - ogen is pinned in `go.mod` as a `tool`. `ogen.yml` turns on only the server and the unimplemented handler, and doesn't skip unsupported features: an operation we list must generate, or generation fails.
 - Generated Go files carry the `DO NOT EDIT` header, so lint skips them. `openapi.json` is excluded from oxfmt.
+
+### Inputs
+
+`mise run gen:rest` runs `go generate ./internal/github/rest/...` (`gen`, then ogen), and mise skips it while none of its `sources` in `mise.toml` has changed since it last succeeded (card 054):
+
+| Input | Why |
+| --- | --- |
+| `specs/github/api.github.com.*.json` | GitHub's descriptions, one per API version, fetched by `refresh.sh` |
+| `internal/github/rest/operations.txt`, `fields.txt` | what is served |
+| `internal/github/rest/gen/*.go`, `internal/genfile/*.go` | the trim, the route table and the omitted fields |
+| `internal/github/rest/generate.go` | the `go:generate` lines and their flags |
+| `internal/github/rest/ogen.yml` | ogen's configuration |
+| `go.mod` | ogen's version, and Go's |
+| `openapi.json`, `routes_gen.go`, `omitted_gen.go`, `oas/*.go` | what it generates, so a hand edit or a deleted file is regenerated |
+
+**A new input to the generator needs adding to `sources`**, or a change to it won't regenerate. `gen` writes its three files only when their content changes; ogen's `-clean` rewrites `oas/`, which costs only a rebuild, since Go keys its caches on Go files' content. `mise run gen:check` shows that touching each input re-runs this generator and not gqlgen. How mise decides, and its blind spots (`mise run -f gen` covers them), are in [GraphQL codegen](graphql-codegen.md#inputs).

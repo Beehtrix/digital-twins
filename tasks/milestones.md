@@ -25,7 +25,7 @@ These cards serve every milestone:
 | [048](ready/048-capture-as-apps.md)        | Capturing as the Apps and the new personas      |
 | [052](ready/052-writes-decision.md)        | The twin takes writes                           |
 | [053](ready/053-replay-sends-writes.md)    | The replay sends writes                         |
-| [054](ready/054-cache-codegen.md)          | Skip codegen when nothing changed               |
+| [054](done/054-cache-codegen.md)           | Skip codegen when nothing changed               |
 | [055](ready/055-faster-agreement-suite.md) | A faster agreement suite                        |
 
 ## Where the work happens

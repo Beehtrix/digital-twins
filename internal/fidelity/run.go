@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
+	"github.com/jay-aye-see-kay/digital-twins/internal/genfile"
 )
 
 // ErrStale means a recording no longer matches what its capture normalises
@@ -17,7 +18,9 @@ import (
 var ErrStale = errors.New("recording is stale")
 
 // Record normalises every replayed scenario's capture under root into its
-// recording.
+// recording. A recording is written only when its content changes, so Go's
+// cached results of the tests that replay it survive a regeneration with
+// nothing changed (card 054).
 func Record(root string) error {
 	for _, s := range Scenarios() {
 		if s.Skip != "" {
@@ -31,8 +34,8 @@ func Record(root string) error {
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			return fmt.Errorf("recordings: %w", err)
 		}
-		if err := os.WriteFile(path, raw, 0o600); err != nil {
-			return fmt.Errorf("write %s: %w", path, err)
+		if _, err := genfile.Write(path, raw, 0o600); err != nil {
+			return fmt.Errorf("recordings: %w", err)
 		}
 	}
 	return nil

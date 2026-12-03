@@ -13,6 +13,9 @@
 //     parameters loosened to plain strings, because GitHub ignores malformed
 //     query values rather than rejecting them.
 //
+// It writes a file only when its content changes (internal/genfile), so a
+// regeneration with nothing changed leaves every modification time alone.
+//
 // See docs/rest-codegen.md.
 package main
 
@@ -27,6 +30,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/genfile"
 )
 
 var (
@@ -100,15 +105,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(*specOut, spec, 0o600); err != nil {
-		return fmt.Errorf("write: %w", err)
+	if _, err := genfile.Write(*specOut, spec, 0o600); err != nil {
+		return err //nolint:wrapcheck // genfile names the file
 	}
 	table, err := routeTable(routes, ids)
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(*routesOut, table, 0o600); err != nil {
-		return fmt.Errorf("write: %w", err)
+	if _, err := genfile.Write(*routesOut, table, 0o600); err != nil {
+		return err //nolint:wrapcheck // genfile names the file
 	}
 	return nil
 }
@@ -152,8 +157,8 @@ func writeOmitted(path string, docs []*object, routes []route, ids []string, fie
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, table, 0o600); err != nil {
-		return fmt.Errorf("write: %w", err)
+	if _, err := genfile.Write(path, table, 0o600); err != nil {
+		return err //nolint:wrapcheck // genfile names the file
 	}
 	return nil
 }

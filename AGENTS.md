@@ -131,6 +131,8 @@ Tools come from [mise](https://mise.jdx.dev) via `mise.toml` (`mise install`), p
 
 Codegen and cold builds are slow (gqlgen's output takes minutes to compile and lint): run long commands in the background and keep working. Don't clear the Go or golangci-lint caches unless you need a cold timing; to time a rebuild, touch one file instead.
 
+`mise run gen` skips gqlgen and ogen while their inputs are unchanged, and the other generators write only what changed, so a gen with nothing changed takes about a second and leaves every mtime alone. `mise run -f gen` regenerates everything. A new input to a generator goes in its task's `sources` ([inputs](docs/graphql-codegen.md#inputs)).
+
 Lint is strict ([.golangci.yml](.golangci.yml) says why each linter is off). Determinism is enforced: `time.Now`, `time.Since`, `time.Until`, sleeps, timers and tickers are banned outside `internal/clock`, and `math/rand`, `math/rand/v2` and `crypto/rand` are banned outside `internal/rng`. Take a clock or a seeded source as a parameter instead. A `//nolint` must name the linter and say why.
 
 Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and checked with `errors.Is`. err113 bans ad hoc errors and `==` comparisons. `errors_test.go` fails on any hand-written type that implements `error`; generated code is exempt, and any other exception goes in its allowed list, with a reason.

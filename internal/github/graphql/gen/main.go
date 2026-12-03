@@ -8,6 +8,11 @@
 // With -mark, it runs after gqlgen instead: gqlgen's resolver plugin writes its
 // notice after the package clause, where Go doesn't recognise a file as
 // generated, so -mark replaces it with the standard header above the clause.
+// The patched schema is written only when its content changes
+// (internal/genfile). gqlgen itself rewrites everything it generates, so
+// mise skips this generator while its inputs are unchanged (mise.toml,
+// docs/graphql-codegen.md "Inputs").
+//
 // See docs/graphql-codegen.md.
 package main
 
@@ -19,6 +24,8 @@ import (
 	"go/format"
 	"io/fs"
 	"os"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/genfile"
 )
 
 var (
@@ -73,8 +80,8 @@ func run(in, out, stale string) error {
 		}
 		schema = bytes.Replace(schema, []byte(p.old), []byte(p.new), 1)
 	}
-	if err := os.WriteFile(out, append([]byte(header), schema...), 0o600); err != nil { //nolint:gosec // G703: the path is a generator flag, not user input
-		return fmt.Errorf("write schema: %w", err)
+	if _, err := genfile.Write(out, append([]byte(header), schema...), 0o600); err != nil {
+		return fmt.Errorf("schema: %w", err)
 	}
 	if stale != "" {
 		if err := os.Remove(stale); err != nil && !errors.Is(err, fs.ErrNotExist) {

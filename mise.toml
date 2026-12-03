@@ -29,14 +29,79 @@ run = [
 # the gqlgen server for the whole GraphQL schema (docs/graphql-codegen.md), and
 # the seed files of the base world and the boundary stories (docs/base-world.md),
 # and the fidelity recordings normalised from captures/ (docs/fidelity.md).
+#
+# Each generator is a gen:* subtask. gen:rest and gen:graphql list their inputs
+# (and what they generate) as `sources`, and mise skips them while none has
+# changed since their stamp in .gen-stamps/ was touched: a new input must be
+# added to `sources` too (the "Inputs" sections of the two docs). The others
+# always run and write a file only when its content changes, so a gen with
+# nothing changed leaves every mtime alone. `mise run --force gen` (or -f;
+# before the task name, or mise passes it to the task and ignores it) runs
+# every generator. `mise run gen:check` shows that touching each input re-runs
+# its generator (scripts/gen-check.sh).
 [tasks.gen]
-run = [
-  "./specs/github/refresh.sh",
-  "go generate ./internal/github/rest/...",
-  "go generate ./internal/github/graphql/...",
-  "go generate ./internal/world/...",
-  "go run ./cmd/fidelity record",
+depends = ["gen:specs", "gen:rest", "gen:graphql", "gen:world", "gen:recordings"]
+
+# Verifies the pinned specs, fetching the REST descriptions if missing. Cheap,
+# and it only writes what it fetches, so it always runs.
+[tasks."gen:specs"]
+run = "./specs/github/refresh.sh"
+
+[tasks."gen:rest"]
+depends = ["gen:specs"]
+sources = [
+  "go.mod",
+  "internal/genfile/*.go",
+  "specs/github/api.github.com.*.json",
+  "internal/github/rest/generate.go",
+  "internal/github/rest/gen/*.go",
+  "internal/github/rest/operations.txt",
+  "internal/github/rest/fields.txt",
+  "internal/github/rest/ogen.yml",
+  "internal/github/rest/openapi.json",
+  "internal/github/rest/routes_gen.go",
+  "internal/github/rest/omitted_gen.go",
+  "internal/github/rest/oas/*.go",
 ]
+outputs = [".gen-stamps/rest"]
+run = ["go generate ./internal/github/rest/...", "mkdir -p .gen-stamps && touch .gen-stamps/rest"]
+
+[tasks."gen:graphql"]
+depends = ["gen:specs"]
+sources = [
+  "go.mod",
+  "internal/genfile/*.go",
+  "specs/github/schema.docs.graphql",
+  "internal/github/graphql/generate.go",
+  "internal/github/graphql/gen/*.go",
+  "internal/github/graphql/gqlgen.yml",
+  "internal/github/graphql/unimplemented.gotpl",
+  "internal/github/graphql/schema.graphql",
+  "internal/github/graphql/unimplemented_gen.go",
+  "internal/github/graphql/exec/*.go",
+  "internal/github/graphql/model/*.go",
+]
+outputs = [".gen-stamps/graphql"]
+run = [
+  "go generate ./internal/github/graphql/...",
+  "mkdir -p .gen-stamps && touch .gen-stamps/graphql",
+]
+
+# The seeds and recordings depend on too much Go code to list (the story
+# builder, the events, the normaliser), so these always run; they're quick.
+[tasks."gen:world"]
+run = "go generate ./internal/world/..."
+
+# Builds the whole twin, so it waits for the generated servers.
+[tasks."gen:recordings"]
+depends = ["gen:rest", "gen:graphql"]
+run = "go run ./cmd/fidelity record"
+
+# Touches each input of gen:rest and gen:graphql in turn and checks, with a dry
+# run, that it would re-run its generator and not the other; then runs gen and
+# checks that a second gen skips both and changes no file's mtime.
+[tasks."gen:check"]
+run = "scripts/gen-check.sh"
 
 # Replays the recordings of real GitHub against the twin, with no token, and
 # prints fidelity per area and divergences by root cause (docs/fidelity.md).
