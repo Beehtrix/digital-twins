@@ -20,7 +20,7 @@ flowchart LR
 ```
 
 - **A mutant** is one deliberate bug, an exact text replacement in one file of the twin (`scripts/mutants/mutants.go`). It is built with `go test -overlay`, so the tree is never edited and mutants run side by side.
-- **One run per mutant, over the exhaustive matrix.** With `-agreement.exhaustive` the change tests compare every variant in every page size after every step, which no tier does, a `thenOnly` step's included (no tier compares the world after one; its cells are recorded as not `verify`'s). With `-agreement.cells=FILE` each comparison of one viewer and one subject (a **cell**) runs in a subtest of its own and is written to FILE as a JSON line: its test, step, entity, viewer kind, subject, variant, page size, requests (what it asked for, whether the server or the [memo](api-agreement.md) answered, so the count doesn't depend on which cells ran first), whether `verify` compares it, and whether it failed. The format is `Record` in [`cells.go`](../internal/github/agreement/cells.go).
+- **One run per mutant, over the exhaustive matrix.** With `-agreement.exhaustive` the change tests compare every variant in every page size after every step, which no tier does, a `thenOnly` step's included (no tier compares the world after one; its cells are recorded as not `verify`'s). The run is of every package of the suite, its whole-suite checks and each [shard](api-agreement.md) (`go test ./internal/github/agreement/...`, card 059). With `-agreement.cells=DIR` each comparison of one viewer and one subject (a **cell**) runs in a subtest of its own and is written as a JSON line to its package's file, `DIR/<package>.jsonl` (the shard's name, or `agreement`): its test, step, entity, viewer kind, subject, variant, page size, requests (what it asked for, whether the server or the [memo](api-agreement.md) answered, so the count doesn't depend on which cells ran first), whether `verify` compares it, and whether it failed. The format is `Record` in [`cellfile`](../internal/github/agreement/cellfile/cellfile.go), a package of its own so the harness doesn't link the suite. The harness reads every package's file, and a run in which any package (as `go list` lists them) wrote none didn't build.
 - **The baseline** is the same run with no mutation. It must pass: every cell, every test. It also records, with `-agreement.samples=N`, the viewers `-short` compares each entity as after each step at seeds 1 to N and the shipped seed. They come from the very function `checkThrough` samples with, so the scores follow any change to the sample.
 - **Scoring is offline.** A comparison only reads, so a cell's outcome doesn't depend on which other cells run. A tier kills a mutant if its selection holds a failed cell, or if the mutant fails something every tier runs: a step's own `then` checks, another test (`TestBumpRulesThroughTheAPIs`, `TestRESTVersionsAgree`, ...), or a base-world verdict (a stale declared difference, an unmapped REST key). Those show in `go test`'s output as failed tests that aren't a cell. The selections:
   - **exhaustive:** every cell;
@@ -31,12 +31,12 @@ The scores are of `check` at the shipped seed (`-agreement.seed`'s default, the 
 
 ## Running it
 
-    mise run mutants                   # everything: about 34 runs, several minutes each
-    mise run mutants -- -j 2           # fewer at once (each run caps itself at 6 Ps)
+    mise run mutants                   # everything: about 34 runs, under a minute each
+    mise run mutants -- -j 1           # fewer at once (each run is nine processes of 2 Ps, about 9 cores)
     mise run mutants -- -only baseline,rest-fork-false   # re-run some, score with the rest's last results
     mise run mutants -- -score         # run nothing: re-score what .mutants/ holds
 
-The runs go to `.mutants/` (ignored by git): per run, `<id>.cells.jsonl`, `go test`'s output in `<id>.out`, and the mutated source with its overlay under `src/`. It prints each run's time, then the table, and writes the table to [`scripts/mutants/scores.txt`](../scripts/mutants/scores.txt), which is checked in, so a fall in what the suite catches shows in review. It exits 1 if the gate fails.
+The runs go to `.mutants/` (ignored by git): per run, its packages' cells in `<id>.cells/`, `go test`'s output in `<id>.out`, and the mutated source with its overlay under `src/`. It prints each run's time, then the table, and writes the table to [`scripts/mutants/scores.txt`](../scripts/mutants/scores.txt), which is checked in, so a fall in what the suite catches shows in review. It exits 1 if the gate fails.
 
 The whole run takes minutes per mutant, so it is in neither `check` nor `verify`.
 
@@ -64,12 +64,15 @@ A card that changes what the agreement suite selects, samples or skips (sampling
 
 Card 058's changes keep the scores true this way: the memo answers a repeated read with the bytes the server gave, so every comparison and every cell still happens; a `thenOnly` step is compared only under `-agreement.exhaustive`, with its cells marked as not `verify`'s (and so not `check`'s); and the step actors are part of `sampleViewers`, which `-agreement.samples` records.
 
+Card 059's shards keep them true too: each entity is compared whole in one package, so every cell still runs, with the same requests asked for (a cell counts what it asks, whether its shard's memo or the server answers); each package writes its own cells and samples, and the scorer reads them all; and each step's own `then` checks run once, in `internal/github/agreement`, under the same test names (`TestAgreementUnderChange/what_each_change_shows/...`). The scores file was byte-identical.
+
 ## The request counter
 
-`AGREEMENT_STATS=1` prints, at the end of the run, how many requests the harness sent: by test, by test and change step, and by entity, each split by API (REST, GraphQL, control plane) and page size. `AGREEMENT_STATS=FILE` writes the same to FILE. `go test` shows a passing package's output only with `-v` or in the package's directory, so:
+`AGREEMENT_STATS=1` makes each package of the suite print, at the end of its run, how many requests the harness sent: by test, by test and change step, and by entity, each split by API (REST, GraphQL, control plane) and page size. `AGREEMENT_STATS=DIR` writes the same to `DIR/<package>.txt`, one file per package, whose first line is the package's totals; give an absolute path, since go test runs each package in its own directory. `go test` shows a passing package's output only with `-v`, so:
 
-    cd internal/github/agreement && AGREEMENT_STATS=1 go test -count=1        # verify's run
-    cd internal/github/agreement && AGREEMENT_STATS=1 go test -count=1 -short # check's run
+    AGREEMENT_STATS=$PWD/stats go test -count=1 ./internal/github/agreement/...        # verify's run
+    AGREEMENT_STATS=$PWD/stats go test -count=1 -short ./internal/github/agreement/... # check's run
+    head -qn1 stats/*.txt                                                               # each package's totals
 
 A request is one call into the server's handler. A read the memo answers (card 058) never reaches it, so it isn't a request: the `memo` column counts those by test. REST and GraphQL counts are exact and repeat run to run: the first to ask for a read sends it and any other asking for it at once waits for its answer. Control requests (events appended, the clock moved, the event log read for the cast) vary by a few dozen, with how often the twin pool makes steps.
 
@@ -83,5 +86,7 @@ Measured 2026-12-03:
 | `-short`, after card 061 | 145,812 | 91,685 | 53,462 | 665 |  |
 | full, card 058 | 205,479 | 124,157 | 80,643 | 679 | 74,555 |
 | `-short`, card 058 | 114,278 | 74,588 | 39,093 | 597 | 34,835 |
+| full, card 059 (nine packages, summed) | 205,838 | 124,182 | 80,643 | 1,013 | 74,530 |
+| `-short`, card 059 | 114,704 | 74,608 | 39,093 | 1,003 | 34,815 |
 
-Card 057's REST and GraphQL counts are the same as branch `inv-measure`'s, which counted 233,397 and 107,760 with its control requests. Card 058's `-short` includes each step's actors in the sample, about 3,600 requests.
+Card 057's REST and GraphQL counts are the same as branch `inv-measure`'s, which counted 233,397 and 107,760 with its control requests. Card 058's `-short` includes each step's actors in the sample, about 3,600 requests. Card 059's shards ask for exactly what one process asked for: the memo answers 25 fewer reads (20 under `-short`) and the server serves those, since entities that share requests share a shard. Control requests rise by about 400, as each package's pools make their own steps.

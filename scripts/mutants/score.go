@@ -16,7 +16,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/jay-aye-see-kay/digital-twins/internal/github/agreement"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/agreement/cellfile"
 )
 
 var errScore = errors.New("scoring")
@@ -77,8 +77,31 @@ func (b *baseline) inCheck(p place, seed uint64) (bool, error) {
 // failLine is a test go test reports failed.
 var failLine = regexp.MustCompile(`^\s*--- FAIL: (\S+) \(`)
 
-// readRecords calls f on each record of a cell file.
-func readRecords(path string, f func(agreement.Record) error) error {
+// cellsDir is the directory of a run's cell files, one per test package of
+// the agreement suite.
+func cellsDir(dir, id string) string { return filepath.Join(dir, id+".cells") }
+
+// readRecords calls f on each record of each cell file in a run's
+// directory: every package's, in the order of their names.
+func readRecords(dir string, f func(cellfile.Record) error) error {
+	files, err := filepath.Glob(filepath.Join(dir, "*.jsonl"))
+	if err != nil {
+		return fmt.Errorf("%w: %w", errScore, err)
+	}
+	if len(files) == 0 {
+		return fmt.Errorf("%w: %s holds no cell files: the run never started", errScore, dir)
+	}
+	slices.Sort(files)
+	for _, p := range files {
+		if err := readFile(p, f); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// readFile calls f on each record of one package's cell file.
+func readFile(path string, f func(cellfile.Record) error) error {
 	fh, err := os.Open(path) //nolint:gosec // G304: the harness's own output directory
 	if err != nil {
 		return fmt.Errorf("%w: %w", errScore, err)
@@ -88,11 +111,11 @@ func readRecords(path string, f func(agreement.Record) error) error {
 	sc.Buffer(make([]byte, 1<<20), 1<<26)
 	meta := false
 	for sc.Scan() {
-		var r agreement.Record
+		var r cellfile.Record
 		if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
 			return fmt.Errorf("%w: %s: %w", errScore, path, err)
 		}
-		if r.Kind == agreement.KindMeta {
+		if r.Kind == cellfile.KindMeta {
 			meta = true
 		}
 		if err := f(r); err != nil {
@@ -108,7 +131,7 @@ func readRecords(path string, f func(agreement.Record) error) error {
 	return nil
 }
 
-func placeOf(r agreement.Record) place {
+func placeOf(r cellfile.Record) place {
 	return place{test: r.Test, step: r.Step, entity: r.Entity, viewer: r.Viewer, verify: r.Verify}
 }
 
@@ -117,14 +140,14 @@ func placeOf(r agreement.Record) place {
 func readBaseline(dir string, seeds int) (*baseline, outcome, error) {
 	b := &baseline{requests: map[place]int{}, samples: map[sampleKey][][]string{}}
 	sampled := map[uint64]bool{}
-	err := readRecords(filepath.Join(dir, baselineID+".cells.jsonl"), func(r agreement.Record) error {
+	err := readRecords(cellsDir(dir, baselineID), func(r cellfile.Record) error {
 		switch r.Kind {
-		case agreement.KindMeta:
+		case cellfile.KindMeta:
 			b.shipped = r.ShippedSeed
-		case agreement.KindCell:
+		case cellfile.KindCell:
 			b.cells++
 			b.requests[placeOf(r)] += r.Requests
-		case agreement.KindSample:
+		case cellfile.KindSample:
 			b.samples[sampleKey{r.Test, r.Entity, r.Seed}] = r.Viewers
 			sampled[r.Seed] = true
 		}
@@ -149,8 +172,8 @@ func readBaseline(dir string, seeds int) (*baseline, outcome, error) {
 // failures outside the matrix.
 func readOutcome(dir, id string) (outcome, error) {
 	o := outcome{failed: map[place]bool{}}
-	err := readRecords(filepath.Join(dir, id+".cells.jsonl"), func(r agreement.Record) error {
-		if r.Kind == agreement.KindCell && r.Failed {
+	err := readRecords(cellsDir(dir, id), func(r cellfile.Record) error {
+		if r.Kind == cellfile.KindCell && r.Failed {
 			o.failed[placeOf(r)] = true
 		}
 		return nil
@@ -194,7 +217,7 @@ func failuresOutsideCells(r io.Reader) ([]string, bool, error) {
 	var out []string
 	for _, name := range failed {
 		last := name[strings.LastIndex(name, "/")+1:]
-		if last == agreement.CellSubtest || strings.HasPrefix(last, agreement.CellSubtest+"#") {
+		if last == cellfile.CellSubtest || strings.HasPrefix(last, cellfile.CellSubtest+"#") {
 			continue
 		}
 		if slices.ContainsFunc(failed, func(o string) bool { return strings.HasPrefix(o, name+"/") }) {

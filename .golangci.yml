@@ -86,6 +86,11 @@ linters:
       # per entity, shared by many tests; globals are how a table is written.
       - path: internal/github/agreement/
         linters: [gochecknoglobals]
+      # The agreement harness is test code that lives in non-test files so its
+      # shards' packages can share it (card 059); it spells out GitHub's
+      # literal values as the tests do.
+      - path: internal/github/agreement/
+        linters: [goconst]
       # Tests use fixture tokens such as "alice-token" for the twin's
       # token_issued events. They are not credentials.
       - path: _test\.go$

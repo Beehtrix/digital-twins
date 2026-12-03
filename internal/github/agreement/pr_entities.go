@@ -16,7 +16,7 @@ import (
 // pull request (a missing number and a missing repository included), with
 // the differences "Where REST and GraphQL disagree" lists declared. The
 // operations that read one thing by ID (a review, a comment) are compared by
-// reading every one the list names (pr_rest_test.go).
+// reading every one the list names (pr_rest.go).
 
 func pulls(c cast) []string { return c.pulls }
 

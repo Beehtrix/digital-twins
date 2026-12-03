@@ -6,6 +6,10 @@
 // permissions. The tests ask the real HTTP server (internal/server) over both
 // APIs, as every kind of viewer, map each representation onto a common
 // model (a fact per row), and compare. A difference nobody declared fails.
-// The only non-test code is the format of the file the tests record for the
-// mutation harness (cells.go, docs/mutation.md).
+// The suite runs as several test packages, which go test runs as processes
+// side by side (card 059): this package holds the harness, as non-test code
+// so that they can share it, and the checks of the whole suite; each of
+// shards/<name> compares the entities shards.go gives it. Only test
+// binaries import it. The format of the files the tests record for the
+// mutation harness is the cellfile package (docs/mutation.md).
 package agreement

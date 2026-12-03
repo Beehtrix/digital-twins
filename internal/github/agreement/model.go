@@ -415,7 +415,7 @@ func dedupe(s []string) []string {
 // its reason. reconcile rewrites one or both results into the common form
 // and reports whether it did. It applies only under the condition its reason
 // gives (who the viewer is, what they may see, which fields differ), which it
-// checks, read from facts compared elsewhere (conditions_test.go), never from
+// checks, read from facts compared elsewhere (conditions.go), never from
 // the output it reconciles. Whatever differs after every declared difference
 // has run is a failure, and a declared difference that never applies in the
 // base world is a failure too (it is stale).

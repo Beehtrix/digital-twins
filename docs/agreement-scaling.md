@@ -25,7 +25,7 @@ Four investigations after card 055 measured the suite. Their prototypes are on t
    - no full re-check at a clock moment where nothing becomes visible;
    - each step's actors added to the `-short` sample;
    - a stable test-cache key.
-3. **Shard across processes** (card 059).
+3. **Shard across processes** (card 059): eight shard packages of 2 Ps each, dealt by measured cost, with entities that share requests in one shard so the memo keeps its hits ([api-agreement.md](api-agreement.md)).
 4. **Re-check only what a change can affect, proven by verified traces** (card 060).
    - A comparison records each SQL read and a hash of its rows, plus every Go-side input it used (the clock, budgets, faults).
    - After a step the reads are re-run, and the comparison is skipped only if all of them, and all of those inputs, are unchanged.

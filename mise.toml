@@ -122,7 +122,7 @@ run = [
 ]
 
 # The agreement suite's mutation harness and gate (docs/mutation.md): runs the
-# agreement package over the exhaustive matrix once per mutant (and once
+# agreement suite's packages over the exhaustive matrix once per mutant (and once
 # unmutated), prints which tiers kill each, writes scripts/mutants/scores.txt,
 # and fails if check misses a mutant verify kills or the list of known gaps is
 # out of date. It takes many minutes, so neither check nor verify runs it.

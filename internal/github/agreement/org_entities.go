@@ -10,7 +10,7 @@ import (
 
 // orgEntities are the organisation domain's entities, one per thing both
 // APIs serve. A domain's entities are listed here and added to allEntities
-// (registry_test.go); card 018 and 019 add pull requests the same way.
+// (registry.go); card 018 and 019 add pull requests the same way.
 
 func users(c cast) []string  { return c.users }
 func orgs(c cast) []string   { return c.orgs }

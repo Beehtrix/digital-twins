@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,16 +14,19 @@ import (
 	"text/tabwriter"
 )
 
-// The request counter (docs/mutation.md): with AGREEMENT_STATS=1 the run
-// prints how many requests the harness sent, by test, by test and step, and
-// by entity, each split by API and page size; AGREEMENT_STATS=FILE writes the
-// same to FILE. go test shows a passing package's output only with -v or in
-// the package's directory (go test with no package), so:
+// The request counter (docs/mutation.md): with AGREEMENT_STATS=1 each test
+// package of the suite prints how many requests the harness sent, by test,
+// by test and step, and by entity, each split by API and page size;
+// AGREEMENT_STATS=DIR writes the same to DIR/<package>.txt, one file per
+// package (go test runs each in its own directory, so DIR should be
+// absolute). go test shows a passing package's output only with -v, so:
 //
-//	cd internal/github/agreement && AGREEMENT_STATS=1 go test -count=1 [-short]
+//	AGREEMENT_STATS=$PWD/stats go test -count=1 [-short] ./internal/github/agreement/...
+//
+// The first line of each file is the package's totals.
 //
 // A request is one call into the server's handler, control plane included;
-// a read the memo answers (memo_test.go) is counted apart, in the "memo"
+// a read the memo answers (memo.go) is counted apart, in the "memo"
 // column. REST and GraphQL counts are exact. Control requests depend a
 // little on how often the twin pool makes steps, which depends on
 // scheduling.
@@ -79,7 +83,7 @@ func countRequest(c *client, path string) {
 	}
 }
 
-// countMemoHit counts one read the memo answered (memo_test.go), when
+// countMemoHit counts one read the memo answered (memo.go), when
 // counting. It isn't a request: the server never saw it.
 func countMemoHit(c *client) {
 	if statsTo == "" {
@@ -96,10 +100,14 @@ func writeStats() error {
 		return nil
 	}
 	if statsTo == "1" {
+		fmt.Println()
 		printStats(os.Stdout)
 		return nil
 	}
-	f, err := os.Create(statsTo) //nolint:gosec // G304: the path is the caller's own AGREEMENT_STATS
+	if err := os.MkdirAll(statsTo, 0o750); err != nil {
+		return fmt.Errorf("AGREEMENT_STATS: %w", err)
+	}
+	f, err := os.Create(filepath.Join(statsTo, packageName()+".txt")) //nolint:gosec // G304: the directory is the caller's own AGREEMENT_STATS
 	if err != nil {
 		return fmt.Errorf("AGREEMENT_STATS: %w", err)
 	}
@@ -177,8 +185,8 @@ func printStats(out io.Writer) {
 	for _, n := range reqStats.hits {
 		hits += n
 	}
-	fmt.Fprintf(&sb, "\nAGREEMENT_STATS: %d requests (REST %d, GraphQL %d, control %d), and %d reads answered from the memo\n\nBy test:\n",
-		st.all.total, st.all.api[apiREST], st.all.api[apiGraphQL], st.all.api[apiControl], hits)
+	fmt.Fprintf(&sb, "AGREEMENT_STATS %s: %d requests (REST %d, GraphQL %d, control %d), and %d reads answered from the memo\n\nBy test:\n",
+		packageName(), st.all.total, st.all.api[apiREST], st.all.api[apiGraphQL], st.all.api[apiControl], hits)
 	rows := append(make([][]string, 0, len(st.byTest)+1), append(st.header("test"), "memo"))
 	for _, k := range sortedByTotal(st.byTest) {
 		rows = append(rows, append(st.line(st.byTest[k], k), strconv.Itoa(reqStats.hits[k])))

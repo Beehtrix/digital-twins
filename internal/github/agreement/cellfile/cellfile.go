@@ -1,8 +1,11 @@
-package agreement
+// Package cellfile is the format of the cell files the agreement tests
+// write with -agreement.cells, for the mutation harness (scripts/mutants,
+// docs/mutation.md) to score: one JSON line per Record, one file per test
+// package of the suite (card 059). It is a package of its own so that the
+// harness reads it without linking the agreement suite.
+package cellfile
 
-// The cell file is what the agreement tests write with -agreement.cells, for
-// the mutation harness (scripts/mutants, docs/mutation.md) to score: one JSON
-// line per Record.
+// The cell file: one JSON line per Record.
 //
 // A cell is one comparison of the matrix: one test, step, entity, viewer
 // kind, subject, variant and page size. A run with -agreement.exhaustive
@@ -13,7 +16,8 @@ package agreement
 
 // The kinds of Record.
 const (
-	// KindMeta is the first line: the shipped -agreement.seed.
+	// KindMeta is the first line: the shipped -agreement.seed and the
+	// package.
 	KindMeta = "meta"
 	// KindCell is one comparison.
 	KindCell = "cell"
@@ -34,6 +38,9 @@ type Record struct {
 	// ShippedSeed (meta) is -agreement.seed's default, the seed mise run
 	// check uses.
 	ShippedSeed uint64 `json:"shipped_seed,omitempty"`
+	// Package (meta) is the test package that wrote the file: its shard, or
+	// "agreement" for the whole-suite tests.
+	Package string `json:"package,omitempty"`
 
 	// Test is the top-level test (cell, sample).
 	Test string `json:"test,omitempty"`

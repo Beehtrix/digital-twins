@@ -8,24 +8,27 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/agreement/cellfile"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
 // The cell recorder, for the mutation harness (scripts/mutants,
-// docs/mutation.md). With -agreement.cells=FILE every comparison of one
+// docs/mutation.md). With -agreement.cells=DIR every comparison of one
 // viewer and one subject (a cell) runs in a subtest of its own, so that its
-// outcome is its own, and is written to FILE (the format is cells.go's
-// Record). With -agreement.exhaustive the change tests compare every variant
+// outcome is its own, and is written to DIR/<package>.jsonl, one file per
+// test package of the suite (the format is cellfile.Record; go test runs each
+// package in its own directory, so DIR should be absolute). With -agreement.exhaustive the change tests compare every variant
 // in every page size after every step, not only verify's first variant in
 // pages of 100, so one run records the whole matrix.
 var (
-	cellsPath   = flag.String("agreement.cells", "", "write every comparison cell of the agreement tests to this file, as JSON lines (scripts/mutants)")
+	cellsDir    = flag.String("agreement.cells", "", "write every comparison cell of the agreement tests to DIR/<package>.jsonl, as JSON lines (scripts/mutants)")
 	exhaustive  = flag.Bool("agreement.exhaustive", false, "compare every variant and page size after every change step, not only the first variant in pages of 100")
 	sampleSeeds = flag.Int("agreement.samples", 0, "with -agreement.cells, also record the viewers -short samples at seeds 1 to N and the shipped seed")
 )
@@ -42,21 +45,25 @@ type cellFile struct {
 	err error
 }
 
-// openCells opens -agreement.cells, if set, and writes its meta line.
+// openCells opens the package's file in -agreement.cells, if set, and writes
+// its meta line.
 func openCells() error {
-	if *cellsPath == "" {
+	if *cellsDir == "" {
 		return nil
 	}
 	seed, err := strconv.ParseUint(flag.Lookup("agreement.seed").DefValue, 10, 64)
 	if err != nil {
 		return fmt.Errorf("%w: the shipped seed: %w", errCells, err)
 	}
-	f, err := os.Create(*cellsPath)
+	if err := os.MkdirAll(*cellsDir, 0o750); err != nil {
+		return fmt.Errorf("%w: %w", errCells, err)
+	}
+	f, err := os.Create(filepath.Join(*cellsDir, packageName()+".jsonl"))
 	if err != nil {
 		return fmt.Errorf("%w: %w", errCells, err)
 	}
 	cells = &cellFile{f: f, w: bufio.NewWriterSize(f, 1<<20)}
-	cells.write(Record{Kind: KindMeta, ShippedSeed: seed}, false)
+	cells.write(cellfile.Record{Kind: cellfile.KindMeta, ShippedSeed: seed, Package: packageName()}, false)
 	return nil
 }
 
@@ -79,7 +86,7 @@ func recording() bool { return cells != nil }
 
 // write appends a record and, with flush, writes it out at once (a panic
 // ends the process before closeCells).
-func (c *cellFile) write(r Record, flush bool) {
+func (c *cellFile) write(r cellfile.Record, flush bool) {
 	b, err := json.Marshal(r)
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -109,15 +116,15 @@ func (e entity) compareCell(t *testing.T, cl *client, c cast, v world.Viewer, s 
 		e.compareOne(t, cl, c, v, s, p.variant, rep)
 		return
 	}
-	rec := Record{
-		Kind: KindCell, Test: topTest(t.Name()), Step: cl.at, Entity: e.name, Viewer: v.Kind, Subject: s,
+	rec := cellfile.Record{
+		Kind: cellfile.KindCell, Test: topTest(t.Name()), Step: cl.at, Entity: e.name, Viewer: v.Kind, Subject: s,
 		Variant: p.variant.name, Size: p.size, Verify: p.verify, Failed: true,
 	}
 	written := false
-	passed := t.Run(CellSubtest, func(t *testing.T) {
+	passed := t.Run(cellfile.CellSubtest, func(t *testing.T) {
 		t.Helper()
 		cc := cl.client(t, cl.version, cl.pageSize)
-		cc.facts = cl.facts // the conditions read for this twin state (conditions_test.go)
+		cc.facts = cl.facts // the conditions read for this twin state (conditions.go)
 		finished := false
 		defer func() {
 			rec.Requests = cc.requests
@@ -174,6 +181,6 @@ func recordSamples(t *testing.T, entity string, sample func(seed uint64) []map[s
 		for i, kinds := range steps {
 			viewers[i] = slices.Sorted(maps.Keys(kinds))
 		}
-		cells.write(Record{Kind: KindSample, Test: topTest(t.Name()), Entity: entity, Seed: seed, Viewers: viewers}, false)
+		cells.write(cellfile.Record{Kind: cellfile.KindSample, Test: topTest(t.Name()), Entity: entity, Seed: seed, Viewers: viewers}, false)
 	}
 }

@@ -1,163 +1,23 @@
 package agreement
 
 import (
-	"fmt"
-	"net/http"
-	"strings"
 	"testing"
-	"time"
-
-	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
-// with returns the env reporting to t, for a subtest that appends events or
-// moves the clock.
-func (e *env) with(t *testing.T) *env {
-	t.Helper()
-	c := *e
-	c.t = t
-	return &c
-}
-
-// seen says whether each API shows a repository to a viewer.
-func seen(cl *client, v world.Viewer, repo string) (restSees, gqlSees bool) {
-	restSees = cl.get(v, "/repos/"+repo).status == http.StatusOK
-	r := cl.graphql(v, fmt.Sprintf(`{ %s { id } }`, gqlRepoRoot(repo)))
-	return restSees, obj(r.data["repository"]) != nil
-}
-
-// wantSeen asserts both APIs show (or hide) a repository from a viewer, so a
-// change that neither API shows can't pass as agreement.
-func wantSeen(t *testing.T, en *env, login, repo string, want bool) {
-	t.Helper()
-	v := viewerNamed(login)
-	if login == "" {
-		// Anonymous GraphQL is refused: ask as the non-member that stands in.
-		rest := en.client(t, "", 100).get(v, "/repos/"+repo).status == http.StatusOK
-		if rest != want {
-			t.Errorf("anonymous REST sees %s: %v, want %v", repo, rest, want)
-		}
-		return
-	}
-	rest, gql := seen(en.client(t, "", 100), v, repo)
-	if rest != want || gql != want {
-		t.Errorf("%s sees %s: REST %v, GraphQL %v, want both %v", login, repo, rest, gql, want)
-	}
-}
-
-// wantForkPull is the pull request opened from alice/api: found by REST's
-// head=owner:branch, and cross-repository on GraphQL.
-func wantForkPull(en *env) {
-	c, alice := en.client(en.t, "", 100), viewerNamed("alice")
-	r := c.get(alice, "/repos/acme/api/pulls?head=alice:from-fork")
-	list, _ := r.body.([]any)
-	if len(list) != 1 || obj(obj(obj(list[0])["head"])["repo"])["full_name"] != "alice/api" {
-		en.t.Errorf("REST head=alice:from-fork: %s", r.raw)
-	}
-	g := c.graphql(alice, `{ repository(owner: "acme", name: "api") { pullRequests(headRefName: "from-fork", first: 5) { nodes { isCrossRepository maintainerCanModify headRepositoryOwner { login } headRepository { nameWithOwner } } } } }`)
-	if !strings.Contains(g.raw, `{"isCrossRepository":true,"maintainerCanModify":true,"headRepositoryOwner":{"login":"alice"},"headRepository":{"nameWithOwner":"alice/api"}}`) {
-		en.t.Errorf("GraphQL from-fork: %s", g.raw)
-	}
-}
-
-// TestAgreementUnderChange appends events through the control plane and moves
-// the clock, and after each change both APIs must still agree on the whole
-// world and show the change. Each step is a cause the twin models.
+// TestAgreementUnderChange is the change test's own checks: after each change
+// both APIs show it (step.then). Each shard's TestAgreementUnderChange
+// compares its entities after each change (AgreementUnderChange); the checks
+// run here once, under the same test's name, so a failure of one reads the
+// same wherever it runs (the mutation harness names them: docs/mutation.md).
 func TestAgreementUnderChange(t *testing.T) {
 	t.Parallel()
-	checkThrough(t, underChangeSteps())
+	checkThen(t, underChangeSteps())
 }
 
-// underChangeSteps are TestAgreementUnderChange's steps.
-func underChangeSteps() []step {
-	changes := []struct {
-		name   string
-		events string
-		then   func(en *env)
-	}{
-		{"a repository is created", `{"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"web","visibility":"public","auto_init":true,"description":"The website"}}`,
-			func(en *env) {
-				wantSeen(en.t, en, "erin", "acme/web", true)
-				wantSeen(en.t, en, "", "acme/web", true)
-			}},
-		{"a public repository becomes private", `{"actor":"owen","type":"repo_visibility_changed","payload":{"repo":"acme/api","visibility":"private"}}`,
-			func(en *env) {
-				wantSeen(en.t, en, "erin", "acme/api", false)
-				wantSeen(en.t, en, "", "acme/api", false)
-				wantSeen(en.t, en, "dana", "acme/api", true)
-			}},
-		{"a non-member is granted access", `{"actor":"owen","type":"collaborator_added","payload":{"repo":"acme/ops","user":"frank","permission":"write"}}`,
-			func(en *env) {
-				wantSeen(en.t, en, "frank", "acme/ops", true)
-				wantSeen(en.t, en, "erin", "acme/ops", false)
-			}},
-		{"a member leaves a repository's collaborators", `{"actor":"owen","type":"collaborator_removed","payload":{"repo":"acme/ops","user":"bob"}}`, nil},
-		{"the base permission drops to none", `{"actor":"owen","type":"org_setting_changed","payload":{"org":"acme","default_repository_permission":"none"}}`,
-			func(en *env) {
-				wantSeen(en.t, en, "dana", "acme/ops", false) // dana had only base read
-				wantSeen(en.t, en, "alice", "acme/ops", true) // alice has a direct grant
-			}},
-		{"someone joins", `{"actor":"zed","type":"user_created","payload":{"login":"zed","name":"Zed"}}
-{"actor":"owen","type":"member_invited","payload":{"org":"acme","invitee":"zed","role":"admin"}}
-{"actor":"zed","type":"invitation_accepted","payload":{"org":"acme","invitee":"zed"}}
-{"actor":"zed","type":"membership_publicised","payload":{"org":"acme","member":"zed"}}`, nil},
-		{"the organisation's profile changes", `{"actor":"owen","type":"org_profile_changed","payload":{"org":"acme","name":"Acme Inc","description":"Renamed","location":"Hobart"}}`, nil},
-		{"a repository is forked", `{"actor":"alice","type":"repo_forked","payload":{"source":"acme/api","owner":"alice","name":"api"}}`,
-			func(en *env) {
-				wantSeen(en.t, en, "alice", "alice/api", true)
-				wantSeen(en.t, en, "erin", "alice/api", false)
-			}},
-		{"a pull request is opened from the fork", `{"actor":"alice","type":"commits_pushed","payload":{"repo":"alice/api","branch":"from-fork","from":"main","commits":[{"message":"From the fork","files":[{"path":"fork.txt","content":"fork\n"}]}]}}
-{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"From the fork","base":"main","head":"from-fork","head_repo":"alice/api","maintainer_can_modify":true}}`,
-			wantForkPull},
-		{"a repository is archived", `{"actor":"owen","type":"repo_archived","payload":{"repo":"acme/billing"}}`, nil},
-	}
-	steps := make([]step, 0, len(changes))
-	for _, c := range changes {
-		// Each change lands on its own second, so updated_at moves.
-		steps = append(steps, step{name: c.name, events: c.events, advance: time.Hour, then: c.then})
-	}
-	return steps
-}
-
-// TestAgreementAtTheSameClockTime: an event dated in the future is in neither
-// API until the clock reaches it, and in both the second it does.
+// TestAgreementAtTheSameClockTime is the clock test's own checks: an event
+// dated in the future is in neither API until the clock reaches it, and in
+// both the second it does.
 func TestAgreementAtTheSameClockTime(t *testing.T) {
 	t.Parallel()
-	checkThrough(t, sameClockSteps())
-}
-
-// sameClockSteps are TestAgreementAtTheSameClockTime's steps. At "a second
-// before" nothing becomes visible: every response is byte-identical to the
-// step before's (branch inv-measure), so only its then checks run after it.
-func sameClockSteps() []step {
-	at := epoch().Add(10 * time.Minute)
-	future := fmt.Sprintf(`{"at":%q,"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"later","visibility":"public","auto_init":true}}
-{"at":%q,"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"later-private","visibility":"private","auto_init":true}}`,
-		at.Format(time.RFC3339), at.Format(time.RFC3339))
-	moments := []struct {
-		name     string
-		events   string
-		advance  time.Duration
-		want     bool
-		thenOnly bool
-	}{
-		{"scheduled", future, 0, false, false},
-		{"a second before", "", 9*time.Minute + 59*time.Second, false, true},
-		{"at the time", "", time.Second, true, false},
-	}
-	steps := make([]step, 0, len(moments))
-	for _, m := range moments {
-		steps = append(steps, step{
-			name: m.name, events: m.events, advance: m.advance, thenOnly: m.thenOnly,
-			then: func(en *env) {
-				for _, login := range []string{"", "erin", "dana", "owen", world.AppBot} {
-					wantSeen(en.t, en, login, "acme/later", m.want)
-				}
-				wantSeen(en.t, en, "erin", "acme/later-private", false)
-				wantSeen(en.t, en, "owen", "acme/later-private", m.want)
-			},
-		})
-	}
-	return steps
+	checkThen(t, sameClockSteps())
 }

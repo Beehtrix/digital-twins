@@ -38,7 +38,7 @@ type env struct {
 	// at is the number of change steps made, for the cell recorder and the
 	// request counter (0 for a twin not from a pool).
 	at int
-	// memo answers a read already made in the twin's state (memo_test.go),
+	// memo answers a read already made in the twin's state (memo.go),
 	// or nil while the state may change.
 	memo *memo
 }
@@ -168,7 +168,7 @@ type response struct {
 // following redirects: a 302 is an answer, not a detour.
 //
 // On a twin with a memo, a read made before in the same state is answered
-// from the memo, with the same bytes (memo_test.go).
+// from the memo, with the same bytes (memo.go).
 func (c *client) send(method, path, token, version, body string) response {
 	t := c.t
 	t.Helper()
@@ -254,7 +254,7 @@ type client struct {
 	version  string
 	pageSize int
 	// facts are what declared differences' conditions have read
-	// (conditions_test.go), kept for the client's twin state.
+	// (conditions.go), kept for the client's twin state.
 	facts *facts
 	// requests counts what the client asked for, for the cell recorder:
 	// what the comparison reads, whether the server or the memo answered

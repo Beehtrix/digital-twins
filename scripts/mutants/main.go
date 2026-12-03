@@ -3,9 +3,10 @@
 //
 // It builds each mutant (mutants.go) with go test's -overlay, so the source
 // tree is never edited and mutants run side by side, and runs the agreement
-// package once per mutant over the exhaustive matrix
-// (-agreement.exhaustive), recording every comparison cell
-// (-agreement.cells). The unmutated twin runs too, as the baseline, which
+// suite's packages (internal/github/agreement/...: the whole-suite checks
+// and a package per shard) once per mutant over the exhaustive matrix
+// (-agreement.exhaustive), recording every comparison cell, a file per
+// package (-agreement.cells). The unmutated twin runs too, as the baseline, which
 // must pass and also records the viewers -short samples at each seed. Then
 // it scores each tier offline: a tier kills a mutant if its selection of the
 // matrix holds a failed cell, or the mutant fails something every tier runs
@@ -49,7 +50,7 @@ const baselineID = "baseline"
 
 func main() {
 	out := flag.String("out", ".mutants", "directory for each run's cells and output")
-	jobs := flag.Int("j", max(1, runtime.NumCPU()/6), "runs at once (each caps itself at 6 Ps)")
+	jobs := flag.Int("j", max(1, runtime.NumCPU()/9), "runs at once (each is the suite's packages side by side, about 9 cores between them)")
 	only := flag.String("only", "", "comma-separated ids to run (baseline is \"baseline\"); the others' results are read from -out")
 	scoreOnly := flag.Bool("score", false, "run nothing: score what -out holds")
 	seeds := flag.Int("seeds", 200, "seeds to score check over")
@@ -70,12 +71,15 @@ func main() {
 }
 
 type options struct {
-	out     string
-	jobs    int
-	only    []string // nil runs everything; empty runs nothing
-	seeds   int
-	scores  string
-	timeout time.Duration
+	// packages are the suite's test packages, by the name each gives its
+	// cell file: every one must write one.
+	packages []string
+	out      string
+	jobs     int
+	only     []string // nil runs everything; empty runs nothing
+	seeds    int
+	scores   string
+	timeout  time.Duration
 }
 
 func run(ctx context.Context, o options) error {
@@ -98,6 +102,11 @@ func run(ctx context.Context, o options) error {
 			}
 		}
 		todo = slices.DeleteFunc(todo, func(m mutant) bool { return !slices.Contains(o.only, m.id) })
+	}
+	if len(todo) > 0 {
+		if o.packages, err = suitePackages(ctx); err != nil {
+			return err
+		}
 	}
 	if err := runAll(ctx, o, out, todo); err != nil {
 		return err
@@ -145,7 +154,7 @@ func runAll(ctx context.Context, o options, out string, todo []mutant) error {
 	}
 	wall := clock.NewWall()
 	start := wall.Now()
-	fmt.Printf("running %d of the agreement package's exhaustive matrix, %d at a time, into %s\n", len(todo), o.jobs, out)
+	fmt.Printf("running %d of the agreement suite's exhaustive matrix, %d at a time, into %s\n", len(todo), o.jobs, out)
 	errs := make([]error, len(todo))
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, o.jobs)
@@ -167,11 +176,12 @@ func runAll(ctx context.Context, o options, out string, todo []mutant) error {
 	return errors.Join(errs...)
 }
 
-// runOne runs the agreement package against one mutant (or the baseline),
-// writing DIR/<id>.cells.jsonl and go test's output to DIR/<id>.out.
+// runOne runs the agreement suite's packages against one mutant (or the
+// baseline), writing each package's cells to DIR/<id>.cells/<package>.jsonl
+// and go test's output to DIR/<id>.out.
 func runOne(ctx context.Context, o options, out string, m mutant) error {
-	cellsPath := filepath.Join(out, m.id+".cells.jsonl")
-	if err := os.Remove(cellsPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+	cells := cellsDir(out, m.id)
+	if err := os.RemoveAll(cells); err != nil {
 		return fmt.Errorf("%w: %w", errNoRun, err)
 	}
 	args := []string{"test", "-count=1", "-timeout=" + o.timeout.String()}
@@ -182,7 +192,7 @@ func runOne(ctx context.Context, o options, out string, m mutant) error {
 		}
 		args = append(args, "-overlay="+ov)
 	}
-	args = append(args, "./internal/github/agreement/", "-args", "-agreement.cells="+cellsPath, "-agreement.exhaustive")
+	args = append(args, suite, "-args", "-agreement.cells="+cells, "-agreement.exhaustive")
 	if m.id == baselineID {
 		args = append(args, fmt.Sprintf("-agreement.samples=%d", o.seeds))
 	}
@@ -194,8 +204,10 @@ func runOne(ctx context.Context, o options, out string, m mutant) error {
 	cmd := exec.CommandContext(ctx, "go", args...) //nolint:gosec // G204: go test, with arguments the harness builds
 	cmd.Stdout, cmd.Stderr = f, f
 	runErr := cmd.Run()
-	if _, err := os.Stat(cellsPath); err != nil {
-		return fmt.Errorf("%w: no cells (did it build?): see %s", errNoRun, f.Name())
+	for _, p := range o.packages {
+		if _, err := os.Stat(filepath.Join(cells, p+".jsonl")); err != nil {
+			return fmt.Errorf("%w: no cells from the package %s (did it build?): see %s", errNoRun, p, f.Name())
+		}
 	}
 	var exit *exec.ExitError
 	switch {
@@ -206,6 +218,28 @@ func runOne(ctx context.Context, o options, out string, m mutant) error {
 	default:
 		return fmt.Errorf("%w: %w", errNoRun, runErr)
 	}
+}
+
+// suite is the agreement suite: its own package, with the whole-suite tests,
+// and a package per shard (internal/github/agreement/shards.go).
+const suite = "./internal/github/agreement/..."
+
+// suitePackages are the names of the suite's test packages, as each names
+// its cell file: the last element of its directory ("agreement", or the
+// shard's name).
+func suitePackages(ctx context.Context) ([]string, error) {
+	b, err := exec.CommandContext(ctx, "go", "list", "-f", "{{if .TestGoFiles}}{{.Dir}}{{end}}", suite).Output()
+	if err != nil {
+		return nil, fmt.Errorf("%w: go list %s: %w", errNoRun, suite, err)
+	}
+	var out []string
+	for dir := range strings.FieldsSeq(string(b)) {
+		out = append(out, filepath.Base(dir))
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("%w: go list %s lists no test packages", errNoRun, suite)
+	}
+	return out, nil
 }
 
 // writeOverlay writes the mutated file and go's overlay naming it, and
