@@ -1,0 +1,180 @@
+# Milestone scopes and what 100% means
+
+> What each of the four milestones covers (REST operations by operationId, GraphQL fields and mutations, git transports), what is out or later and why, who each operation is recorded as, and how `mise run fidelity` says a milestone is at 100% (card 047, decided 2026-12-03).
+
+[Milestones](../tasks/milestones.md) go in this order, one domain at a time, reads and writes together: **1 organisations and users, 2 issues, 3 the git database, 4 pull requests**. Actions, packages, checks, webhooks, Copilot data and the Buildkite twin come later and aren't scoped here.
+
+## The lists are generated
+
+Nothing here is typed by hand per operation. The scope is a set of rules over GitHub's pinned specs, so a list can't go stale or miss an operation:
+
+| File | What |
+| --- | --- |
+| [`internal/scope/rest.rules`](../internal/scope/rest.rules) | One rule per line: milestone, status (`in`, `out`, `later`), a `category/subcategory` or `op:operationId` glob, and a reason for anything not in. The last matching rule wins |
+| [`internal/scope/graphql.rules`](../internal/scope/graphql.rules) | The same for GraphQL types, fields and mutations |
+| [`docs/scope/rest.txt`](scope/rest.txt) | Every REST operation of each milestone: status, viewer profile, operationId, method, path, reason. **The capture checklist** for cards 049 to 051 |
+| [`docs/scope/graphql.txt`](scope/graphql.txt) | Every GraphQL field and mutation of each milestone's types, with status and reason |
+
+`mise run gen` rewrites the two lists (`go run ./cmd/scope`); `go run ./cmd/scope summary` prints the counts below. A test fails if a list is stale, if a rule matches nothing, if an operation exists in one API version and not the other, or if a count in this page is wrong.
+
+Both REST descriptions (`2022-11-28`, the default, and `2026-03-10`) list **the same 1,281 operations**; they differ in schemas, not in routes. So one list serves both versions, and "covered" means recorded in each.
+
+## Counts
+
+| Milestone | REST in | REST out | REST later | GraphQL fields in | out | later | Mutations in | out | later |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 Organisations and users | 139 | 72 | 150 | 501 | 47 | 268 | 19 | 47 | 0 |
+| 2 Issues | 68 | 0 | 15 | 563 | 6 | 17 | 38 | 0 | 0 |
+| 3 Git database | 35 | 0 | 42 | 192 | 2 | 9 | 6 | 0 | 0 |
+| 4 Pull requests | 34 | 0 | 9 | 522 | 7 | 52 | 30 | 0 | 2 |
+| In no milestone yet | 0 | 0 | 717 | 0 | 0 | 0 | 0 | 0 | 143 |
+
+- A milestone's `out` and `later` operations are the ones in its categories that it doesn't cover, so a reader sees what was weighed. The 717 operations in no milestone are Actions, Copilot, packages, security, and the other categories nothing has scoped yet; `rest.txt` counts them by category.
+- GraphQL fields are those of object types a rule names, plus every mutation. A field's milestone is the later of its type's and its return type's: `Repository.issues` is milestone 2's though `Repository` is milestone 1's, so each milestone's list is what its captures read and its implementation resolves. A field of an `in` type that returns a type no milestone models is `later`; a deprecated one is `out`. Fields of `out` types (Enterprise, audit entries, sponsors) are not listed one by one. Interfaces and unions are covered through the object types that implement them.
+- Milestone 1 is large because its `in` list holds everything an organisation or a user is: the repository as a container (`repos/repos`, 33 operations, and all its fields), teams, collaborators and invitations, stars and watches, App installations, social accounts and keys.
+
+## Milestone 1: organisations and users
+
+| Group (REST category/subcategory) | Status | Why |
+| --- | --- | --- |
+| `orgs/orgs`, `orgs/members`, `orgs/outside-collaborators`, `orgs/blocking` | in | the domain |
+| `orgs/organization-roles`: list and get | in, a **plan probe** | custom roles need a paid plan; record whatever Free answers, the error shape included |
+| `orgs/organization-roles`: assign and revoke | out | needs custom roles |
+| `orgs/delete` | out | would delete the only test org |
+| `orgs` immutable-releases settings | later | releases domain |
+| `orgs/webhooks`, `repos/webhooks`, `apps/webhooks` | later | the webhooks milestone, with writes to the outside world |
+| `orgs/custom-properties`, `repos/custom-properties` | later | no consumer reads them yet |
+| `orgs/rules`, `orgs/rule-suites`, `repos/rules`, `repos/rule-suites` | later | rulesets, with branch protection |
+| `orgs/personal-access-tokens`, `orgs/artifact-metadata`, `orgs/attestations`, `users/attestations`, `repos/attestations` | later | fine-grained tokens, packages and supply chain |
+| `orgs/api-insights`, `orgs/network-configurations`, `orgs/security-managers` | out | Enterprise Cloud, or deprecated and paid |
+| `teams/teams`, `teams/members` (the `/orgs/{org}/teams/...` operations) | in | membership and review requests need teams; the organisation domain left them out of v1 and this milestone brings them in |
+| `/teams/{id}` legacy operations | out | deprecated by GitHub |
+| `users/users`, `followers`, `blocking`, `keys`, `ssh-signing-keys`, `social-accounts`, `emails` (list, visibility) | in | the domain |
+| `users/emails`: add and delete | out | mail to an address the test org doesn't control |
+| `users/gpg-keys` | later | with signed commits in milestone 3's verification fields |
+| `apps/apps`, `apps/installations`: reads, `create-installation-access-token`, installation token revoke, `get-*-installation` | in | the App as an actor; its JWT operations are checked as `app` |
+| `apps` suspend, unsuspend and delete installation | out | only Jack can restore the installation, by hand |
+| `apps` user-to-server operations, OAuth Apps, manifests, marketplace | out | need a token or a secret no capture actor has, or not a consumer surface |
+| `repos/repos` (lifecycle, settings, lists, topics, teams), `collaborators/*`, `op:repos/list-forks` | in | the repository as the container the domain's permissions apply to |
+| `repos/transfer` | out | a transfer to a user needs that user's emailed acceptance |
+| `repos/list-public` | out | pages through all of GitHub |
+| Dependabot, vulnerability and dispatch toggles, `list-languages`, `list-activities` | later | security, Actions, linguist, events |
+| `activity/starring`, `activity/watching` | in | stars and watchers are fields of the repository |
+| `activity/events`, `activity/notifications` | later | the events feed and the inbox need a consumer first |
+| `search/users`, `search/repos` | in | the search service lags writes; that lag is a declared nothing-to-fix cause |
+| `search/code`, `search/topics` | out | their own index and ranking |
+| `meta/meta`, `rate-limit` | in | `meta/root` is done; the rest is cheap |
+
+GraphQL: `Query` (`viewer`, `organization`, `user`, `repositoryOwner`, `repository`, `node`, `nodes`, `rateLimit`, `topic`, `resource`), `Organization`, `User`, `Bot`, `App`, `Team`, `OrganizationInvitation`, `RepositoryInvitation`, `Repository`, stars, followers, collaborators, members, topics, and the 19 mutations that act on them (`createRepository`, `updateRepository`, archive and unarchive, `removeOutsideCollaborator`, follow and unfollow, `addStar`, `removeStar`, `changeUserStatus`, `updateTopics`, `updateSubscription`, `updateTeamsRepository`, and a few settings). GraphQL has no invitation or membership mutations: those are REST only, and the lists say so by not listing any.
+
+## Milestone 2: issues
+
+| Group | Status | Why |
+| --- | --- | --- |
+| `issues/issues`, `comments`, `labels`, `milestones`, `assignees`, `events`, `timeline`, `sub-issues`, `issue-dependencies` | in | the domain |
+| `orgs/issue-types`, `users/issue-types`, `repos/issue-types` | in | issue types are on Free |
+| issue reactions: create, list, delete, for issues and issue comments | in | the reactions of this domain |
+| `search/issues-and-pull-requests`, `search/labels` | in | issue search |
+| `issues/artifacts`, `issue-field-values`, `relates_to`, suggestions | later | previews; whether Free offers them is unverified. Card 050's capture may move them in |
+| `orgs/issue-fields`, `users/issue-fields` | later | public preview |
+| `activity/events` for issues | later | the events feed |
+
+GraphQL: `Issue`, `IssueComment`, `Label`, `Milestone`, `IssueType`, `Reaction`, the issue timeline items (events), `SubIssuesSummary`, and 38 mutations (create, update, close, reopen, delete and transfer issues; comments and their pins and minimizing; labels; assignees; lock; reactions; sub-issues; blocked-by; issue types). `transferIssue` has no REST operation: card 050 needs a second repository for it. Pull requests are issues over REST, so the same operations serve a pull request's issue facet; milestone 4 doesn't list them again.
+
+## Milestone 3: the git database
+
+| Group | Status | Why |
+| --- | --- | --- |
+| `git/blobs`, `trees`, `commits`, `refs`, `tags` | in | the domain |
+| `repos/contents` (including readme, tarball and zipball) | in | the contents API writes commits; archives are recorded as GitHub's 302 only, since codeload's bytes aren't the API's |
+| `branches/branches` (list, get, rename, merge, merge-upstream) | in | branches are refs |
+| `commits/commits` (list, get, compare, branches-where-head) | in | commits |
+| `repos/list-tags`, `list-contributors`, `get-hash-algorithm`, `create-fork`, `create-using-template`; `search/commits` | in | they read or copy git content |
+| `commits/commits` pull requests for a commit | milestone 4 |  |
+| `branches/branch-protection` | later | its own milestone: the rules that gate merges. Milestone 4's merge-gate scenarios set protection through the lab story |
+| `commits/statuses`, `commits/comments` | later | statuses and checks; commit comments |
+
+GraphQL: `GitObject` (through `Repository.object`), `Commit`, `Tree`, `TreeEntry`, `Blob`, `Tag`, `Ref`, `GitActor`, the signature types, `Comparison`, `Blame`, and the mutations `createRef`, `updateRef`, `updateRefs`, `deleteRef`, `createCommitOnBranch` and `mergeBranch`.
+
+### Git transports
+
+| Transport | Status | Why |
+| --- | --- | --- |
+| Smart HTTP read: clone, fetch, `ls-remote`, protocol v0 and v2, shallow and partial clones, anonymous and with a token | in | served today by `git http-backend` ([git](git.md)); needs an authenticated and a private recording |
+| Smart HTTP write: push (`git-receive-pack`), and what the API shows after it (refs, `pushed_at`, commits) | in | the milestone's write path for real git. Needs [git push groundwork](../tasks/backlog/git-push-groundwork.md) first, since a pushed commit must keep its exact bytes |
+| SSH, clone and push | **later** | below |
+| `git://` and dumb HTTP | out | no consumer uses them |
+
+**SSH is later, not in milestone 3.** The bytes of a clone or a push are the same `upload-pack` and `receive-pack` over either transport, so HTTP fidelity covers the protocol; SSH adds only key authentication and host keys. The pipelines this twin serves authenticate with tokens and App installation tokens, which work over HTTPS only (an App has no SSH key), so a consumer that needs SSH has not appeared. Recording SSH would store a persona's SSH key and GitHub's host fingerprints on Jack's machine for a surface nothing reads, and serving it means an embedded SSH server and its own auth model in the twin. The keys REST API (`users/keys`) is in milestone 1 as data. SSH becomes its own card the day a consumer clones over `git@`.
+
+## Milestone 4: pull requests
+
+| Group | Status | Why |
+| --- | --- | --- |
+| `pulls/pulls`, `comments`, `reviews`, `review-requests` | in | the domain, with merge, update-branch and the async merge |
+| review comment reactions: create, list, delete | in |  |
+| `repos/list-pull-requests-associated-with-commit` | in |  |
+| `pulls/stacks`, `pulls/agent-merge`, `pulls/copilot-code-review` | later | previews and Copilot |
+
+GraphQL: `PullRequest` and what hangs off it (reviews, threads, review comments, commits, changed files, review requests, timeline items), and 30 mutations; `enqueuePullRequest` and `dequeuePullRequest` (merge queue) are later. Most of this milestone is served read-only already ([REST pull requests](rest-pull-requests.md), [GraphQL pull requests](graphql-pull-requests.md)); getting to 100% is the writes, both API versions, and the gaps `mise run fidelity` shows. Its captures reuse the 20 existing scenarios and add what's missing; a capture card is made when milestone 3's implementation is done.
+
+## Who each operation is recorded as
+
+Every operation in `rest.txt` carries a profile (the second column). A recording is **one exchange per viewer in the profile**, and each repository-scoped operation is also asked of a public and a private repository, so the 404 against 403 split is on the record.
+
+| Profile | Operations | Viewers |
+| --- | --- | --- |
+| `read` | a GET of organisation or repository data | `anon`, owner (`ghtwin-admin`), member with write (`alpha`, `bravo` or `delta`), **read-only member** (`delta`, downgraded for the capture), non-member (`ghtwin-outsider`), outside collaborator (`outsider` on `private-collab`), reader App, writer App |
+| `write` | a POST, PUT, PATCH or DELETE | the same viewers: success where permitted, and GitHub's refusal where not; each write is followed by a read that shows its effect, as a permitted and a denied viewer |
+| `self` | `/user...` | owner, a member, the non-member, `anon` (401), reader App and writer App (403 or 401 as GitHub gives) |
+| `app` | `/app...`, `/installation...` | reader App and writer App by JWT or installation token, `anon`, the owner's PAT (401 or 403) |
+
+`ghtwin-charlie` (flagged) is recorded only for milestone 1's reads of organisations, members, invitations, users and private repositories, the one case where its flag shows (see [test org](test-org.md)). The Free plan limits which viewers exist: no `internal` visibility, no SAML, no enterprise policies ([known gaps](test-org.md#known-gaps-against-enterprise-cloud)).
+
+**Error cases per operation, where GitHub has them:**
+
+| Case | What to record |
+| --- | --- |
+| 404 | a missing resource, and a private one the viewer can't see (the same answer) |
+| 403 | a viewer without permission; the "Resource not accessible by integration" answer for an App; a secondary rate limit |
+| 401 | `anon` where a token is needed; an invalid token |
+| 422 | a missing required field, a value out of range, a duplicate (`name already exists on this account`), an unknown login, in GitHub's `errors[]` shape |
+| 409 | a state conflict (an empty repository, a ref that moved, a merge conflict) |
+| 304 and 301 | a conditional read that hasn't changed; a renamed or transferred resource |
+| Paging | `per_page` 100 and 101, a page past the end, the `Link` header, a stale cursor (GraphQL) |
+
+GraphQL is checked per type, not per field: one query per in-scope type reading every in-scope field as the owner and as the reader App (`anon` is refused outright), then the viewer-dependent fields (`viewerPermission`, `viewerCanAdminister`, `pendingMembers`, `membersWithRole`, invitations) as each viewer kind. Every mutation is recorded as a permitted and a denied viewer, with one validation error, and a read afterwards. Every query is also asked by node ID (`node`, `nodes`).
+
+**A recording must exist in both API versions.** A script runs once per `X-GitHub-Api-Version` (the capture library needs a version parameter; [card 048](../tasks/ready/048-capture-as-apps.md) doesn't add one yet); the second pass of a write script restores what the first changed.
+
+**An operation that can't be recorded** (the Free plan refuses it, it needs a secret, it can't be undone) is moved to `out` in `rest.rules` with the reason, by the capture card that found out, so the number the milestone is held to shrinks in the open, never silently.
+
+## How a milestone is scored
+
+`mise run fidelity` prints, after the per-scenario scores, a block per milestone (the numbers are 2026-12-03's):
+
+    1 Organisations and users: not met
+        REST operations   139 in scope: 25 implemented, recorded 34 in 2022-11-28, 2 in 2026-03-10
+        GraphQL           501 fields in scope, 127 implemented; 19 mutations, 0 implemented
+        values            no scenario belongs to it yet
+
+With scenarios, the last line is `N compared: A matched, B not implemented, C fixable, D nothing to fix, E unexplained`.
+
+A milestone is at **100%** when its block reads **MET**, which means all of:
+
+| Condition | Where it comes from |
+| --- | --- |
+| Every `in` operation is implemented | `internal/github/rest/operations.txt` against `rest.txt` |
+| Every `in` field and mutation is implemented | `internal/github/graphql/fields.txt` against `graphql.txt` |
+| Every `in` operation has a recorded call in **both** API versions | the recordings' requests, matched to operations by method and path template |
+| Every scenario belonging to the milestone (its `Milestone` in `Scenarios()`) replays with no unexplained divergence, no value the twin calls not implemented, and no divergence under a cause the twin could fix | the replay |
+
+What 100% allows: divergences under a cause in `nothingToFix` (`internal/fidelity/milestones.go`): GitHub's own nondeterminism (rate-limit counters, weak ETags, the `Go drops Content-Type from a 304` limit, the `mergeable` window, orders that follow no rule, repeated `X-OAuth-Client-Id`) and the flagged account. These still count against the value score, so a milestone's percentage is below 100.0 and "MET" is the verdict. Every other declared cause, and every "not implemented", is work.
+
+Two limits to know. Coverage of GraphQL is by implemented fields, not by recorded queries: card 049 to 051's checklists (`graphql.txt`) say what to read, and the replay scores what was read. Recordings made before this card (the scenarios of milestone 0) count towards operation coverage, but their values are not scored under a milestone until a capture card gives its scenarios a `Milestone`.
+
+## Consequences for the capture cards
+
+- **One pass:** each capture card records its whole list in `rest.txt` and `graphql.txt`, both versions, every viewer of the profile, in one sitting on Jack's machine. `mise run fidelity` shows afterwards which in-scope operations still have no recorded call.
+- Each capture card sets `Milestone` on its scenarios in `Scenarios()`, so their values are scored under it.
+- Plan probes (milestone 1's organization roles) are recorded once as the owner; the card decides from the answer whether they stay in.

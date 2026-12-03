@@ -2,15 +2,17 @@
 
 > Where the twin is heading, one GitHub domain at a time, each taken to 100% fidelity for reads and writes over REST (both API versions), GraphQL and git before the next starts.
 
-Decided by Jack on 2026-12-03. A milestone's scope and what "100%" means for it are written down by card [047](ready/047-domain-scopes.md). When a card finishes, its agent updates its milestone's row: the cards, and the score from `mise run fidelity`.
+Decided by Jack on 2026-12-03. A milestone's scope and what "100%" means for it are written down in [milestones-scope](../docs/milestones-scope.md) (card [047](done/047-domain-scopes.md)): a milestone is at 100% when its block in `mise run fidelity` reads MET. When a card finishes, its agent updates its milestone's row: the cards, and the score from `mise run fidelity`.
 
-| # | Milestone | Status | Captures | Cards | Fidelity |
-| --- | --- | --- | --- | --- | --- |
-| 0 | Foundations: engine, codegen, replay, read-only organisations and pull requests | Done (cards 001 to 045) | 20 scenarios | 001–045 | 95.4% over all scenarios (2026-12-03; card 042 added the media-types scenario) |
-| 1 | Organisations and users | Capturing | [049](ready/049-capture-organisations.md) | 056, then its own | — |
-| 2 | Issues | Capturing | [050](ready/050-capture-issues.md) | carded after 050 | — |
-| 3 | Git database (REST blobs, trees, commits, refs, tags; git over HTTP) | Capturing | [051](ready/051-capture-git-database.md) | carded after 051 | — |
-| 4 | Pull requests, to 100% | Later | existing, plus gaps | — | — |
+| # | Milestone | Status | Scope: REST operations, GraphQL fields, mutations in | 100% means | Captures | Cards | Fidelity |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | Foundations: engine, codegen, replay, read-only organisations and pull requests | Done (cards 001 to 045) | not scoped: predates the plan | the fidelity report's total | 20 scenarios | 001–045 | 95.4% over all scenarios (2026-12-03; card 042 added the media-types scenario) |
+| 1 | Organisations and users | Capturing | [139, 501, 19](../docs/milestones-scope.md#milestone-1-organisations-and-users) | [MET](../docs/milestones-scope.md#how-a-milestone-is-scored) | [049](ready/049-capture-organisations.md) | 056, then its own | — |
+| 2 | Issues | Capturing | [68, 563, 38](../docs/milestones-scope.md#milestone-2-issues) | MET | [050](ready/050-capture-issues.md) | carded after 050 | — |
+| 3 | Git database (REST blobs, trees, commits, refs, tags; git over HTTP, not SSH) | Capturing | [35, 192, 6](../docs/milestones-scope.md#milestone-3-the-git-database) | MET | [051](ready/051-capture-git-database.md) | carded after 051 | — |
+| 4 | Pull requests, to 100% | Later | [34, 522, 30](../docs/milestones-scope.md#milestone-4-pull-requests) | MET | existing, plus gaps | — | — |
+
+The counts are `go run ./cmd/scope summary`'s; the full lists are in [docs/scope/](../docs/scope/). MET is the per-milestone block `mise run fidelity` prints: every in-scope operation and field implemented, every operation recorded in both API versions, and nothing left that the twin could fix.
 
 Later, not planned yet: Actions, packages, checks, webhooks, Copilot data, the Buildkite twin.
 
@@ -21,7 +23,7 @@ These cards serve every milestone:
 | Card                                        | What                                            |
 | ------------------------------------------- | ----------------------------------------------- |
 | [046](ready/046-test-org-personas.md)       | New personas and the writer App (Jack, by hand) |
-| [047](ready/047-domain-scopes.md)           | Domain scopes and what 100% means               |
+| [047](done/047-domain-scopes.md)            | Domain scopes and what 100% means               |
 | [048](ready/048-capture-as-apps.md)         | Capturing as the Apps and the new personas      |
 | [052](ready/052-writes-decision.md)         | The twin takes writes                           |
 | [053](ready/053-replay-sends-writes.md)     | The replay sends writes                         |

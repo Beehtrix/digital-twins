@@ -1,0 +1,75 @@
+# Which milestone covers each GraphQL type, field and mutation.
+#
+#   type     MILESTONE STATUS GLOB...  [| REASON]   object, interface and union types; a
+#                                       Connection or Edge takes its node type's rule
+#   field    MILESTONE STATUS Type.field-GLOB... [| REASON]   one field, overriding its type
+#   mutation MILESTONE STATUS name-GLOB... [| REASON]   a mutation; a Payload takes its mutation's
+#
+# The last matching rule wins. A field of an `in` type is `in` for the later of its
+# type's milestone and its return type's, `later` if no rule models its return type,
+# `out` if it is deprecated or returns an `out` type. A type no rule names has no
+# fields listed, and a mutation no rule names is "later: not in a milestone yet".
+# `go run ./cmd/scope` writes docs/scope/graphql.txt from these and GitHub's schema
+# (specs/github/schema.docs.graphql); a test fails if a rule matches nothing.
+
+# ---------------------------------------------------------------- not covered
+type 1 out Enterprise* *AuditEntry* *EnterpriseOwner* | Enterprise Cloud
+type 1 out Mannequin | placeholder accounts of migrations
+type 1 out Sponsor* Sponsorship* Sponsors* Sponsorable | sponsors are not a consumer surface
+type 1 out Marketplace* | not a consumer surface
+
+# ---------------------------------------------------------------- milestone 1
+# Organisations and users.
+type 1 in Query Actor Node PageInfo RateLimit RepositoryOwner ProfileOwner Organization OrganizationOrUser User Bot App Team
+type 1 in OrganizationInvitation RepositoryInvitation UserStatus UserEmailMetadata SocialAccount PublicKey
+type 1 in Repository RepositoryInfo RepositoryNode Starrable Subscribable UniformResourceLocatable
+type 1 in Topic RepositoryTopic TeamReviewRequestable MemberStatusable ActorLocation RepositoryContactLink FundingLink
+type 1 in StargazerConnection StargazerEdge RepositoryCollaboratorConnection RepositoryCollaboratorEdge TeamRepositoryConnection TeamRepositoryEdge
+type 1 in TeamMemberConnection TeamMemberEdge StarredRepositoryConnection StarredRepositoryEdge OrganizationMemberConnection OrganizationMemberEdge FollowingConnection FollowerConnection
+type 1 later Language License LicenseRule | reference data and linguist's classification
+field 1 in Query.viewer Query.organization Query.user Query.repositoryOwner Query.repository Query.node Query.nodes Query.rateLimit Query.topic Query.resource
+mutation 1 in createRepository updateRepository archiveRepository unarchiveRepository removeOutsideCollaborator
+mutation 1 in followUser unfollowUser followOrganization unfollowOrganization addStar removeStar changeUserStatus
+mutation 1 in updateTopics updateSubscription updateTeamsRepository updateTeamReviewAssignment
+mutation 1 in updateOrganizationWebCommitSignoffSetting updateOrganizationAllowPrivateRepositoryForkingSetting updateRepositoryWebCommitSignoffSetting
+mutation 1 out *nterprise* | Enterprise Cloud
+mutation 1 out *Sponsor* *Sponsorship* | sponsors are not a consumer surface
+
+# ---------------------------------------------------------------- milestone 2
+# Issues.
+type 2 in Issue IssueComment Label Milestone IssueType Reaction ReactionGroup Reactable Reactor Comment Labelable Assignable Assignee
+type 2 in Closable Lockable Minimizable Deletable Updatable UpdatableComment Pinnable PinnedIssue UserContentEdit
+type 2 in RenamedTitleSubject ReferencedSubject Closer PinnedIssueComment IssueOrPullRequest MilestoneItem SearchResultItem IssueTimelineItem IssueTimelineItems SubIssuesSummary IssueDependenciesSummary
+type 2 in AssignedEvent UnassignedEvent LabeledEvent UnlabeledEvent MilestonedEvent DemilestonedEvent ClosedEvent ReopenedEvent LockedEvent UnlockedEvent
+type 2 in RenamedTitleEvent ReferencedEvent CrossReferencedEvent MentionedEvent SubscribedEvent UnsubscribedEvent TransferredEvent PinnedEvent UnpinnedEvent
+type 2 in CommentDeletedEvent ConnectedEvent DisconnectedEvent UserBlockedEvent MarkedAsDuplicateEvent UnmarkedAsDuplicateEvent
+type 2 in IssueTypeAddedEvent IssueTypeChangedEvent IssueTypeRemovedEvent SubIssueAddedEvent SubIssueRemovedEvent ParentIssueAddedEvent ParentIssueRemovedEvent
+type 2 in BlockedByAddedEvent BlockedByRemovedEvent BlockingAddedEvent BlockingRemovedEvent IssueCommentPinnedEvent IssueCommentUnpinnedEvent
+field 2 in Query.search
+mutation 2 in createIssue updateIssue closeIssue reopenIssue deleteIssue transferIssue pinIssue unpinIssue unmarkIssueAsDuplicate
+mutation 2 in addComment updateIssueComment deleteIssueComment pinIssueComment unpinIssueComment minimizeComment unminimizeComment
+mutation 2 in addLabelsToLabelable removeLabelsFromLabelable clearLabelsFromLabelable createLabel updateLabel deleteLabel
+mutation 2 in addAssigneesToAssignable removeAssigneesFromAssignable replaceActorsForAssignable lockLockable unlockLockable
+mutation 2 in addReaction removeReaction addSubIssue removeSubIssue reprioritizeSubIssue addBlockedBy removeBlockedBy
+mutation 2 in createIssueType updateIssueType deleteIssueType updateIssueIssueType
+
+# ---------------------------------------------------------------- milestone 3
+# The git database.
+type 3 in GitObject Commit CommitHistoryConnection Tree TreeEntry Blob Tag Ref GitActor GitSignature GpgSignature SmimeSignature SshSignature UnknownSignature
+type 3 in Comparison ComparisonCommitConnection Blame BlameRange Submodule
+mutation 3 in createRef updateRef updateRefs deleteRef createCommitOnBranch mergeBranch
+
+# ---------------------------------------------------------------- milestone 4
+# Pull requests.
+type 4 in PullRequest* ReviewRequest* RequestedReviewer SuggestedReviewer* PullRequestTimelineItem PullRequestTimelineItems
+type 4 in ReviewDismissedEvent ReadyForReviewEvent ConvertToDraftEvent ConvertedFromDraftEvent MergedEvent
+type 4 in BaseRef*Event HeadRef*Event AutoMergeRequest AutoMerge*Event AutoRebaseEnabledEvent AutoSquashEnabledEvent AutomaticBaseChange*Event
+type 1 later *Contribution* | the contributions graph (after the pull request rules, which match some of its types)
+type 4 later PullRequestParameters PullRequestTemplate PullRequestCreationCapConfig PullRequestCommitCommentThread | rules, templates and commit comments
+type 4 later PullRequestStack* | preview; availability on Free unverified
+mutation 4 in createPullRequest updatePullRequest closePullRequest reopenPullRequest mergePullRequest markPullRequestReadyForReview convertPullRequestToDraft
+mutation 4 in updatePullRequestBranch requestReviews requestReviewsByLogin rerequestReviews enablePullRequestAutoMerge disablePullRequestAutoMerge revertPullRequest
+mutation 4 in addPullRequestReview addPullRequestReviewComment addPullRequestReviewThread addPullRequestReviewThreadReply submitPullRequestReview
+mutation 4 in updatePullRequestReview dismissPullRequestReview deletePullRequestReview updatePullRequestReviewComment deletePullRequestReviewComment
+mutation 4 in resolveReviewThread unresolveReviewThread markFileAsViewed unmarkFileAsViewed archivePullRequest unarchivePullRequest
+mutation 4 later enqueuePullRequest dequeuePullRequest | merge queue

@@ -146,6 +146,10 @@ The earlier ten total 97.7%. The 2026-12-02 scenarios score lower for what they 
 3. `mise run gen`, then `mise run fidelity`. Fix the twin where it's wrong, with a test; declare the rest with a root cause and a backlog card.
 4. Rules the replay confirms move from "believed" to "known" in the domain docs.
 
+## Milestones
+
+After the scenarios and causes, `mise run fidelity` prints a block per milestone ([milestones-scope](milestones-scope.md#how-a-milestone-is-scored)): the in-scope REST operations implemented (`operations.txt`) and recorded in each API version, the in-scope GraphQL fields and mutations implemented (`fields.txt`), and the values of the scenarios whose `Milestone` is set, split into matched, not implemented, fixable, nothing to fix (`nothingToFix` in `internal/fidelity/milestones.go`) and unexplained. A milestone reads MET only when everything is implemented and recorded and nothing fixable remains. Existing scenarios have `Milestone` 0 and aren't scored under one; their recorded requests still count towards operation coverage.
+
 ## Faults
 
 Error shapes are recorded like everything else, and the replay compares status, headers and body. `World.Faults` scripts [fault rules](faults.md) through `/_twin/faults` before the first step, so a step can compare a scripted fault with a captured error. `TestReplayScriptedFault` does it for the anonymous GraphQL rate limit in `reads` (steps 6 and 65): the fault replays exactly as the twin's own answer does, and misplaced onto the next call it diverges there.

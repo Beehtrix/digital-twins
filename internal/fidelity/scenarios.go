@@ -12,6 +12,12 @@ type Scenario struct {
 	Capture string // the capture's directory under captures/
 	Skip    string // why it isn't replayed; empty if it is
 
+	// Milestone is the milestone (tasks/milestones.md) whose values this
+	// scenario scores: 1 to 4, or 0 for the foundations' captures, which
+	// predate the plan. Recordings count towards any milestone's operation
+	// coverage whatever their scenario's milestone.
+	Milestone int
+
 	// SkipPaths are request path prefixes whose reads aren't replayed, for a
 	// scenario that also reads outside the lab world; SkipWhy says why.
 	SkipPaths []string

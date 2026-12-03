@@ -40,7 +40,7 @@ run = [
 # every generator. `mise run gen:check` shows that touching each input re-runs
 # its generator (scripts/gen-check.sh).
 [tasks.gen]
-depends = ["gen:specs", "gen:rest", "gen:graphql", "gen:world", "gen:recordings"]
+depends = ["gen:specs", "gen:rest", "gen:graphql", "gen:world", "gen:recordings", "gen:scope"]
 
 # Verifies the pinned specs, fetching the REST descriptions if missing. Cheap,
 # and it only writes what it fetches, so it always runs.
@@ -91,6 +91,12 @@ run = [
 # builder, the events, the normaliser), so these always run; they're quick.
 [tasks."gen:world"]
 run = "go generate ./internal/world/..."
+
+# The milestones' scope lists (docs/milestones-scope.md), from the pinned specs
+# and the rules in internal/scope. Always runs and writes only what changed.
+[tasks."gen:scope"]
+depends = ["gen:specs"]
+run = "go run ./cmd/scope"
 
 # Builds the whole twin, so it waits for the generated servers.
 [tasks."gen:recordings"]

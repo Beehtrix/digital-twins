@@ -99,6 +99,7 @@ func Run(ctx context.Context, root string) (*Report, error) {
 			return nil, err
 		}
 		rec.Header.Recording = s.Name
+		rep.Calls = append(rep.Calls, calls(rec)...)
 		skipped := skipSteps(rec, s)
 		results, err := Replay(ctx, rec, world, Area)
 		if err != nil {
@@ -111,6 +112,10 @@ func Run(ctx context.Context, root string) (*Report, error) {
 		}
 		inherit(results)
 		rep.Scenarios = append(rep.Scenarios, ScenarioResult{Scenario: s, Steps: results, SkippedReads: skipped})
+	}
+	rep.Milestones, err = milestones(root, rep.Calls, rep.Scenarios)
+	if err != nil {
+		return nil, err
 	}
 	return rep, nil
 }

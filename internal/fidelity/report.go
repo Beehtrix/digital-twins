@@ -16,6 +16,9 @@ type Report struct {
 	Skipped   []Scenario
 	Declared  []Declared
 	Used      []bool // per declaration: did it explain anything
+
+	Calls      []Call            // every REST request in every recording, writes included
+	Milestones []MilestoneResult // where each milestone stands against its scope
 }
 
 // ScenarioResult is one scenario's replayed steps.
@@ -140,6 +143,10 @@ func (r *Report) WriteText(w io.Writer) {
 		}
 	}
 	r.writeCauses(p)
+	p("\nmilestones against their scope (docs/milestones-scope.md):\n")
+	for _, m := range r.Milestones {
+		m.write(p)
+	}
 	if un := r.Unexplained(); len(un) > 0 {
 		p("\nunexplained (%d), grouped by where and kind:\n", len(un))
 		for _, g := range groupUnexplained(un) {

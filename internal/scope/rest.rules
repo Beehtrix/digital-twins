@@ -1,0 +1,194 @@
+# Which milestone covers each REST operation, and whether it is in, out or later.
+# One rule per line: MILESTONE STATUS SELECTOR [viewers=PROFILE] | REASON
+#
+#   MILESTONE  1 organisations and users, 2 issues, 3 git database, 4 pull requests
+#   STATUS     in    covered: recorded in both API versions, implemented, scored
+#              out   not covered and not planned (plan, enterprise, not a consumer surface)
+#              later covered by a named later milestone or domain
+#   SELECTOR   category/subcategory (x-github, a glob) or op:OPERATIONID (a glob)
+#   viewers    overrides the profile the operation is checked as (docs/milestones-scope.md)
+#   REASON     required for out and later
+#
+# The last matching rule wins, so a general rule comes before its exceptions. A
+# deprecated operation is out whatever its rule says. An operation no rule names
+# is "later: not in a milestone yet". The generated lists are in docs/scope/;
+# `go run ./cmd/scope` rewrites them (mise run gen), and a test fails if a rule
+# matches nothing.
+#
+# A plan probe is an operation the Free test org may refuse (a paid feature):
+# the capture records whatever GitHub answers, the error shape included, and the
+# twin copies it. If the probe shows the feature can't be recorded at all (it
+# 404s or 403s for a reason the plan explains), the capture card moves the rule
+# here to out, with that reason.
+
+# ---------------------------------------------------------------- milestone 1
+# Organisations and users: the actors, membership, repositories as a container
+# with their collaborators, teams, Apps' installations, stars and watches.
+
+1 in    orgs/orgs
+1 out   op:orgs/delete                  | would delete the only test org, which can't be recreated
+1 later op:orgs/*immutable-releases*    | releases domain
+1 in    orgs/members
+1 in    orgs/outside-collaborators
+1 in    orgs/blocking
+1 out   orgs/organization-roles         | assigning and revoking roles needs custom roles (paid plan)
+1 in    op:orgs/list-org-roles          | plan probe: custom organization roles need a paid plan; record what Free answers
+1 in    op:orgs/get-org-role            | plan probe, as list-org-roles
+1 later orgs/webhooks                   | webhooks and writes-to-the-outside-world milestone
+1 later orgs/custom-properties          | not a consumer surface until a consumer reads them; modelled with repository properties later
+1 later orgs/artifact-metadata          | packages and supply chain
+1 later orgs/attestations               | supply chain; public repositories only on Free
+1 later orgs/personal-access-tokens     | fine-grained token approval (backlog: fine-grained-tokens)
+1 later orgs/rules                      | rulesets, with branch protection
+1 later orgs/rule-suites                | rulesets, with branch protection
+1 out   orgs/api-insights               | Enterprise Cloud
+1 out   orgs/network-configurations     | Enterprise Cloud (Actions hosted compute)
+1 out   orgs/security-managers          | deprecated, and security-manager teams need paid security products
+1 later orgs/issue-fields               | public preview; availability on Free unverified
+
+1 in    teams/teams
+1 in    teams/members
+1 out   op:teams/*-legacy               | the /teams/{id} routes GitHub deprecated for /orgs/{org}/teams/{slug}
+
+1 in    users/users
+1 in    users/followers
+1 in    users/blocking
+1 in    users/keys
+1 in    users/ssh-signing-keys
+1 in    users/social-accounts
+1 in    users/emails
+1 out   op:users/add-email-for-authenticated-user    | sends a verification mail to an address the test org doesn't control
+1 out   op:users/delete-email-for-authenticated-user | the same mailbox concern as adding one
+1 later users/gpg-keys                  | commit signature verification, with the git database's signed commits
+1 later users/attestations              | supply chain
+1 later users/issue-fields              | public preview; availability on Free unverified
+
+1 in    apps/apps
+1 in    op:users/get-by-id viewers=read | a public read despite its /user/ prefix
+1 in    op:apps/get-org-installation viewers=app
+1 in    op:apps/get-repo-installation viewers=app
+1 in    op:apps/get-user-installation viewers=app
+1 out   op:apps/create-from-manifest    | a browser flow with a one-time code
+1 out   op:apps/scope-token             | needs an OAuth App's client secret
+1 out   op:apps/delete-installation     | would uninstall an App that only Jack can reinstall, by hand
+1 out   op:apps/suspend-installation    | would suspend an App that only Jack can restore, by hand
+1 out   op:apps/unsuspend-installation  | the pair of suspend-installation
+1 later op:apps/list-installation-requests-for-authenticated-app | installation requests need an org that requests; later with App auth
+1 in    apps/installations
+1 out   op:apps/list-installations-for-authenticated-user                | needs a GitHub App user access token, which no capture actor has
+1 out   op:apps/list-installation-repos-for-authenticated-user           | needs a GitHub App user access token
+1 out   op:apps/add-repo-to-installation-for-authenticated-user          | needs a GitHub App user access token
+1 out   op:apps/remove-repo-from-installation-for-authenticated-user     | needs a GitHub App user access token
+1 out   apps/marketplace                | not a consumer surface
+1 out   apps/oauth-applications         | needs an OAuth App's client secret
+1 later apps/webhooks                   | webhooks milestone
+
+# Repositories as the organisation domain's container: lifecycle, settings, the
+# list endpoints, collaborators and invitations. Their content (git data,
+# contents, commits, branches) is milestone 3.
+1 in    repos/repos
+1 out   op:repos/list-public            | pages through every public repository on GitHub, which the lab world doesn't hold
+1 out   op:repos/transfer               | a transfer to a user needs that user's emailed acceptance
+1 later op:repos/list-activities        | the activity feed follows pushes: milestone 3 and the events domain
+1 later op:repos/*automated-security-fixes | security features (Dependabot)
+1 later op:repos/*vulnerability-alerts  | security features (Dependabot)
+1 later op:repos/*private-vulnerability-reporting | security features
+1 later op:repos/*immutable-releases    | releases domain
+1 later op:repos/codeowners-errors      | branch protection and review rules
+1 later op:repos/create-dispatch-event  | Actions
+1 later op:repos/list-languages         | needs GitHub's linguist classification
+1 in    collaborators/collaborators
+1 in    collaborators/invitations
+1 later repos/webhooks                  | webhooks milestone
+1 later repos/rules                     | rulesets, with branch protection
+1 later repos/rule-suites               | rulesets, with branch protection
+1 later repos/autolinks                 | rendering of references in issue text
+1 later repos/attestations              | supply chain
+1 later repos/custom-properties         | with organisation custom properties
+1 later repos/planning-statuses         | preview; availability on Free unverified
+1 in    op:repos/list-forks             | forks are repositories; creating one is milestone 3
+
+1 in    activity/starring
+1 in    activity/watching
+1 later activity/events                 | the events feed, with webhooks
+1 later activity/notifications          | per-user inbox; needs a consumer first
+1 out   activity/feeds                  | not a consumer surface
+
+1 in    search/search                   | the search service lags writes: GitHub's index delay is a declared nothing-to-fix cause
+1 out   op:search/code                  | code search is an index with its own lag and ranking
+1 out   op:search/topics                | topics are a curated index the lab world doesn't hold
+
+1 in    meta/meta
+1 in    rate-limit/rate-limit
+
+# ---------------------------------------------------------------- milestone 2
+# Issues: the lifecycle, comments, labels, milestones, assignees, reactions,
+# events and timeline, sub-issues and dependencies, issue types, search.
+
+2 in    issues/issues
+2 later op:issues/add-relates-to        | preview; availability on Free unverified
+2 later op:issues/list-relates-to       | preview; availability on Free unverified
+2 later op:issues/remove-relates-to     | preview; availability on Free unverified
+2 later op:issues/list-suggestions      | preview; availability on Free unverified
+2 later op:issues/approve-suggestion    | preview; availability on Free unverified
+2 later op:issues/dismiss-suggestion    | preview; availability on Free unverified
+2 later issues/artifacts                | preview; availability on Free unverified
+2 later issues/issue-field-values       | public preview; availability on Free unverified
+2 in    issues/issue-dependencies
+2 in    issues/sub-issues
+2 in    issues/timeline
+2 in    issues/events
+2 in    issues/comments
+2 in    issues/labels
+2 in    issues/milestones
+2 in    issues/assignees
+2 in    orgs/issue-types
+2 in    users/issue-types
+2 in    repos/issue-types
+2 in    op:reactions/create-for-issue
+2 in    op:reactions/list-for-issue
+2 in    op:reactions/delete-for-issue
+2 in    op:reactions/create-for-issue-comment
+2 in    op:reactions/list-for-issue-comment
+2 in    op:reactions/delete-for-issue-comment
+2 in    op:search/issues-and-pull-requests
+2 in    op:search/labels
+
+# ---------------------------------------------------------------- milestone 3
+# The git database: blobs, trees, commits, refs, tags; what hangs off them
+# (contents, branches, commits, compare, forks); git over HTTP (docs/milestones-scope.md).
+
+3 in    git/blobs
+3 in    git/trees
+3 in    git/commits
+3 in    git/refs
+3 in    git/tags
+3 in    repos/contents
+3 in    branches/branches
+3 in    commits/commits
+3 in    op:repos/list-tags
+3 in    op:repos/list-contributors
+3 in    op:repos/get-hash-algorithm
+3 in    op:repos/create-fork
+3 in    op:repos/create-using-template
+3 in    op:search/commits
+3 later op:repos/list-pull-requests-associated-with-commit | milestone 4
+3 later branches/branch-protection      | its own milestone: rules that gate merges
+3 later commits/statuses                | commit statuses and checks
+3 later commits/comments                | commit comments
+
+# ---------------------------------------------------------------- milestone 4
+# Pull requests, to 100%: pulls, review comments, reviews, review requests,
+# review comment reactions, a commit's pull requests.
+
+4 in    pulls/pulls
+4 in    pulls/comments
+4 in    pulls/reviews
+4 in    pulls/review-requests
+4 later pulls/stacks                    | preview; availability on Free unverified
+4 later pulls/agent-merge               | Copilot agents
+4 later pulls/copilot-code-review       | Copilot
+4 in    op:reactions/create-for-pull-request-review-comment
+4 in    op:reactions/list-for-pull-request-review-comment
+4 in    op:reactions/delete-for-pull-request-comment
+4 in    op:repos/list-pull-requests-associated-with-commit
