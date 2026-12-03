@@ -32,6 +32,9 @@ const (
 	WhereItems = "body[*"
 	// WhereMergeable is REST's mergeable.
 	WhereMergeable = "body.mergeable"
+
+	whereETag     = "header etag"
+	whereClientID = "header x-oauth-client-id"
 )
 
 func (d Declared) matches(v Divergence) bool {

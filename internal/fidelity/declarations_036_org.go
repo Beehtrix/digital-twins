@@ -9,6 +9,6 @@ package fidelity
 func orgReadsDeclarations() []Declared {
 	const weak = "GitHub marks an ETag weak when it streams the body, which depends on its servers, not the resource (docs/rate-limits.md): the anonymous users/{u}/repos?type=member reads"
 	return []Declared{
-		{Cause: causeWeakETag, Reason: weak, Scenario: scOrgReads, Steps: []int{31, 35}, Where: "header etag", Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scOrgReads, Steps: []int{31, 35}, Where: whereETag, Kind: DivFormat},
 	}
 }

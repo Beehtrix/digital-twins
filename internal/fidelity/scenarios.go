@@ -51,6 +51,7 @@ const (
 	scOrgReads     = "org-reads"
 	scForks        = "forks"
 	scValidation   = "validation"
+	scMediaTypes   = "media-types"
 )
 
 // Scenarios lists every capture, in the order the report shows them.
@@ -77,6 +78,7 @@ func Scenarios() []Scenario {
 		{Name: scOrgReads, Capture: "20261202T041114Z-org-reads"},
 		{Name: scForks, Capture: "20261202T041227Z-forks"},
 		{Name: scValidation, Capture: "20261202T041348Z-validation"},
+		{Name: scMediaTypes, Capture: "20261203T115514Z-media-types"},
 		{Name: "bump-timing", Capture: "20261129T035539Z-bump-timing",
 			Skip: "out of scope: it measures how late GitHub's delayed updatedAt bumps land, which the twin doesn't model (backlog: delayed-updatedat-bumps); its causes are in the lab story"},
 		{Name: "page-cap", Capture: "20261129T125854Z-page-cap",

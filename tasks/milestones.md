@@ -6,7 +6,7 @@ Decided by Jack on 2026-12-03. A milestone's scope and what "100%" means for it 
 
 | # | Milestone | Status | Captures | Cards | Fidelity |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Foundations: engine, codegen, replay, read-only organisations and pull requests | Done (cards 001 to 041) | 19 scenarios | 001–041 | 96.1% over all scenarios (2026-12-02) |
+| 0 | Foundations: engine, codegen, replay, read-only organisations and pull requests | Done (cards 001 to 041) | 20 scenarios | 001–041 | 95.4% over all scenarios (2026-12-03; card 042 added the media-types scenario) |
 | 1 | Organisations and users | Capturing | [049](ready/049-capture-organisations.md) | 056, then its own | — |
 | 2 | Issues | Capturing | [050](ready/050-capture-issues.md) | carded after 050 | — |
 | 3 | Git database (REST blobs, trees, commits, refs, tags; git over HTTP) | Capturing | [051](ready/051-capture-git-database.md) | carded after 051 | — |

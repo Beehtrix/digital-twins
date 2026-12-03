@@ -109,6 +109,7 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 		// A token's 304 has no body to type; an anonymous one, from the
 		// shared cache, keeps the cached response's (observed).
 		h.Del("Content-Type")
+		h.Del("X-Github-Media-Type")
 	}
 	return true
 }

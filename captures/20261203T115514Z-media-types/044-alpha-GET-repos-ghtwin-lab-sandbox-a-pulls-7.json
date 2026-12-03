@@ -1,0 +1,100 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T11:55:51Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/7",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github.v3.diff"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2020-01-01"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "headers": [
+      [
+        "content-length",
+        "230"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Thu, 03 Dec 2026 11:55:51 GMT"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-github-api-version-selected",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4964"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796302486"
+      ],
+      [
+        "x-ratelimit-used",
+        "36"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D2B8:29799A:299FF6:417AFC:6B1158C7"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "message": "The version you specified in the \"X-GitHub-Api-Version\" request header, \"2020-01-01\", is not a supported version. The following versions are currently supported: \"2026-03-10\" (most recent), and \"2022-11-28\"."
+    }
+  }
+}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
@@ -16,15 +15,14 @@ import (
 // `gh pr diff` reads. They are git's own text for the same range as the
 // pull request's files and commits (gitmodel's Diff and FormatPatch).
 
-// GitHub refuses a pull request's diff past 300 files or 20,000 lines
-// (believed: the 406 "Sorry, the diff exceeded the maximum number of files
-// (300)" that gh users report, and its lines twin). Where exactly it cuts,
-// what counts as a line and whether the patch has the same limits aren't
-// recorded, so the twin answers 501 from those sizes on rather than guess.
-const (
-	maxDiffFiles = 300
-	maxDiffLines = 20000
-)
+// GitHub refuses a pull request's diff past 300 files (believed: the 406
+// "Sorry, the diff exceeded the maximum number of files (300)" that gh users
+// report; not recorded, the largest lab pull request has 27 files). It does
+// not refuse one for its lines: the lab's diff-lines pull request, 17 files
+// and 66,598 lines of diff, was served whole (card 042). Where exactly the
+// file cut is and whether the patch has the same limit aren't recorded, so
+// the twin answers 501 from 300 files on rather than guess.
+const maxDiffFiles = 300
 
 // pullText answers the pull request with its diff or patch, on the exchange
 // for apiError to write.
@@ -34,8 +32,8 @@ func (s *service) pullText(ctx context.Context, x *exchange, v auth.Viewer, p pr
 		return fmt.Errorf("pull request git: %w", err)
 	}
 	diff := g.Diff()
-	if p.ChangedFiles >= maxDiffFiles || strings.Count(diff, "\n") >= maxDiffLines {
-		return x.notImplemented("the " + x.media + " of a pull request of 300 files or 20,000 lines or more (GitHub refuses one past about that size)")
+	if p.ChangedFiles >= maxDiffFiles {
+		return x.notImplemented("the " + x.media + " of a pull request of 300 files or more (GitHub refuses one past about that size)")
 	}
 	body := diff
 	if x.media == mediaPatch {
@@ -49,6 +47,6 @@ func (s *service) pullText(ctx context.Context, x *exchange, v auth.Viewer, p pr
 			return err //nolint:wrapcheck // PullGit.Patch wraps its errors
 		}
 	}
-	x.text = &textBody{param: x.media, body: body}
+	x.text = &textBody{contentType: x.mediaType, body: body}
 	return errTextBody
 }

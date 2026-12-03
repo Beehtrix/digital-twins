@@ -1,0 +1,146 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T11:55:28Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-b/pulls/3",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github.v3.patch"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 11:55:28 GMT"
+      ],
+      [
+        "content-type",
+        "application/vnd.github.v3.patch; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "578"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"c32c4dea4a8d28239364d7fd3e222f3d599919d9f40003b09bf84a0fd422b6db\""
+      ],
+      [
+        "last-modified",
+        "Wed, 02 Dec 2026 04:06:59 GMT"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; param=patch"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4983"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796302486"
+      ],
+      [
+        "x-ratelimit-used",
+        "17"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D2A0:29799A:2989D9:415854:6B1158B0"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": "From 3335479a0a4e582c345d787c5926ec8fa9797031 Mon Sep 17 00:00:00 2001\nFrom: ghtwin-alpha <362317378+ghtwin-alpha@users.noreply.github.com>\nDate: Wed, 2 Dec 2026 15:05:30 +1100\nSubject: [PATCH] Add a file\n\n---\n capture/merge-ok-20261202T040527Z-one.txt | 1 +\n 1 file changed, 1 insertion(+)\n create mode 100644 capture/merge-ok-20261202T040527Z-one.txt\n\ndiff --git a/capture/merge-ok-20261202T040527Z-one.txt b/capture/merge-ok-20261202T040527Z-one.txt\nnew file mode 100644\nindex 0000000..5626abf\n--- /dev/null\n+++ b/capture/merge-ok-20261202T040527Z-one.txt\n@@ -0,0 +1 @@\n+one\n"
+  }
+}

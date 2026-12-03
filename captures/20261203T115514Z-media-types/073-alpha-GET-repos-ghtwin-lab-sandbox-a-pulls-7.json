@@ -1,0 +1,500 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T11:56:14Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/7",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github.v4+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "content-length",
+        "15664"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Thu, 03 Dec 2026 11:56:14 GMT"
+      ],
+      [
+        "etag",
+        "\"75288af642289fc7cd53ea9f9a517d5f1a38f6d7ed72b41471378162f37db37f\""
+      ],
+      [
+        "last-modified",
+        "Tue, 01 Dec 2026 08:21:32 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP, Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4938"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796302486"
+      ],
+      [
+        "x-ratelimit-used",
+        "62"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D2D6:2145D1:2A4F5B:42408D:6B1158DE"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/7",
+      "id": 5581821101,
+      "node_id": "PR_kwDOV_KiMc8AAAABTLPUrQ",
+      "html_url": "https://github.com/ghtwin-lab/sandbox-a/pull/7",
+      "diff_url": "https://github.com/ghtwin-lab/sandbox-a/pull/7.diff",
+      "patch_url": "https://github.com/ghtwin-lab/sandbox-a/pull/7.patch",
+      "issue_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues/7",
+      "commits_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/7/commits",
+      "review_comments_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/7/comments",
+      "review_comment_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments{/number}",
+      "comments_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues/7/comments",
+      "statuses_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/statuses/c8e02fcb10baf08c3f13d208c56fa1efe0041ccd",
+      "number": 7,
+      "state": "closed",
+      "locked": false,
+      "title": "Capture: diffs",
+      "user": {
+        "login": "ghtwin-alpha",
+        "id": 362317378,
+        "node_id": "U_kgDOFZiGQg",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362317378?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ghtwin-alpha",
+        "html_url": "https://github.com/ghtwin-alpha",
+        "followers_url": "https://api.github.com/users/ghtwin-alpha/followers",
+        "following_url": "https://api.github.com/users/ghtwin-alpha/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ghtwin-alpha/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ghtwin-alpha/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ghtwin-alpha/subscriptions",
+        "organizations_url": "https://api.github.com/users/ghtwin-alpha/orgs",
+        "repos_url": "https://api.github.com/users/ghtwin-alpha/repos",
+        "events_url": "https://api.github.com/users/ghtwin-alpha/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ghtwin-alpha/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "Opened by the capture script.",
+      "labels": [],
+      "milestone": null,
+      "active_lock_reason": null,
+      "created_at": "2026-12-01T08:20:59Z",
+      "updated_at": "2026-12-01T08:21:32Z",
+      "closed_at": "2026-12-01T08:21:32Z",
+      "merged_at": null,
+      "merge_commit_sha": "4675565f0214497f8a25a1ff2c39556a1fa55d82",
+      "assignee": null,
+      "assignees": [],
+      "requested_reviewers": [],
+      "requested_teams": [],
+      "head": {
+        "label": "ghtwin-lab:capture/diffs-head-20261201T082010Z",
+        "ref": "capture/diffs-head-20261201T082010Z",
+        "repo": {
+          "id": 1475519025,
+          "node_id": "R_kgDOV_KiMQ",
+          "name": "sandbox-a",
+          "full_name": "ghtwin-lab/sandbox-a",
+          "owner": {
+            "login": "ghtwin-lab",
+            "id": 362307611,
+            "node_id": "O_kgDOFZhgGw",
+            "avatar_url": "https://avatars.githubusercontent.com/u/362307611?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/ghtwin-lab",
+            "html_url": "https://github.com/ghtwin-lab",
+            "followers_url": "https://api.github.com/users/ghtwin-lab/followers",
+            "following_url": "https://api.github.com/users/ghtwin-lab/following{/other_user}",
+            "gists_url": "https://api.github.com/users/ghtwin-lab/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/ghtwin-lab/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/ghtwin-lab/subscriptions",
+            "organizations_url": "https://api.github.com/users/ghtwin-lab/orgs",
+            "repos_url": "https://api.github.com/users/ghtwin-lab/repos",
+            "events_url": "https://api.github.com/users/ghtwin-lab/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/ghtwin-lab/received_events",
+            "type": "Organization",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "private": false,
+          "fork": false,
+          "archived": false,
+          "disabled": false,
+          "description": null,
+          "homepage": null,
+          "language": null,
+          "visibility": "public",
+          "is_template": false,
+          "topics": [],
+          "forks_count": 0,
+          "forks": 0,
+          "stargazers_count": 0,
+          "watchers_count": 0,
+          "watchers": 0,
+          "open_issues_count": 0,
+          "open_issues": 0,
+          "size": 192,
+          "default_branch": "main",
+          "has_issues": true,
+          "has_projects": true,
+          "has_wiki": true,
+          "has_pages": false,
+          "has_downloads": false,
+          "has_discussions": false,
+          "has_pull_requests": true,
+          "pushed_at": "2026-12-02T04:10:39Z",
+          "created_at": "2026-11-28T11:44:42Z",
+          "updated_at": "2026-11-28T11:44:44Z",
+          "allow_forking": true,
+          "web_commit_signoff_required": false,
+          "pull_request_creation_policy": "all",
+          "license": null,
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a",
+          "html_url": "https://github.com/ghtwin-lab/sandbox-a",
+          "archive_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/{archive_format}{/ref}",
+          "assignees_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/assignees{/user}",
+          "blobs_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs{/sha}",
+          "branches_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/branches{/branch}",
+          "collaborators_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/collaborators{/collaborator}",
+          "comments_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/comments{/number}",
+          "commits_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/commits{/sha}",
+          "compare_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/compare/{base}...{head}",
+          "contents_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/{+path}",
+          "contributors_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contributors",
+          "deployments_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/deployments",
+          "downloads_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/downloads",
+          "events_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/events",
+          "forks_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/forks",
+          "git_commits_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits{/sha}",
+          "git_refs_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/refs{/sha}",
+          "git_tags_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/tags{/sha}",
+          "git_url": "git://github.com/ghtwin-lab/sandbox-a.git",
+          "issue_comment_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues/comments{/number}",
+          "issue_events_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues/events{/number}",
+          "issues_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues{/number}",
+          "keys_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/keys{/key_id}",
+          "labels_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/labels{/name}",
+          "languages_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/languages",
+          "merges_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/merges",
+          "milestones_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/milestones{/number}",
+          "notifications_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/notifications{?since,all,participating}",
+          "pulls_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls{/number}",
+          "releases_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/releases{/id}",
+          "ssh_url": "git@github.com:ghtwin-lab/sandbox-a.git",
+          "stargazers_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/stargazers",
+          "statuses_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/statuses/{sha}",
+          "subscribers_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/subscribers",
+          "subscription_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/subscription",
+          "tags_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/tags",
+          "teams_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/teams",
+          "trees_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees{/sha}",
+          "clone_url": "https://github.com/ghtwin-lab/sandbox-a.git",
+          "mirror_url": null,
+          "hooks_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/hooks",
+          "svn_url": "https://github.com/ghtwin-lab/sandbox-a"
+        },
+        "sha": "c8e02fcb10baf08c3f13d208c56fa1efe0041ccd",
+        "user": {
+          "login": "ghtwin-lab",
+          "id": 362307611,
+          "node_id": "O_kgDOFZhgGw",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362307611?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-lab",
+          "html_url": "https://github.com/ghtwin-lab",
+          "followers_url": "https://api.github.com/users/ghtwin-lab/followers",
+          "following_url": "https://api.github.com/users/ghtwin-lab/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-lab/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-lab/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-lab/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-lab/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-lab/repos",
+          "events_url": "https://api.github.com/users/ghtwin-lab/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-lab/received_events",
+          "type": "Organization",
+          "user_view_type": "public",
+          "site_admin": false
+        }
+      },
+      "base": {
+        "label": "ghtwin-lab:capture/diffs-base-20261201T082010Z",
+        "ref": "capture/diffs-base-20261201T082010Z",
+        "repo": {
+          "id": 1475519025,
+          "node_id": "R_kgDOV_KiMQ",
+          "name": "sandbox-a",
+          "full_name": "ghtwin-lab/sandbox-a",
+          "owner": {
+            "login": "ghtwin-lab",
+            "id": 362307611,
+            "node_id": "O_kgDOFZhgGw",
+            "avatar_url": "https://avatars.githubusercontent.com/u/362307611?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/ghtwin-lab",
+            "html_url": "https://github.com/ghtwin-lab",
+            "followers_url": "https://api.github.com/users/ghtwin-lab/followers",
+            "following_url": "https://api.github.com/users/ghtwin-lab/following{/other_user}",
+            "gists_url": "https://api.github.com/users/ghtwin-lab/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/ghtwin-lab/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/ghtwin-lab/subscriptions",
+            "organizations_url": "https://api.github.com/users/ghtwin-lab/orgs",
+            "repos_url": "https://api.github.com/users/ghtwin-lab/repos",
+            "events_url": "https://api.github.com/users/ghtwin-lab/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/ghtwin-lab/received_events",
+            "type": "Organization",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "private": false,
+          "fork": false,
+          "archived": false,
+          "disabled": false,
+          "description": null,
+          "homepage": null,
+          "language": null,
+          "visibility": "public",
+          "is_template": false,
+          "topics": [],
+          "forks_count": 0,
+          "forks": 0,
+          "stargazers_count": 0,
+          "watchers_count": 0,
+          "watchers": 0,
+          "open_issues_count": 0,
+          "open_issues": 0,
+          "size": 192,
+          "default_branch": "main",
+          "has_issues": true,
+          "has_projects": true,
+          "has_wiki": true,
+          "has_pages": false,
+          "has_downloads": false,
+          "has_discussions": false,
+          "has_pull_requests": true,
+          "pushed_at": "2026-12-02T04:10:39Z",
+          "created_at": "2026-11-28T11:44:42Z",
+          "updated_at": "2026-11-28T11:44:44Z",
+          "allow_forking": true,
+          "web_commit_signoff_required": false,
+          "pull_request_creation_policy": "all",
+          "license": null,
+          "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a",
+          "html_url": "https://github.com/ghtwin-lab/sandbox-a",
+          "archive_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/{archive_format}{/ref}",
+          "assignees_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/assignees{/user}",
+          "blobs_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/blobs{/sha}",
+          "branches_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/branches{/branch}",
+          "collaborators_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/collaborators{/collaborator}",
+          "comments_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/comments{/number}",
+          "commits_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/commits{/sha}",
+          "compare_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/compare/{base}...{head}",
+          "contents_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contents/{+path}",
+          "contributors_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/contributors",
+          "deployments_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/deployments",
+          "downloads_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/downloads",
+          "events_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/events",
+          "forks_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/forks",
+          "git_commits_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/commits{/sha}",
+          "git_refs_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/refs{/sha}",
+          "git_tags_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/tags{/sha}",
+          "git_url": "git://github.com/ghtwin-lab/sandbox-a.git",
+          "issue_comment_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues/comments{/number}",
+          "issue_events_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues/events{/number}",
+          "issues_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues{/number}",
+          "keys_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/keys{/key_id}",
+          "labels_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/labels{/name}",
+          "languages_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/languages",
+          "merges_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/merges",
+          "milestones_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/milestones{/number}",
+          "notifications_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/notifications{?since,all,participating}",
+          "pulls_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls{/number}",
+          "releases_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/releases{/id}",
+          "ssh_url": "git@github.com:ghtwin-lab/sandbox-a.git",
+          "stargazers_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/stargazers",
+          "statuses_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/statuses/{sha}",
+          "subscribers_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/subscribers",
+          "subscription_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/subscription",
+          "tags_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/tags",
+          "teams_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/teams",
+          "trees_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/git/trees{/sha}",
+          "clone_url": "https://github.com/ghtwin-lab/sandbox-a.git",
+          "mirror_url": null,
+          "hooks_url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/hooks",
+          "svn_url": "https://github.com/ghtwin-lab/sandbox-a"
+        },
+        "sha": "6ef4af02e6e842cbdb811d46d2e63dfce9339720",
+        "user": {
+          "login": "ghtwin-lab",
+          "id": 362307611,
+          "node_id": "O_kgDOFZhgGw",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362307611?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-lab",
+          "html_url": "https://github.com/ghtwin-lab",
+          "followers_url": "https://api.github.com/users/ghtwin-lab/followers",
+          "following_url": "https://api.github.com/users/ghtwin-lab/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-lab/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-lab/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-lab/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-lab/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-lab/repos",
+          "events_url": "https://api.github.com/users/ghtwin-lab/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-lab/received_events",
+          "type": "Organization",
+          "user_view_type": "public",
+          "site_admin": false
+        }
+      },
+      "_links": {
+        "comments": {
+          "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues/7/comments"
+        },
+        "commits": {
+          "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/7/commits"
+        },
+        "statuses": {
+          "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/statuses/c8e02fcb10baf08c3f13d208c56fa1efe0041ccd"
+        },
+        "html": {
+          "href": "https://github.com/ghtwin-lab/sandbox-a/pull/7"
+        },
+        "issue": {
+          "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/issues/7"
+        },
+        "review_comments": {
+          "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/7/comments"
+        },
+        "review_comment": {
+          "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/comments{/number}"
+        },
+        "self": {
+          "href": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/7"
+        }
+      },
+      "author_association": "MEMBER",
+      "auto_merge": null,
+      "draft": false,
+      "merged": false,
+      "mergeable": true,
+      "rebaseable": false,
+      "mergeable_state": "clean",
+      "merged_by": null,
+      "comments": 0,
+      "review_comments": 3,
+      "maintainer_can_modify": false,
+      "commits": 1,
+      "additions": 23212,
+      "deletions": 39,
+      "changed_files": 27
+    }
+  }
+}

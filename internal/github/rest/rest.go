@@ -184,12 +184,24 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 	}
 	// Media types (media.go): one the operation doesn't serve is a 501,
 	// never the default JSON.
-	media, unsupported := negotiate(r.Header.Values("Accept"), op.id)
-	if unsupported != "" {
-		writeMediaNotImplemented(w, op, unsupported)
+	choice := negotiate(r.Header.Values("Accept"), op.id)
+	if choice.notAcceptable {
+		w.Header().Del(versionSelectedHeader) // captured: a 415 has none
+		w.Header().Set("X-Github-Media-Type", choice.header)
+		writeJSON(w, http.StatusUnsupportedMediaType, errorBody{
+			Message:          "Unsupported 'Accept' header: '" + strings.Join(r.Header.Values("Accept"), ", ") + "'. Must accept 'application/json'.",
+			DocumentationURL: "https://docs.github.com/v3/media",
+			Status:           "415",
+		})
 		return
 	}
-	x.media = media
+	if choice.unsupported != "" {
+		writeMediaNotImplemented(w, op, choice.unsupported)
+		return
+	}
+	media := choice.param
+	x.media, x.mediaType = media, choice.contentType
+	w = &mediaWriter{ResponseWriter: w, header: choice.header}
 	if op.id == rateLimitOp {
 		writeRateLimit(w, m, version)
 		return

@@ -24,102 +24,180 @@ var errTextBody = errors.New("text representation")
 // opPullsGet is GET /repos/{owner}/{repo}/pulls/{pull_number}.
 const opPullsGet = "pulls/get"
 
-// mediaParams are the params the twin serves for an operation.
-func mediaParams(opID string) []string {
-	if opID == opPullsGet {
-		return []string{mediaDiff, mediaPatch}
-	}
-	return nil
-}
-
-// The params the twin serves.
+// The params the twin serves as text, on opPullsGet.
 const (
 	mediaDiff  = "diff"
 	mediaPatch = "patch"
+	mediaSHA   = "sha"
 )
 
 // githubMedia is the prefix of GitHub's own media types.
 const githubMedia = "application/vnd.github"
 
-// negotiate reads a request's Accept headers for an operation and returns
-// the param asked for, "" for the default JSON. Each media range is read
-// without its parameters (charset, q):
+// mediaChoice is what a request's Accept asks of an operation.
+type mediaChoice struct {
+	// param is the text representation served: mediaDiff or mediaPatch on a
+	// pull request, "" for the operation's JSON.
+	param string
+	// header is X-GitHub-Media-Type, which GitHub builds from the Accept it
+	// read, whatever it then served (captured, card 042): the API version,
+	// the params joined by dots (previews included), and the format suffix.
+	header string
+	// contentType is a text representation's Content-Type: the media ranges
+	// as asked for, without their parameters, joined by commas.
+	contentType string
+	// unsupported names the media type to put in the twin's 501.
+	unsupported string
+	// notAcceptable is set when GitHub answers 415: no range it can read.
+	notAcceptable bool
+}
+
+// negotiate reads a request's Accept headers for an operation. Each media
+// range is read without its parameters (charset, q). What GitHub does, as
+// captured on the test org (docs/rest-pull-requests.md#media-types):
 //
-//   - Anything that isn't one of GitHub's media types (application/json,
-//     */*, text/html) asks for nothing, and so does an Accept with none: the
-//     default (believed for types other than GitHub's documented defaults).
-//   - application/vnd.github+json, application/vnd.github.v3+json and
-//     application/vnd.github.v3 are the default.
-//   - A preview, application/vnd.github.<name>-preview, is believed to be
-//     ignored by GitHub now that previews have graduated, so it is the
-//     default too (gh still sends some); a param after it still counts.
-//   - application/vnd.github[.v3].<param>[+json] asks for the param.
+//   - JSON, */* and application/* are acceptable, and so are GitHub's own
+//     types; with none of these in the header (text/html alone) it is a 415.
+//   - application/vnd.github[.v3].<param>[+json|+xml] names a param. All the
+//     params of all the ranges count together: a diff or a patch anywhere
+//     in the header is served as text (the first one named) on a pull
+//     request, and ignored (the JSON) on operations that have none.
+//   - A preview, application/vnd.github.<name>-preview, is ignored for what
+//     is served, but echoed in the media type header. So are v4 and an xml
+//     format: the body stays JSON.
+//   - sha on a pull request is JSON.
 //
-// One param the operation serves is served. Anything else (a param it
-// doesn't serve, two params, another API version, a format other than
-// json, a type the twin can't read) is unsupported: the media type to name
-// in the twin's 501.
-func negotiate(accept []string, opID string) (param, unsupported string) {
-	named := ""
+// The twin doesn't serve a param that changes the body (raw, text, html,
+// full: body_html and body_text aren't modelled), nor one it has never seen
+// GitHub answer: that is the 501, so a consumer never gets JSON it didn't
+// ask for.
+func negotiate(accept []string, opID string) mediaChoice {
+	var a acceptRanges
 	for _, value := range accept {
 		for raw := range strings.SplitSeq(value, ",") {
 			raw, _, _ = strings.Cut(raw, ";")
-			raw = strings.TrimSpace(raw)
-			p, ok := mediaParam(strings.ToLower(raw))
-			switch {
-			case !ok:
-				return "", raw
-			case p == "":
-			case param != "" && p != param:
-				return "", named + " with " + raw
-			default:
-				param, named = p, raw
+			if raw = strings.TrimSpace(raw); raw != "" && !a.add(raw) {
+				return mediaChoice{unsupported: raw}
 			}
 		}
 	}
-	if param == "" || slices.Contains(mediaParams(opID), param) {
-		return param, ""
+	var c mediaChoice
+	if len(a.ranges) > 0 && !a.sawGitHub && !a.sawAnyType && !a.sawJSON {
+		c.notAcceptable, c.header = true, "unknown"
+		return c
 	}
-	return "", named
+	for _, p := range a.tokens {
+		switch {
+		case strings.HasSuffix(p, "-preview"):
+		case p == mediaDiff || p == mediaPatch:
+			if opID == opPullsGet && c.param == "" {
+				c.param = p
+			}
+		case p == mediaSHA && opID == opPullsGet:
+		default:
+			return mediaChoice{unsupported: a.owner[p]}
+		}
+	}
+	version, format := a.version, a.format
+	if version == "" {
+		version = "v3"
+	}
+	c.header = "github." + version
+	if len(a.tokens) > 0 {
+		c.header += "; param=" + strings.Join(a.tokens, ".")
+	}
+	if !a.sawGitHub && (len(a.ranges) == 0 || a.sawAnyType) {
+		format = "json"
+	}
+	if format != "" {
+		c.header += "; format=" + format
+	}
+	c.contentType = strings.Join(a.ranges, ",")
+	return c
 }
 
-// mediaParam is the param a media range asks for: "" for the default or a
-// type that isn't GitHub's, and false for one of GitHub's the twin can't
-// read.
-func mediaParam(t string) (string, bool) {
-	rest, ok := strings.CutPrefix(t, githubMedia)
-	if !ok {
-		return "", true
+// acceptRanges is what the media ranges of an Accept said, together.
+type acceptRanges struct {
+	ranges     []string
+	tokens     []string          // every param, previews included
+	owner      map[string]string // the range each param came from
+	version    string
+	format     string
+	sawGitHub  bool
+	sawAnyType bool // */* or application/*
+	sawJSON    bool
+}
+
+// add reads one media range, and reports false for one of GitHub's the twin
+// can't read.
+func (a *acceptRanges) add(raw string) bool {
+	a.ranges = append(a.ranges, raw)
+	t := strings.ToLower(raw)
+	switch {
+	case t == "*/*" || t == "application/*":
+		a.sawAnyType = true
+	case t == "application/json":
+		a.sawJSON = true
+	case strings.HasPrefix(t, githubMedia):
+		a.sawGitHub = true
+		v, ps, f, ok := parseGitHubMedia(t)
+		if !ok {
+			return false
+		}
+		if a.version == "" {
+			a.version = v
+		}
+		if a.format == "" {
+			a.format = f
+		}
+		if a.owner == nil {
+			a.owner = map[string]string{}
+		}
+		for _, p := range ps {
+			if !slices.Contains(a.tokens, p) {
+				a.tokens = append(a.tokens, p)
+				a.owner[p] = raw
+			}
+		}
 	}
+	return true
+}
+
+// parseGitHubMedia reads one of GitHub's media types (lower case, no
+// parameters): its API version if it names one (v3, v4), its params (a
+// preview first, then what it asks for), its format suffix, and false for
+// one the twin can't read.
+func parseGitHubMedia(t string) (version string, params []string, format string, ok bool) {
+	rest := strings.TrimPrefix(t, githubMedia)
 	if i := strings.LastIndexByte(rest, '+'); i >= 0 {
-		if rest[i+1:] != "json" {
-			return "", false
+		format = rest[i+1:]
+		if format != "json" && format != "xml" {
+			return "", nil, "", false
 		}
 		rest = rest[:i]
 	}
 	if rest == "" {
-		return "", true
+		return "", nil, format, true
 	}
-	parts := strings.Split(strings.TrimPrefix(rest, "."), ".")
-	if !strings.HasPrefix(rest, ".") || len(parts) > 2 {
-		return "", false
+	if !strings.HasPrefix(rest, ".") {
+		return "", nil, "", false
 	}
-	if version := parts[0]; version == "v3" || strings.HasSuffix(version, "-preview") {
-		parts = parts[1:]
-	} else if isAPIVersion(version) {
-		return "", false
+	parts := strings.Split(rest[1:], ".")
+	if isAPIVersion(parts[0]) {
+		version, parts = parts[0], parts[1:]
 	}
-	switch {
-	case len(parts) == 0:
-		return "", true
-	case len(parts) > 1 || parts[0] == "":
-		return "", false
+	// A preview, then at most one param.
+	if len(parts) > 2 || len(parts) == 2 && !strings.HasSuffix(parts[0], "-preview") {
+		return "", nil, "", false
 	}
-	return parts[0], true
+	if slices.Contains(parts, "") {
+		return "", nil, "", false
+	}
+	return version, parts, format, true
 }
 
-// isAPIVersion says whether a media type's part names an API version (v4,
-// say), which REST doesn't serve.
+// isAPIVersion says whether a media type's part names an API version (v3,
+// v4), which GitHub reads as the media type's version.
 func isAPIVersion(s string) bool {
 	if len(s) < 2 || s[0] != 'v' {
 		return false
@@ -130,6 +208,21 @@ func isAPIVersion(s string) bool {
 		}
 	}
 	return true
+}
+
+// mediaWriter puts X-GitHub-Media-Type on every response of an operation
+// after Accept was read, an error's too, but not a redirect's (captured: a
+// 302 has none) or a 304's (conditional.go).
+type mediaWriter struct {
+	http.ResponseWriter
+	header string
+}
+
+func (w *mediaWriter) WriteHeader(code int) {
+	if (code < http.StatusMultipleChoices || code >= http.StatusBadRequest) && w.Header().Get("X-Github-Media-Type") == "" {
+		w.Header().Set("X-Github-Media-Type", w.header)
+	}
+	w.ResponseWriter.WriteHeader(code)
 }
 
 // writeMediaNotImplemented is the twin's 501 for a media type: the
@@ -145,17 +238,16 @@ func writeMediaNotImplemented(w http.ResponseWriter, op operation, media string)
 
 // textBody is a text representation an operation answers with.
 type textBody struct {
-	param string
-	body  string
+	contentType string
+	body        string
 }
 
 // write sends it as GitHub does (observed on cli/cli's pull requests,
-// 2026-12-02): Content-Type application/vnd.github.v3.<param> in UTF-8, and
-// X-GitHub-Media-Type naming the param. The caching headers are added after,
-// as for JSON (conditional.go).
+// 2026-12-02, and the test org, card 042): the Accept's own media ranges as
+// Content-Type, in UTF-8; X-GitHub-Media-Type is the mediaWriter's. The
+// caching headers are added after, as for JSON (conditional.go).
 func (b *textBody) write(w http.ResponseWriter) {
-	w.Header().Set("Content-Type", "application/vnd.github.v3."+b.param+"; charset=utf-8")
-	w.Header().Set("X-Github-Media-Type", "github.v3; param="+b.param)
+	w.Header().Set("Content-Type", b.contentType+"; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(b.body))
 }

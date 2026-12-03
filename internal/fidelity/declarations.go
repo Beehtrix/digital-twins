@@ -52,6 +52,8 @@ func Declarations() []Declared {
 		orgReadsDeclarations(),
 		// card 037: declarations_037_forks.go
 		forksDeclarations(),
+		// card 042: declarations_042_media.go
+		mediaTypesDeclarations(),
 	)
 }
 
@@ -65,8 +67,8 @@ func headerDeclarations() []Declared {
 	)
 	const etag = "header etag"
 	return []Declared{
-		{Cause: causeClientID, Reason: client, Where: "header x-oauth-client-id", Kind: DivValue},
-		{Cause: causeClientID, Reason: client, Scenario: scLimits, Where: "header x-oauth-client-id", Kind: DivMissing},
+		{Cause: causeClientID, Reason: client, Where: whereClientID, Kind: DivValue},
+		{Cause: causeClientID, Reason: client, Scenario: scLimits, Where: whereClientID, Kind: DivMissing},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scReads, Steps: []int{48, 49, 50}, Where: "body.rate.*|body.resources.*|body.data.rateLimit.*", Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.rate.*|body.resources.*", Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.data.rateLimit.used|body.data.rateLimit.remaining", Kind: DivValue},
@@ -208,7 +210,7 @@ func scopesDeclarations() []Declared {
 		// invitation too, but the twin's 1 shows as the whole organisation.
 		{Cause: causeFlagged, Reason: flagged, Scenario: scScopes, Steps: []int{163}, Where: "body.data.repositoryOwner.pendingMembers.totalCount", Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scScopes, Steps: []int{48, 94, 140}, Where: "body.rate.*|body.resources.*.used|body.resources.*.remaining|body.resources.*.reset", Kind: DivValue},
-		{Cause: causeWeakETag, Reason: weak, Scenario: scScopes, Steps: []int{26, 118, 142, 143, 145}, Where: "header etag", Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scScopes, Steps: []int{26, 118, 142, 143, 145}, Where: whereETag, Kind: DivFormat},
 		{Cause: causeSpecGap, Reason: specGap, Scenario: scScopes, Steps: []int{53}, Where: "body.secret_scanning_validity_checks_enabled", Kind: DivMissing},
 		{Cause: causeLegacyNode, Reason: legacy, Scenario: scScopes, Steps: []int{31, 77, 123}, Where: "body[*].node_id", Kind: DivValue},
 		{Cause: causeInviteTime, Reason: invite, Scenario: scScopes, Steps: []int{63}, Where: "body[*].created_at", Kind: DivFormat},

@@ -13,44 +13,56 @@ import (
 
 func TestNegotiate(t *testing.T) {
 	t.Parallel()
+	const unknown = "unknown"
 	for _, tc := range []struct {
-		name, op           string
-		accept             []string
-		param, unsupported string
+		name, op                   string
+		accept                     []string
+		param, unsupported, header string
+		notAcceptable              bool
 	}{
-		// The defaults, and types that aren't GitHub's.
-		{"no Accept", opPullsGet, nil, "", ""},
-		{"GitHub's JSON", "repos/get", []string{"application/vnd.github+json"}, "", ""},
-		{"v3 JSON", "repos/get", []string{"application/vnd.github.v3+json"}, "", ""},
-		{"v3", "repos/get", []string{"application/vnd.github.v3"}, "", ""},
-		{"JSON", "repos/get", []string{"application/json"}, "", ""},
-		{"anything", "repos/get", []string{"*/*"}, "", ""},
-		{"a browser's", "repos/get", []string{"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"}, "", ""},
-		{"upper case with a charset", "repos/get", []string{"Application/Vnd.GitHub+JSON; charset=utf-8"}, "", ""},
-		// Previews: believed ignored.
-		{"a preview", "repos/get", []string{"application/vnd.github.squirrel-girl-preview+json"}, "", ""},
-		{"previews and the default", opPullsGet, []string{"application/vnd.github.antiope-preview+json, application/vnd.github.v3+json", "application/vnd.github.shadow-cat-preview"}, "", ""},
-		// Served.
-		{"gh's diff", opPullsGet, []string{"application/vnd.github.v3.diff"}, mediaDiff, ""},
-		{"the diff", opPullsGet, []string{"application/vnd.github.diff"}, mediaDiff, ""},
-		{"gh's patch", opPullsGet, []string{"application/vnd.github.v3.patch"}, mediaPatch, ""},
-		{"the patch with a charset", opPullsGet, []string{"application/vnd.github.patch; charset=utf-8"}, mediaPatch, ""},
-		{"the diff and the default", opPullsGet, []string{"application/vnd.github.v3.diff, application/json"}, mediaDiff, ""},
-		{"a preview's diff", opPullsGet, []string{"application/vnd.github.shadow-cat-preview.diff"}, mediaDiff, ""},
+		// The defaults, and the media type headers captured for them.
+		{name: "no Accept", op: opPullsGet, header: "github.v3; format=json"},
+		{name: "GitHub's JSON", op: "repos/get", accept: []string{"application/vnd.github+json"}, header: "github.v3; format=json"},
+		{name: "v3 JSON", op: "repos/get", accept: []string{"application/vnd.github.v3+json"}, header: "github.v3; format=json"},
+		{name: "v3", op: "repos/get", accept: []string{"application/vnd.github.v3"}, header: "github.v3"},
+		{name: "JSON", op: "repos/get", accept: []string{"application/json"}, header: "github.v3"},
+		{name: "anything", op: "repos/get", accept: []string{"*/*"}, header: "github.v3; format=json"},
+		{name: "a browser's", op: "repos/get", accept: []string{"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"}, header: "github.v3; format=json"},
+		{name: "upper case with a charset", op: "repos/get", accept: []string{"Application/Vnd.GitHub+JSON; charset=utf-8"}, header: "github.v3; format=json"},
+		// Previews are echoed and otherwise ignored; so are v4 and xml.
+		{name: "a preview", op: "repos/get", accept: []string{"application/vnd.github.squirrel-girl-preview+json"}, header: "github.v3; param=squirrel-girl-preview; format=json"},
+		{name: "previews and the default", op: opPullsGet, accept: []string{"application/vnd.github.antiope-preview+json, application/vnd.github.v3+json"}, header: "github.v3; param=antiope-preview; format=json"},
+		{name: "another API version", op: "repos/get", accept: []string{"application/vnd.github.v4+json"}, header: "github.v4; format=json"},
+		{name: "another format", op: "repos/get", accept: []string{"application/vnd.github+xml"}, header: "github.v3; format=xml"},
+		// Served as text, or ignored where there is none.
+		{name: "gh's diff", op: opPullsGet, accept: []string{"application/vnd.github.v3.diff"}, param: mediaDiff, header: "github.v3; param=diff"},
+		{name: "the diff", op: opPullsGet, accept: []string{"application/vnd.github.diff"}, param: mediaDiff, header: "github.v3; param=diff"},
+		{name: "gh's patch", op: opPullsGet, accept: []string{"application/vnd.github.v3.patch"}, param: mediaPatch, header: "github.v3; param=patch"},
+		{name: "the patch with a charset", op: opPullsGet, accept: []string{"application/vnd.github.patch; charset=utf-8"}, param: mediaPatch, header: "github.v3; param=patch"},
+		{name: "the diff then the default", op: opPullsGet, accept: []string{"application/vnd.github.v3.diff, application/json"}, param: mediaDiff, header: "github.v3; param=diff"},
+		{name: "the default then the diff", op: opPullsGet, accept: []string{"application/json, application/vnd.github.v3.diff"}, param: mediaDiff, header: "github.v3; param=diff"},
+		{name: "the diff and the patch", op: opPullsGet, accept: []string{"application/vnd.github.v3.diff", "application/vnd.github.v3.patch"}, param: mediaDiff, header: "github.v3; param=diff.patch"},
+		{name: "a diff with a format", op: opPullsGet, accept: []string{"application/vnd.github.diff+json"}, param: mediaDiff, header: "github.v3; param=diff; format=json"},
+		{name: "a preview's diff", op: opPullsGet, accept: []string{"application/vnd.github.shadow-cat-preview.diff"}, param: mediaDiff, header: "github.v3; param=shadow-cat-preview.diff"},
+		{name: "a diff of another operation", op: "repos/get", accept: []string{"application/vnd.github.v3.diff"}, header: "github.v3; param=diff"},
+		{name: "a pull request's sha", op: opPullsGet, accept: []string{"application/vnd.github.sha"}, header: "github.v3; param=sha"},
+		// Not acceptable: a 415.
+		{name: "HTML", op: opPullsGet, accept: []string{"text/html"}, header: unknown, notAcceptable: true},
 		// Not implemented.
-		{"raw", opPullsGet, []string{"application/vnd.github.raw+json"}, "", "application/vnd.github.raw+json"},
-		{"full", "issues/get-comment", []string{"application/vnd.github.v3.full+json"}, "", "application/vnd.github.v3.full+json"},
-		{"a diff of another operation", "repos/get", []string{"application/vnd.github.v3.diff"}, "", "application/vnd.github.v3.diff"},
-		{"a commit's sha", "repos/get-commit", []string{"application/vnd.github.sha"}, "", "application/vnd.github.sha"},
-		{"the diff and the patch", opPullsGet, []string{"application/vnd.github.v3.diff", "application/vnd.github.v3.patch"}, "", "application/vnd.github.v3.diff with application/vnd.github.v3.patch"},
-		{"another API version", "repos/get", []string{"application/vnd.github.v4+json"}, "", "application/vnd.github.v4+json"},
-		{"another format", "repos/get", []string{"application/vnd.github+xml"}, "", "application/vnd.github+xml"},
-		{"too many parts", opPullsGet, []string{"application/vnd.github.v3.diff.patch"}, "", "application/vnd.github.v3.diff.patch"},
-		{"not quite GitHub's", "repos/get", []string{"application/vnd.githubx"}, "", "application/vnd.githubx"},
+		{name: "raw", op: opPullsGet, accept: []string{"application/vnd.github.raw+json"}, unsupported: "application/vnd.github.raw+json"},
+		{name: "full", op: "issues/get-comment", accept: []string{"application/vnd.github.v3.full+json"}, unsupported: "application/vnd.github.v3.full+json"},
+		{name: "a commit's sha", op: "repos/get-commit", accept: []string{"application/vnd.github.sha"}, unsupported: "application/vnd.github.sha"},
+		{name: "too many parts", op: opPullsGet, accept: []string{"application/vnd.github.v3.diff.patch"}, unsupported: "application/vnd.github.v3.diff.patch"},
+		{name: "not quite GitHub's", op: "repos/get", accept: []string{"application/vnd.githubx"}, unsupported: "application/vnd.githubx"},
 	} {
-		param, unsupported := negotiate(tc.accept, tc.op)
-		if param != tc.param || unsupported != tc.unsupported {
-			t.Errorf("%s: got %q, %q; want %q, %q", tc.name, param, unsupported, tc.param, tc.unsupported)
+		c := negotiate(tc.accept, tc.op)
+		got := mediaChoice{param: c.param, unsupported: c.unsupported, header: c.header, notAcceptable: c.notAcceptable}
+		want := mediaChoice{param: tc.param, unsupported: tc.unsupported, header: tc.header, notAcceptable: tc.notAcceptable}
+		if tc.unsupported != "" {
+			want.header = ""
+		}
+		if got != want {
+			t.Errorf("%s: got %+v; want %+v", tc.name, got, want)
 		}
 	}
 }
@@ -63,9 +75,8 @@ func TestMediaTypeNotImplemented(t *testing.T) {
 	f := newBase(t)
 	for _, tc := range []struct{ path, media, op string }{
 		{"/repos/acme/api/pulls/1", "application/vnd.github.raw+json", opPullsGet},
-		{"/repos/acme/api", "application/vnd.github.v3.diff", "repos/get"},
 		{"/repos/acme/api/issues/comments", "application/vnd.github.full+json", "issues/list-comments-for-repo"},
-		{"/rate_limit", "application/vnd.github.v3.patch", "rate-limit/get"},
+		{"/repos/acme/api/pulls/1", "application/vnd.github.v3.full+json", opPullsGet},
 	} {
 		r := f.get(alice, tc.path, accept(tc.media)...)
 		if r.Status != http.StatusNotImplemented {
@@ -81,6 +92,32 @@ func TestMediaTypeNotImplemented(t *testing.T) {
 	r := f.get(alice, "/repos/acme/api", accept("application/vnd.github.mercy-preview+json")...)
 	if r.Status != http.StatusOK || r.object(t)["full_name"] != "acme/api" {
 		t.Errorf("preview: %d %s", r.Status, r.Raw)
+	}
+}
+
+// What GitHub does with Accept where the twin has no text to serve (card
+// 042's capture): a diff of an operation without one is its JSON, an Accept
+// of nothing GitHub reads is a 415, and the media type header follows the
+// Accept on errors too.
+func TestMediaTypeOnOtherOperations(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	r := f.get(alice, "/repos/acme/api", accept("application/vnd.github.v3.diff")...)
+	if r.Status != http.StatusOK || r.object(t)["full_name"] != "acme/api" || r.Header.Get("X-Github-Media-Type") != "github.v3; param=diff" {
+		t.Errorf("diff of repos/get: %d %v %s", r.Status, r.Header, r.Raw)
+	}
+	r = f.get(alice, "/repos/acme/api", accept("text/html")...)
+	if r.Status != http.StatusUnsupportedMediaType || r.Header.Get("X-Github-Media-Type") != "unknown" ||
+		r.object(t)["message"] != "Unsupported 'Accept' header: 'text/html'. Must accept 'application/json'." {
+		t.Errorf("text/html: %d %v %s", r.Status, r.Header, r.Raw)
+	}
+	r = f.get(alice, "/repos/acme/api/pulls/999", accept("application/vnd.github.v3.diff")...)
+	if r.Status != http.StatusNotFound || r.Header.Get("X-Github-Media-Type") != "github.v3; param=diff" {
+		t.Errorf("404: %d %v", r.Status, r.Header)
+	}
+	r = f.get(alice, "/repos/acme/api/pulls/1", accept("application/vnd.github.v3.diff, application/json")...)
+	if r.Status != http.StatusOK || r.Header.Get("Content-Type") != "application/vnd.github.v3.diff,application/json; charset=utf-8" {
+		t.Errorf("diff then json: %d %v", r.Status, r.Header)
 	}
 }
 

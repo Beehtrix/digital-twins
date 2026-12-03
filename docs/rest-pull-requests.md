@@ -78,17 +78,22 @@ Ties in `sort=comments` came back in an order with no rule (a declared divergenc
 
 ## Media types
 
-Card 038. Every REST request's `Accept` is read ([`media.go`](../internal/github/rest/media.go)), so a consumer never gets JSON it didn't ask for. Each media range is read without its parameters (`charset`, `q`), case-insensitively:
+Cards 038 and 042. Every REST request's `Accept` is read ([`media.go`](../internal/github/rest/media.go)), so a consumer never gets JSON it didn't ask for. Each media range is read without its parameters (`charset`, `q`), case-insensitively. All of it was **captured** on the test org (2026-12-03, [`media-types`](../captures/20261203T115514Z-media-types), replayed by `mise run fidelity`) unless marked believed.
 
-| Accept | The twin | Evidence |
+| Accept | The twin | `X-GitHub-Media-Type` |
 | --- | --- | --- |
-| None, `application/vnd.github+json`, `application/vnd.github.v3+json`, `application/vnd.github.v3` | The default JSON | GitHub's documented defaults |
-| Not one of GitHub's types (`application/json`, `*/*`, `text/html`) | The default JSON | Believed: GitHub serves JSON whatever else is asked |
-| A preview, `application/vnd.github.<name>-preview[+json]` (gh still sends some) | The default JSON | Believed: previews have graduated and GitHub ignores them; `X-GitHub-Media-Type` stays `github.v3; format=json`, which may not be what GitHub echoes |
-| `application/vnd.github[.v3].diff` or `.patch` on `pulls/get` | The pull request's diff or patch (below) | Observed on cli/cli |
-| Any other GitHub type: another param (`raw`, `text`, `html`, `full`, `sha`, `base64`, `star`), a diff or patch on another operation, two params, another version (`v4`), a format other than `json`, a type the twin can't read | 501 `not implemented: media type <the type>` with the operation, as the route table's | The twin's own: what GitHub does with each is recorded by `media-types.sh` |
+| None, `*/*`, `application/vnd.github+json`, `application/vnd.github.v3+json` | The default JSON | `github.v3; format=json` |
+| `application/vnd.github.v3` | The default JSON | `github.v3` (no format) |
+| `application/json` | The default JSON | `github.v3` (no format) |
+| A preview, `application/vnd.github.<name>-preview[+json]` | The default JSON: previews are ignored | `github.v3; param=<name>-preview; format=json` |
+| `application/vnd.github.v4+json`, `application/vnd.github+xml` | The default JSON (GitHub doesn't switch the representation) | `github.v4; format=json`, `github.v3; format=xml` |
+| `application/vnd.github[.v3].diff` or `.patch`, on `pulls/get` | The pull request's diff or patch (below) | `github.v3; param=diff` |
+| A diff or patch on another operation (`repos/get`, `pulls/files`, `pulls` list, `rate_limit`) | That operation's JSON | `github.v3; param=diff` |
+| `application/vnd.github.sha` on `pulls/get` | The JSON | `github.v3; param=sha` |
+| Nothing GitHub reads (`text/html` alone) | 415 `Unsupported 'Accept' header: 'text/html'. Must accept 'application/json'.`, `documentation_url` `https://docs.github.com/v3/media` | `unknown`, and no `X-GitHub-Api-Version-Selected` |
+| `raw`, `text`, `html` or `full` (they add `body_html`, `body_text`), a param GitHub has never been seen to answer, a type the twin can't read | 501 `not implemented: media type <the type>` with the operation, as the route table's |  |
 
-A param after a preview counts (`…-preview.diff` is the diff), and a param beside the default (`application/vnd.github.v3.diff, application/json`) wins (believed). The gate comes after the credentials and the version, so a bad token or version gets its usual error first (believed: not recorded with a media type). An operation the twin doesn't serve at all is its usual 501.
+GitHub builds the media type header from the whole `Accept`: the version, every param of every GitHub range joined by dots (a preview's too: `param=squirrel-girl-preview.diff`, `param=diff.patch`), and the first `+json` or `+xml` as the format. It is on errors as well (a 404 under the diff type says `param=diff`), but not on a token's 304 or a 302; a bad token's 401 (from GitHub's edge) says `github.v3; format=json` whatever was asked. A diff or patch anywhere in the header wins, whichever range comes first (`application/json, application/vnd.github.v3.diff` is a diff), the first one named when both are (`diff, patch` serves the diff); the `Content-Type` of a text answer is the ranges as asked, joined by commas, plus `; charset=utf-8` (`application/vnd.github.v3.diff,application/json; charset=utf-8`). The gate comes after the credentials and the version, so a bad token or version gets its usual error first (captured for both). An operation the twin doesn't serve at all is its usual 501, so a diff or patch of a commit or a compare, which GitHub serves as text, is that 501.
 
 ### Diff and patch
 
@@ -96,17 +101,16 @@ A param after a preview counts (`…-preview.diff` is the diff), and a param bes
 
 - **diff**: `git diff <merge base> <head>`: git's headers, renames with their similarity, `Binary files … differ`, and git's default inter-hunk context (not the files' patches' extra line).
 - **patch**: `git format-patch --always --no-signature --stdout <merge base>..<head>`: one mail per commit, oldest first, `[PATCH i/n]` when there are several, merge commits left out, an empty commit kept with its headers only, no signature.
-- **Headers**: `Content-Type: application/vnd.github.v3.diff; charset=utf-8` (or `.patch`), `X-GitHub-Media-Type: github.v3; param=diff`, the pull request's `Last-Modified` (its `updated_at`), and an `ETag` of its own, so `If-None-Match` gives a 304 for the diff without matching the JSON. No `X-Twin-Omitted-Fields`. A 404 is the JSON one.
+- **Headers**: `Content-Type` as above, `X-GitHub-Media-Type` as above, the pull request's `Last-Modified` (its `updated_at`), and an `ETag` of its own, so `If-None-Match` gives a 304 for the diff without matching the JSON. No `X-Twin-Omitted-Fields`. A 404 is the JSON one.
 
-**Observed** on 2026-12-02, read-only and anonymously, on public cli/cli pull requests (not the test org, so not a recording): for 35 pull requests, every one whose file list matched trunk's merge base, GitHub's diff and patch through the API and github.com's `.diff` and `.patch` URLs were byte for byte those two commands, with git's default inter-hunk context (5 diffs and 7 patches differ under the files' patches' setting, and matched git's default), object IDs abbreviated to 11 digits (git's automatic length for a repository that size), and `Content-Type`, `X-GitHub-Media-Type` and `Last-Modified` as above (cli/cli #12611: two commits, one empty, three exact renames, a folded subject, an RFC 822-quoted bot name). The twin abbreviates to 7, git's minimum, which is what git picks for a repository as small as a test's ([diffs](diffs.md#the-whole-diff-and-patch)).
+**Captured**: on the lab's `sandbox-a` #7 (27 files, 23,212 added lines, 1.2 MB: renames, binary files, CRLF, no newline at the end, an empty file, files past the per-file caps) and #8 (17 files, 66,598 lines of diff), the twin's diff and patch are **byte for byte** GitHub's, including git's abbreviation of object IDs (the twin's 7 characters match: the abbreviated IDs in `index` lines were identical at that size), and for the two-commit and four-commit pull requests' diffs (#9 and `sandbox-b` #3 and #4). Their patches differ only in the `Date:` lines: the commits GitHub made through its APIs carry a +11:00 offset the twin doesn't model (declared; [commit-date-offsets](../tasks/backlog/commit-date-offsets.md)). ETags: a diff, a patch and the JSON have an ETag each (an `If-None-Match` with one on another representation is a 200, as on the twin), and `If-None-Match` and `If-Modified-Since` on the diff are 304s; anonymous reads of a public repository's diff and patch are the same text. Before the lab, the text was also **observed** read-only on 35 public cli/cli pull requests (see [diffs](diffs.md)).
 
 **Believed, and 501 rather than guessed:**
 
-- **A binary file's patch.** format-patch writes a changed binary file as a `GIT binary patch`, zlib-deflated and base85-encoded. GitHub does (observed on cli/cli #12866), but its deflated bytes aren't local git's, and Go's zlib differs again, so the patch of a commit that changes a binary file is a 501. The diff shows binary files as git does (`Binary files /dev/null and b/x.pdf differ`, observed on #12866).
-- **Size limits.** GitHub refuses a large pull request's diff with a 406 (believed: "Sorry, the diff exceeded the maximum number of files (300)", as gh users report, and a lines limit of 20,000). Where it cuts and whether the patch has the same limits aren't recorded, so the twin answers 501 for a diff or patch of 300 files or 20,000 lines or more.
-- `application/vnd.github.diff` without the `v3` is served as the `v3` form with the same headers.
+- **A binary file's patch.** format-patch writes a changed binary file as a `GIT binary patch`, zlib-deflated and base85-encoded. GitHub does (observed on cli/cli #12866), but its deflated bytes aren't local git's, and Go's zlib differs again, so the patch of a commit that changes a binary file is a 501. The diff shows binary files as git does (`Binary files /dev/null and b/x.pdf differ`).
+- **The file limit.** GitHub refuses a pull request's diff of 300 files or more with a 406 (believed: "Sorry, the diff exceeded the maximum number of files (300)", as gh users report; not captured, the largest lab pull request has 27 files: [diff-file-limit](../tasks/backlog/diff-file-limit.md)), so the twin answers 501 from 300 files. **There is no line limit** at the sizes captured: #8's 66,598 lines were served whole, so the 20,000-line 501 of card 038 was removed.
 
-**Recording** (needs the test org): [`scripts/capture/media-types.sh`](../scripts/capture/media-types.sh) reads the diffs and diff-lines pull requests (renames, binary files, CRLF, no newline at the end, an empty file, files past the per-file caps), push-lag's four-commit one and two merged ones, every variation above, and what GitHub answers for each type the twin 501s. Until it replays, the test org's behaviour is believed.
+**Recording**: [`scripts/capture/media-types.sh`](../scripts/capture/media-types.sh) (read-only, alpha and anonymous) reads the pull requests above and every variation in the table; the `media-types` scenario replays it, with 501s counted as not implemented where the twin doesn't serve a type GitHub does (a commit's and a compare's text, the body types).
 
 ## `Link` headers
 
@@ -123,7 +127,7 @@ Captured by `pr-orders` (2026-12-02, `scripts/capture/pr-orders.sh`) and replaye
 
 ## Believed, not observed
 
-The caps of 250 commits and 3000 files; label order; the reactions lists' `Link` form; `since` on the per-pull-request lists beyond the repository-wide ones; how GitHub answers the media types the twin 501s, previews and Accept lists ([media types](#media-types)).
+The caps of 250 commits and 3000 files; label order; the reactions lists' `Link` form; `since` on the per-pull-request lists beyond the repository-wide ones; Accept lists ([media types](#media-types)).
 
 ## Decisions
 
