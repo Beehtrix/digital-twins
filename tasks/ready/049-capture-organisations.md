@@ -1,0 +1,32 @@
+# 049: Capture the organisations and users milestone
+
+Depends on: 046, 047, 048
+
+Needs test org: yes, all of it.
+
+## Goal
+
+Captures in `captures/` cover every in-scope operation of milestone 1 (organisations and users, as card 047 scopes it), reads and writes, over REST and GraphQL, as every viewer kind card 047 lists, including the error cases, so the milestone can be implemented on a machine with no access to the org.
+
+## Context
+
+The existing captures are mostly pull requests and the git database API; for organisations and users they hold the reads in `reads`, `scopes`, `org-reads` and `new-repos`, and only a handful of writes (repo create and delete, a collaborator, invitations). See [raw captures](../../docs/raw-captures.md) and [fidelity replay](../../docs/fidelity.md). This milestone is the first with writes, so its write responses (status, headers, bodies) matter as much as the reads.
+
+Jack is the one who can run captures, on his personal machine, so plan for one sitting: write and dry-run the scripts against the twin first where that works (`mise run gh-twin`), then run them against GitHub.
+
+## In scope
+
+- Capture scripts, one per scenario, with a `note` before each cause, for the scope card 047 writes down: organisation and user reads and writes, membership and invitations (invite, accept, decline, cancel, remove, role change), outside collaborators and repository invitations, repository create, update, delete and transfer if in scope, and what each viewer sees before and after.
+- Run them. Respect the secondary limits (about 80 content-creating requests a minute and 500 an hour) and go gently with the new accounts in their first days.
+- Leave the org as the setup describes it afterwards (no stray members, invitations or repos), and say in [test-org.md](../../docs/test-org.md) what's left over.
+- Add the scenarios to `Scenarios()` and run `mise run gen` so recordings exist. Replay failures are expected and are the implementing cards' work: declare them under one "milestone 1 not implemented yet" cause so `mise run fidelity` stays green, or skip the new scenarios in the report until their cards start, whichever card 047 or 053 settled on.
+- A summary in [raw-captures.md](../../docs/raw-captures.md): what each scenario covers and what it settled.
+
+## Out of scope
+
+- Implementing anything in the twin.
+
+## Done when
+
+- [ ] Every in-scope operation of milestone 1 has at least one captured exchange for each viewer kind card 047 asks for, or a note saying why not.
+- [ ] `mise run check` passes with the new recordings in.

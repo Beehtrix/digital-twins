@@ -1,0 +1,30 @@
+# 051: Capture the git database milestone
+
+Depends on: 046, 047, 048
+
+Needs test org: yes, all of it.
+
+## Goal
+
+Captures cover every in-scope operation of milestone 3 (the git database, as card 047 scopes it): blobs, trees, commits, refs and tags over REST, the matching GraphQL objects, and what git over HTTPS shows after a push, so it can be implemented with no access to the org.
+
+## Context
+
+This milestone has the most captured writes already, made as set-up for pull request scenarios: 61 blob, 16 ref, 6 commit and 4 tree creations, 12 ref deletions, ref updates, and 22 contents API writes. They don't cover the reads, the error cases or the viewers. The twin writes real bare repositories and serves clones with `git http-backend` ([git](../../docs/git.md)); pushes need [git push groundwork](../backlog/git-push-groundwork.md), since a pushed commit must keep its exact bytes.
+
+## In scope
+
+- Capture scripts for the scope card 047 writes down: each git database operation's reads and writes, the error cases (unknown SHA, bad tree, non-fast-forward ref update, protected branch, viewer without write), annotated and lightweight tags, GraphQL `Commit`, `Tree`, `Blob`, `Tag` and `Ref` reads, and API-made commits' signature and `verification` fields.
+- A git push over HTTPS as a persona, then what the API shows (refs, `pushed_at`, commits), so the push hook's effects have evidence. Record the push itself only if the capture library can do it without storing credentials.
+- Run, clean up, add to `Scenarios()`, `mise run gen`, and keep `mise run fidelity` green the way card 049 does.
+- A summary in [raw-captures.md](../../docs/raw-captures.md).
+
+## Out of scope
+
+- SSH. Whether the twin serves SSH at all is card 047's call; capturing it is a later card.
+- Implementing anything in the twin.
+
+## Done when
+
+- [ ] Every in-scope operation of milestone 3 has captured exchanges for the viewer kinds card 047 asks for, or a note saying why not.
+- [ ] `mise run check` passes with the new recordings in.

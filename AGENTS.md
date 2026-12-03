@@ -119,6 +119,8 @@ Use deterministic simulation testing (DST) language; the reference points are Fo
 
 Work is tracked as cards in `tasks/`: `ready/` (numbered, in order), `done/`, and `backlog/` (unnumbered ideas). When asked to grab the next task, follow [the tasks README](tasks/README.md): take the lowest-numbered card in `ready/` whose dependencies are all in `done/`, do it, add an Outcome, and move it to `done/` in the same commit.
 
+The work is heading through the domain milestones in [tasks/milestones.md](tasks/milestones.md): one GitHub domain at a time to 100% fidelity, reads and writes. When a card finishes, update its milestone's row.
+
 ## Feedback loop
 
     mise run check    # while working, report-only: go test, golangci-lint, gofmt via golangci-lint, oxfmt on the docs

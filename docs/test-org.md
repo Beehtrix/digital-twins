@@ -102,7 +102,7 @@ A second App with write access, `ghtwin-app-writer`, is planned for bot actors. 
 - Contents, Issues, Pull requests and Checks: read and write
 - Metadata: read
 
-Those cover bot commits and branches, comments, labels, reactions, reviews and check runs (which only Apps can create). It gets nothing else until a scenario needs it. It's set up like the reader: webhook off, installable only on this account, no client secret, installed on all repos. See the [backlog card](../tasks/backlog/github-test-org.md).
+Those cover bot commits and branches, comments, labels, reactions, reviews and check runs (which only Apps can create). It gets nothing else until a scenario needs it. It's set up like the reader: webhook off, installable only on this account, no client secret, installed on all repos. See [card 046](../tasks/ready/046-test-org-personas.md).
 
 ## Credentials
 

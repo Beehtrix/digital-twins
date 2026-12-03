@@ -8,6 +8,8 @@
 | `done/`    | Finished cards, with their outcome                                       |
 | `backlog/` | Unnumbered ideas, not yet specified; the human promotes them to `ready/` |
 
+[Milestones](milestones.md) group the cards by domain, for tracking progress; update a card's milestone row when it finishes.
+
 ## Picking up the next task
 
 1. Take the lowest-numbered card in `ready/` whose `Depends on` cards are all in `done/`, skipping one that needs the test org if you can't reach it (see Rules).

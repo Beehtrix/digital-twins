@@ -1,0 +1,29 @@
+# 050: Capture the issues milestone
+
+Depends on: 046, 047, 048
+
+Needs test org: yes, all of it.
+
+## Goal
+
+Captures cover every in-scope operation of milestone 2 (issues, as card 047 scopes it), reads and writes, over REST and GraphQL, as each viewer kind, so plain issues can be implemented with no access to the org.
+
+## Context
+
+The twin serves an issue only as a pull request's issue facet; a plain issue is a 404 ([issues-domain](../backlog/issues-domain.md)). Captures so far hold one plain issue (`new-repos`), the `issues` read scenario (REST issues for pull requests), and a few label, milestone, assignee, lock and reaction writes on pull requests. Issues and pull requests share a number counter per repository, and pull requests are issues over REST, so the captures should show both side by side where they meet.
+
+## In scope
+
+- Capture scripts for the scope card 047 writes down: the issue lifecycle (open, edit, close with each state reason, reopen, lock and unlock, transfer if in scope, delete if in scope), comments, labels, milestones, assignees, reactions, events and the timeline, sub-issues and issue types if in scope, list filters, sorts and paging, and `updated_at` bumps for each cause (as [pr-bumps](../../scripts/capture/pr-bumps.sh) did for pull requests).
+- As each viewer kind, including the writer App as an issue author and the non-member commenting on a public repo.
+- Run, clean up, add to `Scenarios()`, `mise run gen`, and keep `mise run fidelity` green the way card 049 does.
+- A summary in [raw-captures.md](../../docs/raw-captures.md).
+
+## Out of scope
+
+- Implementing anything in the twin.
+
+## Done when
+
+- [ ] Every in-scope operation of milestone 2 has captured exchanges for the viewer kinds card 047 asks for, or a note saying why not.
+- [ ] `mise run check` passes with the new recordings in.
