@@ -263,7 +263,17 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	}
 	shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(shutdown); err != nil {
+	err = srv.Shutdown(shutdown)
+	if errors.Is(err, context.DeadlineExceeded) {
+		// net/http counts a connection that hasn't sent a request yet as busy
+		// until it is 5 s old, so a client that opened one and went away (gh
+		// does) can hold Shutdown for the whole deadline on a loaded machine.
+		// After the deadline, close what is left: the twin has stopped either
+		// way.
+		_, _ = fmt.Fprintln(stderr, "github-twin: connections still open after 5 s: closing them")
+		err = srv.Close()
+	}
+	if err != nil {
 		return fmt.Errorf("shut down: %w", err)
 	}
 	return nil
