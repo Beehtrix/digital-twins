@@ -413,15 +413,18 @@ func dedupe(s []string) []string {
 
 // A difference is a way the two APIs legitimately differ, declared once with
 // its reason. reconcile rewrites one or both results into the common form
-// and reports whether it did. Whatever differs after every declared
-// difference has run is a failure, and a declared difference that never
-// applies in the base world is a failure too (it is stale).
+// and reports whether it did. It applies only under the condition its reason
+// gives (who the viewer is, what they may see, which fields differ), which it
+// checks, read from facts compared elsewhere (conditions_test.go), never from
+// the output it reconciles. Whatever differs after every declared difference
+// has run is a failure, and a declared difference that never applies in the
+// base world is a failure too (it is stale).
 type difference struct {
 	reason string
 	// optional says the difference needs a change to the base world to show
 	// (a base permission below read), so it needn't apply there.
 	optional  bool
-	reconcile func(v world.Viewer, subject string, rest, gql *result) bool
+	reconcile func(x situation, rest, gql *result) bool
 }
 
 // A reasoned names something the comparison leaves out, and why.

@@ -15,11 +15,12 @@ flowchart LR
 
 ## What is compared
 
-For each entity, **every viewer** (`world.Viewers()`: owner, three kinds of member, pending invitee, outside collaborator, non-member, user-account owner, the App's bot, anonymous), **every subject** (each user, organisation and repository in the log, read from `GET /_twin/events`, plus one that doesn't exist), and **two page sizes** (100, and 1 so that every list crosses Link headers and cursors):
+For each entity, **every viewer** (`world.Viewers()`: owner, five kinds of member (public, concealed, base permission only, maintain, triage), pending invitee, outside collaborator, non-member, user-account owner, the App's bot, anonymous), **every subject** (each user, organisation and repository in the log, read from `GET /_twin/events`, plus one that doesn't exist), and **two page sizes** (100, and 1 so that every list crosses Link headers and cursors):
 
 - the same outcome: REST 404 is GraphQL `NOT_FOUND`, 403 is `FORBIDDEN`, 401 is a refusal to authenticate;
 - the same rows in the same order, as facts: IDs, node IDs, logins and names, web paths, avatar URLs, timestamps, counts (`totalCount` against the rows over all pages), flags, visibility, parent, and the viewer's permission (REST's cumulative `permissions` object against `viewerPermission`);
-- the same list under each ordering REST and GraphQL share (`created`, `updated`, `pushed`, `full_name` against `CREATED_AT`, `UPDATED_AT`, `PUSHED_AT`, `NAME`; `type` against `privacy`; `role` against the edge's role).
+- the same list under each ordering REST and GraphQL share (`created`, `updated`, `pushed`, `full_name` against `CREATED_AT`, `UPDATED_AT`, `PUSHED_AT`, `NAME`; `type` against `privacy`; `role` against the edge's role);
+- REST's `Link` header in full, on every page of every list (`checkLinks`, card 061): on page n of N, `prev` is n−1 and `first` 1 from page 2, `next` n+1 before the last, and `last` N on every page but the last, in that order, and no header on a list of one page. Each target is fetched once and must give the rows of the page it names, so a consumer that jumps to `rel="last"` or walks back reads what one following `rel="next"` read.
 
 Also: both REST versions give the same facts (`TestRESTVersionsAgree`); a REST `node_id` is a GraphQL node ID and `node(id:)` finds what REST shows the viewer and hides what REST hides (`TestNodeIDsResolveToTheSameEntity`); GraphQL refuses an anonymous caller (`TestAnonymousGraphQLIsRefused`). **Anonymous** is compared with a non-member (`erin`) over GraphQL, since GraphQL refuses a caller with no token: the world as the public sees it.
 
@@ -35,7 +36,9 @@ The entities, in `org_entities_test.go` and `org_entities2_test.go`: user, viewe
 
 ## Declared differences
 
-A difference is declared once, on the entity (or in `globalDifferences`), with its reason, as a function that rewrites the two results into the common form. Whatever still differs fails. In the base world, a declared difference that never applies fails too (it is stale), unless it is `optional` (it needs a change to show). The same goes for fields: a REST key no column maps and no `restOnly` glob names fails, and `coverage_test.go` fails if an operation in `operations.txt` or a field in `fields.txt` (for `Query`, `Organization`, `User` and `Repository`) is compared by no entity.
+A difference is declared once, on the entity (or in `globalDifferences`), with its reason, as a function that rewrites the two results into the common form. Whatever still differs fails.
+
+Each difference applies only under the condition its reason gives, and checks it (card 061): the viewer's level and the repository's privacy for "below push", the viewer's role in the organisation, the token's scopes, whether the subject exists, and that the fields it hides are exactly the ones named. A condition is read from facts the comparison checks elsewhere (`conditions_test.go`): the viewer's access from REST's `GET /repos/{o}/{r}` (which the repository entity compares with `viewerPermission` and `isPrivate`), roles from the owner's member and invitation lists (compared by the members and pending members entities), existence from the cast's made-up names, scopes from `world.Scopes`. Never from the output being reconciled: `mergeSettingsBelowPush` used to fire whenever REST lacked the merge methods, so a REST bug that hid them from writers passed, and the membership differences hid a 403 turned 404 the same way (card 061's mutants). A difference that is a representation (REST `null` where GraphQL says `""`, a bot's `[bot]` suffix) is conditioned on the pair of values itself. In the base world, a declared difference that never applies fails too (it is stale), unless it is `optional` (it needs a change to show). The same goes for fields: a REST key no column maps and no `restOnly` glob names fails, and `coverage_test.go` fails if an operation in `operations.txt` or a field in `fields.txt` (for `Query`, `Organization`, `User` and `Repository`) is compared by no entity.
 
 | Difference | Where |
 | --- | --- |
@@ -87,6 +90,10 @@ Each domain is a small change:
 
 - **REST `Link` headers named URLs the twin didn't serve.** The twin wrote GitHub's `/organizations/{id}/...`, `/repositories/{id}/...` and `/user/{id}/repos` (observed) and then answered them 404, so a consumer following `rel="next"` verbatim, as octokit does, stopped at page 1. They are now aliases of the named routes, resolved for the viewer (`internal/github/rest/alias.go`, `TestLinkTargetsAnswer`).
 - Disagreements that turned out to be real GitHub behaviour are the declared differences above.
+
+## What it can't find
+
+Agreement is a metamorphic test: it finds where the two APIs disagree, so it can't find a bug both share. Both render the same projection reads, so a wrong `forks_count` query, or a private fork read as public, makes REST and GraphQL wrong the same way, and every comparison passes (card 061's `proj-fork-count-public` and `proj-shared-private-fork` mutants: no agreement run, not even every viewer, variant and page size after every step, catches them). The oracle for shared code is elsewhere: the [fidelity replay](fidelity.md) against real GitHub's recordings, and projection and world tests written from the docs and captures, not the code (`orgproj`'s `TestForksAreCountedAndKeepTheirSourcesVisibility` for those two). A rule both APIs read from the projection needs one of those, not another agreement entity.
 
 ## Not compared yet
 

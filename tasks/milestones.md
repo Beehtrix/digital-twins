@@ -31,7 +31,7 @@ These cards serve every milestone:
 | [058](ready/058-agreement-free-wins.md)      | Agreement waste and the step-actor sample       |
 | [059](ready/059-agreement-process-shards.md) | Agreement in several processes                  |
 | [060](ready/060-verified-read-traces.md)     | Verified read traces for change steps           |
-| [061](ready/061-agreement-coverage-gaps.md)  | Agreement coverage gaps                         |
+| [061](done/061-agreement-coverage-gaps.md)   | Agreement coverage gaps                         |
 | [062](ready/062-faster-check-loop.md)        | The rest of the check loop                      |
 
 ## Where the work happens

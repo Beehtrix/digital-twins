@@ -16,6 +16,8 @@ The seed is generated, never edited by hand. `mise run gen` regenerates it (it r
 | `alice` | Member, public membership | Member; write on `acme/api` and `acme/ops` (direct grants), and on `frank/notes` | `ghtwin-alpha` |
 | `bob` | Member, private membership | Member; write on `acme/api` and `acme/ops` | `ghtwin-bravo` |
 | `dana` | Member with the base permission only | Member; no direct grants | none yet (the test org plans to downgrade `alpha` temporarily) |
+| `mia` | Member with maintain | Member; maintain on `acme/api` (a direct grant) | none: card 046's personas have no maintain role |
+| `tom` | Member with triage | Member; triage on `acme/ops` (a direct grant) | none: card 046's personas have no triage role |
 | `carol` | Pending invitee | Invited, never accepted | `ghtwin-charlie` while its invitation is pending |
 | `dave` | Outside collaborator | Not a member; write on `acme/billing` | planned: `charlie` or a temporarily removed `bravo` |
 | `erin` | Non-member | Nothing | the authenticated non-member (`charlie`), as `ghtwin-outsider` was never created |
@@ -29,8 +31,8 @@ The seed is generated, never edited by hand. `mise run gen` regenerates it (it r
 
 | Repository | Visibility | Permissions | Test org stand-in |
 | --- | --- | --- | --- |
-| `acme/api` | public | `alice` and `bob` write (direct grants), everyone else read | `sandbox-a` (PR scenarios) |
-| `acme/ops` | private | `alice` and `bob` write, other members read through the base permission; hidden from everyone else | `private-sandbox` (404 and 403 checks) |
+| `acme/api` | public | `alice` and `bob` write and `mia` maintain (direct grants), everyone else read | `sandbox-a` (PR scenarios) |
+| `acme/ops` | private | `alice` and `bob` write and `tom` triage (direct grants), other members read through the base permission; hidden from everyone else | `private-sandbox` (404 and 403 checks) |
 | `acme/billing` | private | members read through the base permission, `dave` write as an outside collaborator | `private-collab` |
 | `frank/dotfiles` | public | `frank` admin, read for the rest | none |
 | `frank/notes` | private | `frank` admin, `alice` write; hidden from everyone else | none |
@@ -43,7 +45,7 @@ Every viewer has a bearer token, issued by a `token_issued` event at the end of 
 
 | Viewer | Token |
 | --- | --- |
-| `owen`, `alice`, `bob`, `dana`, `carol`, `dave`, `erin`, `frank` | `fake-token-<login>`, for example `fake-token-alice` |
+| `owen`, `alice`, `bob`, `dana`, `mia`, `tom`, `carol`, `dave`, `erin`, `frank` | `fake-token-<login>`, for example `fake-token-alice` |
 | `acme-reader[bot]` | `fake-token-acme-reader-installation` |
 | anonymous | none: send no `Authorization` header |
 
@@ -53,7 +55,7 @@ A user's token has gh's default scopes plus `user` (`gist, read:org, repo, user`
 
     curl -H "Authorization: Bearer fake-token-erin" http://127.0.0.1:8080/orgs/acme
 
-Dates are fixed, all in 2025 and in the order things happen: `frank` joins in January, `acme` is created on 2025-04-07, the repositories on 04-08, the App on 04-14 and the tokens on 04-15.
+Dates are fixed, all in 2025 and in the order things happen: `frank` joins in January, `mia` and `tom` last, on 2025-03-31, `acme` is created on 2025-04-07, the repositories on 04-08, the App on 04-14 and the tokens on 04-15.
 
 ## The story builder
 
@@ -129,12 +131,13 @@ The tests ([`stories_test.go`](../internal/world/stories_test.go)) load each com
 - **Pagination under change.** An oldest-updated-first sync reads #1 and #2, then #1 is commented on. GraphQL's keyed cursor goes on after #2 and meets #1 again at the end; REST's offset page skips #3 for this pass (believed: nothing captured yet changes a list between pages). The same for a deleted comment on an earlier page of #6's comments. A file pushed that sorts before the first page makes both APIs repeat one file, because GraphQL's cursor on files is a position (observed).
 - **Old commit dates.** Author and committer dates are kept exactly on both APIs, in push order not date order, with the same SHAs, and the pull request's `updatedAt` is the second push's time (captured, `pr-bumps`), so a sync by `updatedAt` finds it.
 
-Not covered: reactions at 100 and 101 (a pull request can have at most eight reactions from each of the base world's nine accounts, 72 in all), and labels and assignees at the edge.
+Not covered: reactions at 100 and 101 (a pull request can have at most eight reactions from each of the base world's eleven accounts, 88 in all), and labels and assignees at the edge.
 
 ## Decisions
 
 - **The builder validates through the log, not a copy of its rules**, and builds with no clock, so it needs no schedule or release step.
 - **Three repositories, five with frank's.** The test org's four repositories become `api`, `ops` and `billing` (public, private, and private with an outside collaborator); a second public repository can be added when a card needs it.
+- **A maintainer and a triager** (`mia` and `tom`, card 061), so the levels between write and admin and between read and write have a viewer: without them no comparison sees a `maintain` or `triage` flag, and a bug there goes unseen. Maintain is on the public repository and triage on a private one, so one is above push where everyone can read and the other below push where few can. Their rules are believed (GitHub's docs on repository roles): no persona in the test org has either level yet, and card 046's new ones don't either.
 - **The pull requests come after everything else**, so the organisation domain's world is unchanged and its tests' dates still hold; one effect is that repositories' `pushed_at` now moves (a push or a merge), which the pushed-sort tests follow.
 - **The seed lives in `internal/world`** and is embedded (`world.BaseJSONL`), so tests in other packages can load it without finding a path. The file is for humans and the binary.
 - **A story is layered, not a world of its own**: it starts from the base world and adds one repository, so the cast, tokens and viewers are the same everywhere, and a story's tests don't depend on another's. A story's seed repeats the base world, so the binary can load it alone.

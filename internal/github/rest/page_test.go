@@ -101,15 +101,15 @@ func TestLinkHeader(t *testing.T) {
 func TestLinkPaths(t *testing.T) {
 	f := newBase(t)
 	for _, tc := range []struct{ viewer, path, want string }{
-		{owen, "/orgs/acme/members?per_page=1", `<http://twin.test/organizations/12/members?per_page=1&page=2>; rel="next", <http://twin.test/organizations/12/members?per_page=1&page=4>; rel="last"`},
-		{owen, "/orgs/ACME/repos?per_page=1", `<http://twin.test/organizations/12/repos?per_page=1&page=2>; rel="next", <http://twin.test/organizations/12/repos?per_page=1&page=3>; rel="last"`},
-		{anon, "/orgs/acme/public_members?per_page=1&page=2", `<http://twin.test/organizations/12/public_members?per_page=1&page=1>; rel="prev", <http://twin.test/organizations/12/public_members?per_page=1&page=1>; rel="last", <http://twin.test/organizations/12/public_members?per_page=1&page=1>; rel="first"`},
-		{owen, "/repos/acme/api/collaborators?per_page=2", `<http://twin.test/repositories/23/collaborators?per_page=2&page=2>; rel="next", <http://twin.test/repositories/23/collaborators?per_page=2&page=2>; rel="last"`},
+		{owen, "/orgs/acme/members?per_page=1", `<http://twin.test/organizations/14/members?per_page=1&page=2>; rel="next", <http://twin.test/organizations/14/members?per_page=1&page=6>; rel="last"`},
+		{owen, "/orgs/ACME/repos?per_page=1", `<http://twin.test/organizations/14/repos?per_page=1&page=2>; rel="next", <http://twin.test/organizations/14/repos?per_page=1&page=3>; rel="last"`},
+		{anon, "/orgs/acme/public_members?per_page=1&page=2", `<http://twin.test/organizations/14/public_members?per_page=1&page=1>; rel="prev", <http://twin.test/organizations/14/public_members?per_page=1&page=1>; rel="last", <http://twin.test/organizations/14/public_members?per_page=1&page=1>; rel="first"`},
+		{owen, "/repos/acme/api/collaborators?per_page=2", `<http://twin.test/repositories/29/collaborators?per_page=2&page=2>; rel="next", <http://twin.test/repositories/29/collaborators?per_page=2&page=3>; rel="last"`},
 		{alice, "/user/repos?per_page=2", `<http://twin.test/user/repos?per_page=2&page=2>; rel="next", <http://twin.test/user/repos?per_page=2&page=2>; rel="last"`},
 		{alice, "/user/orgs?per_page=1&page=2", `<http://twin.test/user/orgs?per_page=1&page=1>; rel="prev", <http://twin.test/user/orgs?per_page=1&page=1>; rel="last", <http://twin.test/user/orgs?per_page=1&page=1>; rel="first"`},
-		{owen, "/orgs/acme/invitations?per_page=1&page=2", `<http://twin.test/organizations/12/invitations?per_page=1&page=1>; rel="prev", <http://twin.test/organizations/12/invitations?per_page=1&page=1>; rel="last", <http://twin.test/organizations/12/invitations?per_page=1&page=1>; rel="first"`},
-		{owen, "/orgs/acme/outside_collaborators?per_page=1&page=3", `<http://twin.test/organizations/12/outside_collaborators?per_page=1&page=1>; rel="prev", <http://twin.test/organizations/12/outside_collaborators?per_page=1&page=1>; rel="last", <http://twin.test/organizations/12/outside_collaborators?per_page=1&page=1>; rel="first"`},
-		{owen, "/orgs/acme/members?per_page=1&page=1x&unknown=1", `<http://twin.test/organizations/12/members?per_page=1&page=2&unknown=1>; rel="next", <http://twin.test/organizations/12/members?per_page=1&page=4&unknown=1>; rel="last"`},
+		{owen, "/orgs/acme/invitations?per_page=1&page=2", `<http://twin.test/organizations/14/invitations?per_page=1&page=1>; rel="prev", <http://twin.test/organizations/14/invitations?per_page=1&page=1>; rel="last", <http://twin.test/organizations/14/invitations?per_page=1&page=1>; rel="first"`},
+		{owen, "/orgs/acme/outside_collaborators?per_page=1&page=3", `<http://twin.test/organizations/14/outside_collaborators?per_page=1&page=1>; rel="prev", <http://twin.test/organizations/14/outside_collaborators?per_page=1&page=1>; rel="last", <http://twin.test/organizations/14/outside_collaborators?per_page=1&page=1>; rel="first"`},
+		{owen, "/orgs/acme/members?per_page=1&page=1x&unknown=1", `<http://twin.test/organizations/14/members?per_page=1&page=2&unknown=1>; rel="next", <http://twin.test/organizations/14/members?per_page=1&page=6&unknown=1>; rel="last"`},
 		{owen, "/users/frank/repos?per_page=1", ""}, // a single public repository: no Link
 	} {
 		got := f.get(tc.viewer, tc.path)
@@ -128,14 +128,14 @@ func TestLinkPaths(t *testing.T) {
 func TestPagesWalkTheListing(t *testing.T) {
 	f := newBase(t)
 	var got []string
-	for page := 1; page <= 4; page++ {
+	for page := 1; page <= 6; page++ {
 		r := f.get(owen, "/orgs/acme/members?per_page=1&page="+string(rune('0'+page)))
 		got = append(got, logins(t, r, "login")...)
 	}
-	if want := []string{"owen", "alice", "bob", "dana"}; !slices.Equal(got, want) {
+	if want := []string{"owen", "alice", "bob", "dana", "mia", "tom"}; !slices.Equal(got, want) {
 		t.Errorf("walked %v, want %v", got, want)
 	}
-	if got := logins(t, f.get(owen, "/orgs/acme/members?per_page=1&page=5"), "login"); len(got) != 0 {
+	if got := logins(t, f.get(owen, "/orgs/acme/members?per_page=1&page=7"), "login"); len(got) != 0 {
 		t.Errorf("beyond the end: %v", got)
 	}
 	if r := f.get(owen, "/orgs/acme/members?per_page=1&page=99999999999999999999"); r.Status != 422 {
@@ -150,11 +150,11 @@ func TestPagesWalkTheListing(t *testing.T) {
 func TestLinkTargetsAnswer(t *testing.T) {
 	f := newBase(t)
 	for _, tc := range []struct{ viewer, named, byID string }{
-		{owen, "/orgs/acme/members?per_page=1&page=2", "/organizations/12/members?per_page=1&page=2"},
-		{owen, "/orgs/acme/repos?per_page=1&page=2", "/organizations/12/repos?per_page=1&page=2"},
-		{owen, "/repos/acme/api/collaborators?per_page=2&page=2", "/repositories/23/collaborators?per_page=2&page=2"},
+		{owen, "/orgs/acme/members?per_page=1&page=2", "/organizations/14/members?per_page=1&page=2"},
+		{owen, "/orgs/acme/repos?per_page=1&page=2", "/organizations/14/repos?per_page=1&page=2"},
+		{owen, "/repos/acme/api/collaborators?per_page=2&page=2", "/repositories/29/collaborators?per_page=2&page=2"},
 		{owen, "/users/frank/repos?per_page=1&page=2", "/user/1/repos?per_page=1&page=2"},
-		{owen, "/orgs/acme/outside_collaborators?per_page=1", "/organizations/12/outside_collaborators?per_page=1"},
+		{owen, "/orgs/acme/outside_collaborators?per_page=1", "/organizations/14/outside_collaborators?per_page=1"},
 	} {
 		want, got := f.get(tc.viewer, tc.named), f.get(tc.viewer, tc.byID)
 		if got.Status != want.Status || got.Raw != want.Raw {
@@ -163,11 +163,11 @@ func TestLinkTargetsAnswer(t *testing.T) {
 	}
 	// What the viewer can't see isn't revealed by its ID: a private repository
 	// and an unknown one are the same 404, and a bad credential is a 401 first.
-	hidden, missing := f.get(anon, "/repositories/26/collaborators"), f.get(anon, "/repositories/9999/collaborators")
+	hidden, missing := f.get(anon, "/repositories/33/collaborators"), f.get(anon, "/repositories/9999/collaborators")
 	if hidden.Status != 404 || missing.Status != 404 || hidden.Raw != missing.Raw {
 		t.Errorf("a hidden repository by ID: %d %s, a missing one: %d %s", hidden.Status, hidden.Raw, missing.Status, missing.Raw)
 	}
-	if r := f.get("nobody-such", "/organizations/12/members"); r.Status != 401 {
+	if r := f.get("nobody-such", "/organizations/14/members"); r.Status != 401 {
 		t.Errorf("a bad credential on a by-ID path: %d", r.Status)
 	}
 }

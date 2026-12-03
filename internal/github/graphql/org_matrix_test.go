@@ -171,9 +171,10 @@ func TestMembersWithRole(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
 	const q = `{ organization(login: "acme") { membersWithRole(first: 100) { totalCount edges { role node { login } } } } }`
-	all := `{"organization":{"membersWithRole":{"totalCount":4,"edges":[` +
+	all := `{"organization":{"membersWithRole":{"totalCount":6,"edges":[` +
 		`{"role":"ADMIN","node":{"login":"owen"}},{"role":"MEMBER","node":{"login":"alice"}},` +
-		`{"role":"MEMBER","node":{"login":"bob"}},{"role":"MEMBER","node":{"login":"dana"}}]}}}`
+		`{"role":"MEMBER","node":{"login":"bob"}},{"role":"MEMBER","node":{"login":"dana"}},` +
+		`{"role":"MEMBER","node":{"login":"mia"}},{"role":"MEMBER","node":{"login":"tom"}}]}}}`
 	// alice's membership is public, so everyone sees her; the others' are concealed.
 	publicOnly := `{"organization":{"membersWithRole":{"totalCount":1,"edges":[{"role":"MEMBER","node":{"login":"alice"}}]}}}`
 	for v, want := range map[string]string{
@@ -328,24 +329,27 @@ func TestCollaboratorsNeedWriteAccess(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
 	const q = `{ repository(owner: "acme", name: %q) { name collaborators(first: 100) { totalCount edges { permission node { login } } } } }`
-	api := `{"repository":{"name":"api","collaborators":{"totalCount":4,"edges":[` +
+	api := `{"repository":{"name":"api","collaborators":{"totalCount":6,"edges":[` +
 		`{"permission":"ADMIN","node":{"login":"owen"}},{"permission":"WRITE","node":{"login":"alice"}},` +
-		`{"permission":"WRITE","node":{"login":"bob"}},{"permission":"READ","node":{"login":"dana"}}]}}}`
-	billing := `{"repository":{"name":"billing","collaborators":{"totalCount":5,"edges":[` +
+		`{"permission":"WRITE","node":{"login":"bob"}},{"permission":"READ","node":{"login":"dana"}},` +
+		`{"permission":"MAINTAIN","node":{"login":"mia"}},{"permission":"READ","node":{"login":"tom"}}]}}}`
+	billing := `{"repository":{"name":"billing","collaborators":{"totalCount":7,"edges":[` +
 		`{"permission":"ADMIN","node":{"login":"owen"}},{"permission":"READ","node":{"login":"alice"}},` +
 		`{"permission":"READ","node":{"login":"bob"}},{"permission":"READ","node":{"login":"dana"}},` +
-		`{"permission":"WRITE","node":{"login":"dave"}}]}}}`
+		`{"permission":"WRITE","node":{"login":"dave"}},{"permission":"READ","node":{"login":"mia"}},` +
+		`{"permission":"READ","node":{"login":"tom"}}]}}}`
 	// The owner, and anyone with write access, list them: members appear at
 	// their effective permission (observed 2026-11-29: owner ADMIN, members at
 	// their base permission or direct grant, in user ID order).
 	f.ask("owen", fmt.Sprintf(q, "api")).want(t, api)
 	f.ask("alice", fmt.Sprintf(q, "api")).want(t, api)
+	f.ask("mia", fmt.Sprintf(q, "api")).want(t, api) // maintain is above write (the spec: "write, maintain or admin")
 	f.ask("owen", fmt.Sprintf(q, "billing")).want(t, billing)
 	f.ask("dave", fmt.Sprintf(q, "billing")).want(t, billing) // an outside collaborator with write
 	// Read access is not enough (observed 2026-11-29: a member with base read,
 	// and a non-member on a public repository): the repository is served and
 	// the field is null with FORBIDDEN.
-	for _, v := range []string{"dana", "erin", "dave", "frank", world.AppBot} { // the App's read-only bot
+	for _, v := range []string{"dana", "tom", "erin", "dave", "frank", world.AppBot} { // tom's triage is below write; the App's bot is read-only
 		r := f.ask(v, fmt.Sprintf(q, "api"))
 		r.wantData(t, `{"repository":{"name":"api","collaborators":null}}`)
 		r.wantError(t, "FORBIDDEN", `["repository","collaborators"]`, "You do not have permission to view repository collaborators.")
@@ -361,9 +365,9 @@ func TestCollaboratorAffiliationAndFilters(t *testing.T) {
 		repo, args string
 		want       []string
 	}{
-		{"api", `affiliation: DIRECT`, []string{"alice", "bob"}},
+		{"api", `affiliation: DIRECT`, []string{"alice", "bob", "mia"}},
 		{"api", `affiliation: OUTSIDE`, nil},
-		{"api", `affiliation: ALL`, []string{"owen", "alice", "bob", "dana"}},
+		{"api", `affiliation: ALL`, []string{"owen", "alice", "bob", "dana", "mia", "tom"}},
 		{"billing", `affiliation: DIRECT`, []string{"dave"}},
 		{"billing", `affiliation: OUTSIDE`, []string{"dave"}},
 		{"api", `login: "ALICE"`, []string{"alice"}},

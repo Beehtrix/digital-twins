@@ -27,7 +27,7 @@ var missingPulls = []string{world.RepoAPI + "#999", "acme/missing#1"}
 
 func readCast(e *env) cast {
 	e.t.Helper()
-	c := cast{users: []string{"nobody"}, orgs: []string{"nobody-org"}, repos: []string{"acme/missing"},
+	c := cast{users: []string{missingUser}, orgs: []string{missingOrg}, repos: []string{missingRepo},
 		pulls: append([]string{}, missingPulls...)}
 	numbers := map[string]int{} // the next number of each repository: no issues yet, so pull requests count alone
 	for line := range strings.SplitSeq(e.control("GET", "/_twin/events", "").raw, "\n") {
@@ -124,8 +124,8 @@ type entity struct {
 // globalDifferences hold for every entity.
 var globalDifferences = []difference{{
 	reason: "REST asks an anonymous caller to authenticate (401) before it looks the thing up, where an authenticated non-member is told it is forbidden (403) or that it doesn't exist (404); the stand-in for anonymous on GraphQL is a non-member.",
-	reconcile: func(v world.Viewer, _ string, rest, gql *result) bool {
-		if v.Login != "" || rest.outcome != unauthenticated || (gql.outcome != forbidden && gql.outcome != notFound) {
+	reconcile: func(x situation, rest, gql *result) bool {
+		if x.viewer.Login != "" || rest.outcome != unauthenticated || (gql.outcome != forbidden && gql.outcome != notFound) {
 			return false
 		}
 		rest.outcome = gql.outcome
@@ -198,7 +198,7 @@ func (e entity) compare(t *testing.T, en *env, c cast, p part, kinds map[string]
 			continue
 		}
 		for _, s := range e.subjects(c) {
-			e.compareOne(t, cl, v, s, p.variant, &rep)
+			e.compareOne(t, cl, c, v, s, p.variant, &rep)
 		}
 	}
 	return rep
@@ -230,7 +230,7 @@ func (e entity) verdict(t *testing.T, reps []outcomeReport, requireUsed bool) {
 	}
 }
 
-func (e entity) compareOne(t *testing.T, cl *client, v world.Viewer, s string, vr variant, rep *outcomeReport) {
+func (e entity) compareOne(t *testing.T, cl *client, c cast, v world.Viewer, s string, vr variant, rep *outcomeReport) {
 	t.Helper()
 	label := e.name + " as " + v.Kind + " (" + v.Login + ") of " + s
 	if vr.name != "" {
@@ -266,13 +266,14 @@ func (e entity) compareOne(t *testing.T, cl *client, v world.Viewer, s string, v
 		}
 		gql.rows = kept
 	}
+	x := situation{viewer: v, gqlViewer: gv, subject: s, cast: c, cl: cl}
 	for i, d := range e.differences {
-		if d.reconcile(v, s, &rest, &gql) {
+		if d.reconcile(x, &rest, &gql) {
 			rep.fired[i]++
 		}
 	}
 	for _, d := range globalDifferences {
-		d.reconcile(v, s, &rest, &gql)
+		d.reconcile(x, &rest, &gql)
 	}
 	stripPrivate(rest.rows)
 	stripPrivate(gql.rows)

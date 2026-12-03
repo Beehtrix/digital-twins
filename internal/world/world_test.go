@@ -104,6 +104,8 @@ func TestEachViewerSeesWhatItsKindShould(t *testing.T) {
 		world.Alice:  {orgdomain.Write, orgdomain.Write, orgdomain.Read, orgdomain.Read, orgdomain.Write},
 		world.Bob:    {orgdomain.Write, orgdomain.Write, orgdomain.Read, orgdomain.Read, ""},
 		world.Dana:   {orgdomain.Read, orgdomain.Read, orgdomain.Read, orgdomain.Read, ""},
+		world.Mia:    {orgdomain.Maintain, orgdomain.Read, orgdomain.Read, orgdomain.Read, ""},
+		world.Tom:    {orgdomain.Read, orgdomain.Triage, orgdomain.Read, orgdomain.Read, ""},
 		world.Carol:  {orgdomain.Read, "", "", orgdomain.Read, ""},
 		world.Dave:   {orgdomain.Read, "", orgdomain.Write, orgdomain.Read, ""},
 		world.Erin:   {orgdomain.Read, "", "", orgdomain.Read, ""},

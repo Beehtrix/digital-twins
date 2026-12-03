@@ -2,6 +2,7 @@ package agreement
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
@@ -38,8 +39,8 @@ func gqlOrg(login string) string { return fmt.Sprintf("organization(login: %q)",
 // differences by name, declared once and used where they apply.
 
 var emailIsEmpty = difference{
-	reason: "User.email is non-null in GraphQL and an empty string when the email is private; REST says null (domain.md, Actor).",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reason: "User.email is non-null in GraphQL and an empty string when the email is private; REST says null (domain.md, Actor). The condition is the pair itself: null on REST and \"\" on GraphQL is how each says there is no public email.",
+	reconcile: func(_ situation, rest, gql *result) bool {
 		fired := false
 		for i := range rest.rows {
 			if i < len(gql.rows) && rest.rows[i]["email"] == nil && gql.rows[i]["email"] == "" {
@@ -52,8 +53,11 @@ var emailIsEmpty = difference{
 }
 
 var restAccountsSpanOrgs = difference{
-	reason: "REST GET /users/{user} also answers for an organisation's login; GraphQL's user(login:) does not. Organisation facts are compared by the organization entity.",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reason: "REST GET /users/{user} also answers for an organisation's login; GraphQL's user(login:) does not. Organisation facts are compared by the organization entity. Only for a subject that is an organisation in the log.",
+	reconcile: func(x situation, rest, gql *result) bool {
+		if !slices.Contains(x.cast.orgs, x.subject) || x.subject == missingOrg {
+			return false
+		}
 		if gql.outcome != notFound || rest.outcome != answered || len(rest.rows) != 1 || rest.rows[0]["type"] != "Organization" {
 			return false
 		}

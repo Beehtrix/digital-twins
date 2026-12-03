@@ -23,13 +23,17 @@ func TestPermissionSources(t *testing.T) {
 		{"node":{"login":"owen"},"permissionSources":[{"permission":"ADMIN","source":`+org+`},{"permission":"ADMIN","source":`+api+`}]},
 		{"node":{"login":"alice"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`}]},
 		{"node":{"login":"bob"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`}]},
-		{"node":{"login":"dana"},"permissionSources":[{"permission":"READ","source":`+org+`}]}]}}}`)
+		{"node":{"login":"dana"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
+		{"node":{"login":"mia"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`}]},
+		{"node":{"login":"tom"},"permissionSources":[{"permission":"READ","source":`+org+`}]}]}}}`)
 	f.ask("owen", fmt.Sprintf(sourcesQuery, "acme", "billing")).want(t, `{"repository":{"collaborators":{"edges":[
 		{"node":{"login":"owen"},"permissionSources":[{"permission":"ADMIN","source":`+org+`},{"permission":"ADMIN","source":`+bill+`}]},
 		{"node":{"login":"alice"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
 		{"node":{"login":"bob"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
 		{"node":{"login":"dana"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
-		{"node":{"login":"dave"},"permissionSources":[{"permission":"WRITE","source":`+bill+`}]}]}}}`)
+		{"node":{"login":"dave"},"permissionSources":[{"permission":"WRITE","source":`+bill+`}]},
+		{"node":{"login":"mia"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
+		{"node":{"login":"tom"},"permissionSources":[{"permission":"READ","source":`+org+`}]}]}}}`)
 
 	// A user's repository (believed): its owner holds the repository's admin.
 	f.append(`{"actor":"frank","type":"token_issued","payload":{"token":"frank-admin","login":"frank","scopes":["admin:org","repo"]}}`)

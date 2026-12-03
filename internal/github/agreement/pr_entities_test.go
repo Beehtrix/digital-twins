@@ -325,7 +325,7 @@ var pullDifferences = []difference{mergedIsClosed, bodyNullIsEmpty, crossReposit
 // differing from base.repo.
 var crossRepository = difference{
 	reason: "REST has no isCrossRepository: it is head.repo against base.repo.",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reconcile: func(_ situation, rest, gql *result) bool {
 		return eachRow(rest, gql, func(r, g fact) bool {
 			if _, ok := r["cross_repository"]; ok {
 				return false
@@ -344,7 +344,7 @@ var crossRepository = difference{
 // it is the merge commit, GraphQL's mergeCommit, and the column compares it.
 var testMergeSHA = difference{
 	reason: "REST's merge_commit_sha is the merge commit once merged and the test merge before (captured); GraphQL has them apart, as mergeCommit and potentialMergeCommit.",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reconcile: func(_ situation, rest, gql *result) bool {
 		return eachRow(rest, gql, func(r, g fact) bool {
 			if _, ok := r["potential_merge_commit"]; ok {
 				return false
@@ -369,10 +369,10 @@ var testMergeSHA = difference{
 }
 
 var mergedIsClosed = difference{
-	reason: "REST's state is open or closed, with merged a boolean (on a single GET) and merged_at; GraphQL's state has MERGED (docs/domain-pull-requests.md).",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reason: "REST's state is open or closed, with merged a boolean (on a single GET) and merged_at; GraphQL's state has MERGED (docs/domain-pull-requests.md). Only for a pull request REST says was merged: closed with a merged_at.",
+	reconcile: func(_ situation, rest, gql *result) bool {
 		return eachRow(rest, gql, func(r, g fact) bool {
-			if r["state"] == "CLOSED" && g["state"] == "MERGED" {
+			if r["state"] == "CLOSED" && g["state"] == "MERGED" && r["merged_at"] != nil {
 				r["state"] = "MERGED"
 				return true
 			}
@@ -383,7 +383,7 @@ var mergedIsClosed = difference{
 
 var bodyNullIsEmpty = difference{
 	reason: "A pull request without a description has body null on REST and \"\" on GraphQL, whose body is non-null.",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reconcile: func(_ situation, rest, gql *result) bool {
 		return eachRow(rest, gql, func(r, g fact) bool {
 			if v, ok := r["body"]; ok && v == nil && g["body"] == "" {
 				r["body"] = ""
@@ -397,17 +397,19 @@ var bodyNullIsEmpty = difference{
 // listWithoutCounts is the pull-request-simple of a REST list: no counts,
 // merged, mergeable or maintainer_can_modify (observed, as the schema says).
 var listWithoutCounts = difference{
-	reason: "REST lists give pull-request-simple, without merged, mergeable, mergeable_state, merged_by, maintainer_can_modify or the counts, which only the single GET has (observed).",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reason: "REST lists give pull-request-simple, without merged, mergeable, mergeable_state, merged_by, maintainer_can_modify or the counts, which only the single GET has (observed). Only when REST's row lacks every one of them: a row missing some is no pull-request-simple.",
+	reconcile: func(_ situation, rest, gql *result) bool {
+		keys := []string{"merged", "mergeable", "merge_state", "merged_by", "maintainer_can_modify", "additions", "deletions", "changed_files", "commits", "comments"}
 		return eachRow(rest, gql, func(r, g fact) bool {
-			fired := false
-			for _, k := range []string{"merged", "mergeable", "merge_state", "merged_by", "maintainer_can_modify", "additions", "deletions", "changed_files", "commits", "comments"} {
-				if _, ok := r[k]; !ok {
-					delete(g, k)
-					fired = true
+			for _, k := range keys {
+				if _, ok := r[k]; ok {
+					return false
 				}
 			}
-			return fired
+			for _, k := range keys {
+				delete(g, k)
+			}
+			return true
 		})
 	},
 }
@@ -416,7 +418,7 @@ var listWithoutCounts = difference{
 // (observed).
 var botLogin = difference{
 	reason: "A bot's login is \"<slug>[bot]\" on REST and \"<slug>\" on GraphQL (observed on copilot-pull-request-reviewer).",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reconcile: func(_ situation, rest, gql *result) bool {
 		return eachRow(rest, gql, func(r, g fact) bool {
 			fired := false
 			for k, v := range r {
@@ -436,7 +438,7 @@ var botLogin = difference{
 // docs/graphql-pull-requests.md).
 var botReactionUser = difference{
 	reason: "A bot's reaction has REST user \"<slug>[bot]\" and GraphQL user null, as Reaction.user is a User (believed).",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reconcile: func(_ situation, rest, gql *result) bool {
 		return eachRow(rest, gql, func(r, g fact) bool {
 			if s, ok := r["user"].(string); ok && strings.HasSuffix(s, "[bot]") && g["user"] == nil {
 				r["user"] = nil

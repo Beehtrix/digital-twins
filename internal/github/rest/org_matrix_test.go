@@ -14,7 +14,8 @@ import (
 // as each kind of viewer: owen (owner), alice (member with a public
 // membership, write on acme/api), dana (member with the base permission
 // only), carol (pending invitee), dave (outside collaborator on acme/billing),
-// erin (non-member), anonymous, and the App's bot. One test per row, named
+// erin (non-member), mia (maintain on acme/api), tom (triage on acme/ops),
+// anonymous, and the App's bot. One test per row, named
 // for it. Where the matrix cell is observed on real GitHub the test says so;
 // the rest is believed, as the matrix labels it.
 
@@ -22,6 +23,7 @@ const (
 	owen, alice, dana, carol, dave, erin = "owen", "alice", "dana", "carol", "dave", "erin"
 	anon                                 = ""
 	appBot                               = world.AppBot
+	mia, tom                             = world.Mia, world.Tom
 )
 
 // statuses asks a path as each viewer and checks the status it gets.
@@ -80,8 +82,9 @@ func TestOrgFullDetailFieldsByViewer(t *testing.T) { // GET /orgs/{org}, full-de
 		owner["members_can_create_repositories"] != false || owner["total_private_repos"] != 2.0 || owner["owned_private_repos"] != 2.0 {
 		t.Errorf("owner: %v", owner)
 	}
-	// Four members and carol's pending invitation fill five seats (captured).
-	wantPlan := map[string]any{"name": "free", "space": 976562499.0, "private_repos": 10000.0, "filled_seats": 5.0, "seats": 0.0}
+	// Six members and carol's pending invitation fill seven seats (captured:
+	// a pending invitation fills a seat).
+	wantPlan := map[string]any{"name": "free", "space": 976562499.0, "private_repos": 10000.0, "filled_seats": 7.0, "seats": 0.0}
 	if !reflect.DeepEqual(owner["plan"], wantPlan) {
 		t.Errorf("plan = %v, want %v", owner["plan"], wantPlan)
 	}
@@ -123,7 +126,7 @@ func TestUnknownOrgIsNotFound(t *testing.T) { // GET /orgs/{org}, unknown org
 
 func TestMembersList(t *testing.T) { // GET /orgs/{org}/members
 	f := newBase(t)
-	all := []string{"owen", "alice", "bob", "dana"}
+	all := []string{"owen", "alice", "bob", "dana", "mia", "tom"}
 	public := []string{"alice"}
 	for viewer, want := range map[string][]string{
 		owen: all, alice: all, dana: all, appBot: all, // the App has the members permission (believed)
@@ -136,7 +139,7 @@ func TestMembersList(t *testing.T) { // GET /orgs/{org}/members
 	}
 	// role filters; anything else is all (observed for "bogus").
 	for q, want := range map[string][]string{
-		"?role=admin": {"owen"}, "?role=member": {"alice", "bob", "dana"}, "?role=bogus": all, "?role=all": all, "?filter=bogus": all, "?filter=all": all,
+		"?role=admin": {"owen"}, "?role=member": {"alice", "bob", "dana", "mia", "tom"}, "?role=bogus": all, "?role=all": all, "?filter=bogus": all, "?filter=all": all,
 	} {
 		if got := logins(t, f.get(owen, "/orgs/acme/members"+q), "login"); !slices.Equal(got, want) {
 			t.Errorf("%s: %v, want %v", q, got, want)
@@ -195,7 +198,7 @@ func TestMemberCheck(t *testing.T) { // GET /orgs/{org}/members/{user}
 	// an anonymous caller, and for a pending invitee).
 	for _, v := range []string{dave, erin, carol, anon} {
 		r := f.get(v, "/orgs/acme/members/bob")
-		if r.Status != http.StatusFound || r.Header.Get("Location") != "http://twin.test/organizations/12/public_members/bob" {
+		if r.Status != http.StatusFound || r.Header.Get("Location") != "http://twin.test/organizations/14/public_members/bob" {
 			t.Errorf("%q: %d, Location %q", v, r.Status, r.Header.Get("Location"))
 		}
 	}
@@ -265,11 +268,11 @@ func TestPendingInvitations(t *testing.T) { // GET /orgs/{org}/invitations
 	}
 	in := list[0]
 	if in["login"] != "carol" || in["role"] != "direct_member" || in["email"] != nil || in["team_count"] != 0.0 ||
-		in["invitation_source"] != "member" || in["created_at"] != "2025-04-07T10:00:07Z" || in["failed_at"] != nil ||
+		in["invitation_source"] != "member" || in["created_at"] != "2025-04-07T10:00:11Z" || in["failed_at"] != nil ||
 		sub(t, in, "inviter")["login"] != "owen" {
 		t.Errorf("invitation: %v", in)
 	}
-	if in["id"] != 22.0 || in["invitation_teams_url"] != "http://twin.test/organizations/12/invitations/22/teams" || in["node_id"] != "OI_kwAMFg" {
+	if in["id"] != 28.0 || in["invitation_teams_url"] != "http://twin.test/organizations/14/invitations/28/teams" || in["node_id"] != "OI_kwAOHA" {
 		t.Errorf("ids: %v %v %v", in["id"], in["invitation_teams_url"], in["node_id"])
 	}
 	// role and invitation_source filter; anything else is all (observed).
@@ -401,15 +404,17 @@ func TestCollaborators(t *testing.T) { // GET .../collaborators
 	f := newBase(t)
 	// acme/api is public. Push access lists them (owner, members at their level);
 	// a member with only base read is forbidden (a 403 on a public repository, observed for a non-member).
-	statuses(t, f, "/repos/acme/api/collaborators", map[string]int{owen: 200, alice: 200, dana: 403, dave: 403, erin: 403, anon: 401, appBot: 403})
+	// Maintain is above push (the spec: listing needs "write, maintain, or admin").
+	statuses(t, f, "/repos/acme/api/collaborators", map[string]int{owen: 200, alice: 200, mia: 200, dana: 403, dave: 403, erin: 403, anon: 401, appBot: 403})
 	msg, docs, _ := errorOf(t, f.get(erin, "/repos/acme/api/collaborators"))
 	if msg != "Must have push access to view repository collaborators." ||
 		docs != "https://docs.github.com/rest/collaborators/collaborators#list-repository-collaborators" {
 		t.Errorf("403: %q %q", msg, docs)
 	}
 	// acme/ops is private: below push the repository's collaborators are a 404
-	// (observed for a member with base read on a private repository).
-	statuses(t, f, "/repos/acme/ops/collaborators", map[string]int{owen: 200, alice: 200, dana: 404, erin: 404, anon: 401})
+	// (observed for a member with base read on a private repository; believed
+	// for tom's triage, which is below push as read is).
+	statuses(t, f, "/repos/acme/ops/collaborators", map[string]int{owen: 200, alice: 200, dana: 404, tom: 404, erin: 404, anon: 401})
 	// acme/billing: dave holds write.
 	statuses(t, f, "/repos/acme/billing/collaborators", map[string]int{owen: 200, dave: 200, dana: 404})
 	r := f.get(owen, "/repos/acme/api/collaborators")
@@ -417,15 +422,15 @@ func TestCollaborators(t *testing.T) { // GET .../collaborators
 	for _, e := range r.list(t) {
 		got[str(t, e, "login")] = str(t, e, "role_name")
 	}
-	want := map[string]string{"owen": "admin", "alice": "write", "bob": "write", "dana": "read"}
+	want := map[string]string{"owen": "admin", "alice": "write", "bob": "write", "dana": "read", "mia": "maintain", "tom": "read"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("collaborators: %v, want %v", got, want)
 	}
 	// affiliation and permission (observed: push lists writers and admins, a bad value is all or a 422).
 	for q, want := range map[string][]string{
-		"?affiliation=direct": {"alice", "bob"}, "?affiliation=outside": {}, "?affiliation=bogus": {"owen", "alice", "bob", "dana"},
-		"?permission=push": {"owen", "alice", "bob"}, "?permission=admin": {"owen"}, "?permission=pull": {"owen", "alice", "bob", "dana"},
-		"?permission=triage": {"owen", "alice", "bob"}, "?permission=maintain": {"owen"},
+		"?affiliation=direct": {"alice", "bob", "mia"}, "?affiliation=outside": {}, "?affiliation=bogus": {"owen", "alice", "bob", "dana", "mia", "tom"},
+		"?permission=push": {"owen", "alice", "bob", "mia"}, "?permission=admin": {"owen"}, "?permission=pull": {"owen", "alice", "bob", "dana", "mia", "tom"},
+		"?permission=triage": {"owen", "alice", "bob", "mia"}, "?permission=maintain": {"owen", "mia"},
 	} {
 		if got := logins(t, f.get(owen, "/repos/acme/api/collaborators"+q), "login"); !slices.Equal(got, want) && (len(got) != 0 || len(want) != 0) {
 			t.Errorf("%s: %v, want %v", q, got, want)

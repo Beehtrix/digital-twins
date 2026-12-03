@@ -10,3 +10,4 @@ Card 037 models forks and pull requests from them as the `forks` capture shows. 
 - **`Repository.forks(affiliations, ownerAffiliations)`** other than the default answer "not implemented".
 - **`source` and `parent` the viewer can't read** (a private source), which the twin omits.
 - **A fork's `network_count`** (not served).
+- **Who sees a private fork.** The twin shows alice's fork of the private `acme/api` to alice alone, not to the organisation's owner (found by card 061's investigation). GitHub's docs say private forks "inherit the permissions structure of the upstream repository", which suggests the owner and the source's collaborators see it. Capture a private fork read as its owner, the source's owner and a source collaborator.

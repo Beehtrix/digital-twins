@@ -17,6 +17,8 @@ const (
 	Alice         = "alice" // member, public membership, write on the repos she works in
 	Bob           = "bob"   // member, private membership, write on the repos he works in
 	Dana          = "dana"  // member with only the organisation's base permission
+	Mia           = "mia"   // member with maintain on acme/api
+	Tom           = "tom"   // member with triage on acme/ops
 	Carol         = "carol" // invited to acme, not yet accepted
 	Dave          = "dave"  // outside collaborator on acme/billing
 	Erin          = "erin"  // not in acme at all
@@ -72,6 +74,8 @@ func Viewers() []Viewer {
 		{"member with a public membership", Alice, Token(Alice)},
 		{"member", Bob, Token(Bob)},
 		{"member with base permission only", Dana, Token(Dana)},
+		{"member with maintain", Mia, Token(Mia)},
+		{"member with triage", Tom, Token(Tom)},
 		{"pending invitee", Carol, Token(Carol)},
 		{"outside collaborator", Dave, Token(Dave)},
 		{"non-member", Erin, Token(Erin)},
@@ -107,6 +111,8 @@ func Base() *story.World {
 	w.At(date(time.March, 10, 10, 0)).User(Carol).Name("Carol Invitee")
 	w.At(date(time.March, 17, 10, 0)).User(Dave).Name("Dave Collaborator")
 	w.At(date(time.March, 24, 10, 0)).User(Erin).Name("Erin Stranger")
+	w.At(date(time.March, 31, 10, 0)).User(Mia).Name("Mia Maintainer")
+	w.At(date(time.March, 31, 11, 0)).User(Tom).Name("Tom Triager")
 
 	// The organisation, shaped like the test org: members get the base read
 	// permission, and write is given per repository as a direct grant;
@@ -120,18 +126,22 @@ func Base() *story.World {
 	acme.Member(Alice).Public()
 	acme.Member(Bob)
 	acme.Member(Dana)
+	acme.Member(Mia)
+	acme.Member(Tom)
 	acme.Invite(Carol) // never accepted: the pending invitee
 
 	// Repositories, with permissions given in different ways: base read for
-	// every member, a direct write grant, and a direct grant to someone who
-	// isn't a member.
+	// every member, direct write, maintain and triage grants, and a direct
+	// grant to someone who isn't a member.
 	w.At(date(time.April, 8, 9, 0))
 	acme.Repo("api").AutoInit().Describe("The public API").
 		Collaborator(Alice, orgdomain.Write).
-		Collaborator(Bob, orgdomain.Write)
+		Collaborator(Bob, orgdomain.Write).
+		Collaborator(Mia, orgdomain.Maintain)
 	acme.Repo("ops").Private().AutoInit().Describe("Private operations notes").
 		Collaborator(Alice, orgdomain.Write).
-		Collaborator(Bob, orgdomain.Write)
+		Collaborator(Bob, orgdomain.Write).
+		Collaborator(Tom, orgdomain.Triage)
 	acme.Repo("billing").Private().AutoInit().Describe("Private, with an outside collaborator").
 		Collaborator(Dave, orgdomain.Write)
 
@@ -142,20 +152,24 @@ func Base() *story.World {
 		"contents": read, "issues": read, "members": read, "metadata": read, "pull_requests": read,
 	})
 
-	// A token for every viewer that can have one. Users issue their own;
-	// the harness issues the App's.
 	w.At(date(time.April, 15, 9, 0))
+	issueTokens(w, reader)
+	tellPulls(w)
+	return w
+}
+
+// issueTokens issues a token to every viewer that can have one. Users issue
+// their own; the harness issues the App's.
+func issueTokens(w *story.World, app *story.App) {
 	for _, v := range Viewers() {
 		switch {
 		case v.Token == "":
 		case v.Login == AppBot:
-			reader.Token(v.Token)
+			app.Token(v.Token)
 		default:
 			w.Do(v.Login, orgdomain.TokenIssued{Token: v.Token, Login: v.Login, Scopes: Scopes(v.Login)})
 		}
 	}
-	tellPulls(w)
-	return w
 }
 
 //go:embed base.jsonl

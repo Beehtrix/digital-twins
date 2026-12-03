@@ -79,9 +79,9 @@ func TestPageNeededOnlyForNodes(t *testing.T) {
 	f := newBase(t)
 	// totalCount alone needs no page size (observed 2026-11-29)...
 	f.ask("owen", `{ organization(login: "acme") { repositories { totalCount } membersWithRole { totalCount } } }`).
-		want(t, `{"organization":{"repositories":{"totalCount":3},"membersWithRole":{"totalCount":4}}}`)
+		want(t, `{"organization":{"repositories":{"totalCount":3},"membersWithRole":{"totalCount":6}}}`)
 	f.ask("owen", `{ repository(owner: "acme", name: "api") { collaborators { totalCount } } }`).
-		want(t, `{"repository":{"collaborators":{"totalCount":4}}}`)
+		want(t, `{"repository":{"collaborators":{"totalCount":6}}}`)
 	// ...null and empty cursors mean none, and null `first` is absent.
 	f.ask("owen", `{ organization(login: "acme") { repositories(first: null, last: 1, after: "", before: null) { nodes { name } } } }`).
 		want(t, `{"organization":{"repositories":{"nodes":[{"name":"billing"}]}}}`)
@@ -413,14 +413,15 @@ func TestPagingWhileAMemberJoins(t *testing.T) {
 	if got := p.next(); !slices.Equal(got, []string{"owen", "alice"}) || !p.hasNext {
 		t.Fatalf("page 1: %v", got)
 	}
-	// carol accepts: her user ID is above dana's, so she comes last.
+	// carol accepts: her user ID is between dana's and mia's, so she comes
+	// after dana, on a page not yet read.
 	f.append(`{"actor":"carol","type":"invitation_accepted","payload":{"org":"acme","invitee":"carol"}}`)
 	var rest []string
 	for p.hasNext {
 		rest = append(rest, p.next()...)
 	}
-	if want := []string{"bob", "dana", "carol"}; !slices.Equal(rest, want) || p.total != 5 {
-		t.Errorf("the rest: %v total %v, want %v and 5", rest, p.total, want)
+	if want := []string{"bob", "dana", "carol", "mia", "tom"}; !slices.Equal(rest, want) || p.total != 7 {
+		t.Errorf("the rest: %v total %v, want %v and 7", rest, p.total, want)
 	}
 }
 

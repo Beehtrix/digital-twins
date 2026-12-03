@@ -8,6 +8,10 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"reflect"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -205,11 +209,14 @@ type client struct {
 	t        *testing.T
 	version  string
 	pageSize int
+	// facts are what declared differences' conditions have read
+	// (conditions_test.go), kept for the client's twin state.
+	facts *facts
 }
 
 func (e *env) client(t *testing.T, version string, pageSize int) *client {
 	t.Helper()
-	return &client{env: e, t: t, version: version, pageSize: pageSize}
+	return &client{env: e, t: t, version: version, pageSize: pageSize, facts: &facts{}}
 }
 
 // get is a REST read as a viewer.
@@ -221,7 +228,8 @@ func (c *client) get(v world.Viewer, path string) response {
 // getPages reads a REST list, following Link rel="next" as a consumer does,
 // and returns the response of the first page (or the first failure) and every
 // element. key names the array inside an object body (the installation's
-// repositories); empty means the body is the array.
+// repositories); empty means the body is the array. Every page's Link header
+// is checked in full (checkLinks).
 func (c *client) getPages(v world.Viewer, path, key string) (response, []any) {
 	c.t.Helper()
 	path = strings.TrimRight(path, "?&")
@@ -232,42 +240,165 @@ func (c *client) getPages(v world.Viewer, path, key string) (response, []any) {
 	next := fmt.Sprintf("%s%sper_page=%d", path, sep, c.pageSize)
 	var first response
 	var all []any
-	for pages := 0; next != ""; pages++ {
-		if pages > 1000 {
+	var pages []listPage
+	for next != "" {
+		if len(pages) > 1000 {
 			c.t.Fatalf("%s: more than 1000 pages: Link never ends", path)
 		}
 		r := c.get(v, next)
-		if pages == 0 {
+		if len(pages) == 0 {
 			first = r
 		}
 		if r.status != http.StatusOK {
 			return r, nil
 		}
-		items := r.body
-		if key != "" {
-			items = obj(r.body)[key]
+		items := c.listOf(r, key, next)
+		all = append(all, items...)
+		rels := parseLink(r.header.Get("Link"))
+		pages = append(pages, listPage{path: next, items: items, rels: rels})
+		next = ""
+		for _, l := range rels {
+			if l.rel == "next" {
+				next = l.target
+			}
 		}
-		list, ok := items.([]any)
-		if !ok {
-			c.t.Fatalf("%s: not a list: %s", next, r.raw)
-		}
-		all = append(all, list...)
-		next = nextLink(r.header.Get("Link"), origin)
 	}
+	c.checkLinks(v, path, key, pages)
 	return first, all
 }
 
-// nextLink is the path and query of a Link header's rel="next", or "".
-func nextLink(link, origin string) string {
-	for part := range strings.SplitSeq(link, ",") {
+// listOf is the list in a REST list's body.
+func (c *client) listOf(r response, key, path string) []any {
+	c.t.Helper()
+	items := r.body
+	if key != "" {
+		items = obj(r.body)[key]
+	}
+	l, ok := items.([]any)
+	if !ok {
+		c.t.Fatalf("%s: not a list: %s", path, r.raw)
+	}
+	return l
+}
+
+// listPage is one page of a REST list as getPages read it: the path asked
+// for, its rows, and its Link header's links.
+type listPage struct {
+	path  string
+	items []any
+	rels  []link
+}
+
+// link is one link of a Link header: the relation and the path and query
+// of its target (without the origin).
+type link struct{ rel, target string }
+
+// parseLink reads a Link header's links, in order.
+func parseLink(header string) []link {
+	var out []link
+	for part := range strings.SplitSeq(header, ",") {
 		target, rel, ok := strings.Cut(strings.TrimSpace(part), ";")
-		if !ok || strings.TrimSpace(rel) != `rel="next"` {
+		if !ok {
 			continue
 		}
-		return strings.TrimPrefix(strings.Trim(strings.TrimSpace(target), "<>"), origin)
+		rel = strings.Trim(strings.TrimPrefix(strings.TrimSpace(rel), "rel="), `"`)
+		out = append(out, link{rel: rel, target: strings.TrimPrefix(strings.Trim(strings.TrimSpace(target), "<>"), origin)})
 	}
-	return ""
+	return out
 }
+
+// checkLinks checks every page's Link header against the list as read by
+// following rel="next" to the end (wantLinks): on page n of N of an offset
+// list, rel="prev" is page n-1 and rel="first" page 1 from page 2, rel="next"
+// is page n+1 before the last page, and rel="last" is page N on every page
+// but the last; a list of one page has no header. Each target must answer
+// with the rows of the page it names (fetched once per distinct target), so
+// a consumer that jumps to rel="last" or walks back with rel="prev" reads
+// what one following rel="next" read.
+func (c *client) checkLinks(v world.Viewer, path, key string, pages []listPage) {
+	c.t.Helper()
+	n := len(pages)
+	answered := map[string][]any{}
+	for _, p := range pages {
+		answered[p.path] = p.items
+	}
+	for i, p := range pages {
+		at := i + 1
+		want := wantLinks(path, at, n)
+		got := make([]link, 0, len(p.rels))
+		for _, l := range p.rels {
+			got = append(got, link{rel: l.rel, target: pageParam(pageOf(l.target))})
+		}
+		if !slices.Equal(got, want) {
+			c.t.Errorf("%s as %q, page %d of %d (per_page %d): Link pages %v, want %v", path, v.Login, at, n, c.pageSize, got, want)
+			continue
+		}
+		for _, l := range p.rels {
+			rows, ok := answered[l.target]
+			if !ok {
+				r := c.get(v, l.target)
+				if r.status != http.StatusOK {
+					c.t.Errorf("%s as %q, page %d: rel=%q %s answers %d: %s", path, v.Login, at, l.rel, l.target, r.status, trim(r.raw))
+					answered[l.target] = nil
+					continue
+				}
+				rows = c.listOf(r, key, l.target)
+				answered[l.target] = rows
+			}
+			if wantRows := pages[pageOf(l.target)-1].items; !reflect.DeepEqual(rows, wantRows) {
+				c.t.Errorf("%s as %q, page %d: rel=%q %s gives %s, not page %d's %s", path, v.Login, at, l.rel, l.target, trim(show(rows)), pageOf(l.target), trim(show(wantRows)))
+			}
+		}
+	}
+}
+
+// wantLinks are the links, with only their page, that page at of n of a
+// list at path must have. An issue list (/repos/{o}/{r}/issues) pages by
+// cursor and links next, then prev, with no first or last (observed
+// 2026-12-01, the issues capture: the twin's issueLink); every other list
+// pages by offset and links prev, next, last, first (observed 2026-11-29).
+func wantLinks(path string, at, n int) []link {
+	var want []link
+	if p, _, _ := strings.Cut(path, "?"); strings.Count(p, "/") == 4 && strings.HasPrefix(p, "/repos/") && strings.HasSuffix(p, "/issues") {
+		if at < n {
+			want = append(want, link{rel: "next", target: pageParam(at + 1)})
+		}
+		if at > 1 {
+			want = append(want, link{rel: "prev", target: pageParam(at - 1)})
+		}
+		return want
+	}
+	if at > 1 {
+		want = append(want, link{rel: "prev", target: pageParam(at - 1)})
+	}
+	if at < n {
+		want = append(want, link{rel: "next", target: pageParam(at + 1)})
+	}
+	if at != n {
+		want = append(want, link{rel: "last", target: pageParam(n)})
+	}
+	if at > 1 {
+		want = append(want, link{rel: "first", target: pageParam(1)})
+	}
+	return want
+}
+
+// pageOf is a link target's page number (0 if it has none).
+func pageOf(target string) int {
+	_, query, _ := strings.Cut(target, "?")
+	q, err := url.ParseQuery(query)
+	if err != nil {
+		return 0
+	}
+	n, err := strconv.Atoi(q.Get("page"))
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
+// pageParam names a page in a comparison of links.
+func pageParam(n int) string { return "page=" + strconv.Itoa(n) }
 
 // gqlError is one entry of a GraphQL response's errors.
 type gqlError struct {

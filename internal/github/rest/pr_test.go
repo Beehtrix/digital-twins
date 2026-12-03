@@ -226,11 +226,11 @@ func TestPullsLinkFollowsTheRepositoryID(t *testing.T) {
 	}
 	r = f.get(alice, "/repos/acme/api/pulls/3/comments?per_page=2")
 	link := r.Header.Get("Link")
-	want := "<http://twin.test/repositories/23/pulls/3/comments?per_page=2&page=2>; rel=\"next\""
+	want := "<http://twin.test/repositories/29/pulls/3/comments?per_page=2&page=2>; rel=\"next\""
 	if !strings.HasPrefix(link, want) {
 		t.Fatalf("Link %q, want it to start %q (observed: the /repositories/{id} form)", link, want)
 	}
-	next := f.get(alice, "/repositories/23/pulls/3/comments?per_page=2&page=2")
+	next := f.get(alice, "/repositories/29/pulls/3/comments?per_page=2&page=2")
 	if next.Status != http.StatusOK || len(next.list(t)) == 0 {
 		t.Errorf("the next page answers: %d %s", next.Status, next.Raw)
 	}

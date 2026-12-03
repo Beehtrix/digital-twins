@@ -12,9 +12,9 @@ import (
 
 // dropFor removes the named facts from both sides' rows where when says so:
 // a field one API doesn't have for this viewer.
-func dropFor(reason string, when func(v world.Viewer, subject string, rest, gql *result) bool, names ...string) difference {
-	return difference{reason: reason, reconcile: func(v world.Viewer, s string, rest, gql *result) bool {
-		if !when(v, s, rest, gql) {
+func dropFor(reason string, when func(x situation, rest, gql *result) bool, names ...string) difference {
+	return difference{reason: reason, reconcile: func(x situation, rest, gql *result) bool {
+		if !when(x, rest, gql) {
 			return false
 		}
 		fired := false
@@ -38,9 +38,9 @@ func dropFor(reason string, when func(v world.Viewer, subject string, rest, gql 
 // scope on these operations (captured: alpha's orgs/get answered), so what
 // it says is moot: both read as the scope refusal.
 var adminOrgScope = difference{
-	reason: "GraphQL refuses a field needing admin:org to a token without it before running anything (INSUFFICIENT_SCOPES, captured); REST's answer to the same token is its usual one, so both read as the refusal.",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
-		if gql.outcome != scopeRefused {
+	reason: "GraphQL refuses a field needing admin:org to a token without it before running anything (INSUFFICIENT_SCOPES, captured); REST's answer to the same token is its usual one, so both read as the refusal. Only for a token without admin:org.",
+	reconcile: func(x situation, rest, gql *result) bool {
+		if x.hasScope("admin:org") || gql.outcome != scopeRefused {
 			return false
 		}
 		*rest = result{outcome: scopeRefused, detail: rest.detail}
@@ -50,9 +50,14 @@ var adminOrgScope = difference{
 
 // restHidesBelowPush: listing collaborators needs push. GitHub answers a
 // reader of a private repository 404 (observed) where GraphQL says FORBIDDEN.
+// The subject is the repository, or "repository|user".
 var restHidesBelowPush = difference{
-	reason: "REST answers a member with only base read on a private repository 404 (observed 2026-11-29); GraphQL says FORBIDDEN, and the repository is still served.",
-	reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+	reason: "REST answers a viewer below push on a private repository 404 (observed 2026-11-29 for a member with only base read, captured for an outside collaborator with read); GraphQL says FORBIDDEN, and the repository is still served. Only for a private repository the viewer can read, at a level below push.",
+	reconcile: func(x situation, rest, gql *result) bool {
+		repo, _, _ := strings.Cut(x.subject, "|")
+		if a := x.access(repo); !a.private || a.level == "NONE" || !belowPush(a.level) {
+			return false
+		}
 		if rest.outcome != notFound || gql.outcome != forbidden {
 			return false
 		}
@@ -73,9 +78,16 @@ func orgSettings() entity {
 		rest:     func(c *client, v world.Viewer, s string, _ variant) result { return restOne(c, v, "/orgs/"+s, cols) },
 		graphql:  func(c *client, v world.Viewer, s string, _ variant) result { return gqlOne(c, v, gqlOrg(s), cols) },
 		differences: []difference{adminOrgScope, {
-			reason: "GraphQL refuses the owner-only settings to everyone else (FORBIDDEN, which nulls the organisation, observed). REST gives a member `members_can_fork_private_repositories` and a null two-factor flag, and a non-member neither (observed); all of them read as FORBIDDEN here.",
-			reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
-				if gql.outcome != forbidden || rest.outcome != answered || rest.rows[0]["two_factor_required"] != nil {
+			reason: "GraphQL refuses the owner-only settings to everyone else (FORBIDDEN, which nulls the organisation, observed). REST gives a member `members_can_fork_private_repositories` and a null two-factor flag, and a non-member neither (observed); all of them read as FORBIDDEN here. Only for a viewer who isn't an owner, and with REST's fields as that viewer's tier has them.",
+			reconcile: func(x situation, rest, gql *result) bool {
+				role, ok := x.role(x.subject, x.viewer.Login)
+				if !ok || role == roleOwner || gql.outcome != forbidden || rest.outcome != answered || len(rest.rows) != 1 {
+					return false
+				}
+				r := rest.rows[0]
+				twoFactor, hasTwoFactor := r["two_factor_required"]
+				_, hasFork := r["members_can_fork_private_repositories"]
+				if member := role == roleMember; hasTwoFactor != member || hasFork != member || twoFactor != nil {
 					return false
 				}
 				*rest = result{outcome: forbidden, detail: rest.detail}
@@ -93,14 +105,21 @@ func orgPrivateRepos() entity {
 		rest:    func(c *client, v world.Viewer, s string, _ variant) result { return restOne(c, v, "/orgs/"+s, cols) },
 		graphql: func(c *client, v world.Viewer, s string, _ variant) result { return gqlOne(c, v, gqlOrg(s), cols) },
 		differences: []difference{dropFor(
-			"REST serves the count of private repositories to members only (observed); GraphQL always counts the ones the viewer can read. Compared where REST serves it.",
-			func(_ world.Viewer, _ string, rest, _ *result) bool {
-				return rest.outcome == answered && len(rest.rows) == 1 && rest.rows[0]["total_private_repos"] == nil
+			"REST serves the count of private repositories to members only (observed); GraphQL always counts the ones the viewer can read. Compared where REST serves it: dropped only for a viewer who is no member, where REST has no such key.",
+			func(x situation, rest, _ *result) bool {
+				if x.isMember(x.subject) || rest.outcome != answered || len(rest.rows) != 1 {
+					return false
+				}
+				_, served := rest.rows[0]["total_private_repos"]
+				return !served
 			}, "total_private_repos"),
 			{
-				reason:   "REST's total_private_repos counts every private repository of the organisation (believed; GitHub's docs), including ones the viewer can't read once the base permission is below read; GraphQL counts what the viewer can read. Compared where they are equal, and not when the viewer can read fewer.",
+				reason:   "REST's total_private_repos counts every private repository of the organisation (believed; GitHub's docs), including ones the viewer can't read once the base permission is below read; GraphQL counts what the viewer can read. Compared where they are equal, and not when a member who isn't an owner can read fewer.",
 				optional: true,
-				reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+				reconcile: func(x situation, rest, gql *result) bool {
+					if role, _ := x.role(x.subject, x.viewer.Login); role != roleMember {
+						return false
+					}
 					if rest.outcome != answered || gql.outcome != answered || len(rest.rows) != 1 || len(gql.rows) != 1 {
 						return false
 					}
@@ -135,8 +154,11 @@ func viewerMembership() entity {
 		graphql: func(c *client, v world.Viewer, s string, _ variant) result { return gqlOne(c, v, gqlOrg(s), cols) },
 		differences: []difference{
 			{
-				reason: "REST answers 404 for a viewer with no active membership of an organisation that exists; GraphQL says viewerIsAMember is false. (A pending invitee has a `pending` membership over REST, read as not a member.)",
-				reconcile: func(_ world.Viewer, s string, rest, gql *result) bool {
+				reason: "REST answers 404 for a viewer with no active membership of an organisation that exists; GraphQL says viewerIsAMember is false. (A pending invitee has a `pending` membership over REST, read as not a member.) Only for a viewer the owner's lists don't name as a member.",
+				reconcile: func(x situation, rest, gql *result) bool {
+					if _, exists := x.roles(x.subject); !exists || x.isMember(x.subject) {
+						return false
+					}
 					if rest.outcome != notFound || gql.outcome != answered || gql.rows[0]["member"] != false {
 						return false
 					}
@@ -145,9 +167,9 @@ func viewerMembership() entity {
 				},
 			},
 			{
-				reason: "An App's bot is no user: REST refuses it every /user route (403), GraphQL still reads the organisation as the bot.",
-				reconcile: func(v world.Viewer, _ string, rest, gql *result) bool {
-					if !isBot(v) || rest.outcome != forbidden || gql.outcome == forbidden {
+				reason: "An App's bot is no user: REST refuses it every /user route (403), GraphQL still reads the organisation as the bot. Only for the bot.",
+				reconcile: func(x situation, rest, gql *result) bool {
+					if !isBot(x.viewer) || rest.outcome != forbidden || gql.outcome == forbidden {
 						return false
 					}
 					*gql = result{outcome: forbidden, detail: gql.detail}
@@ -173,28 +195,62 @@ func repository() entity {
 	}
 }
 
+// mergeSettings are the merge methods, which REST shows only to a viewer
+// with push.
+var mergeSettings = []string{"allow_merge_commit", "allow_squash_merge", "allow_rebase_merge"}
+
 // mergeSettingsBelowPush: REST shows a repository's merge methods only to a
 // viewer with push (captured: charlie, with read, and anonymous got none of
 // them on sandbox-a), and GraphQL to every reader (believed: gh's repo clone
 // reads them, and works for anyone who can read the repository).
-var mergeSettingsBelowPush = dropFor("REST shows the merge methods only to a viewer with push (captured); GraphQL to every reader (believed).",
-	func(_ world.Viewer, _ string, rest, _ *result) bool {
-		for _, f := range rest.rows {
-			if _, ok := f["allow_merge_commit"]; !ok {
-				return true
-			}
+var mergeSettingsBelowPush = difference{
+	reason: "REST shows the merge methods only to a viewer with push (captured); GraphQL to every reader (believed). Only for a viewer below push, and only when REST lacks all three and nothing else.",
+	reconcile: func(x situation, rest, gql *result) bool {
+		if rest.outcome != answered || gql.outcome != answered || !belowPush(x.access(x.subject).level) {
+			return false
 		}
-		return false
-	}, "allow_merge_commit", "allow_squash_merge", "allow_rebase_merge")
+		return eachRow(rest, gql, func(r, g fact) bool {
+			for _, k := range mergeSettings {
+				if _, ok := r[k]; ok {
+					return false
+				}
+			}
+			for _, k := range mergeSettings {
+				delete(g, k)
+			}
+			return true
+		})
+	},
+}
 
 // viewerPermissionDifferences are the two ways `permissions` and
 // viewerPermission differ for a viewer.
 func viewerPermissionDifferences() []difference {
 	return []difference{
-		dropFor("An App's bot has REST `permissions`, but GraphQL's viewerPermission is null for an App (the schema says so).",
-			func(v world.Viewer, _ string, _, _ *result) bool { return isBot(v) }, "permission", "can_administer"),
-		dropFor("An anonymous caller gets no `permissions` key over REST (observed); the non-member that stands in for it on GraphQL is READ.",
-			func(v world.Viewer, _ string, _, _ *result) bool { return v.Login == "" }, "permission", "can_administer"),
+		dropFor("An App's bot has REST `permissions`, but GraphQL's viewerPermission is null for an App (the schema says so). Only for the bot, and where GraphQL's is null.",
+			func(x situation, _, gql *result) bool {
+				if !isBot(x.viewer) {
+					return false
+				}
+				for _, f := range gql.rows {
+					if f["permission"] != nil {
+						return false
+					}
+				}
+				return true
+			}, "permission"),
+		dropFor("An anonymous caller gets no `permissions` key over REST (observed); the non-member that stands in for it on GraphQL is READ. Only for anonymous, and where REST has no `permissions`.",
+			func(x situation, rest, _ *result) bool {
+				if x.viewer.Login != "" {
+					return false
+				}
+				for _, f := range rest.rows {
+					if _, ok := f["permission"]; ok {
+						return false
+					}
+				}
+				return true
+			}, "permission", "can_administer"),
 	}
 }
 
@@ -338,9 +394,9 @@ func memberCheck() entity {
 			return res
 		},
 		differences: []difference{{
-			reason: "REST's membership check answers 404 whether the organisation is missing or the user isn't in it; GraphQL's organization(...) is NOT_FOUND for a missing one. Read as: not a member.",
-			reconcile: func(_ world.Viewer, _ string, _, gql *result) bool {
-				if gql.outcome != notFound {
+			reason: "REST's membership check answers 404 whether the organisation is missing or the user isn't in it; GraphQL's organization(...) is NOT_FOUND for a missing one. Read as: not a member. Only for an organisation that doesn't exist.",
+			reconcile: func(x situation, rest, gql *result) bool {
+				if org, _, _ := strings.Cut(x.subject, "/"); org != missingOrg || len(rest.rows) != 0 || gql.outcome != notFound {
 					return false
 				}
 				*gql = result{outcome: answered, rows: []fact{}, detail: gql.detail}
@@ -460,12 +516,19 @@ func collaboratorPermission() entity {
 		differences: []difference{
 			restHidesBelowPush,
 			{
-				reason: "REST answers for any account that exists with its effective permission: READ on a public repository, or an empty role_name for none. GraphQL's collaborators(login:) lists collaborators only (public read isn't collaboration), so it is empty.",
-				reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
+				reason: "REST answers for any account that exists with its effective permission: READ on a public repository, or an empty role_name for none. GraphQL's collaborators(login:) lists collaborators only (public read isn't collaboration), so it is empty. Only for READ on a public repository, or none.",
+				reconcile: func(x situation, rest, gql *result) bool {
 					if rest.outcome != answered || gql.outcome != answered || len(gql.rows) != 0 || len(rest.rows) != 1 {
 						return false
 					}
-					if p := rest.rows[0]["permission"]; p != "" && p != "READ" {
+					repo, _, _ := strings.Cut(x.subject, "|")
+					switch rest.rows[0]["permission"] {
+					case "":
+					case "READ":
+						if x.accessOf(viewerNamed(world.Owner), repo).private {
+							return false
+						}
+					default:
 						return false
 					}
 					rest.rows = []fact{}
@@ -473,9 +536,9 @@ func collaboratorPermission() entity {
 				},
 			},
 			{
-				reason: "REST 404s an account that doesn't exist; GraphQL's collaborators(login:) for it is simply empty.",
-				reconcile: func(_ world.Viewer, s string, rest, gql *result) bool {
-					if rest.outcome != notFound || gql.outcome != answered {
+				reason: "REST 404s an account that doesn't exist; GraphQL's collaborators(login:) for it is simply empty. Only for the account that doesn't exist.",
+				reconcile: func(x situation, rest, gql *result) bool {
+					if _, user, _ := strings.Cut(x.subject, "|"); user != missingUser || rest.outcome != notFound || gql.outcome != answered {
 						return false
 					}
 					*rest = result{outcome: answered, rows: []fact{}, detail: rest.detail}
@@ -517,11 +580,11 @@ func viewerMemberships() entity {
 			return gqlMany(c, v, connection{"viewer", "organizations", ""}, cols)
 		},
 		differences: []difference{{
-			reason: "REST lists a pending invitation as a `pending` membership (observed); GraphQL's viewer.organizations lists active memberships only.",
-			reconcile: func(_ world.Viewer, _ string, rest, _ *result) bool {
+			reason: "REST lists a pending invitation as a `pending` membership (observed); GraphQL's viewer.organizations lists active memberships only. Only for an organisation the viewer is invited to and not yet in.",
+			reconcile: func(x situation, rest, _ *result) bool {
 				kept := []fact{}
 				for _, f := range rest.rows {
-					if f["_state"] != "pending" {
+					if role, _ := x.role(str(f["login"]), x.viewer.Login); f["_state"] != "pending" || role != rolePending {
 						kept = append(kept, f)
 					}
 				}
@@ -569,8 +632,11 @@ func viewerRepositories() entity {
 			return gqlMany(c, v, connection{"viewer", "repositories", vr.gql + ", orderBy: {field: NAME, direction: ASC}"}, repoCols)
 		},
 		differences: []difference{{
-			reason: "REST's full_name order is by owner/name; GraphQL's NAME order is by repository name alone, so across owners they differ. Compared in full_name order.",
-			reconcile: func(_ world.Viewer, _ string, _, gql *result) bool {
+			reason: "REST's full_name order is by owner/name; GraphQL's NAME order is by repository name alone, so across owners they differ. Compared in full_name order. Only when GraphQL's rows are in name order.",
+			reconcile: func(_ situation, _, gql *result) bool {
+				if !slices.IsSortedFunc(gql.rows, func(a, b fact) int { return strings.Compare(str(a["name"]), str(b["name"])) }) {
+					return false
+				}
 				before := show(gql.rows)
 				slices.SortStableFunc(gql.rows, func(a, b fact) int { return strings.Compare(str(a["full_name"]), str(b["full_name"])) })
 				return show(gql.rows) != before
@@ -606,32 +672,46 @@ func membershipRole() entity {
 			res.rows = rows
 			return res
 		},
-		differences: []difference{
-			{
-				reason: "REST answers 404 whether the user isn't a member or doesn't exist, and for a missing organisation; GraphQL lists the members the viewer can see, so the user is just absent (and a missing organisation is NOT_FOUND).",
-				reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
-					fired := false
-					if rest.outcome == notFound && gql.outcome == answered && len(gql.rows) == 0 {
-						*rest = result{outcome: answered, rows: []fact{}, detail: rest.detail}
-						fired = true
-					}
-					if rest.outcome == notFound && gql.outcome == notFound {
-						*rest, *gql = result{outcome: answered, rows: []fact{}}, result{outcome: answered, rows: []fact{}}
-						fired = true
-					}
-					return fired
-				},
-			},
-			{
-				reason: "REST refuses the membership of a user to a viewer who is no member of the organisation (403, observed); GraphQL still lists the public members to them.",
-				reconcile: func(_ world.Viewer, _ string, rest, gql *result) bool {
-					if rest.outcome != forbidden || gql.outcome != answered {
-						return false
-					}
-					*gql = result{outcome: forbidden, detail: gql.detail}
-					return true
-				},
-			},
-		},
+		differences: []difference{membershipNotFound, membershipRefused},
 	}
+}
+
+// membershipNotFound: when REST 404s a membership that GraphQL just leaves
+// out of the members it lists.
+var membershipNotFound = difference{
+	reason: "REST answers 404 for a missing organisation, for a user who doesn't exist, and to a viewer who may read memberships (a member, the App with the members permission) for a user who isn't a member; GraphQL lists the members the viewer can see, so the user is just absent (and a missing organisation is NOT_FOUND). Only in those cases: anyone else is refused (403, below) for a user who exists.",
+	reconcile: func(x situation, rest, gql *result) bool {
+		org, user, _ := strings.Cut(x.subject, "/")
+		roles, exists := x.roles(org)
+		switch {
+		case rest.outcome != notFound:
+			return false
+		case !exists:
+			if gql.outcome != notFound {
+				return false
+			}
+			*rest, *gql = result{outcome: answered, rows: []fact{}}, result{outcome: answered, rows: []fact{}}
+			return true
+		case gql.outcome != answered || len(gql.rows) != 0:
+			return false
+		case user == missingUser, x.mayReadMemberships(org) && roles[user] != roleOwner && roles[user] != roleMember:
+			*rest = result{outcome: answered, rows: []fact{}, detail: rest.detail}
+			return true
+		}
+		return false
+	},
+}
+
+// membershipRefused: REST refuses a non-member the membership of a user who
+// exists.
+var membershipRefused = difference{
+	reason: "REST refuses the membership of a user who exists to a viewer who is no member of the organisation (403, observed); GraphQL still lists the public members to them. Only for such a viewer (not the App, which has the members permission) and user.",
+	reconcile: func(x situation, rest, gql *result) bool {
+		org, user, _ := strings.Cut(x.subject, "/")
+		if _, exists := x.roles(org); !exists || x.mayReadMemberships(org) || user == missingUser || rest.outcome != forbidden || gql.outcome != answered {
+			return false
+		}
+		*gql = result{outcome: forbidden, detail: gql.detail}
+		return true
+	},
 }

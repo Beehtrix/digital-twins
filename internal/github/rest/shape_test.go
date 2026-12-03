@@ -251,8 +251,8 @@ func TestURLs(t *testing.T) {
 		}
 	}
 	owner := sub(t, r, "owner")
-	if owner["avatar_url"] != "https://avatars.githubusercontent.com/u/12?v=4" || owner["url"] != "http://twin.test/users/acme" ||
-		owner["type"] != "Organization" || owner["node_id"] != "O_kgAM" {
+	if owner["avatar_url"] != "https://avatars.githubusercontent.com/u/14?v=4" || owner["url"] != "http://twin.test/users/acme" ||
+		owner["type"] != "Organization" || owner["node_id"] != "O_kgAO" {
 		t.Errorf("owner: %v", owner)
 	}
 	// The forwarded protocol is honoured.
@@ -266,7 +266,7 @@ func TestURLs(t *testing.T) {
 func TestIDsAreDerivedFromTheProjection(t *testing.T) {
 	f := newBase(t)
 	r := f.get(owen, "/repos/acme/api").object(t)
-	if r["id"] != 23.0 || r["node_id"] != "R_kgAX" {
+	if r["id"] != 29.0 || r["node_id"] != "R_kgAd" {
 		t.Errorf("repository ids: %v %v", r["id"], r["node_id"])
 	}
 	u := f.get(owen, "/users/alice").object(t)
@@ -345,7 +345,7 @@ func TestAPIURLOverride(t *testing.T) {
 	}
 	f.h = h
 	r := f.get(owen, "/orgs/acme/members?per_page=1")
-	if want := `<https://twin.example/organizations/12/members?per_page=1&page=2>; rel="next", <https://twin.example/organizations/12/members?per_page=1&page=4>; rel="last"`; r.Header.Get("Link") != want {
+	if want := `<https://twin.example/organizations/14/members?per_page=1&page=2>; rel="next", <https://twin.example/organizations/14/members?per_page=1&page=6>; rel="last"`; r.Header.Get("Link") != want {
 		t.Errorf("Link = %q", r.Header.Get("Link"))
 	}
 	if u := r.list(t)[0]["url"]; u != "https://twin.example/users/owen" {
