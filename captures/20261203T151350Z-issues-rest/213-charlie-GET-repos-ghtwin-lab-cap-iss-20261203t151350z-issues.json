@@ -1,0 +1,290 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:18:28Z",
+  "persona": "charlie",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/3/events",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <charlie token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:18:28 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "6514"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"62db1b02d3e8d79ec7ff8b508b6daea61fa78bdcd66e306d5309a74988a31105\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4975"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796311160"
+      ],
+      [
+        "x-ratelimit-used",
+        "25"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C1B7:2409F2:3B971:5CDFF:6B118844"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "id": 38103851235,
+        "node_id": "AE_lADOWFo2X88AAAABk6EWl88AAAAI3yqg4w",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/events/38103851235",
+        "actor": {
+          "login": "ghtwin-bravo",
+          "id": 362329097,
+          "node_id": "U_kgDOFZi0CQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362329097?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-bravo",
+          "html_url": "https://github.com/ghtwin-bravo",
+          "followers_url": "https://api.github.com/users/ghtwin-bravo/followers",
+          "following_url": "https://api.github.com/users/ghtwin-bravo/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-bravo/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-bravo/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-bravo/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-bravo/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-bravo/repos",
+          "events_url": "https://api.github.com/users/ghtwin-bravo/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-bravo/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "event": "assigned",
+        "commit_id": null,
+        "commit_url": null,
+        "created_at": "2026-12-03T15:17:42Z",
+        "assignee": {
+          "login": "ghtwin-bravo",
+          "id": 362329097,
+          "node_id": "U_kgDOFZi0CQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362329097?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-bravo",
+          "html_url": "https://github.com/ghtwin-bravo",
+          "followers_url": "https://api.github.com/users/ghtwin-bravo/followers",
+          "following_url": "https://api.github.com/users/ghtwin-bravo/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-bravo/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-bravo/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-bravo/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-bravo/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-bravo/repos",
+          "events_url": "https://api.github.com/users/ghtwin-bravo/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-bravo/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "assigner": {
+          "login": "ghtwin-admin",
+          "id": 362305765,
+          "node_id": "U_kgDOFZhY5Q",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362305765?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-admin",
+          "html_url": "https://github.com/ghtwin-admin",
+          "followers_url": "https://api.github.com/users/ghtwin-admin/followers",
+          "following_url": "https://api.github.com/users/ghtwin-admin/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-admin/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-admin/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-admin/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-admin/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-admin/repos",
+          "events_url": "https://api.github.com/users/ghtwin-admin/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-admin/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "intent": null,
+        "performed_via_github_app": null
+      },
+      {
+        "id": 38103857030,
+        "node_id": "UNE_lADOWFo2X88AAAABk6EWl88AAAAI3yq3hg",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/events/38103857030",
+        "actor": {
+          "login": "ghtwin-bravo",
+          "id": 362329097,
+          "node_id": "U_kgDOFZi0CQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362329097?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-bravo",
+          "html_url": "https://github.com/ghtwin-bravo",
+          "followers_url": "https://api.github.com/users/ghtwin-bravo/followers",
+          "following_url": "https://api.github.com/users/ghtwin-bravo/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-bravo/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-bravo/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-bravo/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-bravo/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-bravo/repos",
+          "events_url": "https://api.github.com/users/ghtwin-bravo/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-bravo/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "event": "unassigned",
+        "commit_id": null,
+        "commit_url": null,
+        "created_at": "2026-12-03T15:17:45Z",
+        "assignee": {
+          "login": "ghtwin-bravo",
+          "id": 362329097,
+          "node_id": "U_kgDOFZi0CQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362329097?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-bravo",
+          "html_url": "https://github.com/ghtwin-bravo",
+          "followers_url": "https://api.github.com/users/ghtwin-bravo/followers",
+          "following_url": "https://api.github.com/users/ghtwin-bravo/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-bravo/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-bravo/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-bravo/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-bravo/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-bravo/repos",
+          "events_url": "https://api.github.com/users/ghtwin-bravo/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-bravo/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "assigner": {
+          "login": "ghtwin-admin",
+          "id": 362305765,
+          "node_id": "U_kgDOFZhY5Q",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362305765?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-admin",
+          "html_url": "https://github.com/ghtwin-admin",
+          "followers_url": "https://api.github.com/users/ghtwin-admin/followers",
+          "following_url": "https://api.github.com/users/ghtwin-admin/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-admin/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-admin/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-admin/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-admin/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-admin/repos",
+          "events_url": "https://api.github.com/users/ghtwin-admin/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-admin/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "performed_via_github_app": null
+      }
+    ]
+  }
+}

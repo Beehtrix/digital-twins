@@ -24,7 +24,7 @@ Both REST descriptions (`2022-11-28`, the default, and `2026-03-10`) list **the 
 | Milestone | REST in | REST out | REST later | GraphQL fields in | out | later | Mutations in | out | later |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 Organisations and users | 139 | 72 | 150 | 501 | 47 | 268 | 19 | 47 | 0 |
-| 2 Issues | 68 | 0 | 15 | 563 | 6 | 17 | 38 | 0 | 0 |
+| 2 Issues | 65 | 3 | 15 | 563 | 6 | 17 | 38 | 0 | 0 |
 | 3 Git database | 35 | 0 | 42 | 192 | 2 | 9 | 6 | 0 | 0 |
 | 4 Pull requests | 34 | 0 | 9 | 522 | 7 | 52 | 30 | 0 | 2 |
 | In no milestone yet | 0 | 0 | 717 | 0 | 0 | 0 | 0 | 0 | 143 |
@@ -72,7 +72,8 @@ GraphQL: `Query` (`viewer`, `organization`, `user`, `repositoryOwner`, `reposito
 | Group | Status | Why |
 | --- | --- | --- |
 | `issues/issues`, `comments`, `labels`, `milestones`, `assignees`, `events`, `timeline`, `sub-issues`, `issue-dependencies` | in | the domain |
-| `orgs/issue-types`, `users/issue-types`, `repos/issue-types` | in | issue types are on Free |
+| `orgs/issue-types`, `repos/issue-types`, `users/issue-types` (the list) | in | issue types are on Free |
+| `users/issue-types`: create, update, delete | out | a user account has no issue types (the list answers 403; card 050, 2026-12-03) |
 | issue reactions: create, list, delete, for issues and issue comments | in | the reactions of this domain |
 | `search/issues-and-pull-requests`, `search/labels` | in | issue search |
 | `issues/artifacts`, `issue-field-values`, `relates_to`, suggestions | later | previews; whether Free offers them is unverified. Card 050's capture may move them in |

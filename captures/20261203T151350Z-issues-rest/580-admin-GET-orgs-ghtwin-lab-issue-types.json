@@ -1,0 +1,173 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:25:34Z",
+  "persona": "admin",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/orgs/ghtwin-lab/issue-types",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2026-03-10"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:25:34 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "653"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"33349ef2e8469f0c87839e1b8e7f4888fe0fcde7461378877cceabbccc2726b0\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "admin:org, read:org, write:org"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2026-03-10"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4866"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796314698"
+      ],
+      [
+        "x-ratelimit-used",
+        "134"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C335:104E60:214B:36C7:6B1189EE"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "id": 953448203,
+        "node_id": "IT_kwDOFZhgG8441HcL",
+        "name": "Task",
+        "description": "A specific piece of work",
+        "color": "yellow",
+        "created_at": "2026-11-28T11:31:47Z",
+        "updated_at": "2026-11-28T11:31:47Z",
+        "is_enabled": true
+      },
+      {
+        "id": 953448204,
+        "node_id": "IT_kwDOFZhgG8441HcM",
+        "name": "Bug",
+        "description": "An unexpected problem or behavior",
+        "color": "red",
+        "created_at": "2026-11-28T11:31:47Z",
+        "updated_at": "2026-11-28T11:31:47Z",
+        "is_enabled": true
+      },
+      {
+        "id": 953448205,
+        "node_id": "IT_kwDOFZhgG8441HcN",
+        "name": "Feature",
+        "description": "A request, idea, or new functionality",
+        "color": "blue",
+        "created_at": "2026-11-28T11:31:47Z",
+        "updated_at": "2026-11-28T11:31:47Z",
+        "is_enabled": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:06:12Z",
+  "persona": "admin",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Ids($o: String!, $n: String!) { organization(login: $o) { id issueTypes(first: 10) { nodes { id name } } } repository(owner: $o, name: $n) { labels(first: 100) { nodes { id name } } } bravo: user(login: \"ghtwin-bravo\") { id } admin: user(login: \"ghtwin-admin\") { id } }",
+      "variables": {
+        "o": "ghtwin-lab",
+        "n": "cap-gqli-20261203t150556z"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:06:12 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4907"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796311711"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "93"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "FF8B:2C2F10:E8D0:180B5:6B118564"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "organization": {
+          "id": "O_kgDOFZhgGw",
+          "issueTypes": {
+            "nodes": [
+              {
+                "id": "IT_kwDOFZhgG8441HcL",
+                "name": "Task"
+              },
+              {
+                "id": "IT_kwDOFZhgG8441HcM",
+                "name": "Bug"
+              },
+              {
+                "id": "IT_kwDOFZhgG8441HcN",
+                "name": "Feature"
+              }
+            ]
+          }
+        },
+        "repository": {
+          "labels": {
+            "nodes": [
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnsg1A",
+                "name": "accessibility"
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnsg6A",
+                "name": "bug"
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnsg-Q",
+                "name": "documentation"
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnshCg",
+                "name": "duplicate"
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnshIw",
+                "name": "enhancement"
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnshQA",
+                "name": "good first issue"
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnshXA",
+                "name": "help wanted"
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnshdw",
+                "name": "invalid"
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnshmw",
+                "name": "question"
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnshuA",
+                "name": "wontfix"
+              }
+            ]
+          }
+        },
+        "bravo": {
+          "id": "U_kgDOFZi0CQ"
+        },
+        "admin": {
+          "id": "U_kgDOFZhY5Q"
+        }
+      }
+    }
+  }
+}

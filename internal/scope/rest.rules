@@ -144,6 +144,9 @@
 2 in    issues/assignees
 2 in    orgs/issue-types
 2 in    users/issue-types
+2 out   op:users/create-issue-type-for-authenticated-user | a user account has no issue types: GitHub answers 403 "Must have admin rights to Repository." to the list (card 050, captured 2026-12-03)
+2 out   op:users/update-issue-type-for-authenticated-user | as the create
+2 out   op:users/delete-issue-type-for-authenticated-user | as the create
 2 in    repos/issue-types
 2 in    op:reactions/create-for-issue
 2 in    op:reactions/list-for-issue

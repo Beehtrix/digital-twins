@@ -1,0 +1,231 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:10:57Z",
+  "persona": "admin",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Labels { repository(owner: \"ghtwin-lab\", name: \"cap-gqli-20261203t150556z\") { labels(first: 5, orderBy: {field: NAME, direction: ASC}) { totalCount pageInfo { hasNextPage endCursor } nodes { id name color description isDefault } } milestones(first: 5, states: [OPEN, CLOSED]) { totalCount nodes { id number title description state dueOn closed progressPercentage issues(first: 5) { totalCount } } } issueTypes(first: 10) { nodes { id name isEnabled color } } label(name: \"bug\") { name issues(first: 3) { totalCount } } milestone(number: 1) { title } }  }",
+      "variables": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:10:57 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4830"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796311711"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "170"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "C04B:1C5C14:20CFF:3426E:6B118681"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "labels": {
+            "totalCount": 10,
+            "pageInfo": {
+              "hasNextPage": true,
+              "endCursor": "NQ"
+            },
+            "nodes": [
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnsg1A",
+                "name": "accessibility",
+                "color": "f143ab",
+                "description": "Barrier affecting people with disabilities",
+                "isDefault": true
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnsg6A",
+                "name": "bug",
+                "color": "d73a4a",
+                "description": "Something isn't working",
+                "isDefault": true
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnsg-Q",
+                "name": "documentation",
+                "color": "0075ca",
+                "description": "Improvements or additions to documentation",
+                "isDefault": true
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnshCg",
+                "name": "duplicate",
+                "color": "cfd3d7",
+                "description": "This issue or pull request already exists",
+                "isDefault": true
+              },
+              {
+                "id": "LA_kwDOWFoQwM8AAAADGnshIw",
+                "name": "enhancement",
+                "color": "a2eeef",
+                "description": "New feature or request",
+                "isDefault": true
+              }
+            ]
+          },
+          "milestones": {
+            "totalCount": 1,
+            "nodes": [
+              {
+                "id": "MI_kwDOWFoQwM4BM6da",
+                "number": 1,
+                "title": "Milestone one",
+                "description": "First",
+                "state": "OPEN",
+                "dueOn": "2027-01-30T00:00:00Z",
+                "closed": false,
+                "progressPercentage": 0.0,
+                "issues": {
+                  "totalCount": 0
+                }
+              }
+            ]
+          },
+          "issueTypes": {
+            "nodes": [
+              {
+                "id": "IT_kwDOFZhgG8441HcL",
+                "name": "Task",
+                "isEnabled": true,
+                "color": "YELLOW"
+              },
+              {
+                "id": "IT_kwDOFZhgG8441HcM",
+                "name": "Bug",
+                "isEnabled": true,
+                "color": "RED"
+              },
+              {
+                "id": "IT_kwDOFZhgG8441HcN",
+                "name": "Feature",
+                "isEnabled": true,
+                "color": "BLUE"
+              }
+            ]
+          },
+          "label": {
+            "name": "bug",
+            "issues": {
+              "totalCount": 0
+            }
+          },
+          "milestone": {
+            "title": "Milestone one"
+          }
+        }
+      }
+    }
+  }
+}

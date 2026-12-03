@@ -64,6 +64,10 @@ const (
 	// Card 049 (milestone 1 captures).
 	scOrgUsers  = "org-users"
 	scOrgWrites = "org-writes"
+
+	// Card 050 (milestone 2 captures).
+	scIssuesGraphQL = "issues-graphql"
+	scIssuesREST    = "issues-rest"
 )
 
 // Scenarios lists every capture, in the order the report shows them.
@@ -94,6 +98,8 @@ func Scenarios() []Scenario {
 		{Name: scGraphQLShape, Capture: "20261203T121125Z-graphql-shape"},
 		{Name: scRoot, Capture: "20261203T121724Z-root"},
 		{Name: scOrgUsers, Capture: "20261203T131638Z-org-users", Milestone: 1},
+		{Name: scIssuesGraphQL, Capture: "20261203T150556Z-issues-graphql", Milestone: 2},
+		{Name: scIssuesREST, Capture: "20261203T151350Z-issues-rest", Milestone: 2},
 		{Name: "bump-timing", Capture: "20261129T035539Z-bump-timing",
 			Skip: "out of scope: it measures how late GitHub's delayed updatedAt bumps land, which the twin doesn't model (backlog: delayed-updatedat-bumps); its causes are in the lab story"},
 		{Name: "page-cap", Capture: "20261129T125854Z-page-cap",

@@ -1,0 +1,231 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:20:46Z",
+  "persona": "admin",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2026-03-10"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "title": "To close by bravo (b)"
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:20:47 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2525"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"63606b42292b5e588516870eb5af9754727f947648d1f7b26a97d8604c667d93\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "location",
+        "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/12"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2026-03-10"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4951"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796314698"
+      ],
+      [
+        "x-ratelimit-used",
+        "49"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C248:2F4141:41074:66CF5:6B1188CE"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/12",
+      "repository_url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z",
+      "labels_url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/12/labels{/name}",
+      "comments_url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/12/comments",
+      "events_url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/12/events",
+      "html_url": "https://github.com/ghtwin-lab/cap-iss-20261203t151350z/issues/12",
+      "id": 6771911230,
+      "node_id": "I_kwDOWFo2X88AAAABk6MqPg",
+      "number": 12,
+      "title": "To close by bravo (b)",
+      "user": {
+        "login": "ghtwin-admin",
+        "id": 362305765,
+        "node_id": "U_kgDOFZhY5Q",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362305765?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ghtwin-admin",
+        "html_url": "https://github.com/ghtwin-admin",
+        "followers_url": "https://api.github.com/users/ghtwin-admin/followers",
+        "following_url": "https://api.github.com/users/ghtwin-admin/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ghtwin-admin/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ghtwin-admin/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ghtwin-admin/subscriptions",
+        "organizations_url": "https://api.github.com/users/ghtwin-admin/orgs",
+        "repos_url": "https://api.github.com/users/ghtwin-admin/repos",
+        "events_url": "https://api.github.com/users/ghtwin-admin/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ghtwin-admin/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "labels": [],
+      "state": "open",
+      "locked": false,
+      "assignees": [],
+      "milestone": null,
+      "comments": 0,
+      "created_at": "2026-12-03T15:20:46Z",
+      "updated_at": "2026-12-03T15:20:46Z",
+      "closed_at": null,
+      "author_association": "MEMBER",
+      "issue_field_values": [],
+      "type": null,
+      "status": {
+        "id": 2,
+        "name": "Backlog",
+        "category": "backlog"
+      },
+      "active_lock_reason": null,
+      "sub_issues_summary": {
+        "total": 0,
+        "completed": 0,
+        "percent_completed": 0
+      },
+      "issue_dependencies_summary": {
+        "blocked_by": 0,
+        "total_blocked_by": 0,
+        "blocking": 0,
+        "total_blocking": 0
+      },
+      "body": null,
+      "closed_by": null,
+      "reactions": {
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/12/reactions",
+        "total_count": 0,
+        "+1": 0,
+        "-1": 0,
+        "laugh": 0,
+        "hooray": 0,
+        "confused": 0,
+        "heart": 0,
+        "rocket": 0,
+        "eyes": 0
+      },
+      "timeline_url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/12/timeline",
+      "performed_via_github_app": null,
+      "state_reason": null,
+      "pinned_comment": null
+    }
+  }
+}

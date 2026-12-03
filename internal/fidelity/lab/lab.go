@@ -127,6 +127,8 @@ func chapters() []struct {
 		{"org-reads", orgReads()},
 		{"forks", forks()},
 		{"graphql-shape", graphqlShape()},
+		{"issues-graphql", issuesGraphQL()},
+		{"issues-rest", issuesREST()},
 	}
 }
 

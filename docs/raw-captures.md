@@ -204,3 +204,39 @@ GraphQL: the 19 mutations are in `org-writes.sh` (repository create, update, arc
 2. Run `scripts/capture/org-writes.sh` (it checks the org first), and add its scenario to `Scenarios()` with a lab chapter: acts for the repository and membership writes it tells (`RepoCreated`, `RepoSettingsChanged`, `RepoArchived`, `RepoVisibilityChanged`, `CollaboratorAdded`, `CollaboratorRemoved`, `RepoDeleted`, `MemberRoleChanged`, `MembershipPublicised`) at the responses' `Date`s, and declare what the twin has no event for (teams, topics, stars, subscriptions, follows) under `causeM1`.
 3. Capture the App viewers (`reader-app`, `writer-app` when card 046 exists), the delta and outsider personas, and the invitation lifecycle.
 4. Re-capture the steps `capture-small-numbers.md` lists, or fix the normaliser.
+
+## Card 050 progress
+
+Card 050 (capture milestone 2, issues: [rest.txt](scope/rest.txt)'s milestone 2 `in` list, now **65 operations**, plus GraphQL) is done in parts, as the accounts that exist (`admin` owner, `bravo` a collaborator with write, `charlie` the flagged non-member, `anon`; no App viewers, and no `delta`, `outsider` or writer App until card 046). `alpha` is **not used**: it is an owner until the invitation limit clears ([test-org.md](test-org.md#leftovers)), so its rights are not a member's. The org was in that state throughout: alpha an owner, charlie a clean non-member with no pending invitation (which is the non-member case, though it is flagged).
+
+**Part 1 (2026-12-03, 15:00Z to 15:27Z), two scenarios, each in its own throwaway public repository** (created by admin with a README, bravo given write, deleted by an EXIT trap; both told in the lab as a repository's creation, collaborator and deletion only, since the twin has no plain issues):
+
+- `issues-rest` (`captures/20261203T151350Z-issues-rest`, 627 exchanges, `scripts/capture/issues-rest.sh`), the whole list **once per REST API version** (2022-11-28, then 2026-03-10, on fresh issues, labels and milestones): create as bravo, charlie, admin and its refusals (422, 401, 404); edit each field and a no-change edit, each followed by a read of the issue (where an `updated_at` bump shows); close with each state reason (none, `not_planned`, `duplicate`, `completed`), reopen (with and without `reopened`); lock and unlock with each viewer; comments (create, edit, delete, get, list with `since` and paging, the repository list with sorts, pin and unpin); issue labels (add, set, remove, remove all) and repository labels (create, duplicate, get, rename, list, delete); assignees (add, remove, the assignable checks); milestones (create, edit, close, delete, and what deleting does to an issue); reactions on issues and comments (create, duplicate, invalid, delete, list); events (repository, issue, one event) and the timeline; sub-issues and dependencies; org and repository issue types (create, update, assign, delete); every list filter and sort of `GET /repos/.../issues`, the `Link` header followed in all five rels; `GET /issues`, `/user/issues`, `/orgs/{org}/issues`; `search/issues` and `search/labels`.
+- `issues-graphql` (`captures/20261203T150556Z-issues-graphql`, 157 exchanges, `scripts/capture/issues-graphql.sh`), once: all 38 mutations, each as a permitted and a denied viewer where the viewer could be made to differ (the permitted case of four failed, below) (create, update, close with each reason and as duplicate, reopen, lock, unlock, comments, minimize, pin, labels, assignees, reactions, sub-issues, blocked-by, pin issue, issue types, transfer to a second throwaway repository, delete), and reads of `Repository.issues` with every argument (`states`, `orderBy`, `filterBy`, `first` 100 and 101, `last`, `after` and a bad cursor), `issue`, `issueOrPullRequest`, comments, `timelineItems` (with `itemTypes`), labels, milestones, issue types, `search(type: ISSUE)`, `viewer.issues`, `node` and `nodes`, as admin, bravo and charlie.
+- Both scenarios have `Milestone` 2. Replayed: 0 unexplained. The values the twin can't give are declared as one cause per scenario (`declarations_050_milestone2.go`: no plain issues); milestone 2's block reads 86,954 values compared, 15,484 matched. Coverage: 61 of the 65 REST operations have a recorded call in both versions; the other four are below.
+
+**What the captures showed** (not yet in a doc of its own; implementing cards should read the recordings):
+
+- **charlie's content is invisible to everyone else.** Its issue is created (201) and it can read its own, but admin and bravo get 404 for it and GraphQL says "Could not resolve to a node" (`closeIssue`, `minimizeComment` and the like fail for admin). A flagged account's content is shadowed, so `author_association` and non-member authorship were not recorded as others see them. Declared as the flagged-account cause when the twin implements it.
+- **User accounts have no issue types**: `GET /user/issue-types` answers 403 "Must have admin rights to Repository." to admin and bravo, so its create, update and delete are moved to `out` in `rest.rules` (65 in, 3 out).
+- admin's token (`admin:org`, `repo`, `gist`, `delete_repo`) lacks the scope for GraphQL `createIssueType`; REST create and update work.
+- A locked issue refuses a non-collaborator's comment with 403 "Unable to create comment because issue is locked."; a collaborator with write may comment.
+- Anonymous GraphQL is 403 "API rate limit exceeded" (not the usual refusal) once the machine's 60 anonymous REST requests an hour are spent; the capture's anon budget is 38 requests across both versions, and something else on the machine had spent 53 in the hour before (the run waited for the window to reset).
+
+**Not recorded yet:**
+
+| Operation or surface | Why |
+| --- | --- |
+| `issues/list-dependencies-blocking` in 2026-03-10 | the anonymous budget ran out in the second pass; ask as `admin` or `bravo` |
+| Every operation as the read-only member, the outside collaborator and the Apps | `delta`, `outsider` and the writer App (card 046), the reader App (1Password) |
+| The permitted case of four GraphQL mutations: `unmarkIssueAsDuplicate`, `minimizeComment`, `unminimizeComment` (admin could not see charlie's issue and comment), and `createIssueType` (scope); `closeIssue` as a duplicate and `reopenIssue` of charlie's issue failed for the same reason | re-run with bravo's issues; `createIssueType` needs a token with `write:org` |
+| Issue transfer by REST (no operation), the writer App as an author, the non-member's _visible_ comment | card 046's personas |
+| GraphQL field-by-field reads per type (`graphql.txt`'s 563 fields) | the queries read the core fields only |
+| Timeline events for rename, cross-reference, mention and subscription by other actors; issue templates; pinned issues list; `since` on events | not asked yet |
+
+**Next batch**, in order:
+
+1. After card 046 (or on 2026-12-04 14:15Z, when the invitation limit clears and alpha is a member again): re-run `issues-rest.sh` and `issues-graphql.sh` with alpha as the member viewer and delta as the read-only member, and add the Apps; keep the first runs, which hold what an owner-alpha and a flagged charlie see.
+2. Re-run the four unrecorded operations above as admin; fix `issues-graphql.sh` so the duplicate and minimize steps use a visible author (bravo), and give `createIssueType` a token with `write:org`.
+3. A field-by-field GraphQL read per milestone 2 type, as the owner and the reader App.
+4. Then card 050's remaining scope: nothing else in `rest.txt`; the `later` previews (`artifacts`, `issue-field-values`, `relates_to`, suggestions) can be probed as admin and moved in or out.

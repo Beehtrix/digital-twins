@@ -1,0 +1,179 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:07:58Z",
+  "persona": "bravo",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <bravo token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "mutation AddComment($i: AddCommentInput!) { addComment(input: $i) { clientMutationId commentEdge { cursor node { id databaseId body bodyText createdAt updatedAt lastEditedAt url author { login } authorAssociation isMinimized minimizedReason viewerCanUpdate viewerCanDelete viewerCanMinimize reactions { totalCount } issue { number } } } subject { ... on Issue { number comments { totalCount } updatedAt } } } }",
+      "variables": {
+        "i": {
+          "subjectId": "I_kwDOWFoQwM8AAAABk55xTw",
+          "body": "A comment by a collaborator."
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:07:59 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4964"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796313635"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "36"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "FFCF:3D3F54:17F12:25C0E:6B1185CE"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "addComment": {
+          "clientMutationId": null,
+          "commentEdge": {
+            "cursor": "Y3Vyc29yOnYyOpHPAAAAAbgJzJI=",
+            "node": {
+              "id": "IC_kwDOWFoQwM8AAAABuAnMkg",
+              "databaseId": 7382617234,
+              "body": "A comment by a collaborator.",
+              "bodyText": "A comment by a collaborator.",
+              "createdAt": "2026-12-03T15:07:59Z",
+              "updatedAt": "2026-12-03T15:07:59Z",
+              "lastEditedAt": null,
+              "url": "https://github.com/ghtwin-lab/cap-gqli-20261203t150556z/issues/1#issuecomment-7382617234",
+              "author": {
+                "login": "ghtwin-bravo"
+              },
+              "authorAssociation": "MEMBER",
+              "isMinimized": false,
+              "minimizedReason": null,
+              "viewerCanUpdate": true,
+              "viewerCanDelete": true,
+              "viewerCanMinimize": true,
+              "reactions": {
+                "totalCount": 0
+              },
+              "issue": {
+                "number": 1
+              }
+            }
+          },
+          "subject": {
+            "number": 1,
+            "comments": {
+              "totalCount": 2
+            },
+            "updatedAt": "2026-12-03T15:07:59Z"
+          }
+        }
+      }
+    }
+  }
+}

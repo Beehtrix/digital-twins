@@ -1,0 +1,194 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:16:23Z",
+  "persona": "admin",
+  "request": {
+    "method": "PATCH",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/comments/7382852689",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "body": "The owner edits their comment."
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:16:24 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "1747"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"867e3c70067ad22faf8346e06da4ac2d21ab299064de609c34c7bde15c4e7535\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4605"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796311095"
+      ],
+      [
+        "x-ratelimit-used",
+        "395"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C146:184CAD:588C8:8C83C:6B1187C7"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/comments/7382852689",
+      "html_url": "https://github.com/ghtwin-lab/cap-iss-20261203t151350z/issues/1#issuecomment-7382852689",
+      "issue_url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/1",
+      "id": 7382852689,
+      "node_id": "IC_kwDOWFo2X88AAAABuA1kUQ",
+      "user": {
+        "login": "ghtwin-admin",
+        "id": 362305765,
+        "node_id": "U_kgDOFZhY5Q",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362305765?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ghtwin-admin",
+        "html_url": "https://github.com/ghtwin-admin",
+        "followers_url": "https://api.github.com/users/ghtwin-admin/followers",
+        "following_url": "https://api.github.com/users/ghtwin-admin/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ghtwin-admin/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ghtwin-admin/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ghtwin-admin/subscriptions",
+        "organizations_url": "https://api.github.com/users/ghtwin-admin/orgs",
+        "repos_url": "https://api.github.com/users/ghtwin-admin/repos",
+        "events_url": "https://api.github.com/users/ghtwin-admin/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ghtwin-admin/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created_at": "2026-12-03T15:16:10Z",
+      "updated_at": "2026-12-03T15:16:23Z",
+      "body": "The owner edits their comment.",
+      "author_association": "MEMBER",
+      "pin": null,
+      "reactions": {
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-iss-20261203t151350z/issues/comments/7382852689/reactions",
+        "total_count": 0,
+        "+1": 0,
+        "-1": 0,
+        "laugh": 0,
+        "hooray": 0,
+        "confused": 0,
+        "heart": 0,
+        "rocket": 0,
+        "eyes": 0
+      },
+      "performed_via_github_app": null,
+      "minimized": null
+    }
+  }
+}

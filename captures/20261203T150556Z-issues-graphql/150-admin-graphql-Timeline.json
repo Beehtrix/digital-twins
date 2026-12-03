@@ -1,0 +1,307 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:10:51Z",
+  "persona": "admin",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "query Timeline { repository(owner: \"ghtwin-lab\", name: \"cap-gqli-20261203t150556z\") { issue(number: 1) { timelineItems(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name } } ... on UnlabeledEvent { createdAt label { name } } ... on AssignedEvent { createdAt assignee { ... on User { login } } } ... on UnassignedEvent { createdAt } ... on ClosedEvent { createdAt stateReason actor { login } } ... on ReopenedEvent { createdAt stateReason } ... on LockedEvent { createdAt lockReason } ... on UnlockedEvent { createdAt } ... on MilestonedEvent { createdAt milestoneTitle } ... on DemilestonedEvent { milestoneTitle } ... on RenamedTitleEvent { previousTitle currentTitle } ... on IssueComment { id body } ... on IssueTypeAddedEvent { createdAt } ... on SubIssueAddedEvent { createdAt } ... on BlockedByAddedEvent { createdAt } ... on PinnedEvent { createdAt } ... on MarkedAsDuplicateEvent { createdAt } ... on CommentDeletedEvent { createdAt } ... on ReferencedEvent { createdAt } ... on MentionedEvent { createdAt } ... on SubscribedEvent { createdAt } } } } } }",
+      "variables": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:10:52 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4985"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796313525"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "15"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "C047:184CAD:45992:6F087:6B11867B"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "repository": {
+          "issue": {
+            "timelineItems": {
+              "totalCount": 32,
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": "Y3Vyc29yOnYyOpPPAAABojx0SsABqzM4MTAyOTI0Njc2"
+              },
+              "nodes": [
+                {
+                  "__typename": "MilestonedEvent",
+                  "createdAt": "2026-12-03T15:06:17Z",
+                  "milestoneTitle": "Milestone one"
+                },
+                {
+                  "__typename": "AssignedEvent",
+                  "createdAt": "2026-12-03T15:06:17Z",
+                  "assignee": {
+                    "login": "ghtwin-bravo"
+                  }
+                },
+                {
+                  "__typename": "LabeledEvent",
+                  "createdAt": "2026-12-03T15:06:20Z",
+                  "actor": {
+                    "login": "ghtwin-bravo"
+                  },
+                  "label": {
+                    "name": "bug"
+                  }
+                },
+                {
+                  "__typename": "MentionedEvent",
+                  "createdAt": "2026-12-03T15:06:20Z"
+                },
+                {
+                  "__typename": "SubscribedEvent",
+                  "createdAt": "2026-12-03T15:06:21Z"
+                },
+                {
+                  "__typename": "RenamedTitleEvent",
+                  "previousTitle": "Bravo's issue",
+                  "currentTitle": "Bravo's issue, retitled"
+                },
+                {
+                  "__typename": "UnlabeledEvent",
+                  "createdAt": "2026-12-03T15:06:51Z",
+                  "label": {
+                    "name": "bug"
+                  }
+                },
+                {
+                  "__typename": "LabeledEvent",
+                  "createdAt": "2026-12-03T15:06:51Z",
+                  "actor": {
+                    "login": "ghtwin-bravo"
+                  },
+                  "label": {
+                    "name": "documentation"
+                  }
+                },
+                {
+                  "__typename": "UnassignedEvent",
+                  "createdAt": "2026-12-03T15:06:55Z"
+                },
+                {
+                  "__typename": "AssignedEvent",
+                  "createdAt": "2026-12-03T15:06:55Z",
+                  "assignee": {
+                    "login": "ghtwin-admin"
+                  }
+                },
+                {
+                  "__typename": "DemilestonedEvent",
+                  "milestoneTitle": "Milestone one"
+                },
+                {
+                  "__typename": "IssueTypeAddedEvent",
+                  "createdAt": "2026-12-03T15:07:03Z"
+                },
+                {
+                  "__typename": "LockedEvent",
+                  "createdAt": "2026-12-03T15:07:41Z",
+                  "lockReason": "OFF_TOPIC"
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_kwDOWFoQwM8AAAABuAm1vA",
+                  "body": "a collaborator comments on a locked issue"
+                },
+                {
+                  "__typename": "UnlockedEvent",
+                  "createdAt": "2026-12-03T15:07:51Z"
+                },
+                {
+                  "__typename": "LockedEvent",
+                  "createdAt": "2026-12-03T15:07:55Z",
+                  "lockReason": null
+                },
+                {
+                  "__typename": "UnlockedEvent",
+                  "createdAt": "2026-12-03T15:07:57Z"
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_kwDOWFoQwM8AAAABuAnMkg",
+                  "body": "An edited comment."
+                },
+                {
+                  "__typename": "IssueCommentPinnedEvent"
+                },
+                {
+                  "__typename": "IssueCommentUnpinnedEvent"
+                },
+                {
+                  "__typename": "CommentDeletedEvent",
+                  "createdAt": "2026-12-03T15:08:22Z"
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_kwDOWFoQwM8AAAABuAoENw",
+                  "body": "A comment that stays."
+                },
+                {
+                  "__typename": "LabeledEvent",
+                  "createdAt": "2026-12-03T15:08:47Z",
+                  "actor": {
+                    "login": "ghtwin-admin"
+                  },
+                  "label": {
+                    "name": "gql-a-renamed"
+                  }
+                },
+                {
+                  "__typename": "UnlabeledEvent",
+                  "createdAt": "2026-12-03T15:08:49Z",
+                  "label": {
+                    "name": "gql-a-renamed"
+                  }
+                },
+                {
+                  "__typename": "SubIssueAddedEvent",
+                  "createdAt": "2026-12-03T15:09:22Z"
+                },
+                {
+                  "__typename": "SubIssueAddedEvent",
+                  "createdAt": "2026-12-03T15:09:24Z"
+                },
+                {
+                  "__typename": "SubIssueRemovedEvent"
+                },
+                {
+                  "__typename": "SubIssueRemovedEvent"
+                },
+                {
+                  "__typename": "BlockingAddedEvent"
+                },
+                {
+                  "__typename": "BlockingRemovedEvent"
+                },
+                {
+                  "__typename": "PinnedEvent",
+                  "createdAt": "2026-12-03T15:09:42Z"
+                },
+                {
+                  "__typename": "UnpinnedEvent"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

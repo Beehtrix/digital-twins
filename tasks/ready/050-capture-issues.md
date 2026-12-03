@@ -27,3 +27,11 @@ The twin serves an issue only as a pull request's issue facet; a plain issue is 
 
 - [ ] Every in-scope operation of milestone 2 has captured exchanges for the viewer kinds card 047 asks for, or a note saying why not.
 - [ ] `mise run check` passes with the new recordings in.
+
+## Progress
+
+2026-12-04 (part 1, on the accounts that exist: `admin`, `bravo`, `charlie`, `anon`; alpha not used, it is an owner until the invitation limit clears; no App viewers, no `delta` or `outsider`):
+
+- Two scenarios, each in a throwaway repository: `issues-rest` (627 exchanges, both REST API versions) and `issues-graphql` (157 exchanges, all 38 mutations and the reads), with `Milestone` 2 in `Scenarios()`, lab chapters (a repository's creation, collaborator and deletion) and one declared cause, `declarations_050_milestone2.go`. `mise run fidelity` is green: 0 unexplained.
+- 61 of the 65 in-scope REST operations are recorded in both versions. `users/create-issue-type-for-authenticated-user`, `update` and `delete` moved to `out` (a user has no issue types: 403), the scope is now 65 in, 3 out, 15 later.
+- What remains and the next batch, with the findings (flagged charlie's content is invisible to others): [raw captures, card 050 progress](../../docs/raw-captures.md#card-050-progress).

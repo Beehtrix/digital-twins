@@ -1,0 +1,172 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:08:00Z",
+  "persona": "charlie",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/graphql",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <charlie token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "query": "mutation AddComment($i: AddCommentInput!) { addComment(input: $i) { clientMutationId commentEdge { cursor node { id databaseId body bodyText createdAt updatedAt lastEditedAt url author { login } authorAssociation isMinimized minimizedReason viewerCanUpdate viewerCanDelete viewerCanMinimize reactions { totalCount } issue { number } } } } }",
+      "variables": {
+        "i": {
+          "subjectId": "I_kwDOWFoQwM8AAAABk55xTw",
+          "body": "A comment by a flagged non-member."
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:08:01 GMT"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "vary",
+        "Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "repo"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-github-media-type",
+        "github.v4; format=json"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4972"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796313641"
+      ],
+      [
+        "x-ratelimit-resource",
+        "graphql"
+      ],
+      [
+        "x-ratelimit-used",
+        "28"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "FFD0:1D234C:13D12:20F04:6B1185D0"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "data": {
+        "addComment": {
+          "clientMutationId": null,
+          "commentEdge": {
+            "cursor": "Y3Vyc29yOnYyOpHPAAAAAbgJ0P4=",
+            "node": {
+              "id": "IC_kwDOWFoQwM8AAAABuAnQ_g",
+              "databaseId": 7382618366,
+              "body": "A comment by a flagged non-member.",
+              "bodyText": "A comment by a flagged non-member.",
+              "createdAt": "2026-12-03T15:08:01Z",
+              "updatedAt": "2026-12-03T15:08:01Z",
+              "lastEditedAt": null,
+              "url": "https://github.com/ghtwin-lab/cap-gqli-20261203t150556z/issues/1#issuecomment-7382618366",
+              "author": {
+                "login": "ghtwin-charlie"
+              },
+              "authorAssociation": "NONE",
+              "isMinimized": false,
+              "minimizedReason": null,
+              "viewerCanUpdate": true,
+              "viewerCanDelete": true,
+              "viewerCanMinimize": true,
+              "reactions": {
+                "totalCount": 0
+              },
+              "issue": {
+                "number": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

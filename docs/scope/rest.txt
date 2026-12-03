@@ -470,7 +470,7 @@ in     read   users/list  GET /users
 in     read   users/get-by-username  GET /users/{username}
 in     read   users/get-context-for-user  GET /users/{username}/hovercard
 
-## Milestone 2: Issues (68 in, 0 out, 15 later)
+## Milestone 2: Issues (65 in, 3 out, 15 later)
 
 ### issues/artifacts
 later  read   issues/list-issue-artifacts  GET /repos/{owner}/{repo}/issues/{issue_number}/artifacts  # preview; availability on Free unverified
@@ -583,9 +583,9 @@ in     read   search/labels  GET /search/labels
 
 ### users/issue-types
 in     self   users/list-issue-types-for-authenticated-user  GET /user/issue-types
-in     self   users/create-issue-type-for-authenticated-user  POST /user/issue-types
-in     self   users/delete-issue-type-for-authenticated-user  DELETE /user/issue-types/{issue_type_id}
-in     self   users/update-issue-type-for-authenticated-user  PUT /user/issue-types/{issue_type_id}
+out    self   users/create-issue-type-for-authenticated-user  POST /user/issue-types  # a user account has no issue types: GitHub answers 403 "Must have admin rights to Repository." to the list (card 050, captured 2026-12-03)
+out    self   users/delete-issue-type-for-authenticated-user  DELETE /user/issue-types/{issue_type_id}  # as the create
+out    self   users/update-issue-type-for-authenticated-user  PUT /user/issue-types/{issue_type_id}  # as the create
 
 ## Milestone 3: Git database (35 in, 0 out, 42 later)
 
