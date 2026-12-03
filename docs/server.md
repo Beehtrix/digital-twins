@@ -57,7 +57,20 @@ What works, from `cmd/github-twin/gh_test.go`, which runs the pinned gh (`mise.t
 | `gh pr status` | not implemented: `Query.search`, `Commit.statusCheckRollup`, `PullRequest.baseRef` |
 | `gh issue list` | not implemented: `Repository.issues` |
 
-`scripts/gh-queries.sh` keeps every GraphQL query gh sends in `internal/github/graphql/testdata/gh-queries.json` (card 039), and `scripts/gh-differential.sh` runs the same commands against the test org and the twin's lab world for card 045.
+`scripts/gh-queries.sh` keeps every GraphQL query gh sends in `internal/github/graphql/testdata/gh-queries.json` (card 039), and `scripts/gh-differential.sh` runs the same commands against the test org and the twin's lab world for card 045 (below).
+
+### gh against the lab, GitHub and the twin
+
+`cmd/github-twin/testdata/gh-differential` is what gh 2.105.0 printed on 2026-12-03 against `ghtwin-lab` as alpha, bravo, admin and charlie (`scripts/gh-differential.sh github DIR`, the only step that needs the personas' logins), saved raw: stdout, stderr and exit status of 20 commands each. `TestGhDifferential` (in `mise run check`, with the pinned gh) runs the script's twin side, which serves the lab world and runs the same commands as the same accounts, and compares each file after normalising timestamps (by format, so their order isn't compared), commit SHAs, node IDs and noreply emails' numbers. 48 of 80 commands agree (four of them as the same error: charlie can't see `private-sandbox`); 32 are declared in the test (`declaredGhDiffs`), 8 per persona.
+
+| Declared | Twin says | Root cause |
+| --- | --- | --- |
+| `repo view` (default) | `repos/get-readme` not implemented | backlog: repository-contents-api |
+| `pr status` | `Query.search`, `Commit.statusCheckRollup`, `PullRequest.baseRef` | search and checks aren't domains |
+| `pr view`, `--comments` (default forms) | `Commit.statusCheckRollup` | checks aren't a domain ([checks-domain](../tasks/backlog/checks-domain.md)) |
+| `pr checks` | `Commit.statusCheckRollup`; GitHub says "no checks reported", both exit 1 | the same |
+
+What is not compared: commit SHAs (the lab world's commits are the twin's own, so `ls-remote` shows different SHAs; diffs and blob hashes agree) and timestamps' values (`pushedAt` differs by a second, from the twin's replayed push). git's `warning: redirecting to` note on the twin's clone is dropped: curl sees 200, not a redirect, so it comes from the harness's token-bearing `insteadOf` URL (believed, not traced). To re-record: `scripts/gh-differential.sh github DIR`, copy `DIR/github` over the testdata and review the diff.
 
 ## Layout
 

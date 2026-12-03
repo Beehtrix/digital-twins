@@ -1,0 +1,8 @@
+diff --git a/capture/fork-20261202T041227Z.txt b/capture/fork-20261202T041227Z.txt
+new file mode 100644
+index 0000000..ed9ea44
+--- /dev/null
++++ b/capture/fork-20261202T041227Z.txt
+@@ -0,0 +1,2 @@
++from a fork
++again

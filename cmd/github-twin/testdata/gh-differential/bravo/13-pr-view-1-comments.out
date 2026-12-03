@@ -1,0 +1,35 @@
+author:	ghtwin-bravo
+association:	member
+edited:	false
+status:	commented
+--
+Review body, edited.
+--
+author:	ghtwin-bravo
+association:	member
+edited:	false
+status:	approved
+--
+
+--
+author:	ghtwin-admin
+association:	member
+edited:	false
+status:	dismissed
+--
+Changes, please.
+--
+author:	ghtwin-admin
+association:	member
+edited:	false
+status:	commented
+--
+Just a comment.
+--
+author:	ghtwin-bravo
+association:	member
+edited:	false
+status:	none
+--
+A comment after the merge.
+--
