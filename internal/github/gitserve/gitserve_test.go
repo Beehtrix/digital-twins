@@ -8,12 +8,15 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -92,7 +95,7 @@ func runGit(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
 	cmd := exec.CommandContext(context.Background(), "git", args...) //nolint:gosec // G204: a test running git with arguments it chose
 	cmd.Dir = dir
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0"}
+	cmd.Env = gitEnv(dir)
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
@@ -100,6 +103,12 @@ func runGit(t *testing.T, dir string, args ...string) (string, error) {
 		return out.String() + errb.String(), fmt.Errorf("git %s: %w\n%s", strings.Join(args, " "), err, errb.String())
 	}
 	return out.String(), nil
+}
+
+// gitEnv is the git client's environment: no configuration of the
+// machine's and no prompts.
+func gitEnv(dir string) []string {
+	return []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0"}
 }
 
 func mustGit(t *testing.T, dir string, args ...string) string {
@@ -201,9 +210,17 @@ type commitInGit struct {
 	message             string
 }
 
+// commitFormat is how readCommit and readCommits have git print a commit.
+const commitFormat = "%P%x00%an <%ae>%x00%cn <%ce>%x00%aI%x00%cI%x00%B"
+
 func readCommit(t *testing.T, dir, sha string) commitInGit {
 	t.Helper()
-	out := mustGit(t, dir, "log", "-1", "--format=%P%x00%an <%ae>%x00%cn <%ce>%x00%aI%x00%cI%x00%B", sha)
+	return parseCommit(t, sha, mustGit(t, dir, "log", "-1", "--format="+commitFormat, sha))
+}
+
+// parseCommit reads a commit git printed with commitFormat.
+func parseCommit(t *testing.T, sha, out string) commitInGit {
+	t.Helper()
 	parts := strings.SplitN(out, "\x00", 6)
 	if len(parts) != 6 {
 		t.Fatalf("commit %s: %q", sha, out)
@@ -249,55 +266,87 @@ func cloneable() []cloneCase {
 // request's head (refs/pull/N/head, headRefOid), an open one's branches, a
 // merged one's merge commit, and every commit of every pull request and every
 // merge commit (SHA, parents, author and committer, their dates, the message).
+// Each repository is cloned and checked in a parallel subtest of its own.
 func TestCloneAgreesWithAPIs(t *testing.T) {
+	t.Parallel()
 	g := newGitTwin(t)
-	if checked := g.agree(cloneable()); checked < 30 {
-		t.Errorf("only %d commits compared; the base world has more", checked)
-	}
 	story, err := world.StoryJSONL("old-commit-dates")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := serveSeed(t, story, t.TempDir(), true).agree([]cloneCase{{"acme/history", world.Owner}}); n < 4 {
-		t.Errorf("only %d commits compared in acme/history", n)
+	h := serveSeed(t, story, t.TempDir(), true)
+	var checked, history atomic.Int64
+	// A test's cleanup runs once its parallel subtests have finished.
+	t.Cleanup(func() {
+		if n := checked.Load(); n < 30 {
+			t.Errorf("only %d commits compared; the base world has more", n)
+		}
+		if n := history.Load(); n < 4 {
+			t.Errorf("only %d commits compared in acme/history", n)
+		}
+	})
+	for _, c := range cloneable() {
+		t.Run(c.repo, func(t *testing.T) {
+			t.Parallel()
+			checked.Add(int64(g.with(t).agree(c)))
+		})
 	}
+	t.Run("acme/history", func(t *testing.T) {
+		t.Parallel()
+		history.Add(int64(h.with(t).agree(cloneCase{"acme/history", world.Owner})))
+	})
 }
 
-// clone is one repository cloned for the agreement checks.
+// with is the twin for a subtest: the same server, failing t.
+func (g *gitTwin) with(t *testing.T) *gitTwin {
+	t.Helper()
+	c := *g
+	c.t = t
+	return &c
+}
+
+// clone is one repository cloned for the agreement checks. What the APIs say
+// of its commits is collected as the checks run (want, need) and compared
+// with the clone at the end (verify), with two runs of git, not two a commit.
 type clone struct {
-	repo, token, dir string
-	refs             map[string]string
+	repo, token, dir, head string
+	refs                   map[string]string
+	wants                  []commitWant
+	needs                  []commitNeed
 }
 
-// agree clones each repository and compares it with the APIs, returning how
+// commitWant is what an API says of a commit.
+type commitWant struct {
+	api, sha string
+	want     apiCommit
+}
+
+// commitNeed is a commit an API names that must be in the clone, and the
+// error if it isn't.
+type commitNeed struct{ sha, missing string }
+
+// agree clones a repository and compares it with the APIs, returning how
 // many commits it compared.
-func (g *gitTwin) agree(cases []cloneCase) int {
-	checked := 0
-	for _, c := range cases {
-		token := world.Token(c.viewer)
-		dir := g.mirror(c.repo, token)
-		mustGit(g.t, dir, "fsck", "--strict")
-		cl := clone{repo: c.repo, token: token, dir: dir, refs: refs(g.t, dir)}
-		n, pulls := g.agreeREST(cl)
-		checked += n + g.agreeGraphQL(cl, pulls)
-	}
-	return checked
-}
-
-// head is the branch the clone's HEAD names.
-func (g *gitTwin) head(cl clone) string {
-	g.t.Helper()
-	return strings.TrimPrefix(strings.TrimSpace(mustGit(g.t, cl.dir, "symbolic-ref", "HEAD")), "refs/heads/")
+func (g *gitTwin) agree(c cloneCase) int {
+	token := world.Token(c.viewer)
+	dir := g.mirror(c.repo, token)
+	mustGit(g.t, dir, "fsck", "--strict")
+	cl := &clone{repo: c.repo, token: token, dir: dir, refs: refs(g.t, dir),
+		head: strings.TrimPrefix(strings.TrimSpace(mustGit(g.t, dir, "symbolic-ref", "HEAD")), "refs/heads/")}
+	n, pulls := g.agreeREST(cl)
+	n += g.agreeGraphQL(cl, pulls)
+	g.verify(cl)
+	return n
 }
 
 // agreeREST compares the clone with REST, returning how many commits it
 // compared and how many pull requests REST lists.
-func (g *gitTwin) agreeREST(cl clone) (int, int) {
+func (g *gitTwin) agreeREST(cl *clone) (int, int) {
 	t := g.t
 	t.Helper()
 	repo := g.rest("/repos/"+cl.repo, cl.token)
-	if def := str(repo, "default_branch"); g.head(cl) != def || cl.refs["refs/heads/"+def] == "" {
-		t.Errorf("%s: HEAD names %s, default_branch %s (in the clone: %v)", cl.repo, g.head(cl), def, cl.refs["refs/heads/"+def] != "")
+	if def := str(repo, "default_branch"); cl.head != def || cl.refs["refs/heads/"+def] == "" {
+		t.Errorf("%s: HEAD names %s, default_branch %s (in the clone: %v)", cl.repo, cl.head, def, cl.refs["refs/heads/"+def] != "")
 	}
 	checked := 0
 	pulls := list(map[string]any{"l": g.rest("/repos/"+cl.repo+"/pulls?state=all&per_page=100", cl.token)}, "l")
@@ -311,24 +360,23 @@ func (g *gitTwin) agreeREST(cl clone) (int, int) {
 		}
 		// base.sha is the base's tip when the pull request was opened
 		// (captured, card 031), so it is in the clone, not always the tip.
-		if base := str(p, "base", "sha"); !hasCommit(t, cl.dir, base) {
-			t.Errorf("%s#%s: base.sha %s isn't in the clone", cl.repo, n, base)
-		}
-		if mc := str(p, "merge_commit_sha"); str(p, "merged_at") != "" && !hasCommit(t, cl.dir, mc) {
-			t.Errorf("%s#%s: merge commit %s isn't in the clone", cl.repo, n, mc)
+		base := str(p, "base", "sha")
+		cl.needs = append(cl.needs, commitNeed{base, fmt.Sprintf("%s#%s: base.sha %s isn't in the clone", cl.repo, n, base)})
+		if mc := str(p, "merge_commit_sha"); str(p, "merged_at") != "" {
+			cl.needs = append(cl.needs, commitNeed{mc, fmt.Sprintf("%s#%s: merge commit %s isn't in the clone", cl.repo, n, mc)})
 		}
 		for _, rc := range list(map[string]any{"l": g.rest("/repos/"+cl.repo+"/pulls/"+n+"/commits?per_page=100", cl.token)}, "l") {
 			parents := make([]string, 0, len(list(rc, "parents")))
 			for _, pp := range list(rc, "parents") {
 				parents = append(parents, str(pp, "sha"))
 			}
-			g.agreeOne(cl, "REST", str(rc, "sha"), apiCommit{
+			cl.wants = append(cl.wants, commitWant{"REST", str(rc, "sha"), apiCommit{
 				parents:   parents,
 				author:    str(rc, "commit", "author", "name") + " <" + str(rc, "commit", "author", "email") + ">",
 				committer: str(rc, "commit", "committer", "name") + " <" + str(rc, "commit", "committer", "email") + ">",
 				authored:  str(rc, "commit", "author", "date"), committed: str(rc, "commit", "committer", "date"),
 				message: str(rc, "commit", "message"),
-			})
+			}})
 			checked++
 		}
 	}
@@ -337,7 +385,7 @@ func (g *gitTwin) agreeREST(cl clone) (int, int) {
 
 // agreeGraphQL compares the clone with GraphQL, returning how many merge
 // commits it compared (the pull requests' own commits REST has counted).
-func (g *gitTwin) agreeGraphQL(cl clone, restPulls int) int {
+func (g *gitTwin) agreeGraphQL(cl *clone, restPulls int) int {
 	t := g.t
 	t.Helper()
 	owner, name, _ := strings.Cut(cl.repo, "/")
@@ -347,8 +395,8 @@ func (g *gitTwin) agreeGraphQL(cl clone, restPulls int) int {
 			commits(first: 100) { nodes { commit { ...C } } } } } } }
 		fragment C on Commit { oid authoredDate committedDate message
 			author { name email } committer { name email } parents(first: 10) { nodes { oid } } }`, cl.token)
-	if def := str(data, "repository", "defaultBranchRef", "name"); g.head(cl) != def {
-		t.Errorf("%s: HEAD names %s, defaultBranchRef %s", cl.repo, g.head(cl), def)
+	if def := str(data, "repository", "defaultBranchRef", "name"); cl.head != def {
+		t.Errorf("%s: HEAD names %s, defaultBranchRef %s", cl.repo, cl.head, def)
 	}
 	pulls := list(data, "repository", "pullRequests", "nodes")
 	if len(pulls) != restPulls {
@@ -361,11 +409,11 @@ func (g *gitTwin) agreeGraphQL(cl clone, restPulls int) int {
 			t.Errorf("%s#%s: refs/pull/%s/head = %s, headRefOid %s", cl.repo, n, n, cl.refs["refs/pull/"+n+"/head"], str(p, "headRefOid"))
 		}
 		if mc := obj(p, "mergeCommit"); mc != nil {
-			g.agreeCommit(cl, mc)
+			cl.wantGraphQL(mc)
 			checked++
 		}
 		for _, node := range list(p, "commits", "nodes") {
-			g.agreeCommit(cl, obj(node, "commit"))
+			cl.wantGraphQL(obj(node, "commit"))
 		}
 	}
 	return checked
@@ -377,56 +425,138 @@ type apiCommit struct {
 	author, committer, authored, committed, message string
 }
 
-// agreeOne compares what an API says of a commit with the clone's.
-func (g *gitTwin) agreeOne(cl clone, api, sha string, want apiCommit) {
-	t := g.t
-	t.Helper()
-	if !hasCommit(t, cl.dir, sha) {
-		t.Errorf("%s: commit %s isn't in the clone", cl.repo, sha)
-		return
-	}
-	gc := readCommit(t, cl.dir, sha)
-	for _, x := range []struct{ what, git, api string }{
-		{"parents", strings.Join(gc.parents, " "), strings.Join(want.parents, " ")},
-		{"author", gc.author, want.author},
-		{"committer", gc.committer, want.committer},
-		{"message", gc.message, want.message},
-	} {
-		if x.git != x.api {
-			t.Errorf("%s %s: %s %q in git, %q in %s", cl.repo, sha, x.what, x.git, x.api, api)
-		}
-	}
-	if !parseTime(t, want.authored).Equal(gc.authored) || !parseTime(t, want.committed).Equal(gc.committed) {
-		t.Errorf("%s %s: dates %s %s in git, %s %s in %s", cl.repo, sha, gc.authored, gc.committed, want.authored, want.committed, api)
-	}
-}
-
-func hasCommit(t *testing.T, dir, sha string) bool {
-	t.Helper()
-	_, err := runGit(t, dir, "cat-file", "-e", sha+"^{commit}")
-	return err == nil
-}
-
-// agreeCommit compares a GraphQL Commit with the clone's.
-func (g *gitTwin) agreeCommit(cl clone, cm any) {
-	g.t.Helper()
+// wantGraphQL notes what a GraphQL Commit says.
+func (cl *clone) wantGraphQL(cm any) {
 	parents := make([]string, 0, len(list(cm, "parents", "nodes")))
 	for _, pp := range list(cm, "parents", "nodes") {
 		parents = append(parents, str(pp, "oid"))
 	}
-	g.agreeOne(cl, "GraphQL", str(cm, "oid"), apiCommit{
+	cl.wants = append(cl.wants, commitWant{"GraphQL", str(cm, "oid"), apiCommit{
 		parents:   parents,
 		author:    str(cm, "author", "name") + " <" + str(cm, "author", "email") + ">",
 		committer: str(cm, "committer", "name") + " <" + str(cm, "committer", "email") + ">",
 		authored:  str(cm, "authoredDate"), committed: str(cm, "committedDate"),
 		message: str(cm, "message"),
-	})
+	}})
+}
+
+// verify compares what the APIs said of the clone's commits with the clone:
+// every commit named is in it, and each one's parents, author, committer,
+// message and dates are the API's.
+func (g *gitTwin) verify(cl *clone) {
+	t := g.t
+	t.Helper()
+	shas := make([]string, 0, len(cl.wants)+len(cl.needs))
+	for _, w := range cl.wants {
+		shas = append(shas, w.sha)
+	}
+	for _, n := range cl.needs {
+		shas = append(shas, n.sha)
+	}
+	oids := commitOIDs(t, cl.dir, shas)
+	for _, n := range cl.needs {
+		if oids[n.sha] == "" {
+			t.Error(n.missing)
+		}
+	}
+	commits := readCommits(t, cl.dir, slices.Collect(maps.Values(oids)))
+	for _, w := range cl.wants {
+		oid := oids[w.sha]
+		if oid == "" {
+			t.Errorf("%s: commit %s isn't in the clone", cl.repo, w.sha)
+			continue
+		}
+		gc := commits[oid]
+		for _, x := range []struct{ what, git, api string }{
+			{"parents", strings.Join(gc.parents, " "), strings.Join(w.want.parents, " ")},
+			{"author", gc.author, w.want.author},
+			{"committer", gc.committer, w.want.committer},
+			{"message", gc.message, w.want.message},
+		} {
+			if x.git != x.api {
+				t.Errorf("%s %s: %s %q in git, %q in %s", cl.repo, w.sha, x.what, x.git, x.api, w.api)
+			}
+		}
+		if !parseTime(t, w.want.authored).Equal(gc.authored) || !parseTime(t, w.want.committed).Equal(gc.committed) {
+			t.Errorf("%s %s: dates %s %s in git, %s %s in %s", cl.repo, w.sha, gc.authored, gc.committed, w.want.authored, w.want.committed, w.api)
+		}
+	}
+}
+
+// commitOIDs asks the clone, in one run of git, which of shas name a commit
+// (as `git cat-file -e <sha>^{commit}` would), and returns each one's object
+// ID; a sha that names none is absent.
+func commitOIDs(t *testing.T, dir string, shas []string) map[string]string {
+	t.Helper()
+	var asked []string
+	var in strings.Builder
+	for _, s := range shas {
+		if s == "" || strings.ContainsAny(s, " \t\r\n") || slices.Contains(asked, s) {
+			continue // "" and whitespace name nothing; each once
+		}
+		asked = append(asked, s)
+		in.WriteString(s + "^{commit}\n")
+	}
+	out := map[string]string{}
+	if len(asked) == 0 {
+		return out
+	}
+	lines := strings.Split(strings.TrimSuffix(gitIn(t, dir, in.String(), "cat-file", "--batch-check"), "\n"), "\n")
+	if len(lines) != len(asked) {
+		t.Fatalf("cat-file --batch-check answered %d lines for %d commits", len(lines), len(asked))
+	}
+	for i, line := range lines {
+		if f := strings.Fields(line); len(f) == 3 && f[1] == "commit" {
+			out[asked[i]] = f[0]
+		}
+	}
+	return out
+}
+
+// readCommits reads commits from a clone, by object ID, in one run of git.
+func readCommits(t *testing.T, dir string, oids []string) map[string]commitInGit {
+	t.Helper()
+	out := map[string]commitInGit{}
+	if len(oids) == 0 {
+		return out
+	}
+	slices.Sort(oids)
+	oids = slices.Compact(oids)
+	args := append([]string{"log", "--no-walk=unsorted", "--format=%H%x00" + commitFormat + "%x1e"}, oids...)
+	for rec := range strings.SplitSeq(mustGit(t, dir, args...), "\x1e") {
+		rec = strings.TrimLeft(rec, "\n")
+		if rec == "" {
+			continue
+		}
+		oid, rest, _ := strings.Cut(rec, "\x00")
+		out[oid] = parseCommit(t, oid, rest)
+	}
+	if len(out) != len(oids) {
+		t.Fatalf("git log read %d of %d commits", len(out), len(oids))
+	}
+	return out
+}
+
+// gitIn is mustGit with stdin.
+func gitIn(t *testing.T, dir, stdin string, args ...string) string {
+	t.Helper()
+	cmd := exec.CommandContext(context.Background(), "git", args...) //nolint:gosec // G204: a test running git with arguments it chose
+	cmd.Dir = dir
+	cmd.Env = gitEnv(dir)
+	cmd.Stdin = strings.NewReader(stdin)
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, errb.String())
+	}
+	return out.String()
 }
 
 // TestProtocolsAndPartialClones checks what real git asks of GitHub: both
 // protocol versions, a shallow clone, a blobless partial clone, and fetching
 // a pull request's head by its ref.
 func TestProtocolsAndPartialClones(t *testing.T) {
+	t.Parallel()
 	g := newGitTwin(t)
 	remote := g.remote("acme/api", "")
 	dir := t.TempDir()
@@ -453,6 +583,7 @@ func TestProtocolsAndPartialClones(t *testing.T) {
 
 // TestWhoMayClone checks who may clone what, with the client.
 func TestWhoMayClone(t *testing.T) {
+	t.Parallel()
 	g := newGitTwin(t)
 	for _, c := range []struct {
 		name, repo, token string
@@ -470,10 +601,13 @@ func TestWhoMayClone(t *testing.T) {
 		{"no such repository: not found", "acme/nope", world.Token(world.Alice), false, "not found"},
 		{"a token nobody issued, private", "acme/ops", "fake-token-nobody", false, "Authentication failed"},
 	} {
-		out, err := runGit(t, t.TempDir(), "ls-remote", g.remote(c.repo, c.token))
-		if (err == nil) != c.ok || !strings.Contains(out, c.says) {
-			t.Errorf("%s: ok %v, output:\n%s", c.name, err == nil, out)
-		}
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			out, err := runGit(t, t.TempDir(), "ls-remote", g.remote(c.repo, c.token))
+			if (err == nil) != c.ok || !strings.Contains(out, c.says) {
+				t.Errorf("ok %v, output:\n%s", err == nil, out)
+			}
+		})
 	}
 }
 
@@ -522,6 +656,7 @@ func answers() []answer {
 }
 
 func TestGitHubsAnswers(t *testing.T) {
+	t.Parallel()
 	g := newGitTwin(t)
 	for _, c := range answers() {
 		req, err := http.NewRequestWithContext(t.Context(), c.method, g.srv.URL+c.path, nil)
@@ -562,6 +697,7 @@ func TestGitHubsAnswers(t *testing.T) {
 // clock's now: a push scheduled for later appears when the clock reaches it,
 // and a force push and a deleted head branch move and remove refs.
 func TestCloneFollowsTheClock(t *testing.T) {
+	t.Parallel()
 	g := newGitTwin(t)
 	alice := world.Token(world.Alice)
 	var open map[string]any
@@ -619,6 +755,7 @@ func TestCloneFollowsTheClock(t *testing.T) {
 // TestSameSeedSameRepositories checks that two twins from one seed write the
 // same bytes: the repositories depend on nothing but the log.
 func TestSameSeedSameRepositories(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
 	}
@@ -642,6 +779,7 @@ func TestSameSeedSameRepositories(t *testing.T) {
 
 // TestGitOff checks that a twin built without a git directory says so.
 func TestGitOff(t *testing.T) {
+	t.Parallel()
 	g := serveSeed(t, world.BaseJSONL(), "", false)
 	status, v := g.do(http.MethodGet, "/acme/api.git/info/refs?service=git-upload-pack", "", nil)
 	if status != http.StatusNotImplemented || !strings.HasPrefix(fmt.Sprint(v), "not implemented: git serving is off") {
@@ -650,6 +788,7 @@ func TestGitOff(t *testing.T) {
 }
 
 func TestMatch(t *testing.T) {
+	t.Parallel()
 	for path, want := range map[string]*gitserve.Request{
 		"/acme/api.git/info/refs":        {Repo: "acme/api", Rest: "info/refs"},
 		"/acme/api/info/refs":            {Repo: "acme/api", Rest: "info/refs"},

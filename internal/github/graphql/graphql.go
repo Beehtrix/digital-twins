@@ -64,7 +64,8 @@ func New(authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reade
 			return
 		}
 		viewer := cred.Viewer
-		ctx := auth.WithCredential(r.Context(), cred)
+		// The request's reads are memoised for its length (prproj.Memo).
+		ctx := prproj.WithMemo(auth.WithCredential(r.Context(), cred))
 		setScopeHeaders(w.Header(), cred)
 		if meters != nil {
 			m, err := meters.For(ctx, r, viewer)

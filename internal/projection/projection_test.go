@@ -262,3 +262,38 @@ func TestReadNeedsAFreshnessFunction(t *testing.T) {
 		t.Errorf("read with a failing freshness function: %v, want ErrStale", err)
 	}
 }
+
+// TestReadNowFollowsEveryRead checks that ReadNow is the moment of the latest
+// Read, as it stays, moves forward and back, across a Rebuild (at the moment
+// of the read before it), and as ReadState
+// reports it.
+func TestReadNowFollowsEveryRead(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	p, err := projection.New(userModule{name: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close() //nolint:errcheck // a test
+	var now time.Time
+	p.Bind(func() (time.Time, error) { return now, nil })
+	t0 := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for i, at := range []time.Time{t0, t0, t0.Add(time.Second), t0.Add(time.Second), t0, t0.Add(time.Hour), {}} {
+		if i == 3 {
+			if err := p.Rebuild([]eventlog.Event{userEvent(1, "x")}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		now = at
+		var got string
+		if err := readDB(t, p).QueryRowContext(ctx, `SELECT `+projection.ReadNow).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if want := projection.FormatTime(at); got != want {
+			t.Errorf("read %d at %s: ReadNow %q, want %q", i, at, got, want)
+		}
+		if _, readAt := p.ReadState(); !readAt.Equal(at) {
+			t.Errorf("read %d at %s: ReadState says %s", i, at, readAt)
+		}
+	}
+}

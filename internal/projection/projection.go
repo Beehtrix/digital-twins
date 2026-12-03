@@ -34,9 +34,6 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
-
-	// The pure Go SQLite driver, no cgo.
-	_ "modernc.org/sqlite"
 )
 
 // Sentinel errors.
@@ -97,6 +94,10 @@ type Projection struct {
 	reads   *stmtCache // the reads' prepared statements on db (stmts.go)
 	applied int64
 	fresh   func() (time.Time, error)
+	// readAt is the read clock as the last Read set it (ReadState), and
+	// readClock what it wrote to temp.read_clock in db ("" for nothing yet).
+	readAt    time.Time
+	readClock string
 }
 
 var _ eventlog.Observer = (*Projection)(nil)
@@ -127,11 +128,8 @@ func (p *Projection) open(ctx context.Context) (*sql.DB, error) {
 	// One in-memory database lives in one connection, so the pool holds exactly
 	// one, which never expires. That also serialises every statement, which is
 	// the single-writer rule. Rows must be fully read (and closed) before the
-	// next statement runs.
-	db, err := sql.Open("sqlite", "file::memory:?_pragma=foreign_keys(1)")
-	if err != nil {
-		return nil, fmt.Errorf("%w: open: %w", ErrDatabase, err)
-	}
+	// next statement runs. The connection keeps the statements it runs (conn.go).
+	db := openDB("file::memory:?_pragma=foreign_keys(1)")
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 	db.SetConnMaxLifetime(0)
@@ -233,7 +231,7 @@ func (p *Projection) Rebuild(events []eventlog.Event) error {
 		}
 	}
 	old, oldReads := p.db, p.reads
-	p.db, p.reads, p.applied = db, newStmtCache(db), fresh.applied
+	p.db, p.reads, p.applied, p.readClock = db, newStmtCache(db), fresh.applied, ""
 	if err := errors.Join(oldReads.close(), old.Close()); err != nil {
 		return fmt.Errorf("%w: close old database: %w", ErrDatabase, err)
 	}
@@ -280,11 +278,23 @@ func (p *Projection) Read(ctx context.Context) (ReadDB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrStale, err)
 	}
-	if _, err := p.reads.ExecContext(ctx, `UPDATE temp.read_clock SET now = ?`, FormatTime(now)); err != nil {
-		return nil, fmt.Errorf("%w: set the read clock: %w", ErrDatabase, err)
+	// Only Read writes the read clock, so it is only written when it moves:
+	// a request reads many times at one moment (card 062).
+	if at := FormatTime(now); at != p.readClock {
+		if _, err := p.reads.ExecContext(ctx, `UPDATE temp.read_clock SET now = ?`, at); err != nil {
+			return nil, fmt.Errorf("%w: set the read clock: %w", ErrDatabase, err)
+		}
+		p.readClock = at
 	}
+	p.readAt = now
 	return p.reads, nil
 }
+
+// ReadState says what the last Read read: the last event applied and the
+// read clock. A read through it depends on nothing else, so two reads made
+// with the same ReadState (and the same arguments) see the same rows. Only
+// call it after Read, before the next Observe or Rebuild.
+func (p *Projection) ReadState() (applied int64, readAt time.Time) { return p.applied, p.readAt }
 
 // Close releases the database.
 func (p *Projection) Close() error {

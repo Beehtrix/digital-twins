@@ -749,11 +749,17 @@ func authorsOf[T any](items []T, id func(T) int64) []int64 {
 // reads the thing with get. A missing or hidden thing is ErrNotFound, and
 // the page get returns must hold exactly it.
 func findOne[T any](ctx context.Context, r *Reader, v Viewer, table string, id int64, get func(e *env, ref PullRef) (projection.Paged[T], error)) (T, error) {
-	var zero T
 	e, err := r.env(ctx, v)
 	if err != nil {
+		var zero T
 		return zero, err
 	}
+	return findOneIn(ctx, e, table, id, get)
+}
+
+// findOneIn is findOne in an env.
+func findOneIn[T any](ctx context.Context, e *env, table string, id int64, get func(e *env, ref PullRef) (projection.Paged[T], error)) (T, error) {
+	var zero T
 	pulls, err := queryAll(ctx, e.db, func(rows *sql.Rows) (int64, error) {
 		var n int64
 		return n, scanErr(rows.Scan(&n))
@@ -1154,10 +1160,24 @@ func (r *Reader) ReviewComments(ctx context.Context, v Viewer, reviewID int64, p
 }
 
 // ReviewCommentByID returns one review comment by database ID, or ErrNotFound.
+// With a Memo in ctx (WithMemo), a comment read again in the same state is
+// the one read before.
 func (r *Reader) ReviewCommentByID(ctx context.Context, v Viewer, id int64) (ReviewComment, error) {
-	return findOne(ctx, r, v, `review_comments`, id, func(e *env, ref PullRef) (projection.Paged[ReviewComment], error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return ReviewComment{}, err
+	}
+	m, key := memoOf(ctx), r.memoKey(v, id)
+	if c, ok := m.reviewComment(key); ok {
+		return c, nil
+	}
+	c, err := findOneIn(ctx, e, `review_comments`, id, func(e *env, ref PullRef) (projection.Paged[ReviewComment], error) {
 		return e.reviewComments(ctx, ref, `c.id = ?`, []any{id}, projection.PageArgs{Size: 1})
 	})
+	if err == nil {
+		m.keepReviewComment(key, c)
+	}
+	return c, err
 }
 
 func (r *Reader) reviewComments(ctx context.Context, v Viewer, table string, id int64, cond string, page projection.PageArgs) (projection.Paged[ReviewComment], error) {

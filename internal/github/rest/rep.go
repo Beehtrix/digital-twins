@@ -3,6 +3,7 @@ package rest
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"reflect"
 	"slices"
@@ -45,7 +46,73 @@ func (o *obj) setIf(ok bool, key string, v any) *obj {
 }
 
 // MarshalJSON writes the keys in order.
+//
+// Nested objs, and lists of them, are written straight into one buffer
+// (appendJSON). Through encoding/json each level's output was checked and
+// compacted again by every level above it, which was a sixth of building a
+// REST body (card 062). The bytes are the same: every value still goes
+// through json.Marshal, which writes compact, escaped JSON. If any value fails
+// to encode, marshalEach makes the error encoding/json always gave.
 func (o *obj) MarshalJSON() ([]byte, error) {
+	if b, ok := o.appendJSON(nil); ok {
+		return b, nil
+	}
+	return o.marshalEach()
+}
+
+// appendJSON appends o's encoding to b, or reports false if a value doesn't
+// encode.
+func (o *obj) appendJSON(b []byte) ([]byte, bool) {
+	b = append(b, '{')
+	for i, k := range o.keys {
+		if i > 0 {
+			b = append(b, ',')
+		}
+		kb, err := json.Marshal(k)
+		if err != nil {
+			return nil, false
+		}
+		b = append(append(b, kb...), ':')
+		var ok bool
+		if b, ok = appendValue(b, o.vals[k]); !ok {
+			return nil, false
+		}
+	}
+	return append(b, '}'), true
+}
+
+// appendValue appends a value's encoding to b: an obj or a list of them as
+// appendJSON writes it, anything else as json.Marshal does.
+func appendValue(b []byte, v any) ([]byte, bool) {
+	switch v := v.(type) {
+	case *obj:
+		if v != nil {
+			return v.appendJSON(b)
+		}
+	case []*obj:
+		if v != nil {
+			b = append(b, '[')
+			for i, e := range v {
+				if i > 0 {
+					b = append(b, ',')
+				}
+				var ok bool
+				if b, ok = appendValue(b, e); !ok {
+					return nil, false
+				}
+			}
+			return append(b, ']'), true
+		}
+	}
+	vb, err := json.Marshal(v)
+	if err != nil {
+		return nil, false
+	}
+	return append(b, vb...), true
+}
+
+// marshalEach is MarshalJSON through json.Marshal for each key and value.
+func (o *obj) marshalEach() ([]byte, error) {
 	var b bytes.Buffer
 	b.WriteByte('{')
 	for i, k := range o.keys {
@@ -109,8 +176,12 @@ func decodeAll[T any, P interface {
 	return out, nil
 }
 
-// diffJSON describes how two JSON documents differ, or "" if they don't.
+// diffJSON describes how two JSON documents differ, or "" if they don't:
+// if json.Unmarshal reads them to values that aren't reflect.DeepEqual.
 func diffJSON(want, got []byte) string {
+	if sameJSON(want, got) {
+		return ""
+	}
 	var w, g any
 	if err := json.Unmarshal(want, &w); err != nil {
 		return err.Error()
@@ -123,6 +194,32 @@ func diffJSON(want, got []byte) string {
 	}
 	return strings.Join(diffPaths("", w, g), "; ")
 }
+
+// sameJSON reports that two documents are the same by their canonical forms
+// (RFC 8785: members sorted, strings and numbers written one way), which is
+// about twice as fast as reading both into Go values and an eighth of the
+// allocations (card 062). It answers true only when json.Unmarshal would read
+// both to values that are reflect.DeepEqual, and false whenever it isn't sure,
+// leaving diffJSON to decide as it always has:
+//
+//   - The canonical form fails on what Unmarshal reads differently: invalid
+//     UTF-8 (which Unmarshal replaces) and a duplicate member (the last wins).
+//   - Numbers are canonical as float64, which is what Unmarshal reads them
+//     as, so two are equal in one exactly when they are in the other, except
+//     past float64's range: canonicalisation clamps those to the largest
+//     float64, where Unmarshal fails, so a document holding the largest
+//     float64 isn't decided here.
+func sameJSON(a, b []byte) bool {
+	ca, cb := jsontext.Value(bytes.Clone(a)), jsontext.Value(bytes.Clone(b))
+	if ca.Canonicalize() != nil || cb.Canonicalize() != nil {
+		return false
+	}
+	return bytes.Equal(ca, cb) && !bytes.Contains(ca, []byte(maxFloat))
+}
+
+// maxFloat is how the canonical form writes the largest float64, and any
+// number past it.
+const maxFloat = "1.7976931348623157e+308"
 
 func diffPaths(path string, want, got any) []string {
 	wm, wok := want.(map[string]any)
