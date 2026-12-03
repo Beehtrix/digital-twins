@@ -5,10 +5,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
 	"github.com/jay-aye-see-kay/digital-twins/internal/genfile"
 )
@@ -77,17 +79,31 @@ func CheckRecordings(root string) error {
 // Run replays every replayed scenario's recording under root against the lab
 // world and explains what it can with the declarations.
 func Run(ctx context.Context, root string) (*Report, error) {
-	seed, err := lab.JSONL()
+	return run(ctx, root, WriteEffects, nil)
+}
+
+// run is Run with the table of implemented writes and a wrapper for the
+// twin's handler given, so a test can implement a write without the server.
+func run(ctx context.Context, root string, effects map[string][]eventlog.Type, wrap func(http.Handler) http.Handler) (*Report, error) {
+	plan, err := lab.NewPlan()
 	if err != nil {
 		return nil, fmt.Errorf("%w: lab world: %w", ErrReplay, err)
 	}
-	world := World{Seed: seed, Tokens: lab.Personas()}
 	decls := Declarations()
 	rep := &Report{Declared: decls, Used: make([]bool, len(decls))}
 	for _, s := range Scenarios() {
 		if s.Skip != "" {
 			rep.Skipped = append(rep.Skipped, s)
 			continue
+		}
+		// The lab without the acts of this capture that the twin's own
+		// writes make: the replay sends those, and feeds the rest of the
+		// lab in between (appending costs the twin a rehearsal each, so
+		// a capture with nothing left out keeps the scheduled seed).
+		seed, left := plan.Without(s.Name, claimed(effects))
+		world := World{
+			Seed: seed, Tokens: lab.Personas(), Wrap: wrap, Feed: left,
+			Implements: func(op string) bool { _, ok := effects[op]; return ok },
 		}
 		f, err := os.Open(s.RecordingPath(root))
 		if err != nil {

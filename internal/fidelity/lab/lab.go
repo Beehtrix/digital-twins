@@ -20,11 +20,14 @@
 package lab
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/consistdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/story"
@@ -82,25 +85,175 @@ type act struct {
 	do func(w *story.World)
 }
 
+// tagged is an act with the chapter it belongs to: the capture ("pr-bumps",
+// as the scenario is named), or Setup for what no capture recorded.
+type tagged struct {
+	act
+	chapter string
+}
+
+// Claimed says whether an event type is one the twin's own write handlers
+// append, so the replay sends the recorded request that causes it (card 053).
+type Claimed func(eventlog.Type) bool
+
 // Tell tells the lab's history from its setup to the last capture.
 func Tell() (*story.World, error) {
-	var acts []act
-	for _, chapter := range [][]act{
-		setup(), prBumps(), reviewDecision(), bumpTiming(), ties(), edges(), diffs(), diffLines(),
+	w, _, err := tell(sorted())
+	return w, err
+}
+
+// Setup is the chapter of what no capture recorded: the accounts, the
+// organisation and its repositories on 2026-11-28.
+const Setup = "setup"
+
+// chapters is every chapter's name (its scenario's) and acts, in order.
+func chapters() []struct {
+	name string
+	acts []act
+} {
+	return []struct {
+		name string
+		acts []act
+	}{
+		{Setup, setup()}, {"pr-bumps", prBumps()}, {"review-decision", reviewDecision()}, {"bump-timing", bumpTiming()},
+		{"ties", ties()}, {"edges", edges()}, {"diffs", diffs()}, {"diff-lines", diffLines()},
 		// 2026-12-02, one file each (card 029). validation and pr-orders only
 		// read, so they have no chapter.
-		mergeGate(),
-		pushLag(),
-		newRepos(),
-		mergeOK(),
-		reviewExtras(),
-		orgReads(),
-		forks(),
-		graphqlShape(),
-	} {
-		acts = append(acts, chapter...)
+		{"merge-gate", mergeGate()},
+		{"push-lag", pushLag()},
+		{"new-repos", newRepos()},
+		{"merge-ok", mergeOK()},
+		{"review-extras", reviewExtras()},
+		{"org-reads", orgReads()},
+		{"forks", forks()},
+		{"graphql-shape", graphqlShape()},
 	}
-	slices.SortStableFunc(acts, func(a, b act) int { return a.at.Compare(b.at) })
+}
+
+// Chapters are the names of the chapters, in order.
+func Chapters() []string {
+	all := chapters()
+	out := make([]string, 0, len(all))
+	for _, c := range all {
+		out = append(out, c.name)
+	}
+	return out
+}
+
+// sorted is every act, in the order the lab tells them: by time, and within
+// one second as the chapters list them.
+func sorted() []tagged {
+	var acts []tagged
+	for _, c := range chapters() {
+		for _, a := range c.acts {
+			acts = append(acts, tagged{a, c.name})
+		}
+	}
+	slices.SortStableFunc(acts, func(a, b tagged) int { return a.at.Compare(b.at) })
+	return acts
+}
+
+// A Plan is the whole lab told once: its seed, and which of the seed's events
+// each act caused, so the seed can be had without some acts.
+type Plan struct {
+	seed  []byte
+	lines [][]byte // the seed's events, one per line
+	acts  []planAct
+}
+
+type planAct struct {
+	chapter string
+	first   int // index of the act's first event in lines
+	types   []eventlog.Type
+}
+
+// NewPlan tells the whole lab.
+func NewPlan() (*Plan, error) {
+	p := &Plan{}
+	w, acts, err := tell(sorted())
+	if err != nil {
+		return nil, err
+	}
+	p.acts = acts
+	if p.seed, err = w.JSONL(); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrTell, err)
+	}
+	p.lines = bytes.Split(bytes.TrimSuffix(p.seed, []byte("\n")), []byte("\n"))
+	return p, nil
+}
+
+// Seed is the lab's seed.
+func (p *Plan) Seed() []byte { return p.seed }
+
+// Without is the seed for replaying one capture's writes: without each act of
+// the chapter whose events are all claimed, because the twin makes those
+// itself when the replay sends the recorded write. An act that tells even one
+// unclaimed event stays whole, so a write that causes several events moves
+// over only when every one is claimed. Other chapters' acts all stay: their
+// writes aren't sent in this replay.
+//
+// The events left keep the IDs they refer to: events refer to what they create
+// by sequence number (a comment's database ID), and the twin gives a live
+// write the number the full telling gave its act, provided the replay appends
+// it in the same place in the order (internal/fidelity feeds the lines and the
+// writes as one stream in time order). A write that lands elsewhere, or
+// isn't made, shifts the numbers of what follows, and the events that refer
+// to them are refused when the replay feeds them. That is loud, and the fix
+// is the act's time, which should be the step's (the response's Date). The
+// lines have no "seq", as a seed may not. changed says whether anything was
+// left out; if not, the seed is the whole lab's and can be loaded as it is,
+// with the later events scheduled.
+func (p *Plan) Without(chapter string, claimed Claimed) (seed []byte, changed bool) {
+	drop := make([]bool, len(p.lines))
+	dropped := false
+	for _, a := range p.acts {
+		if a.chapter != chapter || claimed == nil || len(a.types) == 0 {
+			continue
+		}
+		all := true
+		for _, t := range a.types {
+			all = all && claimed(t)
+		}
+		if !all {
+			continue
+		}
+		for i := range a.types {
+			drop[a.first+i] = true
+		}
+		dropped = true
+	}
+	if !dropped {
+		return p.seed, false
+	}
+	var out bytes.Buffer
+	for i, line := range p.lines {
+		if drop[i] {
+			continue
+		}
+		out.Write(withoutSeq(line))
+		out.WriteByte('\n')
+	}
+	return out.Bytes(), true
+}
+
+// withoutSeq is a seed line without its "seq" (the line is the story's own
+// output, so it parses).
+func withoutSeq(line []byte) []byte {
+	var m map[string]json.RawMessage
+	if json.Unmarshal(line, &m) != nil {
+		return line
+	}
+	delete(m, "seq")
+	kept, err := json.Marshal(m)
+	if err != nil {
+		return line
+	}
+	return kept
+}
+
+// tell tells the acts in order, and returns for each what it caused (the held
+// back creation is settled first, so it belongs to the act that made it).
+func tell(acts []tagged) (*story.World, []planAct, error) {
 	// Every event of an act happens at the act's moment.
 	w := story.New(acts[0].at, story.WithStep(0))
 	// GitHub's delays, as captured (docs/domain-pull-requests.md).
@@ -108,27 +261,35 @@ func Tell() (*story.World, error) {
 		UpdatedAtDelay: bumpDelay, MergeableDelay: int(mergeableAfter / time.Second), MergeablePushDelay: mergeableAfterPush,
 		PushVisibilityDelay: pushVisibleAfter,
 	})
+	var out []planAct
+	seen := 0
 	for _, a := range acts {
 		w.At(a.at)
 		a.do(w)
+		evs, err := w.Events()
+		if err != nil {
+			return nil, nil, fmt.Errorf("%w: %w", ErrTell, err)
+		}
+		types := make([]eventlog.Type, 0, len(evs)-seen)
+		for _, ev := range evs[seen:] {
+			types = append(types, ev.Type())
+		}
+		out = append(out, planAct{chapter: a.chapter, first: seen, types: types})
+		seen = len(evs)
 	}
 	if err := w.Err(); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrTell, err)
+		return nil, nil, fmt.Errorf("%w: %w", ErrTell, err)
 	}
-	return w, nil
+	return w, out, nil
 }
 
 // JSONL is the lab's seed.
 func JSONL() ([]byte, error) {
-	w, err := Tell()
+	p, err := NewPlan()
 	if err != nil {
 		return nil, err
 	}
-	seed, err := w.JSONL()
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrTell, err)
-	}
-	return seed, nil
+	return p.Seed(), nil
 }
 
 // The profile text GitHub shows (the scopes capture).

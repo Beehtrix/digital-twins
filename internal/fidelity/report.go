@@ -70,10 +70,33 @@ func causeOf(d Divergence) string {
 }
 
 // Total is the score over every replayed scenario.
-func (r *Report) Total() Score {
+func (r *Report) Total() Score { return r.score(func(Step) bool { return true }) }
+
+// Reads is the score over the read steps alone.
+func (r *Report) Reads() Score { return r.score(func(s Step) bool { return s.Kind == KindRead }) }
+
+// Writes is the score over the write steps alone. While the twin implements
+// no write it is the share of GitHub's answers a 501 happens to match, and
+// every other value is explained as "not implemented".
+func (r *Report) Writes() Score { return r.score(func(s Step) bool { return s.Kind == KindWrite }) }
+
+func (r *Report) score(keep func(Step) bool) Score {
 	var s Score
 	for _, sc := range r.Scenarios {
 		for _, st := range sc.Steps {
+			if keep(st.Step) {
+				s = s.with(st)
+			}
+		}
+	}
+	return s
+}
+
+// scoreOf is the score of one scenario's steps that keep selects.
+func scoreOf(sc ScenarioResult, keep func(Step) bool) Score {
+	var s Score
+	for _, st := range sc.Steps {
+		if keep(st.Step) {
 			s = s.with(st)
 		}
 	}
@@ -125,6 +148,7 @@ func (r *Report) WriteText(w io.Writer) {
 		}
 		p("%s  %.1f%%  (%d steps, %d values, %d diverged, %d unexplained)\n",
 			sc.Scenario.Name, total.Fidelity(), total.Steps, total.Compared, total.Diverged, total.Unexplained)
+		writeScenarioWrites(p, sc)
 		for _, a := range order {
 			s := areas[a]
 			p("  %6.1f%%  %4d/%-5d  %s\n", s.Fidelity(), s.Compared-s.Diverged, s.Compared, a)
@@ -132,8 +156,11 @@ func (r *Report) WriteText(w io.Writer) {
 		p("\n")
 	}
 	t := r.Total()
-	p("total  %.1f%%  (%d steps, %d values, %d diverged, %d unexplained)\n\n",
+	p("total  %.1f%%  (%d steps, %d values, %d diverged, %d unexplained)\n",
 		t.Fidelity(), t.Steps, t.Compared, t.Diverged, t.Unexplained)
+	r.writeKinds(p)
+	p("  writes are sent to the twin as recorded; each one the twin doesn't implement answers 501, so\n" +
+		"  its values count as diverged and are explained as not implemented (docs/fidelity.md#writes)\n\n")
 	for _, s := range r.Skipped {
 		p("not replayed: %s: %s\n", s.Name, s.Skip)
 	}
@@ -226,4 +253,22 @@ func groupUnexplained(divs []Divergence) []unexplainedGroup {
 	}
 	slices.SortFunc(out, func(a, b unexplainedGroup) int { return cmp.Or(cmp.Compare(b.n, a.n), cmp.Compare(a.key, b.key)) })
 	return out
+}
+
+// writeKinds prints the reads' and the writes' score under the total.
+func (r *Report) writeKinds(p func(string, ...any)) {
+	for _, k := range []struct {
+		name  string
+		score Score
+	}{{"reads", r.Reads()}, {"writes", r.Writes()}} {
+		p("  %-7s %.1f%%  (%d steps, %d values, %d diverged, %d unexplained)\n",
+			k.name, k.score.Fidelity(), k.score.Steps, k.score.Compared, k.score.Diverged, k.score.Unexplained)
+	}
+}
+
+// writeScenarioWrites prints a scenario's writes' score, if it has writes.
+func writeScenarioWrites(p func(string, ...any), sc ScenarioResult) {
+	if w := scoreOf(sc, func(s Step) bool { return s.Kind == KindWrite }); w.Steps > 0 {
+		p("  writes: %.1f%%  (%d steps, %d values, %d diverged)\n", w.Fidelity(), w.Steps, w.Compared, w.Diverged)
+	}
 }

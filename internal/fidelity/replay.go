@@ -35,6 +35,21 @@ type World struct {
 	// POST /_twin/faults before the first step, so a step can compare a
 	// scripted fault with an error GitHub was captured giving.
 	Faults []string
+	// Wrap, when set, wraps the twin's handler, so a test can stand in for a
+	// write operation the twin doesn't implement yet (TestWriteMovesToReplay).
+	Wrap func(http.Handler) http.Handler
+	// Feed holds back every line of Seed dated after the first step, and
+	// appends it through the control plane when the clock reaches it, in
+	// between the steps. It is how the twin's own writes and the lab's
+	// events become one stream in time order (docs/fidelity.md#writes):
+	// events refer to what they create by sequence number, so a live write
+	// has to take the place in the order its lab act would have.
+	Feed bool
+	// Implements says whether the twin implements a write operation (REST's
+	// operationId, GraphQL's Mutation.field). A step whose answer is "not
+	// implemented" for one of them fails the replay: the table of
+	// implemented writes and the server disagree.
+	Implements func(op string) bool
 }
 
 // StepResult is one replayed step: how many of GitHub's values were compared
@@ -47,18 +62,21 @@ type StepResult struct {
 	Twin        []byte // the twin's response body, for diagnosis
 }
 
-// Replay runs a recording's reads against a fresh twin over HTTP, in order,
-// with the twin's clock set to the moment GitHub answered each, and compares
-// every response with GitHub's. Writes are skipped: the world's seed holds
-// them as events. topic names a step's area from its cause.
-
 // WhereRequest is where an unbound divergence is: the request itself.
 const WhereRequest = "request"
 
+// Replay runs a recording's steps against a fresh twin over HTTP, in order,
+// with the twin's clock set to the moment GitHub answered each, and compares
+// every response with GitHub's. A write is sent like a read, as its persona,
+// at its time: if the twin implements it, it makes the event; if not, it
+// answers "not implemented" and the world's seed holds the event the lab
+// told in its place (docs/fidelity.md#writes). topic names a step's area from
+// its cause.
+
 func Replay(ctx context.Context, rec *Recording, world World, topic func(Step) string) ([]StepResult, error) {
-	first, ok := firstRead(rec)
+	first, ok := firstStep(rec)
 	if !ok {
-		return nil, fmt.Errorf("%w: %s has no reads", ErrReplay, rec.Header.Recording)
+		return nil, fmt.Errorf("%w: %s has no steps", ErrReplay, rec.Header.Recording)
 	}
 	r, err := newReplayer(world, first) //nolint:contextcheck // building a twin and its server takes no context: nothing in it is cancellable
 	if err != nil {
@@ -73,11 +91,14 @@ func Replay(ctx context.Context, rec *Recording, world World, topic func(Step) s
 	b := newBinder()
 	var out []StepResult
 	for _, s := range rec.Steps {
-		if s.Kind != KindRead {
-			continue
+		if err := r.feed(ctx, s); err != nil {
+			return nil, fmt.Errorf("%s step %d: %w", rec.Header.Recording, s.N, err)
 		}
 		res, err := r.step(ctx, b, s)
 		if err != nil {
+			return nil, fmt.Errorf("%s step %d: %w", rec.Header.Recording, s.N, err)
+		}
+		if err := r.checkImplemented(res); err != nil {
 			return nil, fmt.Errorf("%s step %d: %w", rec.Header.Recording, s.N, err)
 		}
 		res.Area = topic(s)
@@ -87,25 +108,37 @@ func Replay(ctx context.Context, rec *Recording, world World, topic func(Step) s
 		}
 		out = append(out, res)
 	}
+	if err := r.feedRest(ctx); err != nil {
+		return nil, fmt.Errorf("%s: %w", rec.Header.Recording, err)
+	}
+	if err := r.noDrops(ctx); err != nil {
+		return nil, fmt.Errorf("%s: %w", rec.Header.Recording, err)
+	}
 	return out, nil
 }
 
-func firstRead(rec *Recording) (time.Time, bool) {
+func firstStep(rec *Recording) (time.Time, bool) {
 	for _, s := range rec.Steps {
-		if s.Kind == KindRead {
-			t, err := time.Parse(time.RFC3339, s.At)
-			return t, err == nil
-		}
+		t, err := time.Parse(time.RFC3339, s.At)
+		return t, err == nil
 	}
 	return time.Time{}, false
 }
 
 type replayer struct {
-	tw     *twin.Twin
-	srv    *httptest.Server
-	client *http.Client
-	tokens map[string]string
-	now    time.Time // the twin's clock, as this replayer last set it
+	tw         *twin.Twin
+	srv        *httptest.Server
+	client     *http.Client
+	tokens     map[string]string
+	now        time.Time  // the twin's clock, as this replayer last set it
+	later      []feedLine // lab lines held back, in order (World.Feed)
+	implements func(op string) bool
+}
+
+// A feedLine is one seed line held back until the clock reaches its time.
+type feedLine struct {
+	at   time.Time
+	line []byte // without its "seq", which an appended event must not have
 }
 
 // ErrOffline means the replay was about to send a request somewhere other
@@ -132,13 +165,20 @@ func newReplayer(world World, start time.Time) (*replayer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: clock: %w", ErrReplay, err)
 	}
-	tw, err := twin.New(twin.Config{Clock: clk, Rand: rng.New(1), Seed: bytes.NewReader(world.Seed)})
+	seed, later, err := splitSeed(world, start)
+	if err != nil {
+		return nil, err
+	}
+	tw, err := twin.New(twin.Config{Clock: clk, Rand: rng.New(1), Seed: bytes.NewReader(seed)})
 	if err != nil {
 		return nil, fmt.Errorf("%w: twin: %w", ErrReplay, err)
 	}
 	h, err := server.New(tw, server.WithAPIURL(githubAPI))
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("%w: server: %w", ErrReplay, err), tw.Close())
+	}
+	if world.Wrap != nil {
+		h = world.Wrap(h)
 	}
 	srv := httptest.NewServer(h)
 	base := srv.Client()
@@ -148,7 +188,7 @@ func newReplayer(world World, start time.Time) (*replayer, error) {
 		Transport:     twinOnly{host: srv.Listener.Addr().String(), next: base.Transport},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	return &replayer{tw: tw, srv: srv, client: client, tokens: world.Tokens, now: start}, nil
+	return &replayer{tw: tw, srv: srv, client: client, tokens: world.Tokens, now: start, later: later, implements: world.Implements}, nil
 }
 
 func (r *replayer) close() {
@@ -161,22 +201,48 @@ func (r *replayer) step(ctx context.Context, b *binder, s Step) (StepResult, err
 	if err := r.setClock(ctx, s.At); err != nil {
 		return res, err
 	}
-	req, missing, err := r.request(ctx, b, s)
+	req, missing, err := r.request(ctx, b, s, false)
 	if err != nil {
 		return res, err
 	}
-	if missing != "" {
+	var (
+		got answer
+		raw []byte
+	)
+	if missing != "" && s.Kind == KindWrite {
+		// A write that needs an ID an earlier write was meant to give, and
+		// the twin answered that one "not implemented", so there is none:
+		// ask with 1 for it. If the twin says it doesn't implement this
+		// either, the step is explained as that; anything else is the
+		// unbound ID.
+		if req, _, err = r.request(ctx, b, s, true); err != nil {
+			return res, err
+		}
+		if got, raw, err = r.do(req); err != nil {
+			return res, err
+		}
+		if !saysNotImplemented(got.status, raw) {
+			req = nil
+		}
+	}
+	if missing != "" && req == nil {
 		n := 1 + len(s.Response.Headers) + leaves(s.Response.Body)
 		res.Compared = n
-		res.Divergences = []Divergence{{Where: WhereRequest, Kind: DivUnbound, GitHub: missing, Values: n}}
+		d := Divergence{Where: WhereRequest, Kind: DivUnbound, GitHub: missing, Values: n}
+		if got.status != 0 {
+			d.Twin = fmt.Sprintf("asked with 1 instead: %d %s", got.status, clip(string(raw)))
+		}
+		res.Divergences = []Divergence{d}
 		return res, nil
 	}
-	got, raw, err := r.do(req)
-	if err != nil {
-		return res, err
+	if missing == "" {
+		if got, raw, err = r.do(req); err != nil {
+			return res, err
+		}
 	}
 	var first []byte
-	if q, ok := prunedQuery(req, raw); ok {
+	// A write is never asked again: the first ask already did it.
+	if q, ok := prunedQuery(req, raw); ok && s.Kind == KindRead {
 		first = raw
 		if req, err = r.retarget(req, q); err != nil {
 			return res, err
@@ -189,6 +255,15 @@ func (r *replayer) step(ctx context.Context, b *binder, s Step) (StepResult, err
 	compareResponse(c, s.Response, got, raw, first)
 	res.Compared, res.Divergences, res.Twin = c.compared, c.divs, raw
 	return res, nil
+}
+
+// saysNotImplemented says whether a twin answer is its "not implemented":
+// REST's 501, or GraphQL's NOT_IMPLEMENTED error.
+func saysNotImplemented(status int, raw []byte) bool {
+	if status == http.StatusNotImplemented {
+		return true
+	}
+	return len(notImplementedPaths(raw)) > 0
 }
 
 // answer is a twin response, read and closed.
@@ -283,14 +358,18 @@ func (r *replayer) control(ctx context.Context, path, body string) error {
 
 // request builds the twin request for a step, putting the twin's values in
 // for GitHub's placeholders. missing names a placeholder the twin never gave.
-func (r *replayer) request(ctx context.Context, b *binder, s Step) (*http.Request, string, error) {
+func (r *replayer) request(ctx context.Context, b *binder, s Step, stand bool) (*http.Request, string, error) {
+	fill := fill
+	if stand {
+		fill = standIn
+	}
 	path, missing := fill(b, s.Request.Path)
 	if missing != "" {
 		return nil, missing, nil
 	}
 	var body io.Reader
 	if s.Request.Body != nil {
-		filled, missing := fillValue(b, s.Request.Body)
+		filled, missing := fillValue(b, s.Request.Body, fill)
 		if missing != "" {
 			return nil, missing, nil
 		}
@@ -336,12 +415,12 @@ func fill(b *binder, s string) (string, string) {
 	return out, missing
 }
 
-func fillValue(b *binder, v any) (any, string) {
+func fillValue(b *binder, v any, fill func(*binder, string) (string, string)) (any, string) {
 	switch v := v.(type) {
 	case map[string]any:
 		out := make(map[string]any, len(v))
 		for _, k := range slices.Sorted(maps.Keys(v)) {
-			x, missing := fillValue(b, v[k])
+			x, missing := fillValue(b, v[k], fill)
 			if missing != "" {
 				return nil, missing
 			}
@@ -351,7 +430,7 @@ func fillValue(b *binder, v any) (any, string) {
 	case []any:
 		out := make([]any, len(v))
 		for i, x := range v {
-			y, missing := fillValue(b, x)
+			y, missing := fillValue(b, x, fill)
 			if missing != "" {
 				return nil, missing
 			}
@@ -362,4 +441,121 @@ func fillValue(b *binder, v any) (any, string) {
 		return fill(b, v)
 	}
 	return v, ""
+}
+
+// standIn is fill with 1 for every placeholder the twin never gave.
+func standIn(b *binder, s string) (string, string) {
+	return placeholderRE.ReplaceAllStringFunc(s, func(m string) string {
+		p, _ := parseWhole(m)
+		if v, ok := b.lookup(p); ok {
+			return v
+		}
+		return "1"
+	}), ""
+}
+
+// splitSeed is the part of the world's seed to load at the start, and the
+// lines to feed later. Without Feed, all of it is loaded, and the twin
+// schedules what is dated after the first step.
+func splitSeed(world World, start time.Time) ([]byte, []feedLine, error) {
+	if !world.Feed {
+		return world.Seed, nil, nil
+	}
+	var head bytes.Buffer
+	var later []feedLine
+	for i, line := range bytes.Split(bytes.TrimSuffix(world.Seed, []byte("\n")), []byte("\n")) {
+		var m map[string]json.RawMessage
+		if err := json.Unmarshal(line, &m); err != nil {
+			return nil, nil, fmt.Errorf("%w: seed line %d: %w", ErrReplay, i+1, err)
+		}
+		var at time.Time
+		if err := json.Unmarshal(m["at"], &at); err != nil {
+			return nil, nil, fmt.Errorf("%w: seed line %d: at: %w", ErrReplay, i+1, err)
+		}
+		if len(later) == 0 && !at.After(start) {
+			head.Write(append(line, '\n'))
+			continue
+		}
+		delete(m, "seq")
+		kept, err := json.Marshal(m)
+		if err != nil {
+			return nil, nil, fmt.Errorf("%w: seed line %d: %w", ErrReplay, i+1, err)
+		}
+		later = append(later, feedLine{at: at, line: kept})
+	}
+	return head.Bytes(), later, nil
+}
+
+// feed appends the held-back lab lines the step's moment has reached, so the
+// twin's state at the step is the lab's and the twin's own writes', in time
+// order. A read sees every line up to its second. A write comes before the
+// lines of its own second: if the twin makes it, it takes the place of its
+// lab act, and what the lab told in that second comes after it.
+func (r *replayer) feed(ctx context.Context, s Step) error {
+	at, err := time.Parse(time.RFC3339, s.At)
+	if err != nil {
+		return fmt.Errorf("%w: step time %q: %w", ErrReplay, s.At, err)
+	}
+	if err := r.setClock(ctx, s.At); err != nil {
+		return err
+	}
+	return r.feedUntil(ctx, func(t time.Time) bool {
+		return t.Before(at) || (s.Kind != KindWrite && t.Equal(at))
+	})
+}
+
+// feedRest appends every line left, as the clock reaching them would.
+func (r *replayer) feedRest(ctx context.Context) error {
+	return r.feedUntil(ctx, func(time.Time) bool { return true })
+}
+
+func (r *replayer) feedUntil(ctx context.Context, due func(time.Time) bool) error {
+	var batch bytes.Buffer
+	n := 0
+	for n < len(r.later) && due(r.later[n].at) {
+		batch.Write(append(r.later[n].line, '\n'))
+		n++
+	}
+	if n == 0 {
+		return nil
+	}
+	r.later = r.later[n:]
+	return r.control(ctx, "/_twin/events", batch.String())
+}
+
+// noDrops fails if the twin dropped a scheduled event when its time came:
+// something the seed refers to wasn't there, which is how a lab act left out
+// for an operation the twin doesn't make shows.
+func (r *replayer) noDrops(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, r.srv.URL+"/_twin/dropped", nil)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrReplay, err)
+	}
+	res, err := r.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrReplay, err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	raw, _ := io.ReadAll(res.Body)
+	var body struct {
+		Dropped []json.RawMessage `json:"dropped"`
+	}
+	if err := json.Unmarshal(raw, &body); err != nil || len(body.Dropped) > 0 {
+		return fmt.Errorf("%w: the twin dropped scheduled events: %s", ErrReplay, clip(string(raw)))
+	}
+	return nil
+}
+
+// checkImplemented fails if the twin answered "not implemented" for a write
+// operation the world says it implements.
+func (r *replayer) checkImplemented(res StepResult) error {
+	if r.implements == nil {
+		return nil
+	}
+	for _, d := range res.Divergences {
+		if d.NotImplemented != "" && r.implements(d.NotImplemented) {
+			return fmt.Errorf("%w: the table of implemented writes lists %s, but the twin answered not implemented: %s", ErrReplay, d.NotImplemented, d)
+		}
+	}
+	return nil
 }

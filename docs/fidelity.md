@@ -8,12 +8,12 @@ The [raw captures](raw-captures.md) hold what real GitHub answered the test org.
 flowchart LR
   c[captures/run-scenario] -- normalise --> r[recordings/scenario.jsonl]
   l[lab story] -- seed --> t[twin, manual clock]
-  r -- each read step --> t
+  r -- each step, reads and writes --> t
   t -- response --> m[match against placeholders]
   r --> m
   m --> d[divergences]
   d --> x[not implemented, or a declaration]
-  x --> s[fidelity per area, causes, unexplained]
+  x --> s[fidelity per area, reads and writes, causes, unexplained]
 ```
 
 ## Running it
@@ -27,7 +27,7 @@ flowchart LR
 
 ## Recordings
 
-A recording, `recordings/<scenario>.jsonl`, is one capture normalised. Its first line is a header (`recording`, `capture`, `version`), then one step per exchange: the capture file's number and name, the **cause** (the text of the last `note` before it), the persona, whether it's a `read` or a `write` (any method but GET, or a GraphQL mutation), `at` (GitHub's `Date`, the moment it answered), the request and the response.
+A recording, `recordings/<scenario>.jsonl`, is one capture normalised. Its first line is a header (`recording`, `capture`, `version`), then one step per exchange: the capture file's number and name, the **cause** (the text of the last `note` before it), the persona, whether it's a `read` or a `write` (any method but GET, or a GraphQL mutation; a POST to `/graphql` that isn't a mutation, such as validation's malformed bodies, is a read), `at` (GitHub's `Date`, the moment it answered), the request and the response.
 
 Recordings are generated, never edited. A capture that looks wrong is re-captured, or raised with the human. `RecordingVersion` changes when the normaliser does.
 
@@ -50,7 +50,7 @@ Requests get the same placeholders, so a request that sends back a GitHub ID, SH
 
 ## Replaying
 
-Each recording replays against **one fresh twin**, seeded with the [lab world](#the-lab-world), with a manual clock. Before each step the replay sets the clock to the step's `at` through `POST /_twin/clock` (it never moves back). Writes are skipped: the lab story holds each as an event at GitHub's time, so the twin's state at a read is GitHub's. Each persona sends its lab token, with the persona's real scopes and gh's client ID; `anon` sends none, `invalid` a token the twin doesn't know. The replay never follows a redirect (a 302 is compared as the twin's answer) and refuses any host but the twin's, so it can't call GitHub through a URL the twin wrote. A request body the capture kept as a string, because it wasn't JSON, is sent as it was.
+Each recording replays against **one fresh twin**, seeded with the [lab world](#the-lab-world), with a manual clock. Before each step the replay sets the clock to the step's `at` through `POST /_twin/clock` (it never moves back). **Writes are sent too**, as the recorded persona at the recorded time, and compared like reads ([writes](#writes)). Each persona sends its lab token, with the persona's real scopes and gh's client ID; `anon` sends none, `invalid` a token the twin doesn't know. The replay never follows a redirect (a 302 is compared as the twin's answer) and refuses any host but the twin's, so it can't call GitHub through a URL the twin wrote. A request body the capture kept as a string, because it wasn't JSON, is sent as it was.
 
 **Matching.** A shared binder carries what each placeholder stood for through the recording:
 
@@ -67,6 +67,35 @@ Each recorded value counts as one comparison, and a missing object counts every 
 
 - REST: a 501 names the operation; `X-Twin-Omitted-Fields` names top-level fields the twin leaves out (`fields.txt`).
 - GraphQL: each `NOT_IMPLEMENTED` error explains divergences under its path (and above it, when a non-null field bubbled up). The replay then asks again **without** those fields, removing any selection left empty and unused variables, and compares that answer, so one unimplemented non-null field (`PullRequest.mergeStateStatus`) doesn't hide the implemented fields beside it. When nothing would be left to ask (every root field unimplemented), it doesn't ask again.
+
+## Writes
+
+Every recorded write (any method but GET, or a GraphQL mutation: 375 of 1,909 replayed steps) is sent to the twin like a read, and its answer compared the same way. The twin implements no write yet, so each answers 501 "not implemented" (a REST route, or GraphQL's `NOT_IMPLEMENTED`), which explains every value of the step, and the state a later read sees is still GitHub's because the lab story tells the event. As writes are implemented, the twin does it instead, and the lab stops.
+
+**How a lab act and a step find each other.** The link is the event the write causes, not a number written beside each act:
+
+- An implemented write operation has one line in `WriteEffects` (`internal/fidelity/writes.go`): the operation (REST's `operationId` as `operations.txt` has it, or `Mutation.field` as `fields.txt` has it) and the **event types its handler appends**. Nothing else changes when a card implements a write.
+- The lab tells its acts as before, and `lab.NewPlan` records which events each act caused. For a scenario's replay, `Plan.Without(scenario, claimed)` leaves out every act of that scenario's chapter whose events are **all** of claimed types (a chapter is named for its scenario). So the writes that move are exactly the ones the handler makes events for, with no tag to forget. An act that tells even one unclaimed event stays whole; setup acts (no capture recorded them) and the other scenarios' chapters always stay.
+- The replay sends the step, so the handler appends the same event, stamped with the clock's now (the step's `at`) and the persona's actor, in place of the lab's.
+
+**Why the replay feeds the lab in between.** Events refer to what they create by sequence number (a comment's database ID), and the twin numbers events as it admits them. The seed without an act keeps the IDs of the full telling, so the live write must take that act's place in the order. When a scenario has an act left out, the replay holds back every seed line dated after the first step and appends it through `POST /_twin/events` when the clock reaches it (`World.Feed`): lab events and the twin's own writes become one stream in time order. A read sees every line up to its second; a write comes before the lines of its own second. A scenario with nothing left out keeps the scheduled seed (appending costs the twin a rehearsal each).
+
+**What fails loudly:**
+
+| Mistake | What happens |
+| --- | --- |
+| The twin implements a write but `WriteEffects` has no line | `TestWriteEffects` fails: the lab would tell it as well (a double) |
+| A line for an operation the twin doesn't implement | `TestWriteEffects` fails: the lab would leave out acts nothing replaces |
+| A line, but the server still answers 501 | the replay fails at the first step, naming the operation (`World.Implements`) |
+| A line with the wrong event type, so the lab still tells it | the twin refuses the second one (a lock already locked), shown as an unexplained status divergence or a failed feed |
+| The write lands elsewhere in the order than its act (its act's time isn't the step's, or another act of that second precedes it), or isn't made | the events that refer to what it moved are refused when fed, and the replay fails with the twin's refusal |
+| A later act needs something the left-out act made (a comment edit after a comment's creation) | the same, if that write isn't implemented too: implement a chain together |
+
+`TestWriteMovesToReplay` shows it with a test-only stub for `issues/lock` and `issues/unlock` (the stub appends the event through the control plane): with no line the locks' steps are explained by their 501s; with the line and the stub they are sent, match on status, and every read diverges exactly as before; told and sent, the second lock is refused; left out and not made, the replay fails naming the operation.
+
+A write whose request needs an ID an earlier unimplemented write was meant to give (a reaction to delete, after the reaction's creation answered 501) can't be built. The replay asks with 1 for it: if the twin says "not implemented" for that too, the step is explained by it; anything else is an `unbound` divergence, as for a read.
+
+**Reads and writes are scored apart.** The report prints reads and writes under the total, and per scenario, and each milestone's value line says how many of its values were writes. While no write is implemented, the writes' share is only what a 501 happens to match: card 053 moved the total from 95.4% (reads only) to 87.3%, with reads 95.4% and writes 25.9%, so the drop is the writes counting, all explained as not implemented.
 
 ## Declared divergences
 
@@ -104,7 +133,7 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 
 ## The lab world
 
-`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`, and from 2026-12-02 `merge-gate`, `push-lag`, `new-repos`, `merge-ok`, `review-extras`, `org-reads`, `forks` and, from 2026-12-03, `graphql-shape`, one file each), each act at the time GitHub's response gave. A contents API push is told at the repository's `pushed_at` after it (the commit's second or the response's `Date`), its commit dated as the response's commit. `limits` and `scopes` only read, so they have no chapter; the setup carries the profile edits and plan `scopes` shows (bios, the org's description, real account times). It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 3 s, `mergeable_push_delay` 1 s, `push_visibility_delay` 2 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared.
+`internal/fidelity/lab` tells the `ghtwin-lab` organisation as [test-org.md](test-org.md) describes it, with the [story builder](base-world.md): the personas, the organisation and its settings, the four repositories, invitations and collaborators, then one chapter per writing capture (`pr-bumps`, `review-decision`, `bump-timing`, `ties`, `edges`, `diffs`, `diff-lines`, and from 2026-12-02 `merge-gate`, `push-lag`, `new-repos`, `merge-ok`, `review-extras`, `org-reads`, `forks` and, from 2026-12-03, `graphql-shape`, one file each), each act at the time GitHub's response gave. A contents API push is told at the repository's `pushed_at` after it (the commit's second or the response's `Date`), its commit dated as the response's commit. `limits` and `scopes` only read, so they have no chapter; the setup carries the profile edits and plan `scopes` shows (bios, the org's description, real account times). It turns on GitHub's captured delays first (`updated_at_delay` 10 s, `mergeable_delay` 3 s, `mergeable_push_delay` 1 s, `push_visibility_delay` 2 s: [consistency](consistency.md)), so a read right after a review sees the stale `updatedAt` GitHub showed. It is separate from the curated `acme` base world. A write the twin has no event for is left out, with a comment, and its effect declared. Each chapter is named for its scenario (`lab.Chapters`), `setup` being the part no capture recorded.
 
 The gh CLI is checked against the same world separately, as a consumer: [gh against the lab](server.md#gh-against-the-lab-github-and-the-twin).
 
@@ -114,35 +143,36 @@ The gh CLI is checked against the same world separately, as a consumer: [gh agai
 
 | Scenario          | Fidelity | Unexplained |
 | ----------------- | -------- | ----------- |
-| `reads`           | 94.1%    | 0           |
-| `ties`            | 97.5%    | 0           |
-| `pr-bumps`        | 98.0%    | 0           |
-| `review-decision` | 98.1%    | 0           |
-| `edges`           | 98.8%    | 0           |
-| `diffs`           | 92.5%    | 0           |
-| `diff-lines`      | 90.0%    | 0           |
+| `reads`           | 94.3%    | 0           |
+| `ties`            | 71.7%    | 0           |
+| `pr-bumps`        | 90.7%    | 0           |
+| `review-decision` | 90.9%    | 0           |
+| `edges`           | 79.4%    | 0           |
+| `diffs`           | 65.6%    | 0           |
+| `diff-lines`      | 60.8%    | 0           |
 | `limits`          | 95.4%    | 0           |
 | `issues`          | 99.5%    | 0           |
-| `scopes`          | 97.0%    | 0           |
-| `merge-gate`      | 96.5%    | 0           |
-| `push-lag`        | 96.6%    | 0           |
-| `new-repos`       | 79.3%    | 0           |
-| `merge-ok`        | 77.4%    | 0           |
+| `scopes`          | 97.1%    | 0           |
+| `merge-gate`      | 92.5%    | 0           |
+| `push-lag`        | 86.0%    | 0           |
+| `new-repos`       | 74.6%    | 0           |
+| `merge-ok`        | 64.3%    | 0           |
 | `pr-orders`       | 96.7%    | 0           |
-| `review-extras`   | 98.5%    | 0           |
-| `org-reads`       | 87.2%    | 0           |
-| `forks`           | 92.4%    | 0           |
+| `review-extras`   | 92.3%    | 0           |
+| `org-reads`       | 85.5%    | 0           |
+| `forks`           | 77.1%    | 0           |
 | `validation`      | 100.0%   | 0           |
 | `media-types`     | 79.3%    | 0           |
-| `graphql-shape`   | 95.4%    | 0           |
-| total             | 95.4%    | 0           |
+| `graphql-shape`   | 46.7%    | 0           |
+| `root`            | 90.6%    | 0           |
+| total             | 87.3%    | 0           |
 
-The earlier ten total 97.7%. The 2026-12-02 scenarios score lower for what they read that the twin doesn't serve yet: `new-repos` its issue (outside the twin's domains) and the contents, commits, branches and README reads; `merge-ok` the branch, commit list and issue events reads; `org-reads` the viewer's own repository list (`GET /user/repos`); `forks` the commits, contents and branches; and over all of them the repository fields REST leaves out (`X-Twin-Omitted-Fields`) and the nested repository fields `fields.txt` leaves out. The rest is the other declared causes; `mise run fidelity` prints it by area and cause.
+Each figure counts reads and writes; the report splits them. The total is 87.3% over reads and writes, 95.4% over reads and 25.9% over writes, which the twin answers "not implemented" until [milestone](../tasks/milestones.md) cards implement them. The earlier ten total 97.7% over reads. The 2026-12-02 scenarios score lower for their writes and for what they read that the twin doesn't serve yet: `new-repos` its issue (outside the twin's domains) and the contents, commits, branches and README reads; `merge-ok` the branch, commit list and issue events reads; `org-reads` the viewer's own repository list (`GET /user/repos`); `forks` the commits, contents and branches; and over all of them the repository fields REST leaves out (`X-Twin-Omitted-Fields`) and the nested repository fields `fields.txt` leaves out. The rest is the other declared causes; `mise run fidelity` prints it by area and cause.
 
 ## Adding a scenario
 
 1. Write a capture script ([raw captures](raw-captures.md)), with a `note` before each cause, and run it.
-2. Add the scenario to `Scenarios()`, and a lab chapter that tells its writes at GitHub's times.
+2. Add the scenario to `Scenarios()`, and a lab chapter named for it (`lab.chapters`) that tells its writes at GitHub's times.
 3. `mise run gen`, then `mise run fidelity`. Fix the twin where it's wrong, with a test; declare the rest with a root cause and a backlog card.
 4. Rules the replay confirms move from "believed" to "known" in the domain docs.
 

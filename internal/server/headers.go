@@ -48,7 +48,10 @@ func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, n i
 	set("Access-Control-Allow-Origin", "*")
 	h.Set("Access-Control-Expose-Headers", exposeHeaders)
 	media := "github.v3; format=json"
-	if graphQL && status < http.StatusBadRequest {
+	// A 400 from the GraphQL endpoint (a body that isn't a query: captured in
+	// validation) is still v4; its 401 and the rest come from the edge or the
+	// REST layer, and are v3.
+	if graphQL && (status < http.StatusBadRequest || status == http.StatusBadRequest) {
 		media = "github.v4; format=json"
 	}
 	redirect := status >= http.StatusMultipleChoices && status < http.StatusBadRequest && status != http.StatusNotModified

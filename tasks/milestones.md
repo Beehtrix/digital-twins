@@ -6,7 +6,7 @@ Decided by Jack on 2026-12-03. A milestone's scope and what "100%" means for it 
 
 | # | Milestone | Status | Scope: REST operations, GraphQL fields, mutations in | 100% means | Captures | Cards | Fidelity |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | Foundations: engine, codegen, replay, read-only organisations and pull requests | Done (cards 001 to 045) | not scoped: predates the plan | the fidelity report's total | 20 scenarios | 001–045 | 95.4% over all scenarios (2026-12-03; card 042 added the media-types scenario) |
+| 0 | Foundations: engine, codegen, replay, read-only organisations and pull requests | Done (cards 001 to 045) | not scoped: predates the plan | the fidelity report's total | 20 scenarios | 001–045 | 95.4% over reads (2026-12-03; card 042 added the media-types scenario); with writes sent (card 053): 87.3% over all steps, reads 95.4%, writes 25.9% (the twin implements no write yet) |
 | 1 | Organisations and users | Capturing | [139, 501, 19](../docs/milestones-scope.md#milestone-1-organisations-and-users) | [MET](../docs/milestones-scope.md#how-a-milestone-is-scored) | [049](ready/049-capture-organisations.md) | 056, then its own | — |
 | 2 | Issues | Capturing | [68, 563, 38](../docs/milestones-scope.md#milestone-2-issues) | MET | [050](ready/050-capture-issues.md) | carded after 050 | — |
 | 3 | Git database (REST blobs, trees, commits, refs, tags; git over HTTP, not SSH) | Capturing | [35, 192, 6](../docs/milestones-scope.md#milestone-3-the-git-database) | MET | [051](ready/051-capture-git-database.md) | carded after 051 | — |
@@ -26,7 +26,7 @@ These cards serve every milestone:
 | [047](done/047-domain-scopes.md)            | Domain scopes and what 100% means               |
 | [048](ready/048-capture-as-apps.md)         | Capturing as the Apps and the new personas      |
 | [052](done/052-writes-decision.md)          | The twin takes writes                           |
-| [053](ready/053-replay-sends-writes.md)     | The replay sends writes                         |
+| [053](done/053-replay-sends-writes.md)      | The replay sends writes                         |
 | [054](done/054-cache-codegen.md)            | Skip codegen when nothing changed               |
 | [055](done/055-faster-agreement-suite.md)   | A faster agreement suite                        |
 | [057](done/057-agreement-mutation-gate.md)  | Agreement meters and a mutation gate            |

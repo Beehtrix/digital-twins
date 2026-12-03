@@ -278,7 +278,7 @@ func (n *normaliser) step(f CaptureFile, cause string) (Step, error) {
 	if s.Request, err = n.request(f.Request); err != nil {
 		return s, err
 	}
-	if isWrite(f.Request.Method, s.Request.Body) {
+	if isWrite(f.Request.Method, s.Request.Path, s.Request.Body) {
 		s.Kind = KindWrite
 	}
 	s.Response.Status = f.Response.Status
@@ -294,13 +294,17 @@ func (n *normaliser) step(f CaptureFile, cause string) (Step, error) {
 }
 
 // isWrite says whether a request changes GitHub: any method but GET, or a
-// GraphQL mutation.
-func isWrite(method string, body any) bool {
-	if method != http.MethodGet && method != http.MethodHead {
-		q, _ := graphQLQuery(body)
-		return method != http.MethodPost || q == "" || strings.HasPrefix(strings.TrimSpace(q), "mutation")
+// GraphQL mutation. A POST to /graphql that isn't a mutation (a query, or a
+// body that isn't one, as validation sends) changes nothing, so it is a read.
+func isWrite(method, path string, body any) bool {
+	if method == http.MethodGet || method == http.MethodHead {
+		return false
 	}
-	return false
+	if method == http.MethodPost && strings.HasPrefix(path, "/graphql") {
+		q, _ := graphQLQuery(body)
+		return strings.HasPrefix(strings.TrimSpace(q), "mutation")
+	}
+	return true
 }
 
 // graphQLQuery is a GraphQL request body's query, or "" if the body isn't one.

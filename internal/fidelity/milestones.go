@@ -69,6 +69,9 @@ type MilestoneResult struct {
 	Fixable      int // values under a declared cause the twin could fix
 	NothingToFix int // values under a declared cause nothing can fix
 	Unexplained  int
+
+	// The values of the write steps among them, and how many matched.
+	WriteCompared, WriteMatched int
 }
 
 // Remaining is the values still to fix: everything that diverges except what
@@ -210,7 +213,9 @@ func (m MilestoneResult) countScope(sf *scopeFiles, seen map[string]map[string]b
 func (m MilestoneResult) withValues(sc ScenarioResult) MilestoneResult {
 	for _, st := range sc.Steps {
 		m.Compared += st.Compared
+		diverged := 0
 		for _, d := range st.Divergences {
+			diverged += d.Values
 			switch {
 			case d.Cause != "" && nothingToFix(d.Cause):
 				m.NothingToFix += d.Values
@@ -221,6 +226,10 @@ func (m MilestoneResult) withValues(sc ScenarioResult) MilestoneResult {
 			default:
 				m.Unexplained += d.Values
 			}
+		}
+		if st.Step.Kind == KindWrite {
+			m.WriteCompared += st.Compared
+			m.WriteMatched += st.Compared - min(diverged, st.Compared)
 		}
 	}
 	m.Matched = m.Compared - m.NotImpl - m.Fixable - m.NothingToFix - m.Unexplained
@@ -245,4 +254,8 @@ func (m MilestoneResult) write(p func(string, ...any)) {
 	}
 	p("      values            %d compared: %d matched, %d not implemented, %d fixable, %d nothing to fix, %d unexplained\n",
 		m.Compared, m.Matched, m.NotImpl, m.Fixable, m.NothingToFix, m.Unexplained)
+	if m.WriteCompared > 0 {
+		p("      of which writes   %d compared: %d matched (%.1f%%)\n",
+			m.WriteCompared, m.WriteMatched, 100*float64(m.WriteMatched)/float64(m.WriteCompared))
+	}
 }

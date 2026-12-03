@@ -1,0 +1,76 @@
+package fidelity
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+)
+
+// ErrWriteEffects means the table of what the twin's write operations cause
+// disagrees with the operations the twin implements.
+var ErrWriteEffects = errors.New("write effects")
+
+// WriteEffects names, for each write operation the twin implements, the event
+// types its handler appends. The key is the REST operation as operations.txt
+// lists it ("issues/create-comment") or the GraphQL mutation as fields.txt
+// does ("Mutation.addComment"). It is how the replay and the lab share the
+// work (docs/fidelity.md#writes): the replay sends every recorded write, and
+// the lab leaves out each act whose events are all listed here, because the
+// twin now makes them itself.
+//
+// A card that implements a write operation adds its line, and nothing else in
+// the fidelity code or the lab changes; TestWriteEffects fails if an
+// implemented write has no line, or a line has no implemented write.
+var WriteEffects = map[string][]eventlog.Type{} //nolint:gochecknoglobals // the table a card edits to implement a write; read-only at run time
+
+// claimed is the event types some operation in effects appends.
+func claimed(effects map[string][]eventlog.Type) func(eventlog.Type) bool {
+	set := map[eventlog.Type]bool{}
+	for _, types := range effects {
+		for _, t := range types {
+			set[t] = true
+		}
+	}
+	return func(t eventlog.Type) bool { return set[t] }
+}
+
+// CheckWriteEffects fails if effects and the implemented write operations
+// (the non-GET lines of operations.txt and the Mutation lines of fields.txt)
+// aren't the same set, or an operation lists no event.
+func CheckWriteEffects(root string, effects map[string][]eventlog.Type) error {
+	sf, err := loadScope(root)
+	if err != nil {
+		return err
+	}
+	implemented := map[string]bool{}
+	for _, o := range sf.ops {
+		if o.Method != http.MethodGet && sf.opsDone[o.ID] {
+			implemented[o.ID] = true
+		}
+	}
+	for coord := range sf.fieldsDone {
+		if strings.HasPrefix(coord, "Mutation.") {
+			implemented[coord] = true
+		}
+	}
+	var errs []error
+	for op := range implemented {
+		if len(effects[op]) == 0 {
+			errs = append(errs, fmt.Errorf("%w: %s is implemented but lists no event it appends, so the lab would tell it as well (doubling it)", ErrWriteEffects, op))
+		}
+	}
+	for op, types := range effects {
+		if !implemented[op] {
+			errs = append(errs, fmt.Errorf("%w: %s lists events but isn't an implemented write operation, so the lab would leave out acts nothing replaces", ErrWriteEffects, op))
+		}
+		if len(types) == 0 {
+			errs = append(errs, fmt.Errorf("%w: %s lists no event", ErrWriteEffects, op))
+		}
+	}
+	slices.SortFunc(errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
+	return errors.Join(errs...)
+}
