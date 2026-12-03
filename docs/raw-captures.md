@@ -268,6 +268,8 @@ Card 051 (capture milestone 3, the git database: [rest.txt](scope/rest.txt)'s mi
 - `search/commits` with `q=repo:owner/name+word` is **422** for admin (a repository in the org is not searchable at that moment, or needs a text term the index lacks): recorded as is. `compare` with two dots is 404; a rename leaves the old name a 301 (`Moved Permanently`) in the second pass.
 - GitHub's **secondary rate limit** blocked content creation at 15:51Z, after about 330 writes in 13 minutes on top of the issue captures' hour: 403 "You have exceeded a secondary rate limit and have been temporarily blocked from content creation" (no `Retry-After`). It had not cleared by 16:40Z (two later attempts, at 16:15Z and 16:40Z, were refused on the first write and stopped). The capture scripts stop on it. Budget: all the 051 scripts together need about 450 writes, so run one an hour, spaced from other capture runs.
 
+**Part 2 attempt (2026-12-03 17:46Z): refused.** `git-push` was read through (no bugs found; not dry-run, the capture library only talks to `api.github.com`) and run once: its first write (`POST /orgs/ghtwin-lab/repos` as admin) was still 403 with the secondary content-creation limit, 2 hours after it was first hit (15:51Z). The run stopped, nothing was created and the refused exchange was discarded. Next attempt: later than 17:46Z plus a long quiet gap (the limit may need many hours without writes).
+
 **Not recorded yet (the next batch):**
 
 | What | Why |
