@@ -54,6 +54,8 @@ func Declarations() []Declared {
 		forksDeclarations(),
 		// card 042: declarations_042_media.go
 		mediaTypesDeclarations(),
+		// card 043: declarations_043_shape.go
+		graphqlShapeDeclarations(),
 	)
 }
 

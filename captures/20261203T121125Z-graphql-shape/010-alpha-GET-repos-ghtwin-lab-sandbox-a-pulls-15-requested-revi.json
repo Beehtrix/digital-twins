@@ -1,0 +1,185 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T12:11:34Z",
+  "persona": "alpha",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/ghtwin-lab/sandbox-a/pulls/15/requested_reviewers",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <alpha token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 12:11:35 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "1629"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"af94367c3f643a321e54b08299431a45055709a7741638299507ddab90ed6786\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4978"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796303284"
+      ],
+      [
+        "x-ratelimit-used",
+        "22"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "D7EC:26EED4:2E672F:48A586:6B115C77"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "users": [
+        {
+          "login": "ghtwin-bravo",
+          "id": 362329097,
+          "node_id": "U_kgDOFZi0CQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/362329097?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ghtwin-bravo",
+          "html_url": "https://github.com/ghtwin-bravo",
+          "followers_url": "https://api.github.com/users/ghtwin-bravo/followers",
+          "following_url": "https://api.github.com/users/ghtwin-bravo/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ghtwin-bravo/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ghtwin-bravo/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ghtwin-bravo/subscriptions",
+          "organizations_url": "https://api.github.com/users/ghtwin-bravo/orgs",
+          "repos_url": "https://api.github.com/users/ghtwin-bravo/repos",
+          "events_url": "https://api.github.com/users/ghtwin-bravo/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ghtwin-bravo/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        }
+      ],
+      "teams": [
+        {
+          "name": "Capture shape 20261203T121125Z",
+          "id": 20988349,
+          "node_id": "T_kwDOFZhgG84BQEG9",
+          "slug": "capture-shape-20261203t121125z",
+          "description": null,
+          "privacy": "closed",
+          "notification_setting": "notifications_enabled",
+          "url": "https://api.github.com/organizations/362307611/team/20988349",
+          "html_url": "https://github.com/orgs/ghtwin-lab/teams/capture-shape-20261203t121125z",
+          "members_url": "https://api.github.com/organizations/362307611/team/20988349/members{/member}",
+          "repositories_url": "https://api.github.com/organizations/362307611/team/20988349/repos",
+          "type": "organization",
+          "organization_id": 362307611,
+          "permission": "pull",
+          "parent": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "note",
+  "text": "gh pr view --json reviewRequests, exactly as gh sends it",
+  "captured_at": "2026-12-03T12:11:35Z"
+}

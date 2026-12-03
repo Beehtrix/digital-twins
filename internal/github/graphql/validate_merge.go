@@ -196,11 +196,17 @@ func (v *validator) typesConflict(a, b *ast.Type) bool {
 }
 
 // printArguments prints a field's arguments, sorted by name, as
-// graphql-ruby serialises them in an argument conflict (believed).
+// graphql-ruby serialises them in an argument conflict: `{first:"1"}`, the
+// value quoted whatever its type (captured for an Int, card 043; a string,
+// an enum, a list or a variable are believed to be quoted the same way).
 func printArguments(args ast.ArgumentList) string {
 	parts := make([]string, 0, len(args))
 	for _, a := range args {
-		parts = append(parts, a.Name+": "+printValue(a.Value))
+		v := printValue(a.Value)
+		if a.Value.Kind == ast.StringValue || a.Value.Kind == ast.BlockValue {
+			v = a.Value.Raw
+		}
+		parts = append(parts, a.Name+":"+graphQLString(v))
 	}
 	slices.Sort(parts)
 	return "{" + strings.Join(parts, ", ") + "}"

@@ -1,0 +1,5 @@
+{
+  "kind": "note",
+  "text": "variable: mismatch inside a fragment, two operations reach it, first named",
+  "captured_at": "2026-12-03T12:11:44Z"
+}

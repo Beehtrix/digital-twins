@@ -96,6 +96,7 @@ func Tell() (*story.World, error) {
 		reviewExtras(),
 		orgReads(),
 		forks(),
+		graphqlShape(),
 	} {
 		acts = append(acts, chapter...)
 	}

@@ -5,7 +5,7 @@
 #   . scripts/capture/lib.sh
 #   capture_start <scenario>             # output dir: captures/<scenario>/
 #   rest <persona> <method> <path> [json-body]   # method may be HEAD
-#   gql <persona> <query> [variables-json]
+#   gql <persona> <query> [variables-json]   # OPNAME=... sends operationName
 #   rest_bg <persona> <method> <path> [json-body]  # in parallel; then `wait`
 #   last [jq args...] <filter>           # read the last response body with jq
 #   expect <status>...                   # fail unless the last status is one of these
@@ -166,5 +166,5 @@ gql() { # <persona> <query> [variables-json]
   local q=$2 vars=${3:-'{}'} label
   label="$1-graphql-$(printf '%s' "$q" | sed -nE 's/^[[:space:]]*(query|mutation)[[:space:]]+([A-Za-z0-9_]*).*/\2/p' | head -n1)"
   _load "$1"
-  _send "$1" POST "$API/graphql" "$label" "$(jq -nc --arg q "$q" --argjson v "$vars" '{query: $q, variables: $v}')"
+  _send "$1" POST "$API/graphql" "$label" "$(jq -nc --arg q "$q" --argjson v "$vars" --arg op "${OPNAME:-}" '{query: $q, variables: $v} + (if $op == "" then {} else {operationName: $op} end)')"
 }

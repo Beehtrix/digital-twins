@@ -1,0 +1,5 @@
+{
+  "kind": "note",
+  "text": "variable: IssueState! where [IssueState!] is expected",
+  "captured_at": "2026-12-03T12:11:42Z"
+}

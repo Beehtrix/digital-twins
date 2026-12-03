@@ -126,6 +126,8 @@ type validator struct {
 	path   ast.Path
 	// cur is the operation or fragment being walked.
 	cur *definition
+	// lastOp is the operation most recently walked.
+	lastOp *ast.OperationDefinition
 	// defs holds every operation's and fragment's, by root path element;
 	// order holds them all in document order, duplicates too.
 	defs  map[string]*definition
@@ -135,6 +137,7 @@ type validator struct {
 // definition is what the walk collects about one operation or fragment.
 type definition struct {
 	op      *ast.OperationDefinition // nil for a fragment
+	prior   *ast.OperationDefinition // a fragment: the operation before it in the document, if any
 	usages  []varUsage
 	spreads []spreadUse
 }
@@ -173,6 +176,16 @@ func validate(schema *ast.Schema, doc *ast.QueryDocument, src *ast.Source) gqler
 	}
 	v.uniqueOperations()
 	v.fragmentUse()
+	// A fragment's variable uses are checked against the operation before it
+	// in the document, once; before any operation, not at all (captured, card
+	// 043: graphql-ruby checks them as it walks, against the operation it is in).
+	for _, d := range v.order {
+		if d.op == nil && d.prior != nil {
+			for _, u := range d.usages {
+				v.usage(d.prior, u)
+			}
+		}
+	}
 	for _, op := range doc.Operations {
 		v.variableUse(op)
 	}
@@ -222,6 +235,7 @@ func (v *validator) operation(op *ast.OperationDefinition) {
 	root := operationPath(op)
 	d := &definition{op: op}
 	v.cur = d
+	v.lastOp = op
 	v.order = append(v.order, d)
 	if _, dup := v.defs[root]; !dup {
 		v.defs[root] = d
@@ -254,7 +268,7 @@ func (v *validator) operation(op *ast.OperationDefinition) {
 
 func (v *validator) fragment(f *ast.FragmentDefinition) {
 	root := "fragment " + f.Name
-	d := &definition{}
+	d := &definition{prior: v.lastOp}
 	v.cur = d
 	v.order = append(v.order, d)
 	if _, dup := v.defs[root]; !dup {
@@ -735,9 +749,9 @@ func (v *validator) reachable(d *definition) []string {
 // doesn't declare, at the last use (captured, validation 052 and 054).
 // Believed: "anonymous query" names an operation with no name; a mismatch in
 // a fragment is reported with the captured mismatch's words, at the
-// argument in the fragment (path "fragment F", ...), once per operation that
-// reaches it, after the walk (graphql-ruby may instead check a fragment
-// against the operation before it in the document; card 043).
+// argument in the fragment (path "fragment F", ...), once, against the
+// operation before the fragment in the document (captured, card 043; see
+// validate).
 func (v *validator) variableUse(op *ast.OperationDefinition) {
 	d := v.defs[operationPath(op)]
 	if d == nil || d.op != op {
@@ -745,9 +759,6 @@ func (v *validator) variableUse(op *ast.OperationDefinition) {
 	}
 	usages := slices.Clone(d.usages)
 	for _, name := range v.reachable(d) {
-		for _, u := range v.defs["fragment "+name].usages {
-			v.usage(op, u)
-		}
 		usages = append(usages, v.defs["fragment "+name].usages...)
 	}
 	by := op.Name

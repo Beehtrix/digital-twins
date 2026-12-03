@@ -101,9 +101,15 @@ func newHandler(resolvers exec.ResolverRoot, implemented map[string]bool) (http.
 //     String!), which GitHub runs (believed, card 039). The twin's own rule
 //     (validate_merge.go) keeps every same-parent check, in GitHub's words,
 //     so the backstop has nothing to add.
+//   - VariablesInAllowedPosition: GitHub checks a variable used in a fragment
+//     against the operation before the fragment in the document, once, and
+//     not at all when the fragment comes first (captured, card 043); the
+//     spec checks it against every operation that reaches the fragment. The
+//     twin's own rule (validate.go) does what GitHub does.
 func backstopRules() *rules.Rules {
 	r := rules.NewDefaultRules()
 	r.RemoveRule(rules.OverlappingFieldsCanBeMergedRule.Name)
+	r.RemoveRule(rules.VariablesInAllowedPositionRule.Name)
 	return r
 }
 

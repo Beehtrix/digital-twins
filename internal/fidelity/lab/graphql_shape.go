@@ -1,0 +1,45 @@
+package lab
+
+import (
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/story"
+)
+
+// dec3 is a moment on 2026-12-03, the day of the graphql-shape captures.
+func dec3(minute, second int) time.Time {
+	return time.Date(2026, time.December, 3, 12, minute, second, 0, time.UTC)
+}
+
+// graphqlShape is captures/20261203T121125Z-graphql-shape (card 043): sandbox-a
+// #15, opened by alpha with bravo requested, and the queries read it. Three
+// earlier runs of the script (sandbox-a #12 to #14, 12:07 to 12:10, each
+// opened and closed by alpha with its branch deleted) used the numbers #15
+// follows, so they are told as well, without their review requests, which
+// nothing reads. The team the script made (admin, with read on sandbox-a),
+// requested as a reviewer next to bravo, has no event: the twin has no teams.
+// The effect, a reviewer of type Team and the requested_reviewers list's
+// teams, is declared.
+func graphqlShape() []act {
+	var acts []act
+	run := func(stamp string, number int, push, opened, closed time.Time, requested time.Time) {
+		branch := "capture/graphql-shape-" + stamp
+		file := branch + ".txt"
+		acts = append(acts, act{push.Add(time.Second), func(w *story.World) {
+			contentsPush(w, SandboxA, Alpha, branch, "main", "Add the file", file, "shape\n", push)
+		}})
+		acts = append(acts, openPR(SandboxA, Alpha, "Capture: graphql shape", branch, number, opened)...)
+		if !requested.IsZero() {
+			acts = append(acts, act{requested, func(w *story.World) { w.Repo(SandboxA).PR(number).By(Alpha).RequestReview(Bravo) }})
+		}
+		acts = append(acts,
+			act{closed, func(w *story.World) { w.Repo(SandboxA).PR(number).By(Alpha).Close() }},
+			act{closed.Add(time.Second), func(w *story.World) { w.Repo(SandboxA).PR(number).By(Alpha).DeleteHeadBranch() }},
+		)
+	}
+	run("20261203T120759Z", 12, dec3(8, 4), dec3(8, 6), dec3(8, 23), time.Time{})
+	run("20261203T120844Z", 13, dec3(8, 49), dec3(8, 51), dec3(9, 11), time.Time{})
+	run("20261203T120950Z", 14, dec3(9, 55), dec3(9, 57), dec3(10, 17), time.Time{})
+	run("20261203T121125Z", 15, dec3(11, 30), dec3(11, 31), dec3(11, 54), dec3(11, 34))
+	return acts
+}
