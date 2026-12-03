@@ -33,6 +33,8 @@ const (
 	// WhereMergeable is REST's mergeable.
 	WhereMergeable = "body.mergeable"
 
+	whereBudgets  = "body.rate.*|body.resources.*"
+	whereAnyHdr   = "header *"
 	whereETag     = "header etag"
 	whereClientID = "header x-oauth-client-id"
 )

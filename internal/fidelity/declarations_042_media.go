@@ -26,7 +26,7 @@ func mediaTypesDeclarations() []Declared {
 		{Cause: causeVersionMedia, Reason: version, Scenario: scMediaTypes, Steps: []int{44}},
 		{Cause: causeClientID, Reason: clientID, Scenario: scMediaTypes, Steps: []int{33, 34}, Where: whereClientID, Kind: DivMissing},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scMediaTypes, Steps: []int{62}, Where: whereETag, Kind: DivFormat},
-		{Cause: causeBudgets, Reason: budgets, Scenario: scMediaTypes, Steps: []int{63}, Where: "body.rate.*|body.resources.*", Kind: DivValue},
+		{Cause: causeBudgets, Reason: budgets, Scenario: scMediaTypes, Steps: []int{63}, Where: whereBudgets, Kind: DivValue},
 		{Cause: causeEdge, Reason: edge, Scenario: scMediaTypes, Steps: []int{43}, Where: "header access-control-expose-headers", Kind: DivValue},
 	}
 }

@@ -26,6 +26,7 @@ const (
 	varyAnonymous  = "Accept, Accept-Encoding, Accept, X-Requested-With"
 	varyEncoding   = "Accept-Encoding, Accept, X-Requested-With"
 	rateLimitOp    = "rate-limit/get"
+	rootOp         = "meta/root"
 	ifNoneMatch    = "If-None-Match"
 	ifModifiedSnce = "If-Modified-Since"
 )

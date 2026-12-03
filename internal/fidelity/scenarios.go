@@ -53,6 +53,7 @@ const (
 	scValidation   = "validation"
 	scMediaTypes   = "media-types"
 	scGraphQLShape = "graphql-shape"
+	scRoot         = "root"
 )
 
 // Scenarios lists every capture, in the order the report shows them.
@@ -81,6 +82,7 @@ func Scenarios() []Scenario {
 		{Name: scValidation, Capture: "20261202T041348Z-validation"},
 		{Name: scMediaTypes, Capture: "20261203T115514Z-media-types"},
 		{Name: scGraphQLShape, Capture: "20261203T121125Z-graphql-shape"},
+		{Name: scRoot, Capture: "20261203T121724Z-root"},
 		{Name: "bump-timing", Capture: "20261129T035539Z-bump-timing",
 			Skip: "out of scope: it measures how late GitHub's delayed updatedAt bumps land, which the twin doesn't model (backlog: delayed-updatedat-bumps); its causes are in the lab story"},
 		{Name: "page-cap", Capture: "20261129T125854Z-page-cap",

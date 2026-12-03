@@ -2,6 +2,7 @@ package rest
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -33,6 +34,8 @@ func TestAPIRoot(t *testing.T) {
 		{"", "", rootExample},
 		{world.AppBot, "", rootExample},
 		{"alice", "2026-03-10", rootExample20260310()},
+		// Observed: an anonymous call is answered as 2022-11-28.
+		{"", "2026-03-10", rootExample},
 	} {
 		r := f.get(tc.viewer, "/", "X-GitHub-Api-Version", tc.version)
 		if r.Status != http.StatusOK {
@@ -60,6 +63,29 @@ func TestAPIRoot(t *testing.T) {
 	if got := header(f.get("", "/"), "X-OAuth-Scopes"); got != "<none>" {
 		t.Errorf("anonymous X-OAuth-Scopes %q", got)
 	}
+
+}
+
+// HEAD is the GET's headers (observed), here with its ETag.
+func TestAPIRootHead(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	get := f.get("alice", "/")
+	hr := httptest.NewRequestWithContext(t.Context(), http.MethodHead, "/", nil)
+	hr.Host = "twin.test"
+	hr.Header.Set("Authorization", "Bearer "+token("alice"))
+	hw := httptest.NewRecorder()
+	if err := f.tw.Exclusive(func() error { f.h.ServeHTTP(hw, hr); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if hw.Code != http.StatusOK || hw.Header().Get("ETag") != header(get, "ETag") || hw.Header().Get("X-Oauth-Scopes") != header(get, "X-OAuth-Scopes") {
+		t.Errorf("HEAD: status %d, headers %v", hw.Code, hw.Header())
+	}
+}
+
+func TestAPIRootErrors(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
 
 	// A bad token is the usual 401, before the operation.
 	if r := f.get("token:not-a-token", "/"); r.Status != http.StatusUnauthorized {

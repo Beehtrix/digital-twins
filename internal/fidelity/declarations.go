@@ -56,6 +56,8 @@ func Declarations() []Declared {
 		mediaTypesDeclarations(),
 		// card 043: declarations_043_shape.go
 		graphqlShapeDeclarations(),
+		// card 044: declarations_044_root.go
+		rootDeclarations(),
 	)
 }
 
@@ -72,7 +74,7 @@ func headerDeclarations() []Declared {
 		{Cause: causeClientID, Reason: client, Where: whereClientID, Kind: DivValue},
 		{Cause: causeClientID, Reason: client, Scenario: scLimits, Where: whereClientID, Kind: DivMissing},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scReads, Steps: []int{48, 49, 50}, Where: "body.rate.*|body.resources.*|body.data.rateLimit.*", Kind: DivValue},
-		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.rate.*|body.resources.*", Kind: DivValue},
+		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: whereBudgets, Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.data.rateLimit.used|body.data.rateLimit.remaining", Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.data.rateLimit.resetAt", Kind: DivOrder},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scReads, Steps: []int{42}, Where: etag, Kind: DivFormat},
@@ -86,9 +88,9 @@ func headerDeclarations() []Declared {
 		// Bad credentials (401), an unknown route (404), anonymous GraphQL
 		// (403, from Varnish) and anonymous GET /rate_limit (fasthttp).
 		{Cause: causeEdge, Reason: "GitHub answers these before its API does, with another Access-Control-Expose-Headers list and, from Varnish or fasthttp, other security headers; the twin sends the API's constant headers on every response (backlog: edge-error-headers)",
-			Scenario: scReads, Steps: []int{6, 7, 8, 9, 10, 11, 28, 49, 65}, Where: "header *"},
+			Scenario: scReads, Steps: []int{6, 7, 8, 9, 10, 11, 28, 49, 65}, Where: whereAnyHdr},
 		{Cause: causeEdge, Reason: "GitHub answers an anonymous GET /rate_limit from fasthttp, with its own headers (backlog: edge-error-headers)",
-			Scenario: scLimits, Steps: []int{35}, Where: "header *"},
+			Scenario: scLimits, Steps: []int{35}, Where: whereAnyHdr},
 	}
 }
 

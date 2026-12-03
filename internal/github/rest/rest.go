@@ -91,7 +91,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if done {
 		return
 	}
-	op, ok := h.routes.match(r.Method, path)
+	// HEAD is GET without the body, on every GET route (observed on GET /:
+	// 200 with the GET's headers and Content-Length, and an ETag). It is
+	// served as that GET; net/http drops the body.
+	method := r.Method
+	if method == http.MethodHead {
+		method = http.MethodGet
+	}
+	op, ok := h.routes.match(method, path)
 	if !ok {
 		writeJSON(w, http.StatusNotFound, errorBody{Message: "Not Found", DocumentationURL: restDocs, Status: "404"})
 		return
@@ -103,6 +110,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	cred, ok := h.authn.Authenticate(w, r)
 	if !ok {
 		return
+	}
+	if r.Method == http.MethodHead {
+		r2 := r.Clone(r.Context())
+		r2.Method = http.MethodGet
+		r = r2
 	}
 	h.metered(w, r, op, path, cred)
 }
@@ -175,8 +187,8 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 		})
 		return
 	}
-	w.Header().Set(versionSelectedHeader, string(version))
-	x.version = version
+	x.version = anonymousVersion(op, version, m)
+	w.Header().Set(versionSelectedHeader, string(x.version))
 
 	if !op.generated && op.id != rateLimitOp {
 		writeNotImplemented(w, op)
@@ -203,12 +215,12 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 	x.media, x.mediaType = media, choice.contentType
 	w = &mediaWriter{ResponseWriter: w, header: choice.header}
 	if op.id == rateLimitOp {
-		writeRateLimit(w, m, version)
+		writeRateLimit(w, m, x.version)
 		return
 	}
 	if media == "" {
 		// A text representation has no fields to leave out.
-		w = &omittedWriter{ResponseWriter: w, fields: omittedFieldsTable[version][op.id]}
+		w = &omittedWriter{ResponseWriter: w, fields: omittedFieldsTable[x.version][op.id]}
 	}
 	ctx := context.WithValue(auth.WithCredential(r.Context(), x.cred), exchangeKey{}, x)
 	req := r.WithContext(ctx)
@@ -315,4 +327,15 @@ func writeJSON(w http.ResponseWriter, status int, body errorBody) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_, _ = w.Write(data)
+}
+
+// anonymousVersion is the version an anonymous caller is answered as.
+// Observed on GET /: an anonymous call with 2026-03-10 gets 2022-11-28 (the
+// selected header and the body). No other route has been captured
+// anonymously with that version, so the others keep the one asked for.
+func anonymousVersion(op operation, v Version, m *budget.Meter) Version {
+	if op.id == rootOp && m.Anonymous() {
+		return Version20221128
+	}
+	return v
 }
