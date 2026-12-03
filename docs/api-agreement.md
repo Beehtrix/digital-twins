@@ -77,7 +77,7 @@ The record a cell keeps is the one `check` keeps: replaced when `check` runs the
 
 **A new non-SQL input** (anything a request reads that isn't a row of the projection: a new clock use, a counter, a file) must come through the twin and be recorded in the request's trace as a condition `readtrace.Trace.Verify` asks again, or make the trace incomplete. Add the condition to `readtrace`, the recording wrapper to `internal/twin/trace.go`, and, if handlers could reach it directly, a forbidigo pattern. An input read any other way is a hole: `verify`'s cross-check fails on the first step that changes it, naming the request, but `check` would skip it until then. A mutable fact on disk (a git ref) belongs in SQL for the same reason; content-addressed objects can't change.
 
-**Writes, later** ([writes and webhooks](../tasks/backlog/writes-and-webhooks.md)). The same machinery serves API writes: a write is a step whose effect is rows, so the comparisons after it are verified and skipped as after any other step, with no list of what each write affects to keep. A write's own request is always sent and compared, since its trace is incomplete by construction (it writes), and the secondary budgets it spends are Go-side inputs, recorded through `twin.Limits` like the rest.
+**Writes** ([writes now](writes-now.md)). The same machinery serves API writes: a write is a step whose effect is rows, so the comparisons after it are verified and skipped as after any other step, with no list of what each write affects to keep. A write's own request is always sent and compared, since its trace is incomplete by construction (it writes), and the secondary budgets it spends are Go-side inputs, recorded through `twin.Limits` like the rest.
 
 ## Declared differences
 

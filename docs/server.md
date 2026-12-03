@@ -176,6 +176,10 @@ A handler gets both things without any locking of its own, because it only runs 
 
 A GraphQL query runs its resolvers one at a time even though gqlgen would run them in goroutines, because the twin's reads aren't safe to run concurrently; see [graphql-codegen.md](graphql-codegen.md#running-one-field-at-a-time).
 
+## Writes
+
+A write handler gets the viewer and the reader as a read does, plus the way to append an event (the twin's one append function, never SQLite). What it must do, in order, is in [event log: writes](event-log.md#writes); the decision is in [writes now](writes-now.md). No write is implemented yet.
+
 ## Control plane
 
 `/_twin` is the harness's way to read and change the twin. It isn't GitHub's API: no credentials, no GitHub error shapes.

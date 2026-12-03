@@ -28,3 +28,11 @@ AGENTS.md says "v1 is read-only", and the architecture already plans writes as c
 ## Done when
 
 - [ ] AGENTS.md and the note agree, and nothing in `docs/` still says the twin is read-only.
+
+## Outcome
+
+Wrote [writes-now](../../docs/writes-now.md) (decision, evidence, milestone order, what stays out) and linked it, with [milestones-scope](../../docs/milestones-scope.md), from AGENTS.md, which now says writes are in scope and keeps webhooks later. Added "Writes" sections to [event-log.md](../../docs/event-log.md#writes) (the handler rules: permission per viewer with 404 vs 403, 422 shape, one event through the one append function, answer from the projection, status codes and `Location`, secondary limits only from scripted faults, rejected writes append nothing) and [server.md](../../docs/server.md#writes). Fixed the "twin is read-only" claim in git.md's push row. The backlog card became `webhooks.md`.
+
+Figures recounted: 380 of 1,920 recorded steps are writes (not 371 of about 1,700), and the lab is about 1,275 lines (not 1,200).
+
+Later cards: 053 and 056 stay right. The handler rules say "check in the domain's `Check`", so milestone cards should put each write's validation there, and 053's lab-versus-replay switch must keep the actor and time of the recorded write. The 1,281-operation scope lists include writes under `in`, so 049 to 051 need no change.

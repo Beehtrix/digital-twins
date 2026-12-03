@@ -52,7 +52,7 @@ What a clone holds is what the viewer may see at the clock's now, because the sn
 | A token nobody issued, as Basic's password | 401, `WWW-Authenticate: Basic realm="GitHub"`, `text/plain; charset=UTF-8`, `Invalid username or token. Password authentication is not supported for Git operations.` | observed |
 | Another scheme (Bearer) | the same 401 | believed |
 | `info/refs` with no `service` (dumb HTTP) | 403 `text/plain`, `Please upgrade your git client.` and a line about dumb HTTP, CRLF-terminated | observed |
-| A push (`git-receive-pack`) to a repository the caller can see | 501 `not implemented: pushes`: the twin is read-only | the twin's own; GitHub would take or refuse it |
+| A push (`git-receive-pack`) to a repository the caller can see | 501 `not implemented: pushes`: pushes are milestone 3 ([writes](writes-now.md)) | the twin's own; GitHub would take or refuse it |
 
 Git sends no credentials until a 401 asks, so a public repository is always served anonymously, and a bad token in the URL only shows on a private one. Observations are from 2026-11-30, `curl` against `github.com`, anonymous and read-only; the authenticated rows wait for a recording on the [test org](test-org.md).
 
@@ -67,7 +67,7 @@ Git sends no credentials until a 401 asks, so a public repository is always serv
 
 ## Not yet
 
-- Pushes through `git-receive-pack`, and the hook that turns them into events ([writes and webhooks](../tasks/backlog/writes-and-webhooks.md)); what has to change first is in [git push groundwork](../tasks/backlog/git-push-groundwork.md).
+- Pushes through `git-receive-pack`, and the hook that turns them into events ([writes now](writes-now.md), milestone 3); what has to change first is in [git push groundwork](../tasks/backlog/git-push-groundwork.md).
 - A pinned git version, a startup version check, and oracle tests that fail rather than skip without git ([git push groundwork](../tasks/backlog/git-push-groundwork.md)).
 - `refs/pull/<n>/merge` ([test-merge-refs](../tasks/backlog/test-merge-refs.md)), tags, and SSH.
 - Git clone faults: failing or cut-off clones ([backlog](../tasks/backlog/git-clone-faults.md)).

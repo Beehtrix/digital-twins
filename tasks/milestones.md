@@ -25,7 +25,7 @@ These cards serve every milestone:
 | [046](ready/046-test-org-personas.md)       | New personas and the writer App (Jack, by hand) |
 | [047](done/047-domain-scopes.md)            | Domain scopes and what 100% means               |
 | [048](ready/048-capture-as-apps.md)         | Capturing as the Apps and the new personas      |
-| [052](ready/052-writes-decision.md)         | The twin takes writes                           |
+| [052](done/052-writes-decision.md)          | The twin takes writes                           |
 | [053](ready/053-replay-sends-writes.md)     | The replay sends writes                         |
 | [054](done/054-cache-codegen.md)            | Skip codegen when nothing changed               |
 | [055](done/055-faster-agreement-suite.md)   | A faster agreement suite                        |

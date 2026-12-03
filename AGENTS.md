@@ -11,8 +11,8 @@ A single hermetic binary (shipped with the pinned `git` it shells out to) that c
 The twin is scoped by **GitHub domains**, not by any consumer's calls. A domain in scope is modelled from GitHub's own specs and docs and served over **both GraphQL and REST** from the one projection, because consumers can and will switch between them. No single consumer is the spec.
 
 - Within a domain, v1 models the **core fields**. Every other field, operation and endpoint returns an explicit "not implemented" error. Never a plausible-looking `null`, empty list or default: a silent default is how a twin turns into a fake.
-- v1 is read-only. The first domain is organisations: organisations, repositories, actors, membership and repository permissions, including what each kind of viewer can see. The second is pull requests: pull requests, changed files, issue comments, reviews, review threads and comments, reactions, and commits. [domain.md](docs/domain.md), once written, is the model; see [the decision](docs/organisation-domain-first.md).
-- Later: Copilot data, writes and webhooks, and a Buildkite twin on the same engine. See `tasks/backlog/`.
+- Writes are in scope, milestone by milestone ([the decision](docs/writes-now.md), [scopes](docs/milestones-scope.md)): each domain is taken to 100% for reads and writes together. The first domain is is organisations: organisations, repositories, actors, membership and repository permissions, including what each kind of viewer can see. The second is pull requests: pull requests, changed files, issue comments, reviews, review threads and comments, reactions, and commits. [domain.md](docs/domain.md) is the model; see [the decision](docs/organisation-domain-first.md).
+- Later: Copilot data, webhooks, and a Buildkite twin on the same engine. See `tasks/backlog/`.
 
 Keep the door open: no decision should block a read-write twin (e.g. an agent posting PR comments for another team) or an open-source release.
 
@@ -43,7 +43,7 @@ The twin is an **event log plus a SQLite projection**, run as a **deterministic 
 - No `time.Now()`, no global `rand`, no map-order or goroutine-order dependence in the twin. The clock and a seeded random source are passed in. Any run replays exactly from its seed and event log.
 - IDs are deterministic: database IDs, node IDs, and commit SHAs (via fixed commit dates) are stable across runs.
 
-**Writes, later.** A write endpoint is a command handler: validate against the projection, append an event stamped with the clock's now, apply it. Seeded and API-created events are the same event. Webhooks come from the event stream.
+**Writes.** A write endpoint is a command handler: check the caller's permission, validate against the projection, append an event stamped with the clock's now, apply it, answer from the projection ([what a handler must do](docs/event-log.md#writes)). Seeded and API-created events are the same event. Webhooks come later, from the event stream.
 
 ## API layer
 
@@ -63,7 +63,7 @@ Don't emulate git: write real repos and serve them with real git.
 - Bare repos are written from the projection with exact author and committer dates: `gitmodel`'s objects, which it hashes as git does, as loose objects (not go-git; [git](docs/git.md#decisions)).
 - `git http-backend` (shelling out is not cgo) serves clones, so protocol details (v2, shallow and partial clones) are faithful. sshd only if SSH clones are needed.
 - The `git` binary is a runtime dependency, never linked in: git isn't a library, and libgit2 has no server side and needs cgo ([git](docs/git.md#decisions)).
-- Later, pushes come in through a hook that turns ref updates into events. Pushed commits must keep their exact bytes, which `gitmodel` can't represent yet ([git push groundwork](tasks/backlog/git-push-groundwork.md)).
+- Pushes come in (milestone 3) through a hook that turns ref updates into events. Pushed commits must keep their exact bytes, which `gitmodel` can't represent yet ([git push groundwork](tasks/backlog/git-push-groundwork.md)).
 - Fidelity check: the clone and the API agree on SHAs and dates.
 
 ## Seeding
@@ -145,6 +145,7 @@ Errors are sentinels (`var ErrX = errors.New(...)`), wrapped with `%w` and check
 - [Initial brief](docs/initial-brief.md): the original design brief, from a conversation before any code. It records the original intent and reasoning (options considered, open questions), but some details are already superseded: it describes holdout scenarios, and a v1 scoped to what one pipeline reads rather than to GitHub domains. Where it disagrees with this file or later decisions, they win.
 - [Test org setup](docs/test-org-setup.md): the handover for setting up the GitHub test org, personas and App by hand.
 - [Test org](docs/test-org.md): what exists in the `ghtwin-lab` test org, how each actor authenticates, and what we learned setting it up.
+- [Writes now](docs/writes-now.md): the 2026-12-03 decision that the twin takes writes, why, the milestone order, and what stays out.
 - [Organisation domain first](docs/organisation-domain-first.md): why the organisation domain comes before pull requests.
 - [Pull request events](docs/pull-request-events.md): the pull request domain in the engine: event types and who may cause them, identifiers, the git model (real SHAs), projection tables and systems, and decisions.
 - [Raw captures](docs/raw-captures.md): real GitHub exchanges captured from the test org by `scripts/capture/`, stored unnormalised in `captures/`: what each scenario covers, the file format, the redactions, how to capture more, and what the 2026-11-29 runs settled.
