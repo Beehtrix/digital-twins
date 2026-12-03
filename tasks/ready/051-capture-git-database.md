@@ -28,3 +28,7 @@ This milestone has the most captured writes already, made as set-up for pull req
 
 - [ ] Every in-scope operation of milestone 3 has captured exchanges for the viewer kinds card 047 asks for, or a note saying why not.
 - [ ] `mise run check` passes with the new recordings in.
+
+## Progress
+
+2026-12-04 (part 1, [raw-captures.md](../../docs/raw-captures.md#card-051-progress)): `git-rest` captured and replayed (milestone 3: 33 of 35 REST operations recorded in 2022-11-28, 32 in 2026-03-10; 0 unexplained). `scripts/capture/git-graphql.sh` and `git-push.sh` are written but have not run: GitHub's secondary rate limit on content creation blocked them. Next: run them one at a time, an hour after the last write run, add their scenarios and lab chapters, then merge-upstream, templates, forks in 2026-03-10 and the happy-path delete-file.

@@ -1,0 +1,190 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:36:19Z",
+  "persona": "bravo",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/commits",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <bravo token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "First API commit\n\nWith a body.\n",
+      "tree": "6996ac6b9b017924bff2604a471f8d511cdba27a",
+      "parents": [
+        "d1adc748de6dce6787e49c94737a19dce3695424"
+      ]
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:36:20 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "1256"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"a2834409d86649699c909008d39e7e06e70694fa0812e04a24ca92b87f8ba1e7\""
+      ],
+      [
+        "x-oauth-scopes",
+        "gist, read:org, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "location",
+        "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/commits/0b1c52288f2d7b0f38f2cc32b9373e44dc7c16b3"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4987"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796315480"
+      ],
+      [
+        "x-ratelimit-used",
+        "13"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C564:33B2B:26D6B:3BEDE:6B118C73"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "sha": "0b1c52288f2d7b0f38f2cc32b9373e44dc7c16b3",
+      "node_id": "C_kwDOWFqY59oAKDBiMWM1MjI4OGYyZDdiMGYzOGYyY2MzMmI5MzczZTQ0ZGM3YzE2YjM",
+      "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/commits/0b1c52288f2d7b0f38f2cc32b9373e44dc7c16b3",
+      "html_url": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/commit/0b1c52288f2d7b0f38f2cc32b9373e44dc7c16b3",
+      "author": {
+        "name": "ghtwin-bravo",
+        "email": "362329097+ghtwin-bravo@users.noreply.github.com",
+        "date": "2026-12-03T15:36:19Z"
+      },
+      "committer": {
+        "name": "ghtwin-bravo",
+        "email": "362329097+ghtwin-bravo@users.noreply.github.com",
+        "date": "2026-12-03T15:36:19Z"
+      },
+      "tree": {
+        "sha": "6996ac6b9b017924bff2604a471f8d511cdba27a",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/trees/6996ac6b9b017924bff2604a471f8d511cdba27a"
+      },
+      "message": "First API commit\n\nWith a body.",
+      "parents": [
+        {
+          "sha": "d1adc748de6dce6787e49c94737a19dce3695424",
+          "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/commits/d1adc748de6dce6787e49c94737a19dce3695424",
+          "html_url": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/commit/d1adc748de6dce6787e49c94737a19dce3695424"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    }
+  }
+}

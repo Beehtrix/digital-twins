@@ -129,6 +129,7 @@ func chapters() []struct {
 		{"graphql-shape", graphqlShape()},
 		{"issues-graphql", issuesGraphQL()},
 		{"issues-rest", issuesREST()},
+		{"git-rest", gitREST()},
 	}
 }
 

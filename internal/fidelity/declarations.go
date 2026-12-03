@@ -62,6 +62,8 @@ func Declarations() []Declared {
 		milestone1Declarations(),
 		// card 050: declarations_050_milestone2.go
 		milestone2Declarations(),
+		// card 051: declarations_051_milestone3.go
+		milestone3Declarations(),
 	)
 }
 

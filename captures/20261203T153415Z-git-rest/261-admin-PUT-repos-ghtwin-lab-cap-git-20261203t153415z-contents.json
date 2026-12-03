@@ -1,0 +1,202 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:39:21Z",
+  "persona": "admin",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/contents/protected-a.txt",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Admin commit to a protected branch",
+      "content": "b3duZXIgYnlwYXNzZXMgd2l0aG91dCBlbmZvcmNlX2FkbWlucw==",
+      "branch": "prot-a"
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:39:22 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2184"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"041602fe07d91d77ef58bcd3048005f12cc5817763cf7a94cd5129fb436c56d8\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4807"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796314698"
+      ],
+      [
+        "x-ratelimit-used",
+        "193"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C5F3:104E60:2F15F:494B4:6B118D29"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "protected-a.txt",
+        "path": "protected-a.txt",
+        "sha": "b05a18abc272286f639b0a9e5be31239aaf8ed3d",
+        "size": 37,
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/contents/protected-a.txt?ref=prot-a",
+        "html_url": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/blob/prot-a/protected-a.txt",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/blobs/b05a18abc272286f639b0a9e5be31239aaf8ed3d",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/cap-git-20261203t153415z/prot-a/protected-a.txt",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/contents/protected-a.txt?ref=prot-a",
+          "git": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/blobs/b05a18abc272286f639b0a9e5be31239aaf8ed3d",
+          "html": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/blob/prot-a/protected-a.txt"
+        }
+      },
+      "commit": {
+        "sha": "a4e30a5ddb8594c363b50a2a6a93c0f5f5fc1dcf",
+        "node_id": "C_kwDOWFqY59oAKGE0ZTMwYTVkZGI4NTk0YzM2M2I1MGEyYTZhOTNjMGY1ZjVmYzFkY2Y",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/commits/a4e30a5ddb8594c363b50a2a6a93c0f5f5fc1dcf",
+        "html_url": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/commit/a4e30a5ddb8594c363b50a2a6a93c0f5f5fc1dcf",
+        "author": {
+          "name": "ghtwin-admin",
+          "email": "362305765+ghtwin-admin@users.noreply.github.com",
+          "date": "2026-12-03T15:39:21Z"
+        },
+        "committer": {
+          "name": "ghtwin-admin",
+          "email": "362305765+ghtwin-admin@users.noreply.github.com",
+          "date": "2026-12-03T15:39:21Z"
+        },
+        "tree": {
+          "sha": "b8679664c2e45ada6ce593d735cabbc9b754e32b",
+          "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/trees/b8679664c2e45ada6ce593d735cabbc9b754e32b"
+        },
+        "message": "Admin commit to a protected branch",
+        "parents": [
+          {
+            "sha": "d1adc748de6dce6787e49c94737a19dce3695424",
+            "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/commits/d1adc748de6dce6787e49c94737a19dce3695424",
+            "html_url": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/commit/d1adc748de6dce6787e49c94737a19dce3695424"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}

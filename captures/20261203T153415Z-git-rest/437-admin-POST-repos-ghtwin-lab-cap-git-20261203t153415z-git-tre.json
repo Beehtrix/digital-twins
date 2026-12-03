@@ -1,0 +1,182 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:42:18Z",
+  "persona": "admin",
+  "request": {
+    "method": "POST",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/trees",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2026-03-10"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "base_tree": "d1adc748de6dce6787e49c94737a19dce3695424",
+      "tree": [
+        {
+          "path": "x",
+          "mode": "100644",
+          "type": "blob",
+          "content": "a commit as the base tree"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:42:18 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "661"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"9807fc9bccaa936e6d6eded384e7d1f32b1039a9adf845aa080c0ccdc2c3db83\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "location",
+        "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/trees/ac234d21a093a346880fd4249842eb9757a4c8cc"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2026-03-10"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4574"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796314478"
+      ],
+      [
+        "x-ratelimit-used",
+        "426"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C6AB:33B2B:3AB2F:5AF63:6B118DDA"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "sha": "ac234d21a093a346880fd4249842eb9757a4c8cc",
+      "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/trees/ac234d21a093a346880fd4249842eb9757a4c8cc",
+      "tree": [
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ce836e496d0bc8d6ba541d8adb54c06bd1554e2e",
+          "size": 77,
+          "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/blobs/ce836e496d0bc8d6ba541d8adb54c06bd1554e2e"
+        },
+        {
+          "path": "x",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f73a4f7df0f6ed103200be8be58a0fc9f49fd07",
+          "size": 25,
+          "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/blobs/1f73a4f7df0f6ed103200be8be58a0fc9f49fd07"
+        }
+      ],
+      "truncated": false
+    }
+  }
+}

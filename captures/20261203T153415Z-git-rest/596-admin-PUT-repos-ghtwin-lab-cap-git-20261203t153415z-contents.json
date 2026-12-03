@@ -1,0 +1,213 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-03T15:45:47Z",
+  "persona": "admin",
+  "request": {
+    "method": "PUT",
+    "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/contents/docs/new-b.md",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2026-03-10"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "body": {
+      "message": "Edit it",
+      "content": "IyBOZXcgZmlsZSwgZWRpdGVkIFtiXQo=",
+      "branch": "contents-b",
+      "sha": "14199debf60c81ddb1fe57a53dcb2a1ab1bd7b63",
+      "committer": {
+        "name": "Custom Committer",
+        "email": "cc@example.com",
+        "date": "2021-05-06T07:08:09Z"
+      },
+      "author": {
+        "name": "Custom Author",
+        "email": "ca@example.com",
+        "date": "2019-01-02T03:04:05Z"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Thu, 03 Dec 2026 15:45:48 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "2097"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"9e76a14d72c47a5bbb7da45146d0648ec2bd058a7fac23d58c5a834004066ad3\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2026-03-10"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4765"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796314698"
+      ],
+      [
+        "x-ratelimit-used",
+        "235"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C74E:29908B:42AB3:6917B:6B118EAB"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "content": {
+        "name": "new-b.md",
+        "path": "docs/new-b.md",
+        "sha": "e23dd112635ee1a29b18c8b68810f58f48678fe1",
+        "size": 23,
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/contents/docs/new-b.md?ref=contents-b",
+        "html_url": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/blob/contents-b/docs/new-b.md",
+        "git_url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/blobs/e23dd112635ee1a29b18c8b68810f58f48678fe1",
+        "download_url": "https://raw.githubusercontent.com/ghtwin-lab/cap-git-20261203t153415z/contents-b/docs/new-b.md",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/contents/docs/new-b.md?ref=contents-b",
+          "git": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/blobs/e23dd112635ee1a29b18c8b68810f58f48678fe1",
+          "html": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/blob/contents-b/docs/new-b.md"
+        }
+      },
+      "commit": {
+        "sha": "94452488cdcefcbb03269d670f56b26469a2b9bd",
+        "node_id": "C_kwDOWFqY59oAKDk0NDUyNDg4Y2RjZWZjYmIwMzI2OWQ2NzBmNTZiMjY0NjlhMmI5YmQ",
+        "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/commits/94452488cdcefcbb03269d670f56b26469a2b9bd",
+        "html_url": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/commit/94452488cdcefcbb03269d670f56b26469a2b9bd",
+        "author": {
+          "name": "Custom Author",
+          "email": "ca@example.com",
+          "date": "2026-12-03T15:45:47Z"
+        },
+        "committer": {
+          "name": "Custom Committer",
+          "email": "cc@example.com",
+          "date": "2026-12-03T15:45:47Z"
+        },
+        "tree": {
+          "sha": "b18f4b7df325434ea8c1df1fc1975001353d8ff7",
+          "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/trees/b18f4b7df325434ea8c1df1fc1975001353d8ff7"
+        },
+        "message": "Edit it",
+        "parents": [
+          {
+            "sha": "6d896cd6a14b40e25e41b71c1ef72823c74d74b3",
+            "url": "https://api.github.com/repos/ghtwin-lab/cap-git-20261203t153415z/git/commits/6d896cd6a14b40e25e41b71c1ef72823c74d74b3",
+            "html_url": "https://github.com/ghtwin-lab/cap-git-20261203t153415z/commit/6d896cd6a14b40e25e41b71c1ef72823c74d74b3"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      }
+    }
+  }
+}
