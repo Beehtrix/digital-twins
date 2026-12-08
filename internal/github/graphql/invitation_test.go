@@ -169,7 +169,7 @@ func TestRepositoryInvitationsForAnApp(t *testing.T) {
 {"actor":"owen","type":"app_registered","payload":{"slug":"admin-app","name":"Admin","owner":"acme"}}
 {"actor":"owen","type":"app_installed","payload":{"app":"admin-app","org":"acme","repository_selection":"all","permissions":{"administration":"write","metadata":"read"}}}`)
 	ops := repoInvitationID(f, "acme/ops", world.Erin)
-	in := f.installationOn("admin-app", world.Org)
+	in := f.installationOn("admin-app")
 	f.append(fmt.Sprintf(`{"actor":"twin","type":"token_issued","payload":{"token":"admin-all","login":"admin-app[bot]","installation":%d}}
 {"actor":"twin","type":"token_issued","payload":{"token":"admin-api","login":"admin-app[bot]","installation":%d,"repositories":["api"]}}`, in, in))
 	q := fmt.Sprintf(`{ node(id: %q) { ... on RepositoryInvitation { invitee { login } } } }`, ops)
@@ -202,4 +202,62 @@ func repoInvitationID(f *fixture, repo, invitee string) string {
 		f.t.Fatalf("%s's invitation to %s: %v", invitee, repo, err)
 	}
 	return id
+}
+
+// TestInvitationsNeedTheirScopesThroughNode: node(id:) and a fragment
+// narrowing it skip scopeErrors' check, so the invitations check their
+// token's scopes as they resolve (scopeGate), with the scopes REST's lists
+// accept: a gist token is refused, one with a scope REST accepts isn't.
+// Believed, as scopeGate.
+func TestInvitationsNeedTheirScopesThroughNode(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	inviteFrankToEngineering(f)
+	f.append(`{"actor":"owen","type":"collaborator_invited","payload":{"repo":"acme/ops","user":"erin","permission":"triage"}}
+{"actor":"owen","type":"token_issued","payload":{"token":"owen-gist","login":"owen","scopes":["gist"]}}
+{"actor":"owen","type":"token_issued","payload":{"token":"owen-adminorg","login":"owen","scopes":["admin:org"]}}
+{"actor":"erin","type":"token_issued","payload":{"token":"erin-gist","login":"erin","scopes":["gist"]}}
+{"actor":"erin","type":"token_issued","payload":{"token":"erin-invite","login":"erin","scopes":["repo:invite"]}}`)
+	oi := str(lookup(f.ask(world.Owner, teamInvitations).Data, "organization", "team", "invitations", "edges", 0, "node", "id"))
+	ri := repoInvitationID(f, "acme/ops", world.Erin)
+	teamID := str(lookup(f.ask(world.Owner, `{ organization(login: "acme") { team(slug: "engineering") { id } } }`).Data, "organization", "team", "id"))
+	gist := "['gist']"
+
+	oiQ := fmt.Sprintf(`{ node(id: %q) { ... on OrganizationInvitation { invitee { login } } } }`, oi)
+	f.ask("token:owen-gist", oiQ).wantError(t, typeInsufficientScopes, `["node"]`, scopeMessage("node", "['admin:org', 'repo']", gist))
+	f.ask("token:owen-adminorg", oiQ).want(t, `{"node":{"invitee":{"login":"frank"}}}`)
+	nodesQ := fmt.Sprintf(`{ nodes(ids: [%q]) { ... on OrganizationInvitation { invitee { login } } } }`, oi)
+	f.ask("token:owen-gist", nodesQ).wantError(t, typeInsufficientScopes, `["nodes",0]`, scopeMessage("nodes", "['admin:org', 'repo']", gist))
+
+	riQ := fmt.Sprintf(`{ node(id: %q) { ... on RepositoryInvitation { invitee { login } } } }`, ri)
+	f.ask("token:erin-gist", riQ).wantError(t, typeInsufficientScopes, `["node"]`, scopeMessage("node", "['public_repo', 'repo', 'repo:invite']", gist))
+	f.ask("token:erin-invite", riQ).want(t, `{"node":{"invitee":{"login":"erin"}}}`)
+	// The repository's admin needs none, as REST's repos/list-invitations.
+	f.ask("token:owen-gist", riQ).want(t, `{"node":{"invitee":{"login":"erin"}}}`)
+
+	teamQ := fmt.Sprintf(`{ node(id: %q) { ... on Team { invitations(first: 5) { nodes { email } } } } }`, teamID)
+	r := f.ask("token:owen-gist", teamQ)
+	r.wantError(t, typeInsufficientScopes, `["node","invitations"]`,
+		scopeMessage("invitations", "['admin:org', 'read:org', 'repo', 'user', 'write:org']", gist))
+	r.wantData(t, `{"node":{"invitations":null}}`)
+	f.ask("token:owen-adminorg", teamQ).want(t, `{"node":{"invitations":{"nodes":[{"email":null},{"email":"new@acme.test"}]}}}`)
+}
+
+// TestRepositoryInvitationByAnApp: an App's bot can invite a collaborator,
+// but RepositoryInvitation.inviter is a User!, which the bot isn't: that one
+// field is "not implemented" (and, non-null, nulls the invitation), while
+// the rest of an invitation without it resolves. Believed.
+func TestRepositoryInvitationByAnApp(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	f.append(`{"actor":"owen","type":"app_registered","payload":{"slug":"builder","name":"Builder","owner":"acme"}}
+{"actor":"owen","type":"app_installed","payload":{"app":"builder","org":"acme","repository_selection":"all","permissions":{"administration":"write","metadata":"read"}}}`)
+	f.append(fmt.Sprintf(`{"actor":"builder[bot]","installation":%d,"type":"collaborator_invited","payload":{"repo":"acme/ops","user":"erin","permission":"triage"}}`,
+		f.installationOn("builder")))
+	id := repoInvitationID(f, "acme/ops", world.Erin)
+	f.ask(world.Owner, fmt.Sprintf(`{ node(id: %q) { ... on RepositoryInvitation { invitee { login } permission } } }`, id)).
+		want(t, `{"node":{"invitee":{"login":"erin"},"permission":"TRIAGE"}}`)
+	r := f.ask(world.Owner, fmt.Sprintf(`{ node(id: %q) { ... on RepositoryInvitation { inviter { login } } } }`, id))
+	r.wantError(t, typeNotImplemented, `["node","inviter"]`, "not implemented: RepositoryInvitation.inviter of an App's bot")
+	r.wantData(t, `{"node":null}`)
 }

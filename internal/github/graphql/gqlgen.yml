@@ -199,3 +199,7 @@ models:
   OrganizationInvitation:
     fields:
       organization: { resolver: true }
+  # Card 085's review: an App's bot can invite, but inviter is a User!.
+  RepositoryInvitation:
+    fields:
+      inviter: { resolver: true }

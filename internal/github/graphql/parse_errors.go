@@ -71,7 +71,7 @@ func parseError(src *ast.Source, err error) *gqlerror.Error {
 		message = ge.Message
 	}
 	return &gqlerror.Error{
-		Err:       ErrInvalidQuery,
+		Err:       errParse,
 		Message:   fmt.Sprintf("%s at [%d, %d]", message, loc.Line, loc.Column),
 		Locations: []gqlerror.Location{loc},
 	}

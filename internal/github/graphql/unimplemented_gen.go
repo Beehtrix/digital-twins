@@ -94,6 +94,14 @@ func (Unimplemented) Repository() exec.RepositoryResolver { return Unimplemented
 // UnimplementedRepository answers "not implemented" for every field of Repository.
 type UnimplementedRepository struct{}
 
+// RepositoryInvitation returns exec.RepositoryInvitationResolver implementation.
+func (Unimplemented) RepositoryInvitation() exec.RepositoryInvitationResolver {
+	return UnimplementedRepositoryInvitation{}
+}
+
+// UnimplementedRepositoryInvitation answers "not implemented" for every field of RepositoryInvitation.
+type UnimplementedRepositoryInvitation struct{}
+
 // Team returns exec.TeamResolver implementation.
 func (Unimplemented) Team() exec.TeamResolver { return UnimplementedTeam{} }
 
@@ -1712,6 +1720,10 @@ func (UnimplementedRepository) ViewerSubscription(ctx context.Context, obj *mode
 }
 func (UnimplementedRepository) Watchers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.UserConnection, error) {
 	var zero *model.UserConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepositoryInvitation) Inviter(ctx context.Context, obj *model.RepositoryInvitation) (*model.User, error) {
+	var zero *model.User
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedTeam) Ancestors(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int) (*model.TeamConnection, error) {

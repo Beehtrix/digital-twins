@@ -40,6 +40,7 @@ type ResolverRoot interface {
 	PullRequestReviewThread() PullRequestReviewThreadResolver
 	Query() QueryResolver
 	Repository() RepositoryResolver
+	RepositoryInvitation() RepositoryInvitationResolver
 	Team() TeamResolver
 	Topic() TopicResolver
 	User() UserResolver
@@ -10369,6 +10370,9 @@ type RepositoryResolver interface {
 	ViewerSubscription(ctx context.Context, obj *model.Repository) (*model.SubscriptionState, error)
 
 	Watchers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
+}
+type RepositoryInvitationResolver interface {
+	Inviter(ctx context.Context, obj *model.RepositoryInvitation) (*model.User, error)
 }
 type TeamResolver interface {
 	Ancestors(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int) (*model.TeamConnection, error)
@@ -322542,7 +322546,7 @@ func (ec *executionContext) _RepositoryInvitation_inviter(ctx context.Context, f
 			return ec.fieldContext_RepositoryInvitation_inviter(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Inviter, nil
+			return ec.Resolvers.RepositoryInvitation().Inviter(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.User) graphql.Marshaler {
@@ -322556,8 +322560,8 @@ func (ec *executionContext) fieldContext_RepositoryInvitation_inviter(_ context.
 	fc = &graphql.FieldContext{
 		Object:     "RepositoryInvitation",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_User(ctx, field)
 		},
@@ -455938,37 +455942,38 @@ func (ec *executionContext) _RepositoryInvitation(ctx context.Context, sel ast.S
 		case "email":
 			out.Values[i] = ec._RepositoryInvitation_email(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._RepositoryInvitation_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "invitee":
 			out.Values[i] = ec._RepositoryInvitation_invitee(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "inviter":
-			out.Values[i] = ec._RepositoryInvitation_inviter(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._RepositoryInvitation_inviter(ctx, field, obj)
+				})
 		case "permalink":
 			out.Values[i] = ec._RepositoryInvitation_permalink(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "permission":
 			out.Values[i] = ec._RepositoryInvitation_permission(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "repository":
 			out.Values[i] = ec._RepositoryInvitation_repository(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))

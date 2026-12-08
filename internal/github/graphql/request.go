@@ -18,6 +18,10 @@ import (
 // (validate.go).
 var ErrInvalidQuery = errors.New("invalid query")
 
+// errParse is a query that doesn't parse (parseError), as ErrInvalidQuery:
+// its location keeps gqlparser's line and column (githubLocations).
+var errParse = fmt.Errorf("%w: parse", ErrInvalidQuery)
+
 // The bodies GitHub can't read as a GraphQL request at all. Each gets a
 // REST-shaped 400 (captured, captures/20261202T041348Z-validation 084 and
 // 089): see badBodyMessage.

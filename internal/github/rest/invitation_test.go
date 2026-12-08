@@ -1,6 +1,7 @@
 package rest
 
 import (
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -101,4 +102,34 @@ func TestCheckCollaborator(t *testing.T) { // GET .../collaborators/{user}
 func jsonNumber(v any) string {
 	n, _ := v.(float64)
 	return strconv.FormatFloat(n, 'f', -1, 64)
+}
+
+// TestRepositoryInvitationByAnApp: an App's bot may add a collaborator
+// (botWrites), so it can be an invitation's inviter, rendered as the bot
+// account in the invitation, the repository's list and the invitee's
+// (believed: no capture has a bot's invitation).
+func TestRepositoryInvitationByAnApp(t *testing.T) {
+	f := newBase(t)
+	f.append(`{"actor":"owen","type":"app_registered","payload":{"slug":"builder","name":"Builder","owner":"acme"}}
+{"actor":"owen","type":"app_installed","payload":{"app":"builder","org":"acme","repository_selection":"all","permissions":{"administration":"write","metadata":"read"}}}
+{"actor":"twin","type":"token_issued","payload":{"token":"builder-token","login":"builder[bot]"}}`)
+	r := f.send(http.MethodPut, "token:builder-token", "/repos/acme/ops/collaborators/erin", `{"permission":"triage"}`)
+	wantStatus(t, r, http.StatusCreated, "")
+	inviter := func(in map[string]any) {
+		t.Helper()
+		if who := sub(t, in, "inviter"); who["login"] != "builder[bot]" || who["type"] != "Bot" ||
+			who["html_url"] != "https://github.com/apps/builder" {
+			t.Errorf("inviter: %v", who)
+		}
+	}
+	inviter(r.object(t))
+	for _, c := range []struct{ v, path string }{{owen, "/repos/acme/ops/invitations"}, {erin, "/user/repository_invitations"}} {
+		r := f.get(c.v, c.path)
+		wantStatus(t, r, http.StatusOK, "")
+		if l := r.list(t); len(l) != 1 {
+			t.Errorf("%s: %s", c.path, r.Raw)
+		} else {
+			inviter(l[0])
+		}
+	}
 }

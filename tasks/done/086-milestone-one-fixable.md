@@ -46,3 +46,14 @@ Done 2026-12-09, offline from `captures/`. All four causes are fixed in the twin
   - `org-users` went from 99.2% to 99.5%, and the total from 78.2% to 78.3%, with 0 unexplained in every milestone;
   - still not MET: 44 GraphQL fields remain, which is card 085's work.
 - **Checks.** `mise run check` ran once and found four lint issues (a non-canonical header name and three unchecked type assertions in the tests), which were fixed. `mise run verify` passes and changed nothing.
+
+### Addendum (review fixes)
+
+The first bullet's "nothing else changes" undercounts: version 9 tags every legacy ID the normaliser meets, and the recordings hold more than web-flow, `cli/cli`'s comments and the scopes commit. The other `legacy-<Type>` placeholders are:
+
+- `merge-ok` (steps 5, 30, 55, 73), `new-repos` (19, 42) and `forks` (one step): web-flow as a merge's or a web commit's committer, `legacy-User`;
+- `pr-bumps` 165 and 174: the commits created with 2021 and 2020 dates ("Old dates, same tree", "Rewritten with old dates"), `legacy-Commit`;
+- `pr-orders`: beyond `cli/cli`'s comments (`legacy-IssueComment`), their authors and other legacy users (probablycorey, mislav, vilmibm, tierninho, ampinsk and ten more), the `cli` organisation and repository (`legacy-Organization`, `legacy-Repository`), and the repository's MIT license (`legacy-License`);
+- `org-users` and `git-rest`: the first users and organisations (card 067), and git-rest's old commits.
+
+`pr-bumps`' values didn't regress: `mise run fidelity` gives the same line on this branch as on main (91.7%, 48,813 values, 4,032 diverged, 0 unexplained). The `legacy-<Type>` placeholder checks the ID's type, not the database ID inside it against the bound `{{id:N}}`: that number is dropped when the ID becomes a placeholder, so checking it would need the recording to keep it (a version bump and every recording regenerated), left for now.

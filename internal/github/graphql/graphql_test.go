@@ -109,6 +109,41 @@ func TestErrorColumnOnTheLastLineCountsFromTheQuery(t *testing.T) {
 			`{"type":"NOT_IMPLEMENTED","path":["b"],"locations":[{"line":3,"column":43}],"message":"not implemented: Query.enterprise"}]}`)
 }
 
+// The last line's offset counts as gqlparser counts lines and columns
+// (card 086's review): in runes, not bytes, with \r\n, \n and a bare \r each
+// a line break; and a parse error keeps its true location, as its message.
+func TestErrorColumnOnTheLastLineCountsAsTheParser(t *testing.T) {
+	t.Parallel()
+	h := newTestHandler(t)
+	notImplemented := func(line, column int) string {
+		return fmt.Sprintf(`{"data":{"b":null},"errors":[{"type":"NOT_IMPLEMENTED","path":["b"],"locations":[{"line":%d,"column":%d}],"message":"not implemented: Query.enterprise"}]}`, line, column)
+	}
+	const last = `  b: enterprise(slug: "y") { name } }`
+	// "café" is 4 runes and 5 bytes: b is the 14th rune and the 15th byte.
+	assertResponse(t, h, "{\n  # café\n"+last, notImplemented(3, 14))
+	for name, br := range map[string]string{"bare CR": "\r", "CRLF": "\r\n", "LF": "\n"} {
+		q := "{" + br + "  # x" + br + last
+		if status, got := post(t, h, q); status != http.StatusOK || got != notImplemented(3, strings.Index(q, "b:")+1) {
+			t.Errorf("%s: got %d %s", name, status, got)
+		}
+	}
+	// A parse error on the last line keeps gqlparser's line and column.
+	_, got := post(t, h, "{\n  viewer {\n  login")
+	var resp struct {
+		Errors []struct {
+			Message   string           `json:"message"`
+			Locations []map[string]int `json:"locations"`
+		} `json:"errors"`
+	}
+	if err := json.Unmarshal([]byte(got), &resp); err != nil || len(resp.Errors) != 1 {
+		t.Fatalf("parse error: %s", got)
+	}
+	e := resp.Errors[0]
+	if loc := fmt.Sprintf("at [%d, %d]", e.Locations[0]["line"], e.Locations[0]["column"]); !strings.HasSuffix(e.Message, loc) || e.Locations[0]["line"] != 3 {
+		t.Errorf("parse error's location %v isn't its message's: %s", e.Locations, got)
+	}
+}
+
 // A listed field gets past the gate to the generated backstop resolver, which
 // answers the same way.
 func TestBackstopResolverIsNotImplemented(t *testing.T) {

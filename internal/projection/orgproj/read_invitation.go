@@ -144,7 +144,9 @@ func (r *Reader) repoInvitations(ctx context.Context, v Viewer, cond string, arg
 		if inv.Invitee, err = r.AccountByID(ctx, rw.invitee, KindUser); err != nil {
 			return projection.Paged[RepoInvitation]{}, err
 		}
-		if inv.Inviter, err = r.AccountByID(ctx, rw.inviter, KindUser); err != nil {
+		// An App's bot adds collaborators too (repos/add-collaborator is
+		// BotAllowed), so it can be the inviter.
+		if inv.Inviter, err = r.AccountByID(ctx, rw.inviter, KindUser, KindBot); err != nil {
 			return projection.Paged[RepoInvitation]{}, err
 		}
 		out.Items = append(out.Items, inv)

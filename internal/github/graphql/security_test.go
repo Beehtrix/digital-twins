@@ -14,13 +14,13 @@ import (
 // tokens (H1, H2, H3, M2). Believed, all of it: no capture has an
 // installation token (record-app-auth).
 
-// installationOn is the ID of the App's installation on the organisation.
-func (f *fixture) installationOn(slug, org string) int64 {
+// installationOn is the ID of the App's installation on acme.
+func (f *fixture) installationOn(slug string) int64 {
 	f.t.Helper()
 	var in orgproj.Installation
 	if err := f.tw.Exclusive(func() error {
 		var err error
-		in, err = f.tw.Reader().AppInstallationOn(f.t.Context(), slug, org)
+		in, err = f.tw.Reader().AppInstallationOn(f.t.Context(), slug, world.Org)
 		if err != nil {
 			return fmt.Errorf("installation: %w", err)
 		}
@@ -42,7 +42,7 @@ func TestRepositoryMutationsFollowANarrowedToken(t *testing.T) {
 	api := lookup(f.ask(world.Owner, `{ repository(owner: "acme", name: "api") { id } }`).Data, "repository", "id")
 	f.append(`{"actor":"owen","type":"app_registered","payload":{"slug":"builder","name":"Builder","owner":"acme"}}
 {"actor":"owen","type":"app_installed","payload":{"app":"builder","org":"acme","repository_selection":"all","permissions":{"administration":"write","metadata":"read"}}}`)
-	in := f.installationOn("builder", world.Org)
+	in := f.installationOn("builder")
 	f.append(fmt.Sprintf(`{"actor":"twin","type":"token_issued","payload":{"token":"to-api","login":"builder[bot]","installation":%d,"repositories":["api"]}}
 {"actor":"twin","type":"token_issued","payload":{"token":"to-ops","login":"builder[bot]","installation":%d,"repositories":["ops"]}}`, in, in))
 	update := func(id any) string {
@@ -74,7 +74,7 @@ func TestATokenReachesItsInstallationsAccountOnly(t *testing.T) {
 {"actor":"owen","type":"app_registered","payload":{"slug":"roamer","name":"Roamer","owner":"acme","public":true}}
 {"actor":"owen","type":"app_installed","payload":{"app":"roamer","org":"acme","repository_selection":"all","permissions":{"contents":"read","metadata":"read"}}}
 {"actor":"frank","type":"app_installed","payload":{"app":"roamer","org":"zeta","repository_selection":"all","permissions":{"contents":"read","metadata":"read"}}}`)
-	f.append(fmt.Sprintf(`{"actor":"twin","type":"token_issued","payload":{"token":"acme-tok","login":"roamer[bot]","installation":%d}}`, f.installationOn("roamer", world.Org)))
+	f.append(fmt.Sprintf(`{"actor":"twin","type":"token_issued","payload":{"token":"acme-tok","login":"roamer[bot]","installation":%d}}`, f.installationOn("roamer")))
 	f.ask("token:acme-tok", `{ repository(owner: "zeta", name: "secret") { name } }`).
 		wantError(t, "NOT_FOUND", `["repository"]`, "Could not resolve to a Repository with the name 'zeta/secret'.")
 	f.ask("token:acme-tok", `{ repository(owner: "acme", name: "ops") { name } }`).want(t, `{"repository":{"name":"ops"}}`)

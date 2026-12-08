@@ -23,6 +23,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
+	"github.com/vektah/gqlparser/v2/lexer"
 	"github.com/vektah/gqlparser/v2/validator/rules"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
@@ -309,7 +310,7 @@ func writeErrors(w http.ResponseWriter, query string, errs gqlerror.List) {
 func responseErrors(query string, errs gqlerror.List) []responseError {
 	out := make([]responseError, 0, len(errs))
 	for _, e := range errs {
-		re := responseError{Locations: githubLocations(query, e.Locations), Message: e.Message}
+		re := responseError{Locations: githubLocations(query, e), Message: e.Message}
 		if e.Path != nil {
 			re.Path = &e.Path
 		}
@@ -337,20 +338,51 @@ func responseErrors(query string, errs gqlerror.List) []responseError {
 // true 3, org-reads 052 to 054's permissionSources and permission on line 3
 // of 5 at 9 and 29, and every error of every one-line query, where the two
 // agree). It fits every error location of every capture; why GitHub counts
-// so isn't known. Only locations change: a parse error's message keeps its
-// own "at [line, column]" (believed: the captured ones are all on one line).
-func githubLocations(query string, locs []gqlerror.Location) []gqlerror.Location {
-	lines := strings.Count(query, "\n") + 1
-	if lines == 1 || len(locs) == 0 {
+// so isn't known.
+//
+// Lines and columns are gqlparser's, so the offset is counted as gqlparser
+// counts them: in runes, not bytes, with \r\n, \n and a bare \r each ending
+// a line. The lexer's end of the query says where its last line starts.
+// A query ending in a line break has an empty last line, so an error on the
+// line before it keeps its true column: whether GitHub counts it so is
+// unknown (no capture has such a query with an error on its last line of
+// text).
+//
+// A parse error (errParse) keeps its location, as its message keeps its own
+// "at [line, column]": no capture shows one on a query of more than one
+// line, so whether GitHub shifts it is unknown.
+func githubLocations(query string, e *gqlerror.Error) []gqlerror.Location {
+	locs := e.Locations
+	if len(locs) == 0 || !strings.ContainsAny(query, "\r\n") || errors.Is(e, errParse) {
 		return locs
 	}
+	end, ok := endOfQuery(query)
+	if !ok || end.Line == 1 {
+		return locs
+	}
+	lineStart := end.Start - end.Column + 1 // runes before the last line
 	out := slices.Clone(locs)
 	for i, l := range out {
-		if l.Line == lines {
-			out[i].Column += strings.LastIndexByte(query, '\n') + 1
+		if l.Line == end.Line {
+			out[i].Column += lineStart
 		}
 	}
 	return out
+}
+
+// endOfQuery is where gqlparser's lexer finds the query's end: its line is
+// the last line, in runes from the query's start.
+func endOfQuery(query string) (ast.Position, bool) {
+	lx := lexer.New(&ast.Source{Input: query})
+	for {
+		tok, err := lx.ReadToken()
+		if err != nil {
+			return ast.Position{}, false
+		}
+		if tok.Kind == lexer.EOF {
+			return tok.Pos, true
+		}
+	}
 }
 
 func writeJSON(w http.ResponseWriter, out response) {

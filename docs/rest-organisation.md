@@ -238,7 +238,7 @@ Card 075, in [`service_collab_write.go`](../internal/github/rest/service_collab_
 | `PATCH /user/repository_invitations/{id}` | `CollaboratorInvitationAccepted` | 204, and the invitee is a collaborator at the invited permission (captured: `org-reads` 066, with `Deprecation` and `Sunset` on `2022-11-28`). 404 for an invitation that isn't the viewer's, or has expired |
 | `DELETE /user/repository_invitations/{id}` | `CollaboratorInvitationDeclined` | 204, expired or not; 404 for one that isn't the viewer's |
 
-An invitation expires `InvitationLifetime` (7 days) after it was made: a rule on the clock, not a job. The lists then show `expired: true`, accepting is a 404, and the admin may still change or cancel it and the invitee decline it.
+An invitation expires `InvitationLifetime` (7 days) after it was made: a rule on the clock, not a job. The lists then show `expired: true`, accepting is a 404, and the admin may still change or cancel it and the invitee decline it. An App's bot may add a collaborator, so an invitation's `inviter` may be the bot, rendered as a `Bot` account in the add's answer and both lists (believed, card 085's review: before it, a bot's invitation broke all three).
 
 `X-Accepted-OAuth-Scopes` is empty on the collaborator and admin invitation writes (captured) and `public_repo, repo, repo:invite` on the invitee's (captured on accept). The invitee's writes need one of those scopes (a 404 without, believed).
 

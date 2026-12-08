@@ -1,6 +1,7 @@
 package graphql
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -41,6 +42,17 @@ var repoScopes = []orgdomain.Scope{"public_repo", scopeRepo} //nolint:gochecknog
 // teamScopes are what REST's team reads accept (accepted_scopes.txt), and
 // so updateTeamsRepository (card 077) and Team.invitations (card 085).
 var teamScopes = []orgdomain.Scope{scopeAdminOrg, "read:org", scopeRepo, "user", "write:org"} //nolint:gochecknoglobals // a constant list
+
+// orgInvitationScopes are what REST's orgs/list-pending-invitations
+// accepts, and repoInviteeScopes what
+// repos/list-invitations-for-authenticated-user does (accepted_scopes.txt):
+// an organisation's invitation, and a repository's for its invitee
+// (scopeGate). A repository's admins need none, as repos/list-invitations
+// names none.
+var (
+	orgInvitationScopes = []orgdomain.Scope{scopeAdminOrg, scopeRepo}                //nolint:gochecknoglobals // a constant list
+	repoInviteeScopes   = []orgdomain.Scope{"public_repo", scopeRepo, "repo:invite"} //nolint:gochecknoglobals // a constant list
+)
 
 // emailScopes are the scopes a user's addresses need (captured for
 // User.email).
@@ -172,6 +184,27 @@ func scopeErrors(oc *gqlgen.OperationContext, c auth.Credential) gqlerror.List {
 	}
 	walk(oc.Operation.SelectionSet)
 	return errs
+}
+
+// scopeGate checks the token's scopes from inside a resolver, for an object
+// that scopeErrors can miss: one reached only through node(id:) or under a
+// fragment narrowing an abstract type (OrganizationInvitation,
+// RepositoryInvitation, Team.invitations; card 085's review). It answers
+// GitHub's INSUFFICIENT_SCOPES for the field being resolved, as a field
+// error with the rest of the data. Believed, all of it: GitHub resolved
+// User.email under such a fragment (captured), so whether it checks these
+// at all is unknown; the twin refuses rather than show what REST asks a
+// scope for.
+func scopeGate(ctx context.Context, need []orgdomain.Scope) error {
+	c := auth.CredentialFrom(ctx)
+	if !c.OAuth || granted(c.Scopes, need) {
+		return nil
+	}
+	f := &ast.Field{Name: "node"}
+	if fc := gqlgen.GetFieldContext(ctx); fc != nil && fc.Field.Field != nil {
+		f = fc.Field.Field
+	}
+	return insufficientScopes(f, need, c.Scopes)
 }
 
 func concrete(d *ast.Definition) bool { return d != nil && d.Kind == ast.Object }
