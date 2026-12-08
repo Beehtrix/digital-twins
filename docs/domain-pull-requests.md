@@ -63,7 +63,7 @@ All of this is observed 2026-11-29 (decoded from `cli/cli`, `sandbox-a` and `kub
 - **A pull request has two database IDs.** REST `GET /issues/{n}` for a PR returns an issue `id` that is not the pull `id` (6478572522 against 5385641167), and its `node_id` is the PR's. The twin gives the issue facet its own ID only when issues are served; the PR facet's is what every PR route and field shows.
 - **IDs for different kinds are separate sequences on GitHub** (a thread's ID is 3,107,929,511, its first comment's 4,622,141,622). In the twin they all come from the event sequence ([event log](event-log.md#identifiers)), so ordering by ID within a kind is creation order, as on GitHub.
 
-Old accounts get legacy user node IDs (`MDQ6VXNlcjQ3Mzk0MjAw`) in both APIs, and the new form from REST with `X-Github-Next-Global-ID: 1` (observed). The test org's accounts all have new-form IDs, so the twin only needs those.
+Old accounts get legacy user node IDs (`MDQ6VXNlcjQ3Mzk0MjAw`) in both APIs, and the new form from REST with `X-Github-Next-Global-ID: 1` (observed). The test org's accounts all have new-form IDs; the twin gives an account created before 2021 the legacy form, and honours the header in REST (card 086, `orgproj.LegacyNodesBefore`), for the lab's telling of GitHub's first users and organisations.
 
 ## Pull request
 

@@ -51,8 +51,33 @@ func Normalise(c *Capture, dir string) (*Recording, error) {
 			return nil, fmt.Errorf("%s: %w", f.Base, err)
 		}
 		r.Steps = append(r.Steps, s)
+		// What this answer gave, a later request may send back.
+		body, err := decodeBody(f.Response.Body)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", f.Base, err)
+		}
+		n.give("", body)
 	}
 	return r, nil
+}
+
+// give marks the database IDs an answer gave, as collect numbers them: from
+// then on a request path may send them back.
+func (n *normaliser) give(key string, v any) {
+	switch v := v.(type) {
+	case map[string]any:
+		for k, x := range v {
+			n.give(k, x)
+		}
+	case []any:
+		for _, e := range v {
+			n.give(key, e)
+		}
+	case json.Number:
+		if isIDKey(key) {
+			n.given[v.String()] = true
+		}
+	}
 }
 
 type normaliser struct {
@@ -63,12 +88,19 @@ type normaliser struct {
 	etags   map[string]int
 	moments map[int64]bool
 	ranks   map[int64]int
+	// given holds the database IDs the answers so far gave. A number in a
+	// request's path is bound to an ID only if an earlier answer gave it: a
+	// request can't send back what GitHub hasn't said yet, so a number it
+	// sends first is the request's own (org-users 022 asks for organisation
+	// role 1 before GET /users gives mojombo, user 1; issues-rest 062 edits
+	// issue 6, a number, not ID 6). Recording version 9.
+	given map[string]bool
 }
 
 func newNormaliser() *normaliser {
 	return &normaliser{
 		ids: map[string]int{}, nodes: map[string]int{}, shas: map[string]int{}, cursors: map[string]int{}, etags: map[string]int{},
-		moments: map[int64]bool{}, ranks: map[int64]int{},
+		moments: map[int64]bool{}, ranks: map[int64]int{}, given: map[string]bool{},
 	}
 }
 
@@ -136,7 +168,7 @@ func (n *normaliser) collect(key string, v any) {
 			}
 		case shaRE.MatchString(v):
 			number(n.shas, v)
-		case isNodeKey(key) && nodeRE.MatchString(v):
+		case isNodeKey(key) && isNode(v):
 			number(n.nodes, v)
 		}
 	}
@@ -191,8 +223,8 @@ func (n *normaliser) str(key, v string) (string, error) {
 		return n.moment(v)
 	case shaRE.MatchString(v):
 		return placeholder{class: clsSHA, key: number(n.shas, v)}.String(), nil
-	case isNodeKey(key) && nodeRE.MatchString(v):
-		return placeholder{class: clsNode, key: n.nodes[v], tag: nodeRE.FindStringSubmatch(v)[1]}.String(), nil
+	case isNodeKey(key) && isNode(v):
+		return placeholder{class: clsNode, key: n.nodes[v], tag: nodeTag(v)}.String(), nil
 	case verbatimKey(key):
 		return v, nil
 	}
@@ -226,6 +258,12 @@ func (n *normaliser) moment(v string) (string, error) {
 // embed replaces SHAs, and digit runs that are known IDs, inside a string
 // such as a URL. Other digits (numbers, pages) are kept.
 func (n *normaliser) embed(s string) (string, error) {
+	return n.embedIDs(s, func(string) bool { return true })
+}
+
+// embedIDs is embed with only the IDs bindable says may be bound: in a
+// request's path, those an earlier answer gave (given).
+func (n *normaliser) embedIDs(s string, bindable func(string) bool) (string, error) {
 	if strings.Contains(s, "{{") {
 		return "", fmt.Errorf("%w: a string contains the placeholder marker: %q", ErrCapture, s)
 	}
@@ -259,7 +297,7 @@ func (n *normaliser) embed(s string) (string, error) {
 	}
 	return replaceRuns(s, digitsRE, keep, func(m string) (string, bool) {
 		k, ok := n.ids[m]
-		return placeholder{class: clsID, key: k}.String(), ok
+		return placeholder{class: clsID, key: k}.String(), ok && bindable(m)
 	}), nil
 }
 
@@ -410,7 +448,7 @@ func (n *normaliser) request(r CaptureRequest) (StepRequest, error) {
 		return out, fmt.Errorf("%w: URL %q isn't on %s", ErrCapture, r.URL, githubAPI)
 	}
 	var err error
-	if out.Path, err = n.embed(path); err != nil {
+	if out.Path, err = n.embedIDs(path, func(id string) bool { return n.given[id] }); err != nil {
 		return out, err
 	}
 	for _, h := range r.Headers {
@@ -457,7 +495,7 @@ func (n *normaliser) sent(v any) any {
 			return placeholder{class: clsCursor, key: k}.String()
 		}
 		if k, ok := n.nodes[v]; ok {
-			return placeholder{class: clsNode, key: k, tag: nodeRE.FindStringSubmatch(v)[1]}.String()
+			return placeholder{class: clsNode, key: k, tag: nodeTag(v)}.String()
 		}
 	}
 	return v

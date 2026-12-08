@@ -1,6 +1,7 @@
 package fidelity
 
 import (
+	"encoding/base64"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -17,6 +18,8 @@ import (
 //	{{id:3:pred}}      one less than the 3rd ID, in a request: an exclusive
 //	                   since that GitHub's list starts after (since=N-1)
 //	{{node:5:PR}}      the 5th distinct node ID; GitHub's type prefix was PR
+//	{{node:6:legacy-User}}  the 6th, a legacy node ID ("04:User1", base64)
+//	                   of the type User
 //	{{sha:2}}          the 2nd distinct commit or object SHA
 //	{{time:17:iso}}    the 17th distinct moment, in chronological order, as
 //	                   ISO 8601 with Z and whole seconds
@@ -91,6 +94,51 @@ var (
 	intRE         = regexp.MustCompile(`^-?\d+$`)
 	etagRE        = regexp.MustCompile(`^(W/)?"[^"]*"$`)
 	ipRE          = regexp.MustCompile(`^[0-9A-Fa-f.:]+$`)
+)
+
+// tagLegacy starts the tag of a legacy node ID's placeholder: legacy- and
+// the type the ID names (recording version 9).
+const tagLegacy = "legacy-"
+
+// isNode says whether a string looks like a node ID, in the current format
+// or the legacy one.
+func isNode(s string) bool {
+	_, legacy := legacyNodeType(s)
+	return legacy || nodeRE.MatchString(s)
+}
+
+// nodeTag is a node ID's placeholder tag: its type prefix (PR), or, for a
+// legacy ID, legacy- and its type (legacy-User).
+func nodeTag(s string) string {
+	if t, ok := legacyNodeType(s); ok {
+		return tagLegacy + t
+	}
+	return nodeRE.FindStringSubmatch(s)[1]
+}
+
+// legacyNodeType is the type a legacy node ID names: GitHub's IDs from
+// before 2021 are standard base64 of "0", the type name's length, ":", the
+// type and the rest ("MDQ6VXNlcjE=" is "04:User1", "MDEyOk9yZ2FuaXphdGlvbjgx"
+// "012:Organization81", "MDY6Q29tbWl0..." "06:Commit<repository>:<sha>").
+// GitHub's oldest accounts and old commits keep them (card 086).
+func legacyNodeType(s string) (string, bool) {
+	if !legacyRE.MatchString(s) {
+		return "", false
+	}
+	raw, err := base64.StdEncoding.DecodeString(s)
+	if err != nil {
+		return "", false
+	}
+	m := legacyBodyRE.FindSubmatch(raw)
+	if m == nil || string(m[1]) != strconv.Itoa(len(m[2])) {
+		return "", false
+	}
+	return string(m[2]), true
+}
+
+var (
+	legacyRE     = regexp.MustCompile(`^MD[A-Za-z0-9+/]+=*$`)
+	legacyBodyRE = regexp.MustCompile(`^0(\d+):([A-Z][A-Za-z]*)`)
 )
 
 // parseWhole reports the placeholder a whole string is, if it is one.

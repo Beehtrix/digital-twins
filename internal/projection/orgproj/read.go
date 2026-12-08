@@ -192,10 +192,50 @@ type Actor struct {
 	// Kind is "User", "Organization" or "Bot".
 	Kind  string
 	Login string
+	// Legacy says the account has a legacy node ID: it was created before
+	// LegacyNodesBefore (legacyNode).
+	Legacy bool
 }
 
-// NodeID is the actor's node ID, derived from its kind and database ID.
+// LegacyNodesBefore is when GitHub's accounts stopped getting legacy node
+// IDs: those created before it keep them, in REST and GraphQL alike (card
+// 086; docs/domain-pull-requests.md). Believed: the captures only bound it.
+// Every account they show up to ID 59704711 (the cli organisation, 2020)
+// has a legacy ID (mojombo, user 1, "MDQ6VXNlcjE="; GitHub's first
+// organisations; web-flow, 19864447), and every one from 228642342 (2025)
+// a new one; 2021 is in between. The lab's GitHub-era accounts (mojombo,
+// defunkt, pjhyett and the first organisations, card 067) are told before
+// it, and the personas, the strangers and the acme world after.
+func LegacyNodesBefore() time.Time {
+	t, err := projection.ParseTime(legacyCutoff)
+	if err != nil {
+		panic(err) // a constant in the stored format
+	}
+	return t
+}
+
+// legacyCutoff is LegacyNodesBefore as the projection stores times, and
+// legacyOwner and legacyAccount the column of Actor.Legacy for an account
+// joined as o or a.
+const (
+	legacyCutoff  = "2021-01-01T00:00:00Z"
+	legacyOwner   = `(o.created_at < '` + legacyCutoff + `')`
+	legacyAccount = `(a.created_at < '` + legacyCutoff + `')`
+)
+
+// NodeID is the actor's node ID, derived from its kind and database ID: the
+// legacy format for an account created before LegacyNodesBefore.
 func (a Actor) NodeID() string {
+	if a.Legacy {
+		return ids.LegacyNode(a.Kind, a.ID)
+	}
+	return a.NextNodeID()
+}
+
+// NextNodeID is the actor's node ID in the current format, which GitHub
+// gives an account with a legacy ID too when asked (REST's
+// X-Github-Next-Global-ID: 1).
+func (a Actor) NextNodeID() string {
 	switch a.Kind {
 	case "Organization":
 		return ids.Node(ids.Organization, a.ID)
@@ -230,7 +270,7 @@ func NewReader(p *projection.Projection) *Reader { return &Reader{p: p} }
 // repoVisible keeps the rows the viewer can see: public, or with a row. The
 // viewer is one bind argument, the lowercase login.
 const (
-	repoColumns = `r.id, o.id, o.kind, o.login, r.name, r.visibility, r.description, r.homepage, r.default_branch,
+	repoColumns = `r.id, o.id, o.kind, o.login, ` + legacyOwner + `, r.name, r.visibility, r.description, r.homepage, r.default_branch,
 		r.is_empty, r.archived, r.disabled, r.fork, r.parent_id, r.is_template,
 		r.has_issues, ` + wikiShown + `, r.has_projects, r.has_discussions, r.has_pull_requests,
 		r.created_at, r.updated_at, r.pushed_at, r.open_issues,
@@ -336,7 +376,7 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 		empty, archived, disabled, fork, tmpl, inOrg      int
 		issues, wiki, projects, discussions, pullRequests int
 	)
-	if err := scan(&r.ID, &r.Owner.ID, &r.Owner.Kind, &r.Owner.Login, &r.Name, &vis, &desc, &home, &r.DefaultBranch,
+	if err := scan(&r.ID, &r.Owner.ID, &r.Owner.Kind, &r.Owner.Login, &r.Owner.Legacy, &r.Name, &vis, &desc, &home, &r.DefaultBranch,
 		&empty, &archived, &disabled, &fork, &parent, &tmpl,
 		&issues, &wiki, &projects, &discussions, &pullRequests,
 		&created, &updated, &pushed, &r.OpenIssues, &perm,

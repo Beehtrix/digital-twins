@@ -37,13 +37,20 @@ func newBase(t *testing.T) *fixture {
 // tests raise the budgets: they ask more than an hour allows.
 func newFixture(t *testing.T, limits *ratelimit.Limiter) *fixture {
 	t.Helper()
+	return newSeeded(t, limits, world.BaseJSONL())
+}
+
+// newSeeded is newFixture with another world's seed, whose events must all
+// come before the clock's start.
+func newSeeded(t *testing.T, limits *ratelimit.Limiter, seed []byte) *fixture {
+	t.Helper()
 	// A step clock starting after the seed's last event (2025-04-15), so the
 	// whole base world is visible and events appended by a test come later.
 	clk, err := clock.NewStep(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
-	tw, err := twin.New(twin.Config{Clock: clk, Rand: rng.New(1), Seed: bytes.NewReader(world.BaseJSONL())})
+	tw, err := twin.New(twin.Config{Clock: clk, Rand: rng.New(1), Seed: bytes.NewReader(seed)})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -239,15 +239,19 @@ func TestSearchPages(t *testing.T) {
 
 func TestSearchUsers(t *testing.T) { // GET /search/users
 	f := newBase(t)
-	// Users and organisations, never bots, to anyone, in best match by ID.
+	// Users and organisations, never bots, to anyone, in best match: public
+	// repositories, then ID, descending (card 086), sort=repositories' order.
 	all := searchUsers(t, f, anon, "created:>2000-01-01")
 	ids := logins(t, f.get(anon, "/users?per_page=100"), "login")
-	if !slices.Equal(all, ids) {
+	if byRepos := searchUsers(t, f, anon, "created:>2000-01-01", "sort=repositories"); !slices.Equal(all, byRepos) {
+		t.Errorf("every account: %v, want %v", all, byRepos)
+	}
+	if slices.Sort(ids); !slices.Equal(slices.Sorted(slices.Values(all)), ids) {
 		t.Errorf("every account: %v, want %v", all, ids)
 	}
 	for q, want := range map[string][]string{
 		"type:org":                           {"acme"},
-		"acme":                               {"alice", "acme"}, // alice@acme.test, her public email
+		"acme":                               {"acme", "alice"}, // alice@acme.test, her public email
 		"acme in:login":                      {"acme"},
 		"alice":                              {"alice"},
 		"alice in:login":                     {"alice"},
@@ -257,7 +261,7 @@ func TestSearchUsers(t *testing.T) { // GET /search/users
 		"fullname:\"frank fork\"":            {"frank"},
 		"repos:2":                            nil,
 		"repos:>=1 type:user":                {"frank"},
-		"repos:1":                            {"frank", "acme"},
+		"repos:1":                            {"acme", "frank"}, // newest first
 		"type:user repos:>0 -fullname:frank": nil,
 	} {
 		if got := searchUsers(t, f, erin, q); !slices.Equal(got, want) {

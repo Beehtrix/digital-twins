@@ -42,7 +42,7 @@ type Installation struct {
 	CreatedAt, UpdatedAt time.Time
 }
 
-const appColumns = `ap.id, ap.slug, ap.name, ap.description, o.id, o.kind, o.login, d.client_id, d.url, d.public_key,
+const appColumns = `ap.id, ap.slug, ap.name, ap.description, o.id, o.kind, o.login, ` + legacyOwner + `, d.client_id, d.url, d.public_key,
 	d.permissions_told, d.public, ap.created_at, ap.updated_at`
 
 const appFrom = ` FROM apps ap JOIN actors o ON o.id = ap.owner_id JOIN app_details d ON d.app_id = ap.id`
@@ -60,7 +60,7 @@ func (r *Reader) apps(ctx context.Context, cond string, args ...any) ([]App, err
 		var x row
 		var desc, url, key sql.NullString
 		var created, updated string
-		if err := rows.Scan(&x.a.ID, &x.a.Slug, &x.a.Name, &desc, &x.a.Owner.ID, &x.a.Owner.Kind, &x.a.Owner.Login,
+		if err := rows.Scan(&x.a.ID, &x.a.Slug, &x.a.Name, &desc, &x.a.Owner.ID, &x.a.Owner.Kind, &x.a.Owner.Login, &x.a.Owner.Legacy,
 			&x.a.ClientID, &url, &key, &x.told, &x.a.Public, &created, &updated); err != nil {
 			return x, scanErr(err)
 		}

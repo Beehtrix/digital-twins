@@ -400,8 +400,10 @@ func (c *comparison) bindOne(where string, p placeholder, s string) (string, str
 	case clsID, clsSHA:
 		return c.b.bind(p.class, p.key, s, c.at(where)), DivIdentity
 	case clsNode:
-		m := nodeRE.FindStringSubmatch(s)
-		if m == nil || m[1] != p.tag {
+		if !isNode(s) || nodeTag(s) != p.tag {
+			if t, ok := strings.CutPrefix(p.tag, tagLegacy); ok {
+				return "not a legacy node ID of the type " + t, DivFormat
+			}
 			return "not a node ID with the prefix " + p.tag, DivFormat
 		}
 		return c.b.bind(p.class, p.key, s, c.at(where)), DivIdentity

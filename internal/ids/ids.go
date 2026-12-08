@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/msgpack"
@@ -138,8 +139,57 @@ func RepositoryInvitationNode(repoID, invitationID int64) string {
 	return "RI" + strings.TrimPrefix(InvitationNode(repoID, invitationID), "OI")
 }
 
-// ParseNode is the inverse of Node. It accepts only the current format.
+// LegacyNode is a node ID in the format GitHub gave before 2021: standard
+// base64 of "0", the length of the type's name, ":", the name and the
+// database ID. For example, user 1 (mojombo) is "MDQ6VXNlcjE=", "04:User1",
+// and organisation 81 is "MDEyOk9yZ2FuaXphdGlvbjgx", "012:Organization81"
+// (captured, org-users). GitHub's oldest accounts keep them, in both APIs
+// (card 086). typeName is GitHub's: "User", "Organization" or "Bot".
+func LegacyNode(typeName string, databaseID int64) string {
+	return base64.StdEncoding.EncodeToString(fmt.Appendf(nil, "0%d:%s%d", len(typeName), typeName, databaseID))
+}
+
+// LegacyKind is the kind of an account's legacy type name ("User",
+// "Organization" or "Bot"; believed for Bot: "03:Bot"), ok false for any
+// other: the types whose legacy IDs the twin gives and ParseNode reads.
+func LegacyKind(typeName string) (Kind, bool) {
+	switch typeName {
+	case "User":
+		return User, true
+	case "Organization":
+		return Organization, true
+	case "Bot":
+		return Bot, true
+	}
+	return "", false
+}
+
+// parseLegacy reads a legacy account ID, ok false if id isn't one.
+func parseLegacy(id string) (Kind, int64, bool) {
+	raw, err := base64.StdEncoding.DecodeString(id)
+	if err != nil {
+		return "", 0, false
+	}
+	size, rest, ok := strings.Cut(string(raw), ":")
+	n, err := strconv.Atoi(strings.TrimPrefix(size, "0"))
+	if !ok || !strings.HasPrefix(size, "0") || err != nil || n <= 0 || n >= len(rest) {
+		return "", 0, false
+	}
+	kind, ok := LegacyKind(rest[:n])
+	db, err := strconv.ParseInt(rest[n:], 10, 64)
+	if !ok || err != nil || db <= 0 || strconv.FormatInt(db, 10) != rest[n:] {
+		return "", 0, false
+	}
+	return kind, db, true
+}
+
+// ParseNode is the inverse of Node, and of LegacyNode for an account: GitHub
+// resolves an account's ID in either format (believed; the backlog's
+// graphql-legacy-node-ids has a repository's legacy ID resolving, observed).
 func ParseNode(id string) (Kind, int64, error) {
+	if kind, n, ok := parseLegacy(id); ok {
+		return kind, n, nil
+	}
 	prefix, body, ok := strings.Cut(id, "_")
 	if !ok || prefix == "" {
 		return "", 0, fmt.Errorf("%w: %q has no kind prefix", ErrNodeID, id)

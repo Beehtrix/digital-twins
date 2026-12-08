@@ -194,7 +194,7 @@ func (t postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.Grap
 	}
 	if errs != nil {
 		if _, ok := pay.spend(1); ok {
-			writeErrors(w, errs)
+			writeErrors(w, params.Query, errs)
 		}
 		return
 	}
@@ -205,7 +205,7 @@ func (t postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.Grap
 	oc, errs := ex.CreateOperationContext(ctx, &params)
 	if errs != nil {
 		if _, ok := pay.spend(1); ok {
-			writeResponse(w, ex.DispatchError(gqlgen.WithOperationContext(ctx, oc), errs))
+			writeResponse(w, params.Query, ex.DispatchError(gqlgen.WithOperationContext(ctx, oc), errs))
 		}
 		return
 	}
@@ -216,14 +216,14 @@ func (t postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.Grap
 	}
 	if c.tooBig != nil {
 		// Refused before it runs: no data at all (observed).
-		writeResponse(w, &gqlgen.Response{Errors: gqlerror.List{c.tooBig}})
+		writeResponse(w, params.Query, &gqlgen.Response{Errors: gqlerror.List{c.tooBig}})
 		return
 	}
 	if errs := scopeErrors(oc, auth.CredentialFrom(ctx)); errs != nil {
 		// Refused before it runs: no data at all (captured). Believed: it
 		// costs what the query would, and comes after the node limit; every
 		// refused query captured cost 1, as it would have.
-		writeResponse(w, &gqlgen.Response{Errors: errs})
+		writeResponse(w, params.Query, &gqlgen.Response{Errors: errs})
 		return
 	}
 	responses, ctx := ex.DispatchOperation(withSpent(ctx, spent{cost: c, budget: b}), oc)
@@ -231,7 +231,7 @@ func (t postTransport) Do(w http.ResponseWriter, r *http.Request, ex gqlgen.Grap
 	if c.dryRun {
 		resp = rateLimitOnly(resp, oc)
 	}
-	writeResponse(w, resp)
+	writeResponse(w, params.Query, resp)
 }
 
 // payer spends a query's cost from the viewer's budget and reports it in the
@@ -283,7 +283,7 @@ type responseError struct {
 	Message    string              `json:"message"`
 }
 
-func writeResponse(w http.ResponseWriter, r *gqlgen.Response) {
+func writeResponse(w http.ResponseWriter, query string, r *gqlgen.Response) {
 	out := response{Data: r.Data, Extensions: r.Extensions}
 	errs := slices.Clone(r.Errors)
 	slices.SortStableFunc(errs, compareErrors)
@@ -294,20 +294,22 @@ func writeResponse(w http.ResponseWriter, r *gqlgen.Response) {
 			out.Data = nil
 		}
 	}
-	out.Errors = responseErrors(errs)
+	out.Errors = responseErrors(query, errs)
 	writeJSON(w, out)
 }
 
 // writeErrors writes the errors of a request that didn't run, with no data,
 // in the order they were found.
-func writeErrors(w http.ResponseWriter, errs gqlerror.List) {
-	writeJSON(w, response{Errors: responseErrors(errs)})
+func writeErrors(w http.ResponseWriter, query string, errs gqlerror.List) {
+	writeJSON(w, response{Errors: responseErrors(query, errs)})
 }
 
-func responseErrors(errs gqlerror.List) []responseError {
+// responseErrors is the errors as GitHub writes them, their locations in
+// GitHub's columns (githubLocations).
+func responseErrors(query string, errs gqlerror.List) []responseError {
 	out := make([]responseError, 0, len(errs))
 	for _, e := range errs {
-		re := responseError{Locations: e.Locations, Message: e.Message}
+		re := responseError{Locations: githubLocations(query, e.Locations), Message: e.Message}
 		if e.Path != nil {
 			re.Path = &e.Path
 		}
@@ -322,6 +324,31 @@ func responseErrors(errs gqlerror.List) []responseError {
 			re.Extensions[k] = v
 		}
 		out = append(out, re)
+	}
+	return out
+}
+
+// githubLocations is where GitHub says an error is. Its line is the line,
+// and its column the column on that line, except on the last line of a query
+// of more than one line, where GitHub's column is the 1-based offset from the
+// start of the query (captured, card 086: org-users 1219's pendingMembers on
+// line 5 of 5 at 420, 1224's and 1250's collaborators on line 3 of 3 at 301
+// and 296, against requiresTwoFactorAuthentication on line 2 of 5 at its
+// true 3, org-reads 052 to 054's permissionSources and permission on line 3
+// of 5 at 9 and 29, and every error of every one-line query, where the two
+// agree). It fits every error location of every capture; why GitHub counts
+// so isn't known. Only locations change: a parse error's message keeps its
+// own "at [line, column]" (believed: the captured ones are all on one line).
+func githubLocations(query string, locs []gqlerror.Location) []gqlerror.Location {
+	lines := strings.Count(query, "\n") + 1
+	if lines == 1 || len(locs) == 0 {
+		return locs
+	}
+	out := slices.Clone(locs)
+	for i, l := range out {
+		if l.Line == lines {
+			out[i].Column += strings.LastIndexByte(query, '\n') + 1
+		}
 	}
 	return out
 }

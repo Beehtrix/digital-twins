@@ -43,6 +43,13 @@ func newMetered(t *testing.T) *fixture {
 // raise the budgets: they make more requests than an hour allows.
 func newFixture(t *testing.T, limits *ratelimit.Limiter) *fixture {
 	t.Helper()
+	return newSeeded(t, limits, world.BaseJSONL())
+}
+
+// newSeeded is newFixture with another world's seed, whose events must all
+// come before the clock's start.
+func newSeeded(t *testing.T, limits *ratelimit.Limiter, seed []byte) *fixture {
+	t.Helper()
 	// A step clock starting after the seed's last event (2025-04-15), so the
 	// whole base world is visible and events a test appends come later. It is
 	// the day the REST behaviour was observed, when both API versions exist.
@@ -50,7 +57,7 @@ func newFixture(t *testing.T, limits *ratelimit.Limiter) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tw, err := twin.New(twin.Config{Clock: clk, Rand: rng.New(1), Seed: bytes.NewReader(world.BaseJSONL())})
+	tw, err := twin.New(twin.Config{Clock: clk, Rand: rng.New(1), Seed: bytes.NewReader(seed)})
 	if err != nil {
 		t.Fatal(err)
 	}

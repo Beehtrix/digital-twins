@@ -71,6 +71,9 @@ type exchange struct {
 	// for this answer, when GitHub's differs by case (a search without q,
 	// card 071).
 	acceptedScopes *string
+	// nextGlobalID is X-Github-Next-Global-ID: 1, which asks for every
+	// node ID in the current format (accountNode).
+	nextGlobalID bool
 }
 
 type problem struct {

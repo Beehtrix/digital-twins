@@ -98,6 +98,17 @@ func TestEveryRootFieldIsNotImplemented(t *testing.T) {
 			`{"type":"NOT_IMPLEMENTED","path":["b"],"locations":[{"line":1,"column":39}],"message":"not implemented: Query.enterprise"}]}`)
 }
 
+// GitHub's column on a query's last line counts from the start of the query
+// (captured, org-users 1219 and 1224); on any other line it is the line's.
+func TestErrorColumnOnTheLastLineCountsFromTheQuery(t *testing.T) {
+	t.Parallel()
+	h := newTestHandler(t)
+	assertResponse(t, h, "{\n  a: codeOfConduct(key: \"x\") { name }\n  b: enterprise(slug: \"y\") { name } }",
+		`{"data":{"a":null,"b":null},"errors":[`+
+			`{"type":"NOT_IMPLEMENTED","path":["a"],"locations":[{"line":2,"column":3}],"message":"not implemented: Query.codeOfConduct"},`+
+			`{"type":"NOT_IMPLEMENTED","path":["b"],"locations":[{"line":3,"column":43}],"message":"not implemented: Query.enterprise"}]}`)
+}
+
 // A listed field gets past the gate to the generated backstop resolver, which
 // answers the same way.
 func TestBackstopResolverIsNotImplemented(t *testing.T) {

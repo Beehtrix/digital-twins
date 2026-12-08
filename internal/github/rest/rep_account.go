@@ -51,6 +51,21 @@ func optString(s *string) any {
 	return *s
 }
 
+// nextGlobalIDHeader asks for node IDs in the current format: GitHub's
+// oldest accounts keep legacy IDs (MDQ6VXNlcjQ3Mzk0MjAw), and with it give
+// the new form (observed, docs/domain-pull-requests.md; card 086).
+const nextGlobalIDHeader = "X-Github-Next-Global-Id"
+
+// accountNode is an account's node ID: its own (legacy for GitHub's oldest
+// accounts, orgproj.LegacyNodesBefore), or the current format when the
+// request asks with X-Github-Next-Global-ID.
+func (x *exchange) accountNode(a orgproj.Actor) string {
+	if x.nextGlobalID {
+		return a.NextNodeID()
+	}
+	return a.NodeID()
+}
+
 // simpleUser is the simple-user of an account: a member, an owner, a
 // collaborator's identity. type is "Organization" for an organisation (a
 // repository's owner) and "Bot" for an App's bot.
@@ -66,7 +81,7 @@ func (x *exchange) simpleUser(a orgproj.Actor) *obj {
 		html, av = webURL+"apps/"+slug, urls.AppAvatar(a.ID, nil)
 	}
 	o := newObj().
-		set("login", a.Login).set("id", a.ID).set("node_id", a.NodeID()).
+		set("login", a.Login).set("id", a.ID).set("node_id", x.accountNode(a)).
 		set("avatar_url", av).set("gravatar_id", gravatarID).
 		set("url", x.userAPI(a)).set("html_url", html)
 	for _, t := range accountTemplates() {
@@ -147,7 +162,7 @@ func (x *exchange) publicUser(a orgproj.Account, p orgproj.Profile, publicRepos 
 // membership.
 func (x *exchange) orgSimple(a orgproj.Account) *obj {
 	o := newObj().
-		set("login", a.Login).set("id", a.ID).set("node_id", a.NodeID()).
+		set("login", a.Login).set("id", a.ID).set("node_id", x.accountNode(a.Actor)).
 		set("url", x.orgAPI(a.Actor))
 	for _, t := range orgTemplates() {
 		o.set(t.field, x.orgAPI(a.Actor)+t.suffix)

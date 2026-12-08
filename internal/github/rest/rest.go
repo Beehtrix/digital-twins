@@ -176,7 +176,8 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 		}
 	}
 	c := newCaptured()
-	x := &exchange{op: op, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery, viewer: viewer, cred: cred, meter: m}
+	x := &exchange{op: op, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery, viewer: viewer, cred: cred, meter: m,
+		nextGlobalID: r.Header.Get(nextGlobalIDHeader) == "1"}
 	h.serve(c, r, x, path, m)
 	if c.finish(r, x, m) && !m.Anonymous() {
 		free = true

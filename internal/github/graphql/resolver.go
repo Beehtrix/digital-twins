@@ -199,8 +199,11 @@ func (q queryResolver) Nodes(ctx context.Context, idList []string) ([]model.Node
 //     a full stop (the same, so a hidden repository can't be told from a
 //     missing one).
 //
-// Legacy IDs ("MDEw...") are not accepted yet: GitHub resolves them, with a
-// deprecation warning, and the twin answers not found (deferred in card 010).
+// An account's legacy ID ("MDQ6VXNlcjE=", 04:User1) finds it as its new
+// one does (ids.ParseNode; believed, card 086), with no deprecation warning.
+// Other types' legacy IDs ("MDEw...") are not accepted yet: GitHub resolves
+// them, with a warning, and the twin answers not found (backlog
+// graphql-legacy-node-ids).
 func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 	if found, ok, err := r.prefixedNode(ctx, id); ok {
 		return found, err

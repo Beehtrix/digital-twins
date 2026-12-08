@@ -47,6 +47,7 @@ func scanAccount(scan func(dest ...any) error, extra ...any) (Account, error) {
 	if a.CreatedAt, err = projection.ParseTime(created); err != nil {
 		return Account{}, fmt.Errorf("%w: account %d created_at: %w", projection.ErrDatabase, a.ID, err)
 	}
+	a.Legacy = a.CreatedAt.Before(LegacyNodesBefore())
 	if a.UpdatedAt, err = projection.ParseTime(updated); err != nil {
 		return Account{}, fmt.Errorf("%w: account %d updated_at: %w", projection.ErrDatabase, a.ID, err)
 	}

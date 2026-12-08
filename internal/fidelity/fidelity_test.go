@@ -94,6 +94,9 @@ func TestMatch(t *testing.T) {
 		{"a tie broken", `["{{time:1:iso}}","{{time:1:iso}}"]`, `["2026-01-01T00:00:01Z","2026-01-01T00:00:02Z"]`, "body[1] order"},
 		{"format", `["{{time:1:iso}}"]`, `["2026-01-01T00:00:01.000Z"]`, "body[0] format"},
 		{"node prefix", `["{{node:1:PR}}"]`, `["I_kw1"]`, "body[0] format"},
+		{"legacy node", `["{{node:1:legacy-User}}"]`, `["MDQ6VXNlcjk="]`, ""},
+		{"legacy node of another type", `["{{node:1:legacy-User}}"]`, `["MDEyOk9yZ2FuaXphdGlvbjk="]`, "body[0] format"},
+		{"new node for a legacy one", `["{{node:1:legacy-User}}"]`, `["U_kgAJ"]`, "body[0] format"},
 		{"ip", `"for {{ip}}."`, `"for 127.0.0.1."`, ""},
 		{"url", `"https://x/{{id:1}}/{{sha:1}}"`, `"https://x/9/` + strings.Repeat("a", 40) + `"`, ""},
 	} {
@@ -359,6 +362,35 @@ func TestVerbatimKeysKeepTheirDigits(t *testing.T) {
 	want := `{"documentation_url":"https://docs.github.com/v3/search","id":"{{id:1:num}}","temp_clone_token":"AB3CD","url":"https://api.github.com/user/{{id:1}}"}`
 	if string(got) != want {
 		t.Errorf("body\n got %s\nwant %s", got, want)
+	}
+}
+
+// A legacy node ID ("04:User1", base64) is a node placeholder tagged with
+// its type, its insides left alone though they spell a known ID (1), and a
+// number in a request's path is an ID only once an answer has given it
+// (recording version 9).
+func TestLegacyNodesAndGivenIDs(t *testing.T) {
+	c := &Capture{Name: "x", Files: []CaptureFile{
+		exchange(1, "GET", githubAPI+"/orgs/o/organization-roles/1", "Sun, 29 Nov 2026 04:01:40 GMT", `{}`),
+		exchange(2, "GET", githubAPI+"/user/1", "Sun, 29 Nov 2026 04:01:41 GMT",
+			`{"id":1,"node_id":"MDQ6VXNlcjE=","url":"https://api.github.com/users/x"}`),
+		exchange(3, "GET", githubAPI+"/user/1", "Sun, 29 Nov 2026 04:01:42 GMT", `{}`),
+	}}
+	rec, err := Normalise(c, "captures/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := json.Marshal(rec.Steps[1].Response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"id":"{{id:1:num}}","node_id":"{{node:1:legacy-User}}","url":"https://api.github.com/users/x"}`; string(got) != want {
+		t.Errorf("body\n got %s\nwant %s", got, want)
+	}
+	for i, want := range []string{"/orgs/o/organization-roles/1", "/user/1", "/user/{{id:1}}"} {
+		if p := rec.Steps[i].Request.Path; p != want {
+			t.Errorf("step %d's path %q, want %q", i+1, p, want)
+		}
 	}
 }
 

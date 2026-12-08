@@ -102,7 +102,7 @@ type SSHKey struct {
 	CreatedAt time.Time
 }
 
-const sshKeyColumns = `k.id, a.id, a.kind, a.login, k.use, k.title, k.key, k.read_only, k.created_at`
+const sshKeyColumns = `k.id, a.id, a.kind, a.login, ` + legacyAccount + `, k.use, k.title, k.key, k.read_only, k.created_at`
 
 func scanSSHKey(scan func(dest ...any) error) (SSHKey, error) {
 	var (
@@ -110,7 +110,7 @@ func scanSSHKey(scan func(dest ...any) error) (SSHKey, error) {
 		use, text, added string
 		readOnly         int
 	)
-	if err := scan(&k.ID, &k.Owner.ID, &k.Owner.Kind, &k.Owner.Login, &use, &k.Title, &text, &readOnly, &added); err != nil {
+	if err := scan(&k.ID, &k.Owner.ID, &k.Owner.Kind, &k.Owner.Login, &k.Owner.Legacy, &use, &k.Title, &text, &readOnly, &added); err != nil {
 		return SSHKey{}, scanErr(err)
 	}
 	k.Use, k.Key, k.ReadOnly = orgdomain.SSHKeyUse(use), orgdomain.SSHKey(text), readOnly != 0

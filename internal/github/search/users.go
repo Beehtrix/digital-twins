@@ -133,8 +133,10 @@ const (
 
 // SortUsers orders accounts in place as SortRepos does: followers,
 // repositories (public ones) or joined (created_at), and otherwise best
-// match, by ID ascending (believed; declared: GitHub's order among equal
-// scores follows no rule the captures show).
+// match. Every result scores 1.0 (as on GitHub, captured), so best match is
+// GitHub's order among equal scores: the most public repositories first,
+// then newest (highest ID) first, which is sort=repositories in its default
+// descending order, whatever order asks (bestMatchUsers).
 func SortUsers(accounts []orgproj.SearchAccount, sort, order string) {
 	var key func(orgproj.SearchAccount) int64
 	switch sort {
@@ -144,9 +146,23 @@ func SortUsers(accounts []orgproj.SearchAccount, sort, order string) {
 		key = func(a orgproj.SearchAccount) int64 { return int64(a.PublicRepos) }
 	case SortJoined:
 		key = func(a orgproj.SearchAccount) int64 { return unixNano(a.CreatedAt) }
+	default:
+		key, order = bestMatchUsers, "desc"
 	}
 	sortBy(accounts, key, func(a orgproj.SearchAccount) int64 { return a.ID }, order)
 }
+
+// bestMatchUsers is user search's order among equal scores, believed (card
+// 086): public repositories, then ID, both descending. It fits the one
+// order captured, ghtwin in:login (org-users 178 and its repeats: ghtwin-lab
+// with 2 public repositories, then ghtwin-bravo, ghtwin-alpha and
+// ghtwin-admin with none, newest first), but so does organisations first,
+// then users newest first; scripts/capture/search.sh (not yet run) searches
+// ghtwin type:user, where the two differ only if a user owns a public
+// repository, and is what settles it. The repository searches' best-match
+// ties fit no rule (causeBestMatch in internal/fidelity), so this one is
+// users' only.
+func bestMatchUsers(a orgproj.SearchAccount) int64 { return int64(a.PublicRepos) }
 
 // Describe is the error's text for the twin's 501: what of the query isn't
 // implemented.

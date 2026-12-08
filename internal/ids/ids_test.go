@@ -1,6 +1,7 @@
 package ids
 
 import (
+	"encoding/base64"
 	"errors"
 	"testing"
 )
@@ -164,5 +165,38 @@ func TestTeamNode(t *testing.T) {
 	kind, org, team, err := ParseRepoNode("T_kwDOFZhgG84BQEG9")
 	if err != nil || kind != Team || org != 362307611 || team != 20988349 {
 		t.Fatalf("ParseRepoNode = %q %d %d %v", kind, org, team, err)
+	}
+}
+
+func TestLegacyNodeMatchesObservedGitHubIDs(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name string
+		db   int64
+		want string
+	}{
+		{"User", 1, "MDQ6VXNlcjE="},
+		{"User", 19864447, "MDQ6VXNlcjE5ODY0NDQ3"},
+		{"Organization", 81, "MDEyOk9yZ2FuaXphdGlvbjgx"},
+		{"Organization", 3428, "MDEyOk9yZ2FuaXphdGlvbjM0Mjg="},
+	} {
+		got := LegacyNode(tt.name, tt.db)
+		if got != tt.want {
+			t.Errorf("LegacyNode(%s, %d) = %q, want %q", tt.name, tt.db, got, tt.want)
+		}
+		kind, db, err := ParseNode(got)
+		if want, _ := LegacyKind(tt.name); err != nil || kind != want || db != tt.db {
+			t.Errorf("ParseNode(%q) = %s %d %v", got, kind, db, err)
+		}
+	}
+}
+
+func TestParseNodeRejectsOtherLegacyIDs(t *testing.T) {
+	t.Parallel()
+	for _, raw := range []string{"010:Repository1", "04:User", "04:User01", "4:User1", "05:User1", "04:Userx", "06:Commit1:abc"} {
+		id := base64.StdEncoding.EncodeToString([]byte(raw))
+		if _, _, err := ParseNode(id); !errors.Is(err, ErrNodeID) {
+			t.Errorf("ParseNode(%q, %s) error = %v, want ErrNodeID", id, raw, err)
+		}
 	}
 }
