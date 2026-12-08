@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/appkey"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 )
 
@@ -19,12 +21,26 @@ const (
 // AppRegistered is a user registering a GitHub App, for themselves or for an
 // organisation they own. It creates the App and its bot, whose login is
 // "<slug>[bot]" and which can then act. Both take the event's database ID.
+//
+// The rest is what the App's settings page holds (card 081), each optional
+// so an App can be told with only what a story needs: ClientID is GitHub's
+// client ID (derived from the ID when empty, internal/ids.AppClientID),
+// URL the homepage, PublicKey the PEM of the key its JWTs are signed with
+// (internal/appkey; without one the App can't authenticate), and
+// Permissions what the App asks of an installation (name to "read",
+// "write" or "admin"): no installation may hold more. An App told without
+// URL or Permissions can't be served where GitHub shows them (GET /app),
+// which answers "not implemented" rather than invent them.
 type AppRegistered struct {
 	Slug        string `json:"slug"`
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
 	// Owner is the user or organisation that owns the App.
-	Owner string `json:"owner"`
+	Owner       string            `json:"owner"`
+	ClientID    string            `json:"client_id,omitempty"`
+	URL         string            `json:"url,omitempty"`
+	PublicKey   string            `json:"public_key,omitempty"`
+	Permissions map[string]string `json:"permissions,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -52,11 +68,44 @@ func (p AppRegistered) check(d *Domain, ev eventlog.Event) error {
 	if d.apps[fold(p.Slug)] != nil {
 		return fmt.Errorf("%w: App %q", eventlog.ErrExists, p.Slug)
 	}
+	if p.ClientID != "" && !clientIDPattern.MatchString(p.ClientID) {
+		return fmt.Errorf("%w: an App's client ID is one word", eventlog.ErrInvalid)
+	}
+	if p.ClientID != "" && d.appByClientID(p.ClientID) != nil {
+		return fmt.Errorf("%w: client ID %q", eventlog.ErrExists, p.ClientID)
+	}
+	if p.URL != "" && !strings.HasPrefix(p.URL, "http://") && !strings.HasPrefix(p.URL, "https://") {
+		return fmt.Errorf("%w: an App's homepage is an http(s) URL", eventlog.ErrInvalid)
+	}
+	if p.PublicKey != "" {
+		if _, err := appkey.ParsePublic(p.PublicKey); err != nil {
+			return fmt.Errorf("%w: public key: %w", eventlog.ErrInvalid, err)
+		}
+	}
+	if p.Permissions != nil {
+		if err := checkLevels(p.Permissions); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
 func (p AppRegistered) apply(d *Domain, ev eventlog.Event) {
-	d.apps[fold(p.Slug)] = &app{slug: p.Slug, owner: p.Owner, id: ev.Seq}
+	a := &app{slug: p.Slug, owner: p.Owner, id: ev.Seq, clientID: p.ClientID}
+	if p.Permissions != nil {
+		a.permissions = maps.Clone(p.Permissions)
+	}
+	d.apps[fold(p.Slug)] = a
+}
+
+// appByClientID is the App with the client ID, or nil.
+func (d *Domain) appByClientID(clientID string) *app {
+	for _, slug := range slices.Sorted(maps.Keys(d.apps)) {
+		if a := d.apps[slug]; a.clientID == clientID {
+			return a
+		}
+	}
+	return nil
 }
 
 // AppInstalled is an organisation owner installing an App on the
@@ -83,11 +132,13 @@ func (p AppInstalled) check(d *Domain, ev eventlog.Event) error {
 	if d.installations[installKey(p.Org, p.App)] != nil {
 		return fmt.Errorf("%w: %s is already installed on %s", eventlog.ErrExists, p.App, p.Org)
 	}
-	return checkInstallation(d, p.Org, p.Selection, p.Repos, p.Permissions)
+	return checkInstallation(d, p.Org, p.App, p.Selection, p.Repos, p.Permissions)
 }
 
-func (p AppInstalled) apply(d *Domain, _ eventlog.Event) {
-	d.installations[installKey(p.Org, p.App)] = newInstallation(p.Selection, p.Repos, p.Permissions)
+func (p AppInstalled) apply(d *Domain, ev eventlog.Event) {
+	in := newInstallation(p.Selection, p.Repos, p.Permissions)
+	in.id, in.org, in.app = ev.Seq, p.Org, p.App
+	d.installations[installKey(p.Org, p.App)] = in
 }
 
 // AppInstallationChanged is an owner replacing an installation's repository
@@ -110,11 +161,14 @@ func (p AppInstallationChanged) check(d *Domain, ev eventlog.Event) error {
 	if d.installations[installKey(p.Org, p.App)] == nil {
 		return fmt.Errorf("%w: %s is not installed on %s", eventlog.ErrReference, p.App, p.Org)
 	}
-	return checkInstallation(d, p.Org, p.Selection, p.Repos, p.Permissions)
+	return checkInstallation(d, p.Org, p.App, p.Selection, p.Repos, p.Permissions)
 }
 
 func (p AppInstallationChanged) apply(d *Domain, _ eventlog.Event) {
-	d.installations[installKey(p.Org, p.App)] = newInstallation(p.Selection, p.Repos, p.Permissions)
+	old := d.installations[installKey(p.Org, p.App)]
+	in := newInstallation(p.Selection, p.Repos, p.Permissions)
+	in.id, in.org, in.app = old.id, old.org, old.app
+	d.installations[installKey(p.Org, p.App)] = in
 }
 
 // AppUninstalled is an owner removing an installation.
@@ -140,7 +194,7 @@ func (p AppUninstalled) apply(d *Domain, _ eventlog.Event) {
 	delete(d.installations, installKey(p.Org, p.App))
 }
 
-func checkInstallation(d *Domain, orgLogin string, sel Selection, repos []string, perms map[string]string) error {
+func checkInstallation(d *Domain, orgLogin, slug string, sel Selection, repos []string, perms map[string]string) error {
 	if !sel.valid() {
 		return fmt.Errorf("%w: repository selection %q (want all or selected)", eventlog.ErrInvalid, sel)
 	}
@@ -163,13 +217,49 @@ func checkInstallation(d *Domain, orgLogin string, sel Selection, repos []string
 	if len(perms) == 0 {
 		return fmt.Errorf("%w: an installation needs permissions", eventlog.ErrInvalid)
 	}
-	for _, name := range slices.Sorted(maps.Keys(perms)) {
-		level := perms[name]
-		if name == "" || !slices.Contains([]string{"read", "write", "admin"}, level) {
-			return fmt.Errorf("%w: permission %q: %q (want read, write or admin)", eventlog.ErrInvalid, name, level)
+	if err := checkLevels(perms); err != nil {
+		return err
+	}
+	if a := d.apps[fold(slug)]; a != nil && a.permissions != nil {
+		if name, ok := Within(perms, a.permissions); !ok {
+			return fmt.Errorf("%w: the installation's %s is more than %s asks for", eventlog.ErrInvalid, name, a.slug)
 		}
 	}
 	return nil
+}
+
+func checkLevels(perms map[string]string) error {
+	for _, name := range slices.Sorted(maps.Keys(perms)) {
+		if name == "" || LevelRank(perms[name]) == 0 {
+			return fmt.Errorf("%w: permission %q: %q (want read, write or admin)", eventlog.ErrInvalid, name, perms[name])
+		}
+	}
+	return nil
+}
+
+// LevelRank orders an App permission's levels: read 1, write 2, admin 3, and
+// 0 for anything else.
+func LevelRank(level string) int {
+	switch level {
+	case "read":
+		return 1
+	case "write":
+		return 2
+	case "admin":
+		return 3
+	}
+	return 0
+}
+
+// Within reports whether every permission in perms is held in grant at its
+// level or above, and if not, the first (by name) that isn't.
+func Within(perms, grant map[string]string) (string, bool) {
+	for _, name := range slices.Sorted(maps.Keys(perms)) {
+		if LevelRank(grant[name]) < LevelRank(perms[name]) {
+			return name, false
+		}
+	}
+	return "", true
 }
 
 func newInstallation(sel Selection, repos []string, perms map[string]string) *installation {

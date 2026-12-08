@@ -1,0 +1,264 @@
+package rest
+
+import (
+	_ "embed"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+)
+
+// App authentication over REST (card 081, docs/server.md "Apps"): which
+// operations take an App's JWT, and what an installation token may call.
+
+// Operations whose behaviour is the App's own.
+const (
+	appOp                   = "apps/get-authenticated"
+	listInstallationsOp     = "apps/list-installations"
+	getInstallationOp       = "apps/get-installation"
+	accessTokenOp           = "apps/create-installation-access-token" //nolint:gosec // G101: an operation ID, not a credential
+	orgInstallationOp       = "apps/get-org-installation"
+	repoInstallationOp      = "apps/get-repo-installation"
+	userInstallationOp      = "apps/get-user-installation"
+	getBySlugOp             = "apps/get-by-slug"
+	revokeTokenOp           = "apps/revoke-installation-access-token" //nolint:gosec // G101: an operation ID, not a credential
+	listInstallationReposOp = "apps/list-repos-accessible-to-installation"
+)
+
+// jwtOp reports whether an operation takes only an App's JWT ("You must use
+// a JWT to access this endpoint", GitHub's docs; captured for the three
+// installation lookups: org-users).
+func jwtOp(id string) bool {
+	switch id {
+	case appOp, listInstallationsOp, getInstallationOp, accessTokenOp, orgInstallationOp, repoInstallationOp, userInstallationOp:
+		return true
+	}
+	return false
+}
+
+// authenticate resolves an operation's caller: a JWT for the App's own
+// operations, a JWT or a token (or nothing) for GET /apps/{slug}, and a
+// token (or nothing) for the rest, where a JWT is an unknown token.
+func (h *Handler) authenticate(w http.ResponseWriter, r *http.Request, op operation) (auth.Credential, bool) {
+	switch {
+	case jwtOp(op.id):
+		return h.authn.AuthenticateApp(w, r, false)
+	case op.id == getBySlugOp:
+		return h.authn.AuthenticateApp(w, r, true)
+	}
+	return h.authn.Authenticate(w, r)
+}
+
+// ErrAcceptedPermissions means accepted_permissions.txt is malformed, or
+// doesn't match operations.txt.
+var ErrAcceptedPermissions = errors.New("bad accepted_permissions.txt")
+
+//go:embed accepted_permissions.txt
+var acceptedPermissionsTxt string
+
+// permissionless is the accepted value of an operation that needs no
+// permission.
+const permissionless = "allows_permissionless_access=true"
+
+// permissionSets is an operation's accepted permissions: the header's value,
+// and the sets any one of which lets a token call it (none: permissionless).
+type permissionSets struct {
+	header string
+	sets   auth.Permissions
+}
+
+// parseAcceptedPermissions reads accepted_permissions.txt, and fails unless
+// it has exactly one line for each implemented operation that a token may
+// call (every one but the JWT's).
+func parseAcceptedPermissions(table, implementedTxt string) (map[string]permissionSets, error) {
+	out := map[string]permissionSets{}
+	for line := range strings.Lines(table) {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		op, value, ok := strings.Cut(line, "|")
+		op, value = strings.TrimSpace(op), strings.TrimSpace(value)
+		if !ok || op == "" || value == "" {
+			return nil, fmt.Errorf("%w: %q", ErrAcceptedPermissions, line)
+		}
+		if _, dup := out[op]; dup {
+			return nil, fmt.Errorf("%w: %s listed twice", ErrAcceptedPermissions, op)
+		}
+		ps := permissionSets{header: value}
+		if value != permissionless {
+			for set := range strings.SplitSeq(value, ";") {
+				m := map[string]string{}
+				for p := range strings.SplitSeq(strings.TrimSpace(set), ",") {
+					name, level, ok := strings.Cut(strings.TrimSpace(p), "=")
+					if !ok || orgdomain.LevelRank(level) == 0 {
+						return nil, fmt.Errorf("%w: %s: %q", ErrAcceptedPermissions, op, p)
+					}
+					m[name] = level
+				}
+				ps.sets = append(ps.sets, m)
+			}
+		}
+		out[op] = ps
+	}
+	var want, got []string
+	for line := range strings.Lines(implementedTxt) {
+		if op := strings.TrimSpace(line); op != "" && !strings.HasPrefix(op, "#") && !jwtOp(op) {
+			want = append(want, op)
+		}
+	}
+	for op := range out {
+		got = append(got, op)
+	}
+	slices.Sort(want)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		return nil, fmt.Errorf("%w: it lists %v, operations.txt implements %v", ErrAcceptedPermissions, got, want)
+	}
+	return out, nil
+}
+
+// setPermissionHeader adds X-Accepted-GitHub-Permissions to every answer to
+// an installation token (believed: the test org saw it on installation
+// tokens' answers, docs/test-org.md; never on a user's).
+func (h *Handler) setPermissionHeader(hd http.Header, op string, c auth.Credential) {
+	if c.Installation == nil {
+		return
+	}
+	if ps, ok := h.permissions[op]; ok {
+		hd.Set("X-Accepted-Github-Permissions", ps.header)
+	}
+}
+
+// installationGate answers, before the operation runs, what an installation
+// token may not do: an operation its permissions don't cover is GitHub's
+// 403 "Resource not accessible by integration" (believed); a private
+// repository outside the repositories it was narrowed to is a 404, as one it
+// can't see, and a write to a public one the 403; and an operation that lists across repositories is not
+// implemented for a narrowed token, whose narrowing the projection's lists
+// don't apply (backlog token-repository-narrowing). It reports whether it
+// answered.
+func (h *Handler) installationGate(w http.ResponseWriter, r *http.Request, x *exchange, path string) bool {
+	g := x.cred.Installation
+	if g == nil {
+		return false
+	}
+	if ps, ok := h.permissions[x.op.id]; ok && !ps.sets.Permits(g.Permissions) {
+		writeJSON(w, http.StatusForbidden, errorBody{Message: "Resource not accessible by integration", DocumentationURL: x.op.docs, Status: "403"})
+		return true
+	}
+	if !g.Narrowed() {
+		return false
+	}
+	if listsRepos(x.op.id) {
+		writeJSON(w, http.StatusNotImplemented, errorBody{
+			Message:          "not implemented: an installation token narrowed to repositories, on a list across repositories",
+			DocumentationURL: x.op.docs, Operation: x.op.id, Status: "501",
+		})
+		return true
+	}
+	if owner, name, ok := repoOfPath(x.op.path, path); ok {
+		repo, err := h.reader.Repo(r.Context(), x.viewer, owner+"/"+name)
+		switch {
+		case err != nil || g.Reaches(repo.ID):
+			return false
+		case repo.Visibility != orgdomain.Public:
+			writeJSON(w, http.StatusNotFound, errorBody{Message: msgNotFound, DocumentationURL: x.op.docs, Status: "404"})
+			return true
+		case r.Method != http.MethodGet && r.Method != http.MethodHead:
+			// A public repository it may read but wasn't given (believed).
+			writeJSON(w, http.StatusForbidden, errorBody{Message: "Resource not accessible by integration", DocumentationURL: x.op.docs, Status: "403"})
+			return true
+		}
+		return false
+	}
+	return false
+}
+
+// repoOfPath is the owner and name in a request path whose template starts
+// /repos/{owner}/{repo}.
+func repoOfPath(template, path string) (string, string, bool) {
+	if !strings.HasPrefix(template, "/repos/{owner}/{repo}") {
+		return "", "", false
+	}
+	segs := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	if len(segs) < 3 {
+		return "", "", false
+	}
+	return unescapedPath(segs[1]), unescapedPath(segs[2]), true
+}
+
+// listsRepos reports whether an operation lists repositories of more than
+// one: what a narrowed token would see more of than it should.
+func listsRepos(id string) bool {
+	return slices.Contains(strings.Fields(listsReposOps), id)
+}
+
+// listsReposOps are the operations listsRepos names, one string so the IDs
+// are written once.
+const listsReposOps = `repos/list-for-org repos/list-for-user repos/list-forks teams/list-repos-in-org
+	activity/list-repos-starred-by-user activity/list-repos-watched-by-user`
+
+// botWrites is how each write treats an App (auth.BotWrite; a write not
+// listed refuses an App, the zero value). Believed, from GitHub's docs on
+// which endpoints installation tokens may call; no capture has an
+// installation token writing.
+//
+//   - A repository's own writes (its settings, deleting it, its
+//     collaborators and invitations) are the bot's to make with
+//     administration=write: the domain checks its role (orgdomain.BotLevel,
+//     admin with administration=write) as for anyone.
+//   - An organisation's (its settings, its blocks, a new repository in it)
+//     need rules for a bot the domain doesn't have: an owner's check, the
+//     creator's grant. Not implemented, with the permission.
+//   - A user's own (/user/... and an invitee's answer) refuse any
+//     installation token.
+var botWrites = parseBotWrites(botWritesTxt) //nolint:gochecknoglobals // a constant table, parsed once
+
+// botWritesTxt is botWrites' table: each line an operation and how it
+// treats an App.
+const botWritesTxt = `
+repos/update                                    allowed
+repos/replace-all-topics                        allowed
+repos/delete                                    allowed
+repos/add-collaborator                          allowed
+repos/remove-collaborator                       allowed
+repos/update-invitation                         allowed
+repos/delete-invitation                         allowed
+repos/create-in-org                             unmodelled
+orgs/update                                     unmodelled
+orgs/block-user                                 unmodelled
+orgs/unblock-user                               unmodelled
+repos/create-for-authenticated-user             refused
+repos/accept-invitation-for-authenticated-user  refused
+repos/decline-invitation-for-authenticated-user refused
+users/block                                     refused
+users/unblock                                   refused
+apps/create-installation-access-token           own
+apps/revoke-installation-access-token           own
+`
+
+// parseBotWrites reads botWritesTxt. A line it can't read is a programming
+// error, caught by every test that builds the package.
+func parseBotWrites(txt string) map[string]auth.BotWrite {
+	kinds := map[string]auth.BotWrite{
+		"allowed": auth.BotAllowed, "unmodelled": auth.BotUnmodelled, "refused": auth.BotRefused, "own": auth.AppOwn,
+	}
+	out := map[string]auth.BotWrite{}
+	for line := range strings.Lines(txt) {
+		f := strings.Fields(line)
+		if len(f) == 0 {
+			continue
+		}
+		w, ok := kinds[f[len(f)-1]]
+		if len(f) != 2 || !ok {
+			panic("botWritesTxt: " + line)
+		}
+		out[f[0]] = w
+	}
+	return out
+}

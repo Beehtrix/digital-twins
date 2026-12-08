@@ -123,6 +123,7 @@ func orgBumpRules() map[eventlog.Type]rule {
 		orgdomain.TypeTokenIssued:   none("a credential, not something GitHub shows"),
 		orgdomain.TypeUserBlocked:   none("a block is the blocker's settings, not a profile; what it takes bumps nothing either (card 078)"),
 		orgdomain.TypeUserUnblocked: none("a block is the blocker's settings, not a profile (card 078)"),
+		orgdomain.TypeTokenRevoked:  none("a credential, not something GitHub shows"),
 	}
 }
 

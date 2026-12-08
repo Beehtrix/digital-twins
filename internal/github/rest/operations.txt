@@ -150,3 +150,16 @@ issues/get-label
 reactions/list-for-issue
 reactions/list-for-issue-comment
 reactions/list-for-pull-request-review-comment
+
+# Apps (card 081): the App's own operations (a JWT), its installation token's
+# making and revoking, and the installations an owner reads
+apps/get-authenticated
+apps/list-installations
+apps/get-installation
+apps/get-by-slug
+apps/get-org-installation
+apps/get-repo-installation
+apps/get-user-installation
+apps/create-installation-access-token
+apps/revoke-installation-access-token
+orgs/list-app-installations

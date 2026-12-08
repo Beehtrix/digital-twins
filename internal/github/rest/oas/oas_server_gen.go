@@ -96,12 +96,133 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/subscribers
 	ActivityListWatchersForRepo(ctx context.Context, params ActivityListWatchersForRepoParams) (*ActivityListWatchersForRepoOKHeaders, error)
+	// AppsCreateInstallationAccessToken implements apps/create-installation-access-token operation.
+	//
+	// Creates an installation access token that enables a GitHub App to make authenticated API requests
+	// for the app's installation on an organization or individual account. Installation tokens expire one
+	// hour from the time you create them. Using an expired token produces a status code of
+	// `401 - Unauthorized`, and requires creating a new installation token. By default the installation
+	// token has access to all repositories that the installation can access.
+	//
+	// 	[!NOTE] Starting April 27, 2026, GitHub began a staged rollout of a stateless format
+	// 	(`ghs_APPID_JWT`) to all newly minted GitHub App installation tokens, making them more performant
+	// 	and improving the reliability of our API surface. If your application expects or relies on
+	// 	installation tokens being exactly 40 characters long, it may not handle this new token format
+	// 	correctly. You can now validate your apps and workflows using a temporary request header that lets
+	// 	you enable the token format on demand. For more information about the temporary header, see
+	// 	[the GitHub blog].
+	//
+	// Optionally, you can use the `repositories` or `repository_ids` body parameters to specify individual
+	// repositories that the installation access token can access. If you don't use `repositories` or
+	// `repository_ids` to grant access to specific repositories, the installation access token will have
+	// access to all repositories that the installation was granted access to. The installation access
+	// token cannot be granted access to repositories that the installation was not granted access to. Up
+	// to 500 repositories can be listed in this manner.
+	//
+	// Optionally, use the `permissions` body parameter to specify the permissions that the installation
+	// access token should have. If `permissions` is not specified, the installation access token will have
+	// all of the permissions that were granted to the app. The installation access token cannot be granted
+	// permissions that the app was not granted.
+	//
+	// You must use a [JWT] to access this endpoint.
+	//
+	// [the GitHub blog]: https://github.blog/changelog/2026-05-15-github-app-installation-tokens-per-request-override-header
+	// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+	//
+	// POST /app/installations/{installation_id}/access_tokens
+	AppsCreateInstallationAccessToken(ctx context.Context, req OptAppsCreateInstallationAccessTokenReq, params AppsCreateInstallationAccessTokenParams) (AppsCreateInstallationAccessTokenRes, error)
+	// AppsGetAuthenticated implements apps/get-authenticated operation.
+	//
+	// Returns the GitHub App associated with the authentication credentials used. To see how many app
+	// installations are associated with this GitHub App, see the `installations_count` in the response.
+	// For more details about your app's installations, see the
+	// "[List installations for the authenticated app]" endpoint.
+	//
+	// You must use a [JWT] to access this endpoint.
+	//
+	// [List installations for the authenticated app]: https://docs.github.com/rest/apps/apps#list-installations-for-the-authenticated-app
+	// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+	//
+	// GET /app
+	AppsGetAuthenticated(ctx context.Context) (NilIntegration, error)
+	// AppsGetBySlug implements apps/get-by-slug operation.
+	//
+	// 	[!NOTE] The `:app_slug` is just the URL-friendly name of your GitHub App. You can find this on the
+	// 	settings page for your GitHub App (e.g., `https://github.com/settings/apps/:app_slug`).
+	//
+	// GET /apps/{app_slug}
+	AppsGetBySlug(ctx context.Context, params AppsGetBySlugParams) (AppsGetBySlugRes, error)
+	// AppsGetInstallation implements apps/get-installation operation.
+	//
+	// Enables an authenticated GitHub App to find an installation's information using the installation id.
+	//
+	// You must use a [JWT] to access this endpoint.
+	//
+	// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+	//
+	// GET /app/installations/{installation_id}
+	AppsGetInstallation(ctx context.Context, params AppsGetInstallationParams) (AppsGetInstallationRes, error)
+	// AppsGetOrgInstallation implements apps/get-org-installation operation.
+	//
+	// Enables an authenticated GitHub App to find the organization's installation information.
+	//
+	// You must use a [JWT] to access this endpoint.
+	//
+	// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+	//
+	// GET /orgs/{org}/installation
+	AppsGetOrgInstallation(ctx context.Context, params AppsGetOrgInstallationParams) (*Installation, error)
+	// AppsGetRepoInstallation implements apps/get-repo-installation operation.
+	//
+	// Enables an authenticated GitHub App to find the repository's installation information. The
+	// installation's account type will be either an organization or a user account, depending which
+	// account the repository belongs to.
+	//
+	// You must use a [JWT] to access this endpoint.
+	//
+	// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+	//
+	// GET /repos/{owner}/{repo}/installation
+	AppsGetRepoInstallation(ctx context.Context, params AppsGetRepoInstallationParams) (AppsGetRepoInstallationRes, error)
+	// AppsGetUserInstallation implements apps/get-user-installation operation.
+	//
+	// Enables an authenticated GitHub App to find the user’s installation information.
+	//
+	// You must use a [JWT] to access this endpoint.
+	//
+	// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+	//
+	// GET /users/{username}/installation
+	AppsGetUserInstallation(ctx context.Context, params AppsGetUserInstallationParams) (*Installation, error)
+	// AppsListInstallations implements apps/list-installations operation.
+	//
+	// The permissions the installation has are included under the `permissions` key.
+	//
+	// You must use a [JWT] to access this endpoint.
+	//
+	// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+	//
+	// GET /app/installations
+	AppsListInstallations(ctx context.Context, params AppsListInstallationsParams) (*AppsListInstallationsOKHeaders, error)
 	// AppsListReposAccessibleToInstallation implements apps/list-repos-accessible-to-installation operation.
 	//
 	// List repositories that an app installation can access.
 	//
 	// GET /installation/repositories
 	AppsListReposAccessibleToInstallation(ctx context.Context, params AppsListReposAccessibleToInstallationParams) (AppsListReposAccessibleToInstallationRes, error)
+	// AppsRevokeInstallationAccessToken implements apps/revoke-installation-access-token operation.
+	//
+	// Revokes the installation token you're using to authenticate as an installation and access this
+	// endpoint.
+	//
+	// Once an installation token is revoked, the token is invalidated and cannot be used. Other endpoints
+	// that require the revoked installation token must have a new installation token to work. You can
+	// create a new token using the "[Create an installation access token for an app]" endpoint.
+	//
+	// [Create an installation access token for an app]: https://docs.github.com/rest/apps/apps#create-an-installation-access-token-for-an-app
+	//
+	// DELETE /installation/token
+	AppsRevokeInstallationAccessToken(ctx context.Context) error
 	// IssuesGet implements issues/get operation.
 	//
 	// The API returns a [301 Moved Permanently status] if the issue was [transferred] to another
@@ -373,6 +494,18 @@ type Handler interface {
 	//
 	// GET /organizations
 	OrgsList(ctx context.Context, params OrgsListParams) (OrgsListRes, error)
+	// OrgsListAppInstallations implements orgs/list-app-installations operation.
+	//
+	// Lists all GitHub Apps in an organization. The installation count includes all GitHub Apps installed
+	// on repositories in the organization.
+	//
+	// The authenticated user must be an organization owner to use this endpoint.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `admin:read` scope to use this
+	// endpoint.
+	//
+	// GET /orgs/{org}/installations
+	OrgsListAppInstallations(ctx context.Context, params OrgsListAppInstallationsParams) (*OrgsListAppInstallationsOKHeaders, error)
 	// OrgsListBlockedUsers implements orgs/list-blocked-users operation.
 	//
 	// List the users blocked by an organization.

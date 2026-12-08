@@ -49,6 +49,11 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"users/block":       {orgdomain.TypeUserBlocked},
 	"users/unblock":     {orgdomain.TypeUserUnblocked},
 
+	// Card 081: an App's installation tokens, made with its JWT and revoked
+	// by themselves.
+	"apps/create-installation-access-token": {orgdomain.TypeTokenIssued},
+	"apps/revoke-installation-access-token": {orgdomain.TypeTokenRevoked},
+
 	// Card 073: repository and organisation settings.
 	"repos/update":                                                    {orgdomain.TypeRepoSettingsChanged, orgdomain.TypeRepoVisibilityChanged, orgdomain.TypeRepoArchived, orgdomain.TypeRepoUnarchived},
 	"orgs/update":                                                     {orgdomain.TypeOrgProfileChanged, orgdomain.TypeOrgSettingChanged},

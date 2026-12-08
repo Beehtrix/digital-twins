@@ -156,6 +156,7 @@ func story() []step {
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
+		{orgdomain.HarnessActor, orgdomain.TokenRevoked{Token: "bob-token"}},
 	})
 }
 
@@ -353,7 +354,7 @@ func baseSteps() []step {
 		step{"alice", orgdomain.AppRegistered{Slug: "builder", Name: "Builder", Owner: "acme"}},
 		step{"alice", orgdomain.AppInstalled{
 			App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"api"},
-			Permissions: map[string]string{"metadata": "read", "pull_requests": "write"},
+			Permissions: map[string]string{"contents": "write", "metadata": "read", "pull_requests": "write"},
 		}},
 	)
 }

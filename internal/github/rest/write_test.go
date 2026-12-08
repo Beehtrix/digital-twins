@@ -1,6 +1,8 @@
 package rest
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -8,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/twin/twintest"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
@@ -121,37 +124,95 @@ func TestCreateBodyDefaults(t *testing.T) {
 	}
 }
 
-// TestEveryWritePassesTheWriteGate: every write operation served refuses
-// an App's bot with the integration 403 and appends nothing, so the one
-// gate (writeGate, auth.MayWrite) is where card 081 gives Apps their
-// permissions. A new write that skips the gate fails here, and command
-// refuses to append for it (errUngated).
+// TestEveryWritePassesTheWriteGate: every write operation served says how it
+// treats an App (botWrites), and passes the one gate (writeGate,
+// auth.MayWrite) before it appends: sent with the base world's read-only
+// installation token, each is GitHub's integration 403 and appends nothing,
+// but the App's own, revoking its token (204) and making one (a JWT's
+// alone: the token is a 401). Then, with an installation that may write
+// everything, a write the twin doesn't model for a bot is not implemented
+// and a user's own is still the 403. A new write that skips the gate fails
+// here, and command refuses to append for it (errUngated).
 func TestEveryWritePassesTheWriteGate(t *testing.T) {
 	f := newBase(t)
 	// The gate comes before any lookup, so a parameter left as its
 	// template still reaches it; the body only has to pass the generated
 	// decoder, which runs first: a write whose body requires more than a
 	// name gets its own here.
-	params := strings.NewReplacer("{org}", "acme", "{owner}", "acme", "{repo}", "api", "{username}", "dave", "{invitation_id}", "1")
+	params := strings.NewReplacer("{org}", "acme", "{owner}", "acme", "{repo}", "api", "{username}", "dave",
+		"{invitation_id}", "1", "{installation_id}", "1")
 	bodies := map[string]string{"repos/replace-all-topics": `{"names":["x"]}`}
 	n := 0
-	for _, op := range operations {
+	for i, op := range operations {
 		if !op.generated || op.method == http.MethodGet || op.method == http.MethodHead {
 			continue
 		}
 		n++
+		if _, ok := botWrites[op.id]; !ok {
+			t.Errorf("%s: no line in botWrites", op.id)
+		}
 		t.Run(op.id, func(t *testing.T) {
 			body, ok := bodies[op.id]
 			if !ok && op.method != http.MethodDelete {
 				body = `{"name":"x"}`
 			}
+			tok := fmt.Sprintf("gate-%d", i)
+			f.append(`{"actor":"twin","type":"token_issued","payload":{"token":"` + tok + `","login":"` + world.AppBot + `"}}`)
 			var r reply
-			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(op.method, world.AppBot, params.Replace(op.path), body) })
+			switch op.id {
+			case revokeTokenOp:
+				r = f.send(op.method, "token:"+tok, params.Replace(op.path), body)
+				wantStatus(t, r, http.StatusNoContent, "")
+				return
+			case accessTokenOp:
+				twintest.WantNothingAppended(t, f.tw, func() { r = f.send(op.method, "token:"+tok, params.Replace(op.path), body) })
+				wantStatus(t, r, http.StatusUnauthorized, "A JSON web token could not be decoded")
+				return
+			}
+			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(op.method, "token:"+tok, params.Replace(op.path), body) })
 			wantStatus(t, r, http.StatusForbidden, "Resource not accessible by integration")
 		})
 	}
 	if n == 0 {
 		t.Fatal("no write operation is served")
+	}
+	f.writeAsEverything(t, params)
+}
+
+// writeAsEverything sends every write the twin doesn't let a bot make, as
+// an installation that may write everything it can hold: a write not
+// modelled for a bot is not implemented, and a user's own the 403.
+func (f *fixture) writeAsEverything(t *testing.T, params *strings.Replacer) {
+	t.Helper()
+	all := map[string]string{}
+	for _, ps := range f.h.permissions {
+		for _, set := range ps.sets {
+			for name := range set {
+				all[name] = "write"
+			}
+		}
+	}
+	perms, err := json.Marshal(all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.append(`{"actor":"owen","type":"app_registered","payload":{"slug":"everything","name":"Everything","owner":"acme"}}
+{"actor":"owen","type":"app_installed","payload":{"app":"everything","org":"acme","repository_selection":"all","permissions":` + string(perms) + `}}
+{"actor":"twin","type":"token_issued","payload":{"token":"everything-token","login":"everything[bot]"}}`)
+	for _, op := range operations {
+		w, ok := botWrites[op.id]
+		if !ok || (w != auth.BotUnmodelled && w != auth.BotRefused) {
+			continue
+		}
+		t.Run("writer/"+op.id, func(t *testing.T) {
+			var r reply
+			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(op.method, "token:everything-token", params.Replace(op.path), `{"name":"x"}`) })
+			if w == auth.BotUnmodelled {
+				wantStatus(t, r, http.StatusNotImplemented, "")
+			} else {
+				wantStatus(t, r, http.StatusForbidden, "Resource not accessible by integration")
+			}
+		})
 	}
 }
 

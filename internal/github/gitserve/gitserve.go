@@ -42,6 +42,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/gitrepo"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
@@ -168,7 +169,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // serve runs holding the twin.
 func (h *Handler) serve(w *buffer, r *http.Request, req Request, service string, body []byte) error {
 	ctx := r.Context()
-	v, err := h.viewer(ctx, r)
+	c, err := h.viewer(ctx, r)
+	v := c.Viewer
 	if errors.Is(err, auth.ErrBadCredentials) {
 		w.Header().Set("WWW-Authenticate", `Basic realm="GitHub"`)
 		writeText(w, http.StatusUnauthorized, "text/plain; charset=UTF-8",
@@ -185,6 +187,10 @@ func (h *Handler) serve(w *buffer, r *http.Request, req Request, service string,
 	}
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrServe, err)
+	}
+	if !reaches(c, snap.Repo) {
+		notFound(w, v, service, req.Rest)
+		return nil
 	}
 	if service == receivePack {
 		writeText(w, http.StatusNotImplemented, "text/plain",
@@ -204,25 +210,42 @@ func (h *Handler) serve(w *buffer, r *http.Request, req Request, service string,
 
 // viewer is who the request's credentials name: git sends a token as Basic's
 // password (any user name), and no Authorization header until a 401 asks.
-func (h *Handler) viewer(ctx context.Context, r *http.Request) (auth.Viewer, error) {
+func (h *Handler) viewer(ctx context.Context, r *http.Request) (auth.Credential, error) {
 	header := r.Header.Get("Authorization")
 	if header == "" {
-		return "", nil
+		return auth.Credential{}, nil
 	}
 	scheme, cred, _ := strings.Cut(header, " ")
 	if !strings.EqualFold(scheme, "basic") {
-		return "", auth.ErrBadCredentials // believed
+		return auth.Credential{}, auth.ErrBadCredentials // believed
 	}
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(cred))
 	if err != nil {
-		return "", auth.ErrBadCredentials
+		return auth.Credential{}, auth.ErrBadCredentials
 	}
 	_, token, _ := strings.Cut(string(raw), ":")
-	v, err := h.authn.Token(ctx, token)
+	c, err := h.authn.Credential(ctx, token)
 	if err != nil {
-		return "", fmt.Errorf("git credentials: %w", err)
+		return auth.Credential{}, fmt.Errorf("git credentials: %w", err)
 	}
-	return v, nil
+	return c, nil
+}
+
+// contentsRead is what an installation token needs to clone (GitHub's
+// docs: the contents permission).
+var contentsRead = auth.Permissions{{"contents": "read"}} //nolint:gochecknoglobals // a constant set
+
+// reaches reports whether the credential may clone a repository its viewer
+// can see (card 081): an installation token needs contents=read for a
+// private repository, and one narrowed to some repositories reaches only
+// those of the private ones; a public repository is anyone's to clone.
+// Believed: not captured.
+func reaches(c auth.Credential, repo orgproj.Repo) bool {
+	g := c.Installation
+	if g == nil || repo.Visibility == orgdomain.Public {
+		return true
+	}
+	return contentsRead.Permits(g.Permissions) && g.Reaches(repo.ID)
 }
 
 // notFound answers a repository the viewer can't see as GitHub does one that

@@ -108,7 +108,7 @@ The alternative, one goroutine owning the twin and serving requests over a chann
 
 ## Callers
 
-Both APIs ask `internal/github/auth` who is calling. The viewer is the login of an actor in the log: a user, or an App's bot (`slug[bot]`, standing for an installation). No credential is the anonymous viewer, the empty login.
+Both APIs ask `internal/github/auth` who is calling. The viewer is the login of an actor in the log: a user, or an App's bot (`slug[bot]`, which an installation access token acts as). No credential is the anonymous viewer, the empty login. An App authenticates as itself with a JWT, on its own operations only ([Apps](#apps)).
 
 ### Tokens
 
@@ -128,11 +128,36 @@ A token is declared by an event, so it goes through the one append function like
 }
 ```
 
-- A user issues their own token (a personal access token). The harness (`twin`) may issue one for any user, and issues a bot's (it stands in for the App's JWT exchange; card [081](../tasks/ready/081-apps.md) models the exchange).
+- A user issues their own token (a personal access token). The harness (`twin`) may issue one for anyone, a bot's included, so a test can skip the App's JWT exchange ([Apps](#apps)).
 - A token is 1 to 255 letters, digits, `_`, `.` or `-`; it is unique and case-sensitive, and kept as it is. They are fixtures, never real credentials.
 - The projection stores it in `tokens` (orgproj), so a token dated in the future isn't a credential until the clock reaches it, and the control plane can issue one mid-test.
-- Believed, and simpler than GitHub: a token never expires or is revoked, and a bot's token still works after its App is uninstalled. See [token lifecycle](../tasks/backlog/token-lifecycle.md).
+- `token_revoked` `{token}` ends a token for good, and its string is never issued again: a bot revokes its own (`DELETE /installation/token`), the harness any. A user's token never expires (believed, simpler than GitHub: a classic token can; see [token lifecycle](../tasks/backlog/token-lifecycle.md)).
 - A user's token is a classic OAuth token and must list its `scopes` (`[]` for none), each one of GitHub's classic scopes, none twice. `oauth_client_id` is optional: the OAuth app that minted it (gh's is `178c6fc778ccc68e1d6a`). A bot's token has neither: an installation token has permissions, not scopes.
+
+### Apps
+
+Card 081 models an App's authentication as GitHub's docs describe it. Nothing of it is recorded but the persona tokens' 401 on the App's operations (`org-users`), so the rest is believed; [record App auth](../tasks/backlog/record-app-auth.md) records it.
+
+```mermaid
+sequenceDiagram
+    participant C as Consumer
+    participant T as Twin
+    C->>T: GET /app/installations (Bearer JWT, RS256, iss = client ID or App ID)
+    T-->>C: the App's installations
+    C->>T: POST /app/installations/{id}/access_tokens (JWT)
+    T-->>C: 201 ghs_… token, expires_at in an hour (token_issued)
+    C->>T: GET /repos/acme/ops (Bearer ghs_…)
+    T-->>C: 200, X-Accepted-GitHub-Permissions
+    C->>T: DELETE /installation/token (the token)
+    T-->>C: 204 (token_revoked)
+```
+
+- **The App's key.** `app_registered` may carry `public_key`, the PEM of the key its JWTs are signed with. `internal/appkey` makes a 2048-bit key pair deterministically from a name, from the twin's seeded source, so a story never holds a real key; `go run ./cmd/app-key <slug>` prints the private half. The base world's App is registered with `appkey.For("acme-reader")`. An App without a key can't authenticate (401 "Integration must generate a public key").
+- **The JWT** (`auth/jwt.go`): RS256 only, `iss` the App's client ID or ID, `iat` not in the future and `exp` after now and at most ten minutes away, all on the simulated clock. It is taken only as `Authorization: Bearer` (captured: gh's `token` scheme is refused), and only on the App's own operations: `GET /app`, its installations and the three installation lookups, and making a token. Anything else there (a user's token, no credential) is 401 "A JSON web token could not be decoded" from the API, with no rate-limit or version headers (captured: `org-users`, every persona). GitHub's messages for an expired JWT, one too long-lived and one issued later are believed. `GET /apps/{slug}` takes a JWT or any token. A JWT anywhere else is looked up as a token: 401 "Bad credentials".
+- **Installation tokens.** `POST /app/installations/{id}/access_tokens` appends `token_issued` by the bot, with `installation` (its `app_installed` sequence), `expires_at` an hour on the clock, and `repositories` and `permissions` when the body narrows them; asking for more than the installation holds is a 422 (believed wording) and appends nothing. The token is `ghs_` and 36 letters and digits from the seeded source. An expired token, a revoked one, and one whose installation is gone are 401 "Bad credentials". A harness token may name no installation (the bot's first) and no expiry.
+- **Permissions decide each operation.** `accepted_permissions.txt` (beside `accepted_scopes.txt`) is each REST operation's `X-Accepted-GitHub-Permissions`, sent on every answer to an installation token, and the sets of which the token must hold one. Without one, the answer is 403 "Resource not accessible by integration" before the operation runs; `metadata=read` is always held. A token narrowed to repositories gets a 404 for a private repository it wasn't given, a 403 for a write to a public one, and "not implemented" on a list across repositories (the projection's lists don't narrow). GraphQL's fields have the same gate (`graphql/apps.go`): FORBIDDEN with the rest of the data, NOT_FOUND for a repository outside the narrowing. Git clones follow it too: contents=read and the narrowing for a private repository.
+- **Writes.** `auth.MayWrite` is the one rule for who may write, called by each API's write gate (`rest.service.writeGate`, `graphql.Resolver.writeGate`): a user's token may try any write; the JWT only the App's own (making a token); an installation token revoking itself, and a write it holds the permission for. Each write says how it treats an App (`botWrites` in REST, `mutationWrites` in GraphQL): a repository's settings, deletion and collaborators are the bot's with `administration=write`, and the domain then checks the bot's role (`orgdomain.BotLevel`: admin with administration write, write with contents write, else read) as anyone's; an organisation's settings and blocks and creating a repository are "not implemented" for a bot; a user's own writes (`/user/...`, an invitee's answer) are the 403. A write not listed refuses Apps.
+- **Who sees an App.** `GET /apps/{slug}` and GraphQL's `node(id:)` of an `App` answer its bot (a JWT or a token) and its owner; anyone else gets 404 or NOT_FOUND (the test org: a private App is a 404 to other users). `GET /users/{slug}[bot]` is the bot, type `Bot`.
 
 ### Token scopes
 
@@ -143,7 +168,7 @@ Card 028, from the `scopes` capture (`scripts/capture/scopes.sh`, 2026-12-01: ev
 - **GraphQL refusal.** `User.email` needs `user:email` or `read:user`; `Organization.requiresTwoFactorAuthentication` and `pendingMembers` need `admin:org`, and so do `RepositoryCollaboratorEdge.permissionSources` and `PermissionSource.permission` (captured in `org-reads`, card 036). A query selecting one, with a token whose scopes don't include it, is refused before it runs: no `data` key, one `INSUFFICIENT_SCOPES` error for each place the field is selected, in document order, at its location, with no `path`, and GitHub's message word for word. Fields beside it don't run. A fragment on the field's own type and an alias are checked; a fragment that narrows an interface or union (`repositoryOwner { ... on User { email } }`, `node(id:)`) is not, and the field resolves.
 - **What a member gets past the check.** Behind such a fragment, alpha's `pendingMembers` was a connection, not FORBIDDEN, so the twin shows it to any user (believed: the same list the owner sees). A bot that isn't an owner still gets FORBIDDEN (believed).
 
-Believed, not captured: the scope implications (`repo` includes `public_repo`, `admin:org` includes `read:org`, `user` includes `user:email`), from GitHub's docs (`orgdomain.Grants`); that a refused query costs what it would have (every captured one cost 1) and comes after the node limit. Not modelled, because the persona tokens can't show it: REST scope enforcement, fields gated by `repo` or `read:org`, `X-Accepted-OAuth-Scopes` on a 404 never captured (the twin sends none), fine-grained PATs and App permissions. See [token-scopes](../tasks/backlog/token-scopes.md), [fine-grained-tokens](../tasks/backlog/fine-grained-tokens.md), card [081](../tasks/ready/081-apps.md) and [github-app-auth](../tasks/backlog/github-app-auth.md).
+Believed, not captured: the scope implications (`repo` includes `public_repo`, `admin:org` includes `read:org`, `user` includes `user:email`), from GitHub's docs (`orgdomain.Grants`); that a refused query costs what it would have (every captured one cost 1) and comes after the node limit. Not modelled, because the persona tokens can't show it: REST scope enforcement, fields gated by `repo` or `read:org`, `X-Accepted-OAuth-Scopes` on a 404 never captured (the twin sends none), fine-grained PATs. App permissions are [Apps](#apps). See [token-scopes](../tasks/backlog/token-scopes.md), [fine-grained-tokens](../tasks/backlog/fine-grained-tokens.md) and [github-app-auth](../tasks/backlog/github-app-auth.md).
 
 GitHub sends `X-OAuth-Client-Id` twice on most pull request reads, but not every time for the same persona and operation; no rule fits, so the twin sends it once (a declared divergence).
 
@@ -224,5 +249,5 @@ If the projection fails on an event, the log is broken for good (`eventlog.ErrBr
 ## Not yet
 
 - Scope enforcement beyond what the persona tokens show ([token scopes](#token-scopes)). Rate-limit and cache headers are [rate limits](rate-limits.md).
-- Token expiry, revocation and Basic auth ([backlog](../tasks/backlog/token-lifecycle.md)); real App JWTs (card [081](../tasks/ready/081-apps.md)).
+- A user's token expiring, and Basic auth ([backlog](../tasks/backlog/token-lifecycle.md)); user-to-server App tokens and a narrower App recorded ([github-app-auth](../tasks/backlog/github-app-auth.md)).
 - A request log (which would put fault firings in the record too), and a timer-driven release for a wall clock (reads release instead, so the twin has no goroutines of its own).

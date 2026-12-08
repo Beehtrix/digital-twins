@@ -1,0 +1,58 @@
+package orgproj
+
+// appAuthTables are what App authentication reads (card 081): an App's
+// settings beyond apps' columns, the permissions it asks for, and each
+// installation access token's grant and life. Kept apart from apps and
+// tokens, which card 008 made.
+func appAuthTables() []string {
+	return []string{
+		// An App's client ID (told, or derived from its ID), homepage, the
+		// PEM of its JWT key (NULL: none, so it can't authenticate), and
+		// whether its permissions were told (app_permissions holds them).
+		`CREATE TABLE app_details (
+		app_id INTEGER PRIMARY KEY REFERENCES apps (id) ON DELETE NO ACTION,
+		client_id TEXT NOT NULL UNIQUE,
+		url TEXT,
+		public_key TEXT,
+		permissions_told INTEGER NOT NULL
+	) STRICT`,
+		`CREATE TABLE app_permissions (
+		app_id INTEGER NOT NULL REFERENCES apps (id) ON DELETE NO ACTION,
+		name TEXT NOT NULL,
+		level TEXT NOT NULL CHECK (level IN ('read', 'write', 'admin')),
+		PRIMARY KEY (app_id, name)
+	) STRICT, WITHOUT ROWID`,
+
+		// A bot's token's grant. installation_id is the installation it was
+		// made for, or the bot's first when the harness named none; it has no
+		// reference, because an installation is deleted when uninstalled and
+		// its tokens then die (a read finds no installation). expires_at is
+		// NULL for a harness token that never expires. permissions_told and
+		// repos_told say whether the token was narrowed (the rows below);
+		// otherwise it has all the installation's, as they are now.
+		`CREATE TABLE installation_tokens (
+		token TEXT PRIMARY KEY REFERENCES tokens (token) ON DELETE NO ACTION,
+		installation_id INTEGER,
+		expires_at TEXT,
+		permissions_told INTEGER NOT NULL,
+		repos_told INTEGER NOT NULL
+	) STRICT, WITHOUT ROWID`,
+		`CREATE TABLE installation_token_permissions (
+		token TEXT NOT NULL REFERENCES installation_tokens (token) ON DELETE NO ACTION,
+		name TEXT NOT NULL,
+		level TEXT NOT NULL CHECK (level IN ('read', 'write', 'admin')),
+		PRIMARY KEY (token, name)
+	) STRICT, WITHOUT ROWID`,
+		`CREATE TABLE installation_token_repos (
+		token TEXT NOT NULL REFERENCES installation_tokens (token) ON DELETE NO ACTION,
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
+		PRIMARY KEY (token, repo_id)
+	) STRICT, WITHOUT ROWID`,
+
+		// Revoked tokens (token_revoked): never a credential again.
+		`CREATE TABLE revoked_tokens (
+		token TEXT PRIMARY KEY REFERENCES tokens (token) ON DELETE NO ACTION,
+		revoked_at TEXT NOT NULL
+	) STRICT, WITHOUT ROWID`,
+	}
+}

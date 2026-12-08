@@ -29,6 +29,22 @@ type ActivityListWatchedReposForAuthenticatedUserRes interface {
 	activityListWatchedReposForAuthenticatedUserRes()
 }
 
+type AppsCreateInstallationAccessTokenRes interface {
+	appsCreateInstallationAccessTokenRes()
+}
+
+type AppsGetBySlugRes interface {
+	appsGetBySlugRes()
+}
+
+type AppsGetInstallationRes interface {
+	appsGetInstallationRes()
+}
+
+type AppsGetRepoInstallationRes interface {
+	appsGetRepoInstallationRes()
+}
+
 type AppsListReposAccessibleToInstallationRes interface {
 	appsListReposAccessibleToInstallationRes()
 }

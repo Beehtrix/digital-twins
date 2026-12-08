@@ -21,7 +21,7 @@ import (
 //
 //	func (s *service) ReposDelete(ctx, params) (oas.ReposDeleteRes, error) {
 //		x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-//		// 1. authenticate: s.writeGate (anonymous 401, an App's bot 403)
+//		// 1. authenticate: s.writeGate (anonymous 401; an App: auth.MayWrite)
 //		// 2. permission, against the projection, with GitHub's answers:
 //		//    404 for what the viewer can't see (s.repo), 403 for what it
 //		//    sees but may not change, x.requireScope for the token
@@ -82,20 +82,28 @@ func (r refusals) answer(k orgdomain.Refusal) func() error {
 var errUnmapped = errors.New("the domain refused a write its operation doesn't map")
 
 // errUngated means an operation appended without passing writeGate first: a
-// twin bug, so the gate card 081 replaces can't be skipped by one write.
+// twin bug, so no write can skip who-may-write.
 var errUngated = errors.New("a write appended without its write gate")
 
 // writeGate is every write operation's first step: 401 for an anonymous
-// caller, and GitHub's integration 403 for a caller that may not write at
-// all (auth.MayWrite: an App's bot, until card 081 gives Apps their
-// permissions; believed: no installation token has written in a capture).
-// command refuses to append for an operation that didn't pass it.
+// caller, then auth.MayWrite, the one rule for who may write (card 081): an
+// installation token without the operation's permission, or on a user's own
+// write, gets GitHub's integration 403 (believed: no installation token has
+// written in a capture), and one GitHub would let write where the twin
+// doesn't model a bot's write is not implemented. How each write treats an
+// App is botWrites (apps_auth.go). command refuses to append for an
+// operation that didn't pass it.
 func (s *service) writeGate(x *exchange, v auth.Viewer) error {
 	if err := x.requireAuth(v, genericDocs); err != nil {
 		return err
 	}
-	if !auth.MayWrite(v) {
+	switch err := auth.MayWrite(x.cred, botWrites[x.op.id], x.needs); {
+	case errors.Is(err, auth.ErrIntegration):
 		return x.bot()
+	case errors.Is(err, auth.ErrBotUnmodelled):
+		return x.notImplemented("a write by an App's installation token")
+	case err != nil:
+		return fmt.Errorf("write gate: %w", err)
 	}
 	x.writeGated = true
 	return nil

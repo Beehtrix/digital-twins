@@ -71,8 +71,10 @@ type Handler struct {
 	reader *orgproj.Reader
 	pulls  *prproj.Reader
 	api    *oas.Server
-	// accepted is each operation's X-Accepted-OAuth-Scopes.
-	accepted map[string]accepted
+	// accepted is each operation's X-Accepted-OAuth-Scopes, and permissions
+	// what an installation token needs to call it (apps_auth.go).
+	accepted    map[string]accepted
+	permissions map[string]permissionSets
 	// apiURL overrides the origin of API URLs (urls.Origin).
 	apiURL string
 }
@@ -89,7 +91,11 @@ func New(clock Clock, random Random, authn *auth.Authenticator, meters *budget.M
 	if err != nil {
 		return nil, err
 	}
-	h := &Handler{clock: clock, random: random, authn: authn, meters: meters, routes: newRouter(operations), reader: reader, pulls: pulls, accepted: acc, apiURL: apiURL}
+	perms, err := parseAcceptedPermissions(acceptedPermissionsTxt, operationsTxt)
+	if err != nil {
+		return nil, err
+	}
+	h := &Handler{clock: clock, random: random, authn: authn, meters: meters, routes: newRouter(operations), reader: reader, pulls: pulls, accepted: acc, permissions: perms, apiURL: apiURL}
 	api, err := oas.NewServer(&service{reader: reader, pulls: pulls, writer: writer, clock: clock, random: random},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
@@ -121,14 +127,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		// Answered by GitHub's edge, with its headers (captured: reads 028).
 		edge.Mark(w.Header(), edge.Edge)
-		writeJSON(w, http.StatusNotFound, errorBody{Message: "Not Found", DocumentationURL: restDocs, Status: "404"})
+		writeJSON(w, http.StatusNotFound, errorBody{Message: msgNotFound, DocumentationURL: restDocs, Status: "404"})
 		return
 	}
 
 	// Then the credentials, before the version: observed 2026-11-29, a bad
 	// token with a bad version is a 401, and the 401 has no
 	// X-GitHub-Api-Version-Selected.
-	cred, ok := h.authn.Authenticate(w, r)
+	cred, ok := h.authenticate(w, r, op)
 	if !ok {
 		return
 	}
@@ -189,7 +195,25 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 	if !plainOp(op.id) {
 		h.setScopeHeaders(c.header, op.id, status, cred)
 	}
+	h.setPermissionHeader(c.header, op.id, cred)
 	c.writeTo(w)
+}
+
+// versionError answers a version header the twin can't serve: a 400, or a
+// 410 for a retired version.
+func (h *Handler) versionError(w http.ResponseWriter, header string, err error) {
+	now := h.clock.Now() // the message lists the versions supported now
+	retired := errors.Is(err, ErrRetiredVersion)
+	status, message := http.StatusBadRequest, "Bad Request"
+	if retired {
+		status, message = http.StatusGone, "Gone"
+	}
+	writeJSON(w, status, errorBody{
+		Message:          message,
+		Errors:           versionErrorText(requestedVersion(header), now, retired),
+		DocumentationURL: restDocs,
+		Status:           strconv.Itoa(status),
+	})
 }
 
 // serve answers an operation: the version checks, then the generated server
@@ -199,18 +223,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 	header := r.Header.Get(versionHeader)
 	version, err := selectVersion(header, h.clock.Before)
 	if err != nil {
-		now := h.clock.Now() // the message lists the versions supported now
-		retired := errors.Is(err, ErrRetiredVersion)
-		status, message := http.StatusBadRequest, "Bad Request"
-		if retired {
-			status, message = http.StatusGone, "Gone"
-		}
-		writeJSON(w, status, errorBody{
-			Message:          message,
-			Errors:           versionErrorText(requestedVersion(header), now, retired),
-			DocumentationURL: restDocs,
-			Status:           strconv.Itoa(status),
-		})
+		h.versionError(w, header, err)
 		return
 	}
 	x.version = anonymousVersion(op, version, m)
@@ -246,7 +259,11 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 		// A text representation has no fields to leave out.
 		w = &omittedWriter{ResponseWriter: w, fields: omittedFieldsTable[x.version][op.id]}
 	}
+	x.needs = h.permissions[op.id].sets
 	ctx := context.WithValue(auth.WithCredential(r.Context(), x.cred), exchangeKey{}, x)
+	if h.installationGate(w, r.WithContext(ctx), x, path) {
+		return
+	}
 	req := r.WithContext(ctx)
 	jsonBody(req)
 	if path != r.URL.EscapedPath() {

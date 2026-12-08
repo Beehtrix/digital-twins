@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	gqlgen "github.com/99designs/gqlgen/graphql"
+
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
@@ -90,16 +92,51 @@ func (rf refusals) answer(k orgdomain.Refusal) func() error {
 	return nil
 }
 
-// writeGate is every mutation's first step: FORBIDDEN for a caller that may
-// not write at all (auth.MayWrite: an App's bot, until card 081 gives Apps
-// their permissions). An anonymous caller never gets here: GraphQL refuses
-// it before the operation runs.
+// writeGate is every mutation's first step: auth.MayWrite, the one rule for
+// who may write (card 081), with how the mutation treats an App
+// (mutationWrites). An installation token without the permission, or on a
+// mutation the twin refuses Apps, gets FORBIDDEN "Resource not accessible by
+// integration" (believed); one GitHub would let write where the twin
+// doesn't model a bot's write is NOT_IMPLEMENTED. An anonymous caller never
+// gets here: GraphQL refuses it before the operation runs.
 func (r *Resolver) writeGate(ctx context.Context) error {
-	if !auth.MayWrite(viewerOf(ctx)) {
+	field := gqlgen.GetFieldContext(ctx).Field.Name
+	w := mutationWrites[field]
+	switch err := auth.MayWrite(auth.CredentialFrom(ctx), w.bot, w.needs); {
+	case errors.Is(err, auth.ErrIntegration):
 		return integrationForbidden()
+	case errors.Is(err, auth.ErrBotUnmodelled):
+		return notImplementedArg("Mutation." + field + " by an App's installation token")
+	case err != nil:
+		return fmt.Errorf("write gate: %w", err)
 	}
 	return nil
 }
+
+// mutationWrites is how each mutation treats an App, and the installation
+// permission it needs (believed, as REST's botWrites and
+// accepted_permissions.txt have the same writes): a repository's settings
+// are the bot's with administration=write; creating a repository and an
+// organisation's settings aren't modelled for a bot. A mutation not listed
+// refuses Apps.
+var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant table
+	bot   auth.BotWrite
+	needs auth.Permissions
+}{
+	"updateRepository":                                       {auth.BotAllowed, adminWrite},
+	"archiveRepository":                                      {auth.BotAllowed, adminWrite},
+	"unarchiveRepository":                                    {auth.BotAllowed, adminWrite},
+	"updateRepositoryWebCommitSignoffSetting":                {auth.BotAllowed, adminWrite},
+	"updateTopics":                                           {auth.BotAllowed, adminWrite},
+	"createRepository":                                       {auth.BotUnmodelled, adminWrite},
+	"updateOrganizationWebCommitSignoffSetting":              {auth.BotUnmodelled, orgAdminWrite},
+	"updateOrganizationAllowPrivateRepositoryForkingSetting": {auth.BotUnmodelled, orgAdminWrite},
+}
+
+var (
+	adminWrite    = auth.Permissions{{"administration": "write"}}              //nolint:gochecknoglobals // a constant set
+	orgAdminWrite = auth.Permissions{{"organization_administration": "write"}} //nolint:gochecknoglobals // a constant set
+)
 
 // command appends a mutation's one event, caused by the viewer and stamped
 // with the clock's now. The projection has applied it when command returns.

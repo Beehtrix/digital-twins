@@ -20,6 +20,14 @@ import (
 // (fidelity's WriteEffects) needs no line: a writes test sends it and reads
 // back what it did, which everyWriteSent (main_test.go) checks.
 var restUnmatched = []reasoned{
+	{"apps/get-authenticated", "REST only: the App's JWT, which GraphQL doesn't take (TestAnAppAuthenticatesAndReads in internal/github/rest)"},
+	{"apps/list-installations", "REST only: the App's JWT (TestAnAppAuthenticatesAndReads in internal/github/rest)"},
+	{"apps/get-installation", "REST only: the App's JWT (TestAnAppAuthenticatesAndReads in internal/github/rest)"},
+	{"apps/get-org-installation", "REST only: the App's JWT (TestAnAppAuthenticatesAndReads in internal/github/rest); replayed against org-users"},
+	{"apps/get-repo-installation", "REST only: the App's JWT (TestAnAppAuthenticatesAndReads in internal/github/rest); replayed against org-users"},
+	{"apps/get-user-installation", "REST only: the App's JWT (TestAnAppAuthenticatesAndReads in internal/github/rest); replayed against org-users"},
+	{"apps/get-by-slug", "GraphQL finds an App by node ID only, which REST's body gives (TestAppNode in internal/github/graphql, TestAppAndBotReads in internal/github/rest)"},
+	{"orgs/list-app-installations", "GraphQL has no installations (TestAppAndBotReads in internal/github/rest); replayed against org-users"},
 	{"meta/get", "a pinned constant (TestMetaIsPinnedFromTheCapture in internal/github/rest); GraphQL's Query.meta is not implemented"},
 	{"meta/get-all-versions", "REST only: API versions from the clock, tested by TestVersions in internal/github/rest"},
 	{"meta/get-octocat", "REST only: plain text with a random phrase, tested by TestOctocat in internal/github/rest"},

@@ -1483,6 +1483,5856 @@ func (s *ActivityListWatchedReposForAuthenticatedUserUnauthorized) UnmarshalJSON
 	return s.Decode(d)
 }
 
+// Encode implements json.Marshaler.
+func (s *AppPermissions) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *AppPermissions) encodeFields(e *jx.Encoder) {
+	{
+		if s.Actions.Set {
+			e.FieldStart("actions")
+			s.Actions.Encode(e)
+		}
+	}
+	{
+		if s.Administration.Set {
+			e.FieldStart("administration")
+			s.Administration.Encode(e)
+		}
+	}
+	{
+		if s.ArtifactMetadata.Set {
+			e.FieldStart("artifact_metadata")
+			s.ArtifactMetadata.Encode(e)
+		}
+	}
+	{
+		if s.Attestations.Set {
+			e.FieldStart("attestations")
+			s.Attestations.Encode(e)
+		}
+	}
+	{
+		if s.Checks.Set {
+			e.FieldStart("checks")
+			s.Checks.Encode(e)
+		}
+	}
+	{
+		if s.CodeQuality.Set {
+			e.FieldStart("code_quality")
+			s.CodeQuality.Encode(e)
+		}
+	}
+	{
+		if s.Codespaces.Set {
+			e.FieldStart("codespaces")
+			s.Codespaces.Encode(e)
+		}
+	}
+	{
+		if s.Contents.Set {
+			e.FieldStart("contents")
+			s.Contents.Encode(e)
+		}
+	}
+	{
+		if s.DependabotSecrets.Set {
+			e.FieldStart("dependabot_secrets")
+			s.DependabotSecrets.Encode(e)
+		}
+	}
+	{
+		if s.Deployments.Set {
+			e.FieldStart("deployments")
+			s.Deployments.Encode(e)
+		}
+	}
+	{
+		if s.Discussions.Set {
+			e.FieldStart("discussions")
+			s.Discussions.Encode(e)
+		}
+	}
+	{
+		if s.Environments.Set {
+			e.FieldStart("environments")
+			s.Environments.Encode(e)
+		}
+	}
+	{
+		if s.Issues.Set {
+			e.FieldStart("issues")
+			s.Issues.Encode(e)
+		}
+	}
+	{
+		if s.MergeQueues.Set {
+			e.FieldStart("merge_queues")
+			s.MergeQueues.Encode(e)
+		}
+	}
+	{
+		if s.Metadata.Set {
+			e.FieldStart("metadata")
+			s.Metadata.Encode(e)
+		}
+	}
+	{
+		if s.Packages.Set {
+			e.FieldStart("packages")
+			s.Packages.Encode(e)
+		}
+	}
+	{
+		if s.Pages.Set {
+			e.FieldStart("pages")
+			s.Pages.Encode(e)
+		}
+	}
+	{
+		if s.PullRequests.Set {
+			e.FieldStart("pull_requests")
+			s.PullRequests.Encode(e)
+		}
+	}
+	{
+		if s.RepositoryCustomProperties.Set {
+			e.FieldStart("repository_custom_properties")
+			s.RepositoryCustomProperties.Encode(e)
+		}
+	}
+	{
+		if s.RepositoryHooks.Set {
+			e.FieldStart("repository_hooks")
+			s.RepositoryHooks.Encode(e)
+		}
+	}
+	{
+		if s.RepositoryProjects.Set {
+			e.FieldStart("repository_projects")
+			s.RepositoryProjects.Encode(e)
+		}
+	}
+	{
+		if s.SecretScanningAlerts.Set {
+			e.FieldStart("secret_scanning_alerts")
+			s.SecretScanningAlerts.Encode(e)
+		}
+	}
+	{
+		if s.Secrets.Set {
+			e.FieldStart("secrets")
+			s.Secrets.Encode(e)
+		}
+	}
+	{
+		if s.SecurityEvents.Set {
+			e.FieldStart("security_events")
+			s.SecurityEvents.Encode(e)
+		}
+	}
+	{
+		if s.SingleFile.Set {
+			e.FieldStart("single_file")
+			s.SingleFile.Encode(e)
+		}
+	}
+	{
+		if s.Statuses.Set {
+			e.FieldStart("statuses")
+			s.Statuses.Encode(e)
+		}
+	}
+	{
+		if s.VulnerabilityAlerts.Set {
+			e.FieldStart("vulnerability_alerts")
+			s.VulnerabilityAlerts.Encode(e)
+		}
+	}
+	{
+		if s.Workflows.Set {
+			e.FieldStart("workflows")
+			s.Workflows.Encode(e)
+		}
+	}
+	{
+		if s.CustomPropertiesForOrganizations.Set {
+			e.FieldStart("custom_properties_for_organizations")
+			s.CustomPropertiesForOrganizations.Encode(e)
+		}
+	}
+	{
+		if s.Members.Set {
+			e.FieldStart("members")
+			s.Members.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationAdministration.Set {
+			e.FieldStart("organization_administration")
+			s.OrganizationAdministration.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCustomRoles.Set {
+			e.FieldStart("organization_custom_roles")
+			s.OrganizationCustomRoles.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCustomOrgRoles.Set {
+			e.FieldStart("organization_custom_org_roles")
+			s.OrganizationCustomOrgRoles.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCustomProperties.Set {
+			e.FieldStart("organization_custom_properties")
+			s.OrganizationCustomProperties.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCopilotSeatManagement.Set {
+			e.FieldStart("organization_copilot_seat_management")
+			s.OrganizationCopilotSeatManagement.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCopilotAgentSettings.Set {
+			e.FieldStart("organization_copilot_agent_settings")
+			s.OrganizationCopilotAgentSettings.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCopilotRequests.Set {
+			e.FieldStart("organization_copilot_requests")
+			s.OrganizationCopilotRequests.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationExternalPropertiesForRepos.Set {
+			e.FieldStart("organization_external_properties_for_repos")
+			s.OrganizationExternalPropertiesForRepos.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationAnnouncementBanners.Set {
+			e.FieldStart("organization_announcement_banners")
+			s.OrganizationAnnouncementBanners.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationEvents.Set {
+			e.FieldStart("organization_events")
+			s.OrganizationEvents.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationHooks.Set {
+			e.FieldStart("organization_hooks")
+			s.OrganizationHooks.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationPersonalAccessTokens.Set {
+			e.FieldStart("organization_personal_access_tokens")
+			s.OrganizationPersonalAccessTokens.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationPersonalAccessTokenRequests.Set {
+			e.FieldStart("organization_personal_access_token_requests")
+			s.OrganizationPersonalAccessTokenRequests.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationPlan.Set {
+			e.FieldStart("organization_plan")
+			s.OrganizationPlan.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationProjects.Set {
+			e.FieldStart("organization_projects")
+			s.OrganizationProjects.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationPackages.Set {
+			e.FieldStart("organization_packages")
+			s.OrganizationPackages.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationSecrets.Set {
+			e.FieldStart("organization_secrets")
+			s.OrganizationSecrets.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationSelfHostedRunners.Set {
+			e.FieldStart("organization_self_hosted_runners")
+			s.OrganizationSelfHostedRunners.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationUserBlocking.Set {
+			e.FieldStart("organization_user_blocking")
+			s.OrganizationUserBlocking.Encode(e)
+		}
+	}
+	{
+		if s.EmailAddresses.Set {
+			e.FieldStart("email_addresses")
+			s.EmailAddresses.Encode(e)
+		}
+	}
+	{
+		if s.Followers.Set {
+			e.FieldStart("followers")
+			s.Followers.Encode(e)
+		}
+	}
+	{
+		if s.GitSSHKeys.Set {
+			e.FieldStart("git_ssh_keys")
+			s.GitSSHKeys.Encode(e)
+		}
+	}
+	{
+		if s.GpgKeys.Set {
+			e.FieldStart("gpg_keys")
+			s.GpgKeys.Encode(e)
+		}
+	}
+	{
+		if s.InteractionLimits.Set {
+			e.FieldStart("interaction_limits")
+			s.InteractionLimits.Encode(e)
+		}
+	}
+	{
+		if s.Profile.Set {
+			e.FieldStart("profile")
+			s.Profile.Encode(e)
+		}
+	}
+	{
+		if s.Starring.Set {
+			e.FieldStart("starring")
+			s.Starring.Encode(e)
+		}
+	}
+	{
+		if s.EnterpriseCustomPropertiesForOrganizations.Set {
+			e.FieldStart("enterprise_custom_properties_for_organizations")
+			s.EnterpriseCustomPropertiesForOrganizations.Encode(e)
+		}
+	}
+	{
+		if s.ActionsVariables.Set {
+			e.FieldStart("actions_variables")
+			s.ActionsVariables.Encode(e)
+		}
+	}
+	{
+		if s.AgentSecrets.Set {
+			e.FieldStart("agent_secrets")
+			s.AgentSecrets.Encode(e)
+		}
+	}
+	{
+		if s.AgentTasks.Set {
+			e.FieldStart("agent_tasks")
+			s.AgentTasks.Encode(e)
+		}
+	}
+	{
+		if s.AgentVariables.Set {
+			e.FieldStart("agent_variables")
+			s.AgentVariables.Encode(e)
+		}
+	}
+	{
+		if s.CodespacesLifecycleAdmin.Set {
+			e.FieldStart("codespaces_lifecycle_admin")
+			s.CodespacesLifecycleAdmin.Encode(e)
+		}
+	}
+	{
+		if s.CodespacesMetadata.Set {
+			e.FieldStart("codespaces_metadata")
+			s.CodespacesMetadata.Encode(e)
+		}
+	}
+	{
+		if s.CopilotAgentSettings.Set {
+			e.FieldStart("copilot_agent_settings")
+			s.CopilotAgentSettings.Encode(e)
+		}
+	}
+	{
+		if s.IssueFields.Set {
+			e.FieldStart("issue_fields")
+			s.IssueFields.Encode(e)
+		}
+	}
+	{
+		if s.IssueTypes.Set {
+			e.FieldStart("issue_types")
+			s.IssueTypes.Encode(e)
+		}
+	}
+	{
+		if s.LicenseComplianceAlerts.Set {
+			e.FieldStart("license_compliance_alerts")
+			s.LicenseComplianceAlerts.Encode(e)
+		}
+	}
+	{
+		if s.OrgCopilotContentExclusion.Set {
+			e.FieldStart("org_copilot_content_exclusion")
+			s.OrgCopilotContentExclusion.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationActionsVariables.Set {
+			e.FieldStart("organization_actions_variables")
+			s.OrganizationActionsVariables.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationAgentSecrets.Set {
+			e.FieldStart("organization_agent_secrets")
+			s.OrganizationAgentSecrets.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationAgentVariables.Set {
+			e.FieldStart("organization_agent_variables")
+			s.OrganizationAgentVariables.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationAPIInsights.Set {
+			e.FieldStart("organization_api_insights")
+			s.OrganizationAPIInsights.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCampaigns.Set {
+			e.FieldStart("organization_campaigns")
+			s.OrganizationCampaigns.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCodeScanningDismissalRequests.Set {
+			e.FieldStart("organization_code_scanning_dismissal_requests")
+			s.OrganizationCodeScanningDismissalRequests.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCodespaces.Set {
+			e.FieldStart("organization_codespaces")
+			s.OrganizationCodespaces.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCodespacesSecrets.Set {
+			e.FieldStart("organization_codespaces_secrets")
+			s.OrganizationCodespacesSecrets.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCodespacesSettings.Set {
+			e.FieldStart("organization_codespaces_settings")
+			s.OrganizationCodespacesSettings.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCopilotMetrics.Set {
+			e.FieldStart("organization_copilot_metrics")
+			s.OrganizationCopilotMetrics.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCopilotSpaces.Set {
+			e.FieldStart("organization_copilot_spaces")
+			s.OrganizationCopilotSpaces.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationCredentials.Set {
+			e.FieldStart("organization_credentials")
+			s.OrganizationCredentials.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationDependabotDismissalRequests.Set {
+			e.FieldStart("organization_dependabot_dismissal_requests")
+			s.OrganizationDependabotDismissalRequests.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationDependabotSecrets.Set {
+			e.FieldStart("organization_dependabot_secrets")
+			s.OrganizationDependabotSecrets.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationInnersourceVulnerabilities.Set {
+			e.FieldStart("organization_innersource_vulnerabilities")
+			s.OrganizationInnersourceVulnerabilities.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationIPAllowList.Set {
+			e.FieldStart("organization_ip_allow_list")
+			s.OrganizationIPAllowList.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationModels.Set {
+			e.FieldStart("organization_models")
+			s.OrganizationModels.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationNetworkConfigurations.Set {
+			e.FieldStart("organization_network_configurations")
+			s.OrganizationNetworkConfigurations.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationPrivateRegistries.Set {
+			e.FieldStart("organization_private_registries")
+			s.OrganizationPrivateRegistries.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationRunnerCustomImages.Set {
+			e.FieldStart("organization_runner_custom_images")
+			s.OrganizationRunnerCustomImages.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationSecretScanningBypassRequests.Set {
+			e.FieldStart("organization_secret_scanning_bypass_requests")
+			s.OrganizationSecretScanningBypassRequests.Encode(e)
+		}
+	}
+	{
+		if s.OrganizationVerifiableDomains.Set {
+			e.FieldStart("organization_verifiable_domains")
+			s.OrganizationVerifiableDomains.Encode(e)
+		}
+	}
+	{
+		if s.RepoSecretScanningDismissalRequests.Set {
+			e.FieldStart("repo_secret_scanning_dismissal_requests")
+			s.RepoSecretScanningDismissalRequests.Encode(e)
+		}
+	}
+	{
+		if s.RepositoryAdvisories.Set {
+			e.FieldStart("repository_advisories")
+			s.RepositoryAdvisories.Encode(e)
+		}
+	}
+	{
+		if s.RepositoryLicensePolicy.Set {
+			e.FieldStart("repository_license_policy")
+			s.RepositoryLicensePolicy.Encode(e)
+		}
+	}
+	{
+		if s.SecretScanningBypassRequests.Set {
+			e.FieldStart("secret_scanning_bypass_requests")
+			s.SecretScanningBypassRequests.Encode(e)
+		}
+	}
+	{
+		if s.SecretScanningDismissalRequests.Set {
+			e.FieldStart("secret_scanning_dismissal_requests")
+			s.SecretScanningDismissalRequests.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfAppPermissions = [95]string{
+	0:  "actions",
+	1:  "administration",
+	2:  "artifact_metadata",
+	3:  "attestations",
+	4:  "checks",
+	5:  "code_quality",
+	6:  "codespaces",
+	7:  "contents",
+	8:  "dependabot_secrets",
+	9:  "deployments",
+	10: "discussions",
+	11: "environments",
+	12: "issues",
+	13: "merge_queues",
+	14: "metadata",
+	15: "packages",
+	16: "pages",
+	17: "pull_requests",
+	18: "repository_custom_properties",
+	19: "repository_hooks",
+	20: "repository_projects",
+	21: "secret_scanning_alerts",
+	22: "secrets",
+	23: "security_events",
+	24: "single_file",
+	25: "statuses",
+	26: "vulnerability_alerts",
+	27: "workflows",
+	28: "custom_properties_for_organizations",
+	29: "members",
+	30: "organization_administration",
+	31: "organization_custom_roles",
+	32: "organization_custom_org_roles",
+	33: "organization_custom_properties",
+	34: "organization_copilot_seat_management",
+	35: "organization_copilot_agent_settings",
+	36: "organization_copilot_requests",
+	37: "organization_external_properties_for_repos",
+	38: "organization_announcement_banners",
+	39: "organization_events",
+	40: "organization_hooks",
+	41: "organization_personal_access_tokens",
+	42: "organization_personal_access_token_requests",
+	43: "organization_plan",
+	44: "organization_projects",
+	45: "organization_packages",
+	46: "organization_secrets",
+	47: "organization_self_hosted_runners",
+	48: "organization_user_blocking",
+	49: "email_addresses",
+	50: "followers",
+	51: "git_ssh_keys",
+	52: "gpg_keys",
+	53: "interaction_limits",
+	54: "profile",
+	55: "starring",
+	56: "enterprise_custom_properties_for_organizations",
+	57: "actions_variables",
+	58: "agent_secrets",
+	59: "agent_tasks",
+	60: "agent_variables",
+	61: "codespaces_lifecycle_admin",
+	62: "codespaces_metadata",
+	63: "copilot_agent_settings",
+	64: "issue_fields",
+	65: "issue_types",
+	66: "license_compliance_alerts",
+	67: "org_copilot_content_exclusion",
+	68: "organization_actions_variables",
+	69: "organization_agent_secrets",
+	70: "organization_agent_variables",
+	71: "organization_api_insights",
+	72: "organization_campaigns",
+	73: "organization_code_scanning_dismissal_requests",
+	74: "organization_codespaces",
+	75: "organization_codespaces_secrets",
+	76: "organization_codespaces_settings",
+	77: "organization_copilot_metrics",
+	78: "organization_copilot_spaces",
+	79: "organization_credentials",
+	80: "organization_dependabot_dismissal_requests",
+	81: "organization_dependabot_secrets",
+	82: "organization_innersource_vulnerabilities",
+	83: "organization_ip_allow_list",
+	84: "organization_models",
+	85: "organization_network_configurations",
+	86: "organization_private_registries",
+	87: "organization_runner_custom_images",
+	88: "organization_secret_scanning_bypass_requests",
+	89: "organization_verifiable_domains",
+	90: "repo_secret_scanning_dismissal_requests",
+	91: "repository_advisories",
+	92: "repository_license_policy",
+	93: "secret_scanning_bypass_requests",
+	94: "secret_scanning_dismissal_requests",
+}
+
+// Decode decodes AppPermissions from json.
+func (s *AppPermissions) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissions to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "actions":
+			if err := func() error {
+				s.Actions.Reset()
+				if err := s.Actions.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"actions\"")
+			}
+		case "administration":
+			if err := func() error {
+				s.Administration.Reset()
+				if err := s.Administration.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"administration\"")
+			}
+		case "artifact_metadata":
+			if err := func() error {
+				s.ArtifactMetadata.Reset()
+				if err := s.ArtifactMetadata.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"artifact_metadata\"")
+			}
+		case "attestations":
+			if err := func() error {
+				s.Attestations.Reset()
+				if err := s.Attestations.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"attestations\"")
+			}
+		case "checks":
+			if err := func() error {
+				s.Checks.Reset()
+				if err := s.Checks.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"checks\"")
+			}
+		case "code_quality":
+			if err := func() error {
+				s.CodeQuality.Reset()
+				if err := s.CodeQuality.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"code_quality\"")
+			}
+		case "codespaces":
+			if err := func() error {
+				s.Codespaces.Reset()
+				if err := s.Codespaces.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"codespaces\"")
+			}
+		case "contents":
+			if err := func() error {
+				s.Contents.Reset()
+				if err := s.Contents.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"contents\"")
+			}
+		case "dependabot_secrets":
+			if err := func() error {
+				s.DependabotSecrets.Reset()
+				if err := s.DependabotSecrets.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dependabot_secrets\"")
+			}
+		case "deployments":
+			if err := func() error {
+				s.Deployments.Reset()
+				if err := s.Deployments.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"deployments\"")
+			}
+		case "discussions":
+			if err := func() error {
+				s.Discussions.Reset()
+				if err := s.Discussions.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"discussions\"")
+			}
+		case "environments":
+			if err := func() error {
+				s.Environments.Reset()
+				if err := s.Environments.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"environments\"")
+			}
+		case "issues":
+			if err := func() error {
+				s.Issues.Reset()
+				if err := s.Issues.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"issues\"")
+			}
+		case "merge_queues":
+			if err := func() error {
+				s.MergeQueues.Reset()
+				if err := s.MergeQueues.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"merge_queues\"")
+			}
+		case "metadata":
+			if err := func() error {
+				s.Metadata.Reset()
+				if err := s.Metadata.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"metadata\"")
+			}
+		case "packages":
+			if err := func() error {
+				s.Packages.Reset()
+				if err := s.Packages.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"packages\"")
+			}
+		case "pages":
+			if err := func() error {
+				s.Pages.Reset()
+				if err := s.Pages.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"pages\"")
+			}
+		case "pull_requests":
+			if err := func() error {
+				s.PullRequests.Reset()
+				if err := s.PullRequests.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"pull_requests\"")
+			}
+		case "repository_custom_properties":
+			if err := func() error {
+				s.RepositoryCustomProperties.Reset()
+				if err := s.RepositoryCustomProperties.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_custom_properties\"")
+			}
+		case "repository_hooks":
+			if err := func() error {
+				s.RepositoryHooks.Reset()
+				if err := s.RepositoryHooks.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_hooks\"")
+			}
+		case "repository_projects":
+			if err := func() error {
+				s.RepositoryProjects.Reset()
+				if err := s.RepositoryProjects.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_projects\"")
+			}
+		case "secret_scanning_alerts":
+			if err := func() error {
+				s.SecretScanningAlerts.Reset()
+				if err := s.SecretScanningAlerts.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"secret_scanning_alerts\"")
+			}
+		case "secrets":
+			if err := func() error {
+				s.Secrets.Reset()
+				if err := s.Secrets.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"secrets\"")
+			}
+		case "security_events":
+			if err := func() error {
+				s.SecurityEvents.Reset()
+				if err := s.SecurityEvents.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"security_events\"")
+			}
+		case "single_file":
+			if err := func() error {
+				s.SingleFile.Reset()
+				if err := s.SingleFile.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"single_file\"")
+			}
+		case "statuses":
+			if err := func() error {
+				s.Statuses.Reset()
+				if err := s.Statuses.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"statuses\"")
+			}
+		case "vulnerability_alerts":
+			if err := func() error {
+				s.VulnerabilityAlerts.Reset()
+				if err := s.VulnerabilityAlerts.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"vulnerability_alerts\"")
+			}
+		case "workflows":
+			if err := func() error {
+				s.Workflows.Reset()
+				if err := s.Workflows.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"workflows\"")
+			}
+		case "custom_properties_for_organizations":
+			if err := func() error {
+				s.CustomPropertiesForOrganizations.Reset()
+				if err := s.CustomPropertiesForOrganizations.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"custom_properties_for_organizations\"")
+			}
+		case "members":
+			if err := func() error {
+				s.Members.Reset()
+				if err := s.Members.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"members\"")
+			}
+		case "organization_administration":
+			if err := func() error {
+				s.OrganizationAdministration.Reset()
+				if err := s.OrganizationAdministration.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_administration\"")
+			}
+		case "organization_custom_roles":
+			if err := func() error {
+				s.OrganizationCustomRoles.Reset()
+				if err := s.OrganizationCustomRoles.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_custom_roles\"")
+			}
+		case "organization_custom_org_roles":
+			if err := func() error {
+				s.OrganizationCustomOrgRoles.Reset()
+				if err := s.OrganizationCustomOrgRoles.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_custom_org_roles\"")
+			}
+		case "organization_custom_properties":
+			if err := func() error {
+				s.OrganizationCustomProperties.Reset()
+				if err := s.OrganizationCustomProperties.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_custom_properties\"")
+			}
+		case "organization_copilot_seat_management":
+			if err := func() error {
+				s.OrganizationCopilotSeatManagement.Reset()
+				if err := s.OrganizationCopilotSeatManagement.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_copilot_seat_management\"")
+			}
+		case "organization_copilot_agent_settings":
+			if err := func() error {
+				s.OrganizationCopilotAgentSettings.Reset()
+				if err := s.OrganizationCopilotAgentSettings.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_copilot_agent_settings\"")
+			}
+		case "organization_copilot_requests":
+			if err := func() error {
+				s.OrganizationCopilotRequests.Reset()
+				if err := s.OrganizationCopilotRequests.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_copilot_requests\"")
+			}
+		case "organization_external_properties_for_repos":
+			if err := func() error {
+				s.OrganizationExternalPropertiesForRepos.Reset()
+				if err := s.OrganizationExternalPropertiesForRepos.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_external_properties_for_repos\"")
+			}
+		case "organization_announcement_banners":
+			if err := func() error {
+				s.OrganizationAnnouncementBanners.Reset()
+				if err := s.OrganizationAnnouncementBanners.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_announcement_banners\"")
+			}
+		case "organization_events":
+			if err := func() error {
+				s.OrganizationEvents.Reset()
+				if err := s.OrganizationEvents.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_events\"")
+			}
+		case "organization_hooks":
+			if err := func() error {
+				s.OrganizationHooks.Reset()
+				if err := s.OrganizationHooks.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_hooks\"")
+			}
+		case "organization_personal_access_tokens":
+			if err := func() error {
+				s.OrganizationPersonalAccessTokens.Reset()
+				if err := s.OrganizationPersonalAccessTokens.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_personal_access_tokens\"")
+			}
+		case "organization_personal_access_token_requests":
+			if err := func() error {
+				s.OrganizationPersonalAccessTokenRequests.Reset()
+				if err := s.OrganizationPersonalAccessTokenRequests.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_personal_access_token_requests\"")
+			}
+		case "organization_plan":
+			if err := func() error {
+				s.OrganizationPlan.Reset()
+				if err := s.OrganizationPlan.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_plan\"")
+			}
+		case "organization_projects":
+			if err := func() error {
+				s.OrganizationProjects.Reset()
+				if err := s.OrganizationProjects.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_projects\"")
+			}
+		case "organization_packages":
+			if err := func() error {
+				s.OrganizationPackages.Reset()
+				if err := s.OrganizationPackages.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_packages\"")
+			}
+		case "organization_secrets":
+			if err := func() error {
+				s.OrganizationSecrets.Reset()
+				if err := s.OrganizationSecrets.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_secrets\"")
+			}
+		case "organization_self_hosted_runners":
+			if err := func() error {
+				s.OrganizationSelfHostedRunners.Reset()
+				if err := s.OrganizationSelfHostedRunners.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_self_hosted_runners\"")
+			}
+		case "organization_user_blocking":
+			if err := func() error {
+				s.OrganizationUserBlocking.Reset()
+				if err := s.OrganizationUserBlocking.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_user_blocking\"")
+			}
+		case "email_addresses":
+			if err := func() error {
+				s.EmailAddresses.Reset()
+				if err := s.EmailAddresses.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"email_addresses\"")
+			}
+		case "followers":
+			if err := func() error {
+				s.Followers.Reset()
+				if err := s.Followers.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"followers\"")
+			}
+		case "git_ssh_keys":
+			if err := func() error {
+				s.GitSSHKeys.Reset()
+				if err := s.GitSSHKeys.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"git_ssh_keys\"")
+			}
+		case "gpg_keys":
+			if err := func() error {
+				s.GpgKeys.Reset()
+				if err := s.GpgKeys.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"gpg_keys\"")
+			}
+		case "interaction_limits":
+			if err := func() error {
+				s.InteractionLimits.Reset()
+				if err := s.InteractionLimits.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"interaction_limits\"")
+			}
+		case "profile":
+			if err := func() error {
+				s.Profile.Reset()
+				if err := s.Profile.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"profile\"")
+			}
+		case "starring":
+			if err := func() error {
+				s.Starring.Reset()
+				if err := s.Starring.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"starring\"")
+			}
+		case "enterprise_custom_properties_for_organizations":
+			if err := func() error {
+				s.EnterpriseCustomPropertiesForOrganizations.Reset()
+				if err := s.EnterpriseCustomPropertiesForOrganizations.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"enterprise_custom_properties_for_organizations\"")
+			}
+		case "actions_variables":
+			if err := func() error {
+				s.ActionsVariables.Reset()
+				if err := s.ActionsVariables.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"actions_variables\"")
+			}
+		case "agent_secrets":
+			if err := func() error {
+				s.AgentSecrets.Reset()
+				if err := s.AgentSecrets.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"agent_secrets\"")
+			}
+		case "agent_tasks":
+			if err := func() error {
+				s.AgentTasks.Reset()
+				if err := s.AgentTasks.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"agent_tasks\"")
+			}
+		case "agent_variables":
+			if err := func() error {
+				s.AgentVariables.Reset()
+				if err := s.AgentVariables.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"agent_variables\"")
+			}
+		case "codespaces_lifecycle_admin":
+			if err := func() error {
+				s.CodespacesLifecycleAdmin.Reset()
+				if err := s.CodespacesLifecycleAdmin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"codespaces_lifecycle_admin\"")
+			}
+		case "codespaces_metadata":
+			if err := func() error {
+				s.CodespacesMetadata.Reset()
+				if err := s.CodespacesMetadata.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"codespaces_metadata\"")
+			}
+		case "copilot_agent_settings":
+			if err := func() error {
+				s.CopilotAgentSettings.Reset()
+				if err := s.CopilotAgentSettings.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"copilot_agent_settings\"")
+			}
+		case "issue_fields":
+			if err := func() error {
+				s.IssueFields.Reset()
+				if err := s.IssueFields.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"issue_fields\"")
+			}
+		case "issue_types":
+			if err := func() error {
+				s.IssueTypes.Reset()
+				if err := s.IssueTypes.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"issue_types\"")
+			}
+		case "license_compliance_alerts":
+			if err := func() error {
+				s.LicenseComplianceAlerts.Reset()
+				if err := s.LicenseComplianceAlerts.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"license_compliance_alerts\"")
+			}
+		case "org_copilot_content_exclusion":
+			if err := func() error {
+				s.OrgCopilotContentExclusion.Reset()
+				if err := s.OrgCopilotContentExclusion.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"org_copilot_content_exclusion\"")
+			}
+		case "organization_actions_variables":
+			if err := func() error {
+				s.OrganizationActionsVariables.Reset()
+				if err := s.OrganizationActionsVariables.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_actions_variables\"")
+			}
+		case "organization_agent_secrets":
+			if err := func() error {
+				s.OrganizationAgentSecrets.Reset()
+				if err := s.OrganizationAgentSecrets.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_agent_secrets\"")
+			}
+		case "organization_agent_variables":
+			if err := func() error {
+				s.OrganizationAgentVariables.Reset()
+				if err := s.OrganizationAgentVariables.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_agent_variables\"")
+			}
+		case "organization_api_insights":
+			if err := func() error {
+				s.OrganizationAPIInsights.Reset()
+				if err := s.OrganizationAPIInsights.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_api_insights\"")
+			}
+		case "organization_campaigns":
+			if err := func() error {
+				s.OrganizationCampaigns.Reset()
+				if err := s.OrganizationCampaigns.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_campaigns\"")
+			}
+		case "organization_code_scanning_dismissal_requests":
+			if err := func() error {
+				s.OrganizationCodeScanningDismissalRequests.Reset()
+				if err := s.OrganizationCodeScanningDismissalRequests.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_code_scanning_dismissal_requests\"")
+			}
+		case "organization_codespaces":
+			if err := func() error {
+				s.OrganizationCodespaces.Reset()
+				if err := s.OrganizationCodespaces.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_codespaces\"")
+			}
+		case "organization_codespaces_secrets":
+			if err := func() error {
+				s.OrganizationCodespacesSecrets.Reset()
+				if err := s.OrganizationCodespacesSecrets.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_codespaces_secrets\"")
+			}
+		case "organization_codespaces_settings":
+			if err := func() error {
+				s.OrganizationCodespacesSettings.Reset()
+				if err := s.OrganizationCodespacesSettings.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_codespaces_settings\"")
+			}
+		case "organization_copilot_metrics":
+			if err := func() error {
+				s.OrganizationCopilotMetrics.Reset()
+				if err := s.OrganizationCopilotMetrics.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_copilot_metrics\"")
+			}
+		case "organization_copilot_spaces":
+			if err := func() error {
+				s.OrganizationCopilotSpaces.Reset()
+				if err := s.OrganizationCopilotSpaces.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_copilot_spaces\"")
+			}
+		case "organization_credentials":
+			if err := func() error {
+				s.OrganizationCredentials.Reset()
+				if err := s.OrganizationCredentials.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_credentials\"")
+			}
+		case "organization_dependabot_dismissal_requests":
+			if err := func() error {
+				s.OrganizationDependabotDismissalRequests.Reset()
+				if err := s.OrganizationDependabotDismissalRequests.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_dependabot_dismissal_requests\"")
+			}
+		case "organization_dependabot_secrets":
+			if err := func() error {
+				s.OrganizationDependabotSecrets.Reset()
+				if err := s.OrganizationDependabotSecrets.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_dependabot_secrets\"")
+			}
+		case "organization_innersource_vulnerabilities":
+			if err := func() error {
+				s.OrganizationInnersourceVulnerabilities.Reset()
+				if err := s.OrganizationInnersourceVulnerabilities.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_innersource_vulnerabilities\"")
+			}
+		case "organization_ip_allow_list":
+			if err := func() error {
+				s.OrganizationIPAllowList.Reset()
+				if err := s.OrganizationIPAllowList.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_ip_allow_list\"")
+			}
+		case "organization_models":
+			if err := func() error {
+				s.OrganizationModels.Reset()
+				if err := s.OrganizationModels.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_models\"")
+			}
+		case "organization_network_configurations":
+			if err := func() error {
+				s.OrganizationNetworkConfigurations.Reset()
+				if err := s.OrganizationNetworkConfigurations.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_network_configurations\"")
+			}
+		case "organization_private_registries":
+			if err := func() error {
+				s.OrganizationPrivateRegistries.Reset()
+				if err := s.OrganizationPrivateRegistries.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_private_registries\"")
+			}
+		case "organization_runner_custom_images":
+			if err := func() error {
+				s.OrganizationRunnerCustomImages.Reset()
+				if err := s.OrganizationRunnerCustomImages.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_runner_custom_images\"")
+			}
+		case "organization_secret_scanning_bypass_requests":
+			if err := func() error {
+				s.OrganizationSecretScanningBypassRequests.Reset()
+				if err := s.OrganizationSecretScanningBypassRequests.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_secret_scanning_bypass_requests\"")
+			}
+		case "organization_verifiable_domains":
+			if err := func() error {
+				s.OrganizationVerifiableDomains.Reset()
+				if err := s.OrganizationVerifiableDomains.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"organization_verifiable_domains\"")
+			}
+		case "repo_secret_scanning_dismissal_requests":
+			if err := func() error {
+				s.RepoSecretScanningDismissalRequests.Reset()
+				if err := s.RepoSecretScanningDismissalRequests.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repo_secret_scanning_dismissal_requests\"")
+			}
+		case "repository_advisories":
+			if err := func() error {
+				s.RepositoryAdvisories.Reset()
+				if err := s.RepositoryAdvisories.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_advisories\"")
+			}
+		case "repository_license_policy":
+			if err := func() error {
+				s.RepositoryLicensePolicy.Reset()
+				if err := s.RepositoryLicensePolicy.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_license_policy\"")
+			}
+		case "secret_scanning_bypass_requests":
+			if err := func() error {
+				s.SecretScanningBypassRequests.Reset()
+				if err := s.SecretScanningBypassRequests.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"secret_scanning_bypass_requests\"")
+			}
+		case "secret_scanning_dismissal_requests":
+			if err := func() error {
+				s.SecretScanningDismissalRequests.Reset()
+				if err := s.SecretScanningDismissalRequests.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"secret_scanning_dismissal_requests\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode AppPermissions")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AppPermissions) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissions) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsActions as json.
+func (s AppPermissionsActions) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsActions from json.
+func (s *AppPermissionsActions) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsActions to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsActions(v) {
+	case AppPermissionsActionsRead:
+		*s = AppPermissionsActionsRead
+	case AppPermissionsActionsWrite:
+		*s = AppPermissionsActionsWrite
+	default:
+		*s = AppPermissionsActions(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsActions) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsActions) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsActionsVariables as json.
+func (s AppPermissionsActionsVariables) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsActionsVariables from json.
+func (s *AppPermissionsActionsVariables) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsActionsVariables to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsActionsVariables(v) {
+	case AppPermissionsActionsVariablesRead:
+		*s = AppPermissionsActionsVariablesRead
+	case AppPermissionsActionsVariablesWrite:
+		*s = AppPermissionsActionsVariablesWrite
+	default:
+		*s = AppPermissionsActionsVariables(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsActionsVariables) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsActionsVariables) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAdministration as json.
+func (s AppPermissionsAdministration) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsAdministration from json.
+func (s *AppPermissionsAdministration) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsAdministration to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsAdministration(v) {
+	case AppPermissionsAdministrationRead:
+		*s = AppPermissionsAdministrationRead
+	case AppPermissionsAdministrationWrite:
+		*s = AppPermissionsAdministrationWrite
+	default:
+		*s = AppPermissionsAdministration(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsAdministration) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsAdministration) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAgentSecrets as json.
+func (s AppPermissionsAgentSecrets) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsAgentSecrets from json.
+func (s *AppPermissionsAgentSecrets) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsAgentSecrets to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsAgentSecrets(v) {
+	case AppPermissionsAgentSecretsRead:
+		*s = AppPermissionsAgentSecretsRead
+	case AppPermissionsAgentSecretsWrite:
+		*s = AppPermissionsAgentSecretsWrite
+	default:
+		*s = AppPermissionsAgentSecrets(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsAgentSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsAgentSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAgentTasks as json.
+func (s AppPermissionsAgentTasks) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsAgentTasks from json.
+func (s *AppPermissionsAgentTasks) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsAgentTasks to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsAgentTasks(v) {
+	case AppPermissionsAgentTasksRead:
+		*s = AppPermissionsAgentTasksRead
+	case AppPermissionsAgentTasksWrite:
+		*s = AppPermissionsAgentTasksWrite
+	default:
+		*s = AppPermissionsAgentTasks(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsAgentTasks) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsAgentTasks) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAgentVariables as json.
+func (s AppPermissionsAgentVariables) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsAgentVariables from json.
+func (s *AppPermissionsAgentVariables) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsAgentVariables to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsAgentVariables(v) {
+	case AppPermissionsAgentVariablesRead:
+		*s = AppPermissionsAgentVariablesRead
+	case AppPermissionsAgentVariablesWrite:
+		*s = AppPermissionsAgentVariablesWrite
+	default:
+		*s = AppPermissionsAgentVariables(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsAgentVariables) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsAgentVariables) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsArtifactMetadata as json.
+func (s AppPermissionsArtifactMetadata) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsArtifactMetadata from json.
+func (s *AppPermissionsArtifactMetadata) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsArtifactMetadata to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsArtifactMetadata(v) {
+	case AppPermissionsArtifactMetadataRead:
+		*s = AppPermissionsArtifactMetadataRead
+	case AppPermissionsArtifactMetadataWrite:
+		*s = AppPermissionsArtifactMetadataWrite
+	default:
+		*s = AppPermissionsArtifactMetadata(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsArtifactMetadata) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsArtifactMetadata) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAttestations as json.
+func (s AppPermissionsAttestations) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsAttestations from json.
+func (s *AppPermissionsAttestations) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsAttestations to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsAttestations(v) {
+	case AppPermissionsAttestationsRead:
+		*s = AppPermissionsAttestationsRead
+	case AppPermissionsAttestationsWrite:
+		*s = AppPermissionsAttestationsWrite
+	default:
+		*s = AppPermissionsAttestations(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsAttestations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsAttestations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsChecks as json.
+func (s AppPermissionsChecks) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsChecks from json.
+func (s *AppPermissionsChecks) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsChecks to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsChecks(v) {
+	case AppPermissionsChecksRead:
+		*s = AppPermissionsChecksRead
+	case AppPermissionsChecksWrite:
+		*s = AppPermissionsChecksWrite
+	default:
+		*s = AppPermissionsChecks(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsChecks) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsChecks) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCodeQuality as json.
+func (s AppPermissionsCodeQuality) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsCodeQuality from json.
+func (s *AppPermissionsCodeQuality) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsCodeQuality to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsCodeQuality(v) {
+	case AppPermissionsCodeQualityRead:
+		*s = AppPermissionsCodeQualityRead
+	case AppPermissionsCodeQualityWrite:
+		*s = AppPermissionsCodeQualityWrite
+	default:
+		*s = AppPermissionsCodeQuality(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsCodeQuality) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsCodeQuality) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCodespaces as json.
+func (s AppPermissionsCodespaces) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsCodespaces from json.
+func (s *AppPermissionsCodespaces) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsCodespaces to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsCodespaces(v) {
+	case AppPermissionsCodespacesRead:
+		*s = AppPermissionsCodespacesRead
+	case AppPermissionsCodespacesWrite:
+		*s = AppPermissionsCodespacesWrite
+	default:
+		*s = AppPermissionsCodespaces(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsCodespaces) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsCodespaces) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCodespacesLifecycleAdmin as json.
+func (s AppPermissionsCodespacesLifecycleAdmin) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsCodespacesLifecycleAdmin from json.
+func (s *AppPermissionsCodespacesLifecycleAdmin) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsCodespacesLifecycleAdmin to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsCodespacesLifecycleAdmin(v) {
+	case AppPermissionsCodespacesLifecycleAdminRead:
+		*s = AppPermissionsCodespacesLifecycleAdminRead
+	case AppPermissionsCodespacesLifecycleAdminWrite:
+		*s = AppPermissionsCodespacesLifecycleAdminWrite
+	default:
+		*s = AppPermissionsCodespacesLifecycleAdmin(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsCodespacesLifecycleAdmin) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsCodespacesLifecycleAdmin) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCodespacesMetadata as json.
+func (s AppPermissionsCodespacesMetadata) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsCodespacesMetadata from json.
+func (s *AppPermissionsCodespacesMetadata) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsCodespacesMetadata to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsCodespacesMetadata(v) {
+	case AppPermissionsCodespacesMetadataRead:
+		*s = AppPermissionsCodespacesMetadataRead
+	case AppPermissionsCodespacesMetadataWrite:
+		*s = AppPermissionsCodespacesMetadataWrite
+	default:
+		*s = AppPermissionsCodespacesMetadata(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsCodespacesMetadata) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsCodespacesMetadata) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsContents as json.
+func (s AppPermissionsContents) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsContents from json.
+func (s *AppPermissionsContents) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsContents to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsContents(v) {
+	case AppPermissionsContentsRead:
+		*s = AppPermissionsContentsRead
+	case AppPermissionsContentsWrite:
+		*s = AppPermissionsContentsWrite
+	default:
+		*s = AppPermissionsContents(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsContents) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsContents) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCopilotAgentSettings as json.
+func (s AppPermissionsCopilotAgentSettings) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsCopilotAgentSettings from json.
+func (s *AppPermissionsCopilotAgentSettings) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsCopilotAgentSettings to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsCopilotAgentSettings(v) {
+	case AppPermissionsCopilotAgentSettingsRead:
+		*s = AppPermissionsCopilotAgentSettingsRead
+	case AppPermissionsCopilotAgentSettingsWrite:
+		*s = AppPermissionsCopilotAgentSettingsWrite
+	default:
+		*s = AppPermissionsCopilotAgentSettings(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsCopilotAgentSettings) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsCopilotAgentSettings) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCustomPropertiesForOrganizations as json.
+func (s AppPermissionsCustomPropertiesForOrganizations) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsCustomPropertiesForOrganizations from json.
+func (s *AppPermissionsCustomPropertiesForOrganizations) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsCustomPropertiesForOrganizations to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsCustomPropertiesForOrganizations(v) {
+	case AppPermissionsCustomPropertiesForOrganizationsRead:
+		*s = AppPermissionsCustomPropertiesForOrganizationsRead
+	case AppPermissionsCustomPropertiesForOrganizationsWrite:
+		*s = AppPermissionsCustomPropertiesForOrganizationsWrite
+	default:
+		*s = AppPermissionsCustomPropertiesForOrganizations(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsCustomPropertiesForOrganizations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsCustomPropertiesForOrganizations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsDependabotSecrets as json.
+func (s AppPermissionsDependabotSecrets) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsDependabotSecrets from json.
+func (s *AppPermissionsDependabotSecrets) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsDependabotSecrets to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsDependabotSecrets(v) {
+	case AppPermissionsDependabotSecretsRead:
+		*s = AppPermissionsDependabotSecretsRead
+	case AppPermissionsDependabotSecretsWrite:
+		*s = AppPermissionsDependabotSecretsWrite
+	default:
+		*s = AppPermissionsDependabotSecrets(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsDependabotSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsDependabotSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsDeployments as json.
+func (s AppPermissionsDeployments) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsDeployments from json.
+func (s *AppPermissionsDeployments) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsDeployments to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsDeployments(v) {
+	case AppPermissionsDeploymentsRead:
+		*s = AppPermissionsDeploymentsRead
+	case AppPermissionsDeploymentsWrite:
+		*s = AppPermissionsDeploymentsWrite
+	default:
+		*s = AppPermissionsDeployments(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsDeployments) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsDeployments) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsDiscussions as json.
+func (s AppPermissionsDiscussions) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsDiscussions from json.
+func (s *AppPermissionsDiscussions) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsDiscussions to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsDiscussions(v) {
+	case AppPermissionsDiscussionsRead:
+		*s = AppPermissionsDiscussionsRead
+	case AppPermissionsDiscussionsWrite:
+		*s = AppPermissionsDiscussionsWrite
+	default:
+		*s = AppPermissionsDiscussions(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsDiscussions) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsDiscussions) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsEmailAddresses as json.
+func (s AppPermissionsEmailAddresses) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsEmailAddresses from json.
+func (s *AppPermissionsEmailAddresses) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsEmailAddresses to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsEmailAddresses(v) {
+	case AppPermissionsEmailAddressesRead:
+		*s = AppPermissionsEmailAddressesRead
+	case AppPermissionsEmailAddressesWrite:
+		*s = AppPermissionsEmailAddressesWrite
+	default:
+		*s = AppPermissionsEmailAddresses(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsEmailAddresses) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsEmailAddresses) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsEnterpriseCustomPropertiesForOrganizations as json.
+func (s AppPermissionsEnterpriseCustomPropertiesForOrganizations) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsEnterpriseCustomPropertiesForOrganizations from json.
+func (s *AppPermissionsEnterpriseCustomPropertiesForOrganizations) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsEnterpriseCustomPropertiesForOrganizations to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsEnterpriseCustomPropertiesForOrganizations(v) {
+	case AppPermissionsEnterpriseCustomPropertiesForOrganizationsRead:
+		*s = AppPermissionsEnterpriseCustomPropertiesForOrganizationsRead
+	case AppPermissionsEnterpriseCustomPropertiesForOrganizationsWrite:
+		*s = AppPermissionsEnterpriseCustomPropertiesForOrganizationsWrite
+	case AppPermissionsEnterpriseCustomPropertiesForOrganizationsAdmin:
+		*s = AppPermissionsEnterpriseCustomPropertiesForOrganizationsAdmin
+	default:
+		*s = AppPermissionsEnterpriseCustomPropertiesForOrganizations(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsEnterpriseCustomPropertiesForOrganizations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsEnterpriseCustomPropertiesForOrganizations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsEnvironments as json.
+func (s AppPermissionsEnvironments) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsEnvironments from json.
+func (s *AppPermissionsEnvironments) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsEnvironments to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsEnvironments(v) {
+	case AppPermissionsEnvironmentsRead:
+		*s = AppPermissionsEnvironmentsRead
+	case AppPermissionsEnvironmentsWrite:
+		*s = AppPermissionsEnvironmentsWrite
+	default:
+		*s = AppPermissionsEnvironments(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsEnvironments) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsEnvironments) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsFollowers as json.
+func (s AppPermissionsFollowers) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsFollowers from json.
+func (s *AppPermissionsFollowers) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsFollowers to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsFollowers(v) {
+	case AppPermissionsFollowersRead:
+		*s = AppPermissionsFollowersRead
+	case AppPermissionsFollowersWrite:
+		*s = AppPermissionsFollowersWrite
+	default:
+		*s = AppPermissionsFollowers(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsFollowers) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsFollowers) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsGitSSHKeys as json.
+func (s AppPermissionsGitSSHKeys) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsGitSSHKeys from json.
+func (s *AppPermissionsGitSSHKeys) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsGitSSHKeys to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsGitSSHKeys(v) {
+	case AppPermissionsGitSSHKeysRead:
+		*s = AppPermissionsGitSSHKeysRead
+	case AppPermissionsGitSSHKeysWrite:
+		*s = AppPermissionsGitSSHKeysWrite
+	default:
+		*s = AppPermissionsGitSSHKeys(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsGitSSHKeys) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsGitSSHKeys) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsGpgKeys as json.
+func (s AppPermissionsGpgKeys) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsGpgKeys from json.
+func (s *AppPermissionsGpgKeys) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsGpgKeys to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsGpgKeys(v) {
+	case AppPermissionsGpgKeysRead:
+		*s = AppPermissionsGpgKeysRead
+	case AppPermissionsGpgKeysWrite:
+		*s = AppPermissionsGpgKeysWrite
+	default:
+		*s = AppPermissionsGpgKeys(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsGpgKeys) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsGpgKeys) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsInteractionLimits as json.
+func (s AppPermissionsInteractionLimits) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsInteractionLimits from json.
+func (s *AppPermissionsInteractionLimits) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsInteractionLimits to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsInteractionLimits(v) {
+	case AppPermissionsInteractionLimitsRead:
+		*s = AppPermissionsInteractionLimitsRead
+	case AppPermissionsInteractionLimitsWrite:
+		*s = AppPermissionsInteractionLimitsWrite
+	default:
+		*s = AppPermissionsInteractionLimits(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsInteractionLimits) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsInteractionLimits) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsIssueFields as json.
+func (s AppPermissionsIssueFields) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsIssueFields from json.
+func (s *AppPermissionsIssueFields) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsIssueFields to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsIssueFields(v) {
+	case AppPermissionsIssueFieldsRead:
+		*s = AppPermissionsIssueFieldsRead
+	case AppPermissionsIssueFieldsWrite:
+		*s = AppPermissionsIssueFieldsWrite
+	default:
+		*s = AppPermissionsIssueFields(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsIssueFields) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsIssueFields) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsIssueTypes as json.
+func (s AppPermissionsIssueTypes) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsIssueTypes from json.
+func (s *AppPermissionsIssueTypes) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsIssueTypes to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsIssueTypes(v) {
+	case AppPermissionsIssueTypesRead:
+		*s = AppPermissionsIssueTypesRead
+	case AppPermissionsIssueTypesWrite:
+		*s = AppPermissionsIssueTypesWrite
+	default:
+		*s = AppPermissionsIssueTypes(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsIssueTypes) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsIssueTypes) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsIssues as json.
+func (s AppPermissionsIssues) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsIssues from json.
+func (s *AppPermissionsIssues) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsIssues to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsIssues(v) {
+	case AppPermissionsIssuesRead:
+		*s = AppPermissionsIssuesRead
+	case AppPermissionsIssuesWrite:
+		*s = AppPermissionsIssuesWrite
+	default:
+		*s = AppPermissionsIssues(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsIssues) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsIssues) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsLicenseComplianceAlerts as json.
+func (s AppPermissionsLicenseComplianceAlerts) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsLicenseComplianceAlerts from json.
+func (s *AppPermissionsLicenseComplianceAlerts) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsLicenseComplianceAlerts to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsLicenseComplianceAlerts(v) {
+	case AppPermissionsLicenseComplianceAlertsRead:
+		*s = AppPermissionsLicenseComplianceAlertsRead
+	case AppPermissionsLicenseComplianceAlertsWrite:
+		*s = AppPermissionsLicenseComplianceAlertsWrite
+	default:
+		*s = AppPermissionsLicenseComplianceAlerts(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsLicenseComplianceAlerts) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsLicenseComplianceAlerts) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsMembers as json.
+func (s AppPermissionsMembers) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsMembers from json.
+func (s *AppPermissionsMembers) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsMembers to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsMembers(v) {
+	case AppPermissionsMembersRead:
+		*s = AppPermissionsMembersRead
+	case AppPermissionsMembersWrite:
+		*s = AppPermissionsMembersWrite
+	default:
+		*s = AppPermissionsMembers(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsMembers) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsMembers) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsMergeQueues as json.
+func (s AppPermissionsMergeQueues) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsMergeQueues from json.
+func (s *AppPermissionsMergeQueues) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsMergeQueues to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsMergeQueues(v) {
+	case AppPermissionsMergeQueuesRead:
+		*s = AppPermissionsMergeQueuesRead
+	case AppPermissionsMergeQueuesWrite:
+		*s = AppPermissionsMergeQueuesWrite
+	default:
+		*s = AppPermissionsMergeQueues(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsMergeQueues) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsMergeQueues) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsMetadata as json.
+func (s AppPermissionsMetadata) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsMetadata from json.
+func (s *AppPermissionsMetadata) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsMetadata to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsMetadata(v) {
+	case AppPermissionsMetadataRead:
+		*s = AppPermissionsMetadataRead
+	case AppPermissionsMetadataWrite:
+		*s = AppPermissionsMetadataWrite
+	default:
+		*s = AppPermissionsMetadata(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsMetadata) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsMetadata) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrgCopilotContentExclusion as json.
+func (s AppPermissionsOrgCopilotContentExclusion) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrgCopilotContentExclusion from json.
+func (s *AppPermissionsOrgCopilotContentExclusion) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrgCopilotContentExclusion to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrgCopilotContentExclusion(v) {
+	case AppPermissionsOrgCopilotContentExclusionRead:
+		*s = AppPermissionsOrgCopilotContentExclusionRead
+	case AppPermissionsOrgCopilotContentExclusionWrite:
+		*s = AppPermissionsOrgCopilotContentExclusionWrite
+	default:
+		*s = AppPermissionsOrgCopilotContentExclusion(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrgCopilotContentExclusion) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrgCopilotContentExclusion) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAPIInsights as json.
+func (s AppPermissionsOrganizationAPIInsights) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationAPIInsights from json.
+func (s *AppPermissionsOrganizationAPIInsights) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationAPIInsights to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationAPIInsights(v) {
+	case AppPermissionsOrganizationAPIInsightsRead:
+		*s = AppPermissionsOrganizationAPIInsightsRead
+	case AppPermissionsOrganizationAPIInsightsWrite:
+		*s = AppPermissionsOrganizationAPIInsightsWrite
+	default:
+		*s = AppPermissionsOrganizationAPIInsights(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationAPIInsights) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationAPIInsights) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationActionsVariables as json.
+func (s AppPermissionsOrganizationActionsVariables) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationActionsVariables from json.
+func (s *AppPermissionsOrganizationActionsVariables) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationActionsVariables to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationActionsVariables(v) {
+	case AppPermissionsOrganizationActionsVariablesRead:
+		*s = AppPermissionsOrganizationActionsVariablesRead
+	case AppPermissionsOrganizationActionsVariablesWrite:
+		*s = AppPermissionsOrganizationActionsVariablesWrite
+	default:
+		*s = AppPermissionsOrganizationActionsVariables(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationActionsVariables) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationActionsVariables) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAdministration as json.
+func (s AppPermissionsOrganizationAdministration) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationAdministration from json.
+func (s *AppPermissionsOrganizationAdministration) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationAdministration to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationAdministration(v) {
+	case AppPermissionsOrganizationAdministrationRead:
+		*s = AppPermissionsOrganizationAdministrationRead
+	case AppPermissionsOrganizationAdministrationWrite:
+		*s = AppPermissionsOrganizationAdministrationWrite
+	default:
+		*s = AppPermissionsOrganizationAdministration(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationAdministration) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationAdministration) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAgentSecrets as json.
+func (s AppPermissionsOrganizationAgentSecrets) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationAgentSecrets from json.
+func (s *AppPermissionsOrganizationAgentSecrets) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationAgentSecrets to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationAgentSecrets(v) {
+	case AppPermissionsOrganizationAgentSecretsRead:
+		*s = AppPermissionsOrganizationAgentSecretsRead
+	case AppPermissionsOrganizationAgentSecretsWrite:
+		*s = AppPermissionsOrganizationAgentSecretsWrite
+	default:
+		*s = AppPermissionsOrganizationAgentSecrets(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationAgentSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationAgentSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAgentVariables as json.
+func (s AppPermissionsOrganizationAgentVariables) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationAgentVariables from json.
+func (s *AppPermissionsOrganizationAgentVariables) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationAgentVariables to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationAgentVariables(v) {
+	case AppPermissionsOrganizationAgentVariablesRead:
+		*s = AppPermissionsOrganizationAgentVariablesRead
+	case AppPermissionsOrganizationAgentVariablesWrite:
+		*s = AppPermissionsOrganizationAgentVariablesWrite
+	default:
+		*s = AppPermissionsOrganizationAgentVariables(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationAgentVariables) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationAgentVariables) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAnnouncementBanners as json.
+func (s AppPermissionsOrganizationAnnouncementBanners) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationAnnouncementBanners from json.
+func (s *AppPermissionsOrganizationAnnouncementBanners) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationAnnouncementBanners to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationAnnouncementBanners(v) {
+	case AppPermissionsOrganizationAnnouncementBannersRead:
+		*s = AppPermissionsOrganizationAnnouncementBannersRead
+	case AppPermissionsOrganizationAnnouncementBannersWrite:
+		*s = AppPermissionsOrganizationAnnouncementBannersWrite
+	default:
+		*s = AppPermissionsOrganizationAnnouncementBanners(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationAnnouncementBanners) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationAnnouncementBanners) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCampaigns as json.
+func (s AppPermissionsOrganizationCampaigns) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCampaigns from json.
+func (s *AppPermissionsOrganizationCampaigns) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCampaigns to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCampaigns(v) {
+	case AppPermissionsOrganizationCampaignsRead:
+		*s = AppPermissionsOrganizationCampaignsRead
+	case AppPermissionsOrganizationCampaignsWrite:
+		*s = AppPermissionsOrganizationCampaignsWrite
+	default:
+		*s = AppPermissionsOrganizationCampaigns(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCampaigns) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCampaigns) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCodeScanningDismissalRequests as json.
+func (s AppPermissionsOrganizationCodeScanningDismissalRequests) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCodeScanningDismissalRequests from json.
+func (s *AppPermissionsOrganizationCodeScanningDismissalRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCodeScanningDismissalRequests to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCodeScanningDismissalRequests(v) {
+	case AppPermissionsOrganizationCodeScanningDismissalRequestsRead:
+		*s = AppPermissionsOrganizationCodeScanningDismissalRequestsRead
+	case AppPermissionsOrganizationCodeScanningDismissalRequestsWrite:
+		*s = AppPermissionsOrganizationCodeScanningDismissalRequestsWrite
+	default:
+		*s = AppPermissionsOrganizationCodeScanningDismissalRequests(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCodeScanningDismissalRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCodeScanningDismissalRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCodespaces as json.
+func (s AppPermissionsOrganizationCodespaces) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCodespaces from json.
+func (s *AppPermissionsOrganizationCodespaces) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCodespaces to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCodespaces(v) {
+	case AppPermissionsOrganizationCodespacesRead:
+		*s = AppPermissionsOrganizationCodespacesRead
+	case AppPermissionsOrganizationCodespacesWrite:
+		*s = AppPermissionsOrganizationCodespacesWrite
+	default:
+		*s = AppPermissionsOrganizationCodespaces(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCodespaces) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCodespaces) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCodespacesSecrets as json.
+func (s AppPermissionsOrganizationCodespacesSecrets) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCodespacesSecrets from json.
+func (s *AppPermissionsOrganizationCodespacesSecrets) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCodespacesSecrets to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCodespacesSecrets(v) {
+	case AppPermissionsOrganizationCodespacesSecretsRead:
+		*s = AppPermissionsOrganizationCodespacesSecretsRead
+	case AppPermissionsOrganizationCodespacesSecretsWrite:
+		*s = AppPermissionsOrganizationCodespacesSecretsWrite
+	default:
+		*s = AppPermissionsOrganizationCodespacesSecrets(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCodespacesSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCodespacesSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCodespacesSettings as json.
+func (s AppPermissionsOrganizationCodespacesSettings) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCodespacesSettings from json.
+func (s *AppPermissionsOrganizationCodespacesSettings) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCodespacesSettings to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCodespacesSettings(v) {
+	case AppPermissionsOrganizationCodespacesSettingsRead:
+		*s = AppPermissionsOrganizationCodespacesSettingsRead
+	case AppPermissionsOrganizationCodespacesSettingsWrite:
+		*s = AppPermissionsOrganizationCodespacesSettingsWrite
+	default:
+		*s = AppPermissionsOrganizationCodespacesSettings(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCodespacesSettings) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCodespacesSettings) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotAgentSettings as json.
+func (s AppPermissionsOrganizationCopilotAgentSettings) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotAgentSettings from json.
+func (s *AppPermissionsOrganizationCopilotAgentSettings) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCopilotAgentSettings to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCopilotAgentSettings(v) {
+	case AppPermissionsOrganizationCopilotAgentSettingsRead:
+		*s = AppPermissionsOrganizationCopilotAgentSettingsRead
+	case AppPermissionsOrganizationCopilotAgentSettingsWrite:
+		*s = AppPermissionsOrganizationCopilotAgentSettingsWrite
+	default:
+		*s = AppPermissionsOrganizationCopilotAgentSettings(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCopilotAgentSettings) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCopilotAgentSettings) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotMetrics as json.
+func (s AppPermissionsOrganizationCopilotMetrics) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotMetrics from json.
+func (s *AppPermissionsOrganizationCopilotMetrics) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCopilotMetrics to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCopilotMetrics(v) {
+	case AppPermissionsOrganizationCopilotMetricsRead:
+		*s = AppPermissionsOrganizationCopilotMetricsRead
+	case AppPermissionsOrganizationCopilotMetricsWrite:
+		*s = AppPermissionsOrganizationCopilotMetricsWrite
+	default:
+		*s = AppPermissionsOrganizationCopilotMetrics(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCopilotMetrics) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCopilotMetrics) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotRequests as json.
+func (s AppPermissionsOrganizationCopilotRequests) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotRequests from json.
+func (s *AppPermissionsOrganizationCopilotRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCopilotRequests to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCopilotRequests(v) {
+	case AppPermissionsOrganizationCopilotRequestsRead:
+		*s = AppPermissionsOrganizationCopilotRequestsRead
+	default:
+		*s = AppPermissionsOrganizationCopilotRequests(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCopilotRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCopilotRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotSeatManagement as json.
+func (s AppPermissionsOrganizationCopilotSeatManagement) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotSeatManagement from json.
+func (s *AppPermissionsOrganizationCopilotSeatManagement) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCopilotSeatManagement to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCopilotSeatManagement(v) {
+	case AppPermissionsOrganizationCopilotSeatManagementRead:
+		*s = AppPermissionsOrganizationCopilotSeatManagementRead
+	case AppPermissionsOrganizationCopilotSeatManagementWrite:
+		*s = AppPermissionsOrganizationCopilotSeatManagementWrite
+	default:
+		*s = AppPermissionsOrganizationCopilotSeatManagement(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCopilotSeatManagement) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCopilotSeatManagement) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotSpaces as json.
+func (s AppPermissionsOrganizationCopilotSpaces) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotSpaces from json.
+func (s *AppPermissionsOrganizationCopilotSpaces) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCopilotSpaces to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCopilotSpaces(v) {
+	case AppPermissionsOrganizationCopilotSpacesRead:
+		*s = AppPermissionsOrganizationCopilotSpacesRead
+	case AppPermissionsOrganizationCopilotSpacesWrite:
+		*s = AppPermissionsOrganizationCopilotSpacesWrite
+	default:
+		*s = AppPermissionsOrganizationCopilotSpaces(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCopilotSpaces) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCopilotSpaces) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCredentials as json.
+func (s AppPermissionsOrganizationCredentials) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCredentials from json.
+func (s *AppPermissionsOrganizationCredentials) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCredentials to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCredentials(v) {
+	case AppPermissionsOrganizationCredentialsRead:
+		*s = AppPermissionsOrganizationCredentialsRead
+	case AppPermissionsOrganizationCredentialsWrite:
+		*s = AppPermissionsOrganizationCredentialsWrite
+	default:
+		*s = AppPermissionsOrganizationCredentials(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCredentials) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCredentials) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCustomOrgRoles as json.
+func (s AppPermissionsOrganizationCustomOrgRoles) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCustomOrgRoles from json.
+func (s *AppPermissionsOrganizationCustomOrgRoles) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCustomOrgRoles to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCustomOrgRoles(v) {
+	case AppPermissionsOrganizationCustomOrgRolesRead:
+		*s = AppPermissionsOrganizationCustomOrgRolesRead
+	case AppPermissionsOrganizationCustomOrgRolesWrite:
+		*s = AppPermissionsOrganizationCustomOrgRolesWrite
+	default:
+		*s = AppPermissionsOrganizationCustomOrgRoles(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCustomOrgRoles) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCustomOrgRoles) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCustomProperties as json.
+func (s AppPermissionsOrganizationCustomProperties) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCustomProperties from json.
+func (s *AppPermissionsOrganizationCustomProperties) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCustomProperties to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCustomProperties(v) {
+	case AppPermissionsOrganizationCustomPropertiesRead:
+		*s = AppPermissionsOrganizationCustomPropertiesRead
+	case AppPermissionsOrganizationCustomPropertiesWrite:
+		*s = AppPermissionsOrganizationCustomPropertiesWrite
+	case AppPermissionsOrganizationCustomPropertiesAdmin:
+		*s = AppPermissionsOrganizationCustomPropertiesAdmin
+	default:
+		*s = AppPermissionsOrganizationCustomProperties(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCustomProperties) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCustomProperties) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCustomRoles as json.
+func (s AppPermissionsOrganizationCustomRoles) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationCustomRoles from json.
+func (s *AppPermissionsOrganizationCustomRoles) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationCustomRoles to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationCustomRoles(v) {
+	case AppPermissionsOrganizationCustomRolesRead:
+		*s = AppPermissionsOrganizationCustomRolesRead
+	case AppPermissionsOrganizationCustomRolesWrite:
+		*s = AppPermissionsOrganizationCustomRolesWrite
+	default:
+		*s = AppPermissionsOrganizationCustomRoles(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationCustomRoles) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationCustomRoles) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationDependabotDismissalRequests as json.
+func (s AppPermissionsOrganizationDependabotDismissalRequests) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationDependabotDismissalRequests from json.
+func (s *AppPermissionsOrganizationDependabotDismissalRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationDependabotDismissalRequests to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationDependabotDismissalRequests(v) {
+	case AppPermissionsOrganizationDependabotDismissalRequestsRead:
+		*s = AppPermissionsOrganizationDependabotDismissalRequestsRead
+	case AppPermissionsOrganizationDependabotDismissalRequestsWrite:
+		*s = AppPermissionsOrganizationDependabotDismissalRequestsWrite
+	default:
+		*s = AppPermissionsOrganizationDependabotDismissalRequests(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationDependabotDismissalRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationDependabotDismissalRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationDependabotSecrets as json.
+func (s AppPermissionsOrganizationDependabotSecrets) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationDependabotSecrets from json.
+func (s *AppPermissionsOrganizationDependabotSecrets) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationDependabotSecrets to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationDependabotSecrets(v) {
+	case AppPermissionsOrganizationDependabotSecretsRead:
+		*s = AppPermissionsOrganizationDependabotSecretsRead
+	case AppPermissionsOrganizationDependabotSecretsWrite:
+		*s = AppPermissionsOrganizationDependabotSecretsWrite
+	default:
+		*s = AppPermissionsOrganizationDependabotSecrets(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationDependabotSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationDependabotSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationEvents as json.
+func (s AppPermissionsOrganizationEvents) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationEvents from json.
+func (s *AppPermissionsOrganizationEvents) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationEvents to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationEvents(v) {
+	case AppPermissionsOrganizationEventsRead:
+		*s = AppPermissionsOrganizationEventsRead
+	default:
+		*s = AppPermissionsOrganizationEvents(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationEvents) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationEvents) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationExternalPropertiesForRepos as json.
+func (s AppPermissionsOrganizationExternalPropertiesForRepos) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationExternalPropertiesForRepos from json.
+func (s *AppPermissionsOrganizationExternalPropertiesForRepos) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationExternalPropertiesForRepos to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationExternalPropertiesForRepos(v) {
+	case AppPermissionsOrganizationExternalPropertiesForReposRead:
+		*s = AppPermissionsOrganizationExternalPropertiesForReposRead
+	case AppPermissionsOrganizationExternalPropertiesForReposWrite:
+		*s = AppPermissionsOrganizationExternalPropertiesForReposWrite
+	case AppPermissionsOrganizationExternalPropertiesForReposAdmin:
+		*s = AppPermissionsOrganizationExternalPropertiesForReposAdmin
+	default:
+		*s = AppPermissionsOrganizationExternalPropertiesForRepos(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationExternalPropertiesForRepos) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationExternalPropertiesForRepos) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationHooks as json.
+func (s AppPermissionsOrganizationHooks) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationHooks from json.
+func (s *AppPermissionsOrganizationHooks) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationHooks to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationHooks(v) {
+	case AppPermissionsOrganizationHooksRead:
+		*s = AppPermissionsOrganizationHooksRead
+	case AppPermissionsOrganizationHooksWrite:
+		*s = AppPermissionsOrganizationHooksWrite
+	default:
+		*s = AppPermissionsOrganizationHooks(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationHooks) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationHooks) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationIPAllowList as json.
+func (s AppPermissionsOrganizationIPAllowList) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationIPAllowList from json.
+func (s *AppPermissionsOrganizationIPAllowList) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationIPAllowList to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationIPAllowList(v) {
+	case AppPermissionsOrganizationIPAllowListRead:
+		*s = AppPermissionsOrganizationIPAllowListRead
+	case AppPermissionsOrganizationIPAllowListWrite:
+		*s = AppPermissionsOrganizationIPAllowListWrite
+	default:
+		*s = AppPermissionsOrganizationIPAllowList(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationIPAllowList) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationIPAllowList) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationInnersourceVulnerabilities as json.
+func (s AppPermissionsOrganizationInnersourceVulnerabilities) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationInnersourceVulnerabilities from json.
+func (s *AppPermissionsOrganizationInnersourceVulnerabilities) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationInnersourceVulnerabilities to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationInnersourceVulnerabilities(v) {
+	case AppPermissionsOrganizationInnersourceVulnerabilitiesRead:
+		*s = AppPermissionsOrganizationInnersourceVulnerabilitiesRead
+	case AppPermissionsOrganizationInnersourceVulnerabilitiesWrite:
+		*s = AppPermissionsOrganizationInnersourceVulnerabilitiesWrite
+	default:
+		*s = AppPermissionsOrganizationInnersourceVulnerabilities(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationInnersourceVulnerabilities) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationInnersourceVulnerabilities) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationModels as json.
+func (s AppPermissionsOrganizationModels) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationModels from json.
+func (s *AppPermissionsOrganizationModels) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationModels to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationModels(v) {
+	case AppPermissionsOrganizationModelsRead:
+		*s = AppPermissionsOrganizationModelsRead
+	case AppPermissionsOrganizationModelsWrite:
+		*s = AppPermissionsOrganizationModelsWrite
+	default:
+		*s = AppPermissionsOrganizationModels(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationModels) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationModels) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationNetworkConfigurations as json.
+func (s AppPermissionsOrganizationNetworkConfigurations) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationNetworkConfigurations from json.
+func (s *AppPermissionsOrganizationNetworkConfigurations) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationNetworkConfigurations to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationNetworkConfigurations(v) {
+	case AppPermissionsOrganizationNetworkConfigurationsRead:
+		*s = AppPermissionsOrganizationNetworkConfigurationsRead
+	case AppPermissionsOrganizationNetworkConfigurationsWrite:
+		*s = AppPermissionsOrganizationNetworkConfigurationsWrite
+	default:
+		*s = AppPermissionsOrganizationNetworkConfigurations(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationNetworkConfigurations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationNetworkConfigurations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPackages as json.
+func (s AppPermissionsOrganizationPackages) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationPackages from json.
+func (s *AppPermissionsOrganizationPackages) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationPackages to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationPackages(v) {
+	case AppPermissionsOrganizationPackagesRead:
+		*s = AppPermissionsOrganizationPackagesRead
+	case AppPermissionsOrganizationPackagesWrite:
+		*s = AppPermissionsOrganizationPackagesWrite
+	default:
+		*s = AppPermissionsOrganizationPackages(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationPackages) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationPackages) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPersonalAccessTokenRequests as json.
+func (s AppPermissionsOrganizationPersonalAccessTokenRequests) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationPersonalAccessTokenRequests from json.
+func (s *AppPermissionsOrganizationPersonalAccessTokenRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationPersonalAccessTokenRequests to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationPersonalAccessTokenRequests(v) {
+	case AppPermissionsOrganizationPersonalAccessTokenRequestsRead:
+		*s = AppPermissionsOrganizationPersonalAccessTokenRequestsRead
+	case AppPermissionsOrganizationPersonalAccessTokenRequestsWrite:
+		*s = AppPermissionsOrganizationPersonalAccessTokenRequestsWrite
+	default:
+		*s = AppPermissionsOrganizationPersonalAccessTokenRequests(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationPersonalAccessTokenRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationPersonalAccessTokenRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPersonalAccessTokens as json.
+func (s AppPermissionsOrganizationPersonalAccessTokens) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationPersonalAccessTokens from json.
+func (s *AppPermissionsOrganizationPersonalAccessTokens) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationPersonalAccessTokens to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationPersonalAccessTokens(v) {
+	case AppPermissionsOrganizationPersonalAccessTokensRead:
+		*s = AppPermissionsOrganizationPersonalAccessTokensRead
+	case AppPermissionsOrganizationPersonalAccessTokensWrite:
+		*s = AppPermissionsOrganizationPersonalAccessTokensWrite
+	default:
+		*s = AppPermissionsOrganizationPersonalAccessTokens(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationPersonalAccessTokens) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationPersonalAccessTokens) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPlan as json.
+func (s AppPermissionsOrganizationPlan) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationPlan from json.
+func (s *AppPermissionsOrganizationPlan) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationPlan to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationPlan(v) {
+	case AppPermissionsOrganizationPlanRead:
+		*s = AppPermissionsOrganizationPlanRead
+	default:
+		*s = AppPermissionsOrganizationPlan(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationPlan) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationPlan) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPrivateRegistries as json.
+func (s AppPermissionsOrganizationPrivateRegistries) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationPrivateRegistries from json.
+func (s *AppPermissionsOrganizationPrivateRegistries) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationPrivateRegistries to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationPrivateRegistries(v) {
+	case AppPermissionsOrganizationPrivateRegistriesRead:
+		*s = AppPermissionsOrganizationPrivateRegistriesRead
+	case AppPermissionsOrganizationPrivateRegistriesWrite:
+		*s = AppPermissionsOrganizationPrivateRegistriesWrite
+	default:
+		*s = AppPermissionsOrganizationPrivateRegistries(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationPrivateRegistries) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationPrivateRegistries) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationProjects as json.
+func (s AppPermissionsOrganizationProjects) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationProjects from json.
+func (s *AppPermissionsOrganizationProjects) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationProjects to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationProjects(v) {
+	case AppPermissionsOrganizationProjectsRead:
+		*s = AppPermissionsOrganizationProjectsRead
+	case AppPermissionsOrganizationProjectsWrite:
+		*s = AppPermissionsOrganizationProjectsWrite
+	case AppPermissionsOrganizationProjectsAdmin:
+		*s = AppPermissionsOrganizationProjectsAdmin
+	default:
+		*s = AppPermissionsOrganizationProjects(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationProjects) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationProjects) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationRunnerCustomImages as json.
+func (s AppPermissionsOrganizationRunnerCustomImages) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationRunnerCustomImages from json.
+func (s *AppPermissionsOrganizationRunnerCustomImages) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationRunnerCustomImages to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationRunnerCustomImages(v) {
+	case AppPermissionsOrganizationRunnerCustomImagesRead:
+		*s = AppPermissionsOrganizationRunnerCustomImagesRead
+	case AppPermissionsOrganizationRunnerCustomImagesWrite:
+		*s = AppPermissionsOrganizationRunnerCustomImagesWrite
+	default:
+		*s = AppPermissionsOrganizationRunnerCustomImages(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationRunnerCustomImages) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationRunnerCustomImages) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationSecretScanningBypassRequests as json.
+func (s AppPermissionsOrganizationSecretScanningBypassRequests) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationSecretScanningBypassRequests from json.
+func (s *AppPermissionsOrganizationSecretScanningBypassRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationSecretScanningBypassRequests to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationSecretScanningBypassRequests(v) {
+	case AppPermissionsOrganizationSecretScanningBypassRequestsRead:
+		*s = AppPermissionsOrganizationSecretScanningBypassRequestsRead
+	case AppPermissionsOrganizationSecretScanningBypassRequestsWrite:
+		*s = AppPermissionsOrganizationSecretScanningBypassRequestsWrite
+	default:
+		*s = AppPermissionsOrganizationSecretScanningBypassRequests(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationSecretScanningBypassRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationSecretScanningBypassRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationSecrets as json.
+func (s AppPermissionsOrganizationSecrets) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationSecrets from json.
+func (s *AppPermissionsOrganizationSecrets) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationSecrets to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationSecrets(v) {
+	case AppPermissionsOrganizationSecretsRead:
+		*s = AppPermissionsOrganizationSecretsRead
+	case AppPermissionsOrganizationSecretsWrite:
+		*s = AppPermissionsOrganizationSecretsWrite
+	default:
+		*s = AppPermissionsOrganizationSecrets(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationSelfHostedRunners as json.
+func (s AppPermissionsOrganizationSelfHostedRunners) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationSelfHostedRunners from json.
+func (s *AppPermissionsOrganizationSelfHostedRunners) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationSelfHostedRunners to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationSelfHostedRunners(v) {
+	case AppPermissionsOrganizationSelfHostedRunnersRead:
+		*s = AppPermissionsOrganizationSelfHostedRunnersRead
+	case AppPermissionsOrganizationSelfHostedRunnersWrite:
+		*s = AppPermissionsOrganizationSelfHostedRunnersWrite
+	default:
+		*s = AppPermissionsOrganizationSelfHostedRunners(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationSelfHostedRunners) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationSelfHostedRunners) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationUserBlocking as json.
+func (s AppPermissionsOrganizationUserBlocking) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationUserBlocking from json.
+func (s *AppPermissionsOrganizationUserBlocking) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationUserBlocking to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationUserBlocking(v) {
+	case AppPermissionsOrganizationUserBlockingRead:
+		*s = AppPermissionsOrganizationUserBlockingRead
+	case AppPermissionsOrganizationUserBlockingWrite:
+		*s = AppPermissionsOrganizationUserBlockingWrite
+	default:
+		*s = AppPermissionsOrganizationUserBlocking(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationUserBlocking) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationUserBlocking) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationVerifiableDomains as json.
+func (s AppPermissionsOrganizationVerifiableDomains) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsOrganizationVerifiableDomains from json.
+func (s *AppPermissionsOrganizationVerifiableDomains) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsOrganizationVerifiableDomains to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsOrganizationVerifiableDomains(v) {
+	case AppPermissionsOrganizationVerifiableDomainsRead:
+		*s = AppPermissionsOrganizationVerifiableDomainsRead
+	case AppPermissionsOrganizationVerifiableDomainsWrite:
+		*s = AppPermissionsOrganizationVerifiableDomainsWrite
+	default:
+		*s = AppPermissionsOrganizationVerifiableDomains(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsOrganizationVerifiableDomains) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsOrganizationVerifiableDomains) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsPackages as json.
+func (s AppPermissionsPackages) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsPackages from json.
+func (s *AppPermissionsPackages) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsPackages to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsPackages(v) {
+	case AppPermissionsPackagesRead:
+		*s = AppPermissionsPackagesRead
+	case AppPermissionsPackagesWrite:
+		*s = AppPermissionsPackagesWrite
+	default:
+		*s = AppPermissionsPackages(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsPackages) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsPackages) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsPages as json.
+func (s AppPermissionsPages) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsPages from json.
+func (s *AppPermissionsPages) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsPages to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsPages(v) {
+	case AppPermissionsPagesRead:
+		*s = AppPermissionsPagesRead
+	case AppPermissionsPagesWrite:
+		*s = AppPermissionsPagesWrite
+	default:
+		*s = AppPermissionsPages(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsPages) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsPages) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsProfile as json.
+func (s AppPermissionsProfile) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsProfile from json.
+func (s *AppPermissionsProfile) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsProfile to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsProfile(v) {
+	case AppPermissionsProfileWrite:
+		*s = AppPermissionsProfileWrite
+	default:
+		*s = AppPermissionsProfile(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsProfile) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsProfile) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsPullRequests as json.
+func (s AppPermissionsPullRequests) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsPullRequests from json.
+func (s *AppPermissionsPullRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsPullRequests to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsPullRequests(v) {
+	case AppPermissionsPullRequestsRead:
+		*s = AppPermissionsPullRequestsRead
+	case AppPermissionsPullRequestsWrite:
+		*s = AppPermissionsPullRequestsWrite
+	default:
+		*s = AppPermissionsPullRequests(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsPullRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsPullRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepoSecretScanningDismissalRequests as json.
+func (s AppPermissionsRepoSecretScanningDismissalRequests) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsRepoSecretScanningDismissalRequests from json.
+func (s *AppPermissionsRepoSecretScanningDismissalRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsRepoSecretScanningDismissalRequests to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsRepoSecretScanningDismissalRequests(v) {
+	case AppPermissionsRepoSecretScanningDismissalRequestsRead:
+		*s = AppPermissionsRepoSecretScanningDismissalRequestsRead
+	case AppPermissionsRepoSecretScanningDismissalRequestsWrite:
+		*s = AppPermissionsRepoSecretScanningDismissalRequestsWrite
+	default:
+		*s = AppPermissionsRepoSecretScanningDismissalRequests(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsRepoSecretScanningDismissalRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsRepoSecretScanningDismissalRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryAdvisories as json.
+func (s AppPermissionsRepositoryAdvisories) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsRepositoryAdvisories from json.
+func (s *AppPermissionsRepositoryAdvisories) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsRepositoryAdvisories to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsRepositoryAdvisories(v) {
+	case AppPermissionsRepositoryAdvisoriesRead:
+		*s = AppPermissionsRepositoryAdvisoriesRead
+	case AppPermissionsRepositoryAdvisoriesWrite:
+		*s = AppPermissionsRepositoryAdvisoriesWrite
+	default:
+		*s = AppPermissionsRepositoryAdvisories(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsRepositoryAdvisories) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsRepositoryAdvisories) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryCustomProperties as json.
+func (s AppPermissionsRepositoryCustomProperties) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsRepositoryCustomProperties from json.
+func (s *AppPermissionsRepositoryCustomProperties) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsRepositoryCustomProperties to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsRepositoryCustomProperties(v) {
+	case AppPermissionsRepositoryCustomPropertiesRead:
+		*s = AppPermissionsRepositoryCustomPropertiesRead
+	case AppPermissionsRepositoryCustomPropertiesWrite:
+		*s = AppPermissionsRepositoryCustomPropertiesWrite
+	default:
+		*s = AppPermissionsRepositoryCustomProperties(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsRepositoryCustomProperties) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsRepositoryCustomProperties) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryHooks as json.
+func (s AppPermissionsRepositoryHooks) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsRepositoryHooks from json.
+func (s *AppPermissionsRepositoryHooks) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsRepositoryHooks to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsRepositoryHooks(v) {
+	case AppPermissionsRepositoryHooksRead:
+		*s = AppPermissionsRepositoryHooksRead
+	case AppPermissionsRepositoryHooksWrite:
+		*s = AppPermissionsRepositoryHooksWrite
+	default:
+		*s = AppPermissionsRepositoryHooks(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsRepositoryHooks) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsRepositoryHooks) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryLicensePolicy as json.
+func (s AppPermissionsRepositoryLicensePolicy) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsRepositoryLicensePolicy from json.
+func (s *AppPermissionsRepositoryLicensePolicy) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsRepositoryLicensePolicy to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsRepositoryLicensePolicy(v) {
+	case AppPermissionsRepositoryLicensePolicyRead:
+		*s = AppPermissionsRepositoryLicensePolicyRead
+	case AppPermissionsRepositoryLicensePolicyWrite:
+		*s = AppPermissionsRepositoryLicensePolicyWrite
+	default:
+		*s = AppPermissionsRepositoryLicensePolicy(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsRepositoryLicensePolicy) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsRepositoryLicensePolicy) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryProjects as json.
+func (s AppPermissionsRepositoryProjects) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsRepositoryProjects from json.
+func (s *AppPermissionsRepositoryProjects) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsRepositoryProjects to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsRepositoryProjects(v) {
+	case AppPermissionsRepositoryProjectsRead:
+		*s = AppPermissionsRepositoryProjectsRead
+	case AppPermissionsRepositoryProjectsWrite:
+		*s = AppPermissionsRepositoryProjectsWrite
+	case AppPermissionsRepositoryProjectsAdmin:
+		*s = AppPermissionsRepositoryProjectsAdmin
+	default:
+		*s = AppPermissionsRepositoryProjects(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsRepositoryProjects) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsRepositoryProjects) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecretScanningAlerts as json.
+func (s AppPermissionsSecretScanningAlerts) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsSecretScanningAlerts from json.
+func (s *AppPermissionsSecretScanningAlerts) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsSecretScanningAlerts to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsSecretScanningAlerts(v) {
+	case AppPermissionsSecretScanningAlertsRead:
+		*s = AppPermissionsSecretScanningAlertsRead
+	case AppPermissionsSecretScanningAlertsWrite:
+		*s = AppPermissionsSecretScanningAlertsWrite
+	default:
+		*s = AppPermissionsSecretScanningAlerts(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsSecretScanningAlerts) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsSecretScanningAlerts) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecretScanningBypassRequests as json.
+func (s AppPermissionsSecretScanningBypassRequests) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsSecretScanningBypassRequests from json.
+func (s *AppPermissionsSecretScanningBypassRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsSecretScanningBypassRequests to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsSecretScanningBypassRequests(v) {
+	case AppPermissionsSecretScanningBypassRequestsRead:
+		*s = AppPermissionsSecretScanningBypassRequestsRead
+	case AppPermissionsSecretScanningBypassRequestsWrite:
+		*s = AppPermissionsSecretScanningBypassRequestsWrite
+	default:
+		*s = AppPermissionsSecretScanningBypassRequests(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsSecretScanningBypassRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsSecretScanningBypassRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecretScanningDismissalRequests as json.
+func (s AppPermissionsSecretScanningDismissalRequests) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsSecretScanningDismissalRequests from json.
+func (s *AppPermissionsSecretScanningDismissalRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsSecretScanningDismissalRequests to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsSecretScanningDismissalRequests(v) {
+	case AppPermissionsSecretScanningDismissalRequestsRead:
+		*s = AppPermissionsSecretScanningDismissalRequestsRead
+	case AppPermissionsSecretScanningDismissalRequestsWrite:
+		*s = AppPermissionsSecretScanningDismissalRequestsWrite
+	default:
+		*s = AppPermissionsSecretScanningDismissalRequests(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsSecretScanningDismissalRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsSecretScanningDismissalRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecrets as json.
+func (s AppPermissionsSecrets) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsSecrets from json.
+func (s *AppPermissionsSecrets) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsSecrets to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsSecrets(v) {
+	case AppPermissionsSecretsRead:
+		*s = AppPermissionsSecretsRead
+	case AppPermissionsSecretsWrite:
+		*s = AppPermissionsSecretsWrite
+	default:
+		*s = AppPermissionsSecrets(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecurityEvents as json.
+func (s AppPermissionsSecurityEvents) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsSecurityEvents from json.
+func (s *AppPermissionsSecurityEvents) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsSecurityEvents to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsSecurityEvents(v) {
+	case AppPermissionsSecurityEventsRead:
+		*s = AppPermissionsSecurityEventsRead
+	case AppPermissionsSecurityEventsWrite:
+		*s = AppPermissionsSecurityEventsWrite
+	default:
+		*s = AppPermissionsSecurityEvents(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsSecurityEvents) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsSecurityEvents) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSingleFile as json.
+func (s AppPermissionsSingleFile) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsSingleFile from json.
+func (s *AppPermissionsSingleFile) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsSingleFile to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsSingleFile(v) {
+	case AppPermissionsSingleFileRead:
+		*s = AppPermissionsSingleFileRead
+	case AppPermissionsSingleFileWrite:
+		*s = AppPermissionsSingleFileWrite
+	default:
+		*s = AppPermissionsSingleFile(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsSingleFile) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsSingleFile) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsStarring as json.
+func (s AppPermissionsStarring) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsStarring from json.
+func (s *AppPermissionsStarring) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsStarring to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsStarring(v) {
+	case AppPermissionsStarringRead:
+		*s = AppPermissionsStarringRead
+	case AppPermissionsStarringWrite:
+		*s = AppPermissionsStarringWrite
+	default:
+		*s = AppPermissionsStarring(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsStarring) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsStarring) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsStatuses as json.
+func (s AppPermissionsStatuses) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsStatuses from json.
+func (s *AppPermissionsStatuses) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsStatuses to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsStatuses(v) {
+	case AppPermissionsStatusesRead:
+		*s = AppPermissionsStatusesRead
+	case AppPermissionsStatusesWrite:
+		*s = AppPermissionsStatusesWrite
+	default:
+		*s = AppPermissionsStatuses(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsStatuses) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsStatuses) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsVulnerabilityAlerts as json.
+func (s AppPermissionsVulnerabilityAlerts) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsVulnerabilityAlerts from json.
+func (s *AppPermissionsVulnerabilityAlerts) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsVulnerabilityAlerts to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsVulnerabilityAlerts(v) {
+	case AppPermissionsVulnerabilityAlertsRead:
+		*s = AppPermissionsVulnerabilityAlertsRead
+	case AppPermissionsVulnerabilityAlertsWrite:
+		*s = AppPermissionsVulnerabilityAlertsWrite
+	default:
+		*s = AppPermissionsVulnerabilityAlerts(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsVulnerabilityAlerts) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsVulnerabilityAlerts) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsWorkflows as json.
+func (s AppPermissionsWorkflows) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AppPermissionsWorkflows from json.
+func (s *AppPermissionsWorkflows) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppPermissionsWorkflows to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AppPermissionsWorkflows(v) {
+	case AppPermissionsWorkflowsWrite:
+		*s = AppPermissionsWorkflowsWrite
+	default:
+		*s = AppPermissionsWorkflows(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AppPermissionsWorkflows) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppPermissionsWorkflows) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppsCreateInstallationAccessTokenForbidden as json.
+func (s *AppsCreateInstallationAccessTokenForbidden) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes AppsCreateInstallationAccessTokenForbidden from json.
+func (s *AppsCreateInstallationAccessTokenForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppsCreateInstallationAccessTokenForbidden to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = AppsCreateInstallationAccessTokenForbidden(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AppsCreateInstallationAccessTokenForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppsCreateInstallationAccessTokenForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppsCreateInstallationAccessTokenNotFound as json.
+func (s *AppsCreateInstallationAccessTokenNotFound) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes AppsCreateInstallationAccessTokenNotFound from json.
+func (s *AppsCreateInstallationAccessTokenNotFound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppsCreateInstallationAccessTokenNotFound to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = AppsCreateInstallationAccessTokenNotFound(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AppsCreateInstallationAccessTokenNotFound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppsCreateInstallationAccessTokenNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *AppsCreateInstallationAccessTokenReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *AppsCreateInstallationAccessTokenReq) encodeFields(e *jx.Encoder) {
+	{
+		if s.Repositories != nil {
+			e.FieldStart("repositories")
+			e.ArrStart()
+			for _, elem := range s.Repositories {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.RepositoryIds != nil {
+			e.FieldStart("repository_ids")
+			e.ArrStart()
+			for _, elem := range s.RepositoryIds {
+				e.Int(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Permissions.Set {
+			e.FieldStart("permissions")
+			s.Permissions.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfAppsCreateInstallationAccessTokenReq = [3]string{
+	0: "repositories",
+	1: "repository_ids",
+	2: "permissions",
+}
+
+// Decode decodes AppsCreateInstallationAccessTokenReq from json.
+func (s *AppsCreateInstallationAccessTokenReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppsCreateInstallationAccessTokenReq to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "repositories":
+			if err := func() error {
+				s.Repositories = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Repositories = append(s.Repositories, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repositories\"")
+			}
+		case "repository_ids":
+			if err := func() error {
+				s.RepositoryIds = make([]int, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem int
+					v, err := d.Int()
+					elem = int(v)
+					if err != nil {
+						return err
+					}
+					s.RepositoryIds = append(s.RepositoryIds, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_ids\"")
+			}
+		case "permissions":
+			if err := func() error {
+				s.Permissions.Reset()
+				if err := s.Permissions.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"permissions\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode AppsCreateInstallationAccessTokenReq")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AppsCreateInstallationAccessTokenReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppsCreateInstallationAccessTokenReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppsCreateInstallationAccessTokenUnauthorized as json.
+func (s *AppsCreateInstallationAccessTokenUnauthorized) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes AppsCreateInstallationAccessTokenUnauthorized from json.
+func (s *AppsCreateInstallationAccessTokenUnauthorized) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppsCreateInstallationAccessTokenUnauthorized to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = AppsCreateInstallationAccessTokenUnauthorized(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AppsCreateInstallationAccessTokenUnauthorized) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppsCreateInstallationAccessTokenUnauthorized) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppsGetBySlugForbidden as json.
+func (s *AppsGetBySlugForbidden) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes AppsGetBySlugForbidden from json.
+func (s *AppsGetBySlugForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppsGetBySlugForbidden to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = AppsGetBySlugForbidden(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AppsGetBySlugForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppsGetBySlugForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppsGetBySlugNotFound as json.
+func (s *AppsGetBySlugNotFound) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes AppsGetBySlugNotFound from json.
+func (s *AppsGetBySlugNotFound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppsGetBySlugNotFound to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = AppsGetBySlugNotFound(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AppsGetBySlugNotFound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppsGetBySlugNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppsGetRepoInstallationMovedPermanently as json.
+func (s *AppsGetRepoInstallationMovedPermanently) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes AppsGetRepoInstallationMovedPermanently from json.
+func (s *AppsGetRepoInstallationMovedPermanently) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppsGetRepoInstallationMovedPermanently to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = AppsGetRepoInstallationMovedPermanently(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AppsGetRepoInstallationMovedPermanently) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppsGetRepoInstallationMovedPermanently) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppsGetRepoInstallationNotFound as json.
+func (s *AppsGetRepoInstallationNotFound) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes AppsGetRepoInstallationNotFound from json.
+func (s *AppsGetRepoInstallationNotFound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AppsGetRepoInstallationNotFound to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = AppsGetRepoInstallationNotFound(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AppsGetRepoInstallationNotFound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AppsGetRepoInstallationNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes AppsListReposAccessibleToInstallationForbidden as json.
 func (s *AppsListReposAccessibleToInstallationForbidden) Encode(e *jx.Encoder) {
 	unwrapped := (*BasicError)(s)
@@ -8672,6 +14522,1223 @@ func (s *HovercardContextsItem) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *Installation) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *Installation) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("id")
+		e.Int(s.ID)
+	}
+	{
+		e.FieldStart("account")
+		s.Account.Encode(e)
+	}
+	{
+		e.FieldStart("repository_selection")
+		s.RepositorySelection.Encode(e)
+	}
+	{
+		e.FieldStart("access_tokens_url")
+		e.Str(s.AccessTokensURL)
+	}
+	{
+		e.FieldStart("repositories_url")
+		e.Str(s.RepositoriesURL)
+	}
+	{
+		e.FieldStart("html_url")
+		e.Str(s.HTMLURL)
+	}
+	{
+		e.FieldStart("app_id")
+		e.Int(s.AppID)
+	}
+	{
+		if s.ClientID.Set {
+			e.FieldStart("client_id")
+			s.ClientID.Encode(e)
+		}
+	}
+	{
+		e.FieldStart("target_id")
+		e.Int(s.TargetID)
+	}
+	{
+		e.FieldStart("target_type")
+		e.Str(s.TargetType)
+	}
+	{
+		e.FieldStart("permissions")
+		s.Permissions.Encode(e)
+	}
+	{
+		e.FieldStart("events")
+		e.ArrStart()
+		for _, elem := range s.Events {
+			e.Str(elem)
+		}
+		e.ArrEnd()
+	}
+	{
+		e.FieldStart("created_at")
+		e.Str(s.CreatedAt)
+	}
+	{
+		e.FieldStart("updated_at")
+		e.Str(s.UpdatedAt)
+	}
+	{
+		e.FieldStart("single_file_name")
+		s.SingleFileName.Encode(e)
+	}
+	{
+		if s.HasMultipleSingleFiles.Set {
+			e.FieldStart("has_multiple_single_files")
+			s.HasMultipleSingleFiles.Encode(e)
+		}
+	}
+	{
+		if s.SingleFilePaths != nil {
+			e.FieldStart("single_file_paths")
+			e.ArrStart()
+			for _, elem := range s.SingleFilePaths {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		e.FieldStart("app_slug")
+		e.Str(s.AppSlug)
+	}
+	{
+		e.FieldStart("suspended_by")
+		s.SuspendedBy.Encode(e)
+	}
+	{
+		e.FieldStart("suspended_at")
+		s.SuspendedAt.Encode(e, json.EncodeDateTime)
+	}
+}
+
+var jsonFieldsNameOfInstallation = [20]string{
+	0:  "id",
+	1:  "account",
+	2:  "repository_selection",
+	3:  "access_tokens_url",
+	4:  "repositories_url",
+	5:  "html_url",
+	6:  "app_id",
+	7:  "client_id",
+	8:  "target_id",
+	9:  "target_type",
+	10: "permissions",
+	11: "events",
+	12: "created_at",
+	13: "updated_at",
+	14: "single_file_name",
+	15: "has_multiple_single_files",
+	16: "single_file_paths",
+	17: "app_slug",
+	18: "suspended_by",
+	19: "suspended_at",
+}
+
+// Decode decodes Installation from json.
+func (s *Installation) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode Installation to nil")
+	}
+	var requiredBitSet [3]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "id":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Int()
+				s.ID = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"id\"")
+			}
+		case "account":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				if err := s.Account.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"account\"")
+			}
+		case "repository_selection":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				if err := s.RepositorySelection.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_selection\"")
+			}
+		case "access_tokens_url":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				v, err := d.Str()
+				s.AccessTokensURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"access_tokens_url\"")
+			}
+		case "repositories_url":
+			requiredBitSet[0] |= 1 << 4
+			if err := func() error {
+				v, err := d.Str()
+				s.RepositoriesURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repositories_url\"")
+			}
+		case "html_url":
+			requiredBitSet[0] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.HTMLURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"html_url\"")
+			}
+		case "app_id":
+			requiredBitSet[0] |= 1 << 6
+			if err := func() error {
+				v, err := d.Int()
+				s.AppID = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"app_id\"")
+			}
+		case "client_id":
+			if err := func() error {
+				s.ClientID.Reset()
+				if err := s.ClientID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"client_id\"")
+			}
+		case "target_id":
+			requiredBitSet[1] |= 1 << 0
+			if err := func() error {
+				v, err := d.Int()
+				s.TargetID = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"target_id\"")
+			}
+		case "target_type":
+			requiredBitSet[1] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.TargetType = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"target_type\"")
+			}
+		case "permissions":
+			requiredBitSet[1] |= 1 << 2
+			if err := func() error {
+				if err := s.Permissions.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"permissions\"")
+			}
+		case "events":
+			requiredBitSet[1] |= 1 << 3
+			if err := func() error {
+				s.Events = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Events = append(s.Events, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"events\"")
+			}
+		case "created_at":
+			requiredBitSet[1] |= 1 << 4
+			if err := func() error {
+				v, err := d.Str()
+				s.CreatedAt = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"created_at\"")
+			}
+		case "updated_at":
+			requiredBitSet[1] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.UpdatedAt = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"updated_at\"")
+			}
+		case "single_file_name":
+			requiredBitSet[1] |= 1 << 6
+			if err := func() error {
+				if err := s.SingleFileName.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"single_file_name\"")
+			}
+		case "has_multiple_single_files":
+			if err := func() error {
+				s.HasMultipleSingleFiles.Reset()
+				if err := s.HasMultipleSingleFiles.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_multiple_single_files\"")
+			}
+		case "single_file_paths":
+			if err := func() error {
+				s.SingleFilePaths = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.SingleFilePaths = append(s.SingleFilePaths, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"single_file_paths\"")
+			}
+		case "app_slug":
+			requiredBitSet[2] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.AppSlug = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"app_slug\"")
+			}
+		case "suspended_by":
+			requiredBitSet[2] |= 1 << 2
+			if err := func() error {
+				if err := s.SuspendedBy.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"suspended_by\"")
+			}
+		case "suspended_at":
+			requiredBitSet[2] |= 1 << 3
+			if err := func() error {
+				if err := s.SuspendedAt.Decode(d, json.DecodeDateTime); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"suspended_at\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode Installation")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [3]uint8{
+		0b01111111,
+		0b01111111,
+		0b00001110,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfInstallation) {
+					name = jsonFieldsNameOfInstallation[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *Installation) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *Installation) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes InstallationRepositorySelection as json.
+func (s InstallationRepositorySelection) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes InstallationRepositorySelection from json.
+func (s *InstallationRepositorySelection) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InstallationRepositorySelection to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch InstallationRepositorySelection(v) {
+	case InstallationRepositorySelectionAll:
+		*s = InstallationRepositorySelectionAll
+	case InstallationRepositorySelectionSelected:
+		*s = InstallationRepositorySelectionSelected
+	default:
+		*s = InstallationRepositorySelection(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s InstallationRepositorySelection) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InstallationRepositorySelection) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *InstallationToken) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *InstallationToken) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("token")
+		e.Str(s.Token)
+	}
+	{
+		e.FieldStart("expires_at")
+		e.Str(s.ExpiresAt)
+	}
+	{
+		if s.Permissions.Set {
+			e.FieldStart("permissions")
+			s.Permissions.Encode(e)
+		}
+	}
+	{
+		if s.RepositorySelection.Set {
+			e.FieldStart("repository_selection")
+			s.RepositorySelection.Encode(e)
+		}
+	}
+	{
+		if s.Repositories != nil {
+			e.FieldStart("repositories")
+			e.ArrStart()
+			for _, elem := range s.Repositories {
+				elem.Encode(e)
+			}
+			e.ArrEnd()
+		}
+	}
+}
+
+var jsonFieldsNameOfInstallationToken = [5]string{
+	0: "token",
+	1: "expires_at",
+	2: "permissions",
+	3: "repository_selection",
+	4: "repositories",
+}
+
+// Decode decodes InstallationToken from json.
+func (s *InstallationToken) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InstallationToken to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "token":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Token = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"token\"")
+			}
+		case "expires_at":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.ExpiresAt = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"expires_at\"")
+			}
+		case "permissions":
+			if err := func() error {
+				s.Permissions.Reset()
+				if err := s.Permissions.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"permissions\"")
+			}
+		case "repository_selection":
+			if err := func() error {
+				s.RepositorySelection.Reset()
+				if err := s.RepositorySelection.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_selection\"")
+			}
+		case "repositories":
+			if err := func() error {
+				s.Repositories = make([]Repository, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem Repository
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.Repositories = append(s.Repositories, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repositories\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode InstallationToken")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfInstallationToken) {
+					name = jsonFieldsNameOfInstallationToken[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *InstallationToken) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InstallationToken) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes InstallationTokenRepositorySelection as json.
+func (s InstallationTokenRepositorySelection) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes InstallationTokenRepositorySelection from json.
+func (s *InstallationTokenRepositorySelection) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InstallationTokenRepositorySelection to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch InstallationTokenRepositorySelection(v) {
+	case InstallationTokenRepositorySelectionAll:
+		*s = InstallationTokenRepositorySelectionAll
+	case InstallationTokenRepositorySelectionSelected:
+		*s = InstallationTokenRepositorySelectionSelected
+	default:
+		*s = InstallationTokenRepositorySelection(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s InstallationTokenRepositorySelection) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InstallationTokenRepositorySelection) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *Integration) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *Integration) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("id")
+		e.Int(s.ID)
+	}
+	{
+		if s.Slug.Set {
+			e.FieldStart("slug")
+			s.Slug.Encode(e)
+		}
+	}
+	{
+		e.FieldStart("node_id")
+		e.Str(s.NodeID)
+	}
+	{
+		if s.ClientID.Set {
+			e.FieldStart("client_id")
+			s.ClientID.Encode(e)
+		}
+	}
+	{
+		e.FieldStart("owner")
+		s.Owner.Encode(e)
+	}
+	{
+		e.FieldStart("name")
+		e.Str(s.Name)
+	}
+	{
+		e.FieldStart("description")
+		s.Description.Encode(e)
+	}
+	{
+		e.FieldStart("external_url")
+		e.Str(s.ExternalURL)
+	}
+	{
+		e.FieldStart("html_url")
+		e.Str(s.HTMLURL)
+	}
+	{
+		e.FieldStart("created_at")
+		json.EncodeDateTime(e, s.CreatedAt)
+	}
+	{
+		e.FieldStart("updated_at")
+		json.EncodeDateTime(e, s.UpdatedAt)
+	}
+	{
+		e.FieldStart("permissions")
+		s.Permissions.Encode(e)
+	}
+	{
+		e.FieldStart("events")
+		e.ArrStart()
+		for _, elem := range s.Events {
+			e.Str(elem)
+		}
+		e.ArrEnd()
+	}
+	{
+		if s.InstallationsCount.Set {
+			e.FieldStart("installations_count")
+			s.InstallationsCount.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfIntegration = [14]string{
+	0:  "id",
+	1:  "slug",
+	2:  "node_id",
+	3:  "client_id",
+	4:  "owner",
+	5:  "name",
+	6:  "description",
+	7:  "external_url",
+	8:  "html_url",
+	9:  "created_at",
+	10: "updated_at",
+	11: "permissions",
+	12: "events",
+	13: "installations_count",
+}
+
+// Decode decodes Integration from json.
+func (s *Integration) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode Integration to nil")
+	}
+	var requiredBitSet [2]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "id":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Int()
+				s.ID = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"id\"")
+			}
+		case "slug":
+			if err := func() error {
+				s.Slug.Reset()
+				if err := s.Slug.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"slug\"")
+			}
+		case "node_id":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.NodeID = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"node_id\"")
+			}
+		case "client_id":
+			if err := func() error {
+				s.ClientID.Reset()
+				if err := s.ClientID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"client_id\"")
+			}
+		case "owner":
+			requiredBitSet[0] |= 1 << 4
+			if err := func() error {
+				if err := s.Owner.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"owner\"")
+			}
+		case "name":
+			requiredBitSet[0] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.Name = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"name\"")
+			}
+		case "description":
+			requiredBitSet[0] |= 1 << 6
+			if err := func() error {
+				if err := s.Description.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"description\"")
+			}
+		case "external_url":
+			requiredBitSet[0] |= 1 << 7
+			if err := func() error {
+				v, err := d.Str()
+				s.ExternalURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"external_url\"")
+			}
+		case "html_url":
+			requiredBitSet[1] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.HTMLURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"html_url\"")
+			}
+		case "created_at":
+			requiredBitSet[1] |= 1 << 1
+			if err := func() error {
+				v, err := json.DecodeDateTime(d)
+				s.CreatedAt = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"created_at\"")
+			}
+		case "updated_at":
+			requiredBitSet[1] |= 1 << 2
+			if err := func() error {
+				v, err := json.DecodeDateTime(d)
+				s.UpdatedAt = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"updated_at\"")
+			}
+		case "permissions":
+			requiredBitSet[1] |= 1 << 3
+			if err := func() error {
+				if err := s.Permissions.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"permissions\"")
+			}
+		case "events":
+			requiredBitSet[1] |= 1 << 4
+			if err := func() error {
+				s.Events = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Events = append(s.Events, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"events\"")
+			}
+		case "installations_count":
+			if err := func() error {
+				s.InstallationsCount.Reset()
+				if err := s.InstallationsCount.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"installations_count\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode Integration")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [2]uint8{
+		0b11110101,
+		0b00011111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfIntegration) {
+					name = jsonFieldsNameOfIntegration[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *Integration) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *Integration) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *IntegrationPermissions) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *IntegrationPermissions) encodeFields(e *jx.Encoder) {
+	{
+		if s.Issues.Set {
+			e.FieldStart("issues")
+			s.Issues.Encode(e)
+		}
+	}
+	{
+		if s.Checks.Set {
+			e.FieldStart("checks")
+			s.Checks.Encode(e)
+		}
+	}
+	{
+		if s.Metadata.Set {
+			e.FieldStart("metadata")
+			s.Metadata.Encode(e)
+		}
+	}
+	{
+		if s.Contents.Set {
+			e.FieldStart("contents")
+			s.Contents.Encode(e)
+		}
+	}
+	{
+		if s.Deployments.Set {
+			e.FieldStart("deployments")
+			s.Deployments.Encode(e)
+		}
+	}
+	for k, elem := range s.AdditionalProps {
+		e.FieldStart(k)
+
+		e.Str(elem)
+	}
+}
+
+var jsonFieldsNameOfIntegrationPermissions = [5]string{
+	0: "issues",
+	1: "checks",
+	2: "metadata",
+	3: "contents",
+	4: "deployments",
+}
+
+// Decode decodes IntegrationPermissions from json.
+func (s *IntegrationPermissions) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode IntegrationPermissions to nil")
+	}
+	s.AdditionalProps = map[string]string{}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "issues":
+			if err := func() error {
+				s.Issues.Reset()
+				if err := s.Issues.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"issues\"")
+			}
+		case "checks":
+			if err := func() error {
+				s.Checks.Reset()
+				if err := s.Checks.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"checks\"")
+			}
+		case "metadata":
+			if err := func() error {
+				s.Metadata.Reset()
+				if err := s.Metadata.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"metadata\"")
+			}
+		case "contents":
+			if err := func() error {
+				s.Contents.Reset()
+				if err := s.Contents.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"contents\"")
+			}
+		case "deployments":
+			if err := func() error {
+				s.Deployments.Reset()
+				if err := s.Deployments.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"deployments\"")
+			}
+		default:
+			var elem string
+			if err := func() error {
+				v, err := d.Str()
+				elem = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrapf(err, "decode field %q", k)
+			}
+			s.AdditionalProps[string(k)] = elem
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode IntegrationPermissions")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *IntegrationPermissions) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *IntegrationPermissions) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s IntegrationPermissionsAdditional) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields implements json.Marshaler.
+func (s IntegrationPermissionsAdditional) encodeFields(e *jx.Encoder) {
+	for k, elem := range s {
+		e.FieldStart(k)
+
+		e.Str(elem)
+	}
+}
+
+// Decode decodes IntegrationPermissionsAdditional from json.
+func (s *IntegrationPermissionsAdditional) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode IntegrationPermissionsAdditional to nil")
+	}
+	m := s.init()
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		var elem string
+		if err := func() error {
+			v, err := d.Str()
+			elem = string(v)
+			if err != nil {
+				return err
+			}
+			return nil
+		}(); err != nil {
+			return errors.Wrapf(err, "decode field %q", k)
+		}
+		m[string(k)] = elem
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode IntegrationPermissionsAdditional")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s IntegrationPermissionsAdditional) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *IntegrationPermissionsAdditional) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *Issue) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -13626,6 +20693,50 @@ func (s *NilInt64) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes Integration as json.
+func (o NilIntegration) Encode(e *jx.Encoder) {
+	if o.Null {
+		e.Null()
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes Integration from json.
+func (o *NilIntegration) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode NilIntegration to nil")
+	}
+	if d.Next() == jx.Null {
+		if err := d.Null(); err != nil {
+			return err
+		}
+
+		var v Integration
+		o.Value = v
+		o.Null = true
+		return nil
+	}
+	o.Null = false
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s NilIntegration) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *NilIntegration) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes IssueFieldValueValue as json.
 func (o NilIssueFieldValueValue) Encode(e *jx.Encoder) {
 	if o.Null {
@@ -16419,6 +23530,3207 @@ func (s *OptAPIOverviewSSHKeyFingerprints) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes AppPermissions as json.
+func (o OptAppPermissions) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes AppPermissions from json.
+func (o *OptAppPermissions) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissions to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissions) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissions) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsActions as json.
+func (o OptAppPermissionsActions) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsActions from json.
+func (o *OptAppPermissionsActions) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsActions to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsActions) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsActions) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsActionsVariables as json.
+func (o OptAppPermissionsActionsVariables) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsActionsVariables from json.
+func (o *OptAppPermissionsActionsVariables) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsActionsVariables to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsActionsVariables) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsActionsVariables) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAdministration as json.
+func (o OptAppPermissionsAdministration) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsAdministration from json.
+func (o *OptAppPermissionsAdministration) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsAdministration to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsAdministration) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsAdministration) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAgentSecrets as json.
+func (o OptAppPermissionsAgentSecrets) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsAgentSecrets from json.
+func (o *OptAppPermissionsAgentSecrets) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsAgentSecrets to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsAgentSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsAgentSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAgentTasks as json.
+func (o OptAppPermissionsAgentTasks) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsAgentTasks from json.
+func (o *OptAppPermissionsAgentTasks) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsAgentTasks to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsAgentTasks) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsAgentTasks) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAgentVariables as json.
+func (o OptAppPermissionsAgentVariables) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsAgentVariables from json.
+func (o *OptAppPermissionsAgentVariables) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsAgentVariables to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsAgentVariables) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsAgentVariables) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsArtifactMetadata as json.
+func (o OptAppPermissionsArtifactMetadata) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsArtifactMetadata from json.
+func (o *OptAppPermissionsArtifactMetadata) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsArtifactMetadata to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsArtifactMetadata) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsArtifactMetadata) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsAttestations as json.
+func (o OptAppPermissionsAttestations) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsAttestations from json.
+func (o *OptAppPermissionsAttestations) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsAttestations to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsAttestations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsAttestations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsChecks as json.
+func (o OptAppPermissionsChecks) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsChecks from json.
+func (o *OptAppPermissionsChecks) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsChecks to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsChecks) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsChecks) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCodeQuality as json.
+func (o OptAppPermissionsCodeQuality) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsCodeQuality from json.
+func (o *OptAppPermissionsCodeQuality) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsCodeQuality to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsCodeQuality) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsCodeQuality) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCodespaces as json.
+func (o OptAppPermissionsCodespaces) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsCodespaces from json.
+func (o *OptAppPermissionsCodespaces) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsCodespaces to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsCodespaces) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsCodespaces) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCodespacesLifecycleAdmin as json.
+func (o OptAppPermissionsCodespacesLifecycleAdmin) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsCodespacesLifecycleAdmin from json.
+func (o *OptAppPermissionsCodespacesLifecycleAdmin) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsCodespacesLifecycleAdmin to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsCodespacesLifecycleAdmin) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsCodespacesLifecycleAdmin) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCodespacesMetadata as json.
+func (o OptAppPermissionsCodespacesMetadata) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsCodespacesMetadata from json.
+func (o *OptAppPermissionsCodespacesMetadata) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsCodespacesMetadata to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsCodespacesMetadata) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsCodespacesMetadata) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsContents as json.
+func (o OptAppPermissionsContents) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsContents from json.
+func (o *OptAppPermissionsContents) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsContents to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsContents) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsContents) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCopilotAgentSettings as json.
+func (o OptAppPermissionsCopilotAgentSettings) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsCopilotAgentSettings from json.
+func (o *OptAppPermissionsCopilotAgentSettings) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsCopilotAgentSettings to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsCopilotAgentSettings) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsCopilotAgentSettings) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsCustomPropertiesForOrganizations as json.
+func (o OptAppPermissionsCustomPropertiesForOrganizations) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsCustomPropertiesForOrganizations from json.
+func (o *OptAppPermissionsCustomPropertiesForOrganizations) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsCustomPropertiesForOrganizations to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsCustomPropertiesForOrganizations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsCustomPropertiesForOrganizations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsDependabotSecrets as json.
+func (o OptAppPermissionsDependabotSecrets) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsDependabotSecrets from json.
+func (o *OptAppPermissionsDependabotSecrets) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsDependabotSecrets to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsDependabotSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsDependabotSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsDeployments as json.
+func (o OptAppPermissionsDeployments) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsDeployments from json.
+func (o *OptAppPermissionsDeployments) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsDeployments to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsDeployments) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsDeployments) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsDiscussions as json.
+func (o OptAppPermissionsDiscussions) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsDiscussions from json.
+func (o *OptAppPermissionsDiscussions) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsDiscussions to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsDiscussions) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsDiscussions) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsEmailAddresses as json.
+func (o OptAppPermissionsEmailAddresses) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsEmailAddresses from json.
+func (o *OptAppPermissionsEmailAddresses) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsEmailAddresses to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsEmailAddresses) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsEmailAddresses) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsEnterpriseCustomPropertiesForOrganizations as json.
+func (o OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsEnterpriseCustomPropertiesForOrganizations from json.
+func (o *OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsEnterpriseCustomPropertiesForOrganizations to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsEnvironments as json.
+func (o OptAppPermissionsEnvironments) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsEnvironments from json.
+func (o *OptAppPermissionsEnvironments) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsEnvironments to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsEnvironments) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsEnvironments) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsFollowers as json.
+func (o OptAppPermissionsFollowers) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsFollowers from json.
+func (o *OptAppPermissionsFollowers) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsFollowers to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsFollowers) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsFollowers) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsGitSSHKeys as json.
+func (o OptAppPermissionsGitSSHKeys) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsGitSSHKeys from json.
+func (o *OptAppPermissionsGitSSHKeys) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsGitSSHKeys to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsGitSSHKeys) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsGitSSHKeys) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsGpgKeys as json.
+func (o OptAppPermissionsGpgKeys) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsGpgKeys from json.
+func (o *OptAppPermissionsGpgKeys) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsGpgKeys to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsGpgKeys) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsGpgKeys) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsInteractionLimits as json.
+func (o OptAppPermissionsInteractionLimits) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsInteractionLimits from json.
+func (o *OptAppPermissionsInteractionLimits) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsInteractionLimits to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsInteractionLimits) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsInteractionLimits) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsIssueFields as json.
+func (o OptAppPermissionsIssueFields) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsIssueFields from json.
+func (o *OptAppPermissionsIssueFields) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsIssueFields to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsIssueFields) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsIssueFields) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsIssueTypes as json.
+func (o OptAppPermissionsIssueTypes) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsIssueTypes from json.
+func (o *OptAppPermissionsIssueTypes) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsIssueTypes to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsIssueTypes) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsIssueTypes) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsIssues as json.
+func (o OptAppPermissionsIssues) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsIssues from json.
+func (o *OptAppPermissionsIssues) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsIssues to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsIssues) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsIssues) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsLicenseComplianceAlerts as json.
+func (o OptAppPermissionsLicenseComplianceAlerts) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsLicenseComplianceAlerts from json.
+func (o *OptAppPermissionsLicenseComplianceAlerts) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsLicenseComplianceAlerts to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsLicenseComplianceAlerts) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsLicenseComplianceAlerts) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsMembers as json.
+func (o OptAppPermissionsMembers) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsMembers from json.
+func (o *OptAppPermissionsMembers) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsMembers to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsMembers) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsMembers) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsMergeQueues as json.
+func (o OptAppPermissionsMergeQueues) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsMergeQueues from json.
+func (o *OptAppPermissionsMergeQueues) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsMergeQueues to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsMergeQueues) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsMergeQueues) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsMetadata as json.
+func (o OptAppPermissionsMetadata) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsMetadata from json.
+func (o *OptAppPermissionsMetadata) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsMetadata to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsMetadata) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsMetadata) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrgCopilotContentExclusion as json.
+func (o OptAppPermissionsOrgCopilotContentExclusion) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrgCopilotContentExclusion from json.
+func (o *OptAppPermissionsOrgCopilotContentExclusion) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrgCopilotContentExclusion to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrgCopilotContentExclusion) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrgCopilotContentExclusion) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAPIInsights as json.
+func (o OptAppPermissionsOrganizationAPIInsights) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationAPIInsights from json.
+func (o *OptAppPermissionsOrganizationAPIInsights) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationAPIInsights to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationAPIInsights) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationAPIInsights) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationActionsVariables as json.
+func (o OptAppPermissionsOrganizationActionsVariables) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationActionsVariables from json.
+func (o *OptAppPermissionsOrganizationActionsVariables) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationActionsVariables to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationActionsVariables) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationActionsVariables) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAdministration as json.
+func (o OptAppPermissionsOrganizationAdministration) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationAdministration from json.
+func (o *OptAppPermissionsOrganizationAdministration) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationAdministration to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationAdministration) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationAdministration) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAgentSecrets as json.
+func (o OptAppPermissionsOrganizationAgentSecrets) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationAgentSecrets from json.
+func (o *OptAppPermissionsOrganizationAgentSecrets) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationAgentSecrets to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationAgentSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationAgentSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAgentVariables as json.
+func (o OptAppPermissionsOrganizationAgentVariables) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationAgentVariables from json.
+func (o *OptAppPermissionsOrganizationAgentVariables) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationAgentVariables to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationAgentVariables) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationAgentVariables) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationAnnouncementBanners as json.
+func (o OptAppPermissionsOrganizationAnnouncementBanners) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationAnnouncementBanners from json.
+func (o *OptAppPermissionsOrganizationAnnouncementBanners) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationAnnouncementBanners to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationAnnouncementBanners) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationAnnouncementBanners) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCampaigns as json.
+func (o OptAppPermissionsOrganizationCampaigns) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCampaigns from json.
+func (o *OptAppPermissionsOrganizationCampaigns) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCampaigns to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCampaigns) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCampaigns) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCodeScanningDismissalRequests as json.
+func (o OptAppPermissionsOrganizationCodeScanningDismissalRequests) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCodeScanningDismissalRequests from json.
+func (o *OptAppPermissionsOrganizationCodeScanningDismissalRequests) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCodeScanningDismissalRequests to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCodeScanningDismissalRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCodeScanningDismissalRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCodespaces as json.
+func (o OptAppPermissionsOrganizationCodespaces) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCodespaces from json.
+func (o *OptAppPermissionsOrganizationCodespaces) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCodespaces to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCodespaces) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCodespaces) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCodespacesSecrets as json.
+func (o OptAppPermissionsOrganizationCodespacesSecrets) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCodespacesSecrets from json.
+func (o *OptAppPermissionsOrganizationCodespacesSecrets) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCodespacesSecrets to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCodespacesSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCodespacesSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCodespacesSettings as json.
+func (o OptAppPermissionsOrganizationCodespacesSettings) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCodespacesSettings from json.
+func (o *OptAppPermissionsOrganizationCodespacesSettings) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCodespacesSettings to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCodespacesSettings) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCodespacesSettings) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotAgentSettings as json.
+func (o OptAppPermissionsOrganizationCopilotAgentSettings) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotAgentSettings from json.
+func (o *OptAppPermissionsOrganizationCopilotAgentSettings) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCopilotAgentSettings to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCopilotAgentSettings) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCopilotAgentSettings) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotMetrics as json.
+func (o OptAppPermissionsOrganizationCopilotMetrics) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotMetrics from json.
+func (o *OptAppPermissionsOrganizationCopilotMetrics) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCopilotMetrics to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCopilotMetrics) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCopilotMetrics) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotRequests as json.
+func (o OptAppPermissionsOrganizationCopilotRequests) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotRequests from json.
+func (o *OptAppPermissionsOrganizationCopilotRequests) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCopilotRequests to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCopilotRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCopilotRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotSeatManagement as json.
+func (o OptAppPermissionsOrganizationCopilotSeatManagement) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotSeatManagement from json.
+func (o *OptAppPermissionsOrganizationCopilotSeatManagement) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCopilotSeatManagement to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCopilotSeatManagement) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCopilotSeatManagement) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCopilotSpaces as json.
+func (o OptAppPermissionsOrganizationCopilotSpaces) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCopilotSpaces from json.
+func (o *OptAppPermissionsOrganizationCopilotSpaces) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCopilotSpaces to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCopilotSpaces) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCopilotSpaces) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCredentials as json.
+func (o OptAppPermissionsOrganizationCredentials) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCredentials from json.
+func (o *OptAppPermissionsOrganizationCredentials) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCredentials to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCredentials) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCredentials) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCustomOrgRoles as json.
+func (o OptAppPermissionsOrganizationCustomOrgRoles) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCustomOrgRoles from json.
+func (o *OptAppPermissionsOrganizationCustomOrgRoles) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCustomOrgRoles to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCustomOrgRoles) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCustomOrgRoles) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCustomProperties as json.
+func (o OptAppPermissionsOrganizationCustomProperties) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCustomProperties from json.
+func (o *OptAppPermissionsOrganizationCustomProperties) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCustomProperties to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCustomProperties) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCustomProperties) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationCustomRoles as json.
+func (o OptAppPermissionsOrganizationCustomRoles) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationCustomRoles from json.
+func (o *OptAppPermissionsOrganizationCustomRoles) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationCustomRoles to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationCustomRoles) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationCustomRoles) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationDependabotDismissalRequests as json.
+func (o OptAppPermissionsOrganizationDependabotDismissalRequests) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationDependabotDismissalRequests from json.
+func (o *OptAppPermissionsOrganizationDependabotDismissalRequests) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationDependabotDismissalRequests to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationDependabotDismissalRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationDependabotDismissalRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationDependabotSecrets as json.
+func (o OptAppPermissionsOrganizationDependabotSecrets) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationDependabotSecrets from json.
+func (o *OptAppPermissionsOrganizationDependabotSecrets) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationDependabotSecrets to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationDependabotSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationDependabotSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationEvents as json.
+func (o OptAppPermissionsOrganizationEvents) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationEvents from json.
+func (o *OptAppPermissionsOrganizationEvents) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationEvents to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationEvents) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationEvents) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationExternalPropertiesForRepos as json.
+func (o OptAppPermissionsOrganizationExternalPropertiesForRepos) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationExternalPropertiesForRepos from json.
+func (o *OptAppPermissionsOrganizationExternalPropertiesForRepos) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationExternalPropertiesForRepos to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationExternalPropertiesForRepos) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationExternalPropertiesForRepos) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationHooks as json.
+func (o OptAppPermissionsOrganizationHooks) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationHooks from json.
+func (o *OptAppPermissionsOrganizationHooks) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationHooks to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationHooks) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationHooks) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationIPAllowList as json.
+func (o OptAppPermissionsOrganizationIPAllowList) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationIPAllowList from json.
+func (o *OptAppPermissionsOrganizationIPAllowList) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationIPAllowList to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationIPAllowList) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationIPAllowList) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationInnersourceVulnerabilities as json.
+func (o OptAppPermissionsOrganizationInnersourceVulnerabilities) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationInnersourceVulnerabilities from json.
+func (o *OptAppPermissionsOrganizationInnersourceVulnerabilities) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationInnersourceVulnerabilities to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationInnersourceVulnerabilities) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationInnersourceVulnerabilities) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationModels as json.
+func (o OptAppPermissionsOrganizationModels) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationModels from json.
+func (o *OptAppPermissionsOrganizationModels) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationModels to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationModels) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationModels) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationNetworkConfigurations as json.
+func (o OptAppPermissionsOrganizationNetworkConfigurations) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationNetworkConfigurations from json.
+func (o *OptAppPermissionsOrganizationNetworkConfigurations) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationNetworkConfigurations to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationNetworkConfigurations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationNetworkConfigurations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPackages as json.
+func (o OptAppPermissionsOrganizationPackages) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationPackages from json.
+func (o *OptAppPermissionsOrganizationPackages) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationPackages to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationPackages) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationPackages) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPersonalAccessTokenRequests as json.
+func (o OptAppPermissionsOrganizationPersonalAccessTokenRequests) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationPersonalAccessTokenRequests from json.
+func (o *OptAppPermissionsOrganizationPersonalAccessTokenRequests) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationPersonalAccessTokenRequests to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationPersonalAccessTokenRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationPersonalAccessTokenRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPersonalAccessTokens as json.
+func (o OptAppPermissionsOrganizationPersonalAccessTokens) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationPersonalAccessTokens from json.
+func (o *OptAppPermissionsOrganizationPersonalAccessTokens) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationPersonalAccessTokens to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationPersonalAccessTokens) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationPersonalAccessTokens) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPlan as json.
+func (o OptAppPermissionsOrganizationPlan) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationPlan from json.
+func (o *OptAppPermissionsOrganizationPlan) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationPlan to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationPlan) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationPlan) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationPrivateRegistries as json.
+func (o OptAppPermissionsOrganizationPrivateRegistries) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationPrivateRegistries from json.
+func (o *OptAppPermissionsOrganizationPrivateRegistries) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationPrivateRegistries to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationPrivateRegistries) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationPrivateRegistries) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationProjects as json.
+func (o OptAppPermissionsOrganizationProjects) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationProjects from json.
+func (o *OptAppPermissionsOrganizationProjects) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationProjects to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationProjects) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationProjects) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationRunnerCustomImages as json.
+func (o OptAppPermissionsOrganizationRunnerCustomImages) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationRunnerCustomImages from json.
+func (o *OptAppPermissionsOrganizationRunnerCustomImages) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationRunnerCustomImages to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationRunnerCustomImages) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationRunnerCustomImages) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationSecretScanningBypassRequests as json.
+func (o OptAppPermissionsOrganizationSecretScanningBypassRequests) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationSecretScanningBypassRequests from json.
+func (o *OptAppPermissionsOrganizationSecretScanningBypassRequests) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationSecretScanningBypassRequests to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationSecretScanningBypassRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationSecretScanningBypassRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationSecrets as json.
+func (o OptAppPermissionsOrganizationSecrets) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationSecrets from json.
+func (o *OptAppPermissionsOrganizationSecrets) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationSecrets to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationSelfHostedRunners as json.
+func (o OptAppPermissionsOrganizationSelfHostedRunners) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationSelfHostedRunners from json.
+func (o *OptAppPermissionsOrganizationSelfHostedRunners) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationSelfHostedRunners to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationSelfHostedRunners) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationSelfHostedRunners) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationUserBlocking as json.
+func (o OptAppPermissionsOrganizationUserBlocking) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationUserBlocking from json.
+func (o *OptAppPermissionsOrganizationUserBlocking) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationUserBlocking to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationUserBlocking) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationUserBlocking) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsOrganizationVerifiableDomains as json.
+func (o OptAppPermissionsOrganizationVerifiableDomains) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsOrganizationVerifiableDomains from json.
+func (o *OptAppPermissionsOrganizationVerifiableDomains) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsOrganizationVerifiableDomains to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsOrganizationVerifiableDomains) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsOrganizationVerifiableDomains) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsPackages as json.
+func (o OptAppPermissionsPackages) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsPackages from json.
+func (o *OptAppPermissionsPackages) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsPackages to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsPackages) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsPackages) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsPages as json.
+func (o OptAppPermissionsPages) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsPages from json.
+func (o *OptAppPermissionsPages) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsPages to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsPages) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsPages) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsProfile as json.
+func (o OptAppPermissionsProfile) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsProfile from json.
+func (o *OptAppPermissionsProfile) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsProfile to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsProfile) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsProfile) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsPullRequests as json.
+func (o OptAppPermissionsPullRequests) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsPullRequests from json.
+func (o *OptAppPermissionsPullRequests) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsPullRequests to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsPullRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsPullRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepoSecretScanningDismissalRequests as json.
+func (o OptAppPermissionsRepoSecretScanningDismissalRequests) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsRepoSecretScanningDismissalRequests from json.
+func (o *OptAppPermissionsRepoSecretScanningDismissalRequests) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsRepoSecretScanningDismissalRequests to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsRepoSecretScanningDismissalRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsRepoSecretScanningDismissalRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryAdvisories as json.
+func (o OptAppPermissionsRepositoryAdvisories) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsRepositoryAdvisories from json.
+func (o *OptAppPermissionsRepositoryAdvisories) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsRepositoryAdvisories to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsRepositoryAdvisories) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsRepositoryAdvisories) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryCustomProperties as json.
+func (o OptAppPermissionsRepositoryCustomProperties) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsRepositoryCustomProperties from json.
+func (o *OptAppPermissionsRepositoryCustomProperties) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsRepositoryCustomProperties to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsRepositoryCustomProperties) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsRepositoryCustomProperties) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryHooks as json.
+func (o OptAppPermissionsRepositoryHooks) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsRepositoryHooks from json.
+func (o *OptAppPermissionsRepositoryHooks) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsRepositoryHooks to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsRepositoryHooks) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsRepositoryHooks) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryLicensePolicy as json.
+func (o OptAppPermissionsRepositoryLicensePolicy) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsRepositoryLicensePolicy from json.
+func (o *OptAppPermissionsRepositoryLicensePolicy) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsRepositoryLicensePolicy to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsRepositoryLicensePolicy) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsRepositoryLicensePolicy) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsRepositoryProjects as json.
+func (o OptAppPermissionsRepositoryProjects) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsRepositoryProjects from json.
+func (o *OptAppPermissionsRepositoryProjects) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsRepositoryProjects to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsRepositoryProjects) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsRepositoryProjects) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecretScanningAlerts as json.
+func (o OptAppPermissionsSecretScanningAlerts) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsSecretScanningAlerts from json.
+func (o *OptAppPermissionsSecretScanningAlerts) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsSecretScanningAlerts to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsSecretScanningAlerts) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsSecretScanningAlerts) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecretScanningBypassRequests as json.
+func (o OptAppPermissionsSecretScanningBypassRequests) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsSecretScanningBypassRequests from json.
+func (o *OptAppPermissionsSecretScanningBypassRequests) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsSecretScanningBypassRequests to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsSecretScanningBypassRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsSecretScanningBypassRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecretScanningDismissalRequests as json.
+func (o OptAppPermissionsSecretScanningDismissalRequests) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsSecretScanningDismissalRequests from json.
+func (o *OptAppPermissionsSecretScanningDismissalRequests) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsSecretScanningDismissalRequests to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsSecretScanningDismissalRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsSecretScanningDismissalRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecrets as json.
+func (o OptAppPermissionsSecrets) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsSecrets from json.
+func (o *OptAppPermissionsSecrets) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsSecrets to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsSecrets) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsSecrets) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSecurityEvents as json.
+func (o OptAppPermissionsSecurityEvents) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsSecurityEvents from json.
+func (o *OptAppPermissionsSecurityEvents) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsSecurityEvents to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsSecurityEvents) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsSecurityEvents) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsSingleFile as json.
+func (o OptAppPermissionsSingleFile) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsSingleFile from json.
+func (o *OptAppPermissionsSingleFile) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsSingleFile to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsSingleFile) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsSingleFile) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsStarring as json.
+func (o OptAppPermissionsStarring) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsStarring from json.
+func (o *OptAppPermissionsStarring) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsStarring to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsStarring) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsStarring) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsStatuses as json.
+func (o OptAppPermissionsStatuses) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsStatuses from json.
+func (o *OptAppPermissionsStatuses) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsStatuses to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsStatuses) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsStatuses) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsVulnerabilityAlerts as json.
+func (o OptAppPermissionsVulnerabilityAlerts) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsVulnerabilityAlerts from json.
+func (o *OptAppPermissionsVulnerabilityAlerts) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsVulnerabilityAlerts to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsVulnerabilityAlerts) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsVulnerabilityAlerts) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppPermissionsWorkflows as json.
+func (o OptAppPermissionsWorkflows) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes AppPermissionsWorkflows from json.
+func (o *OptAppPermissionsWorkflows) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppPermissionsWorkflows to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppPermissionsWorkflows) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppPermissionsWorkflows) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AppsCreateInstallationAccessTokenReq as json.
+func (o OptAppsCreateInstallationAccessTokenReq) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes AppsCreateInstallationAccessTokenReq from json.
+func (o *OptAppsCreateInstallationAccessTokenReq) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAppsCreateInstallationAccessTokenReq to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAppsCreateInstallationAccessTokenReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAppsCreateInstallationAccessTokenReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties as json.
 func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -16883,6 +27195,39 @@ func (s OptFullRepositorySquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptFullRepositorySquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes InstallationTokenRepositorySelection as json.
+func (o OptInstallationTokenRepositorySelection) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes InstallationTokenRepositorySelection from json.
+func (o *OptInstallationTokenRepositorySelection) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptInstallationTokenRepositorySelection to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptInstallationTokenRepositorySelection) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptInstallationTokenRepositorySelection) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -22692,6 +33037,129 @@ func (s *OrgsGetMembershipForUserNotFound) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OrgsGetMembershipForUserNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *OrgsListAppInstallationsOK) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *OrgsListAppInstallationsOK) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("total_count")
+		e.Int(s.TotalCount)
+	}
+	{
+		e.FieldStart("installations")
+		e.ArrStart()
+		for _, elem := range s.Installations {
+			elem.Encode(e)
+		}
+		e.ArrEnd()
+	}
+}
+
+var jsonFieldsNameOfOrgsListAppInstallationsOK = [2]string{
+	0: "total_count",
+	1: "installations",
+}
+
+// Decode decodes OrgsListAppInstallationsOK from json.
+func (s *OrgsListAppInstallationsOK) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode OrgsListAppInstallationsOK to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "total_count":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Int()
+				s.TotalCount = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"total_count\"")
+			}
+		case "installations":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				s.Installations = make([]Installation, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem Installation
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.Installations = append(s.Installations, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"installations\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode OrgsListAppInstallationsOK")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfOrgsListAppInstallationsOK) {
+					name = jsonFieldsNameOfOrgsListAppInstallationsOK[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *OrgsListAppInstallationsOK) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OrgsListAppInstallationsOK) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

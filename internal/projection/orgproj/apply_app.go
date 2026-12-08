@@ -8,6 +8,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 )
 
 // applyAppRegistered creates the App and its bot, which share the event's ID
@@ -18,9 +19,25 @@ func applyAppRegistered(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p or
 	if err := exec(ctx, tx, insertActor, ev.Seq, "Bot", login, key(login), nil, nil, nil, nil, ts(ev), ts(ev)); err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `INSERT INTO apps (id, slug, slug_key, name, description, owner_id, created_at, updated_at)
+	if err := execOne(ctx, tx, `INSERT INTO apps (id, slug, slug_key, name, description, owner_id, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, `+ownerID+`, ?, ?)`,
-		ev.Seq, p.Slug, key(p.Slug), p.Name, null(p.Description), key(p.Owner), ts(ev), ts(ev))
+		ev.Seq, p.Slug, key(p.Slug), p.Name, null(p.Description), key(p.Owner), ts(ev), ts(ev)); err != nil {
+		return err
+	}
+	clientID := p.ClientID
+	if clientID == "" {
+		clientID = ids.AppClientID(ev.Seq)
+	}
+	if err := execOne(ctx, tx, `INSERT INTO app_details (app_id, client_id, url, public_key, permissions_told) VALUES (?, ?, ?, ?, ?)`,
+		ev.Seq, clientID, null(p.URL), null(p.PublicKey), p.Permissions != nil); err != nil {
+		return err
+	}
+	for _, name := range slices.Sorted(maps.Keys(p.Permissions)) {
+		if err := exec(ctx, tx, `INSERT INTO app_permissions (app_id, name, level) VALUES (?, ?, ?)`, ev.Seq, name, p.Permissions[name]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 const installationID = `(SELECT id FROM installations

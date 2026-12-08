@@ -9,8 +9,8 @@
 # The third column is "=" when a 404 sends the same, a value when it sends
 # another, and "-" when no 404 was captured: the twin then sends no header
 # rather than guess. Every operation in operations.txt has a line but
-# apps/list-repos-accessible-to-installation, which needs an installation
-# token: it has permissions, not scopes (card 081), and GET /zen and
+# the App operations, which need a JWT or an installation
+# token, with permissions, not scopes (card 081), and GET /zen and
 # GET /octocat, which send no OAuth headers at all (captured: org-users).
 # meta/root is believed, not captured (card 040): no scope needed, as for
 # GET /user; scripts/capture/root.sh records it.
@@ -162,3 +162,10 @@ orgs/update                                    | admin:org                      
 # records it).
 repos/get-all-topics                           | repo                                     | =
 repos/replace-all-topics                       | public_repo, repo                        | -
+# Apps (card 081): GET /orgs/{org}/installations is captured (org-users 023,
+# 055, 624 and 656: the owner's 200 and the members' 404 alike). GET
+# /apps/{slug} is believed to accept nothing, as GET /users/{user} does; no
+# 404 captured. The JWT operations and the installation token's send no
+# OAuth headers (installationOnly).
+orgs/list-app-installations                    | admin:org, read:org, write:org           | =
+apps/get-by-slug                               |                                          | -

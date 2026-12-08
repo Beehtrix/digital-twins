@@ -23,3 +23,46 @@ pull-request-simple.labels archived_at after=default {"type": "string", "format"
 # ({"status": "disabled"}), for an admin, in both versions
 # (captures/20261202T041227Z-forks 003 and 008, 20261202T041114Z-org-reads).
 security-and-analysis secret_scanning_validity_checks after=secret_scanning_non_provider_patterns {"type": "object", "properties": {"status": {"type": "string", "enum": ["enabled", "disabled"]}}, "description": "Whether secret scanning automatic validity checks are enabled (overlay: not in GitHub's description)."}
+
+# An App installation's permissions, as GET /orgs/{org}/installations lists
+# the lab's reader App's (captures/20261203T131638Z-org-users 023 and 624,
+# card 081): read on every permission the installation can hold, 38 of them
+# beyond the description's app-permissions.
+app-permissions actions_variables {"type": "string", "enum": ["read", "write"], "description": "The level of permission for actions_variables (overlay: not in GitHub's description)."}
+app-permissions agent_secrets {"type": "string", "enum": ["read", "write"], "description": "The level of permission for agent_secrets (overlay: not in GitHub's description)."}
+app-permissions agent_tasks {"type": "string", "enum": ["read", "write"], "description": "The level of permission for agent_tasks (overlay: not in GitHub's description)."}
+app-permissions agent_variables {"type": "string", "enum": ["read", "write"], "description": "The level of permission for agent_variables (overlay: not in GitHub's description)."}
+app-permissions codespaces_lifecycle_admin {"type": "string", "enum": ["read", "write"], "description": "The level of permission for codespaces_lifecycle_admin (overlay: not in GitHub's description)."}
+app-permissions codespaces_metadata {"type": "string", "enum": ["read", "write"], "description": "The level of permission for codespaces_metadata (overlay: not in GitHub's description)."}
+app-permissions copilot_agent_settings {"type": "string", "enum": ["read", "write"], "description": "The level of permission for copilot_agent_settings (overlay: not in GitHub's description)."}
+app-permissions issue_fields {"type": "string", "enum": ["read", "write"], "description": "The level of permission for issue_fields (overlay: not in GitHub's description)."}
+app-permissions issue_types {"type": "string", "enum": ["read", "write"], "description": "The level of permission for issue_types (overlay: not in GitHub's description)."}
+app-permissions license_compliance_alerts {"type": "string", "enum": ["read", "write"], "description": "The level of permission for license_compliance_alerts (overlay: not in GitHub's description)."}
+app-permissions org_copilot_content_exclusion {"type": "string", "enum": ["read", "write"], "description": "The level of permission for org_copilot_content_exclusion (overlay: not in GitHub's description)."}
+app-permissions organization_actions_variables {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_actions_variables (overlay: not in GitHub's description)."}
+app-permissions organization_agent_secrets {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_agent_secrets (overlay: not in GitHub's description)."}
+app-permissions organization_agent_variables {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_agent_variables (overlay: not in GitHub's description)."}
+app-permissions organization_api_insights {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_api_insights (overlay: not in GitHub's description)."}
+app-permissions organization_campaigns {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_campaigns (overlay: not in GitHub's description)."}
+app-permissions organization_code_scanning_dismissal_requests {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_code_scanning_dismissal_requests (overlay: not in GitHub's description)."}
+app-permissions organization_codespaces {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_codespaces (overlay: not in GitHub's description)."}
+app-permissions organization_codespaces_secrets {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_codespaces_secrets (overlay: not in GitHub's description)."}
+app-permissions organization_codespaces_settings {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_codespaces_settings (overlay: not in GitHub's description)."}
+app-permissions organization_copilot_metrics {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_copilot_metrics (overlay: not in GitHub's description)."}
+app-permissions organization_copilot_spaces {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_copilot_spaces (overlay: not in GitHub's description)."}
+app-permissions organization_credentials {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_credentials (overlay: not in GitHub's description)."}
+app-permissions organization_dependabot_dismissal_requests {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_dependabot_dismissal_requests (overlay: not in GitHub's description)."}
+app-permissions organization_dependabot_secrets {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_dependabot_secrets (overlay: not in GitHub's description)."}
+app-permissions organization_innersource_vulnerabilities {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_innersource_vulnerabilities (overlay: not in GitHub's description)."}
+app-permissions organization_ip_allow_list {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_ip_allow_list (overlay: not in GitHub's description)."}
+app-permissions organization_models {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_models (overlay: not in GitHub's description)."}
+app-permissions organization_network_configurations {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_network_configurations (overlay: not in GitHub's description)."}
+app-permissions organization_private_registries {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_private_registries (overlay: not in GitHub's description)."}
+app-permissions organization_runner_custom_images {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_runner_custom_images (overlay: not in GitHub's description)."}
+app-permissions organization_secret_scanning_bypass_requests {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_secret_scanning_bypass_requests (overlay: not in GitHub's description)."}
+app-permissions organization_verifiable_domains {"type": "string", "enum": ["read", "write"], "description": "The level of permission for organization_verifiable_domains (overlay: not in GitHub's description)."}
+app-permissions repo_secret_scanning_dismissal_requests {"type": "string", "enum": ["read", "write"], "description": "The level of permission for repo_secret_scanning_dismissal_requests (overlay: not in GitHub's description)."}
+app-permissions repository_advisories {"type": "string", "enum": ["read", "write"], "description": "The level of permission for repository_advisories (overlay: not in GitHub's description)."}
+app-permissions repository_license_policy {"type": "string", "enum": ["read", "write"], "description": "The level of permission for repository_license_policy (overlay: not in GitHub's description)."}
+app-permissions secret_scanning_bypass_requests {"type": "string", "enum": ["read", "write"], "description": "The level of permission for secret_scanning_bypass_requests (overlay: not in GitHub's description)."}
+app-permissions secret_scanning_dismissal_requests {"type": "string", "enum": ["read", "write"], "description": "The level of permission for secret_scanning_dismissal_requests (overlay: not in GitHub's description)."}

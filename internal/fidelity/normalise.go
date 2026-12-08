@@ -193,9 +193,11 @@ func (n *normaliser) str(key, v string) (string, error) {
 		return placeholder{class: clsSHA, key: number(n.shas, v)}.String(), nil
 	case isNodeKey(key) && nodeRE.MatchString(v):
 		return placeholder{class: clsNode, key: n.nodes[v], tag: nodeRE.FindStringSubmatch(v)[1]}.String(), nil
-	case key == "color":
+	case key == "color" || key == "client_id":
 		// A label's hex colour holds no ID, though its digits may spell one
-		// ("a2eeef" beside an issue status whose id is 2).
+		// ("a2eeef" beside an issue status whose id is 2), and nor does an
+		// App's client ID (Iv23liUPkZscxJs1XdUs's 1 is not mojombo's; card
+		// 081).
 		return v, nil
 	}
 	return n.embed(v)

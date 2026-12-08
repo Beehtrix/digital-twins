@@ -176,6 +176,19 @@ Bot.avatarUrl
 Bot.createdAt
 Bot.updatedAt
 
+# App (card 081): an App as node(id:) finds it, for its bot and its owner
+App.id
+App.databaseId
+App.slug
+App.name
+App.description
+App.url
+App.logoUrl
+App.logoBackgroundColor
+App.clientId
+App.createdAt
+App.updatedAt
+
 # Repository
 Repository.id
 Repository.databaseId

@@ -63,6 +63,9 @@ type exchange struct {
 	// writeGated says the operation passed writeGate, which command
 	// requires before it appends.
 	writeGated bool
+	// needs is what an installation token needs to call the operation
+	// (accepted_permissions.txt), for writeGate.
+	needs auth.Permissions
 }
 
 type problem struct {
@@ -81,6 +84,9 @@ type problem struct {
 
 // listOwnReposOp is GET /user/repos.
 const listOwnReposOp = "repos/list-for-authenticated-user"
+
+// msgNotFound is GitHub's message for a plain 404.
+const msgNotFound = "Not Found"
 
 // unresolvedNode is the GraphQL error GitHub puts in a REST 404 when the
 // operation is served by a node lookup that finds nothing the viewer can see
@@ -105,7 +111,7 @@ type unresolvedOffset struct {
 // GitHub's own query, line 2 column 7, as captured.
 func (x *exchange) notFoundNode(field, nodeID string) error {
 	x.problem = &problem{
-		status: http.StatusNotFound, message: "Not Found", docs: x.op.docs,
+		status: http.StatusNotFound, message: msgNotFound, docs: x.op.docs,
 		unresolved: []unresolvedNode{{
 			Type: "NOT_FOUND", Path: []string{field}, Locations: []unresolvedOffset{{Line: 2, Column: 7}},
 			Message:        fmt.Sprintf("Could not resolve to a node with the global id of '%s'.", nodeID),

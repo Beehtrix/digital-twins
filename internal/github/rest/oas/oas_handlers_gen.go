@@ -984,6 +984,751 @@ func (s *Server) handleActivityListWatchersForRepoRequest(args [2]string, argsEs
 	}
 }
 
+// handleAppsCreateInstallationAccessTokenRequest handles apps/create-installation-access-token operation.
+//
+// Creates an installation access token that enables a GitHub App to make authenticated API requests
+// for the app's installation on an organization or individual account. Installation tokens expire one
+// hour from the time you create them. Using an expired token produces a status code of
+// `401 - Unauthorized`, and requires creating a new installation token. By default the installation
+// token has access to all repositories that the installation can access.
+//
+//	[!NOTE] Starting April 27, 2026, GitHub began a staged rollout of a stateless format
+//	(`ghs_APPID_JWT`) to all newly minted GitHub App installation tokens, making them more performant
+//	and improving the reliability of our API surface. If your application expects or relies on
+//	installation tokens being exactly 40 characters long, it may not handle this new token format
+//	correctly. You can now validate your apps and workflows using a temporary request header that lets
+//	you enable the token format on demand. For more information about the temporary header, see
+//	[the GitHub blog].
+//
+// Optionally, you can use the `repositories` or `repository_ids` body parameters to specify individual
+// repositories that the installation access token can access. If you don't use `repositories` or
+// `repository_ids` to grant access to specific repositories, the installation access token will have
+// access to all repositories that the installation was granted access to. The installation access
+// token cannot be granted access to repositories that the installation was not granted access to. Up
+// to 500 repositories can be listed in this manner.
+//
+// Optionally, use the `permissions` body parameter to specify the permissions that the installation
+// access token should have. If `permissions` is not specified, the installation access token will have
+// all of the permissions that were granted to the app. The installation access token cannot be granted
+// permissions that the app was not granted.
+//
+// You must use a [JWT] to access this endpoint.
+//
+// POST /app/installations/{installation_id}/access_tokens
+//
+// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+//
+// [the GitHub blog]: https://github.blog/changelog/2026-05-15-github-app-installation-tokens-per-request-override-header
+func (s *Server) handleAppsCreateInstallationAccessTokenRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: AppsCreateInstallationAccessTokenOperation,
+			ID:   "apps/create-installation-access-token",
+		}
+	)
+	params, err := decodeAppsCreateInstallationAccessTokenParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeAppsCreateInstallationAccessTokenRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response AppsCreateInstallationAccessTokenRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AppsCreateInstallationAccessTokenOperation,
+			OperationSummary: "Create an installation access token for an app",
+			OperationID:      "apps/create-installation-access-token",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "installation_id",
+					In:   "path",
+				}: params.InstallationID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptAppsCreateInstallationAccessTokenReq
+			Params   = AppsCreateInstallationAccessTokenParams
+			Response = AppsCreateInstallationAccessTokenRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackAppsCreateInstallationAccessTokenParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.AppsCreateInstallationAccessToken(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.AppsCreateInstallationAccessToken(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeAppsCreateInstallationAccessTokenResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleAppsGetAuthenticatedRequest handles apps/get-authenticated operation.
+//
+// Returns the GitHub App associated with the authentication credentials used. To see how many app
+// installations are associated with this GitHub App, see the `installations_count` in the response.
+// For more details about your app's installations, see the
+// "[List installations for the authenticated app]" endpoint.
+//
+// You must use a [JWT] to access this endpoint.
+//
+// GET /app
+//
+// [List installations for the authenticated app]: https://docs.github.com/rest/apps/apps#list-installations-for-the-authenticated-app
+// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+func (s *Server) handleAppsGetAuthenticatedRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err error
+	)
+
+	var rawBody []byte
+
+	var response NilIntegration
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AppsGetAuthenticatedOperation,
+			OperationSummary: "Get the authenticated app",
+			OperationID:      "apps/get-authenticated",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = struct{}
+			Response = NilIntegration
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.AppsGetAuthenticated(ctx)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.AppsGetAuthenticated(ctx)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeAppsGetAuthenticatedResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleAppsGetBySlugRequest handles apps/get-by-slug operation.
+//
+//	[!NOTE] The `:app_slug` is just the URL-friendly name of your GitHub App. You can find this on the
+//	settings page for your GitHub App (e.g., `https://github.com/settings/apps/:app_slug`).
+//
+// GET /apps/{app_slug}
+func (s *Server) handleAppsGetBySlugRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: AppsGetBySlugOperation,
+			ID:   "apps/get-by-slug",
+		}
+	)
+	params, err := decodeAppsGetBySlugParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response AppsGetBySlugRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AppsGetBySlugOperation,
+			OperationSummary: "Get an app",
+			OperationID:      "apps/get-by-slug",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "app_slug",
+					In:   "path",
+				}: params.AppSlug,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = AppsGetBySlugParams
+			Response = AppsGetBySlugRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackAppsGetBySlugParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.AppsGetBySlug(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.AppsGetBySlug(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeAppsGetBySlugResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleAppsGetInstallationRequest handles apps/get-installation operation.
+//
+// Enables an authenticated GitHub App to find an installation's information using the installation id.
+//
+// You must use a [JWT] to access this endpoint.
+//
+// GET /app/installations/{installation_id}
+//
+// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+func (s *Server) handleAppsGetInstallationRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: AppsGetInstallationOperation,
+			ID:   "apps/get-installation",
+		}
+	)
+	params, err := decodeAppsGetInstallationParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response AppsGetInstallationRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AppsGetInstallationOperation,
+			OperationSummary: "Get an installation for the authenticated app",
+			OperationID:      "apps/get-installation",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "installation_id",
+					In:   "path",
+				}: params.InstallationID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = AppsGetInstallationParams
+			Response = AppsGetInstallationRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackAppsGetInstallationParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.AppsGetInstallation(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.AppsGetInstallation(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeAppsGetInstallationResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleAppsGetOrgInstallationRequest handles apps/get-org-installation operation.
+//
+// Enables an authenticated GitHub App to find the organization's installation information.
+//
+// You must use a [JWT] to access this endpoint.
+//
+// GET /orgs/{org}/installation
+//
+// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+func (s *Server) handleAppsGetOrgInstallationRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: AppsGetOrgInstallationOperation,
+			ID:   "apps/get-org-installation",
+		}
+	)
+	params, err := decodeAppsGetOrgInstallationParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *Installation
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AppsGetOrgInstallationOperation,
+			OperationSummary: "Get an organization installation for the authenticated app",
+			OperationID:      "apps/get-org-installation",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = AppsGetOrgInstallationParams
+			Response = *Installation
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackAppsGetOrgInstallationParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.AppsGetOrgInstallation(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.AppsGetOrgInstallation(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeAppsGetOrgInstallationResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleAppsGetRepoInstallationRequest handles apps/get-repo-installation operation.
+//
+// Enables an authenticated GitHub App to find the repository's installation information. The
+// installation's account type will be either an organization or a user account, depending which
+// account the repository belongs to.
+//
+// You must use a [JWT] to access this endpoint.
+//
+// GET /repos/{owner}/{repo}/installation
+//
+// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+func (s *Server) handleAppsGetRepoInstallationRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: AppsGetRepoInstallationOperation,
+			ID:   "apps/get-repo-installation",
+		}
+	)
+	params, err := decodeAppsGetRepoInstallationParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response AppsGetRepoInstallationRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AppsGetRepoInstallationOperation,
+			OperationSummary: "Get a repository installation for the authenticated app",
+			OperationID:      "apps/get-repo-installation",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = AppsGetRepoInstallationParams
+			Response = AppsGetRepoInstallationRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackAppsGetRepoInstallationParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.AppsGetRepoInstallation(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.AppsGetRepoInstallation(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeAppsGetRepoInstallationResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleAppsGetUserInstallationRequest handles apps/get-user-installation operation.
+//
+// Enables an authenticated GitHub App to find the user’s installation information.
+//
+// You must use a [JWT] to access this endpoint.
+//
+// GET /users/{username}/installation
+//
+// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+func (s *Server) handleAppsGetUserInstallationRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: AppsGetUserInstallationOperation,
+			ID:   "apps/get-user-installation",
+		}
+	)
+	params, err := decodeAppsGetUserInstallationParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *Installation
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AppsGetUserInstallationOperation,
+			OperationSummary: "Get a user installation for the authenticated app",
+			OperationID:      "apps/get-user-installation",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = AppsGetUserInstallationParams
+			Response = *Installation
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackAppsGetUserInstallationParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.AppsGetUserInstallation(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.AppsGetUserInstallation(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeAppsGetUserInstallationResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleAppsListInstallationsRequest handles apps/list-installations operation.
+//
+// The permissions the installation has are included under the `permissions` key.
+//
+// You must use a [JWT] to access this endpoint.
+//
+// GET /app/installations
+//
+// [JWT]: https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app
+func (s *Server) handleAppsListInstallationsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: AppsListInstallationsOperation,
+			ID:   "apps/list-installations",
+		}
+	)
+	params, err := decodeAppsListInstallationsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *AppsListInstallationsOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AppsListInstallationsOperation,
+			OperationSummary: "List installations for the authenticated app",
+			OperationID:      "apps/list-installations",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+				{
+					Name: "since",
+					In:   "query",
+				}: params.Since,
+				{
+					Name: "outdated",
+					In:   "query",
+				}: params.Outdated,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = AppsListInstallationsParams
+			Response = *AppsListInstallationsOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackAppsListInstallationsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.AppsListInstallations(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.AppsListInstallations(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeAppsListInstallationsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleAppsListReposAccessibleToInstallationRequest handles apps/list-repos-accessible-to-installation operation.
 //
 // List repositories that an app installation can access.
@@ -1064,6 +1809,78 @@ func (s *Server) handleAppsListReposAccessibleToInstallationRequest(args [0]stri
 	}
 
 	if err := encodeAppsListReposAccessibleToInstallationResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleAppsRevokeInstallationAccessTokenRequest handles apps/revoke-installation-access-token operation.
+//
+// Revokes the installation token you're using to authenticate as an installation and access this
+// endpoint.
+//
+// Once an installation token is revoked, the token is invalidated and cannot be used. Other endpoints
+// that require the revoked installation token must have a new installation token to work. You can
+// create a new token using the "[Create an installation access token for an app]" endpoint.
+//
+// DELETE /installation/token
+//
+// [Create an installation access token for an app]: https://docs.github.com/rest/apps/apps#create-an-installation-access-token-for-an-app
+func (s *Server) handleAppsRevokeInstallationAccessTokenRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err error
+	)
+
+	var rawBody []byte
+
+	var response *AppsRevokeInstallationAccessTokenNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AppsRevokeInstallationAccessTokenOperation,
+			OperationSummary: "Revoke an installation access token",
+			OperationID:      "apps/revoke-installation-access-token",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = struct{}
+			Response = *AppsRevokeInstallationAccessTokenNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.AppsRevokeInstallationAccessToken(ctx)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.AppsRevokeInstallationAccessToken(ctx)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeAppsRevokeInstallationAccessTokenResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -3063,6 +3880,104 @@ func (s *Server) handleOrgsListRequest(args [0]string, argsEscaped bool, w http.
 	}
 
 	if err := encodeOrgsListResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsListAppInstallationsRequest handles orgs/list-app-installations operation.
+//
+// Lists all GitHub Apps in an organization. The installation count includes all GitHub Apps installed
+// on repositories in the organization.
+//
+// The authenticated user must be an organization owner to use this endpoint.
+//
+// OAuth app tokens and personal access tokens (classic) need the `admin:read` scope to use this
+// endpoint.
+//
+// GET /orgs/{org}/installations
+func (s *Server) handleOrgsListAppInstallationsRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsListAppInstallationsOperation,
+			ID:   "orgs/list-app-installations",
+		}
+	)
+	params, err := decodeOrgsListAppInstallationsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *OrgsListAppInstallationsOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsListAppInstallationsOperation,
+			OperationSummary: "List app installations for an organization",
+			OperationID:      "orgs/list-app-installations",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsListAppInstallationsParams
+			Response = *OrgsListAppInstallationsOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsListAppInstallationsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsListAppInstallations(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsListAppInstallations(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsListAppInstallationsResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

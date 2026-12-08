@@ -31,9 +31,12 @@ type accepted struct {
 	notFound *string
 }
 
-// installationOnly are the implemented operations with no scopes: they need
-// an installation token.
-const installationOnly = "apps/list-repos-accessible-to-installation"
+// installationOnly reports whether an implemented operation has no scopes:
+// it takes an App's JWT, or an installation token (apps_auth.go), never a
+// user's.
+func installationOnly(op string) bool {
+	return jwtOp(op) || op == listInstallationReposOp || op == revokeTokenOp
+}
 
 // parseAcceptedScopes reads accepted_scopes.txt, and fails unless it has
 // exactly one line for each implemented operation (operations.txt) but the
@@ -65,7 +68,7 @@ func parseAcceptedScopes(table, implementedTxt string) (map[string]accepted, err
 	}
 	var want []string
 	for line := range strings.Lines(implementedTxt) {
-		if op := strings.TrimSpace(line); op != "" && !strings.HasPrefix(op, "#") && op != installationOnly && !plainOp(op) {
+		if op := strings.TrimSpace(line); op != "" && !strings.HasPrefix(op, "#") && !installationOnly(op) && !plainOp(op) {
 			want = append(want, op)
 		}
 	}

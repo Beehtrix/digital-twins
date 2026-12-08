@@ -500,6 +500,7 @@ func orgCases() []bumpCase {
 		{name: "social account added", typ: "social_account_added", event: fixed(`{"actor":"zed","type":"social_account_added","payload":{"login":"zed","url":"https://x.com/zed"}}`), want: subjects("user zed")},
 		{name: "social account removed", typ: "social_account_removed", event: fixed(`{"actor":"zed","type":"social_account_removed","payload":{"login":"zed","url":"https://x.com/zed"}}`), want: subjects("user zed")},
 		{name: "token issued", typ: "token_issued", event: fixed(`{"actor":"zed","type":"token_issued","payload":{"token":"fake-token-zed","login":"zed","scopes":["repo"]}}`), want: nothing},
+		{name: "token revoked", typ: "token_revoked", event: fixed(`{"actor":"twin","type":"token_revoked","payload":{"token":"fake-token-zed"}}`), want: nothing},
 		// Last, as later cases would need the repository.
 		{name: "repository deleted", typ: "repo_deleted", event: fixed(`{"actor":"owen","type":"repo_deleted","payload":{"repo":"acme/web"}}`), want: nothing},
 	}

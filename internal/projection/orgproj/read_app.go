@@ -1,0 +1,243 @@
+package orgproj
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+)
+
+// App is a GitHub App as the API shows it (card 081).
+type App struct {
+	ID          int64
+	Slug, Name  string
+	Description *string
+	// Owner is the user or organisation that owns it.
+	Owner    Actor
+	ClientID string
+	// URL is its homepage, nil if not told.
+	URL *string
+	// PublicKey is the PEM of its JWT key, nil if it has none.
+	PublicKey *string
+	// Permissions are what it asks of an installation; nil if not told.
+	Permissions          map[string]string
+	CreatedAt, UpdatedAt time.Time
+}
+
+// Installation is an App's installation on an organisation.
+type Installation struct {
+	ID                   int64
+	AppID                int64
+	AppSlug, ClientID    string
+	Account              Account
+	Selection            string
+	Permissions          map[string]string
+	CreatedAt, UpdatedAt time.Time
+}
+
+const appColumns = `ap.id, ap.slug, ap.name, ap.description, o.id, o.kind, o.login, d.client_id, d.url, d.public_key,
+	d.permissions_told, ap.created_at, ap.updated_at`
+
+const appFrom = ` FROM apps ap JOIN actors o ON o.id = ap.owner_id JOIN app_details d ON d.app_id = ap.id`
+
+func (r *Reader) apps(ctx context.Context, cond string, args ...any) ([]App, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read App: %w", err)
+	}
+	type row struct {
+		a    App
+		told bool
+	}
+	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (row, error) {
+		var x row
+		var desc, url, key sql.NullString
+		var created, updated string
+		if err := rows.Scan(&x.a.ID, &x.a.Slug, &x.a.Name, &desc, &x.a.Owner.ID, &x.a.Owner.Kind, &x.a.Owner.Login,
+			&x.a.ClientID, &url, &key, &x.told, &created, &updated); err != nil {
+			return x, scanErr(err)
+		}
+		x.a.Description, x.a.URL, x.a.PublicKey = nullable(desc), nullable(url), nullable(key)
+		var err error
+		if x.a.CreatedAt, err = projection.ParseTime(created); err != nil {
+			return x, fmt.Errorf("%w: App created_at: %w", projection.ErrDatabase, err)
+		}
+		if x.a.UpdatedAt, err = projection.ParseTime(updated); err != nil {
+			return x, fmt.Errorf("%w: App updated_at: %w", projection.ErrDatabase, err)
+		}
+		return x, nil
+	}, `SELECT `+appColumns+appFrom+` WHERE `+cond+` ORDER BY ap.id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]App, len(rows))
+	for i, x := range rows {
+		if x.told {
+			if x.a.Permissions, err = levels(ctx, db, `SELECT name, level FROM app_permissions WHERE app_id = ? ORDER BY name`, x.a.ID); err != nil {
+				return nil, err
+			}
+		}
+		out[i] = x.a
+	}
+	return out, nil
+}
+
+// AppBySlug is the App with the slug, or ErrNotFound.
+func (r *Reader) AppBySlug(ctx context.Context, slug string) (App, error) {
+	apps, err := r.apps(ctx, `ap.slug_key = ?`, key(slug))
+	if err != nil {
+		return App{}, err
+	}
+	if len(apps) == 0 {
+		return App{}, fmt.Errorf("%w: App %q", ErrNotFound, slug)
+	}
+	return apps[0], nil
+}
+
+// AppByIssuer is the App a JWT's iss names: its ID, or its client ID
+// (GitHub takes either), or ErrNotFound.
+func (r *Reader) AppByIssuer(ctx context.Context, iss string) (App, error) {
+	cond, arg := `d.client_id = ?`, any(iss)
+	if id, err := strconv.ParseInt(iss, 10, 64); err == nil {
+		cond, arg = `ap.id = ?`, id
+	}
+	apps, err := r.apps(ctx, cond, arg)
+	if err != nil {
+		return App{}, err
+	}
+	if len(apps) == 0 {
+		return App{}, fmt.Errorf("%w: App %q", ErrNotFound, iss)
+	}
+	return apps[0], nil
+}
+
+func (r *Reader) installations(ctx context.Context, cond string, args ...any) ([]Installation, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read installation: %w", err)
+	}
+	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (Installation, error) {
+		var in Installation
+		var created, updated string
+		a, err := scanAccount(rows.Scan, &in.ID, &in.AppID, &in.AppSlug, &in.ClientID, &in.Selection, &created, &updated)
+		if err != nil {
+			return in, err
+		}
+		in.Account = a
+		if in.CreatedAt, err = projection.ParseTime(created); err != nil {
+			return in, fmt.Errorf("%w: installation created_at: %w", projection.ErrDatabase, err)
+		}
+		if in.UpdatedAt, err = projection.ParseTime(updated); err != nil {
+			return in, fmt.Errorf("%w: installation updated_at: %w", projection.ErrDatabase, err)
+		}
+		return in, nil
+	}, `SELECT `+accountColumns+`, i.id, ap.id, ap.slug, d.client_id, i.selection, i.created_at, i.updated_at
+		FROM installations i JOIN apps ap ON ap.id = i.app_id JOIN app_details d ON d.app_id = ap.id
+		JOIN actors a ON a.id = i.org_id
+		WHERE `+cond+` ORDER BY i.id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	for i := range rows {
+		if rows[i].Permissions, err = levels(ctx, db,
+			`SELECT name, level FROM installation_permissions WHERE installation_id = ? ORDER BY name`, rows[i].ID); err != nil {
+			return nil, err
+		}
+	}
+	return rows, nil
+}
+
+// AppInstallations are the App's installations, by ID.
+func (r *Reader) AppInstallations(ctx context.Context, slug string) ([]Installation, error) {
+	return r.installations(ctx, `ap.slug_key = ?`, key(slug))
+}
+
+// AppInstallation is the App's installation with the ID, or ErrNotFound.
+func (r *Reader) AppInstallation(ctx context.Context, slug string, id int64) (Installation, error) {
+	return one(r.installations(ctx, `ap.slug_key = ? AND i.id = ?`, key(slug), id))
+}
+
+// AppInstallationOn is the App's installation on an account (by login), or
+// ErrNotFound. The twin installs Apps on organisations only.
+func (r *Reader) AppInstallationOn(ctx context.Context, slug, account string) (Installation, error) {
+	return one(r.installations(ctx, `ap.slug_key = ? AND a.login_key = ?`, key(slug), key(account)))
+}
+
+// AppInstallationFor is the App's installation that covers the repository
+// "owner/name", or ErrNotFound.
+func (r *Reader) AppInstallationFor(ctx context.Context, slug, fullName string) (Installation, error) {
+	return one(r.installations(ctx, `ap.slug_key = ? AND EXISTS (SELECT 1 FROM repos r
+		WHERE r.full_name_key = ? AND r.owner_id = i.org_id
+			AND (i.selection = 'all' OR EXISTS (SELECT 1 FROM installation_repos ir WHERE ir.installation_id = i.id AND ir.repo_id = r.id)))`,
+		key(slug), key(fullName)))
+}
+
+// OrgInstallations are the installations on an organisation, by ID.
+func (r *Reader) OrgInstallations(ctx context.Context, org string) ([]Installation, error) {
+	return r.installations(ctx, `a.login_key = ?`, key(org))
+}
+
+// InstallationRepoIDs maps the names of repositories of the installation's
+// organisation to their IDs, for narrowing a token; a name not there is
+// absent.
+func (r *Reader) InstallationRepoIDs(ctx context.Context, installation int64) (map[string]int64, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read installation: %w", err)
+	}
+	type nr struct {
+		name string
+		id   int64
+	}
+	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (nr, error) {
+		var x nr
+		return x, scanErr(rows.Scan(&x.name, &x.id))
+	}, `SELECT r.name, r.id FROM repos r JOIN installations i ON i.org_id = r.owner_id WHERE i.id = ? ORDER BY r.id`, installation)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int64, len(rows))
+	for _, x := range rows {
+		out[key(x.name)] = x.id
+	}
+	return out, nil
+}
+
+func one[T any](rows []T, err error) (T, error) {
+	var zero T
+	if err != nil {
+		return zero, err
+	}
+	if len(rows) == 0 {
+		return zero, fmt.Errorf("%w: installation", ErrNotFound)
+	}
+	return rows[0], nil
+}
+
+// SeesApp reports whether the viewer may see the App (GET /apps/{slug},
+// GraphQL's node). The twin's Apps are all private, installable only on
+// their owner, and GitHub hides one from everyone else (test org, observed
+// by hand: 404). Believed: the App itself (its bot: a JWT or an installation
+// token) and its owner (the user, or an owner of the organisation) see it.
+func (r *Reader) SeesApp(ctx context.Context, v Viewer, a App) (bool, error) {
+	switch {
+	case v == "":
+		return false, nil
+	case key(string(v)) == key(a.Slug+"[bot]"):
+		return true, nil
+	case a.Owner.Kind == KindUser:
+		return key(string(v)) == key(a.Owner.Login), nil
+	}
+	o, err := r.Org(ctx, v, a.Owner.Login)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return o.ViewerIsOwner, nil
+}

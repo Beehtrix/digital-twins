@@ -828,3 +828,49 @@ func files(t *testing.T, dir string) map[string][]byte {
 	}
 	return out
 }
+
+// TestInstallationTokensClone: an installation token clones a private
+// repository with contents=read, and one narrowed to other repositories, or
+// without contents, can't; a public repository is anyone's (card 081,
+// believed).
+func TestInstallationTokensClone(t *testing.T) {
+	t.Parallel()
+	g := newGitTwin(t)
+	var inst int64
+	for line := range strings.Lines(string(world.BaseJSONL())) {
+		var ev struct {
+			Seq  int64  `json:"seq"`
+			Type string `json:"type"`
+		}
+		if err := json.Unmarshal([]byte(line), &ev); err != nil {
+			t.Fatal(err)
+		}
+		if ev.Type == "app_installed" {
+			inst = ev.Seq
+		}
+	}
+	events := fmt.Sprintf(`{"actor":"twin","type":"token_issued","payload":{"token":"narrow","login":%q,"installation":%d,"repositories":["api"]}}
+{"actor":"twin","type":"token_issued","payload":{"token":"no-contents","login":%q,"installation":%d,"permissions":{"metadata":"read"}}}`,
+		world.AppBot, inst, world.AppBot, inst)
+	if status, body := g.do(http.MethodPost, "/_twin/events", "", []byte(events)); status != http.StatusOK {
+		t.Fatalf("append: %d %v", status, body)
+	}
+	for _, c := range []struct {
+		name, repo, token string
+		ok                bool
+	}{
+		{"the whole installation, private", "acme/ops", world.AppToken, true},
+		{"narrowed elsewhere, private", "acme/ops", "narrow", false},
+		{"narrowed to it", "acme/api", "narrow", true},
+		{"without contents, private", "acme/ops", "no-contents", false},
+		{"without contents, public", "acme/api", "no-contents", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			out, err := runGit(t, t.TempDir(), "ls-remote", g.remote(c.repo, c.token))
+			if (err == nil) != c.ok || (!c.ok && !strings.Contains(out, "not found")) {
+				t.Errorf("ok %v, output:\n%s", err == nil, out)
+			}
+		})
+	}
+}

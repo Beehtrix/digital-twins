@@ -82,6 +82,12 @@ func (r *Reader) Owner(ctx context.Context, login string) (Account, error) {
 	return r.account(ctx, fmt.Sprintf("account %q", login), `a.login_key = ? AND a.kind IN ('User', 'Organization')`, key(login))
 }
 
+// Bot is an App's bot by its login ("slug[bot]"), or ErrNotFound (card 081:
+// GET /users/{slug}[bot]).
+func (r *Reader) Bot(ctx context.Context, login string) (Account, error) {
+	return r.account(ctx, fmt.Sprintf("bot %q", login), `a.login_key = ? AND a.kind = 'Bot'`, key(login))
+}
+
 // AccountByID returns the account with the database ID if its kind is one of
 // kinds, or ErrNotFound. Node IDs resolve through it.
 func (r *Reader) AccountByID(ctx context.Context, id int64, kinds ...string) (Account, error) {

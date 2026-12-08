@@ -142,6 +142,8 @@ Observed 2026-11-29 against `ghtwin-lab` as `admin`, `alpha`, `charlie` (the non
 
 An App's bot is treated as believed everywhere: a non-member of the organisation for the profile tiers, the `members` permission for concealed members, 403 on `/user` and the routes that are the user's own, and no `administration` for invitations and outside collaborators.
 
+**Installation tokens (card 081).** Each operation names the installation permissions it accepts in [`accepted_permissions.txt`](../internal/github/rest/accepted_permissions.txt) (from GitHub's permissions page: any one set will do, a higher level covers a lower one, and `metadata` read is always held). An installation token without them gets **403** "Resource not accessible by integration" with `X-Accepted-GitHub-Permissions` naming the sets; every answer an installation token gets carries the header. A token narrowed to some repositories ([server: Apps](server.md#apps)) gets a 404 for a private repository outside them and a 403 for a write to a public one, and a list across repositories (`/orgs/{org}/repos`, a team's or a user's repositories, stars and watching) is "not implemented". The App's own routes (`/app`, `/app/installations...`, the installation lookups) take the App's JWT, not a token. All of this is believed ([record App auth](../tasks/backlog/record-app-auth.md)).
+
 ## Pagination and the `Link` header
 
 `page` and `per_page` are offsets over the same deterministic order as GraphQL's keyset pages (`PageArgs.Offset`), so REST shows its own duplicates and gaps under change. Observed 2026-11-29 on five-row listings:

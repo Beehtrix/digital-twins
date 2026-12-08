@@ -73,6 +73,9 @@ Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields 
 | `repo_invitations` | Pending repository invitations (card 036) | Accepting moves the row into `collaborations`; `expired` is computed at the read clock |
 | `repo_permissions` | Effective permission of each user and bot on each repository, at least read | Derived. The viewer join for every read. A public repository gives everyone a row, so a row means "can read", not "is related": use `RepoFilter.Related` and `Installed` for that |
 | `apps`, `installations`, `installation_repos`, `installation_permissions` | Apps and their installations |  |
+| `app_details`, `app_permissions` | An App's client ID, homepage, JWT public key and the permissions it asks for (card 081, `schema_app.go`) | No `public_key`: the App can't authenticate |
+| `installation_tokens`, `installation_token_permissions`, `installation_token_repos` | A bot's token's installation, expiry and narrowing (card 081) | A token not narrowed has the installation's permissions as they are now. A token whose installation is gone finds none and is no credential |
+| `revoked_tokens` | `token_revoked` (card 081) | A revoked token is never a credential again |
 | `blocks` | The blocks in force, by an organisation or a user (card 078) | `seq` orders the lists. Applying `user_blocked` also deletes the grants and invitations the block takes ([domain](domain.md#blocks)) |
 | `stars`, `subscriptions` | A user's star on a repository, and their watch or ignore (card 069, `apply_star.go`) | The ID is the event's sequence (a subscription's moves with each change); counts are counted at read time, never stored (`read_star.go`: `StarCounts`, `Stargazers`, `StarredRepos`, `HasStarred`, `ViewerSubscription`, `Watchers`, `WatchedRepos`). Both cascade with the repository |
 

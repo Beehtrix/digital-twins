@@ -423,13 +423,13 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 
 | Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `GET /orgs/{org}/members` | 200, all (public and concealed; observed) | 200, all (observed) | 200, public only (?) | 200, public only: an empty list (observed) | 200, public only: an empty list (observed) | 200, all (?) | 200, public only (?) |
-| `GET /orgs/{org}/public_members` | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
+| `GET /orgs/{org}/members` | 200, all (public and concealed; observed) | 200, all (observed) | 200, public only (?) | 200, public only: an empty list (observed) | 200, public only: an empty list (observed) | 200, all, with `members` read (believed, card 081) | **403** "Resource not accessible by integration" with `X-Accepted-GitHub-Permissions: members=read` (believed, card 081) |
+| `GET /orgs/{org}/public_members` | 200 | 200 | 200 | 200 | 200 | 200 | 403, as above (believed: GitHub's permissions page lists it under `members`) |
 | `GET /orgs/{org}/members/{user}` | 204 or 404 (observed) | 204 or 404 (observed) | 302 to `/organizations/{id}/public_members/{user}` (?) | **302** to the same, even for a user that exists and is no member (observed); about themselves, the 404 (captured 2026-12-01) | **302** (observed) | 204 or 404 (?) | 302 (?) |
-| `GET /orgs/{org}/memberships/{user}` | 200 (observed) | 200 (observed) | 403 (?) | **403** "You must be a member of `{org}` to see membership information for `{user}`." for a user that exists, 404 for one that doesn't (observed) | **401** `Requires authentication` (observed) | 200 (?) | 403 (?) |
+| `GET /orgs/{org}/memberships/{user}` | 200 (observed) | 200 (observed) | 403 (?) | **403** "You must be a member of `{org}` to see membership information for `{user}`." for a user that exists, 404 for one that doesn't (observed) | **401** `Requires authentication` (observed) | 200 (?) | 403 "Resource not accessible by integration" (believed, card 081) |
 | `GET /orgs/{org}/invitations` (pending) | 200 (observed) | **403** "You must be an admin to view organization pending invitations." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
 | `GET /orgs/{org}/outside_collaborators` | 200 (observed); lists an accepted invitee, not a pending one (captured); `filter=2fa_disabled` `[]` on the lab, where everyone has two-factor (captured) | **403** "You must be an owner of this organization to list outside collaborators." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
-| GraphQL `membersWithRole` | all, `hasTwoFactorEnabled` set | all (observed 2026-11-29, as a plain member), `hasTwoFactorEnabled` null | public only (?) | public only: an empty connection, not an error (observed; no membership of the test org is public) | 403 | all, with the `members` permission (?) | public only (?) |
+| GraphQL `membersWithRole` | all, `hasTwoFactorEnabled` set | all (observed 2026-11-29, as a plain member), `hasTwoFactorEnabled` null | public only (?) | public only: an empty connection, not an error (observed; no membership of the test org is public) | 403 | all, with the `members` permission (believed, card 081) | `FORBIDDEN` "Resource not accessible by integration" on the field, the rest of the data served (believed, card 081) |
 | GraphQL `pendingMembers` | list | `INSUFFICIENT_SCOPES` without `admin:org` (captured); behind an abstract fragment a connection, not an error (captured; the same list, believed) | as a member (?) | as a member (?) | 403 | `FORBIDDEN` (?) | as a member (?) |
 
 **Repositories**
@@ -462,6 +462,7 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 | Read | Owner | Member | Outside collab. | Non-member | Anonymous (REST) | App, permitted | App, not permitted |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `GET /users/{user}` | 200 (observed) | 200 | 200 | 200 (observed) | 200 (observed) | 200 | 200 |
+| `GET /users/{app-slug}[bot]` | 200, the bot (believed, card 081) | 200 | 200 | 200 | 200 | 200 | 200 |
 | `GET /user`, `viewer` | the user (observed) | the user | the user | the user (observed) | 401 on REST (observed), 403 on GraphQL | 403 on REST; on GraphQL `FORBIDDEN` "Resource not accessible by integration" and `data: null` (?) | same |
 | `GET /user/orgs`, `GET /user/memberships/orgs`, GraphQL `viewer.organizations` | includes the org | includes the org (observed) | excludes the org (?) | excludes the org (observed); **a pending invitee has no `/user/orgs` entry but a `state: "pending"` membership in `/user/memberships/orgs`** (observed) | 401 (observed) | 403 (?) | 403 |
 | GraphQL `user(login).organizations` | the user's visible memberships | a fellow member sees a concealed membership (observed) | public memberships | public memberships only (observed) | 403 | (?) | (?) |
@@ -621,7 +622,7 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 29. `GET /installation/repositories`: the exact body (`total_count`, `repository_selection`?), ordering, pagination. **REST observed 2026-11-29**: a user's token is a 403 and no token a 401, with the messages in [REST organisation domain](rest-organisation.md#what-each-viewer-gets); the body for an installation token is still open (the twin serves `total_count`, `repository_selection` and `repositories`, from the spec).
 30. The `permissions` object and `viewerPermission` (schema says null) for an installation, on public and private repos. Does `X-Accepted-GitHub-Permissions` appear on these routes?
 31. Which org full-detail fields the App sees (does Administration or "Organization plan" read unlock them?), and whether it sees concealed members and pending invitations.
-32. Which of the `?` cells for "App, not permitted" are right. This needs a narrower App; the reader can't show them ([backlog](../tasks/backlog/github-app-auth.md)).
+32. Which of the `?` cells for "App, not permitted" are right. Card 081 answers them from GitHub's per-operation permissions (each operation's `X-Accepted-GitHub-Permissions`: a 403 "Resource not accessible by integration" on REST, `FORBIDDEN` on the GraphQL field), not from the user-viewer tiers the cells guessed; a narrower App would confirm them ([backlog](../tasks/backlog/github-app-auth.md), [record App auth](../tasks/backlog/record-app-auth.md)).
 
 **Any viewer**
 

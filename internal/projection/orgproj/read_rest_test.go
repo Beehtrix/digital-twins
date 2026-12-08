@@ -376,11 +376,11 @@ func TestInstallationRepos(t *testing.T) {
 
 	// The installation: builder is on api only. A public repository is
 	// readable by its bot but not one it is installed on.
-	p, sel, err := rd.InstallationRepos(ctx, "builder[bot]", tenRows())
+	p, sel, err := rd.InstallationRepos(ctx, "builder[bot]", nil, tenRows())
 	if err != nil || sel != "selected" || !slices.Equal(pluck(p.Items, func(r orgproj.Repo) string { return r.FullName() }), []string{"acme/api"}) || p.Total != 1 {
 		t.Errorf("InstallationRepos = %v %q, %v", p.Items, sel, err)
 	}
-	if _, _, err := rd.InstallationRepos(ctx, "alice", tenRows()); !errors.Is(err, orgproj.ErrNotFound) {
+	if _, _, err := rd.InstallationRepos(ctx, "alice", nil, tenRows()); !errors.Is(err, orgproj.ErrNotFound) {
 		t.Errorf("a user has no installation: %v", err)
 	}
 	if k, err := rd.ViewerKind(ctx, "builder[bot]"); err != nil || k != orgproj.KindBot {

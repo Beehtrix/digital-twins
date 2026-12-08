@@ -62,7 +62,7 @@ The 114 unimplemented REST operations are split exactly across 064 to 081, and t
 | [078](../ready/078-blocks.md) | Blocks, reads and writes | 072 | yes, for the writes |
 | [079](../ready/079-social-writes.md) | Star, watch and follow writes, 7 mutations | 068, 069, 072 | yes, to record |
 | [080](../ready/080-profile-writes.md) | Profile, key, social account, email-visibility and status writes | 067, 068, 072 | yes, to record |
-| [081](../ready/081-apps.md) | Apps: JWTs, installation tokens, permissions, 10 operations | 072 | yes, for recordings (needs 048) |
+| [081](../done/081-apps.md) | Apps: JWTs, installation tokens, permissions, 10 operations | 072 | yes, for recordings (needs 048) |
 | [082](../ready/082-repository-graphql-fields.md) | Remaining `Repository` GraphQL fields | 066, 069, 074 | no |
 | [083](../ready/083-account-graphql-fields.md) | Remaining `Organization`, `User`, `Query` GraphQL fields | 065, 067, 068, 070, 080, 081 | no |
 | [084](../ready/084-milestone-one-check.md) | Check MET; update milestones.md | all, plus 048 and 049 | yes |

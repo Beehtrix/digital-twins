@@ -215,7 +215,7 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 	}
 	v := viewerOf(ctx)
 	var found model.Node
-	switch kind { //nolint:exhaustive // an App's ID and a type the twin lacks are both not found (default)
+	switch kind { //nolint:exhaustive // a type the twin lacks is not found (default)
 	case ids.User:
 		found, err = r.accountNode(ctx, v, n)
 	case ids.Organization:
@@ -241,7 +241,9 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 		found, err = r.publicKeyNode(ctx, n)
 	case ids.Topic:
 		found, err = r.topicNode(ctx, n)
-	default: // an App's ID, or a type the twin doesn't have
+	case ids.App: // card 081
+		found, err = r.appNode(ctx, n)
+	default: // a type the twin doesn't have
 		err = orgproj.ErrNotFound
 	}
 	if err != nil {

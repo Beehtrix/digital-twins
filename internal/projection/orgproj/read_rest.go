@@ -452,13 +452,14 @@ func (r *Reader) ViewerKind(ctx context.Context, v Viewer) (string, error) {
 	return kinds[0], nil
 }
 
-// InstallationRepos lists the repositories an App's bot can access through
-// its installations, ordered by repository ID (believed), and the repository
-// selection of those installations: "all" if every one covers all
-// repositories, else "selected" (believed; a token belongs to one
-// installation on GitHub and the twin can't tell which). ErrNotFound if the
-// viewer isn't a bot with an installation.
-func (r *Reader) InstallationRepos(ctx context.Context, bot Viewer, page projection.PageArgs) (projection.Paged[Repo], string, error) {
+// InstallationRepos lists the repositories an installation token reaches,
+// ordered by repository ID (believed), and its installation's repository
+// selection: the grant's installation's, narrowed to the grant's
+// repositories if it was. A bot's token without a grant (a test's
+// auth.WithViewer) reaches all its installations', with "all" if every one
+// covers all repositories, else "selected". ErrNotFound if the viewer isn't
+// a bot with an installation.
+func (r *Reader) InstallationRepos(ctx context.Context, bot Viewer, g *Grant, page projection.PageArgs) (projection.Paged[Repo], string, error) {
 	db, err := r.p.Read(ctx)
 	if err != nil {
 		return projection.Paged[Repo]{}, "", fmt.Errorf("read installation: %w", err)
@@ -480,7 +481,14 @@ func (r *Reader) InstallationRepos(ctx context.Context, bot Viewer, page project
 			selection = "selected"
 		}
 	}
-	repos, err := r.VisibleRepos(ctx, bot, RepoQuery{Sort: SortID, Filter: RepoFilter{Installed: true}, Page: page})
+	f := RepoFilter{Installed: true}
+	if g != nil {
+		f.Installation, f.Only, selection = g.Installation, g.Repos, g.Selection
+		if g.Narrowed() {
+			selection = "selected" // believed: a narrowed token's selection is its own
+		}
+	}
+	repos, err := r.VisibleRepos(ctx, bot, RepoQuery{Sort: SortID, Filter: f, Page: page})
 	if err != nil {
 		return projection.Paged[Repo]{}, "", err
 	}

@@ -56,12 +56,6 @@ type Viewer = orgproj.Viewer
 // IsBot reports whether v is an App's bot (its installation token).
 func IsBot(v Viewer) bool { return strings.HasSuffix(string(v), orgdomain.BotSuffix) }
 
-// MayWrite is the one rule, shared by REST's and GraphQL's write gates
-// (rest's service.writeGate, graphql's Resolver.writeGate), for whether a
-// caller may write at all: an App's bot may not, because the twin's Apps
-// have no permissions yet. Card 081 replaces it with the App's permissions.
-func MayWrite(v Viewer) bool { return !IsBot(v) }
-
 // Credential is the caller's token: the viewer, and a user's OAuth scopes.
 // The anonymous caller's is the zero Credential.
 type Credential = orgproj.Credential
@@ -130,16 +124,13 @@ func (a *Authenticator) Resolve(r *http.Request) (Credential, error) {
 	return a.Credential(r.Context(), strings.TrimSpace(token))
 }
 
-// Token is the viewer a token was issued to, or ErrBadCredentials if nobody
-// issued it (an empty token included). Git sends its token another way
-// (internal/github/gitserve), so it looks the token up here.
-func (a *Authenticator) Token(ctx context.Context, token string) (Viewer, error) {
-	c, err := a.Credential(ctx, token)
-	return c.Viewer, err
-}
-
 // Credential is the token's credential, or ErrBadCredentials if nobody
-// issued it.
+// issued it (or it was revoked, or its installation is gone). Git sends its
+// token another way (internal/github/gitserve), so it looks the token up
+// here.
+//
+// An installation token past its expiry is refused the same way: GitHub's
+// docs say an expired token is a 401 (believed to be this one).
 func (a *Authenticator) Credential(ctx context.Context, token string) (Credential, error) {
 	c, err := a.tokens.CredentialForToken(ctx, token)
 	switch {
@@ -147,6 +138,9 @@ func (a *Authenticator) Credential(ctx context.Context, token string) (Credentia
 		return Credential{}, ErrBadCredentials
 	case err != nil:
 		return Credential{}, fmt.Errorf("resolve token: %w", err)
+	}
+	if g := c.Installation; g != nil && g.ExpiresAt != nil && !a.clock.Now().Before(*g.ExpiresAt) {
+		return Credential{}, ErrBadCredentials
 	}
 	return c, nil
 }

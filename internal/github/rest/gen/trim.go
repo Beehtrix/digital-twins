@@ -394,6 +394,9 @@ func cutSchema(schema *object, f fieldSet, later []*object) error {
 		}
 		if p, err := props.child(name); err == nil {
 			tidyProperty(p)
+			if slices.Contains(localTimes[f.schema], name) {
+				p.del("format")
+			}
 			if slices.Contains(f.nullable, name) {
 				if err := markNullable(p); err != nil {
 					return fmt.Errorf("%w: %s.%s", err, f.schema, name)
@@ -413,6 +416,14 @@ func cutSchema(schema *object, f fieldSet, later []*object) error {
 		schema.set("required", kept)
 	}
 	return nil
+}
+
+// localTimes are date-time properties GitHub renders with milliseconds and
+// a local offset ("2026-11-28T14:57:57.000+11:00"; captured: org-users 023
+// for an installation), which ogen's time.Time would re-render: plain
+// strings here, so the twin sends what it means to (localTimestamp).
+var localTimes = map[string][]string{ //nolint:gochecknoglobals // a constant table
+	"installation": {"created_at", "updated_at"},
 }
 
 // markNullable lets a property be null. A scalar says so itself; a $ref to a
@@ -442,11 +453,46 @@ func markNullable(p *object) error {
 //   - GitHub's schema defaults (has_downloads: true) would make ogen's decoder
 //     fill a field the twin left out: the filler this project refuses to send.
 //     A field is set or it isn't there.
+//   - An account that may be an enterprise (an App's owner, an
+//     installation's account: anyOf or oneOf simple-user and enterprise) is
+//     a simple-user: the twin models no enterprises, and ogen can't generate
+//     that anyOf (card 081). Nullable stays, as markNullable writes it.
 func tidyProperty(p *object) {
 	if p.str("format") == "uri" {
 		p.del("format")
 	}
 	p.del("default")
+	dropEnterprise(p)
+}
+
+const enterpriseRef = "#/components/schemas/enterprise"
+
+func dropEnterprise(p *object) {
+	for _, key := range []string{"anyOf", "oneOf"} {
+		v, ok := p.get(key)
+		if !ok {
+			continue
+		}
+		list, _ := v.([]any)
+		var kept []any
+		dropped := false
+		for _, b := range list {
+			if o, ok := b.(*object); ok && o.str("$ref") == enterpriseRef {
+				dropped = true
+				continue
+			}
+			kept = append(kept, b)
+		}
+		if !dropped || len(kept) != 1 {
+			continue
+		}
+		p.del(key)
+		if nullable, _ := p.get("nullable"); nullable == true {
+			p.set("allOf", kept)
+		} else if o, ok := kept[0].(*object); ok {
+			p.set("$ref", o.str("$ref"))
+		}
+	}
 }
 
 // removedLater reports whether a later version's description no longer has a

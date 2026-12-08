@@ -79,7 +79,7 @@ func base(t *testing.T) *world {
 	w.do("alice", orgdomain.AppRegistered{Slug: "builder", Name: "Builder", Owner: "acme"})
 	w.do("alice", orgdomain.AppInstalled{
 		App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"api"},
-		Permissions: map[string]string{"metadata": "read", "pull_requests": "write"},
+		Permissions: map[string]string{"contents": "write", "metadata": "read", "pull_requests": "write"},
 	})
 	return w
 }
@@ -91,7 +91,7 @@ type step struct {
 
 // story continues base with one event of every remaining type.
 func story() []step {
-	return []step{
+	return append([]step{
 		// Card 068's first, so the key's ID is base's 11 events and four more.
 		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "alice"}},
 		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "acme"}},
@@ -148,9 +148,17 @@ func story() []step {
 		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Ignored}},
 		{"alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
+	}, tokenSteps()...)
+}
+
+// tokenSteps issue tokens, a user's, the harness's and a bot's, and revoke
+// one.
+func tokenSteps() []step {
+	return []step{
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
+		{orgdomain.HarnessActor, orgdomain.TokenRevoked{Token: "bob-token"}},
 	}
 }
 
@@ -377,6 +385,9 @@ func appRejections() []rejection {
 		{"duplicate slug", "alice", orgdomain.AppRegistered{Slug: "builder", Name: "x", Owner: "alice"}, eventlog.ErrExists},
 		{"app for someone else", "alice", orgdomain.AppRegistered{Slug: "mine", Name: "x", Owner: "bob"}, eventlog.ErrNotAllowed},
 		{"app for an org you don't own", "bob", orgdomain.AppRegistered{Slug: "mine", Name: "x", Owner: "acme"}, eventlog.ErrNotAllowed},
+		{"an App's homepage is a URL", "alice", orgdomain.AppRegistered{Slug: "mine", Name: "x", Owner: "alice", URL: "example.com"}, eventlog.ErrInvalid},
+		{"an App's key is a public key", "alice", orgdomain.AppRegistered{Slug: "mine", Name: "x", Owner: "alice", PublicKey: "not a key"}, eventlog.ErrInvalid},
+		{"an App's permission level", "alice", orgdomain.AppRegistered{Slug: "mine", Name: "x", Owner: "alice", Permissions: map[string]string{"issues": "own"}}, eventlog.ErrInvalid},
 		{"install an unknown app", "alice", orgdomain.AppInstalled{App: "nope", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrReference},
 		{"install twice", "alice", orgdomain.AppInstalled{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}, eventlog.ErrExists},
 		{"only owners install", "bob", orgdomain.AppUninstalled{App: "builder", Org: "acme"}, eventlog.ErrNotAllowed},
@@ -392,7 +403,11 @@ func appRejections() []rejection {
 	}
 }
 
+// builderInstallation is base's installation of builder: the eleventh event.
+const builderInstallation = 11
+
 func tokenRejections() []rejection {
+	later, earlier := start().Add(24*time.Hour), start()
 	return []rejection{
 		{"empty token", "alice", orgdomain.TokenIssued{Token: "", Login: "alice", Scopes: []string{"repo"}}, eventlog.ErrInvalid},
 		{"a token with a space", "alice", orgdomain.TokenIssued{Token: "two words", Login: "alice", Scopes: []string{"repo"}}, eventlog.ErrInvalid},
@@ -409,6 +424,17 @@ func tokenRejections() []rejection {
 		{"a bad client ID", "alice", orgdomain.TokenIssued{Token: "t", Login: "alice", Scopes: []string{}, OAuthClientID: "not an id"}, eventlog.ErrInvalid},
 		{"a bot's token with scopes", orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Scopes: []string{"repo"}}, eventlog.ErrInvalid},
 		{"a bot's token with a client ID", orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", OAuthClientID: "178c6fc778ccc68e1d6a"}, eventlog.ErrInvalid},
+		{"the App's own token without its installation", "builder[bot]", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", ExpiresAt: &later}, eventlog.ErrInvalid},
+		{"the App's own token without an expiry", "builder[bot]", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Installation: builderInstallation}, eventlog.ErrInvalid},
+		{"a token dead when issued", "builder[bot]", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Installation: builderInstallation, ExpiresAt: &earlier}, eventlog.ErrInvalid},
+		{"an installation that isn't there", orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Installation: 999}, eventlog.ErrReference},
+		{"a repository outside the selection", "builder[bot]", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Installation: builderInstallation, ExpiresAt: &later, Repositories: []string{"web"}}, eventlog.ErrNotAllowed},
+		{"a repository that isn't there", "builder[bot]", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Installation: builderInstallation, ExpiresAt: &later, Repositories: []string{"nope"}}, eventlog.ErrReference},
+		{"more than the installation holds", "builder[bot]", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Installation: builderInstallation, ExpiresAt: &later, Permissions: map[string]string{"issues": "read"}}, eventlog.ErrNotAllowed},
+		{"a write the installation only reads", "builder[bot]", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Installation: builderInstallation, ExpiresAt: &later, Permissions: map[string]string{"metadata": "write"}}, eventlog.ErrNotAllowed},
+		{"a user's token with an installation", "alice", orgdomain.TokenIssued{Token: "t", Login: "alice", Scopes: []string{}, Installation: builderInstallation}, eventlog.ErrInvalid},
+		{"another bot issuing", "alice", orgdomain.TokenIssued{Token: "t", Login: "builder[bot]", Installation: builderInstallation, ExpiresAt: &later}, eventlog.ErrNotAllowed},
+		{"revoking a token nobody issued", orgdomain.HarnessActor, orgdomain.TokenRevoked{Token: "nope"}, eventlog.ErrReference},
 	}
 }
 

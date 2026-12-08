@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
-	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
@@ -35,10 +34,11 @@ func repoTopicModel(repoID int64, t orgproj.RepoTopic) *model.RepositoryTopic {
 
 // viewerCanUpdateTopics is whether the viewer may replace the repository's
 // topics: a user with maintain on a repository that isn't archived, as
-// orgdomain.RepoTopicsReplaced allows, past the write gate (auth.MayWrite:
-// an App's bot can't write yet, card 081).
+// orgdomain.RepoTopicsReplaced allows. An App's bot is answered from its
+// permission on the repository, which its installation gives (believed: the
+// write gate's administration=write isn't checked here, card 081).
 func viewerCanUpdateTopics(r orgproj.Repo, viewer orgproj.Viewer) bool {
-	return viewer != "" && auth.MayWrite(viewer) && !r.Archived && r.Permission.AtLeast(orgdomain.Maintain)
+	return viewer != "" && !r.Archived && r.Permission.AtLeast(orgdomain.Maintain)
 }
 
 // RepositoryTopics are the repository's topics in the order they were

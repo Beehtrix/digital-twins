@@ -638,6 +638,5311 @@ func (s *ActivityListWatchersForRepoOKHeaders) SetResponse(val []SimpleUser) {
 	s.Response = val
 }
 
+// The permissions granted to the fine-grained access token.
+// Ref: #/components/schemas/app-permissions
+type AppPermissions struct {
+	// The level of permission to grant the access token for GitHub Actions workflows, workflow runs, and
+	// artifacts.
+	Actions OptAppPermissionsActions `json:"actions"`
+	// The level of permission to grant the access token for repository creation, deletion, settings,
+	// teams, and collaborators creation.
+	Administration OptAppPermissionsAdministration `json:"administration"`
+	// The level of permission to grant the access token to create and retrieve build artifact metadata
+	// records.
+	ArtifactMetadata OptAppPermissionsArtifactMetadata `json:"artifact_metadata"`
+	// The level of permission to create and retrieve the access token for repository attestations.
+	Attestations OptAppPermissionsAttestations `json:"attestations"`
+	// The level of permission to grant the access token for checks on code.
+	Checks OptAppPermissionsChecks `json:"checks"`
+	// The level of permission to grant the access token to view and manage code quality data.
+	CodeQuality OptAppPermissionsCodeQuality `json:"code_quality"`
+	// The level of permission to grant the access token to create, edit, delete, and list Codespaces.
+	Codespaces OptAppPermissionsCodespaces `json:"codespaces"`
+	// The level of permission to grant the access token for repository contents, commits, branches,
+	// downloads, releases, and merges.
+	Contents OptAppPermissionsContents `json:"contents"`
+	// The level of permission to grant the access token to manage Dependabot secrets.
+	DependabotSecrets OptAppPermissionsDependabotSecrets `json:"dependabot_secrets"`
+	// The level of permission to grant the access token for deployments and deployment statuses.
+	Deployments OptAppPermissionsDeployments `json:"deployments"`
+	// The level of permission to grant the access token for discussions and related comments and labels.
+	Discussions OptAppPermissionsDiscussions `json:"discussions"`
+	// The level of permission to grant the access token for managing repository environments.
+	Environments OptAppPermissionsEnvironments `json:"environments"`
+	// The level of permission to grant the access token for issues and related comments, assignees,
+	// labels, and milestones.
+	Issues OptAppPermissionsIssues `json:"issues"`
+	// The level of permission to grant the access token to manage the merge queues for a repository.
+	MergeQueues OptAppPermissionsMergeQueues `json:"merge_queues"`
+	// The level of permission to grant the access token to search repositories, list collaborators, and
+	// access repository metadata.
+	Metadata OptAppPermissionsMetadata `json:"metadata"`
+	// The level of permission to grant the access token for packages published to GitHub Packages.
+	Packages OptAppPermissionsPackages `json:"packages"`
+	// The level of permission to grant the access token to retrieve Pages statuses, configuration, and
+	// builds, as well as create new builds.
+	Pages OptAppPermissionsPages `json:"pages"`
+	// The level of permission to grant the access token for pull requests and related comments, assignees,
+	// labels, milestones, and merges.
+	PullRequests OptAppPermissionsPullRequests `json:"pull_requests"`
+	// The level of permission to grant the access token to view and edit custom properties for a
+	// repository, when allowed by the property.
+	RepositoryCustomProperties OptAppPermissionsRepositoryCustomProperties `json:"repository_custom_properties"`
+	// The level of permission to grant the access token to manage the post-receive hooks for a repository.
+	RepositoryHooks OptAppPermissionsRepositoryHooks `json:"repository_hooks"`
+	// The level of permission to grant the access token to manage repository projects, columns, and cards.
+	RepositoryProjects OptAppPermissionsRepositoryProjects `json:"repository_projects"`
+	// The level of permission to grant the access token to view and manage secret scanning alerts.
+	SecretScanningAlerts OptAppPermissionsSecretScanningAlerts `json:"secret_scanning_alerts"`
+	// The level of permission to grant the access token to manage repository secrets.
+	Secrets OptAppPermissionsSecrets `json:"secrets"`
+	// The level of permission to grant the access token to view and manage security events like code
+	// scanning alerts.
+	SecurityEvents OptAppPermissionsSecurityEvents `json:"security_events"`
+	// The level of permission to grant the access token to manage just a single file.
+	SingleFile OptAppPermissionsSingleFile `json:"single_file"`
+	// The level of permission to grant the access token for commit statuses.
+	Statuses OptAppPermissionsStatuses `json:"statuses"`
+	// The level of permission to grant the access token to manage Dependabot alerts.
+	VulnerabilityAlerts OptAppPermissionsVulnerabilityAlerts `json:"vulnerability_alerts"`
+	// The level of permission to grant the access token to update GitHub Actions workflow files.
+	Workflows OptAppPermissionsWorkflows `json:"workflows"`
+	// The level of permission to grant the access token to view and edit custom properties for an
+	// organization, when allowed by the property.
+	CustomPropertiesForOrganizations OptAppPermissionsCustomPropertiesForOrganizations `json:"custom_properties_for_organizations"`
+	// The level of permission to grant the access token for organization teams and members.
+	Members OptAppPermissionsMembers `json:"members"`
+	// The level of permission to grant the access token to manage access to an organization.
+	OrganizationAdministration OptAppPermissionsOrganizationAdministration `json:"organization_administration"`
+	// The level of permission to grant the access token for custom repository roles management.
+	OrganizationCustomRoles OptAppPermissionsOrganizationCustomRoles `json:"organization_custom_roles"`
+	// The level of permission to grant the access token for custom organization roles management.
+	OrganizationCustomOrgRoles OptAppPermissionsOrganizationCustomOrgRoles `json:"organization_custom_org_roles"`
+	// The level of permission to grant the access token for repository custom properties management at the
+	// organization level.
+	OrganizationCustomProperties OptAppPermissionsOrganizationCustomProperties `json:"organization_custom_properties"`
+	// The level of permission to grant the access token for managing access to GitHub Copilot for members
+	// of an organization with a Copilot Business subscription. This property is in public preview and is
+	// subject to change.
+	OrganizationCopilotSeatManagement OptAppPermissionsOrganizationCopilotSeatManagement `json:"organization_copilot_seat_management"`
+	// The level of permission to grant the access token to view and manage Copilot cloud agent settings
+	// for an organization.
+	OrganizationCopilotAgentSettings OptAppPermissionsOrganizationCopilotAgentSettings `json:"organization_copilot_agent_settings"`
+	// The level of permission to grant the access token to make Copilot requests billed to the
+	// organization where the app is installed. This property is in public preview and is subject to
+	// change.
+	OrganizationCopilotRequests OptAppPermissionsOrganizationCopilotRequests `json:"organization_copilot_requests"`
+	// The level of permission to grant the access token for managing external custom properties for
+	// repositories in an organization.
+	OrganizationExternalPropertiesForRepos OptAppPermissionsOrganizationExternalPropertiesForRepos `json:"organization_external_properties_for_repos"`
+	// The level of permission to grant the access token to view and manage announcement banners for an
+	// organization.
+	OrganizationAnnouncementBanners OptAppPermissionsOrganizationAnnouncementBanners `json:"organization_announcement_banners"`
+	// The level of permission to grant the access token to view events triggered by an activity in an
+	// organization.
+	OrganizationEvents OptAppPermissionsOrganizationEvents `json:"organization_events"`
+	// The level of permission to grant the access token to manage the post-receive hooks for an
+	// organization.
+	OrganizationHooks OptAppPermissionsOrganizationHooks `json:"organization_hooks"`
+	// The level of permission to grant the access token for viewing and managing fine-grained personal
+	// access token requests to an organization.
+	OrganizationPersonalAccessTokens OptAppPermissionsOrganizationPersonalAccessTokens `json:"organization_personal_access_tokens"`
+	// The level of permission to grant the access token for viewing and managing fine-grained personal
+	// access tokens that have been approved by an organization.
+	OrganizationPersonalAccessTokenRequests OptAppPermissionsOrganizationPersonalAccessTokenRequests `json:"organization_personal_access_token_requests"`
+	// The level of permission to grant the access token for viewing an organization's plan.
+	OrganizationPlan OptAppPermissionsOrganizationPlan `json:"organization_plan"`
+	// The level of permission to grant the access token to manage organization projects and projects
+	// public preview (where available).
+	OrganizationProjects OptAppPermissionsOrganizationProjects `json:"organization_projects"`
+	// The level of permission to grant the access token for organization packages published to GitHub
+	// Packages.
+	OrganizationPackages OptAppPermissionsOrganizationPackages `json:"organization_packages"`
+	// The level of permission to grant the access token to manage organization secrets.
+	OrganizationSecrets OptAppPermissionsOrganizationSecrets `json:"organization_secrets"`
+	// The level of permission to grant the access token to view and manage GitHub Actions self-hosted
+	// runners available to an organization.
+	OrganizationSelfHostedRunners OptAppPermissionsOrganizationSelfHostedRunners `json:"organization_self_hosted_runners"`
+	// The level of permission to grant the access token to view and manage users blocked by the
+	// organization.
+	OrganizationUserBlocking OptAppPermissionsOrganizationUserBlocking `json:"organization_user_blocking"`
+	// The level of permission to grant the access token to manage the email addresses belonging to a user.
+	EmailAddresses OptAppPermissionsEmailAddresses `json:"email_addresses"`
+	// The level of permission to grant the access token to manage the followers belonging to a user.
+	Followers OptAppPermissionsFollowers `json:"followers"`
+	// The level of permission to grant the access token to manage git SSH keys.
+	GitSSHKeys OptAppPermissionsGitSSHKeys `json:"git_ssh_keys"`
+	// The level of permission to grant the access token to view and manage GPG keys belonging to a user.
+	GpgKeys OptAppPermissionsGpgKeys `json:"gpg_keys"`
+	// The level of permission to grant the access token to view and manage interaction limits on a
+	// repository.
+	InteractionLimits OptAppPermissionsInteractionLimits `json:"interaction_limits"`
+	// The level of permission to grant the access token to manage the profile settings belonging to a
+	// user.
+	Profile OptAppPermissionsProfile `json:"profile"`
+	// The level of permission to grant the access token to list and manage repositories a user is
+	// starring.
+	Starring OptAppPermissionsStarring `json:"starring"`
+	// The level of permission to grant the access token for organization custom properties management at
+	// the enterprise level.
+	EnterpriseCustomPropertiesForOrganizations OptAppPermissionsEnterpriseCustomPropertiesForOrganizations `json:"enterprise_custom_properties_for_organizations"`
+	// The level of permission for actions_variables (overlay: not in GitHub's description).
+	ActionsVariables OptAppPermissionsActionsVariables `json:"actions_variables"`
+	// The level of permission for agent_secrets (overlay: not in GitHub's description).
+	AgentSecrets OptAppPermissionsAgentSecrets `json:"agent_secrets"`
+	// The level of permission for agent_tasks (overlay: not in GitHub's description).
+	AgentTasks OptAppPermissionsAgentTasks `json:"agent_tasks"`
+	// The level of permission for agent_variables (overlay: not in GitHub's description).
+	AgentVariables OptAppPermissionsAgentVariables `json:"agent_variables"`
+	// The level of permission for codespaces_lifecycle_admin (overlay: not in GitHub's description).
+	CodespacesLifecycleAdmin OptAppPermissionsCodespacesLifecycleAdmin `json:"codespaces_lifecycle_admin"`
+	// The level of permission for codespaces_metadata (overlay: not in GitHub's description).
+	CodespacesMetadata OptAppPermissionsCodespacesMetadata `json:"codespaces_metadata"`
+	// The level of permission for copilot_agent_settings (overlay: not in GitHub's description).
+	CopilotAgentSettings OptAppPermissionsCopilotAgentSettings `json:"copilot_agent_settings"`
+	// The level of permission for issue_fields (overlay: not in GitHub's description).
+	IssueFields OptAppPermissionsIssueFields `json:"issue_fields"`
+	// The level of permission for issue_types (overlay: not in GitHub's description).
+	IssueTypes OptAppPermissionsIssueTypes `json:"issue_types"`
+	// The level of permission for license_compliance_alerts (overlay: not in GitHub's description).
+	LicenseComplianceAlerts OptAppPermissionsLicenseComplianceAlerts `json:"license_compliance_alerts"`
+	// The level of permission for org_copilot_content_exclusion (overlay: not in GitHub's description).
+	OrgCopilotContentExclusion OptAppPermissionsOrgCopilotContentExclusion `json:"org_copilot_content_exclusion"`
+	// The level of permission for organization_actions_variables (overlay: not in GitHub's description).
+	OrganizationActionsVariables OptAppPermissionsOrganizationActionsVariables `json:"organization_actions_variables"`
+	// The level of permission for organization_agent_secrets (overlay: not in GitHub's description).
+	OrganizationAgentSecrets OptAppPermissionsOrganizationAgentSecrets `json:"organization_agent_secrets"`
+	// The level of permission for organization_agent_variables (overlay: not in GitHub's description).
+	OrganizationAgentVariables OptAppPermissionsOrganizationAgentVariables `json:"organization_agent_variables"`
+	// The level of permission for organization_api_insights (overlay: not in GitHub's description).
+	OrganizationAPIInsights OptAppPermissionsOrganizationAPIInsights `json:"organization_api_insights"`
+	// The level of permission for organization_campaigns (overlay: not in GitHub's description).
+	OrganizationCampaigns OptAppPermissionsOrganizationCampaigns `json:"organization_campaigns"`
+	// The level of permission for organization_code_scanning_dismissal_requests (overlay: not in GitHub's
+	// description).
+	OrganizationCodeScanningDismissalRequests OptAppPermissionsOrganizationCodeScanningDismissalRequests `json:"organization_code_scanning_dismissal_requests"`
+	// The level of permission for organization_codespaces (overlay: not in GitHub's description).
+	OrganizationCodespaces OptAppPermissionsOrganizationCodespaces `json:"organization_codespaces"`
+	// The level of permission for organization_codespaces_secrets (overlay: not in GitHub's description).
+	OrganizationCodespacesSecrets OptAppPermissionsOrganizationCodespacesSecrets `json:"organization_codespaces_secrets"`
+	// The level of permission for organization_codespaces_settings (overlay: not in GitHub's description).
+	OrganizationCodespacesSettings OptAppPermissionsOrganizationCodespacesSettings `json:"organization_codespaces_settings"`
+	// The level of permission for organization_copilot_metrics (overlay: not in GitHub's description).
+	OrganizationCopilotMetrics OptAppPermissionsOrganizationCopilotMetrics `json:"organization_copilot_metrics"`
+	// The level of permission for organization_copilot_spaces (overlay: not in GitHub's description).
+	OrganizationCopilotSpaces OptAppPermissionsOrganizationCopilotSpaces `json:"organization_copilot_spaces"`
+	// The level of permission for organization_credentials (overlay: not in GitHub's description).
+	OrganizationCredentials OptAppPermissionsOrganizationCredentials `json:"organization_credentials"`
+	// The level of permission for organization_dependabot_dismissal_requests (overlay: not in GitHub's
+	// description).
+	OrganizationDependabotDismissalRequests OptAppPermissionsOrganizationDependabotDismissalRequests `json:"organization_dependabot_dismissal_requests"`
+	// The level of permission for organization_dependabot_secrets (overlay: not in GitHub's description).
+	OrganizationDependabotSecrets OptAppPermissionsOrganizationDependabotSecrets `json:"organization_dependabot_secrets"`
+	// The level of permission for organization_innersource_vulnerabilities (overlay: not in GitHub's
+	// description).
+	OrganizationInnersourceVulnerabilities OptAppPermissionsOrganizationInnersourceVulnerabilities `json:"organization_innersource_vulnerabilities"`
+	// The level of permission for organization_ip_allow_list (overlay: not in GitHub's description).
+	OrganizationIPAllowList OptAppPermissionsOrganizationIPAllowList `json:"organization_ip_allow_list"`
+	// The level of permission for organization_models (overlay: not in GitHub's description).
+	OrganizationModels OptAppPermissionsOrganizationModels `json:"organization_models"`
+	// The level of permission for organization_network_configurations (overlay: not in GitHub's
+	// description).
+	OrganizationNetworkConfigurations OptAppPermissionsOrganizationNetworkConfigurations `json:"organization_network_configurations"`
+	// The level of permission for organization_private_registries (overlay: not in GitHub's description).
+	OrganizationPrivateRegistries OptAppPermissionsOrganizationPrivateRegistries `json:"organization_private_registries"`
+	// The level of permission for organization_runner_custom_images (overlay: not in GitHub's
+	// description).
+	OrganizationRunnerCustomImages OptAppPermissionsOrganizationRunnerCustomImages `json:"organization_runner_custom_images"`
+	// The level of permission for organization_secret_scanning_bypass_requests (overlay: not in GitHub's
+	// description).
+	OrganizationSecretScanningBypassRequests OptAppPermissionsOrganizationSecretScanningBypassRequests `json:"organization_secret_scanning_bypass_requests"`
+	// The level of permission for organization_verifiable_domains (overlay: not in GitHub's description).
+	OrganizationVerifiableDomains OptAppPermissionsOrganizationVerifiableDomains `json:"organization_verifiable_domains"`
+	// The level of permission for repo_secret_scanning_dismissal_requests (overlay: not in GitHub's
+	// description).
+	RepoSecretScanningDismissalRequests OptAppPermissionsRepoSecretScanningDismissalRequests `json:"repo_secret_scanning_dismissal_requests"`
+	// The level of permission for repository_advisories (overlay: not in GitHub's description).
+	RepositoryAdvisories OptAppPermissionsRepositoryAdvisories `json:"repository_advisories"`
+	// The level of permission for repository_license_policy (overlay: not in GitHub's description).
+	RepositoryLicensePolicy OptAppPermissionsRepositoryLicensePolicy `json:"repository_license_policy"`
+	// The level of permission for secret_scanning_bypass_requests (overlay: not in GitHub's description).
+	SecretScanningBypassRequests OptAppPermissionsSecretScanningBypassRequests `json:"secret_scanning_bypass_requests"`
+	// The level of permission for secret_scanning_dismissal_requests (overlay: not in GitHub's
+	// description).
+	SecretScanningDismissalRequests OptAppPermissionsSecretScanningDismissalRequests `json:"secret_scanning_dismissal_requests"`
+}
+
+// GetActions returns the value of Actions.
+func (s *AppPermissions) GetActions() OptAppPermissionsActions {
+	return s.Actions
+}
+
+// GetAdministration returns the value of Administration.
+func (s *AppPermissions) GetAdministration() OptAppPermissionsAdministration {
+	return s.Administration
+}
+
+// GetArtifactMetadata returns the value of ArtifactMetadata.
+func (s *AppPermissions) GetArtifactMetadata() OptAppPermissionsArtifactMetadata {
+	return s.ArtifactMetadata
+}
+
+// GetAttestations returns the value of Attestations.
+func (s *AppPermissions) GetAttestations() OptAppPermissionsAttestations {
+	return s.Attestations
+}
+
+// GetChecks returns the value of Checks.
+func (s *AppPermissions) GetChecks() OptAppPermissionsChecks {
+	return s.Checks
+}
+
+// GetCodeQuality returns the value of CodeQuality.
+func (s *AppPermissions) GetCodeQuality() OptAppPermissionsCodeQuality {
+	return s.CodeQuality
+}
+
+// GetCodespaces returns the value of Codespaces.
+func (s *AppPermissions) GetCodespaces() OptAppPermissionsCodespaces {
+	return s.Codespaces
+}
+
+// GetContents returns the value of Contents.
+func (s *AppPermissions) GetContents() OptAppPermissionsContents {
+	return s.Contents
+}
+
+// GetDependabotSecrets returns the value of DependabotSecrets.
+func (s *AppPermissions) GetDependabotSecrets() OptAppPermissionsDependabotSecrets {
+	return s.DependabotSecrets
+}
+
+// GetDeployments returns the value of Deployments.
+func (s *AppPermissions) GetDeployments() OptAppPermissionsDeployments {
+	return s.Deployments
+}
+
+// GetDiscussions returns the value of Discussions.
+func (s *AppPermissions) GetDiscussions() OptAppPermissionsDiscussions {
+	return s.Discussions
+}
+
+// GetEnvironments returns the value of Environments.
+func (s *AppPermissions) GetEnvironments() OptAppPermissionsEnvironments {
+	return s.Environments
+}
+
+// GetIssues returns the value of Issues.
+func (s *AppPermissions) GetIssues() OptAppPermissionsIssues {
+	return s.Issues
+}
+
+// GetMergeQueues returns the value of MergeQueues.
+func (s *AppPermissions) GetMergeQueues() OptAppPermissionsMergeQueues {
+	return s.MergeQueues
+}
+
+// GetMetadata returns the value of Metadata.
+func (s *AppPermissions) GetMetadata() OptAppPermissionsMetadata {
+	return s.Metadata
+}
+
+// GetPackages returns the value of Packages.
+func (s *AppPermissions) GetPackages() OptAppPermissionsPackages {
+	return s.Packages
+}
+
+// GetPages returns the value of Pages.
+func (s *AppPermissions) GetPages() OptAppPermissionsPages {
+	return s.Pages
+}
+
+// GetPullRequests returns the value of PullRequests.
+func (s *AppPermissions) GetPullRequests() OptAppPermissionsPullRequests {
+	return s.PullRequests
+}
+
+// GetRepositoryCustomProperties returns the value of RepositoryCustomProperties.
+func (s *AppPermissions) GetRepositoryCustomProperties() OptAppPermissionsRepositoryCustomProperties {
+	return s.RepositoryCustomProperties
+}
+
+// GetRepositoryHooks returns the value of RepositoryHooks.
+func (s *AppPermissions) GetRepositoryHooks() OptAppPermissionsRepositoryHooks {
+	return s.RepositoryHooks
+}
+
+// GetRepositoryProjects returns the value of RepositoryProjects.
+func (s *AppPermissions) GetRepositoryProjects() OptAppPermissionsRepositoryProjects {
+	return s.RepositoryProjects
+}
+
+// GetSecretScanningAlerts returns the value of SecretScanningAlerts.
+func (s *AppPermissions) GetSecretScanningAlerts() OptAppPermissionsSecretScanningAlerts {
+	return s.SecretScanningAlerts
+}
+
+// GetSecrets returns the value of Secrets.
+func (s *AppPermissions) GetSecrets() OptAppPermissionsSecrets {
+	return s.Secrets
+}
+
+// GetSecurityEvents returns the value of SecurityEvents.
+func (s *AppPermissions) GetSecurityEvents() OptAppPermissionsSecurityEvents {
+	return s.SecurityEvents
+}
+
+// GetSingleFile returns the value of SingleFile.
+func (s *AppPermissions) GetSingleFile() OptAppPermissionsSingleFile {
+	return s.SingleFile
+}
+
+// GetStatuses returns the value of Statuses.
+func (s *AppPermissions) GetStatuses() OptAppPermissionsStatuses {
+	return s.Statuses
+}
+
+// GetVulnerabilityAlerts returns the value of VulnerabilityAlerts.
+func (s *AppPermissions) GetVulnerabilityAlerts() OptAppPermissionsVulnerabilityAlerts {
+	return s.VulnerabilityAlerts
+}
+
+// GetWorkflows returns the value of Workflows.
+func (s *AppPermissions) GetWorkflows() OptAppPermissionsWorkflows {
+	return s.Workflows
+}
+
+// GetCustomPropertiesForOrganizations returns the value of CustomPropertiesForOrganizations.
+func (s *AppPermissions) GetCustomPropertiesForOrganizations() OptAppPermissionsCustomPropertiesForOrganizations {
+	return s.CustomPropertiesForOrganizations
+}
+
+// GetMembers returns the value of Members.
+func (s *AppPermissions) GetMembers() OptAppPermissionsMembers {
+	return s.Members
+}
+
+// GetOrganizationAdministration returns the value of OrganizationAdministration.
+func (s *AppPermissions) GetOrganizationAdministration() OptAppPermissionsOrganizationAdministration {
+	return s.OrganizationAdministration
+}
+
+// GetOrganizationCustomRoles returns the value of OrganizationCustomRoles.
+func (s *AppPermissions) GetOrganizationCustomRoles() OptAppPermissionsOrganizationCustomRoles {
+	return s.OrganizationCustomRoles
+}
+
+// GetOrganizationCustomOrgRoles returns the value of OrganizationCustomOrgRoles.
+func (s *AppPermissions) GetOrganizationCustomOrgRoles() OptAppPermissionsOrganizationCustomOrgRoles {
+	return s.OrganizationCustomOrgRoles
+}
+
+// GetOrganizationCustomProperties returns the value of OrganizationCustomProperties.
+func (s *AppPermissions) GetOrganizationCustomProperties() OptAppPermissionsOrganizationCustomProperties {
+	return s.OrganizationCustomProperties
+}
+
+// GetOrganizationCopilotSeatManagement returns the value of OrganizationCopilotSeatManagement.
+func (s *AppPermissions) GetOrganizationCopilotSeatManagement() OptAppPermissionsOrganizationCopilotSeatManagement {
+	return s.OrganizationCopilotSeatManagement
+}
+
+// GetOrganizationCopilotAgentSettings returns the value of OrganizationCopilotAgentSettings.
+func (s *AppPermissions) GetOrganizationCopilotAgentSettings() OptAppPermissionsOrganizationCopilotAgentSettings {
+	return s.OrganizationCopilotAgentSettings
+}
+
+// GetOrganizationCopilotRequests returns the value of OrganizationCopilotRequests.
+func (s *AppPermissions) GetOrganizationCopilotRequests() OptAppPermissionsOrganizationCopilotRequests {
+	return s.OrganizationCopilotRequests
+}
+
+// GetOrganizationExternalPropertiesForRepos returns the value of OrganizationExternalPropertiesForRepos.
+func (s *AppPermissions) GetOrganizationExternalPropertiesForRepos() OptAppPermissionsOrganizationExternalPropertiesForRepos {
+	return s.OrganizationExternalPropertiesForRepos
+}
+
+// GetOrganizationAnnouncementBanners returns the value of OrganizationAnnouncementBanners.
+func (s *AppPermissions) GetOrganizationAnnouncementBanners() OptAppPermissionsOrganizationAnnouncementBanners {
+	return s.OrganizationAnnouncementBanners
+}
+
+// GetOrganizationEvents returns the value of OrganizationEvents.
+func (s *AppPermissions) GetOrganizationEvents() OptAppPermissionsOrganizationEvents {
+	return s.OrganizationEvents
+}
+
+// GetOrganizationHooks returns the value of OrganizationHooks.
+func (s *AppPermissions) GetOrganizationHooks() OptAppPermissionsOrganizationHooks {
+	return s.OrganizationHooks
+}
+
+// GetOrganizationPersonalAccessTokens returns the value of OrganizationPersonalAccessTokens.
+func (s *AppPermissions) GetOrganizationPersonalAccessTokens() OptAppPermissionsOrganizationPersonalAccessTokens {
+	return s.OrganizationPersonalAccessTokens
+}
+
+// GetOrganizationPersonalAccessTokenRequests returns the value of OrganizationPersonalAccessTokenRequests.
+func (s *AppPermissions) GetOrganizationPersonalAccessTokenRequests() OptAppPermissionsOrganizationPersonalAccessTokenRequests {
+	return s.OrganizationPersonalAccessTokenRequests
+}
+
+// GetOrganizationPlan returns the value of OrganizationPlan.
+func (s *AppPermissions) GetOrganizationPlan() OptAppPermissionsOrganizationPlan {
+	return s.OrganizationPlan
+}
+
+// GetOrganizationProjects returns the value of OrganizationProjects.
+func (s *AppPermissions) GetOrganizationProjects() OptAppPermissionsOrganizationProjects {
+	return s.OrganizationProjects
+}
+
+// GetOrganizationPackages returns the value of OrganizationPackages.
+func (s *AppPermissions) GetOrganizationPackages() OptAppPermissionsOrganizationPackages {
+	return s.OrganizationPackages
+}
+
+// GetOrganizationSecrets returns the value of OrganizationSecrets.
+func (s *AppPermissions) GetOrganizationSecrets() OptAppPermissionsOrganizationSecrets {
+	return s.OrganizationSecrets
+}
+
+// GetOrganizationSelfHostedRunners returns the value of OrganizationSelfHostedRunners.
+func (s *AppPermissions) GetOrganizationSelfHostedRunners() OptAppPermissionsOrganizationSelfHostedRunners {
+	return s.OrganizationSelfHostedRunners
+}
+
+// GetOrganizationUserBlocking returns the value of OrganizationUserBlocking.
+func (s *AppPermissions) GetOrganizationUserBlocking() OptAppPermissionsOrganizationUserBlocking {
+	return s.OrganizationUserBlocking
+}
+
+// GetEmailAddresses returns the value of EmailAddresses.
+func (s *AppPermissions) GetEmailAddresses() OptAppPermissionsEmailAddresses {
+	return s.EmailAddresses
+}
+
+// GetFollowers returns the value of Followers.
+func (s *AppPermissions) GetFollowers() OptAppPermissionsFollowers {
+	return s.Followers
+}
+
+// GetGitSSHKeys returns the value of GitSSHKeys.
+func (s *AppPermissions) GetGitSSHKeys() OptAppPermissionsGitSSHKeys {
+	return s.GitSSHKeys
+}
+
+// GetGpgKeys returns the value of GpgKeys.
+func (s *AppPermissions) GetGpgKeys() OptAppPermissionsGpgKeys {
+	return s.GpgKeys
+}
+
+// GetInteractionLimits returns the value of InteractionLimits.
+func (s *AppPermissions) GetInteractionLimits() OptAppPermissionsInteractionLimits {
+	return s.InteractionLimits
+}
+
+// GetProfile returns the value of Profile.
+func (s *AppPermissions) GetProfile() OptAppPermissionsProfile {
+	return s.Profile
+}
+
+// GetStarring returns the value of Starring.
+func (s *AppPermissions) GetStarring() OptAppPermissionsStarring {
+	return s.Starring
+}
+
+// GetEnterpriseCustomPropertiesForOrganizations returns the value of EnterpriseCustomPropertiesForOrganizations.
+func (s *AppPermissions) GetEnterpriseCustomPropertiesForOrganizations() OptAppPermissionsEnterpriseCustomPropertiesForOrganizations {
+	return s.EnterpriseCustomPropertiesForOrganizations
+}
+
+// GetActionsVariables returns the value of ActionsVariables.
+func (s *AppPermissions) GetActionsVariables() OptAppPermissionsActionsVariables {
+	return s.ActionsVariables
+}
+
+// GetAgentSecrets returns the value of AgentSecrets.
+func (s *AppPermissions) GetAgentSecrets() OptAppPermissionsAgentSecrets {
+	return s.AgentSecrets
+}
+
+// GetAgentTasks returns the value of AgentTasks.
+func (s *AppPermissions) GetAgentTasks() OptAppPermissionsAgentTasks {
+	return s.AgentTasks
+}
+
+// GetAgentVariables returns the value of AgentVariables.
+func (s *AppPermissions) GetAgentVariables() OptAppPermissionsAgentVariables {
+	return s.AgentVariables
+}
+
+// GetCodespacesLifecycleAdmin returns the value of CodespacesLifecycleAdmin.
+func (s *AppPermissions) GetCodespacesLifecycleAdmin() OptAppPermissionsCodespacesLifecycleAdmin {
+	return s.CodespacesLifecycleAdmin
+}
+
+// GetCodespacesMetadata returns the value of CodespacesMetadata.
+func (s *AppPermissions) GetCodespacesMetadata() OptAppPermissionsCodespacesMetadata {
+	return s.CodespacesMetadata
+}
+
+// GetCopilotAgentSettings returns the value of CopilotAgentSettings.
+func (s *AppPermissions) GetCopilotAgentSettings() OptAppPermissionsCopilotAgentSettings {
+	return s.CopilotAgentSettings
+}
+
+// GetIssueFields returns the value of IssueFields.
+func (s *AppPermissions) GetIssueFields() OptAppPermissionsIssueFields {
+	return s.IssueFields
+}
+
+// GetIssueTypes returns the value of IssueTypes.
+func (s *AppPermissions) GetIssueTypes() OptAppPermissionsIssueTypes {
+	return s.IssueTypes
+}
+
+// GetLicenseComplianceAlerts returns the value of LicenseComplianceAlerts.
+func (s *AppPermissions) GetLicenseComplianceAlerts() OptAppPermissionsLicenseComplianceAlerts {
+	return s.LicenseComplianceAlerts
+}
+
+// GetOrgCopilotContentExclusion returns the value of OrgCopilotContentExclusion.
+func (s *AppPermissions) GetOrgCopilotContentExclusion() OptAppPermissionsOrgCopilotContentExclusion {
+	return s.OrgCopilotContentExclusion
+}
+
+// GetOrganizationActionsVariables returns the value of OrganizationActionsVariables.
+func (s *AppPermissions) GetOrganizationActionsVariables() OptAppPermissionsOrganizationActionsVariables {
+	return s.OrganizationActionsVariables
+}
+
+// GetOrganizationAgentSecrets returns the value of OrganizationAgentSecrets.
+func (s *AppPermissions) GetOrganizationAgentSecrets() OptAppPermissionsOrganizationAgentSecrets {
+	return s.OrganizationAgentSecrets
+}
+
+// GetOrganizationAgentVariables returns the value of OrganizationAgentVariables.
+func (s *AppPermissions) GetOrganizationAgentVariables() OptAppPermissionsOrganizationAgentVariables {
+	return s.OrganizationAgentVariables
+}
+
+// GetOrganizationAPIInsights returns the value of OrganizationAPIInsights.
+func (s *AppPermissions) GetOrganizationAPIInsights() OptAppPermissionsOrganizationAPIInsights {
+	return s.OrganizationAPIInsights
+}
+
+// GetOrganizationCampaigns returns the value of OrganizationCampaigns.
+func (s *AppPermissions) GetOrganizationCampaigns() OptAppPermissionsOrganizationCampaigns {
+	return s.OrganizationCampaigns
+}
+
+// GetOrganizationCodeScanningDismissalRequests returns the value of OrganizationCodeScanningDismissalRequests.
+func (s *AppPermissions) GetOrganizationCodeScanningDismissalRequests() OptAppPermissionsOrganizationCodeScanningDismissalRequests {
+	return s.OrganizationCodeScanningDismissalRequests
+}
+
+// GetOrganizationCodespaces returns the value of OrganizationCodespaces.
+func (s *AppPermissions) GetOrganizationCodespaces() OptAppPermissionsOrganizationCodespaces {
+	return s.OrganizationCodespaces
+}
+
+// GetOrganizationCodespacesSecrets returns the value of OrganizationCodespacesSecrets.
+func (s *AppPermissions) GetOrganizationCodespacesSecrets() OptAppPermissionsOrganizationCodespacesSecrets {
+	return s.OrganizationCodespacesSecrets
+}
+
+// GetOrganizationCodespacesSettings returns the value of OrganizationCodespacesSettings.
+func (s *AppPermissions) GetOrganizationCodespacesSettings() OptAppPermissionsOrganizationCodespacesSettings {
+	return s.OrganizationCodespacesSettings
+}
+
+// GetOrganizationCopilotMetrics returns the value of OrganizationCopilotMetrics.
+func (s *AppPermissions) GetOrganizationCopilotMetrics() OptAppPermissionsOrganizationCopilotMetrics {
+	return s.OrganizationCopilotMetrics
+}
+
+// GetOrganizationCopilotSpaces returns the value of OrganizationCopilotSpaces.
+func (s *AppPermissions) GetOrganizationCopilotSpaces() OptAppPermissionsOrganizationCopilotSpaces {
+	return s.OrganizationCopilotSpaces
+}
+
+// GetOrganizationCredentials returns the value of OrganizationCredentials.
+func (s *AppPermissions) GetOrganizationCredentials() OptAppPermissionsOrganizationCredentials {
+	return s.OrganizationCredentials
+}
+
+// GetOrganizationDependabotDismissalRequests returns the value of OrganizationDependabotDismissalRequests.
+func (s *AppPermissions) GetOrganizationDependabotDismissalRequests() OptAppPermissionsOrganizationDependabotDismissalRequests {
+	return s.OrganizationDependabotDismissalRequests
+}
+
+// GetOrganizationDependabotSecrets returns the value of OrganizationDependabotSecrets.
+func (s *AppPermissions) GetOrganizationDependabotSecrets() OptAppPermissionsOrganizationDependabotSecrets {
+	return s.OrganizationDependabotSecrets
+}
+
+// GetOrganizationInnersourceVulnerabilities returns the value of OrganizationInnersourceVulnerabilities.
+func (s *AppPermissions) GetOrganizationInnersourceVulnerabilities() OptAppPermissionsOrganizationInnersourceVulnerabilities {
+	return s.OrganizationInnersourceVulnerabilities
+}
+
+// GetOrganizationIPAllowList returns the value of OrganizationIPAllowList.
+func (s *AppPermissions) GetOrganizationIPAllowList() OptAppPermissionsOrganizationIPAllowList {
+	return s.OrganizationIPAllowList
+}
+
+// GetOrganizationModels returns the value of OrganizationModels.
+func (s *AppPermissions) GetOrganizationModels() OptAppPermissionsOrganizationModels {
+	return s.OrganizationModels
+}
+
+// GetOrganizationNetworkConfigurations returns the value of OrganizationNetworkConfigurations.
+func (s *AppPermissions) GetOrganizationNetworkConfigurations() OptAppPermissionsOrganizationNetworkConfigurations {
+	return s.OrganizationNetworkConfigurations
+}
+
+// GetOrganizationPrivateRegistries returns the value of OrganizationPrivateRegistries.
+func (s *AppPermissions) GetOrganizationPrivateRegistries() OptAppPermissionsOrganizationPrivateRegistries {
+	return s.OrganizationPrivateRegistries
+}
+
+// GetOrganizationRunnerCustomImages returns the value of OrganizationRunnerCustomImages.
+func (s *AppPermissions) GetOrganizationRunnerCustomImages() OptAppPermissionsOrganizationRunnerCustomImages {
+	return s.OrganizationRunnerCustomImages
+}
+
+// GetOrganizationSecretScanningBypassRequests returns the value of OrganizationSecretScanningBypassRequests.
+func (s *AppPermissions) GetOrganizationSecretScanningBypassRequests() OptAppPermissionsOrganizationSecretScanningBypassRequests {
+	return s.OrganizationSecretScanningBypassRequests
+}
+
+// GetOrganizationVerifiableDomains returns the value of OrganizationVerifiableDomains.
+func (s *AppPermissions) GetOrganizationVerifiableDomains() OptAppPermissionsOrganizationVerifiableDomains {
+	return s.OrganizationVerifiableDomains
+}
+
+// GetRepoSecretScanningDismissalRequests returns the value of RepoSecretScanningDismissalRequests.
+func (s *AppPermissions) GetRepoSecretScanningDismissalRequests() OptAppPermissionsRepoSecretScanningDismissalRequests {
+	return s.RepoSecretScanningDismissalRequests
+}
+
+// GetRepositoryAdvisories returns the value of RepositoryAdvisories.
+func (s *AppPermissions) GetRepositoryAdvisories() OptAppPermissionsRepositoryAdvisories {
+	return s.RepositoryAdvisories
+}
+
+// GetRepositoryLicensePolicy returns the value of RepositoryLicensePolicy.
+func (s *AppPermissions) GetRepositoryLicensePolicy() OptAppPermissionsRepositoryLicensePolicy {
+	return s.RepositoryLicensePolicy
+}
+
+// GetSecretScanningBypassRequests returns the value of SecretScanningBypassRequests.
+func (s *AppPermissions) GetSecretScanningBypassRequests() OptAppPermissionsSecretScanningBypassRequests {
+	return s.SecretScanningBypassRequests
+}
+
+// GetSecretScanningDismissalRequests returns the value of SecretScanningDismissalRequests.
+func (s *AppPermissions) GetSecretScanningDismissalRequests() OptAppPermissionsSecretScanningDismissalRequests {
+	return s.SecretScanningDismissalRequests
+}
+
+// SetActions sets the value of Actions.
+func (s *AppPermissions) SetActions(val OptAppPermissionsActions) {
+	s.Actions = val
+}
+
+// SetAdministration sets the value of Administration.
+func (s *AppPermissions) SetAdministration(val OptAppPermissionsAdministration) {
+	s.Administration = val
+}
+
+// SetArtifactMetadata sets the value of ArtifactMetadata.
+func (s *AppPermissions) SetArtifactMetadata(val OptAppPermissionsArtifactMetadata) {
+	s.ArtifactMetadata = val
+}
+
+// SetAttestations sets the value of Attestations.
+func (s *AppPermissions) SetAttestations(val OptAppPermissionsAttestations) {
+	s.Attestations = val
+}
+
+// SetChecks sets the value of Checks.
+func (s *AppPermissions) SetChecks(val OptAppPermissionsChecks) {
+	s.Checks = val
+}
+
+// SetCodeQuality sets the value of CodeQuality.
+func (s *AppPermissions) SetCodeQuality(val OptAppPermissionsCodeQuality) {
+	s.CodeQuality = val
+}
+
+// SetCodespaces sets the value of Codespaces.
+func (s *AppPermissions) SetCodespaces(val OptAppPermissionsCodespaces) {
+	s.Codespaces = val
+}
+
+// SetContents sets the value of Contents.
+func (s *AppPermissions) SetContents(val OptAppPermissionsContents) {
+	s.Contents = val
+}
+
+// SetDependabotSecrets sets the value of DependabotSecrets.
+func (s *AppPermissions) SetDependabotSecrets(val OptAppPermissionsDependabotSecrets) {
+	s.DependabotSecrets = val
+}
+
+// SetDeployments sets the value of Deployments.
+func (s *AppPermissions) SetDeployments(val OptAppPermissionsDeployments) {
+	s.Deployments = val
+}
+
+// SetDiscussions sets the value of Discussions.
+func (s *AppPermissions) SetDiscussions(val OptAppPermissionsDiscussions) {
+	s.Discussions = val
+}
+
+// SetEnvironments sets the value of Environments.
+func (s *AppPermissions) SetEnvironments(val OptAppPermissionsEnvironments) {
+	s.Environments = val
+}
+
+// SetIssues sets the value of Issues.
+func (s *AppPermissions) SetIssues(val OptAppPermissionsIssues) {
+	s.Issues = val
+}
+
+// SetMergeQueues sets the value of MergeQueues.
+func (s *AppPermissions) SetMergeQueues(val OptAppPermissionsMergeQueues) {
+	s.MergeQueues = val
+}
+
+// SetMetadata sets the value of Metadata.
+func (s *AppPermissions) SetMetadata(val OptAppPermissionsMetadata) {
+	s.Metadata = val
+}
+
+// SetPackages sets the value of Packages.
+func (s *AppPermissions) SetPackages(val OptAppPermissionsPackages) {
+	s.Packages = val
+}
+
+// SetPages sets the value of Pages.
+func (s *AppPermissions) SetPages(val OptAppPermissionsPages) {
+	s.Pages = val
+}
+
+// SetPullRequests sets the value of PullRequests.
+func (s *AppPermissions) SetPullRequests(val OptAppPermissionsPullRequests) {
+	s.PullRequests = val
+}
+
+// SetRepositoryCustomProperties sets the value of RepositoryCustomProperties.
+func (s *AppPermissions) SetRepositoryCustomProperties(val OptAppPermissionsRepositoryCustomProperties) {
+	s.RepositoryCustomProperties = val
+}
+
+// SetRepositoryHooks sets the value of RepositoryHooks.
+func (s *AppPermissions) SetRepositoryHooks(val OptAppPermissionsRepositoryHooks) {
+	s.RepositoryHooks = val
+}
+
+// SetRepositoryProjects sets the value of RepositoryProjects.
+func (s *AppPermissions) SetRepositoryProjects(val OptAppPermissionsRepositoryProjects) {
+	s.RepositoryProjects = val
+}
+
+// SetSecretScanningAlerts sets the value of SecretScanningAlerts.
+func (s *AppPermissions) SetSecretScanningAlerts(val OptAppPermissionsSecretScanningAlerts) {
+	s.SecretScanningAlerts = val
+}
+
+// SetSecrets sets the value of Secrets.
+func (s *AppPermissions) SetSecrets(val OptAppPermissionsSecrets) {
+	s.Secrets = val
+}
+
+// SetSecurityEvents sets the value of SecurityEvents.
+func (s *AppPermissions) SetSecurityEvents(val OptAppPermissionsSecurityEvents) {
+	s.SecurityEvents = val
+}
+
+// SetSingleFile sets the value of SingleFile.
+func (s *AppPermissions) SetSingleFile(val OptAppPermissionsSingleFile) {
+	s.SingleFile = val
+}
+
+// SetStatuses sets the value of Statuses.
+func (s *AppPermissions) SetStatuses(val OptAppPermissionsStatuses) {
+	s.Statuses = val
+}
+
+// SetVulnerabilityAlerts sets the value of VulnerabilityAlerts.
+func (s *AppPermissions) SetVulnerabilityAlerts(val OptAppPermissionsVulnerabilityAlerts) {
+	s.VulnerabilityAlerts = val
+}
+
+// SetWorkflows sets the value of Workflows.
+func (s *AppPermissions) SetWorkflows(val OptAppPermissionsWorkflows) {
+	s.Workflows = val
+}
+
+// SetCustomPropertiesForOrganizations sets the value of CustomPropertiesForOrganizations.
+func (s *AppPermissions) SetCustomPropertiesForOrganizations(val OptAppPermissionsCustomPropertiesForOrganizations) {
+	s.CustomPropertiesForOrganizations = val
+}
+
+// SetMembers sets the value of Members.
+func (s *AppPermissions) SetMembers(val OptAppPermissionsMembers) {
+	s.Members = val
+}
+
+// SetOrganizationAdministration sets the value of OrganizationAdministration.
+func (s *AppPermissions) SetOrganizationAdministration(val OptAppPermissionsOrganizationAdministration) {
+	s.OrganizationAdministration = val
+}
+
+// SetOrganizationCustomRoles sets the value of OrganizationCustomRoles.
+func (s *AppPermissions) SetOrganizationCustomRoles(val OptAppPermissionsOrganizationCustomRoles) {
+	s.OrganizationCustomRoles = val
+}
+
+// SetOrganizationCustomOrgRoles sets the value of OrganizationCustomOrgRoles.
+func (s *AppPermissions) SetOrganizationCustomOrgRoles(val OptAppPermissionsOrganizationCustomOrgRoles) {
+	s.OrganizationCustomOrgRoles = val
+}
+
+// SetOrganizationCustomProperties sets the value of OrganizationCustomProperties.
+func (s *AppPermissions) SetOrganizationCustomProperties(val OptAppPermissionsOrganizationCustomProperties) {
+	s.OrganizationCustomProperties = val
+}
+
+// SetOrganizationCopilotSeatManagement sets the value of OrganizationCopilotSeatManagement.
+func (s *AppPermissions) SetOrganizationCopilotSeatManagement(val OptAppPermissionsOrganizationCopilotSeatManagement) {
+	s.OrganizationCopilotSeatManagement = val
+}
+
+// SetOrganizationCopilotAgentSettings sets the value of OrganizationCopilotAgentSettings.
+func (s *AppPermissions) SetOrganizationCopilotAgentSettings(val OptAppPermissionsOrganizationCopilotAgentSettings) {
+	s.OrganizationCopilotAgentSettings = val
+}
+
+// SetOrganizationCopilotRequests sets the value of OrganizationCopilotRequests.
+func (s *AppPermissions) SetOrganizationCopilotRequests(val OptAppPermissionsOrganizationCopilotRequests) {
+	s.OrganizationCopilotRequests = val
+}
+
+// SetOrganizationExternalPropertiesForRepos sets the value of OrganizationExternalPropertiesForRepos.
+func (s *AppPermissions) SetOrganizationExternalPropertiesForRepos(val OptAppPermissionsOrganizationExternalPropertiesForRepos) {
+	s.OrganizationExternalPropertiesForRepos = val
+}
+
+// SetOrganizationAnnouncementBanners sets the value of OrganizationAnnouncementBanners.
+func (s *AppPermissions) SetOrganizationAnnouncementBanners(val OptAppPermissionsOrganizationAnnouncementBanners) {
+	s.OrganizationAnnouncementBanners = val
+}
+
+// SetOrganizationEvents sets the value of OrganizationEvents.
+func (s *AppPermissions) SetOrganizationEvents(val OptAppPermissionsOrganizationEvents) {
+	s.OrganizationEvents = val
+}
+
+// SetOrganizationHooks sets the value of OrganizationHooks.
+func (s *AppPermissions) SetOrganizationHooks(val OptAppPermissionsOrganizationHooks) {
+	s.OrganizationHooks = val
+}
+
+// SetOrganizationPersonalAccessTokens sets the value of OrganizationPersonalAccessTokens.
+func (s *AppPermissions) SetOrganizationPersonalAccessTokens(val OptAppPermissionsOrganizationPersonalAccessTokens) {
+	s.OrganizationPersonalAccessTokens = val
+}
+
+// SetOrganizationPersonalAccessTokenRequests sets the value of OrganizationPersonalAccessTokenRequests.
+func (s *AppPermissions) SetOrganizationPersonalAccessTokenRequests(val OptAppPermissionsOrganizationPersonalAccessTokenRequests) {
+	s.OrganizationPersonalAccessTokenRequests = val
+}
+
+// SetOrganizationPlan sets the value of OrganizationPlan.
+func (s *AppPermissions) SetOrganizationPlan(val OptAppPermissionsOrganizationPlan) {
+	s.OrganizationPlan = val
+}
+
+// SetOrganizationProjects sets the value of OrganizationProjects.
+func (s *AppPermissions) SetOrganizationProjects(val OptAppPermissionsOrganizationProjects) {
+	s.OrganizationProjects = val
+}
+
+// SetOrganizationPackages sets the value of OrganizationPackages.
+func (s *AppPermissions) SetOrganizationPackages(val OptAppPermissionsOrganizationPackages) {
+	s.OrganizationPackages = val
+}
+
+// SetOrganizationSecrets sets the value of OrganizationSecrets.
+func (s *AppPermissions) SetOrganizationSecrets(val OptAppPermissionsOrganizationSecrets) {
+	s.OrganizationSecrets = val
+}
+
+// SetOrganizationSelfHostedRunners sets the value of OrganizationSelfHostedRunners.
+func (s *AppPermissions) SetOrganizationSelfHostedRunners(val OptAppPermissionsOrganizationSelfHostedRunners) {
+	s.OrganizationSelfHostedRunners = val
+}
+
+// SetOrganizationUserBlocking sets the value of OrganizationUserBlocking.
+func (s *AppPermissions) SetOrganizationUserBlocking(val OptAppPermissionsOrganizationUserBlocking) {
+	s.OrganizationUserBlocking = val
+}
+
+// SetEmailAddresses sets the value of EmailAddresses.
+func (s *AppPermissions) SetEmailAddresses(val OptAppPermissionsEmailAddresses) {
+	s.EmailAddresses = val
+}
+
+// SetFollowers sets the value of Followers.
+func (s *AppPermissions) SetFollowers(val OptAppPermissionsFollowers) {
+	s.Followers = val
+}
+
+// SetGitSSHKeys sets the value of GitSSHKeys.
+func (s *AppPermissions) SetGitSSHKeys(val OptAppPermissionsGitSSHKeys) {
+	s.GitSSHKeys = val
+}
+
+// SetGpgKeys sets the value of GpgKeys.
+func (s *AppPermissions) SetGpgKeys(val OptAppPermissionsGpgKeys) {
+	s.GpgKeys = val
+}
+
+// SetInteractionLimits sets the value of InteractionLimits.
+func (s *AppPermissions) SetInteractionLimits(val OptAppPermissionsInteractionLimits) {
+	s.InteractionLimits = val
+}
+
+// SetProfile sets the value of Profile.
+func (s *AppPermissions) SetProfile(val OptAppPermissionsProfile) {
+	s.Profile = val
+}
+
+// SetStarring sets the value of Starring.
+func (s *AppPermissions) SetStarring(val OptAppPermissionsStarring) {
+	s.Starring = val
+}
+
+// SetEnterpriseCustomPropertiesForOrganizations sets the value of EnterpriseCustomPropertiesForOrganizations.
+func (s *AppPermissions) SetEnterpriseCustomPropertiesForOrganizations(val OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) {
+	s.EnterpriseCustomPropertiesForOrganizations = val
+}
+
+// SetActionsVariables sets the value of ActionsVariables.
+func (s *AppPermissions) SetActionsVariables(val OptAppPermissionsActionsVariables) {
+	s.ActionsVariables = val
+}
+
+// SetAgentSecrets sets the value of AgentSecrets.
+func (s *AppPermissions) SetAgentSecrets(val OptAppPermissionsAgentSecrets) {
+	s.AgentSecrets = val
+}
+
+// SetAgentTasks sets the value of AgentTasks.
+func (s *AppPermissions) SetAgentTasks(val OptAppPermissionsAgentTasks) {
+	s.AgentTasks = val
+}
+
+// SetAgentVariables sets the value of AgentVariables.
+func (s *AppPermissions) SetAgentVariables(val OptAppPermissionsAgentVariables) {
+	s.AgentVariables = val
+}
+
+// SetCodespacesLifecycleAdmin sets the value of CodespacesLifecycleAdmin.
+func (s *AppPermissions) SetCodespacesLifecycleAdmin(val OptAppPermissionsCodespacesLifecycleAdmin) {
+	s.CodespacesLifecycleAdmin = val
+}
+
+// SetCodespacesMetadata sets the value of CodespacesMetadata.
+func (s *AppPermissions) SetCodespacesMetadata(val OptAppPermissionsCodespacesMetadata) {
+	s.CodespacesMetadata = val
+}
+
+// SetCopilotAgentSettings sets the value of CopilotAgentSettings.
+func (s *AppPermissions) SetCopilotAgentSettings(val OptAppPermissionsCopilotAgentSettings) {
+	s.CopilotAgentSettings = val
+}
+
+// SetIssueFields sets the value of IssueFields.
+func (s *AppPermissions) SetIssueFields(val OptAppPermissionsIssueFields) {
+	s.IssueFields = val
+}
+
+// SetIssueTypes sets the value of IssueTypes.
+func (s *AppPermissions) SetIssueTypes(val OptAppPermissionsIssueTypes) {
+	s.IssueTypes = val
+}
+
+// SetLicenseComplianceAlerts sets the value of LicenseComplianceAlerts.
+func (s *AppPermissions) SetLicenseComplianceAlerts(val OptAppPermissionsLicenseComplianceAlerts) {
+	s.LicenseComplianceAlerts = val
+}
+
+// SetOrgCopilotContentExclusion sets the value of OrgCopilotContentExclusion.
+func (s *AppPermissions) SetOrgCopilotContentExclusion(val OptAppPermissionsOrgCopilotContentExclusion) {
+	s.OrgCopilotContentExclusion = val
+}
+
+// SetOrganizationActionsVariables sets the value of OrganizationActionsVariables.
+func (s *AppPermissions) SetOrganizationActionsVariables(val OptAppPermissionsOrganizationActionsVariables) {
+	s.OrganizationActionsVariables = val
+}
+
+// SetOrganizationAgentSecrets sets the value of OrganizationAgentSecrets.
+func (s *AppPermissions) SetOrganizationAgentSecrets(val OptAppPermissionsOrganizationAgentSecrets) {
+	s.OrganizationAgentSecrets = val
+}
+
+// SetOrganizationAgentVariables sets the value of OrganizationAgentVariables.
+func (s *AppPermissions) SetOrganizationAgentVariables(val OptAppPermissionsOrganizationAgentVariables) {
+	s.OrganizationAgentVariables = val
+}
+
+// SetOrganizationAPIInsights sets the value of OrganizationAPIInsights.
+func (s *AppPermissions) SetOrganizationAPIInsights(val OptAppPermissionsOrganizationAPIInsights) {
+	s.OrganizationAPIInsights = val
+}
+
+// SetOrganizationCampaigns sets the value of OrganizationCampaigns.
+func (s *AppPermissions) SetOrganizationCampaigns(val OptAppPermissionsOrganizationCampaigns) {
+	s.OrganizationCampaigns = val
+}
+
+// SetOrganizationCodeScanningDismissalRequests sets the value of OrganizationCodeScanningDismissalRequests.
+func (s *AppPermissions) SetOrganizationCodeScanningDismissalRequests(val OptAppPermissionsOrganizationCodeScanningDismissalRequests) {
+	s.OrganizationCodeScanningDismissalRequests = val
+}
+
+// SetOrganizationCodespaces sets the value of OrganizationCodespaces.
+func (s *AppPermissions) SetOrganizationCodespaces(val OptAppPermissionsOrganizationCodespaces) {
+	s.OrganizationCodespaces = val
+}
+
+// SetOrganizationCodespacesSecrets sets the value of OrganizationCodespacesSecrets.
+func (s *AppPermissions) SetOrganizationCodespacesSecrets(val OptAppPermissionsOrganizationCodespacesSecrets) {
+	s.OrganizationCodespacesSecrets = val
+}
+
+// SetOrganizationCodespacesSettings sets the value of OrganizationCodespacesSettings.
+func (s *AppPermissions) SetOrganizationCodespacesSettings(val OptAppPermissionsOrganizationCodespacesSettings) {
+	s.OrganizationCodespacesSettings = val
+}
+
+// SetOrganizationCopilotMetrics sets the value of OrganizationCopilotMetrics.
+func (s *AppPermissions) SetOrganizationCopilotMetrics(val OptAppPermissionsOrganizationCopilotMetrics) {
+	s.OrganizationCopilotMetrics = val
+}
+
+// SetOrganizationCopilotSpaces sets the value of OrganizationCopilotSpaces.
+func (s *AppPermissions) SetOrganizationCopilotSpaces(val OptAppPermissionsOrganizationCopilotSpaces) {
+	s.OrganizationCopilotSpaces = val
+}
+
+// SetOrganizationCredentials sets the value of OrganizationCredentials.
+func (s *AppPermissions) SetOrganizationCredentials(val OptAppPermissionsOrganizationCredentials) {
+	s.OrganizationCredentials = val
+}
+
+// SetOrganizationDependabotDismissalRequests sets the value of OrganizationDependabotDismissalRequests.
+func (s *AppPermissions) SetOrganizationDependabotDismissalRequests(val OptAppPermissionsOrganizationDependabotDismissalRequests) {
+	s.OrganizationDependabotDismissalRequests = val
+}
+
+// SetOrganizationDependabotSecrets sets the value of OrganizationDependabotSecrets.
+func (s *AppPermissions) SetOrganizationDependabotSecrets(val OptAppPermissionsOrganizationDependabotSecrets) {
+	s.OrganizationDependabotSecrets = val
+}
+
+// SetOrganizationInnersourceVulnerabilities sets the value of OrganizationInnersourceVulnerabilities.
+func (s *AppPermissions) SetOrganizationInnersourceVulnerabilities(val OptAppPermissionsOrganizationInnersourceVulnerabilities) {
+	s.OrganizationInnersourceVulnerabilities = val
+}
+
+// SetOrganizationIPAllowList sets the value of OrganizationIPAllowList.
+func (s *AppPermissions) SetOrganizationIPAllowList(val OptAppPermissionsOrganizationIPAllowList) {
+	s.OrganizationIPAllowList = val
+}
+
+// SetOrganizationModels sets the value of OrganizationModels.
+func (s *AppPermissions) SetOrganizationModels(val OptAppPermissionsOrganizationModels) {
+	s.OrganizationModels = val
+}
+
+// SetOrganizationNetworkConfigurations sets the value of OrganizationNetworkConfigurations.
+func (s *AppPermissions) SetOrganizationNetworkConfigurations(val OptAppPermissionsOrganizationNetworkConfigurations) {
+	s.OrganizationNetworkConfigurations = val
+}
+
+// SetOrganizationPrivateRegistries sets the value of OrganizationPrivateRegistries.
+func (s *AppPermissions) SetOrganizationPrivateRegistries(val OptAppPermissionsOrganizationPrivateRegistries) {
+	s.OrganizationPrivateRegistries = val
+}
+
+// SetOrganizationRunnerCustomImages sets the value of OrganizationRunnerCustomImages.
+func (s *AppPermissions) SetOrganizationRunnerCustomImages(val OptAppPermissionsOrganizationRunnerCustomImages) {
+	s.OrganizationRunnerCustomImages = val
+}
+
+// SetOrganizationSecretScanningBypassRequests sets the value of OrganizationSecretScanningBypassRequests.
+func (s *AppPermissions) SetOrganizationSecretScanningBypassRequests(val OptAppPermissionsOrganizationSecretScanningBypassRequests) {
+	s.OrganizationSecretScanningBypassRequests = val
+}
+
+// SetOrganizationVerifiableDomains sets the value of OrganizationVerifiableDomains.
+func (s *AppPermissions) SetOrganizationVerifiableDomains(val OptAppPermissionsOrganizationVerifiableDomains) {
+	s.OrganizationVerifiableDomains = val
+}
+
+// SetRepoSecretScanningDismissalRequests sets the value of RepoSecretScanningDismissalRequests.
+func (s *AppPermissions) SetRepoSecretScanningDismissalRequests(val OptAppPermissionsRepoSecretScanningDismissalRequests) {
+	s.RepoSecretScanningDismissalRequests = val
+}
+
+// SetRepositoryAdvisories sets the value of RepositoryAdvisories.
+func (s *AppPermissions) SetRepositoryAdvisories(val OptAppPermissionsRepositoryAdvisories) {
+	s.RepositoryAdvisories = val
+}
+
+// SetRepositoryLicensePolicy sets the value of RepositoryLicensePolicy.
+func (s *AppPermissions) SetRepositoryLicensePolicy(val OptAppPermissionsRepositoryLicensePolicy) {
+	s.RepositoryLicensePolicy = val
+}
+
+// SetSecretScanningBypassRequests sets the value of SecretScanningBypassRequests.
+func (s *AppPermissions) SetSecretScanningBypassRequests(val OptAppPermissionsSecretScanningBypassRequests) {
+	s.SecretScanningBypassRequests = val
+}
+
+// SetSecretScanningDismissalRequests sets the value of SecretScanningDismissalRequests.
+func (s *AppPermissions) SetSecretScanningDismissalRequests(val OptAppPermissionsSecretScanningDismissalRequests) {
+	s.SecretScanningDismissalRequests = val
+}
+
+// The level of permission to grant the access token for GitHub Actions workflows, workflow runs, and
+// artifacts.
+type AppPermissionsActions string
+
+const (
+	AppPermissionsActionsRead  AppPermissionsActions = "read"
+	AppPermissionsActionsWrite AppPermissionsActions = "write"
+)
+
+// AllValues returns all AppPermissionsActions values.
+func (AppPermissionsActions) AllValues() []AppPermissionsActions {
+	return []AppPermissionsActions{
+		AppPermissionsActionsRead,
+		AppPermissionsActionsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsActions) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsActionsRead:
+		return []byte(s), nil
+	case AppPermissionsActionsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsActions) UnmarshalText(data []byte) error {
+	switch AppPermissionsActions(data) {
+	case AppPermissionsActionsRead:
+		*s = AppPermissionsActionsRead
+		return nil
+	case AppPermissionsActionsWrite:
+		*s = AppPermissionsActionsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for actions_variables (overlay: not in GitHub's description).
+type AppPermissionsActionsVariables string
+
+const (
+	AppPermissionsActionsVariablesRead  AppPermissionsActionsVariables = "read"
+	AppPermissionsActionsVariablesWrite AppPermissionsActionsVariables = "write"
+)
+
+// AllValues returns all AppPermissionsActionsVariables values.
+func (AppPermissionsActionsVariables) AllValues() []AppPermissionsActionsVariables {
+	return []AppPermissionsActionsVariables{
+		AppPermissionsActionsVariablesRead,
+		AppPermissionsActionsVariablesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsActionsVariables) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsActionsVariablesRead:
+		return []byte(s), nil
+	case AppPermissionsActionsVariablesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsActionsVariables) UnmarshalText(data []byte) error {
+	switch AppPermissionsActionsVariables(data) {
+	case AppPermissionsActionsVariablesRead:
+		*s = AppPermissionsActionsVariablesRead
+		return nil
+	case AppPermissionsActionsVariablesWrite:
+		*s = AppPermissionsActionsVariablesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for repository creation, deletion, settings,
+// teams, and collaborators creation.
+type AppPermissionsAdministration string
+
+const (
+	AppPermissionsAdministrationRead  AppPermissionsAdministration = "read"
+	AppPermissionsAdministrationWrite AppPermissionsAdministration = "write"
+)
+
+// AllValues returns all AppPermissionsAdministration values.
+func (AppPermissionsAdministration) AllValues() []AppPermissionsAdministration {
+	return []AppPermissionsAdministration{
+		AppPermissionsAdministrationRead,
+		AppPermissionsAdministrationWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsAdministration) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsAdministrationRead:
+		return []byte(s), nil
+	case AppPermissionsAdministrationWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsAdministration) UnmarshalText(data []byte) error {
+	switch AppPermissionsAdministration(data) {
+	case AppPermissionsAdministrationRead:
+		*s = AppPermissionsAdministrationRead
+		return nil
+	case AppPermissionsAdministrationWrite:
+		*s = AppPermissionsAdministrationWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for agent_secrets (overlay: not in GitHub's description).
+type AppPermissionsAgentSecrets string
+
+const (
+	AppPermissionsAgentSecretsRead  AppPermissionsAgentSecrets = "read"
+	AppPermissionsAgentSecretsWrite AppPermissionsAgentSecrets = "write"
+)
+
+// AllValues returns all AppPermissionsAgentSecrets values.
+func (AppPermissionsAgentSecrets) AllValues() []AppPermissionsAgentSecrets {
+	return []AppPermissionsAgentSecrets{
+		AppPermissionsAgentSecretsRead,
+		AppPermissionsAgentSecretsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsAgentSecrets) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsAgentSecretsRead:
+		return []byte(s), nil
+	case AppPermissionsAgentSecretsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsAgentSecrets) UnmarshalText(data []byte) error {
+	switch AppPermissionsAgentSecrets(data) {
+	case AppPermissionsAgentSecretsRead:
+		*s = AppPermissionsAgentSecretsRead
+		return nil
+	case AppPermissionsAgentSecretsWrite:
+		*s = AppPermissionsAgentSecretsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for agent_tasks (overlay: not in GitHub's description).
+type AppPermissionsAgentTasks string
+
+const (
+	AppPermissionsAgentTasksRead  AppPermissionsAgentTasks = "read"
+	AppPermissionsAgentTasksWrite AppPermissionsAgentTasks = "write"
+)
+
+// AllValues returns all AppPermissionsAgentTasks values.
+func (AppPermissionsAgentTasks) AllValues() []AppPermissionsAgentTasks {
+	return []AppPermissionsAgentTasks{
+		AppPermissionsAgentTasksRead,
+		AppPermissionsAgentTasksWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsAgentTasks) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsAgentTasksRead:
+		return []byte(s), nil
+	case AppPermissionsAgentTasksWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsAgentTasks) UnmarshalText(data []byte) error {
+	switch AppPermissionsAgentTasks(data) {
+	case AppPermissionsAgentTasksRead:
+		*s = AppPermissionsAgentTasksRead
+		return nil
+	case AppPermissionsAgentTasksWrite:
+		*s = AppPermissionsAgentTasksWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for agent_variables (overlay: not in GitHub's description).
+type AppPermissionsAgentVariables string
+
+const (
+	AppPermissionsAgentVariablesRead  AppPermissionsAgentVariables = "read"
+	AppPermissionsAgentVariablesWrite AppPermissionsAgentVariables = "write"
+)
+
+// AllValues returns all AppPermissionsAgentVariables values.
+func (AppPermissionsAgentVariables) AllValues() []AppPermissionsAgentVariables {
+	return []AppPermissionsAgentVariables{
+		AppPermissionsAgentVariablesRead,
+		AppPermissionsAgentVariablesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsAgentVariables) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsAgentVariablesRead:
+		return []byte(s), nil
+	case AppPermissionsAgentVariablesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsAgentVariables) UnmarshalText(data []byte) error {
+	switch AppPermissionsAgentVariables(data) {
+	case AppPermissionsAgentVariablesRead:
+		*s = AppPermissionsAgentVariablesRead
+		return nil
+	case AppPermissionsAgentVariablesWrite:
+		*s = AppPermissionsAgentVariablesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to create and retrieve build artifact metadata
+// records.
+type AppPermissionsArtifactMetadata string
+
+const (
+	AppPermissionsArtifactMetadataRead  AppPermissionsArtifactMetadata = "read"
+	AppPermissionsArtifactMetadataWrite AppPermissionsArtifactMetadata = "write"
+)
+
+// AllValues returns all AppPermissionsArtifactMetadata values.
+func (AppPermissionsArtifactMetadata) AllValues() []AppPermissionsArtifactMetadata {
+	return []AppPermissionsArtifactMetadata{
+		AppPermissionsArtifactMetadataRead,
+		AppPermissionsArtifactMetadataWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsArtifactMetadata) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsArtifactMetadataRead:
+		return []byte(s), nil
+	case AppPermissionsArtifactMetadataWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsArtifactMetadata) UnmarshalText(data []byte) error {
+	switch AppPermissionsArtifactMetadata(data) {
+	case AppPermissionsArtifactMetadataRead:
+		*s = AppPermissionsArtifactMetadataRead
+		return nil
+	case AppPermissionsArtifactMetadataWrite:
+		*s = AppPermissionsArtifactMetadataWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to create and retrieve the access token for repository attestations.
+type AppPermissionsAttestations string
+
+const (
+	AppPermissionsAttestationsRead  AppPermissionsAttestations = "read"
+	AppPermissionsAttestationsWrite AppPermissionsAttestations = "write"
+)
+
+// AllValues returns all AppPermissionsAttestations values.
+func (AppPermissionsAttestations) AllValues() []AppPermissionsAttestations {
+	return []AppPermissionsAttestations{
+		AppPermissionsAttestationsRead,
+		AppPermissionsAttestationsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsAttestations) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsAttestationsRead:
+		return []byte(s), nil
+	case AppPermissionsAttestationsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsAttestations) UnmarshalText(data []byte) error {
+	switch AppPermissionsAttestations(data) {
+	case AppPermissionsAttestationsRead:
+		*s = AppPermissionsAttestationsRead
+		return nil
+	case AppPermissionsAttestationsWrite:
+		*s = AppPermissionsAttestationsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for checks on code.
+type AppPermissionsChecks string
+
+const (
+	AppPermissionsChecksRead  AppPermissionsChecks = "read"
+	AppPermissionsChecksWrite AppPermissionsChecks = "write"
+)
+
+// AllValues returns all AppPermissionsChecks values.
+func (AppPermissionsChecks) AllValues() []AppPermissionsChecks {
+	return []AppPermissionsChecks{
+		AppPermissionsChecksRead,
+		AppPermissionsChecksWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsChecks) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsChecksRead:
+		return []byte(s), nil
+	case AppPermissionsChecksWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsChecks) UnmarshalText(data []byte) error {
+	switch AppPermissionsChecks(data) {
+	case AppPermissionsChecksRead:
+		*s = AppPermissionsChecksRead
+		return nil
+	case AppPermissionsChecksWrite:
+		*s = AppPermissionsChecksWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and manage code quality data.
+type AppPermissionsCodeQuality string
+
+const (
+	AppPermissionsCodeQualityRead  AppPermissionsCodeQuality = "read"
+	AppPermissionsCodeQualityWrite AppPermissionsCodeQuality = "write"
+)
+
+// AllValues returns all AppPermissionsCodeQuality values.
+func (AppPermissionsCodeQuality) AllValues() []AppPermissionsCodeQuality {
+	return []AppPermissionsCodeQuality{
+		AppPermissionsCodeQualityRead,
+		AppPermissionsCodeQualityWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsCodeQuality) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsCodeQualityRead:
+		return []byte(s), nil
+	case AppPermissionsCodeQualityWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsCodeQuality) UnmarshalText(data []byte) error {
+	switch AppPermissionsCodeQuality(data) {
+	case AppPermissionsCodeQualityRead:
+		*s = AppPermissionsCodeQualityRead
+		return nil
+	case AppPermissionsCodeQualityWrite:
+		*s = AppPermissionsCodeQualityWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to create, edit, delete, and list Codespaces.
+type AppPermissionsCodespaces string
+
+const (
+	AppPermissionsCodespacesRead  AppPermissionsCodespaces = "read"
+	AppPermissionsCodespacesWrite AppPermissionsCodespaces = "write"
+)
+
+// AllValues returns all AppPermissionsCodespaces values.
+func (AppPermissionsCodespaces) AllValues() []AppPermissionsCodespaces {
+	return []AppPermissionsCodespaces{
+		AppPermissionsCodespacesRead,
+		AppPermissionsCodespacesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsCodespaces) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsCodespacesRead:
+		return []byte(s), nil
+	case AppPermissionsCodespacesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsCodespaces) UnmarshalText(data []byte) error {
+	switch AppPermissionsCodespaces(data) {
+	case AppPermissionsCodespacesRead:
+		*s = AppPermissionsCodespacesRead
+		return nil
+	case AppPermissionsCodespacesWrite:
+		*s = AppPermissionsCodespacesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for codespaces_lifecycle_admin (overlay: not in GitHub's description).
+type AppPermissionsCodespacesLifecycleAdmin string
+
+const (
+	AppPermissionsCodespacesLifecycleAdminRead  AppPermissionsCodespacesLifecycleAdmin = "read"
+	AppPermissionsCodespacesLifecycleAdminWrite AppPermissionsCodespacesLifecycleAdmin = "write"
+)
+
+// AllValues returns all AppPermissionsCodespacesLifecycleAdmin values.
+func (AppPermissionsCodespacesLifecycleAdmin) AllValues() []AppPermissionsCodespacesLifecycleAdmin {
+	return []AppPermissionsCodespacesLifecycleAdmin{
+		AppPermissionsCodespacesLifecycleAdminRead,
+		AppPermissionsCodespacesLifecycleAdminWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsCodespacesLifecycleAdmin) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsCodespacesLifecycleAdminRead:
+		return []byte(s), nil
+	case AppPermissionsCodespacesLifecycleAdminWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsCodespacesLifecycleAdmin) UnmarshalText(data []byte) error {
+	switch AppPermissionsCodespacesLifecycleAdmin(data) {
+	case AppPermissionsCodespacesLifecycleAdminRead:
+		*s = AppPermissionsCodespacesLifecycleAdminRead
+		return nil
+	case AppPermissionsCodespacesLifecycleAdminWrite:
+		*s = AppPermissionsCodespacesLifecycleAdminWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for codespaces_metadata (overlay: not in GitHub's description).
+type AppPermissionsCodespacesMetadata string
+
+const (
+	AppPermissionsCodespacesMetadataRead  AppPermissionsCodespacesMetadata = "read"
+	AppPermissionsCodespacesMetadataWrite AppPermissionsCodespacesMetadata = "write"
+)
+
+// AllValues returns all AppPermissionsCodespacesMetadata values.
+func (AppPermissionsCodespacesMetadata) AllValues() []AppPermissionsCodespacesMetadata {
+	return []AppPermissionsCodespacesMetadata{
+		AppPermissionsCodespacesMetadataRead,
+		AppPermissionsCodespacesMetadataWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsCodespacesMetadata) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsCodespacesMetadataRead:
+		return []byte(s), nil
+	case AppPermissionsCodespacesMetadataWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsCodespacesMetadata) UnmarshalText(data []byte) error {
+	switch AppPermissionsCodespacesMetadata(data) {
+	case AppPermissionsCodespacesMetadataRead:
+		*s = AppPermissionsCodespacesMetadataRead
+		return nil
+	case AppPermissionsCodespacesMetadataWrite:
+		*s = AppPermissionsCodespacesMetadataWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for repository contents, commits, branches,
+// downloads, releases, and merges.
+type AppPermissionsContents string
+
+const (
+	AppPermissionsContentsRead  AppPermissionsContents = "read"
+	AppPermissionsContentsWrite AppPermissionsContents = "write"
+)
+
+// AllValues returns all AppPermissionsContents values.
+func (AppPermissionsContents) AllValues() []AppPermissionsContents {
+	return []AppPermissionsContents{
+		AppPermissionsContentsRead,
+		AppPermissionsContentsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsContents) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsContentsRead:
+		return []byte(s), nil
+	case AppPermissionsContentsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsContents) UnmarshalText(data []byte) error {
+	switch AppPermissionsContents(data) {
+	case AppPermissionsContentsRead:
+		*s = AppPermissionsContentsRead
+		return nil
+	case AppPermissionsContentsWrite:
+		*s = AppPermissionsContentsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for copilot_agent_settings (overlay: not in GitHub's description).
+type AppPermissionsCopilotAgentSettings string
+
+const (
+	AppPermissionsCopilotAgentSettingsRead  AppPermissionsCopilotAgentSettings = "read"
+	AppPermissionsCopilotAgentSettingsWrite AppPermissionsCopilotAgentSettings = "write"
+)
+
+// AllValues returns all AppPermissionsCopilotAgentSettings values.
+func (AppPermissionsCopilotAgentSettings) AllValues() []AppPermissionsCopilotAgentSettings {
+	return []AppPermissionsCopilotAgentSettings{
+		AppPermissionsCopilotAgentSettingsRead,
+		AppPermissionsCopilotAgentSettingsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsCopilotAgentSettings) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsCopilotAgentSettingsRead:
+		return []byte(s), nil
+	case AppPermissionsCopilotAgentSettingsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsCopilotAgentSettings) UnmarshalText(data []byte) error {
+	switch AppPermissionsCopilotAgentSettings(data) {
+	case AppPermissionsCopilotAgentSettingsRead:
+		*s = AppPermissionsCopilotAgentSettingsRead
+		return nil
+	case AppPermissionsCopilotAgentSettingsWrite:
+		*s = AppPermissionsCopilotAgentSettingsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and edit custom properties for an
+// organization, when allowed by the property.
+type AppPermissionsCustomPropertiesForOrganizations string
+
+const (
+	AppPermissionsCustomPropertiesForOrganizationsRead  AppPermissionsCustomPropertiesForOrganizations = "read"
+	AppPermissionsCustomPropertiesForOrganizationsWrite AppPermissionsCustomPropertiesForOrganizations = "write"
+)
+
+// AllValues returns all AppPermissionsCustomPropertiesForOrganizations values.
+func (AppPermissionsCustomPropertiesForOrganizations) AllValues() []AppPermissionsCustomPropertiesForOrganizations {
+	return []AppPermissionsCustomPropertiesForOrganizations{
+		AppPermissionsCustomPropertiesForOrganizationsRead,
+		AppPermissionsCustomPropertiesForOrganizationsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsCustomPropertiesForOrganizations) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsCustomPropertiesForOrganizationsRead:
+		return []byte(s), nil
+	case AppPermissionsCustomPropertiesForOrganizationsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsCustomPropertiesForOrganizations) UnmarshalText(data []byte) error {
+	switch AppPermissionsCustomPropertiesForOrganizations(data) {
+	case AppPermissionsCustomPropertiesForOrganizationsRead:
+		*s = AppPermissionsCustomPropertiesForOrganizationsRead
+		return nil
+	case AppPermissionsCustomPropertiesForOrganizationsWrite:
+		*s = AppPermissionsCustomPropertiesForOrganizationsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage Dependabot secrets.
+type AppPermissionsDependabotSecrets string
+
+const (
+	AppPermissionsDependabotSecretsRead  AppPermissionsDependabotSecrets = "read"
+	AppPermissionsDependabotSecretsWrite AppPermissionsDependabotSecrets = "write"
+)
+
+// AllValues returns all AppPermissionsDependabotSecrets values.
+func (AppPermissionsDependabotSecrets) AllValues() []AppPermissionsDependabotSecrets {
+	return []AppPermissionsDependabotSecrets{
+		AppPermissionsDependabotSecretsRead,
+		AppPermissionsDependabotSecretsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsDependabotSecrets) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsDependabotSecretsRead:
+		return []byte(s), nil
+	case AppPermissionsDependabotSecretsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsDependabotSecrets) UnmarshalText(data []byte) error {
+	switch AppPermissionsDependabotSecrets(data) {
+	case AppPermissionsDependabotSecretsRead:
+		*s = AppPermissionsDependabotSecretsRead
+		return nil
+	case AppPermissionsDependabotSecretsWrite:
+		*s = AppPermissionsDependabotSecretsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for deployments and deployment statuses.
+type AppPermissionsDeployments string
+
+const (
+	AppPermissionsDeploymentsRead  AppPermissionsDeployments = "read"
+	AppPermissionsDeploymentsWrite AppPermissionsDeployments = "write"
+)
+
+// AllValues returns all AppPermissionsDeployments values.
+func (AppPermissionsDeployments) AllValues() []AppPermissionsDeployments {
+	return []AppPermissionsDeployments{
+		AppPermissionsDeploymentsRead,
+		AppPermissionsDeploymentsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsDeployments) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsDeploymentsRead:
+		return []byte(s), nil
+	case AppPermissionsDeploymentsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsDeployments) UnmarshalText(data []byte) error {
+	switch AppPermissionsDeployments(data) {
+	case AppPermissionsDeploymentsRead:
+		*s = AppPermissionsDeploymentsRead
+		return nil
+	case AppPermissionsDeploymentsWrite:
+		*s = AppPermissionsDeploymentsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for discussions and related comments and labels.
+type AppPermissionsDiscussions string
+
+const (
+	AppPermissionsDiscussionsRead  AppPermissionsDiscussions = "read"
+	AppPermissionsDiscussionsWrite AppPermissionsDiscussions = "write"
+)
+
+// AllValues returns all AppPermissionsDiscussions values.
+func (AppPermissionsDiscussions) AllValues() []AppPermissionsDiscussions {
+	return []AppPermissionsDiscussions{
+		AppPermissionsDiscussionsRead,
+		AppPermissionsDiscussionsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsDiscussions) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsDiscussionsRead:
+		return []byte(s), nil
+	case AppPermissionsDiscussionsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsDiscussions) UnmarshalText(data []byte) error {
+	switch AppPermissionsDiscussions(data) {
+	case AppPermissionsDiscussionsRead:
+		*s = AppPermissionsDiscussionsRead
+		return nil
+	case AppPermissionsDiscussionsWrite:
+		*s = AppPermissionsDiscussionsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage the email addresses belonging to a user.
+type AppPermissionsEmailAddresses string
+
+const (
+	AppPermissionsEmailAddressesRead  AppPermissionsEmailAddresses = "read"
+	AppPermissionsEmailAddressesWrite AppPermissionsEmailAddresses = "write"
+)
+
+// AllValues returns all AppPermissionsEmailAddresses values.
+func (AppPermissionsEmailAddresses) AllValues() []AppPermissionsEmailAddresses {
+	return []AppPermissionsEmailAddresses{
+		AppPermissionsEmailAddressesRead,
+		AppPermissionsEmailAddressesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsEmailAddresses) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsEmailAddressesRead:
+		return []byte(s), nil
+	case AppPermissionsEmailAddressesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsEmailAddresses) UnmarshalText(data []byte) error {
+	switch AppPermissionsEmailAddresses(data) {
+	case AppPermissionsEmailAddressesRead:
+		*s = AppPermissionsEmailAddressesRead
+		return nil
+	case AppPermissionsEmailAddressesWrite:
+		*s = AppPermissionsEmailAddressesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for organization custom properties management at
+// the enterprise level.
+type AppPermissionsEnterpriseCustomPropertiesForOrganizations string
+
+const (
+	AppPermissionsEnterpriseCustomPropertiesForOrganizationsRead  AppPermissionsEnterpriseCustomPropertiesForOrganizations = "read"
+	AppPermissionsEnterpriseCustomPropertiesForOrganizationsWrite AppPermissionsEnterpriseCustomPropertiesForOrganizations = "write"
+	AppPermissionsEnterpriseCustomPropertiesForOrganizationsAdmin AppPermissionsEnterpriseCustomPropertiesForOrganizations = "admin"
+)
+
+// AllValues returns all AppPermissionsEnterpriseCustomPropertiesForOrganizations values.
+func (AppPermissionsEnterpriseCustomPropertiesForOrganizations) AllValues() []AppPermissionsEnterpriseCustomPropertiesForOrganizations {
+	return []AppPermissionsEnterpriseCustomPropertiesForOrganizations{
+		AppPermissionsEnterpriseCustomPropertiesForOrganizationsRead,
+		AppPermissionsEnterpriseCustomPropertiesForOrganizationsWrite,
+		AppPermissionsEnterpriseCustomPropertiesForOrganizationsAdmin,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsEnterpriseCustomPropertiesForOrganizations) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsEnterpriseCustomPropertiesForOrganizationsRead:
+		return []byte(s), nil
+	case AppPermissionsEnterpriseCustomPropertiesForOrganizationsWrite:
+		return []byte(s), nil
+	case AppPermissionsEnterpriseCustomPropertiesForOrganizationsAdmin:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsEnterpriseCustomPropertiesForOrganizations) UnmarshalText(data []byte) error {
+	switch AppPermissionsEnterpriseCustomPropertiesForOrganizations(data) {
+	case AppPermissionsEnterpriseCustomPropertiesForOrganizationsRead:
+		*s = AppPermissionsEnterpriseCustomPropertiesForOrganizationsRead
+		return nil
+	case AppPermissionsEnterpriseCustomPropertiesForOrganizationsWrite:
+		*s = AppPermissionsEnterpriseCustomPropertiesForOrganizationsWrite
+		return nil
+	case AppPermissionsEnterpriseCustomPropertiesForOrganizationsAdmin:
+		*s = AppPermissionsEnterpriseCustomPropertiesForOrganizationsAdmin
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for managing repository environments.
+type AppPermissionsEnvironments string
+
+const (
+	AppPermissionsEnvironmentsRead  AppPermissionsEnvironments = "read"
+	AppPermissionsEnvironmentsWrite AppPermissionsEnvironments = "write"
+)
+
+// AllValues returns all AppPermissionsEnvironments values.
+func (AppPermissionsEnvironments) AllValues() []AppPermissionsEnvironments {
+	return []AppPermissionsEnvironments{
+		AppPermissionsEnvironmentsRead,
+		AppPermissionsEnvironmentsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsEnvironments) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsEnvironmentsRead:
+		return []byte(s), nil
+	case AppPermissionsEnvironmentsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsEnvironments) UnmarshalText(data []byte) error {
+	switch AppPermissionsEnvironments(data) {
+	case AppPermissionsEnvironmentsRead:
+		*s = AppPermissionsEnvironmentsRead
+		return nil
+	case AppPermissionsEnvironmentsWrite:
+		*s = AppPermissionsEnvironmentsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage the followers belonging to a user.
+type AppPermissionsFollowers string
+
+const (
+	AppPermissionsFollowersRead  AppPermissionsFollowers = "read"
+	AppPermissionsFollowersWrite AppPermissionsFollowers = "write"
+)
+
+// AllValues returns all AppPermissionsFollowers values.
+func (AppPermissionsFollowers) AllValues() []AppPermissionsFollowers {
+	return []AppPermissionsFollowers{
+		AppPermissionsFollowersRead,
+		AppPermissionsFollowersWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsFollowers) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsFollowersRead:
+		return []byte(s), nil
+	case AppPermissionsFollowersWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsFollowers) UnmarshalText(data []byte) error {
+	switch AppPermissionsFollowers(data) {
+	case AppPermissionsFollowersRead:
+		*s = AppPermissionsFollowersRead
+		return nil
+	case AppPermissionsFollowersWrite:
+		*s = AppPermissionsFollowersWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage git SSH keys.
+type AppPermissionsGitSSHKeys string
+
+const (
+	AppPermissionsGitSSHKeysRead  AppPermissionsGitSSHKeys = "read"
+	AppPermissionsGitSSHKeysWrite AppPermissionsGitSSHKeys = "write"
+)
+
+// AllValues returns all AppPermissionsGitSSHKeys values.
+func (AppPermissionsGitSSHKeys) AllValues() []AppPermissionsGitSSHKeys {
+	return []AppPermissionsGitSSHKeys{
+		AppPermissionsGitSSHKeysRead,
+		AppPermissionsGitSSHKeysWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsGitSSHKeys) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsGitSSHKeysRead:
+		return []byte(s), nil
+	case AppPermissionsGitSSHKeysWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsGitSSHKeys) UnmarshalText(data []byte) error {
+	switch AppPermissionsGitSSHKeys(data) {
+	case AppPermissionsGitSSHKeysRead:
+		*s = AppPermissionsGitSSHKeysRead
+		return nil
+	case AppPermissionsGitSSHKeysWrite:
+		*s = AppPermissionsGitSSHKeysWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and manage GPG keys belonging to a user.
+type AppPermissionsGpgKeys string
+
+const (
+	AppPermissionsGpgKeysRead  AppPermissionsGpgKeys = "read"
+	AppPermissionsGpgKeysWrite AppPermissionsGpgKeys = "write"
+)
+
+// AllValues returns all AppPermissionsGpgKeys values.
+func (AppPermissionsGpgKeys) AllValues() []AppPermissionsGpgKeys {
+	return []AppPermissionsGpgKeys{
+		AppPermissionsGpgKeysRead,
+		AppPermissionsGpgKeysWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsGpgKeys) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsGpgKeysRead:
+		return []byte(s), nil
+	case AppPermissionsGpgKeysWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsGpgKeys) UnmarshalText(data []byte) error {
+	switch AppPermissionsGpgKeys(data) {
+	case AppPermissionsGpgKeysRead:
+		*s = AppPermissionsGpgKeysRead
+		return nil
+	case AppPermissionsGpgKeysWrite:
+		*s = AppPermissionsGpgKeysWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and manage interaction limits on a
+// repository.
+type AppPermissionsInteractionLimits string
+
+const (
+	AppPermissionsInteractionLimitsRead  AppPermissionsInteractionLimits = "read"
+	AppPermissionsInteractionLimitsWrite AppPermissionsInteractionLimits = "write"
+)
+
+// AllValues returns all AppPermissionsInteractionLimits values.
+func (AppPermissionsInteractionLimits) AllValues() []AppPermissionsInteractionLimits {
+	return []AppPermissionsInteractionLimits{
+		AppPermissionsInteractionLimitsRead,
+		AppPermissionsInteractionLimitsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsInteractionLimits) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsInteractionLimitsRead:
+		return []byte(s), nil
+	case AppPermissionsInteractionLimitsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsInteractionLimits) UnmarshalText(data []byte) error {
+	switch AppPermissionsInteractionLimits(data) {
+	case AppPermissionsInteractionLimitsRead:
+		*s = AppPermissionsInteractionLimitsRead
+		return nil
+	case AppPermissionsInteractionLimitsWrite:
+		*s = AppPermissionsInteractionLimitsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for issue_fields (overlay: not in GitHub's description).
+type AppPermissionsIssueFields string
+
+const (
+	AppPermissionsIssueFieldsRead  AppPermissionsIssueFields = "read"
+	AppPermissionsIssueFieldsWrite AppPermissionsIssueFields = "write"
+)
+
+// AllValues returns all AppPermissionsIssueFields values.
+func (AppPermissionsIssueFields) AllValues() []AppPermissionsIssueFields {
+	return []AppPermissionsIssueFields{
+		AppPermissionsIssueFieldsRead,
+		AppPermissionsIssueFieldsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsIssueFields) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsIssueFieldsRead:
+		return []byte(s), nil
+	case AppPermissionsIssueFieldsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsIssueFields) UnmarshalText(data []byte) error {
+	switch AppPermissionsIssueFields(data) {
+	case AppPermissionsIssueFieldsRead:
+		*s = AppPermissionsIssueFieldsRead
+		return nil
+	case AppPermissionsIssueFieldsWrite:
+		*s = AppPermissionsIssueFieldsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for issue_types (overlay: not in GitHub's description).
+type AppPermissionsIssueTypes string
+
+const (
+	AppPermissionsIssueTypesRead  AppPermissionsIssueTypes = "read"
+	AppPermissionsIssueTypesWrite AppPermissionsIssueTypes = "write"
+)
+
+// AllValues returns all AppPermissionsIssueTypes values.
+func (AppPermissionsIssueTypes) AllValues() []AppPermissionsIssueTypes {
+	return []AppPermissionsIssueTypes{
+		AppPermissionsIssueTypesRead,
+		AppPermissionsIssueTypesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsIssueTypes) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsIssueTypesRead:
+		return []byte(s), nil
+	case AppPermissionsIssueTypesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsIssueTypes) UnmarshalText(data []byte) error {
+	switch AppPermissionsIssueTypes(data) {
+	case AppPermissionsIssueTypesRead:
+		*s = AppPermissionsIssueTypesRead
+		return nil
+	case AppPermissionsIssueTypesWrite:
+		*s = AppPermissionsIssueTypesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for issues and related comments, assignees,
+// labels, and milestones.
+type AppPermissionsIssues string
+
+const (
+	AppPermissionsIssuesRead  AppPermissionsIssues = "read"
+	AppPermissionsIssuesWrite AppPermissionsIssues = "write"
+)
+
+// AllValues returns all AppPermissionsIssues values.
+func (AppPermissionsIssues) AllValues() []AppPermissionsIssues {
+	return []AppPermissionsIssues{
+		AppPermissionsIssuesRead,
+		AppPermissionsIssuesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsIssues) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsIssuesRead:
+		return []byte(s), nil
+	case AppPermissionsIssuesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsIssues) UnmarshalText(data []byte) error {
+	switch AppPermissionsIssues(data) {
+	case AppPermissionsIssuesRead:
+		*s = AppPermissionsIssuesRead
+		return nil
+	case AppPermissionsIssuesWrite:
+		*s = AppPermissionsIssuesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for license_compliance_alerts (overlay: not in GitHub's description).
+type AppPermissionsLicenseComplianceAlerts string
+
+const (
+	AppPermissionsLicenseComplianceAlertsRead  AppPermissionsLicenseComplianceAlerts = "read"
+	AppPermissionsLicenseComplianceAlertsWrite AppPermissionsLicenseComplianceAlerts = "write"
+)
+
+// AllValues returns all AppPermissionsLicenseComplianceAlerts values.
+func (AppPermissionsLicenseComplianceAlerts) AllValues() []AppPermissionsLicenseComplianceAlerts {
+	return []AppPermissionsLicenseComplianceAlerts{
+		AppPermissionsLicenseComplianceAlertsRead,
+		AppPermissionsLicenseComplianceAlertsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsLicenseComplianceAlerts) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsLicenseComplianceAlertsRead:
+		return []byte(s), nil
+	case AppPermissionsLicenseComplianceAlertsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsLicenseComplianceAlerts) UnmarshalText(data []byte) error {
+	switch AppPermissionsLicenseComplianceAlerts(data) {
+	case AppPermissionsLicenseComplianceAlertsRead:
+		*s = AppPermissionsLicenseComplianceAlertsRead
+		return nil
+	case AppPermissionsLicenseComplianceAlertsWrite:
+		*s = AppPermissionsLicenseComplianceAlertsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for organization teams and members.
+type AppPermissionsMembers string
+
+const (
+	AppPermissionsMembersRead  AppPermissionsMembers = "read"
+	AppPermissionsMembersWrite AppPermissionsMembers = "write"
+)
+
+// AllValues returns all AppPermissionsMembers values.
+func (AppPermissionsMembers) AllValues() []AppPermissionsMembers {
+	return []AppPermissionsMembers{
+		AppPermissionsMembersRead,
+		AppPermissionsMembersWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsMembers) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsMembersRead:
+		return []byte(s), nil
+	case AppPermissionsMembersWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsMembers) UnmarshalText(data []byte) error {
+	switch AppPermissionsMembers(data) {
+	case AppPermissionsMembersRead:
+		*s = AppPermissionsMembersRead
+		return nil
+	case AppPermissionsMembersWrite:
+		*s = AppPermissionsMembersWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage the merge queues for a repository.
+type AppPermissionsMergeQueues string
+
+const (
+	AppPermissionsMergeQueuesRead  AppPermissionsMergeQueues = "read"
+	AppPermissionsMergeQueuesWrite AppPermissionsMergeQueues = "write"
+)
+
+// AllValues returns all AppPermissionsMergeQueues values.
+func (AppPermissionsMergeQueues) AllValues() []AppPermissionsMergeQueues {
+	return []AppPermissionsMergeQueues{
+		AppPermissionsMergeQueuesRead,
+		AppPermissionsMergeQueuesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsMergeQueues) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsMergeQueuesRead:
+		return []byte(s), nil
+	case AppPermissionsMergeQueuesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsMergeQueues) UnmarshalText(data []byte) error {
+	switch AppPermissionsMergeQueues(data) {
+	case AppPermissionsMergeQueuesRead:
+		*s = AppPermissionsMergeQueuesRead
+		return nil
+	case AppPermissionsMergeQueuesWrite:
+		*s = AppPermissionsMergeQueuesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to search repositories, list collaborators, and
+// access repository metadata.
+type AppPermissionsMetadata string
+
+const (
+	AppPermissionsMetadataRead  AppPermissionsMetadata = "read"
+	AppPermissionsMetadataWrite AppPermissionsMetadata = "write"
+)
+
+// AllValues returns all AppPermissionsMetadata values.
+func (AppPermissionsMetadata) AllValues() []AppPermissionsMetadata {
+	return []AppPermissionsMetadata{
+		AppPermissionsMetadataRead,
+		AppPermissionsMetadataWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsMetadata) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsMetadataRead:
+		return []byte(s), nil
+	case AppPermissionsMetadataWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsMetadata) UnmarshalText(data []byte) error {
+	switch AppPermissionsMetadata(data) {
+	case AppPermissionsMetadataRead:
+		*s = AppPermissionsMetadataRead
+		return nil
+	case AppPermissionsMetadataWrite:
+		*s = AppPermissionsMetadataWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for org_copilot_content_exclusion (overlay: not in GitHub's description).
+type AppPermissionsOrgCopilotContentExclusion string
+
+const (
+	AppPermissionsOrgCopilotContentExclusionRead  AppPermissionsOrgCopilotContentExclusion = "read"
+	AppPermissionsOrgCopilotContentExclusionWrite AppPermissionsOrgCopilotContentExclusion = "write"
+)
+
+// AllValues returns all AppPermissionsOrgCopilotContentExclusion values.
+func (AppPermissionsOrgCopilotContentExclusion) AllValues() []AppPermissionsOrgCopilotContentExclusion {
+	return []AppPermissionsOrgCopilotContentExclusion{
+		AppPermissionsOrgCopilotContentExclusionRead,
+		AppPermissionsOrgCopilotContentExclusionWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrgCopilotContentExclusion) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrgCopilotContentExclusionRead:
+		return []byte(s), nil
+	case AppPermissionsOrgCopilotContentExclusionWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrgCopilotContentExclusion) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrgCopilotContentExclusion(data) {
+	case AppPermissionsOrgCopilotContentExclusionRead:
+		*s = AppPermissionsOrgCopilotContentExclusionRead
+		return nil
+	case AppPermissionsOrgCopilotContentExclusionWrite:
+		*s = AppPermissionsOrgCopilotContentExclusionWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_api_insights (overlay: not in GitHub's description).
+type AppPermissionsOrganizationAPIInsights string
+
+const (
+	AppPermissionsOrganizationAPIInsightsRead  AppPermissionsOrganizationAPIInsights = "read"
+	AppPermissionsOrganizationAPIInsightsWrite AppPermissionsOrganizationAPIInsights = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationAPIInsights values.
+func (AppPermissionsOrganizationAPIInsights) AllValues() []AppPermissionsOrganizationAPIInsights {
+	return []AppPermissionsOrganizationAPIInsights{
+		AppPermissionsOrganizationAPIInsightsRead,
+		AppPermissionsOrganizationAPIInsightsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationAPIInsights) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationAPIInsightsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationAPIInsightsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationAPIInsights) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationAPIInsights(data) {
+	case AppPermissionsOrganizationAPIInsightsRead:
+		*s = AppPermissionsOrganizationAPIInsightsRead
+		return nil
+	case AppPermissionsOrganizationAPIInsightsWrite:
+		*s = AppPermissionsOrganizationAPIInsightsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_actions_variables (overlay: not in GitHub's description).
+type AppPermissionsOrganizationActionsVariables string
+
+const (
+	AppPermissionsOrganizationActionsVariablesRead  AppPermissionsOrganizationActionsVariables = "read"
+	AppPermissionsOrganizationActionsVariablesWrite AppPermissionsOrganizationActionsVariables = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationActionsVariables values.
+func (AppPermissionsOrganizationActionsVariables) AllValues() []AppPermissionsOrganizationActionsVariables {
+	return []AppPermissionsOrganizationActionsVariables{
+		AppPermissionsOrganizationActionsVariablesRead,
+		AppPermissionsOrganizationActionsVariablesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationActionsVariables) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationActionsVariablesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationActionsVariablesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationActionsVariables) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationActionsVariables(data) {
+	case AppPermissionsOrganizationActionsVariablesRead:
+		*s = AppPermissionsOrganizationActionsVariablesRead
+		return nil
+	case AppPermissionsOrganizationActionsVariablesWrite:
+		*s = AppPermissionsOrganizationActionsVariablesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage access to an organization.
+type AppPermissionsOrganizationAdministration string
+
+const (
+	AppPermissionsOrganizationAdministrationRead  AppPermissionsOrganizationAdministration = "read"
+	AppPermissionsOrganizationAdministrationWrite AppPermissionsOrganizationAdministration = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationAdministration values.
+func (AppPermissionsOrganizationAdministration) AllValues() []AppPermissionsOrganizationAdministration {
+	return []AppPermissionsOrganizationAdministration{
+		AppPermissionsOrganizationAdministrationRead,
+		AppPermissionsOrganizationAdministrationWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationAdministration) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationAdministrationRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationAdministrationWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationAdministration) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationAdministration(data) {
+	case AppPermissionsOrganizationAdministrationRead:
+		*s = AppPermissionsOrganizationAdministrationRead
+		return nil
+	case AppPermissionsOrganizationAdministrationWrite:
+		*s = AppPermissionsOrganizationAdministrationWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_agent_secrets (overlay: not in GitHub's description).
+type AppPermissionsOrganizationAgentSecrets string
+
+const (
+	AppPermissionsOrganizationAgentSecretsRead  AppPermissionsOrganizationAgentSecrets = "read"
+	AppPermissionsOrganizationAgentSecretsWrite AppPermissionsOrganizationAgentSecrets = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationAgentSecrets values.
+func (AppPermissionsOrganizationAgentSecrets) AllValues() []AppPermissionsOrganizationAgentSecrets {
+	return []AppPermissionsOrganizationAgentSecrets{
+		AppPermissionsOrganizationAgentSecretsRead,
+		AppPermissionsOrganizationAgentSecretsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationAgentSecrets) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationAgentSecretsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationAgentSecretsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationAgentSecrets) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationAgentSecrets(data) {
+	case AppPermissionsOrganizationAgentSecretsRead:
+		*s = AppPermissionsOrganizationAgentSecretsRead
+		return nil
+	case AppPermissionsOrganizationAgentSecretsWrite:
+		*s = AppPermissionsOrganizationAgentSecretsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_agent_variables (overlay: not in GitHub's description).
+type AppPermissionsOrganizationAgentVariables string
+
+const (
+	AppPermissionsOrganizationAgentVariablesRead  AppPermissionsOrganizationAgentVariables = "read"
+	AppPermissionsOrganizationAgentVariablesWrite AppPermissionsOrganizationAgentVariables = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationAgentVariables values.
+func (AppPermissionsOrganizationAgentVariables) AllValues() []AppPermissionsOrganizationAgentVariables {
+	return []AppPermissionsOrganizationAgentVariables{
+		AppPermissionsOrganizationAgentVariablesRead,
+		AppPermissionsOrganizationAgentVariablesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationAgentVariables) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationAgentVariablesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationAgentVariablesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationAgentVariables) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationAgentVariables(data) {
+	case AppPermissionsOrganizationAgentVariablesRead:
+		*s = AppPermissionsOrganizationAgentVariablesRead
+		return nil
+	case AppPermissionsOrganizationAgentVariablesWrite:
+		*s = AppPermissionsOrganizationAgentVariablesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and manage announcement banners for an
+// organization.
+type AppPermissionsOrganizationAnnouncementBanners string
+
+const (
+	AppPermissionsOrganizationAnnouncementBannersRead  AppPermissionsOrganizationAnnouncementBanners = "read"
+	AppPermissionsOrganizationAnnouncementBannersWrite AppPermissionsOrganizationAnnouncementBanners = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationAnnouncementBanners values.
+func (AppPermissionsOrganizationAnnouncementBanners) AllValues() []AppPermissionsOrganizationAnnouncementBanners {
+	return []AppPermissionsOrganizationAnnouncementBanners{
+		AppPermissionsOrganizationAnnouncementBannersRead,
+		AppPermissionsOrganizationAnnouncementBannersWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationAnnouncementBanners) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationAnnouncementBannersRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationAnnouncementBannersWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationAnnouncementBanners) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationAnnouncementBanners(data) {
+	case AppPermissionsOrganizationAnnouncementBannersRead:
+		*s = AppPermissionsOrganizationAnnouncementBannersRead
+		return nil
+	case AppPermissionsOrganizationAnnouncementBannersWrite:
+		*s = AppPermissionsOrganizationAnnouncementBannersWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_campaigns (overlay: not in GitHub's description).
+type AppPermissionsOrganizationCampaigns string
+
+const (
+	AppPermissionsOrganizationCampaignsRead  AppPermissionsOrganizationCampaigns = "read"
+	AppPermissionsOrganizationCampaignsWrite AppPermissionsOrganizationCampaigns = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCampaigns values.
+func (AppPermissionsOrganizationCampaigns) AllValues() []AppPermissionsOrganizationCampaigns {
+	return []AppPermissionsOrganizationCampaigns{
+		AppPermissionsOrganizationCampaignsRead,
+		AppPermissionsOrganizationCampaignsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCampaigns) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCampaignsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCampaignsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCampaigns) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCampaigns(data) {
+	case AppPermissionsOrganizationCampaignsRead:
+		*s = AppPermissionsOrganizationCampaignsRead
+		return nil
+	case AppPermissionsOrganizationCampaignsWrite:
+		*s = AppPermissionsOrganizationCampaignsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_code_scanning_dismissal_requests (overlay: not in GitHub's
+// description).
+type AppPermissionsOrganizationCodeScanningDismissalRequests string
+
+const (
+	AppPermissionsOrganizationCodeScanningDismissalRequestsRead  AppPermissionsOrganizationCodeScanningDismissalRequests = "read"
+	AppPermissionsOrganizationCodeScanningDismissalRequestsWrite AppPermissionsOrganizationCodeScanningDismissalRequests = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCodeScanningDismissalRequests values.
+func (AppPermissionsOrganizationCodeScanningDismissalRequests) AllValues() []AppPermissionsOrganizationCodeScanningDismissalRequests {
+	return []AppPermissionsOrganizationCodeScanningDismissalRequests{
+		AppPermissionsOrganizationCodeScanningDismissalRequestsRead,
+		AppPermissionsOrganizationCodeScanningDismissalRequestsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCodeScanningDismissalRequests) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCodeScanningDismissalRequestsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCodeScanningDismissalRequestsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCodeScanningDismissalRequests) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCodeScanningDismissalRequests(data) {
+	case AppPermissionsOrganizationCodeScanningDismissalRequestsRead:
+		*s = AppPermissionsOrganizationCodeScanningDismissalRequestsRead
+		return nil
+	case AppPermissionsOrganizationCodeScanningDismissalRequestsWrite:
+		*s = AppPermissionsOrganizationCodeScanningDismissalRequestsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_codespaces (overlay: not in GitHub's description).
+type AppPermissionsOrganizationCodespaces string
+
+const (
+	AppPermissionsOrganizationCodespacesRead  AppPermissionsOrganizationCodespaces = "read"
+	AppPermissionsOrganizationCodespacesWrite AppPermissionsOrganizationCodespaces = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCodespaces values.
+func (AppPermissionsOrganizationCodespaces) AllValues() []AppPermissionsOrganizationCodespaces {
+	return []AppPermissionsOrganizationCodespaces{
+		AppPermissionsOrganizationCodespacesRead,
+		AppPermissionsOrganizationCodespacesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCodespaces) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCodespacesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCodespacesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCodespaces) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCodespaces(data) {
+	case AppPermissionsOrganizationCodespacesRead:
+		*s = AppPermissionsOrganizationCodespacesRead
+		return nil
+	case AppPermissionsOrganizationCodespacesWrite:
+		*s = AppPermissionsOrganizationCodespacesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_codespaces_secrets (overlay: not in GitHub's description).
+type AppPermissionsOrganizationCodespacesSecrets string
+
+const (
+	AppPermissionsOrganizationCodespacesSecretsRead  AppPermissionsOrganizationCodespacesSecrets = "read"
+	AppPermissionsOrganizationCodespacesSecretsWrite AppPermissionsOrganizationCodespacesSecrets = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCodespacesSecrets values.
+func (AppPermissionsOrganizationCodespacesSecrets) AllValues() []AppPermissionsOrganizationCodespacesSecrets {
+	return []AppPermissionsOrganizationCodespacesSecrets{
+		AppPermissionsOrganizationCodespacesSecretsRead,
+		AppPermissionsOrganizationCodespacesSecretsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCodespacesSecrets) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCodespacesSecretsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCodespacesSecretsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCodespacesSecrets) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCodespacesSecrets(data) {
+	case AppPermissionsOrganizationCodespacesSecretsRead:
+		*s = AppPermissionsOrganizationCodespacesSecretsRead
+		return nil
+	case AppPermissionsOrganizationCodespacesSecretsWrite:
+		*s = AppPermissionsOrganizationCodespacesSecretsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_codespaces_settings (overlay: not in GitHub's description).
+type AppPermissionsOrganizationCodespacesSettings string
+
+const (
+	AppPermissionsOrganizationCodespacesSettingsRead  AppPermissionsOrganizationCodespacesSettings = "read"
+	AppPermissionsOrganizationCodespacesSettingsWrite AppPermissionsOrganizationCodespacesSettings = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCodespacesSettings values.
+func (AppPermissionsOrganizationCodespacesSettings) AllValues() []AppPermissionsOrganizationCodespacesSettings {
+	return []AppPermissionsOrganizationCodespacesSettings{
+		AppPermissionsOrganizationCodespacesSettingsRead,
+		AppPermissionsOrganizationCodespacesSettingsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCodespacesSettings) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCodespacesSettingsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCodespacesSettingsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCodespacesSettings) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCodespacesSettings(data) {
+	case AppPermissionsOrganizationCodespacesSettingsRead:
+		*s = AppPermissionsOrganizationCodespacesSettingsRead
+		return nil
+	case AppPermissionsOrganizationCodespacesSettingsWrite:
+		*s = AppPermissionsOrganizationCodespacesSettingsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and manage Copilot cloud agent settings
+// for an organization.
+type AppPermissionsOrganizationCopilotAgentSettings string
+
+const (
+	AppPermissionsOrganizationCopilotAgentSettingsRead  AppPermissionsOrganizationCopilotAgentSettings = "read"
+	AppPermissionsOrganizationCopilotAgentSettingsWrite AppPermissionsOrganizationCopilotAgentSettings = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCopilotAgentSettings values.
+func (AppPermissionsOrganizationCopilotAgentSettings) AllValues() []AppPermissionsOrganizationCopilotAgentSettings {
+	return []AppPermissionsOrganizationCopilotAgentSettings{
+		AppPermissionsOrganizationCopilotAgentSettingsRead,
+		AppPermissionsOrganizationCopilotAgentSettingsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCopilotAgentSettings) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCopilotAgentSettingsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCopilotAgentSettingsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCopilotAgentSettings) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCopilotAgentSettings(data) {
+	case AppPermissionsOrganizationCopilotAgentSettingsRead:
+		*s = AppPermissionsOrganizationCopilotAgentSettingsRead
+		return nil
+	case AppPermissionsOrganizationCopilotAgentSettingsWrite:
+		*s = AppPermissionsOrganizationCopilotAgentSettingsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_copilot_metrics (overlay: not in GitHub's description).
+type AppPermissionsOrganizationCopilotMetrics string
+
+const (
+	AppPermissionsOrganizationCopilotMetricsRead  AppPermissionsOrganizationCopilotMetrics = "read"
+	AppPermissionsOrganizationCopilotMetricsWrite AppPermissionsOrganizationCopilotMetrics = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCopilotMetrics values.
+func (AppPermissionsOrganizationCopilotMetrics) AllValues() []AppPermissionsOrganizationCopilotMetrics {
+	return []AppPermissionsOrganizationCopilotMetrics{
+		AppPermissionsOrganizationCopilotMetricsRead,
+		AppPermissionsOrganizationCopilotMetricsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCopilotMetrics) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCopilotMetricsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCopilotMetricsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCopilotMetrics) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCopilotMetrics(data) {
+	case AppPermissionsOrganizationCopilotMetricsRead:
+		*s = AppPermissionsOrganizationCopilotMetricsRead
+		return nil
+	case AppPermissionsOrganizationCopilotMetricsWrite:
+		*s = AppPermissionsOrganizationCopilotMetricsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to make Copilot requests billed to the
+// organization where the app is installed. This property is in public preview and is subject to
+// change.
+type AppPermissionsOrganizationCopilotRequests string
+
+const (
+	AppPermissionsOrganizationCopilotRequestsRead AppPermissionsOrganizationCopilotRequests = "read"
+)
+
+// AllValues returns all AppPermissionsOrganizationCopilotRequests values.
+func (AppPermissionsOrganizationCopilotRequests) AllValues() []AppPermissionsOrganizationCopilotRequests {
+	return []AppPermissionsOrganizationCopilotRequests{
+		AppPermissionsOrganizationCopilotRequestsRead,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCopilotRequests) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCopilotRequestsRead:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCopilotRequests) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCopilotRequests(data) {
+	case AppPermissionsOrganizationCopilotRequestsRead:
+		*s = AppPermissionsOrganizationCopilotRequestsRead
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for managing access to GitHub Copilot for members
+// of an organization with a Copilot Business subscription. This property is in public preview and is
+// subject to change.
+type AppPermissionsOrganizationCopilotSeatManagement string
+
+const (
+	AppPermissionsOrganizationCopilotSeatManagementRead  AppPermissionsOrganizationCopilotSeatManagement = "read"
+	AppPermissionsOrganizationCopilotSeatManagementWrite AppPermissionsOrganizationCopilotSeatManagement = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCopilotSeatManagement values.
+func (AppPermissionsOrganizationCopilotSeatManagement) AllValues() []AppPermissionsOrganizationCopilotSeatManagement {
+	return []AppPermissionsOrganizationCopilotSeatManagement{
+		AppPermissionsOrganizationCopilotSeatManagementRead,
+		AppPermissionsOrganizationCopilotSeatManagementWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCopilotSeatManagement) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCopilotSeatManagementRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCopilotSeatManagementWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCopilotSeatManagement) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCopilotSeatManagement(data) {
+	case AppPermissionsOrganizationCopilotSeatManagementRead:
+		*s = AppPermissionsOrganizationCopilotSeatManagementRead
+		return nil
+	case AppPermissionsOrganizationCopilotSeatManagementWrite:
+		*s = AppPermissionsOrganizationCopilotSeatManagementWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_copilot_spaces (overlay: not in GitHub's description).
+type AppPermissionsOrganizationCopilotSpaces string
+
+const (
+	AppPermissionsOrganizationCopilotSpacesRead  AppPermissionsOrganizationCopilotSpaces = "read"
+	AppPermissionsOrganizationCopilotSpacesWrite AppPermissionsOrganizationCopilotSpaces = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCopilotSpaces values.
+func (AppPermissionsOrganizationCopilotSpaces) AllValues() []AppPermissionsOrganizationCopilotSpaces {
+	return []AppPermissionsOrganizationCopilotSpaces{
+		AppPermissionsOrganizationCopilotSpacesRead,
+		AppPermissionsOrganizationCopilotSpacesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCopilotSpaces) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCopilotSpacesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCopilotSpacesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCopilotSpaces) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCopilotSpaces(data) {
+	case AppPermissionsOrganizationCopilotSpacesRead:
+		*s = AppPermissionsOrganizationCopilotSpacesRead
+		return nil
+	case AppPermissionsOrganizationCopilotSpacesWrite:
+		*s = AppPermissionsOrganizationCopilotSpacesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_credentials (overlay: not in GitHub's description).
+type AppPermissionsOrganizationCredentials string
+
+const (
+	AppPermissionsOrganizationCredentialsRead  AppPermissionsOrganizationCredentials = "read"
+	AppPermissionsOrganizationCredentialsWrite AppPermissionsOrganizationCredentials = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCredentials values.
+func (AppPermissionsOrganizationCredentials) AllValues() []AppPermissionsOrganizationCredentials {
+	return []AppPermissionsOrganizationCredentials{
+		AppPermissionsOrganizationCredentialsRead,
+		AppPermissionsOrganizationCredentialsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCredentials) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCredentialsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCredentialsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCredentials) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCredentials(data) {
+	case AppPermissionsOrganizationCredentialsRead:
+		*s = AppPermissionsOrganizationCredentialsRead
+		return nil
+	case AppPermissionsOrganizationCredentialsWrite:
+		*s = AppPermissionsOrganizationCredentialsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for custom organization roles management.
+type AppPermissionsOrganizationCustomOrgRoles string
+
+const (
+	AppPermissionsOrganizationCustomOrgRolesRead  AppPermissionsOrganizationCustomOrgRoles = "read"
+	AppPermissionsOrganizationCustomOrgRolesWrite AppPermissionsOrganizationCustomOrgRoles = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCustomOrgRoles values.
+func (AppPermissionsOrganizationCustomOrgRoles) AllValues() []AppPermissionsOrganizationCustomOrgRoles {
+	return []AppPermissionsOrganizationCustomOrgRoles{
+		AppPermissionsOrganizationCustomOrgRolesRead,
+		AppPermissionsOrganizationCustomOrgRolesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCustomOrgRoles) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCustomOrgRolesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCustomOrgRolesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCustomOrgRoles) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCustomOrgRoles(data) {
+	case AppPermissionsOrganizationCustomOrgRolesRead:
+		*s = AppPermissionsOrganizationCustomOrgRolesRead
+		return nil
+	case AppPermissionsOrganizationCustomOrgRolesWrite:
+		*s = AppPermissionsOrganizationCustomOrgRolesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for repository custom properties management at the
+// organization level.
+type AppPermissionsOrganizationCustomProperties string
+
+const (
+	AppPermissionsOrganizationCustomPropertiesRead  AppPermissionsOrganizationCustomProperties = "read"
+	AppPermissionsOrganizationCustomPropertiesWrite AppPermissionsOrganizationCustomProperties = "write"
+	AppPermissionsOrganizationCustomPropertiesAdmin AppPermissionsOrganizationCustomProperties = "admin"
+)
+
+// AllValues returns all AppPermissionsOrganizationCustomProperties values.
+func (AppPermissionsOrganizationCustomProperties) AllValues() []AppPermissionsOrganizationCustomProperties {
+	return []AppPermissionsOrganizationCustomProperties{
+		AppPermissionsOrganizationCustomPropertiesRead,
+		AppPermissionsOrganizationCustomPropertiesWrite,
+		AppPermissionsOrganizationCustomPropertiesAdmin,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCustomProperties) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCustomPropertiesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCustomPropertiesWrite:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCustomPropertiesAdmin:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCustomProperties) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCustomProperties(data) {
+	case AppPermissionsOrganizationCustomPropertiesRead:
+		*s = AppPermissionsOrganizationCustomPropertiesRead
+		return nil
+	case AppPermissionsOrganizationCustomPropertiesWrite:
+		*s = AppPermissionsOrganizationCustomPropertiesWrite
+		return nil
+	case AppPermissionsOrganizationCustomPropertiesAdmin:
+		*s = AppPermissionsOrganizationCustomPropertiesAdmin
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for custom repository roles management.
+type AppPermissionsOrganizationCustomRoles string
+
+const (
+	AppPermissionsOrganizationCustomRolesRead  AppPermissionsOrganizationCustomRoles = "read"
+	AppPermissionsOrganizationCustomRolesWrite AppPermissionsOrganizationCustomRoles = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationCustomRoles values.
+func (AppPermissionsOrganizationCustomRoles) AllValues() []AppPermissionsOrganizationCustomRoles {
+	return []AppPermissionsOrganizationCustomRoles{
+		AppPermissionsOrganizationCustomRolesRead,
+		AppPermissionsOrganizationCustomRolesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationCustomRoles) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationCustomRolesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationCustomRolesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationCustomRoles) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationCustomRoles(data) {
+	case AppPermissionsOrganizationCustomRolesRead:
+		*s = AppPermissionsOrganizationCustomRolesRead
+		return nil
+	case AppPermissionsOrganizationCustomRolesWrite:
+		*s = AppPermissionsOrganizationCustomRolesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_dependabot_dismissal_requests (overlay: not in GitHub's
+// description).
+type AppPermissionsOrganizationDependabotDismissalRequests string
+
+const (
+	AppPermissionsOrganizationDependabotDismissalRequestsRead  AppPermissionsOrganizationDependabotDismissalRequests = "read"
+	AppPermissionsOrganizationDependabotDismissalRequestsWrite AppPermissionsOrganizationDependabotDismissalRequests = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationDependabotDismissalRequests values.
+func (AppPermissionsOrganizationDependabotDismissalRequests) AllValues() []AppPermissionsOrganizationDependabotDismissalRequests {
+	return []AppPermissionsOrganizationDependabotDismissalRequests{
+		AppPermissionsOrganizationDependabotDismissalRequestsRead,
+		AppPermissionsOrganizationDependabotDismissalRequestsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationDependabotDismissalRequests) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationDependabotDismissalRequestsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationDependabotDismissalRequestsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationDependabotDismissalRequests) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationDependabotDismissalRequests(data) {
+	case AppPermissionsOrganizationDependabotDismissalRequestsRead:
+		*s = AppPermissionsOrganizationDependabotDismissalRequestsRead
+		return nil
+	case AppPermissionsOrganizationDependabotDismissalRequestsWrite:
+		*s = AppPermissionsOrganizationDependabotDismissalRequestsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_dependabot_secrets (overlay: not in GitHub's description).
+type AppPermissionsOrganizationDependabotSecrets string
+
+const (
+	AppPermissionsOrganizationDependabotSecretsRead  AppPermissionsOrganizationDependabotSecrets = "read"
+	AppPermissionsOrganizationDependabotSecretsWrite AppPermissionsOrganizationDependabotSecrets = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationDependabotSecrets values.
+func (AppPermissionsOrganizationDependabotSecrets) AllValues() []AppPermissionsOrganizationDependabotSecrets {
+	return []AppPermissionsOrganizationDependabotSecrets{
+		AppPermissionsOrganizationDependabotSecretsRead,
+		AppPermissionsOrganizationDependabotSecretsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationDependabotSecrets) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationDependabotSecretsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationDependabotSecretsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationDependabotSecrets) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationDependabotSecrets(data) {
+	case AppPermissionsOrganizationDependabotSecretsRead:
+		*s = AppPermissionsOrganizationDependabotSecretsRead
+		return nil
+	case AppPermissionsOrganizationDependabotSecretsWrite:
+		*s = AppPermissionsOrganizationDependabotSecretsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view events triggered by an activity in an
+// organization.
+type AppPermissionsOrganizationEvents string
+
+const (
+	AppPermissionsOrganizationEventsRead AppPermissionsOrganizationEvents = "read"
+)
+
+// AllValues returns all AppPermissionsOrganizationEvents values.
+func (AppPermissionsOrganizationEvents) AllValues() []AppPermissionsOrganizationEvents {
+	return []AppPermissionsOrganizationEvents{
+		AppPermissionsOrganizationEventsRead,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationEvents) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationEventsRead:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationEvents) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationEvents(data) {
+	case AppPermissionsOrganizationEventsRead:
+		*s = AppPermissionsOrganizationEventsRead
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for managing external custom properties for
+// repositories in an organization.
+type AppPermissionsOrganizationExternalPropertiesForRepos string
+
+const (
+	AppPermissionsOrganizationExternalPropertiesForReposRead  AppPermissionsOrganizationExternalPropertiesForRepos = "read"
+	AppPermissionsOrganizationExternalPropertiesForReposWrite AppPermissionsOrganizationExternalPropertiesForRepos = "write"
+	AppPermissionsOrganizationExternalPropertiesForReposAdmin AppPermissionsOrganizationExternalPropertiesForRepos = "admin"
+)
+
+// AllValues returns all AppPermissionsOrganizationExternalPropertiesForRepos values.
+func (AppPermissionsOrganizationExternalPropertiesForRepos) AllValues() []AppPermissionsOrganizationExternalPropertiesForRepos {
+	return []AppPermissionsOrganizationExternalPropertiesForRepos{
+		AppPermissionsOrganizationExternalPropertiesForReposRead,
+		AppPermissionsOrganizationExternalPropertiesForReposWrite,
+		AppPermissionsOrganizationExternalPropertiesForReposAdmin,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationExternalPropertiesForRepos) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationExternalPropertiesForReposRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationExternalPropertiesForReposWrite:
+		return []byte(s), nil
+	case AppPermissionsOrganizationExternalPropertiesForReposAdmin:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationExternalPropertiesForRepos) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationExternalPropertiesForRepos(data) {
+	case AppPermissionsOrganizationExternalPropertiesForReposRead:
+		*s = AppPermissionsOrganizationExternalPropertiesForReposRead
+		return nil
+	case AppPermissionsOrganizationExternalPropertiesForReposWrite:
+		*s = AppPermissionsOrganizationExternalPropertiesForReposWrite
+		return nil
+	case AppPermissionsOrganizationExternalPropertiesForReposAdmin:
+		*s = AppPermissionsOrganizationExternalPropertiesForReposAdmin
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage the post-receive hooks for an
+// organization.
+type AppPermissionsOrganizationHooks string
+
+const (
+	AppPermissionsOrganizationHooksRead  AppPermissionsOrganizationHooks = "read"
+	AppPermissionsOrganizationHooksWrite AppPermissionsOrganizationHooks = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationHooks values.
+func (AppPermissionsOrganizationHooks) AllValues() []AppPermissionsOrganizationHooks {
+	return []AppPermissionsOrganizationHooks{
+		AppPermissionsOrganizationHooksRead,
+		AppPermissionsOrganizationHooksWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationHooks) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationHooksRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationHooksWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationHooks) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationHooks(data) {
+	case AppPermissionsOrganizationHooksRead:
+		*s = AppPermissionsOrganizationHooksRead
+		return nil
+	case AppPermissionsOrganizationHooksWrite:
+		*s = AppPermissionsOrganizationHooksWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_ip_allow_list (overlay: not in GitHub's description).
+type AppPermissionsOrganizationIPAllowList string
+
+const (
+	AppPermissionsOrganizationIPAllowListRead  AppPermissionsOrganizationIPAllowList = "read"
+	AppPermissionsOrganizationIPAllowListWrite AppPermissionsOrganizationIPAllowList = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationIPAllowList values.
+func (AppPermissionsOrganizationIPAllowList) AllValues() []AppPermissionsOrganizationIPAllowList {
+	return []AppPermissionsOrganizationIPAllowList{
+		AppPermissionsOrganizationIPAllowListRead,
+		AppPermissionsOrganizationIPAllowListWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationIPAllowList) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationIPAllowListRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationIPAllowListWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationIPAllowList) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationIPAllowList(data) {
+	case AppPermissionsOrganizationIPAllowListRead:
+		*s = AppPermissionsOrganizationIPAllowListRead
+		return nil
+	case AppPermissionsOrganizationIPAllowListWrite:
+		*s = AppPermissionsOrganizationIPAllowListWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_innersource_vulnerabilities (overlay: not in GitHub's
+// description).
+type AppPermissionsOrganizationInnersourceVulnerabilities string
+
+const (
+	AppPermissionsOrganizationInnersourceVulnerabilitiesRead  AppPermissionsOrganizationInnersourceVulnerabilities = "read"
+	AppPermissionsOrganizationInnersourceVulnerabilitiesWrite AppPermissionsOrganizationInnersourceVulnerabilities = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationInnersourceVulnerabilities values.
+func (AppPermissionsOrganizationInnersourceVulnerabilities) AllValues() []AppPermissionsOrganizationInnersourceVulnerabilities {
+	return []AppPermissionsOrganizationInnersourceVulnerabilities{
+		AppPermissionsOrganizationInnersourceVulnerabilitiesRead,
+		AppPermissionsOrganizationInnersourceVulnerabilitiesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationInnersourceVulnerabilities) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationInnersourceVulnerabilitiesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationInnersourceVulnerabilitiesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationInnersourceVulnerabilities) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationInnersourceVulnerabilities(data) {
+	case AppPermissionsOrganizationInnersourceVulnerabilitiesRead:
+		*s = AppPermissionsOrganizationInnersourceVulnerabilitiesRead
+		return nil
+	case AppPermissionsOrganizationInnersourceVulnerabilitiesWrite:
+		*s = AppPermissionsOrganizationInnersourceVulnerabilitiesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_models (overlay: not in GitHub's description).
+type AppPermissionsOrganizationModels string
+
+const (
+	AppPermissionsOrganizationModelsRead  AppPermissionsOrganizationModels = "read"
+	AppPermissionsOrganizationModelsWrite AppPermissionsOrganizationModels = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationModels values.
+func (AppPermissionsOrganizationModels) AllValues() []AppPermissionsOrganizationModels {
+	return []AppPermissionsOrganizationModels{
+		AppPermissionsOrganizationModelsRead,
+		AppPermissionsOrganizationModelsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationModels) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationModelsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationModelsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationModels) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationModels(data) {
+	case AppPermissionsOrganizationModelsRead:
+		*s = AppPermissionsOrganizationModelsRead
+		return nil
+	case AppPermissionsOrganizationModelsWrite:
+		*s = AppPermissionsOrganizationModelsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_network_configurations (overlay: not in GitHub's
+// description).
+type AppPermissionsOrganizationNetworkConfigurations string
+
+const (
+	AppPermissionsOrganizationNetworkConfigurationsRead  AppPermissionsOrganizationNetworkConfigurations = "read"
+	AppPermissionsOrganizationNetworkConfigurationsWrite AppPermissionsOrganizationNetworkConfigurations = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationNetworkConfigurations values.
+func (AppPermissionsOrganizationNetworkConfigurations) AllValues() []AppPermissionsOrganizationNetworkConfigurations {
+	return []AppPermissionsOrganizationNetworkConfigurations{
+		AppPermissionsOrganizationNetworkConfigurationsRead,
+		AppPermissionsOrganizationNetworkConfigurationsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationNetworkConfigurations) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationNetworkConfigurationsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationNetworkConfigurationsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationNetworkConfigurations) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationNetworkConfigurations(data) {
+	case AppPermissionsOrganizationNetworkConfigurationsRead:
+		*s = AppPermissionsOrganizationNetworkConfigurationsRead
+		return nil
+	case AppPermissionsOrganizationNetworkConfigurationsWrite:
+		*s = AppPermissionsOrganizationNetworkConfigurationsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for organization packages published to GitHub
+// Packages.
+type AppPermissionsOrganizationPackages string
+
+const (
+	AppPermissionsOrganizationPackagesRead  AppPermissionsOrganizationPackages = "read"
+	AppPermissionsOrganizationPackagesWrite AppPermissionsOrganizationPackages = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationPackages values.
+func (AppPermissionsOrganizationPackages) AllValues() []AppPermissionsOrganizationPackages {
+	return []AppPermissionsOrganizationPackages{
+		AppPermissionsOrganizationPackagesRead,
+		AppPermissionsOrganizationPackagesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationPackages) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationPackagesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationPackagesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationPackages) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationPackages(data) {
+	case AppPermissionsOrganizationPackagesRead:
+		*s = AppPermissionsOrganizationPackagesRead
+		return nil
+	case AppPermissionsOrganizationPackagesWrite:
+		*s = AppPermissionsOrganizationPackagesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for viewing and managing fine-grained personal
+// access tokens that have been approved by an organization.
+type AppPermissionsOrganizationPersonalAccessTokenRequests string
+
+const (
+	AppPermissionsOrganizationPersonalAccessTokenRequestsRead  AppPermissionsOrganizationPersonalAccessTokenRequests = "read"
+	AppPermissionsOrganizationPersonalAccessTokenRequestsWrite AppPermissionsOrganizationPersonalAccessTokenRequests = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationPersonalAccessTokenRequests values.
+func (AppPermissionsOrganizationPersonalAccessTokenRequests) AllValues() []AppPermissionsOrganizationPersonalAccessTokenRequests {
+	return []AppPermissionsOrganizationPersonalAccessTokenRequests{
+		AppPermissionsOrganizationPersonalAccessTokenRequestsRead,
+		AppPermissionsOrganizationPersonalAccessTokenRequestsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationPersonalAccessTokenRequests) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationPersonalAccessTokenRequestsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationPersonalAccessTokenRequestsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationPersonalAccessTokenRequests) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationPersonalAccessTokenRequests(data) {
+	case AppPermissionsOrganizationPersonalAccessTokenRequestsRead:
+		*s = AppPermissionsOrganizationPersonalAccessTokenRequestsRead
+		return nil
+	case AppPermissionsOrganizationPersonalAccessTokenRequestsWrite:
+		*s = AppPermissionsOrganizationPersonalAccessTokenRequestsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for viewing and managing fine-grained personal
+// access token requests to an organization.
+type AppPermissionsOrganizationPersonalAccessTokens string
+
+const (
+	AppPermissionsOrganizationPersonalAccessTokensRead  AppPermissionsOrganizationPersonalAccessTokens = "read"
+	AppPermissionsOrganizationPersonalAccessTokensWrite AppPermissionsOrganizationPersonalAccessTokens = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationPersonalAccessTokens values.
+func (AppPermissionsOrganizationPersonalAccessTokens) AllValues() []AppPermissionsOrganizationPersonalAccessTokens {
+	return []AppPermissionsOrganizationPersonalAccessTokens{
+		AppPermissionsOrganizationPersonalAccessTokensRead,
+		AppPermissionsOrganizationPersonalAccessTokensWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationPersonalAccessTokens) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationPersonalAccessTokensRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationPersonalAccessTokensWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationPersonalAccessTokens) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationPersonalAccessTokens(data) {
+	case AppPermissionsOrganizationPersonalAccessTokensRead:
+		*s = AppPermissionsOrganizationPersonalAccessTokensRead
+		return nil
+	case AppPermissionsOrganizationPersonalAccessTokensWrite:
+		*s = AppPermissionsOrganizationPersonalAccessTokensWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for viewing an organization's plan.
+type AppPermissionsOrganizationPlan string
+
+const (
+	AppPermissionsOrganizationPlanRead AppPermissionsOrganizationPlan = "read"
+)
+
+// AllValues returns all AppPermissionsOrganizationPlan values.
+func (AppPermissionsOrganizationPlan) AllValues() []AppPermissionsOrganizationPlan {
+	return []AppPermissionsOrganizationPlan{
+		AppPermissionsOrganizationPlanRead,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationPlan) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationPlanRead:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationPlan) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationPlan(data) {
+	case AppPermissionsOrganizationPlanRead:
+		*s = AppPermissionsOrganizationPlanRead
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_private_registries (overlay: not in GitHub's description).
+type AppPermissionsOrganizationPrivateRegistries string
+
+const (
+	AppPermissionsOrganizationPrivateRegistriesRead  AppPermissionsOrganizationPrivateRegistries = "read"
+	AppPermissionsOrganizationPrivateRegistriesWrite AppPermissionsOrganizationPrivateRegistries = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationPrivateRegistries values.
+func (AppPermissionsOrganizationPrivateRegistries) AllValues() []AppPermissionsOrganizationPrivateRegistries {
+	return []AppPermissionsOrganizationPrivateRegistries{
+		AppPermissionsOrganizationPrivateRegistriesRead,
+		AppPermissionsOrganizationPrivateRegistriesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationPrivateRegistries) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationPrivateRegistriesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationPrivateRegistriesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationPrivateRegistries) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationPrivateRegistries(data) {
+	case AppPermissionsOrganizationPrivateRegistriesRead:
+		*s = AppPermissionsOrganizationPrivateRegistriesRead
+		return nil
+	case AppPermissionsOrganizationPrivateRegistriesWrite:
+		*s = AppPermissionsOrganizationPrivateRegistriesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage organization projects and projects
+// public preview (where available).
+type AppPermissionsOrganizationProjects string
+
+const (
+	AppPermissionsOrganizationProjectsRead  AppPermissionsOrganizationProjects = "read"
+	AppPermissionsOrganizationProjectsWrite AppPermissionsOrganizationProjects = "write"
+	AppPermissionsOrganizationProjectsAdmin AppPermissionsOrganizationProjects = "admin"
+)
+
+// AllValues returns all AppPermissionsOrganizationProjects values.
+func (AppPermissionsOrganizationProjects) AllValues() []AppPermissionsOrganizationProjects {
+	return []AppPermissionsOrganizationProjects{
+		AppPermissionsOrganizationProjectsRead,
+		AppPermissionsOrganizationProjectsWrite,
+		AppPermissionsOrganizationProjectsAdmin,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationProjects) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationProjectsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationProjectsWrite:
+		return []byte(s), nil
+	case AppPermissionsOrganizationProjectsAdmin:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationProjects) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationProjects(data) {
+	case AppPermissionsOrganizationProjectsRead:
+		*s = AppPermissionsOrganizationProjectsRead
+		return nil
+	case AppPermissionsOrganizationProjectsWrite:
+		*s = AppPermissionsOrganizationProjectsWrite
+		return nil
+	case AppPermissionsOrganizationProjectsAdmin:
+		*s = AppPermissionsOrganizationProjectsAdmin
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_runner_custom_images (overlay: not in GitHub's
+// description).
+type AppPermissionsOrganizationRunnerCustomImages string
+
+const (
+	AppPermissionsOrganizationRunnerCustomImagesRead  AppPermissionsOrganizationRunnerCustomImages = "read"
+	AppPermissionsOrganizationRunnerCustomImagesWrite AppPermissionsOrganizationRunnerCustomImages = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationRunnerCustomImages values.
+func (AppPermissionsOrganizationRunnerCustomImages) AllValues() []AppPermissionsOrganizationRunnerCustomImages {
+	return []AppPermissionsOrganizationRunnerCustomImages{
+		AppPermissionsOrganizationRunnerCustomImagesRead,
+		AppPermissionsOrganizationRunnerCustomImagesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationRunnerCustomImages) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationRunnerCustomImagesRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationRunnerCustomImagesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationRunnerCustomImages) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationRunnerCustomImages(data) {
+	case AppPermissionsOrganizationRunnerCustomImagesRead:
+		*s = AppPermissionsOrganizationRunnerCustomImagesRead
+		return nil
+	case AppPermissionsOrganizationRunnerCustomImagesWrite:
+		*s = AppPermissionsOrganizationRunnerCustomImagesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_secret_scanning_bypass_requests (overlay: not in GitHub's
+// description).
+type AppPermissionsOrganizationSecretScanningBypassRequests string
+
+const (
+	AppPermissionsOrganizationSecretScanningBypassRequestsRead  AppPermissionsOrganizationSecretScanningBypassRequests = "read"
+	AppPermissionsOrganizationSecretScanningBypassRequestsWrite AppPermissionsOrganizationSecretScanningBypassRequests = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationSecretScanningBypassRequests values.
+func (AppPermissionsOrganizationSecretScanningBypassRequests) AllValues() []AppPermissionsOrganizationSecretScanningBypassRequests {
+	return []AppPermissionsOrganizationSecretScanningBypassRequests{
+		AppPermissionsOrganizationSecretScanningBypassRequestsRead,
+		AppPermissionsOrganizationSecretScanningBypassRequestsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationSecretScanningBypassRequests) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationSecretScanningBypassRequestsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationSecretScanningBypassRequestsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationSecretScanningBypassRequests) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationSecretScanningBypassRequests(data) {
+	case AppPermissionsOrganizationSecretScanningBypassRequestsRead:
+		*s = AppPermissionsOrganizationSecretScanningBypassRequestsRead
+		return nil
+	case AppPermissionsOrganizationSecretScanningBypassRequestsWrite:
+		*s = AppPermissionsOrganizationSecretScanningBypassRequestsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage organization secrets.
+type AppPermissionsOrganizationSecrets string
+
+const (
+	AppPermissionsOrganizationSecretsRead  AppPermissionsOrganizationSecrets = "read"
+	AppPermissionsOrganizationSecretsWrite AppPermissionsOrganizationSecrets = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationSecrets values.
+func (AppPermissionsOrganizationSecrets) AllValues() []AppPermissionsOrganizationSecrets {
+	return []AppPermissionsOrganizationSecrets{
+		AppPermissionsOrganizationSecretsRead,
+		AppPermissionsOrganizationSecretsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationSecrets) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationSecretsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationSecretsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationSecrets) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationSecrets(data) {
+	case AppPermissionsOrganizationSecretsRead:
+		*s = AppPermissionsOrganizationSecretsRead
+		return nil
+	case AppPermissionsOrganizationSecretsWrite:
+		*s = AppPermissionsOrganizationSecretsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and manage GitHub Actions self-hosted
+// runners available to an organization.
+type AppPermissionsOrganizationSelfHostedRunners string
+
+const (
+	AppPermissionsOrganizationSelfHostedRunnersRead  AppPermissionsOrganizationSelfHostedRunners = "read"
+	AppPermissionsOrganizationSelfHostedRunnersWrite AppPermissionsOrganizationSelfHostedRunners = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationSelfHostedRunners values.
+func (AppPermissionsOrganizationSelfHostedRunners) AllValues() []AppPermissionsOrganizationSelfHostedRunners {
+	return []AppPermissionsOrganizationSelfHostedRunners{
+		AppPermissionsOrganizationSelfHostedRunnersRead,
+		AppPermissionsOrganizationSelfHostedRunnersWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationSelfHostedRunners) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationSelfHostedRunnersRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationSelfHostedRunnersWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationSelfHostedRunners) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationSelfHostedRunners(data) {
+	case AppPermissionsOrganizationSelfHostedRunnersRead:
+		*s = AppPermissionsOrganizationSelfHostedRunnersRead
+		return nil
+	case AppPermissionsOrganizationSelfHostedRunnersWrite:
+		*s = AppPermissionsOrganizationSelfHostedRunnersWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and manage users blocked by the
+// organization.
+type AppPermissionsOrganizationUserBlocking string
+
+const (
+	AppPermissionsOrganizationUserBlockingRead  AppPermissionsOrganizationUserBlocking = "read"
+	AppPermissionsOrganizationUserBlockingWrite AppPermissionsOrganizationUserBlocking = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationUserBlocking values.
+func (AppPermissionsOrganizationUserBlocking) AllValues() []AppPermissionsOrganizationUserBlocking {
+	return []AppPermissionsOrganizationUserBlocking{
+		AppPermissionsOrganizationUserBlockingRead,
+		AppPermissionsOrganizationUserBlockingWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationUserBlocking) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationUserBlockingRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationUserBlockingWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationUserBlocking) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationUserBlocking(data) {
+	case AppPermissionsOrganizationUserBlockingRead:
+		*s = AppPermissionsOrganizationUserBlockingRead
+		return nil
+	case AppPermissionsOrganizationUserBlockingWrite:
+		*s = AppPermissionsOrganizationUserBlockingWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for organization_verifiable_domains (overlay: not in GitHub's description).
+type AppPermissionsOrganizationVerifiableDomains string
+
+const (
+	AppPermissionsOrganizationVerifiableDomainsRead  AppPermissionsOrganizationVerifiableDomains = "read"
+	AppPermissionsOrganizationVerifiableDomainsWrite AppPermissionsOrganizationVerifiableDomains = "write"
+)
+
+// AllValues returns all AppPermissionsOrganizationVerifiableDomains values.
+func (AppPermissionsOrganizationVerifiableDomains) AllValues() []AppPermissionsOrganizationVerifiableDomains {
+	return []AppPermissionsOrganizationVerifiableDomains{
+		AppPermissionsOrganizationVerifiableDomainsRead,
+		AppPermissionsOrganizationVerifiableDomainsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsOrganizationVerifiableDomains) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsOrganizationVerifiableDomainsRead:
+		return []byte(s), nil
+	case AppPermissionsOrganizationVerifiableDomainsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsOrganizationVerifiableDomains) UnmarshalText(data []byte) error {
+	switch AppPermissionsOrganizationVerifiableDomains(data) {
+	case AppPermissionsOrganizationVerifiableDomainsRead:
+		*s = AppPermissionsOrganizationVerifiableDomainsRead
+		return nil
+	case AppPermissionsOrganizationVerifiableDomainsWrite:
+		*s = AppPermissionsOrganizationVerifiableDomainsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for packages published to GitHub Packages.
+type AppPermissionsPackages string
+
+const (
+	AppPermissionsPackagesRead  AppPermissionsPackages = "read"
+	AppPermissionsPackagesWrite AppPermissionsPackages = "write"
+)
+
+// AllValues returns all AppPermissionsPackages values.
+func (AppPermissionsPackages) AllValues() []AppPermissionsPackages {
+	return []AppPermissionsPackages{
+		AppPermissionsPackagesRead,
+		AppPermissionsPackagesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsPackages) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsPackagesRead:
+		return []byte(s), nil
+	case AppPermissionsPackagesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsPackages) UnmarshalText(data []byte) error {
+	switch AppPermissionsPackages(data) {
+	case AppPermissionsPackagesRead:
+		*s = AppPermissionsPackagesRead
+		return nil
+	case AppPermissionsPackagesWrite:
+		*s = AppPermissionsPackagesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to retrieve Pages statuses, configuration, and
+// builds, as well as create new builds.
+type AppPermissionsPages string
+
+const (
+	AppPermissionsPagesRead  AppPermissionsPages = "read"
+	AppPermissionsPagesWrite AppPermissionsPages = "write"
+)
+
+// AllValues returns all AppPermissionsPages values.
+func (AppPermissionsPages) AllValues() []AppPermissionsPages {
+	return []AppPermissionsPages{
+		AppPermissionsPagesRead,
+		AppPermissionsPagesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsPages) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsPagesRead:
+		return []byte(s), nil
+	case AppPermissionsPagesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsPages) UnmarshalText(data []byte) error {
+	switch AppPermissionsPages(data) {
+	case AppPermissionsPagesRead:
+		*s = AppPermissionsPagesRead
+		return nil
+	case AppPermissionsPagesWrite:
+		*s = AppPermissionsPagesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage the profile settings belonging to a
+// user.
+type AppPermissionsProfile string
+
+const (
+	AppPermissionsProfileWrite AppPermissionsProfile = "write"
+)
+
+// AllValues returns all AppPermissionsProfile values.
+func (AppPermissionsProfile) AllValues() []AppPermissionsProfile {
+	return []AppPermissionsProfile{
+		AppPermissionsProfileWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsProfile) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsProfileWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsProfile) UnmarshalText(data []byte) error {
+	switch AppPermissionsProfile(data) {
+	case AppPermissionsProfileWrite:
+		*s = AppPermissionsProfileWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for pull requests and related comments, assignees,
+// labels, milestones, and merges.
+type AppPermissionsPullRequests string
+
+const (
+	AppPermissionsPullRequestsRead  AppPermissionsPullRequests = "read"
+	AppPermissionsPullRequestsWrite AppPermissionsPullRequests = "write"
+)
+
+// AllValues returns all AppPermissionsPullRequests values.
+func (AppPermissionsPullRequests) AllValues() []AppPermissionsPullRequests {
+	return []AppPermissionsPullRequests{
+		AppPermissionsPullRequestsRead,
+		AppPermissionsPullRequestsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsPullRequests) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsPullRequestsRead:
+		return []byte(s), nil
+	case AppPermissionsPullRequestsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsPullRequests) UnmarshalText(data []byte) error {
+	switch AppPermissionsPullRequests(data) {
+	case AppPermissionsPullRequestsRead:
+		*s = AppPermissionsPullRequestsRead
+		return nil
+	case AppPermissionsPullRequestsWrite:
+		*s = AppPermissionsPullRequestsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for repo_secret_scanning_dismissal_requests (overlay: not in GitHub's
+// description).
+type AppPermissionsRepoSecretScanningDismissalRequests string
+
+const (
+	AppPermissionsRepoSecretScanningDismissalRequestsRead  AppPermissionsRepoSecretScanningDismissalRequests = "read"
+	AppPermissionsRepoSecretScanningDismissalRequestsWrite AppPermissionsRepoSecretScanningDismissalRequests = "write"
+)
+
+// AllValues returns all AppPermissionsRepoSecretScanningDismissalRequests values.
+func (AppPermissionsRepoSecretScanningDismissalRequests) AllValues() []AppPermissionsRepoSecretScanningDismissalRequests {
+	return []AppPermissionsRepoSecretScanningDismissalRequests{
+		AppPermissionsRepoSecretScanningDismissalRequestsRead,
+		AppPermissionsRepoSecretScanningDismissalRequestsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsRepoSecretScanningDismissalRequests) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsRepoSecretScanningDismissalRequestsRead:
+		return []byte(s), nil
+	case AppPermissionsRepoSecretScanningDismissalRequestsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsRepoSecretScanningDismissalRequests) UnmarshalText(data []byte) error {
+	switch AppPermissionsRepoSecretScanningDismissalRequests(data) {
+	case AppPermissionsRepoSecretScanningDismissalRequestsRead:
+		*s = AppPermissionsRepoSecretScanningDismissalRequestsRead
+		return nil
+	case AppPermissionsRepoSecretScanningDismissalRequestsWrite:
+		*s = AppPermissionsRepoSecretScanningDismissalRequestsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for repository_advisories (overlay: not in GitHub's description).
+type AppPermissionsRepositoryAdvisories string
+
+const (
+	AppPermissionsRepositoryAdvisoriesRead  AppPermissionsRepositoryAdvisories = "read"
+	AppPermissionsRepositoryAdvisoriesWrite AppPermissionsRepositoryAdvisories = "write"
+)
+
+// AllValues returns all AppPermissionsRepositoryAdvisories values.
+func (AppPermissionsRepositoryAdvisories) AllValues() []AppPermissionsRepositoryAdvisories {
+	return []AppPermissionsRepositoryAdvisories{
+		AppPermissionsRepositoryAdvisoriesRead,
+		AppPermissionsRepositoryAdvisoriesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsRepositoryAdvisories) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsRepositoryAdvisoriesRead:
+		return []byte(s), nil
+	case AppPermissionsRepositoryAdvisoriesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsRepositoryAdvisories) UnmarshalText(data []byte) error {
+	switch AppPermissionsRepositoryAdvisories(data) {
+	case AppPermissionsRepositoryAdvisoriesRead:
+		*s = AppPermissionsRepositoryAdvisoriesRead
+		return nil
+	case AppPermissionsRepositoryAdvisoriesWrite:
+		*s = AppPermissionsRepositoryAdvisoriesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and edit custom properties for a
+// repository, when allowed by the property.
+type AppPermissionsRepositoryCustomProperties string
+
+const (
+	AppPermissionsRepositoryCustomPropertiesRead  AppPermissionsRepositoryCustomProperties = "read"
+	AppPermissionsRepositoryCustomPropertiesWrite AppPermissionsRepositoryCustomProperties = "write"
+)
+
+// AllValues returns all AppPermissionsRepositoryCustomProperties values.
+func (AppPermissionsRepositoryCustomProperties) AllValues() []AppPermissionsRepositoryCustomProperties {
+	return []AppPermissionsRepositoryCustomProperties{
+		AppPermissionsRepositoryCustomPropertiesRead,
+		AppPermissionsRepositoryCustomPropertiesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsRepositoryCustomProperties) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsRepositoryCustomPropertiesRead:
+		return []byte(s), nil
+	case AppPermissionsRepositoryCustomPropertiesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsRepositoryCustomProperties) UnmarshalText(data []byte) error {
+	switch AppPermissionsRepositoryCustomProperties(data) {
+	case AppPermissionsRepositoryCustomPropertiesRead:
+		*s = AppPermissionsRepositoryCustomPropertiesRead
+		return nil
+	case AppPermissionsRepositoryCustomPropertiesWrite:
+		*s = AppPermissionsRepositoryCustomPropertiesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage the post-receive hooks for a repository.
+type AppPermissionsRepositoryHooks string
+
+const (
+	AppPermissionsRepositoryHooksRead  AppPermissionsRepositoryHooks = "read"
+	AppPermissionsRepositoryHooksWrite AppPermissionsRepositoryHooks = "write"
+)
+
+// AllValues returns all AppPermissionsRepositoryHooks values.
+func (AppPermissionsRepositoryHooks) AllValues() []AppPermissionsRepositoryHooks {
+	return []AppPermissionsRepositoryHooks{
+		AppPermissionsRepositoryHooksRead,
+		AppPermissionsRepositoryHooksWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsRepositoryHooks) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsRepositoryHooksRead:
+		return []byte(s), nil
+	case AppPermissionsRepositoryHooksWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsRepositoryHooks) UnmarshalText(data []byte) error {
+	switch AppPermissionsRepositoryHooks(data) {
+	case AppPermissionsRepositoryHooksRead:
+		*s = AppPermissionsRepositoryHooksRead
+		return nil
+	case AppPermissionsRepositoryHooksWrite:
+		*s = AppPermissionsRepositoryHooksWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for repository_license_policy (overlay: not in GitHub's description).
+type AppPermissionsRepositoryLicensePolicy string
+
+const (
+	AppPermissionsRepositoryLicensePolicyRead  AppPermissionsRepositoryLicensePolicy = "read"
+	AppPermissionsRepositoryLicensePolicyWrite AppPermissionsRepositoryLicensePolicy = "write"
+)
+
+// AllValues returns all AppPermissionsRepositoryLicensePolicy values.
+func (AppPermissionsRepositoryLicensePolicy) AllValues() []AppPermissionsRepositoryLicensePolicy {
+	return []AppPermissionsRepositoryLicensePolicy{
+		AppPermissionsRepositoryLicensePolicyRead,
+		AppPermissionsRepositoryLicensePolicyWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsRepositoryLicensePolicy) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsRepositoryLicensePolicyRead:
+		return []byte(s), nil
+	case AppPermissionsRepositoryLicensePolicyWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsRepositoryLicensePolicy) UnmarshalText(data []byte) error {
+	switch AppPermissionsRepositoryLicensePolicy(data) {
+	case AppPermissionsRepositoryLicensePolicyRead:
+		*s = AppPermissionsRepositoryLicensePolicyRead
+		return nil
+	case AppPermissionsRepositoryLicensePolicyWrite:
+		*s = AppPermissionsRepositoryLicensePolicyWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage repository projects, columns, and cards.
+type AppPermissionsRepositoryProjects string
+
+const (
+	AppPermissionsRepositoryProjectsRead  AppPermissionsRepositoryProjects = "read"
+	AppPermissionsRepositoryProjectsWrite AppPermissionsRepositoryProjects = "write"
+	AppPermissionsRepositoryProjectsAdmin AppPermissionsRepositoryProjects = "admin"
+)
+
+// AllValues returns all AppPermissionsRepositoryProjects values.
+func (AppPermissionsRepositoryProjects) AllValues() []AppPermissionsRepositoryProjects {
+	return []AppPermissionsRepositoryProjects{
+		AppPermissionsRepositoryProjectsRead,
+		AppPermissionsRepositoryProjectsWrite,
+		AppPermissionsRepositoryProjectsAdmin,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsRepositoryProjects) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsRepositoryProjectsRead:
+		return []byte(s), nil
+	case AppPermissionsRepositoryProjectsWrite:
+		return []byte(s), nil
+	case AppPermissionsRepositoryProjectsAdmin:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsRepositoryProjects) UnmarshalText(data []byte) error {
+	switch AppPermissionsRepositoryProjects(data) {
+	case AppPermissionsRepositoryProjectsRead:
+		*s = AppPermissionsRepositoryProjectsRead
+		return nil
+	case AppPermissionsRepositoryProjectsWrite:
+		*s = AppPermissionsRepositoryProjectsWrite
+		return nil
+	case AppPermissionsRepositoryProjectsAdmin:
+		*s = AppPermissionsRepositoryProjectsAdmin
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and manage secret scanning alerts.
+type AppPermissionsSecretScanningAlerts string
+
+const (
+	AppPermissionsSecretScanningAlertsRead  AppPermissionsSecretScanningAlerts = "read"
+	AppPermissionsSecretScanningAlertsWrite AppPermissionsSecretScanningAlerts = "write"
+)
+
+// AllValues returns all AppPermissionsSecretScanningAlerts values.
+func (AppPermissionsSecretScanningAlerts) AllValues() []AppPermissionsSecretScanningAlerts {
+	return []AppPermissionsSecretScanningAlerts{
+		AppPermissionsSecretScanningAlertsRead,
+		AppPermissionsSecretScanningAlertsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsSecretScanningAlerts) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsSecretScanningAlertsRead:
+		return []byte(s), nil
+	case AppPermissionsSecretScanningAlertsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsSecretScanningAlerts) UnmarshalText(data []byte) error {
+	switch AppPermissionsSecretScanningAlerts(data) {
+	case AppPermissionsSecretScanningAlertsRead:
+		*s = AppPermissionsSecretScanningAlertsRead
+		return nil
+	case AppPermissionsSecretScanningAlertsWrite:
+		*s = AppPermissionsSecretScanningAlertsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for secret_scanning_bypass_requests (overlay: not in GitHub's description).
+type AppPermissionsSecretScanningBypassRequests string
+
+const (
+	AppPermissionsSecretScanningBypassRequestsRead  AppPermissionsSecretScanningBypassRequests = "read"
+	AppPermissionsSecretScanningBypassRequestsWrite AppPermissionsSecretScanningBypassRequests = "write"
+)
+
+// AllValues returns all AppPermissionsSecretScanningBypassRequests values.
+func (AppPermissionsSecretScanningBypassRequests) AllValues() []AppPermissionsSecretScanningBypassRequests {
+	return []AppPermissionsSecretScanningBypassRequests{
+		AppPermissionsSecretScanningBypassRequestsRead,
+		AppPermissionsSecretScanningBypassRequestsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsSecretScanningBypassRequests) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsSecretScanningBypassRequestsRead:
+		return []byte(s), nil
+	case AppPermissionsSecretScanningBypassRequestsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsSecretScanningBypassRequests) UnmarshalText(data []byte) error {
+	switch AppPermissionsSecretScanningBypassRequests(data) {
+	case AppPermissionsSecretScanningBypassRequestsRead:
+		*s = AppPermissionsSecretScanningBypassRequestsRead
+		return nil
+	case AppPermissionsSecretScanningBypassRequestsWrite:
+		*s = AppPermissionsSecretScanningBypassRequestsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission for secret_scanning_dismissal_requests (overlay: not in GitHub's
+// description).
+type AppPermissionsSecretScanningDismissalRequests string
+
+const (
+	AppPermissionsSecretScanningDismissalRequestsRead  AppPermissionsSecretScanningDismissalRequests = "read"
+	AppPermissionsSecretScanningDismissalRequestsWrite AppPermissionsSecretScanningDismissalRequests = "write"
+)
+
+// AllValues returns all AppPermissionsSecretScanningDismissalRequests values.
+func (AppPermissionsSecretScanningDismissalRequests) AllValues() []AppPermissionsSecretScanningDismissalRequests {
+	return []AppPermissionsSecretScanningDismissalRequests{
+		AppPermissionsSecretScanningDismissalRequestsRead,
+		AppPermissionsSecretScanningDismissalRequestsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsSecretScanningDismissalRequests) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsSecretScanningDismissalRequestsRead:
+		return []byte(s), nil
+	case AppPermissionsSecretScanningDismissalRequestsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsSecretScanningDismissalRequests) UnmarshalText(data []byte) error {
+	switch AppPermissionsSecretScanningDismissalRequests(data) {
+	case AppPermissionsSecretScanningDismissalRequestsRead:
+		*s = AppPermissionsSecretScanningDismissalRequestsRead
+		return nil
+	case AppPermissionsSecretScanningDismissalRequestsWrite:
+		*s = AppPermissionsSecretScanningDismissalRequestsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage repository secrets.
+type AppPermissionsSecrets string
+
+const (
+	AppPermissionsSecretsRead  AppPermissionsSecrets = "read"
+	AppPermissionsSecretsWrite AppPermissionsSecrets = "write"
+)
+
+// AllValues returns all AppPermissionsSecrets values.
+func (AppPermissionsSecrets) AllValues() []AppPermissionsSecrets {
+	return []AppPermissionsSecrets{
+		AppPermissionsSecretsRead,
+		AppPermissionsSecretsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsSecrets) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsSecretsRead:
+		return []byte(s), nil
+	case AppPermissionsSecretsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsSecrets) UnmarshalText(data []byte) error {
+	switch AppPermissionsSecrets(data) {
+	case AppPermissionsSecretsRead:
+		*s = AppPermissionsSecretsRead
+		return nil
+	case AppPermissionsSecretsWrite:
+		*s = AppPermissionsSecretsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to view and manage security events like code
+// scanning alerts.
+type AppPermissionsSecurityEvents string
+
+const (
+	AppPermissionsSecurityEventsRead  AppPermissionsSecurityEvents = "read"
+	AppPermissionsSecurityEventsWrite AppPermissionsSecurityEvents = "write"
+)
+
+// AllValues returns all AppPermissionsSecurityEvents values.
+func (AppPermissionsSecurityEvents) AllValues() []AppPermissionsSecurityEvents {
+	return []AppPermissionsSecurityEvents{
+		AppPermissionsSecurityEventsRead,
+		AppPermissionsSecurityEventsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsSecurityEvents) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsSecurityEventsRead:
+		return []byte(s), nil
+	case AppPermissionsSecurityEventsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsSecurityEvents) UnmarshalText(data []byte) error {
+	switch AppPermissionsSecurityEvents(data) {
+	case AppPermissionsSecurityEventsRead:
+		*s = AppPermissionsSecurityEventsRead
+		return nil
+	case AppPermissionsSecurityEventsWrite:
+		*s = AppPermissionsSecurityEventsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage just a single file.
+type AppPermissionsSingleFile string
+
+const (
+	AppPermissionsSingleFileRead  AppPermissionsSingleFile = "read"
+	AppPermissionsSingleFileWrite AppPermissionsSingleFile = "write"
+)
+
+// AllValues returns all AppPermissionsSingleFile values.
+func (AppPermissionsSingleFile) AllValues() []AppPermissionsSingleFile {
+	return []AppPermissionsSingleFile{
+		AppPermissionsSingleFileRead,
+		AppPermissionsSingleFileWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsSingleFile) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsSingleFileRead:
+		return []byte(s), nil
+	case AppPermissionsSingleFileWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsSingleFile) UnmarshalText(data []byte) error {
+	switch AppPermissionsSingleFile(data) {
+	case AppPermissionsSingleFileRead:
+		*s = AppPermissionsSingleFileRead
+		return nil
+	case AppPermissionsSingleFileWrite:
+		*s = AppPermissionsSingleFileWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to list and manage repositories a user is
+// starring.
+type AppPermissionsStarring string
+
+const (
+	AppPermissionsStarringRead  AppPermissionsStarring = "read"
+	AppPermissionsStarringWrite AppPermissionsStarring = "write"
+)
+
+// AllValues returns all AppPermissionsStarring values.
+func (AppPermissionsStarring) AllValues() []AppPermissionsStarring {
+	return []AppPermissionsStarring{
+		AppPermissionsStarringRead,
+		AppPermissionsStarringWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsStarring) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsStarringRead:
+		return []byte(s), nil
+	case AppPermissionsStarringWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsStarring) UnmarshalText(data []byte) error {
+	switch AppPermissionsStarring(data) {
+	case AppPermissionsStarringRead:
+		*s = AppPermissionsStarringRead
+		return nil
+	case AppPermissionsStarringWrite:
+		*s = AppPermissionsStarringWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token for commit statuses.
+type AppPermissionsStatuses string
+
+const (
+	AppPermissionsStatusesRead  AppPermissionsStatuses = "read"
+	AppPermissionsStatusesWrite AppPermissionsStatuses = "write"
+)
+
+// AllValues returns all AppPermissionsStatuses values.
+func (AppPermissionsStatuses) AllValues() []AppPermissionsStatuses {
+	return []AppPermissionsStatuses{
+		AppPermissionsStatusesRead,
+		AppPermissionsStatusesWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsStatuses) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsStatusesRead:
+		return []byte(s), nil
+	case AppPermissionsStatusesWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsStatuses) UnmarshalText(data []byte) error {
+	switch AppPermissionsStatuses(data) {
+	case AppPermissionsStatusesRead:
+		*s = AppPermissionsStatusesRead
+		return nil
+	case AppPermissionsStatusesWrite:
+		*s = AppPermissionsStatusesWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to manage Dependabot alerts.
+type AppPermissionsVulnerabilityAlerts string
+
+const (
+	AppPermissionsVulnerabilityAlertsRead  AppPermissionsVulnerabilityAlerts = "read"
+	AppPermissionsVulnerabilityAlertsWrite AppPermissionsVulnerabilityAlerts = "write"
+)
+
+// AllValues returns all AppPermissionsVulnerabilityAlerts values.
+func (AppPermissionsVulnerabilityAlerts) AllValues() []AppPermissionsVulnerabilityAlerts {
+	return []AppPermissionsVulnerabilityAlerts{
+		AppPermissionsVulnerabilityAlertsRead,
+		AppPermissionsVulnerabilityAlertsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsVulnerabilityAlerts) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsVulnerabilityAlertsRead:
+		return []byte(s), nil
+	case AppPermissionsVulnerabilityAlertsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsVulnerabilityAlerts) UnmarshalText(data []byte) error {
+	switch AppPermissionsVulnerabilityAlerts(data) {
+	case AppPermissionsVulnerabilityAlertsRead:
+		*s = AppPermissionsVulnerabilityAlertsRead
+		return nil
+	case AppPermissionsVulnerabilityAlertsWrite:
+		*s = AppPermissionsVulnerabilityAlertsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of permission to grant the access token to update GitHub Actions workflow files.
+type AppPermissionsWorkflows string
+
+const (
+	AppPermissionsWorkflowsWrite AppPermissionsWorkflows = "write"
+)
+
+// AllValues returns all AppPermissionsWorkflows values.
+func (AppPermissionsWorkflows) AllValues() []AppPermissionsWorkflows {
+	return []AppPermissionsWorkflows{
+		AppPermissionsWorkflowsWrite,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppPermissionsWorkflows) MarshalText() ([]byte, error) {
+	switch s {
+	case AppPermissionsWorkflowsWrite:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppPermissionsWorkflows) UnmarshalText(data []byte) error {
+	switch AppPermissionsWorkflows(data) {
+	case AppPermissionsWorkflowsWrite:
+		*s = AppPermissionsWorkflowsWrite
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type AppsCreateInstallationAccessTokenForbidden BasicError
+
+func (*AppsCreateInstallationAccessTokenForbidden) appsCreateInstallationAccessTokenRes() {}
+
+type AppsCreateInstallationAccessTokenNotFound BasicError
+
+func (*AppsCreateInstallationAccessTokenNotFound) appsCreateInstallationAccessTokenRes() {}
+
+type AppsCreateInstallationAccessTokenReq struct {
+	// List of repository names that the token should have access to.
+	Repositories []string `json:"repositories"`
+	// List of repository IDs that the token should have access to.
+	RepositoryIds []int             `json:"repository_ids"`
+	Permissions   OptAppPermissions `json:"permissions"`
+}
+
+// GetRepositories returns the value of Repositories.
+func (s *AppsCreateInstallationAccessTokenReq) GetRepositories() []string {
+	return s.Repositories
+}
+
+// GetRepositoryIds returns the value of RepositoryIds.
+func (s *AppsCreateInstallationAccessTokenReq) GetRepositoryIds() []int {
+	return s.RepositoryIds
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *AppsCreateInstallationAccessTokenReq) GetPermissions() OptAppPermissions {
+	return s.Permissions
+}
+
+// SetRepositories sets the value of Repositories.
+func (s *AppsCreateInstallationAccessTokenReq) SetRepositories(val []string) {
+	s.Repositories = val
+}
+
+// SetRepositoryIds sets the value of RepositoryIds.
+func (s *AppsCreateInstallationAccessTokenReq) SetRepositoryIds(val []int) {
+	s.RepositoryIds = val
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *AppsCreateInstallationAccessTokenReq) SetPermissions(val OptAppPermissions) {
+	s.Permissions = val
+}
+
+type AppsCreateInstallationAccessTokenUnauthorized BasicError
+
+func (*AppsCreateInstallationAccessTokenUnauthorized) appsCreateInstallationAccessTokenRes() {}
+
+type AppsGetBySlugForbidden BasicError
+
+func (*AppsGetBySlugForbidden) appsGetBySlugRes() {}
+
+type AppsGetBySlugNotFound BasicError
+
+func (*AppsGetBySlugNotFound) appsGetBySlugRes() {}
+
+type AppsGetRepoInstallationMovedPermanently BasicError
+
+func (*AppsGetRepoInstallationMovedPermanently) appsGetRepoInstallationRes() {}
+
+type AppsGetRepoInstallationNotFound BasicError
+
+func (*AppsGetRepoInstallationNotFound) appsGetRepoInstallationRes() {}
+
+// AppsListInstallationsOKHeaders wraps []Installation with response headers.
+type AppsListInstallationsOKHeaders struct {
+	Link     OptString
+	Response []Installation
+}
+
+// GetLink returns the value of Link.
+func (s *AppsListInstallationsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *AppsListInstallationsOKHeaders) GetResponse() []Installation {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *AppsListInstallationsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *AppsListInstallationsOKHeaders) SetResponse(val []Installation) {
+	s.Response = val
+}
+
 type AppsListReposAccessibleToInstallationForbidden BasicError
 
 func (*AppsListReposAccessibleToInstallationForbidden) appsListReposAccessibleToInstallationRes() {}
@@ -1764,6 +7069,9 @@ type AppsListReposAccessibleToInstallationUnauthorized BasicError
 func (*AppsListReposAccessibleToInstallationUnauthorized) appsListReposAccessibleToInstallationRes() {
 }
 
+// AppsRevokeInstallationAccessTokenNoContent is response for AppsRevokeInstallationAccessToken operation.
+type AppsRevokeInstallationAccessTokenNoContent struct{}
+
 // How the author is associated with the repository.
 // Ref: #/components/schemas/author-association
 type AuthorAssociation string
@@ -2001,6 +7309,7 @@ func (s *BasicError) SetStatus(val OptString) {
 
 func (*BasicError) activityGetRepoSubscriptionRes()              {}
 func (*BasicError) activityGetStargazerCountForRepoRes()         {}
+func (*BasicError) appsGetInstallationRes()                      {}
 func (*BasicError) issuesGetCommentRes()                         {}
 func (*BasicError) issuesGetLabelRes()                           {}
 func (*BasicError) issuesListCommentsForRepoRes()                {}
@@ -4495,6 +9804,632 @@ func (s *HovercardContextsItem) SetMessage(val string) {
 // SetOcticon sets the value of Octicon.
 func (s *HovercardContextsItem) SetOcticon(val string) {
 	s.Octicon = val
+}
+
+// Installation.
+// Ref: #/components/schemas/installation
+type Installation struct {
+	// The ID of the installation.
+	ID      int           `json:"id"`
+	Account NilSimpleUser `json:"account"`
+	// Describe whether all repositories have been selected or there's a selection involved.
+	RepositorySelection InstallationRepositorySelection `json:"repository_selection"`
+	AccessTokensURL     string                          `json:"access_tokens_url"`
+	RepositoriesURL     string                          `json:"repositories_url"`
+	HTMLURL             string                          `json:"html_url"`
+	AppID               int                             `json:"app_id"`
+	ClientID            OptString                       `json:"client_id"`
+	// The ID of the user or organization this token is being scoped to.
+	TargetID               int                   `json:"target_id"`
+	TargetType             string                `json:"target_type"`
+	Permissions            AppPermissions        `json:"permissions"`
+	Events                 []string              `json:"events"`
+	CreatedAt              string                `json:"created_at"`
+	UpdatedAt              string                `json:"updated_at"`
+	SingleFileName         NilString             `json:"single_file_name"`
+	HasMultipleSingleFiles OptBool               `json:"has_multiple_single_files"`
+	SingleFilePaths        []string              `json:"single_file_paths"`
+	AppSlug                string                `json:"app_slug"`
+	SuspendedBy            NilNullableSimpleUser `json:"suspended_by"`
+	SuspendedAt            NilDateTime           `json:"suspended_at"`
+}
+
+// GetID returns the value of ID.
+func (s *Installation) GetID() int {
+	return s.ID
+}
+
+// GetAccount returns the value of Account.
+func (s *Installation) GetAccount() NilSimpleUser {
+	return s.Account
+}
+
+// GetRepositorySelection returns the value of RepositorySelection.
+func (s *Installation) GetRepositorySelection() InstallationRepositorySelection {
+	return s.RepositorySelection
+}
+
+// GetAccessTokensURL returns the value of AccessTokensURL.
+func (s *Installation) GetAccessTokensURL() string {
+	return s.AccessTokensURL
+}
+
+// GetRepositoriesURL returns the value of RepositoriesURL.
+func (s *Installation) GetRepositoriesURL() string {
+	return s.RepositoriesURL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *Installation) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetAppID returns the value of AppID.
+func (s *Installation) GetAppID() int {
+	return s.AppID
+}
+
+// GetClientID returns the value of ClientID.
+func (s *Installation) GetClientID() OptString {
+	return s.ClientID
+}
+
+// GetTargetID returns the value of TargetID.
+func (s *Installation) GetTargetID() int {
+	return s.TargetID
+}
+
+// GetTargetType returns the value of TargetType.
+func (s *Installation) GetTargetType() string {
+	return s.TargetType
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *Installation) GetPermissions() AppPermissions {
+	return s.Permissions
+}
+
+// GetEvents returns the value of Events.
+func (s *Installation) GetEvents() []string {
+	return s.Events
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *Installation) GetCreatedAt() string {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *Installation) GetUpdatedAt() string {
+	return s.UpdatedAt
+}
+
+// GetSingleFileName returns the value of SingleFileName.
+func (s *Installation) GetSingleFileName() NilString {
+	return s.SingleFileName
+}
+
+// GetHasMultipleSingleFiles returns the value of HasMultipleSingleFiles.
+func (s *Installation) GetHasMultipleSingleFiles() OptBool {
+	return s.HasMultipleSingleFiles
+}
+
+// GetSingleFilePaths returns the value of SingleFilePaths.
+func (s *Installation) GetSingleFilePaths() []string {
+	return s.SingleFilePaths
+}
+
+// GetAppSlug returns the value of AppSlug.
+func (s *Installation) GetAppSlug() string {
+	return s.AppSlug
+}
+
+// GetSuspendedBy returns the value of SuspendedBy.
+func (s *Installation) GetSuspendedBy() NilNullableSimpleUser {
+	return s.SuspendedBy
+}
+
+// GetSuspendedAt returns the value of SuspendedAt.
+func (s *Installation) GetSuspendedAt() NilDateTime {
+	return s.SuspendedAt
+}
+
+// SetID sets the value of ID.
+func (s *Installation) SetID(val int) {
+	s.ID = val
+}
+
+// SetAccount sets the value of Account.
+func (s *Installation) SetAccount(val NilSimpleUser) {
+	s.Account = val
+}
+
+// SetRepositorySelection sets the value of RepositorySelection.
+func (s *Installation) SetRepositorySelection(val InstallationRepositorySelection) {
+	s.RepositorySelection = val
+}
+
+// SetAccessTokensURL sets the value of AccessTokensURL.
+func (s *Installation) SetAccessTokensURL(val string) {
+	s.AccessTokensURL = val
+}
+
+// SetRepositoriesURL sets the value of RepositoriesURL.
+func (s *Installation) SetRepositoriesURL(val string) {
+	s.RepositoriesURL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *Installation) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetAppID sets the value of AppID.
+func (s *Installation) SetAppID(val int) {
+	s.AppID = val
+}
+
+// SetClientID sets the value of ClientID.
+func (s *Installation) SetClientID(val OptString) {
+	s.ClientID = val
+}
+
+// SetTargetID sets the value of TargetID.
+func (s *Installation) SetTargetID(val int) {
+	s.TargetID = val
+}
+
+// SetTargetType sets the value of TargetType.
+func (s *Installation) SetTargetType(val string) {
+	s.TargetType = val
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *Installation) SetPermissions(val AppPermissions) {
+	s.Permissions = val
+}
+
+// SetEvents sets the value of Events.
+func (s *Installation) SetEvents(val []string) {
+	s.Events = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *Installation) SetCreatedAt(val string) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *Installation) SetUpdatedAt(val string) {
+	s.UpdatedAt = val
+}
+
+// SetSingleFileName sets the value of SingleFileName.
+func (s *Installation) SetSingleFileName(val NilString) {
+	s.SingleFileName = val
+}
+
+// SetHasMultipleSingleFiles sets the value of HasMultipleSingleFiles.
+func (s *Installation) SetHasMultipleSingleFiles(val OptBool) {
+	s.HasMultipleSingleFiles = val
+}
+
+// SetSingleFilePaths sets the value of SingleFilePaths.
+func (s *Installation) SetSingleFilePaths(val []string) {
+	s.SingleFilePaths = val
+}
+
+// SetAppSlug sets the value of AppSlug.
+func (s *Installation) SetAppSlug(val string) {
+	s.AppSlug = val
+}
+
+// SetSuspendedBy sets the value of SuspendedBy.
+func (s *Installation) SetSuspendedBy(val NilNullableSimpleUser) {
+	s.SuspendedBy = val
+}
+
+// SetSuspendedAt sets the value of SuspendedAt.
+func (s *Installation) SetSuspendedAt(val NilDateTime) {
+	s.SuspendedAt = val
+}
+
+func (*Installation) appsGetInstallationRes()     {}
+func (*Installation) appsGetRepoInstallationRes() {}
+
+// Describe whether all repositories have been selected or there's a selection involved.
+type InstallationRepositorySelection string
+
+const (
+	InstallationRepositorySelectionAll      InstallationRepositorySelection = "all"
+	InstallationRepositorySelectionSelected InstallationRepositorySelection = "selected"
+)
+
+// AllValues returns all InstallationRepositorySelection values.
+func (InstallationRepositorySelection) AllValues() []InstallationRepositorySelection {
+	return []InstallationRepositorySelection{
+		InstallationRepositorySelectionAll,
+		InstallationRepositorySelectionSelected,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s InstallationRepositorySelection) MarshalText() ([]byte, error) {
+	switch s {
+	case InstallationRepositorySelectionAll:
+		return []byte(s), nil
+	case InstallationRepositorySelectionSelected:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *InstallationRepositorySelection) UnmarshalText(data []byte) error {
+	switch InstallationRepositorySelection(data) {
+	case InstallationRepositorySelectionAll:
+		*s = InstallationRepositorySelectionAll
+		return nil
+	case InstallationRepositorySelectionSelected:
+		*s = InstallationRepositorySelectionSelected
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Authentication token for a GitHub App installed on a user or org.
+// Ref: #/components/schemas/installation-token
+type InstallationToken struct {
+	Token               string                                  `json:"token"`
+	ExpiresAt           string                                  `json:"expires_at"`
+	Permissions         OptAppPermissions                       `json:"permissions"`
+	RepositorySelection OptInstallationTokenRepositorySelection `json:"repository_selection"`
+	Repositories        []Repository                            `json:"repositories"`
+}
+
+// GetToken returns the value of Token.
+func (s *InstallationToken) GetToken() string {
+	return s.Token
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *InstallationToken) GetExpiresAt() string {
+	return s.ExpiresAt
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *InstallationToken) GetPermissions() OptAppPermissions {
+	return s.Permissions
+}
+
+// GetRepositorySelection returns the value of RepositorySelection.
+func (s *InstallationToken) GetRepositorySelection() OptInstallationTokenRepositorySelection {
+	return s.RepositorySelection
+}
+
+// GetRepositories returns the value of Repositories.
+func (s *InstallationToken) GetRepositories() []Repository {
+	return s.Repositories
+}
+
+// SetToken sets the value of Token.
+func (s *InstallationToken) SetToken(val string) {
+	s.Token = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *InstallationToken) SetExpiresAt(val string) {
+	s.ExpiresAt = val
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *InstallationToken) SetPermissions(val OptAppPermissions) {
+	s.Permissions = val
+}
+
+// SetRepositorySelection sets the value of RepositorySelection.
+func (s *InstallationToken) SetRepositorySelection(val OptInstallationTokenRepositorySelection) {
+	s.RepositorySelection = val
+}
+
+// SetRepositories sets the value of Repositories.
+func (s *InstallationToken) SetRepositories(val []Repository) {
+	s.Repositories = val
+}
+
+func (*InstallationToken) appsCreateInstallationAccessTokenRes() {}
+
+type InstallationTokenRepositorySelection string
+
+const (
+	InstallationTokenRepositorySelectionAll      InstallationTokenRepositorySelection = "all"
+	InstallationTokenRepositorySelectionSelected InstallationTokenRepositorySelection = "selected"
+)
+
+// AllValues returns all InstallationTokenRepositorySelection values.
+func (InstallationTokenRepositorySelection) AllValues() []InstallationTokenRepositorySelection {
+	return []InstallationTokenRepositorySelection{
+		InstallationTokenRepositorySelectionAll,
+		InstallationTokenRepositorySelectionSelected,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s InstallationTokenRepositorySelection) MarshalText() ([]byte, error) {
+	switch s {
+	case InstallationTokenRepositorySelectionAll:
+		return []byte(s), nil
+	case InstallationTokenRepositorySelectionSelected:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *InstallationTokenRepositorySelection) UnmarshalText(data []byte) error {
+	switch InstallationTokenRepositorySelection(data) {
+	case InstallationTokenRepositorySelectionAll:
+		*s = InstallationTokenRepositorySelectionAll
+		return nil
+	case InstallationTokenRepositorySelectionSelected:
+		*s = InstallationTokenRepositorySelectionSelected
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// GitHub apps are a new way to extend GitHub. They can be installed directly on organizations and user
+// accounts and granted access to specific repositories. They come with granular permissions and
+// built-in webhooks. GitHub apps are first class actors within GitHub.
+// Ref: #/components/schemas/integration
+type Integration struct {
+	// Unique identifier of the GitHub app.
+	ID int `json:"id"`
+	// The slug name of the GitHub app.
+	Slug     OptString  `json:"slug"`
+	NodeID   string     `json:"node_id"`
+	ClientID OptString  `json:"client_id"`
+	Owner    SimpleUser `json:"owner"`
+	// The name of the GitHub app.
+	Name        string    `json:"name"`
+	Description NilString `json:"description"`
+	ExternalURL string    `json:"external_url"`
+	HTMLURL     string    `json:"html_url"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	// The set of permissions for the GitHub app.
+	Permissions IntegrationPermissions `json:"permissions"`
+	// The list of events for the GitHub app. Note that the `installation_target`, `security_advisory`, and
+	// `meta` events are not included because they are global events and not specific to an installation.
+	Events []string `json:"events"`
+	// The number of installations associated with the GitHub app. Only returned when the integration is
+	// requesting details about itself.
+	InstallationsCount OptInt `json:"installations_count"`
+}
+
+// GetID returns the value of ID.
+func (s *Integration) GetID() int {
+	return s.ID
+}
+
+// GetSlug returns the value of Slug.
+func (s *Integration) GetSlug() OptString {
+	return s.Slug
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *Integration) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetClientID returns the value of ClientID.
+func (s *Integration) GetClientID() OptString {
+	return s.ClientID
+}
+
+// GetOwner returns the value of Owner.
+func (s *Integration) GetOwner() SimpleUser {
+	return s.Owner
+}
+
+// GetName returns the value of Name.
+func (s *Integration) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *Integration) GetDescription() NilString {
+	return s.Description
+}
+
+// GetExternalURL returns the value of ExternalURL.
+func (s *Integration) GetExternalURL() string {
+	return s.ExternalURL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *Integration) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *Integration) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *Integration) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *Integration) GetPermissions() IntegrationPermissions {
+	return s.Permissions
+}
+
+// GetEvents returns the value of Events.
+func (s *Integration) GetEvents() []string {
+	return s.Events
+}
+
+// GetInstallationsCount returns the value of InstallationsCount.
+func (s *Integration) GetInstallationsCount() OptInt {
+	return s.InstallationsCount
+}
+
+// SetID sets the value of ID.
+func (s *Integration) SetID(val int) {
+	s.ID = val
+}
+
+// SetSlug sets the value of Slug.
+func (s *Integration) SetSlug(val OptString) {
+	s.Slug = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *Integration) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetClientID sets the value of ClientID.
+func (s *Integration) SetClientID(val OptString) {
+	s.ClientID = val
+}
+
+// SetOwner sets the value of Owner.
+func (s *Integration) SetOwner(val SimpleUser) {
+	s.Owner = val
+}
+
+// SetName sets the value of Name.
+func (s *Integration) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *Integration) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetExternalURL sets the value of ExternalURL.
+func (s *Integration) SetExternalURL(val string) {
+	s.ExternalURL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *Integration) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *Integration) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *Integration) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *Integration) SetPermissions(val IntegrationPermissions) {
+	s.Permissions = val
+}
+
+// SetEvents sets the value of Events.
+func (s *Integration) SetEvents(val []string) {
+	s.Events = val
+}
+
+// SetInstallationsCount sets the value of InstallationsCount.
+func (s *Integration) SetInstallationsCount(val OptInt) {
+	s.InstallationsCount = val
+}
+
+// The set of permissions for the GitHub app.
+type IntegrationPermissions struct {
+	Issues          OptString `json:"issues"`
+	Checks          OptString `json:"checks"`
+	Metadata        OptString `json:"metadata"`
+	Contents        OptString `json:"contents"`
+	Deployments     OptString `json:"deployments"`
+	AdditionalProps IntegrationPermissionsAdditional
+}
+
+// GetIssues returns the value of Issues.
+func (s *IntegrationPermissions) GetIssues() OptString {
+	return s.Issues
+}
+
+// GetChecks returns the value of Checks.
+func (s *IntegrationPermissions) GetChecks() OptString {
+	return s.Checks
+}
+
+// GetMetadata returns the value of Metadata.
+func (s *IntegrationPermissions) GetMetadata() OptString {
+	return s.Metadata
+}
+
+// GetContents returns the value of Contents.
+func (s *IntegrationPermissions) GetContents() OptString {
+	return s.Contents
+}
+
+// GetDeployments returns the value of Deployments.
+func (s *IntegrationPermissions) GetDeployments() OptString {
+	return s.Deployments
+}
+
+// GetAdditionalProps returns the value of AdditionalProps.
+func (s *IntegrationPermissions) GetAdditionalProps() IntegrationPermissionsAdditional {
+	return s.AdditionalProps
+}
+
+// SetIssues sets the value of Issues.
+func (s *IntegrationPermissions) SetIssues(val OptString) {
+	s.Issues = val
+}
+
+// SetChecks sets the value of Checks.
+func (s *IntegrationPermissions) SetChecks(val OptString) {
+	s.Checks = val
+}
+
+// SetMetadata sets the value of Metadata.
+func (s *IntegrationPermissions) SetMetadata(val OptString) {
+	s.Metadata = val
+}
+
+// SetContents sets the value of Contents.
+func (s *IntegrationPermissions) SetContents(val OptString) {
+	s.Contents = val
+}
+
+// SetDeployments sets the value of Deployments.
+func (s *IntegrationPermissions) SetDeployments(val OptString) {
+	s.Deployments = val
+}
+
+// SetAdditionalProps sets the value of AdditionalProps.
+func (s *IntegrationPermissions) SetAdditionalProps(val IntegrationPermissionsAdditional) {
+	s.AdditionalProps = val
+}
+
+type IntegrationPermissionsAdditional map[string]string
+
+func (s *IntegrationPermissionsAdditional) init() IntegrationPermissionsAdditional {
+	m := *s
+	if m == nil {
+		m = map[string]string{}
+		*s = m
+	}
+	return m
 }
 
 // Issues are a great way to keep track of tasks, enhancements, and bugs for your projects.
@@ -7363,6 +13298,53 @@ func (o NilInt64) Or(d int64) int64 {
 	return d
 }
 
+// NewNilIntegration returns new NilIntegration with value set to v.
+func NewNilIntegration(v Integration) NilIntegration {
+	return NilIntegration{
+		Value: v,
+	}
+}
+
+// NilIntegration is nullable Integration.
+type NilIntegration struct {
+	Value Integration
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilIntegration) SetTo(v Integration) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilIntegration) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilIntegration) SetToNull() {
+	o.Null = true
+	var v Integration
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilIntegration) Get() (v Integration, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilIntegration) Or(d Integration) Integration {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+func (*NilIntegration) appsGetBySlugRes() {}
+
 // NewNilIssueFieldValueValue returns new NilIssueFieldValueValue with value set to v.
 func NewNilIssueFieldValueValue(v IssueFieldValueValue) NilIssueFieldValueValue {
 	return NilIssueFieldValueValue{
@@ -9137,6 +15119,4468 @@ func (o OptAPIOverviewSSHKeyFingerprints) Or(d APIOverviewSSHKeyFingerprints) AP
 	return d
 }
 
+// NewOptAppPermissions returns new OptAppPermissions with value set to v.
+func NewOptAppPermissions(v AppPermissions) OptAppPermissions {
+	return OptAppPermissions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissions is optional AppPermissions.
+type OptAppPermissions struct {
+	Value AppPermissions
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissions was set.
+func (o OptAppPermissions) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissions) Reset() {
+	var v AppPermissions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissions) SetTo(v AppPermissions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissions) Get() (v AppPermissions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissions) Or(d AppPermissions) AppPermissions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsActions returns new OptAppPermissionsActions with value set to v.
+func NewOptAppPermissionsActions(v AppPermissionsActions) OptAppPermissionsActions {
+	return OptAppPermissionsActions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsActions is optional AppPermissionsActions.
+type OptAppPermissionsActions struct {
+	Value AppPermissionsActions
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsActions was set.
+func (o OptAppPermissionsActions) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsActions) Reset() {
+	var v AppPermissionsActions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsActions) SetTo(v AppPermissionsActions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsActions) Get() (v AppPermissionsActions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsActions) Or(d AppPermissionsActions) AppPermissionsActions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsActionsVariables returns new OptAppPermissionsActionsVariables with value set to v.
+func NewOptAppPermissionsActionsVariables(v AppPermissionsActionsVariables) OptAppPermissionsActionsVariables {
+	return OptAppPermissionsActionsVariables{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsActionsVariables is optional AppPermissionsActionsVariables.
+type OptAppPermissionsActionsVariables struct {
+	Value AppPermissionsActionsVariables
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsActionsVariables was set.
+func (o OptAppPermissionsActionsVariables) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsActionsVariables) Reset() {
+	var v AppPermissionsActionsVariables
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsActionsVariables) SetTo(v AppPermissionsActionsVariables) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsActionsVariables) Get() (v AppPermissionsActionsVariables, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsActionsVariables) Or(d AppPermissionsActionsVariables) AppPermissionsActionsVariables {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsAdministration returns new OptAppPermissionsAdministration with value set to v.
+func NewOptAppPermissionsAdministration(v AppPermissionsAdministration) OptAppPermissionsAdministration {
+	return OptAppPermissionsAdministration{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsAdministration is optional AppPermissionsAdministration.
+type OptAppPermissionsAdministration struct {
+	Value AppPermissionsAdministration
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsAdministration was set.
+func (o OptAppPermissionsAdministration) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsAdministration) Reset() {
+	var v AppPermissionsAdministration
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsAdministration) SetTo(v AppPermissionsAdministration) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsAdministration) Get() (v AppPermissionsAdministration, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsAdministration) Or(d AppPermissionsAdministration) AppPermissionsAdministration {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsAgentSecrets returns new OptAppPermissionsAgentSecrets with value set to v.
+func NewOptAppPermissionsAgentSecrets(v AppPermissionsAgentSecrets) OptAppPermissionsAgentSecrets {
+	return OptAppPermissionsAgentSecrets{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsAgentSecrets is optional AppPermissionsAgentSecrets.
+type OptAppPermissionsAgentSecrets struct {
+	Value AppPermissionsAgentSecrets
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsAgentSecrets was set.
+func (o OptAppPermissionsAgentSecrets) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsAgentSecrets) Reset() {
+	var v AppPermissionsAgentSecrets
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsAgentSecrets) SetTo(v AppPermissionsAgentSecrets) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsAgentSecrets) Get() (v AppPermissionsAgentSecrets, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsAgentSecrets) Or(d AppPermissionsAgentSecrets) AppPermissionsAgentSecrets {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsAgentTasks returns new OptAppPermissionsAgentTasks with value set to v.
+func NewOptAppPermissionsAgentTasks(v AppPermissionsAgentTasks) OptAppPermissionsAgentTasks {
+	return OptAppPermissionsAgentTasks{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsAgentTasks is optional AppPermissionsAgentTasks.
+type OptAppPermissionsAgentTasks struct {
+	Value AppPermissionsAgentTasks
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsAgentTasks was set.
+func (o OptAppPermissionsAgentTasks) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsAgentTasks) Reset() {
+	var v AppPermissionsAgentTasks
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsAgentTasks) SetTo(v AppPermissionsAgentTasks) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsAgentTasks) Get() (v AppPermissionsAgentTasks, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsAgentTasks) Or(d AppPermissionsAgentTasks) AppPermissionsAgentTasks {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsAgentVariables returns new OptAppPermissionsAgentVariables with value set to v.
+func NewOptAppPermissionsAgentVariables(v AppPermissionsAgentVariables) OptAppPermissionsAgentVariables {
+	return OptAppPermissionsAgentVariables{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsAgentVariables is optional AppPermissionsAgentVariables.
+type OptAppPermissionsAgentVariables struct {
+	Value AppPermissionsAgentVariables
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsAgentVariables was set.
+func (o OptAppPermissionsAgentVariables) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsAgentVariables) Reset() {
+	var v AppPermissionsAgentVariables
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsAgentVariables) SetTo(v AppPermissionsAgentVariables) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsAgentVariables) Get() (v AppPermissionsAgentVariables, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsAgentVariables) Or(d AppPermissionsAgentVariables) AppPermissionsAgentVariables {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsArtifactMetadata returns new OptAppPermissionsArtifactMetadata with value set to v.
+func NewOptAppPermissionsArtifactMetadata(v AppPermissionsArtifactMetadata) OptAppPermissionsArtifactMetadata {
+	return OptAppPermissionsArtifactMetadata{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsArtifactMetadata is optional AppPermissionsArtifactMetadata.
+type OptAppPermissionsArtifactMetadata struct {
+	Value AppPermissionsArtifactMetadata
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsArtifactMetadata was set.
+func (o OptAppPermissionsArtifactMetadata) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsArtifactMetadata) Reset() {
+	var v AppPermissionsArtifactMetadata
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsArtifactMetadata) SetTo(v AppPermissionsArtifactMetadata) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsArtifactMetadata) Get() (v AppPermissionsArtifactMetadata, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsArtifactMetadata) Or(d AppPermissionsArtifactMetadata) AppPermissionsArtifactMetadata {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsAttestations returns new OptAppPermissionsAttestations with value set to v.
+func NewOptAppPermissionsAttestations(v AppPermissionsAttestations) OptAppPermissionsAttestations {
+	return OptAppPermissionsAttestations{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsAttestations is optional AppPermissionsAttestations.
+type OptAppPermissionsAttestations struct {
+	Value AppPermissionsAttestations
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsAttestations was set.
+func (o OptAppPermissionsAttestations) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsAttestations) Reset() {
+	var v AppPermissionsAttestations
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsAttestations) SetTo(v AppPermissionsAttestations) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsAttestations) Get() (v AppPermissionsAttestations, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsAttestations) Or(d AppPermissionsAttestations) AppPermissionsAttestations {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsChecks returns new OptAppPermissionsChecks with value set to v.
+func NewOptAppPermissionsChecks(v AppPermissionsChecks) OptAppPermissionsChecks {
+	return OptAppPermissionsChecks{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsChecks is optional AppPermissionsChecks.
+type OptAppPermissionsChecks struct {
+	Value AppPermissionsChecks
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsChecks was set.
+func (o OptAppPermissionsChecks) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsChecks) Reset() {
+	var v AppPermissionsChecks
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsChecks) SetTo(v AppPermissionsChecks) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsChecks) Get() (v AppPermissionsChecks, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsChecks) Or(d AppPermissionsChecks) AppPermissionsChecks {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsCodeQuality returns new OptAppPermissionsCodeQuality with value set to v.
+func NewOptAppPermissionsCodeQuality(v AppPermissionsCodeQuality) OptAppPermissionsCodeQuality {
+	return OptAppPermissionsCodeQuality{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsCodeQuality is optional AppPermissionsCodeQuality.
+type OptAppPermissionsCodeQuality struct {
+	Value AppPermissionsCodeQuality
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsCodeQuality was set.
+func (o OptAppPermissionsCodeQuality) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsCodeQuality) Reset() {
+	var v AppPermissionsCodeQuality
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsCodeQuality) SetTo(v AppPermissionsCodeQuality) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsCodeQuality) Get() (v AppPermissionsCodeQuality, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsCodeQuality) Or(d AppPermissionsCodeQuality) AppPermissionsCodeQuality {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsCodespaces returns new OptAppPermissionsCodespaces with value set to v.
+func NewOptAppPermissionsCodespaces(v AppPermissionsCodespaces) OptAppPermissionsCodespaces {
+	return OptAppPermissionsCodespaces{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsCodespaces is optional AppPermissionsCodespaces.
+type OptAppPermissionsCodespaces struct {
+	Value AppPermissionsCodespaces
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsCodespaces was set.
+func (o OptAppPermissionsCodespaces) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsCodespaces) Reset() {
+	var v AppPermissionsCodespaces
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsCodespaces) SetTo(v AppPermissionsCodespaces) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsCodespaces) Get() (v AppPermissionsCodespaces, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsCodespaces) Or(d AppPermissionsCodespaces) AppPermissionsCodespaces {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsCodespacesLifecycleAdmin returns new OptAppPermissionsCodespacesLifecycleAdmin with value set to v.
+func NewOptAppPermissionsCodespacesLifecycleAdmin(v AppPermissionsCodespacesLifecycleAdmin) OptAppPermissionsCodespacesLifecycleAdmin {
+	return OptAppPermissionsCodespacesLifecycleAdmin{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsCodespacesLifecycleAdmin is optional AppPermissionsCodespacesLifecycleAdmin.
+type OptAppPermissionsCodespacesLifecycleAdmin struct {
+	Value AppPermissionsCodespacesLifecycleAdmin
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsCodespacesLifecycleAdmin was set.
+func (o OptAppPermissionsCodespacesLifecycleAdmin) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsCodespacesLifecycleAdmin) Reset() {
+	var v AppPermissionsCodespacesLifecycleAdmin
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsCodespacesLifecycleAdmin) SetTo(v AppPermissionsCodespacesLifecycleAdmin) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsCodespacesLifecycleAdmin) Get() (v AppPermissionsCodespacesLifecycleAdmin, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsCodespacesLifecycleAdmin) Or(d AppPermissionsCodespacesLifecycleAdmin) AppPermissionsCodespacesLifecycleAdmin {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsCodespacesMetadata returns new OptAppPermissionsCodespacesMetadata with value set to v.
+func NewOptAppPermissionsCodespacesMetadata(v AppPermissionsCodespacesMetadata) OptAppPermissionsCodespacesMetadata {
+	return OptAppPermissionsCodespacesMetadata{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsCodespacesMetadata is optional AppPermissionsCodespacesMetadata.
+type OptAppPermissionsCodespacesMetadata struct {
+	Value AppPermissionsCodespacesMetadata
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsCodespacesMetadata was set.
+func (o OptAppPermissionsCodespacesMetadata) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsCodespacesMetadata) Reset() {
+	var v AppPermissionsCodespacesMetadata
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsCodespacesMetadata) SetTo(v AppPermissionsCodespacesMetadata) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsCodespacesMetadata) Get() (v AppPermissionsCodespacesMetadata, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsCodespacesMetadata) Or(d AppPermissionsCodespacesMetadata) AppPermissionsCodespacesMetadata {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsContents returns new OptAppPermissionsContents with value set to v.
+func NewOptAppPermissionsContents(v AppPermissionsContents) OptAppPermissionsContents {
+	return OptAppPermissionsContents{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsContents is optional AppPermissionsContents.
+type OptAppPermissionsContents struct {
+	Value AppPermissionsContents
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsContents was set.
+func (o OptAppPermissionsContents) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsContents) Reset() {
+	var v AppPermissionsContents
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsContents) SetTo(v AppPermissionsContents) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsContents) Get() (v AppPermissionsContents, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsContents) Or(d AppPermissionsContents) AppPermissionsContents {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsCopilotAgentSettings returns new OptAppPermissionsCopilotAgentSettings with value set to v.
+func NewOptAppPermissionsCopilotAgentSettings(v AppPermissionsCopilotAgentSettings) OptAppPermissionsCopilotAgentSettings {
+	return OptAppPermissionsCopilotAgentSettings{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsCopilotAgentSettings is optional AppPermissionsCopilotAgentSettings.
+type OptAppPermissionsCopilotAgentSettings struct {
+	Value AppPermissionsCopilotAgentSettings
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsCopilotAgentSettings was set.
+func (o OptAppPermissionsCopilotAgentSettings) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsCopilotAgentSettings) Reset() {
+	var v AppPermissionsCopilotAgentSettings
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsCopilotAgentSettings) SetTo(v AppPermissionsCopilotAgentSettings) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsCopilotAgentSettings) Get() (v AppPermissionsCopilotAgentSettings, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsCopilotAgentSettings) Or(d AppPermissionsCopilotAgentSettings) AppPermissionsCopilotAgentSettings {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsCustomPropertiesForOrganizations returns new OptAppPermissionsCustomPropertiesForOrganizations with value set to v.
+func NewOptAppPermissionsCustomPropertiesForOrganizations(v AppPermissionsCustomPropertiesForOrganizations) OptAppPermissionsCustomPropertiesForOrganizations {
+	return OptAppPermissionsCustomPropertiesForOrganizations{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsCustomPropertiesForOrganizations is optional AppPermissionsCustomPropertiesForOrganizations.
+type OptAppPermissionsCustomPropertiesForOrganizations struct {
+	Value AppPermissionsCustomPropertiesForOrganizations
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsCustomPropertiesForOrganizations was set.
+func (o OptAppPermissionsCustomPropertiesForOrganizations) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsCustomPropertiesForOrganizations) Reset() {
+	var v AppPermissionsCustomPropertiesForOrganizations
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsCustomPropertiesForOrganizations) SetTo(v AppPermissionsCustomPropertiesForOrganizations) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsCustomPropertiesForOrganizations) Get() (v AppPermissionsCustomPropertiesForOrganizations, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsCustomPropertiesForOrganizations) Or(d AppPermissionsCustomPropertiesForOrganizations) AppPermissionsCustomPropertiesForOrganizations {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsDependabotSecrets returns new OptAppPermissionsDependabotSecrets with value set to v.
+func NewOptAppPermissionsDependabotSecrets(v AppPermissionsDependabotSecrets) OptAppPermissionsDependabotSecrets {
+	return OptAppPermissionsDependabotSecrets{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsDependabotSecrets is optional AppPermissionsDependabotSecrets.
+type OptAppPermissionsDependabotSecrets struct {
+	Value AppPermissionsDependabotSecrets
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsDependabotSecrets was set.
+func (o OptAppPermissionsDependabotSecrets) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsDependabotSecrets) Reset() {
+	var v AppPermissionsDependabotSecrets
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsDependabotSecrets) SetTo(v AppPermissionsDependabotSecrets) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsDependabotSecrets) Get() (v AppPermissionsDependabotSecrets, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsDependabotSecrets) Or(d AppPermissionsDependabotSecrets) AppPermissionsDependabotSecrets {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsDeployments returns new OptAppPermissionsDeployments with value set to v.
+func NewOptAppPermissionsDeployments(v AppPermissionsDeployments) OptAppPermissionsDeployments {
+	return OptAppPermissionsDeployments{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsDeployments is optional AppPermissionsDeployments.
+type OptAppPermissionsDeployments struct {
+	Value AppPermissionsDeployments
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsDeployments was set.
+func (o OptAppPermissionsDeployments) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsDeployments) Reset() {
+	var v AppPermissionsDeployments
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsDeployments) SetTo(v AppPermissionsDeployments) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsDeployments) Get() (v AppPermissionsDeployments, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsDeployments) Or(d AppPermissionsDeployments) AppPermissionsDeployments {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsDiscussions returns new OptAppPermissionsDiscussions with value set to v.
+func NewOptAppPermissionsDiscussions(v AppPermissionsDiscussions) OptAppPermissionsDiscussions {
+	return OptAppPermissionsDiscussions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsDiscussions is optional AppPermissionsDiscussions.
+type OptAppPermissionsDiscussions struct {
+	Value AppPermissionsDiscussions
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsDiscussions was set.
+func (o OptAppPermissionsDiscussions) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsDiscussions) Reset() {
+	var v AppPermissionsDiscussions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsDiscussions) SetTo(v AppPermissionsDiscussions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsDiscussions) Get() (v AppPermissionsDiscussions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsDiscussions) Or(d AppPermissionsDiscussions) AppPermissionsDiscussions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsEmailAddresses returns new OptAppPermissionsEmailAddresses with value set to v.
+func NewOptAppPermissionsEmailAddresses(v AppPermissionsEmailAddresses) OptAppPermissionsEmailAddresses {
+	return OptAppPermissionsEmailAddresses{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsEmailAddresses is optional AppPermissionsEmailAddresses.
+type OptAppPermissionsEmailAddresses struct {
+	Value AppPermissionsEmailAddresses
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsEmailAddresses was set.
+func (o OptAppPermissionsEmailAddresses) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsEmailAddresses) Reset() {
+	var v AppPermissionsEmailAddresses
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsEmailAddresses) SetTo(v AppPermissionsEmailAddresses) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsEmailAddresses) Get() (v AppPermissionsEmailAddresses, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsEmailAddresses) Or(d AppPermissionsEmailAddresses) AppPermissionsEmailAddresses {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsEnterpriseCustomPropertiesForOrganizations returns new OptAppPermissionsEnterpriseCustomPropertiesForOrganizations with value set to v.
+func NewOptAppPermissionsEnterpriseCustomPropertiesForOrganizations(v AppPermissionsEnterpriseCustomPropertiesForOrganizations) OptAppPermissionsEnterpriseCustomPropertiesForOrganizations {
+	return OptAppPermissionsEnterpriseCustomPropertiesForOrganizations{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsEnterpriseCustomPropertiesForOrganizations is optional AppPermissionsEnterpriseCustomPropertiesForOrganizations.
+type OptAppPermissionsEnterpriseCustomPropertiesForOrganizations struct {
+	Value AppPermissionsEnterpriseCustomPropertiesForOrganizations
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsEnterpriseCustomPropertiesForOrganizations was set.
+func (o OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) Reset() {
+	var v AppPermissionsEnterpriseCustomPropertiesForOrganizations
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) SetTo(v AppPermissionsEnterpriseCustomPropertiesForOrganizations) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) Get() (v AppPermissionsEnterpriseCustomPropertiesForOrganizations, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsEnterpriseCustomPropertiesForOrganizations) Or(d AppPermissionsEnterpriseCustomPropertiesForOrganizations) AppPermissionsEnterpriseCustomPropertiesForOrganizations {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsEnvironments returns new OptAppPermissionsEnvironments with value set to v.
+func NewOptAppPermissionsEnvironments(v AppPermissionsEnvironments) OptAppPermissionsEnvironments {
+	return OptAppPermissionsEnvironments{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsEnvironments is optional AppPermissionsEnvironments.
+type OptAppPermissionsEnvironments struct {
+	Value AppPermissionsEnvironments
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsEnvironments was set.
+func (o OptAppPermissionsEnvironments) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsEnvironments) Reset() {
+	var v AppPermissionsEnvironments
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsEnvironments) SetTo(v AppPermissionsEnvironments) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsEnvironments) Get() (v AppPermissionsEnvironments, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsEnvironments) Or(d AppPermissionsEnvironments) AppPermissionsEnvironments {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsFollowers returns new OptAppPermissionsFollowers with value set to v.
+func NewOptAppPermissionsFollowers(v AppPermissionsFollowers) OptAppPermissionsFollowers {
+	return OptAppPermissionsFollowers{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsFollowers is optional AppPermissionsFollowers.
+type OptAppPermissionsFollowers struct {
+	Value AppPermissionsFollowers
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsFollowers was set.
+func (o OptAppPermissionsFollowers) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsFollowers) Reset() {
+	var v AppPermissionsFollowers
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsFollowers) SetTo(v AppPermissionsFollowers) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsFollowers) Get() (v AppPermissionsFollowers, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsFollowers) Or(d AppPermissionsFollowers) AppPermissionsFollowers {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsGitSSHKeys returns new OptAppPermissionsGitSSHKeys with value set to v.
+func NewOptAppPermissionsGitSSHKeys(v AppPermissionsGitSSHKeys) OptAppPermissionsGitSSHKeys {
+	return OptAppPermissionsGitSSHKeys{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsGitSSHKeys is optional AppPermissionsGitSSHKeys.
+type OptAppPermissionsGitSSHKeys struct {
+	Value AppPermissionsGitSSHKeys
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsGitSSHKeys was set.
+func (o OptAppPermissionsGitSSHKeys) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsGitSSHKeys) Reset() {
+	var v AppPermissionsGitSSHKeys
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsGitSSHKeys) SetTo(v AppPermissionsGitSSHKeys) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsGitSSHKeys) Get() (v AppPermissionsGitSSHKeys, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsGitSSHKeys) Or(d AppPermissionsGitSSHKeys) AppPermissionsGitSSHKeys {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsGpgKeys returns new OptAppPermissionsGpgKeys with value set to v.
+func NewOptAppPermissionsGpgKeys(v AppPermissionsGpgKeys) OptAppPermissionsGpgKeys {
+	return OptAppPermissionsGpgKeys{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsGpgKeys is optional AppPermissionsGpgKeys.
+type OptAppPermissionsGpgKeys struct {
+	Value AppPermissionsGpgKeys
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsGpgKeys was set.
+func (o OptAppPermissionsGpgKeys) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsGpgKeys) Reset() {
+	var v AppPermissionsGpgKeys
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsGpgKeys) SetTo(v AppPermissionsGpgKeys) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsGpgKeys) Get() (v AppPermissionsGpgKeys, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsGpgKeys) Or(d AppPermissionsGpgKeys) AppPermissionsGpgKeys {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsInteractionLimits returns new OptAppPermissionsInteractionLimits with value set to v.
+func NewOptAppPermissionsInteractionLimits(v AppPermissionsInteractionLimits) OptAppPermissionsInteractionLimits {
+	return OptAppPermissionsInteractionLimits{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsInteractionLimits is optional AppPermissionsInteractionLimits.
+type OptAppPermissionsInteractionLimits struct {
+	Value AppPermissionsInteractionLimits
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsInteractionLimits was set.
+func (o OptAppPermissionsInteractionLimits) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsInteractionLimits) Reset() {
+	var v AppPermissionsInteractionLimits
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsInteractionLimits) SetTo(v AppPermissionsInteractionLimits) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsInteractionLimits) Get() (v AppPermissionsInteractionLimits, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsInteractionLimits) Or(d AppPermissionsInteractionLimits) AppPermissionsInteractionLimits {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsIssueFields returns new OptAppPermissionsIssueFields with value set to v.
+func NewOptAppPermissionsIssueFields(v AppPermissionsIssueFields) OptAppPermissionsIssueFields {
+	return OptAppPermissionsIssueFields{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsIssueFields is optional AppPermissionsIssueFields.
+type OptAppPermissionsIssueFields struct {
+	Value AppPermissionsIssueFields
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsIssueFields was set.
+func (o OptAppPermissionsIssueFields) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsIssueFields) Reset() {
+	var v AppPermissionsIssueFields
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsIssueFields) SetTo(v AppPermissionsIssueFields) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsIssueFields) Get() (v AppPermissionsIssueFields, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsIssueFields) Or(d AppPermissionsIssueFields) AppPermissionsIssueFields {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsIssueTypes returns new OptAppPermissionsIssueTypes with value set to v.
+func NewOptAppPermissionsIssueTypes(v AppPermissionsIssueTypes) OptAppPermissionsIssueTypes {
+	return OptAppPermissionsIssueTypes{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsIssueTypes is optional AppPermissionsIssueTypes.
+type OptAppPermissionsIssueTypes struct {
+	Value AppPermissionsIssueTypes
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsIssueTypes was set.
+func (o OptAppPermissionsIssueTypes) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsIssueTypes) Reset() {
+	var v AppPermissionsIssueTypes
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsIssueTypes) SetTo(v AppPermissionsIssueTypes) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsIssueTypes) Get() (v AppPermissionsIssueTypes, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsIssueTypes) Or(d AppPermissionsIssueTypes) AppPermissionsIssueTypes {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsIssues returns new OptAppPermissionsIssues with value set to v.
+func NewOptAppPermissionsIssues(v AppPermissionsIssues) OptAppPermissionsIssues {
+	return OptAppPermissionsIssues{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsIssues is optional AppPermissionsIssues.
+type OptAppPermissionsIssues struct {
+	Value AppPermissionsIssues
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsIssues was set.
+func (o OptAppPermissionsIssues) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsIssues) Reset() {
+	var v AppPermissionsIssues
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsIssues) SetTo(v AppPermissionsIssues) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsIssues) Get() (v AppPermissionsIssues, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsIssues) Or(d AppPermissionsIssues) AppPermissionsIssues {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsLicenseComplianceAlerts returns new OptAppPermissionsLicenseComplianceAlerts with value set to v.
+func NewOptAppPermissionsLicenseComplianceAlerts(v AppPermissionsLicenseComplianceAlerts) OptAppPermissionsLicenseComplianceAlerts {
+	return OptAppPermissionsLicenseComplianceAlerts{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsLicenseComplianceAlerts is optional AppPermissionsLicenseComplianceAlerts.
+type OptAppPermissionsLicenseComplianceAlerts struct {
+	Value AppPermissionsLicenseComplianceAlerts
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsLicenseComplianceAlerts was set.
+func (o OptAppPermissionsLicenseComplianceAlerts) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsLicenseComplianceAlerts) Reset() {
+	var v AppPermissionsLicenseComplianceAlerts
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsLicenseComplianceAlerts) SetTo(v AppPermissionsLicenseComplianceAlerts) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsLicenseComplianceAlerts) Get() (v AppPermissionsLicenseComplianceAlerts, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsLicenseComplianceAlerts) Or(d AppPermissionsLicenseComplianceAlerts) AppPermissionsLicenseComplianceAlerts {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsMembers returns new OptAppPermissionsMembers with value set to v.
+func NewOptAppPermissionsMembers(v AppPermissionsMembers) OptAppPermissionsMembers {
+	return OptAppPermissionsMembers{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsMembers is optional AppPermissionsMembers.
+type OptAppPermissionsMembers struct {
+	Value AppPermissionsMembers
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsMembers was set.
+func (o OptAppPermissionsMembers) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsMembers) Reset() {
+	var v AppPermissionsMembers
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsMembers) SetTo(v AppPermissionsMembers) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsMembers) Get() (v AppPermissionsMembers, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsMembers) Or(d AppPermissionsMembers) AppPermissionsMembers {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsMergeQueues returns new OptAppPermissionsMergeQueues with value set to v.
+func NewOptAppPermissionsMergeQueues(v AppPermissionsMergeQueues) OptAppPermissionsMergeQueues {
+	return OptAppPermissionsMergeQueues{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsMergeQueues is optional AppPermissionsMergeQueues.
+type OptAppPermissionsMergeQueues struct {
+	Value AppPermissionsMergeQueues
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsMergeQueues was set.
+func (o OptAppPermissionsMergeQueues) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsMergeQueues) Reset() {
+	var v AppPermissionsMergeQueues
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsMergeQueues) SetTo(v AppPermissionsMergeQueues) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsMergeQueues) Get() (v AppPermissionsMergeQueues, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsMergeQueues) Or(d AppPermissionsMergeQueues) AppPermissionsMergeQueues {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsMetadata returns new OptAppPermissionsMetadata with value set to v.
+func NewOptAppPermissionsMetadata(v AppPermissionsMetadata) OptAppPermissionsMetadata {
+	return OptAppPermissionsMetadata{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsMetadata is optional AppPermissionsMetadata.
+type OptAppPermissionsMetadata struct {
+	Value AppPermissionsMetadata
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsMetadata was set.
+func (o OptAppPermissionsMetadata) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsMetadata) Reset() {
+	var v AppPermissionsMetadata
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsMetadata) SetTo(v AppPermissionsMetadata) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsMetadata) Get() (v AppPermissionsMetadata, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsMetadata) Or(d AppPermissionsMetadata) AppPermissionsMetadata {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrgCopilotContentExclusion returns new OptAppPermissionsOrgCopilotContentExclusion with value set to v.
+func NewOptAppPermissionsOrgCopilotContentExclusion(v AppPermissionsOrgCopilotContentExclusion) OptAppPermissionsOrgCopilotContentExclusion {
+	return OptAppPermissionsOrgCopilotContentExclusion{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrgCopilotContentExclusion is optional AppPermissionsOrgCopilotContentExclusion.
+type OptAppPermissionsOrgCopilotContentExclusion struct {
+	Value AppPermissionsOrgCopilotContentExclusion
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrgCopilotContentExclusion was set.
+func (o OptAppPermissionsOrgCopilotContentExclusion) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrgCopilotContentExclusion) Reset() {
+	var v AppPermissionsOrgCopilotContentExclusion
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrgCopilotContentExclusion) SetTo(v AppPermissionsOrgCopilotContentExclusion) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrgCopilotContentExclusion) Get() (v AppPermissionsOrgCopilotContentExclusion, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrgCopilotContentExclusion) Or(d AppPermissionsOrgCopilotContentExclusion) AppPermissionsOrgCopilotContentExclusion {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationAPIInsights returns new OptAppPermissionsOrganizationAPIInsights with value set to v.
+func NewOptAppPermissionsOrganizationAPIInsights(v AppPermissionsOrganizationAPIInsights) OptAppPermissionsOrganizationAPIInsights {
+	return OptAppPermissionsOrganizationAPIInsights{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationAPIInsights is optional AppPermissionsOrganizationAPIInsights.
+type OptAppPermissionsOrganizationAPIInsights struct {
+	Value AppPermissionsOrganizationAPIInsights
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationAPIInsights was set.
+func (o OptAppPermissionsOrganizationAPIInsights) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationAPIInsights) Reset() {
+	var v AppPermissionsOrganizationAPIInsights
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationAPIInsights) SetTo(v AppPermissionsOrganizationAPIInsights) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationAPIInsights) Get() (v AppPermissionsOrganizationAPIInsights, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationAPIInsights) Or(d AppPermissionsOrganizationAPIInsights) AppPermissionsOrganizationAPIInsights {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationActionsVariables returns new OptAppPermissionsOrganizationActionsVariables with value set to v.
+func NewOptAppPermissionsOrganizationActionsVariables(v AppPermissionsOrganizationActionsVariables) OptAppPermissionsOrganizationActionsVariables {
+	return OptAppPermissionsOrganizationActionsVariables{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationActionsVariables is optional AppPermissionsOrganizationActionsVariables.
+type OptAppPermissionsOrganizationActionsVariables struct {
+	Value AppPermissionsOrganizationActionsVariables
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationActionsVariables was set.
+func (o OptAppPermissionsOrganizationActionsVariables) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationActionsVariables) Reset() {
+	var v AppPermissionsOrganizationActionsVariables
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationActionsVariables) SetTo(v AppPermissionsOrganizationActionsVariables) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationActionsVariables) Get() (v AppPermissionsOrganizationActionsVariables, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationActionsVariables) Or(d AppPermissionsOrganizationActionsVariables) AppPermissionsOrganizationActionsVariables {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationAdministration returns new OptAppPermissionsOrganizationAdministration with value set to v.
+func NewOptAppPermissionsOrganizationAdministration(v AppPermissionsOrganizationAdministration) OptAppPermissionsOrganizationAdministration {
+	return OptAppPermissionsOrganizationAdministration{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationAdministration is optional AppPermissionsOrganizationAdministration.
+type OptAppPermissionsOrganizationAdministration struct {
+	Value AppPermissionsOrganizationAdministration
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationAdministration was set.
+func (o OptAppPermissionsOrganizationAdministration) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationAdministration) Reset() {
+	var v AppPermissionsOrganizationAdministration
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationAdministration) SetTo(v AppPermissionsOrganizationAdministration) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationAdministration) Get() (v AppPermissionsOrganizationAdministration, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationAdministration) Or(d AppPermissionsOrganizationAdministration) AppPermissionsOrganizationAdministration {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationAgentSecrets returns new OptAppPermissionsOrganizationAgentSecrets with value set to v.
+func NewOptAppPermissionsOrganizationAgentSecrets(v AppPermissionsOrganizationAgentSecrets) OptAppPermissionsOrganizationAgentSecrets {
+	return OptAppPermissionsOrganizationAgentSecrets{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationAgentSecrets is optional AppPermissionsOrganizationAgentSecrets.
+type OptAppPermissionsOrganizationAgentSecrets struct {
+	Value AppPermissionsOrganizationAgentSecrets
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationAgentSecrets was set.
+func (o OptAppPermissionsOrganizationAgentSecrets) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationAgentSecrets) Reset() {
+	var v AppPermissionsOrganizationAgentSecrets
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationAgentSecrets) SetTo(v AppPermissionsOrganizationAgentSecrets) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationAgentSecrets) Get() (v AppPermissionsOrganizationAgentSecrets, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationAgentSecrets) Or(d AppPermissionsOrganizationAgentSecrets) AppPermissionsOrganizationAgentSecrets {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationAgentVariables returns new OptAppPermissionsOrganizationAgentVariables with value set to v.
+func NewOptAppPermissionsOrganizationAgentVariables(v AppPermissionsOrganizationAgentVariables) OptAppPermissionsOrganizationAgentVariables {
+	return OptAppPermissionsOrganizationAgentVariables{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationAgentVariables is optional AppPermissionsOrganizationAgentVariables.
+type OptAppPermissionsOrganizationAgentVariables struct {
+	Value AppPermissionsOrganizationAgentVariables
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationAgentVariables was set.
+func (o OptAppPermissionsOrganizationAgentVariables) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationAgentVariables) Reset() {
+	var v AppPermissionsOrganizationAgentVariables
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationAgentVariables) SetTo(v AppPermissionsOrganizationAgentVariables) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationAgentVariables) Get() (v AppPermissionsOrganizationAgentVariables, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationAgentVariables) Or(d AppPermissionsOrganizationAgentVariables) AppPermissionsOrganizationAgentVariables {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationAnnouncementBanners returns new OptAppPermissionsOrganizationAnnouncementBanners with value set to v.
+func NewOptAppPermissionsOrganizationAnnouncementBanners(v AppPermissionsOrganizationAnnouncementBanners) OptAppPermissionsOrganizationAnnouncementBanners {
+	return OptAppPermissionsOrganizationAnnouncementBanners{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationAnnouncementBanners is optional AppPermissionsOrganizationAnnouncementBanners.
+type OptAppPermissionsOrganizationAnnouncementBanners struct {
+	Value AppPermissionsOrganizationAnnouncementBanners
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationAnnouncementBanners was set.
+func (o OptAppPermissionsOrganizationAnnouncementBanners) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationAnnouncementBanners) Reset() {
+	var v AppPermissionsOrganizationAnnouncementBanners
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationAnnouncementBanners) SetTo(v AppPermissionsOrganizationAnnouncementBanners) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationAnnouncementBanners) Get() (v AppPermissionsOrganizationAnnouncementBanners, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationAnnouncementBanners) Or(d AppPermissionsOrganizationAnnouncementBanners) AppPermissionsOrganizationAnnouncementBanners {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCampaigns returns new OptAppPermissionsOrganizationCampaigns with value set to v.
+func NewOptAppPermissionsOrganizationCampaigns(v AppPermissionsOrganizationCampaigns) OptAppPermissionsOrganizationCampaigns {
+	return OptAppPermissionsOrganizationCampaigns{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCampaigns is optional AppPermissionsOrganizationCampaigns.
+type OptAppPermissionsOrganizationCampaigns struct {
+	Value AppPermissionsOrganizationCampaigns
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCampaigns was set.
+func (o OptAppPermissionsOrganizationCampaigns) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCampaigns) Reset() {
+	var v AppPermissionsOrganizationCampaigns
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCampaigns) SetTo(v AppPermissionsOrganizationCampaigns) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCampaigns) Get() (v AppPermissionsOrganizationCampaigns, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCampaigns) Or(d AppPermissionsOrganizationCampaigns) AppPermissionsOrganizationCampaigns {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCodeScanningDismissalRequests returns new OptAppPermissionsOrganizationCodeScanningDismissalRequests with value set to v.
+func NewOptAppPermissionsOrganizationCodeScanningDismissalRequests(v AppPermissionsOrganizationCodeScanningDismissalRequests) OptAppPermissionsOrganizationCodeScanningDismissalRequests {
+	return OptAppPermissionsOrganizationCodeScanningDismissalRequests{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCodeScanningDismissalRequests is optional AppPermissionsOrganizationCodeScanningDismissalRequests.
+type OptAppPermissionsOrganizationCodeScanningDismissalRequests struct {
+	Value AppPermissionsOrganizationCodeScanningDismissalRequests
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCodeScanningDismissalRequests was set.
+func (o OptAppPermissionsOrganizationCodeScanningDismissalRequests) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCodeScanningDismissalRequests) Reset() {
+	var v AppPermissionsOrganizationCodeScanningDismissalRequests
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCodeScanningDismissalRequests) SetTo(v AppPermissionsOrganizationCodeScanningDismissalRequests) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCodeScanningDismissalRequests) Get() (v AppPermissionsOrganizationCodeScanningDismissalRequests, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCodeScanningDismissalRequests) Or(d AppPermissionsOrganizationCodeScanningDismissalRequests) AppPermissionsOrganizationCodeScanningDismissalRequests {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCodespaces returns new OptAppPermissionsOrganizationCodespaces with value set to v.
+func NewOptAppPermissionsOrganizationCodespaces(v AppPermissionsOrganizationCodespaces) OptAppPermissionsOrganizationCodespaces {
+	return OptAppPermissionsOrganizationCodespaces{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCodespaces is optional AppPermissionsOrganizationCodespaces.
+type OptAppPermissionsOrganizationCodespaces struct {
+	Value AppPermissionsOrganizationCodespaces
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCodespaces was set.
+func (o OptAppPermissionsOrganizationCodespaces) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCodespaces) Reset() {
+	var v AppPermissionsOrganizationCodespaces
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCodespaces) SetTo(v AppPermissionsOrganizationCodespaces) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCodespaces) Get() (v AppPermissionsOrganizationCodespaces, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCodespaces) Or(d AppPermissionsOrganizationCodespaces) AppPermissionsOrganizationCodespaces {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCodespacesSecrets returns new OptAppPermissionsOrganizationCodespacesSecrets with value set to v.
+func NewOptAppPermissionsOrganizationCodespacesSecrets(v AppPermissionsOrganizationCodespacesSecrets) OptAppPermissionsOrganizationCodespacesSecrets {
+	return OptAppPermissionsOrganizationCodespacesSecrets{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCodespacesSecrets is optional AppPermissionsOrganizationCodespacesSecrets.
+type OptAppPermissionsOrganizationCodespacesSecrets struct {
+	Value AppPermissionsOrganizationCodespacesSecrets
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCodespacesSecrets was set.
+func (o OptAppPermissionsOrganizationCodespacesSecrets) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCodespacesSecrets) Reset() {
+	var v AppPermissionsOrganizationCodespacesSecrets
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCodespacesSecrets) SetTo(v AppPermissionsOrganizationCodespacesSecrets) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCodespacesSecrets) Get() (v AppPermissionsOrganizationCodespacesSecrets, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCodespacesSecrets) Or(d AppPermissionsOrganizationCodespacesSecrets) AppPermissionsOrganizationCodespacesSecrets {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCodespacesSettings returns new OptAppPermissionsOrganizationCodespacesSettings with value set to v.
+func NewOptAppPermissionsOrganizationCodespacesSettings(v AppPermissionsOrganizationCodespacesSettings) OptAppPermissionsOrganizationCodespacesSettings {
+	return OptAppPermissionsOrganizationCodespacesSettings{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCodespacesSettings is optional AppPermissionsOrganizationCodespacesSettings.
+type OptAppPermissionsOrganizationCodespacesSettings struct {
+	Value AppPermissionsOrganizationCodespacesSettings
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCodespacesSettings was set.
+func (o OptAppPermissionsOrganizationCodespacesSettings) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCodespacesSettings) Reset() {
+	var v AppPermissionsOrganizationCodespacesSettings
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCodespacesSettings) SetTo(v AppPermissionsOrganizationCodespacesSettings) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCodespacesSettings) Get() (v AppPermissionsOrganizationCodespacesSettings, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCodespacesSettings) Or(d AppPermissionsOrganizationCodespacesSettings) AppPermissionsOrganizationCodespacesSettings {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCopilotAgentSettings returns new OptAppPermissionsOrganizationCopilotAgentSettings with value set to v.
+func NewOptAppPermissionsOrganizationCopilotAgentSettings(v AppPermissionsOrganizationCopilotAgentSettings) OptAppPermissionsOrganizationCopilotAgentSettings {
+	return OptAppPermissionsOrganizationCopilotAgentSettings{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCopilotAgentSettings is optional AppPermissionsOrganizationCopilotAgentSettings.
+type OptAppPermissionsOrganizationCopilotAgentSettings struct {
+	Value AppPermissionsOrganizationCopilotAgentSettings
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCopilotAgentSettings was set.
+func (o OptAppPermissionsOrganizationCopilotAgentSettings) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCopilotAgentSettings) Reset() {
+	var v AppPermissionsOrganizationCopilotAgentSettings
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCopilotAgentSettings) SetTo(v AppPermissionsOrganizationCopilotAgentSettings) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCopilotAgentSettings) Get() (v AppPermissionsOrganizationCopilotAgentSettings, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCopilotAgentSettings) Or(d AppPermissionsOrganizationCopilotAgentSettings) AppPermissionsOrganizationCopilotAgentSettings {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCopilotMetrics returns new OptAppPermissionsOrganizationCopilotMetrics with value set to v.
+func NewOptAppPermissionsOrganizationCopilotMetrics(v AppPermissionsOrganizationCopilotMetrics) OptAppPermissionsOrganizationCopilotMetrics {
+	return OptAppPermissionsOrganizationCopilotMetrics{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCopilotMetrics is optional AppPermissionsOrganizationCopilotMetrics.
+type OptAppPermissionsOrganizationCopilotMetrics struct {
+	Value AppPermissionsOrganizationCopilotMetrics
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCopilotMetrics was set.
+func (o OptAppPermissionsOrganizationCopilotMetrics) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCopilotMetrics) Reset() {
+	var v AppPermissionsOrganizationCopilotMetrics
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCopilotMetrics) SetTo(v AppPermissionsOrganizationCopilotMetrics) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCopilotMetrics) Get() (v AppPermissionsOrganizationCopilotMetrics, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCopilotMetrics) Or(d AppPermissionsOrganizationCopilotMetrics) AppPermissionsOrganizationCopilotMetrics {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCopilotRequests returns new OptAppPermissionsOrganizationCopilotRequests with value set to v.
+func NewOptAppPermissionsOrganizationCopilotRequests(v AppPermissionsOrganizationCopilotRequests) OptAppPermissionsOrganizationCopilotRequests {
+	return OptAppPermissionsOrganizationCopilotRequests{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCopilotRequests is optional AppPermissionsOrganizationCopilotRequests.
+type OptAppPermissionsOrganizationCopilotRequests struct {
+	Value AppPermissionsOrganizationCopilotRequests
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCopilotRequests was set.
+func (o OptAppPermissionsOrganizationCopilotRequests) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCopilotRequests) Reset() {
+	var v AppPermissionsOrganizationCopilotRequests
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCopilotRequests) SetTo(v AppPermissionsOrganizationCopilotRequests) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCopilotRequests) Get() (v AppPermissionsOrganizationCopilotRequests, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCopilotRequests) Or(d AppPermissionsOrganizationCopilotRequests) AppPermissionsOrganizationCopilotRequests {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCopilotSeatManagement returns new OptAppPermissionsOrganizationCopilotSeatManagement with value set to v.
+func NewOptAppPermissionsOrganizationCopilotSeatManagement(v AppPermissionsOrganizationCopilotSeatManagement) OptAppPermissionsOrganizationCopilotSeatManagement {
+	return OptAppPermissionsOrganizationCopilotSeatManagement{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCopilotSeatManagement is optional AppPermissionsOrganizationCopilotSeatManagement.
+type OptAppPermissionsOrganizationCopilotSeatManagement struct {
+	Value AppPermissionsOrganizationCopilotSeatManagement
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCopilotSeatManagement was set.
+func (o OptAppPermissionsOrganizationCopilotSeatManagement) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCopilotSeatManagement) Reset() {
+	var v AppPermissionsOrganizationCopilotSeatManagement
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCopilotSeatManagement) SetTo(v AppPermissionsOrganizationCopilotSeatManagement) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCopilotSeatManagement) Get() (v AppPermissionsOrganizationCopilotSeatManagement, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCopilotSeatManagement) Or(d AppPermissionsOrganizationCopilotSeatManagement) AppPermissionsOrganizationCopilotSeatManagement {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCopilotSpaces returns new OptAppPermissionsOrganizationCopilotSpaces with value set to v.
+func NewOptAppPermissionsOrganizationCopilotSpaces(v AppPermissionsOrganizationCopilotSpaces) OptAppPermissionsOrganizationCopilotSpaces {
+	return OptAppPermissionsOrganizationCopilotSpaces{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCopilotSpaces is optional AppPermissionsOrganizationCopilotSpaces.
+type OptAppPermissionsOrganizationCopilotSpaces struct {
+	Value AppPermissionsOrganizationCopilotSpaces
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCopilotSpaces was set.
+func (o OptAppPermissionsOrganizationCopilotSpaces) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCopilotSpaces) Reset() {
+	var v AppPermissionsOrganizationCopilotSpaces
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCopilotSpaces) SetTo(v AppPermissionsOrganizationCopilotSpaces) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCopilotSpaces) Get() (v AppPermissionsOrganizationCopilotSpaces, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCopilotSpaces) Or(d AppPermissionsOrganizationCopilotSpaces) AppPermissionsOrganizationCopilotSpaces {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCredentials returns new OptAppPermissionsOrganizationCredentials with value set to v.
+func NewOptAppPermissionsOrganizationCredentials(v AppPermissionsOrganizationCredentials) OptAppPermissionsOrganizationCredentials {
+	return OptAppPermissionsOrganizationCredentials{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCredentials is optional AppPermissionsOrganizationCredentials.
+type OptAppPermissionsOrganizationCredentials struct {
+	Value AppPermissionsOrganizationCredentials
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCredentials was set.
+func (o OptAppPermissionsOrganizationCredentials) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCredentials) Reset() {
+	var v AppPermissionsOrganizationCredentials
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCredentials) SetTo(v AppPermissionsOrganizationCredentials) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCredentials) Get() (v AppPermissionsOrganizationCredentials, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCredentials) Or(d AppPermissionsOrganizationCredentials) AppPermissionsOrganizationCredentials {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCustomOrgRoles returns new OptAppPermissionsOrganizationCustomOrgRoles with value set to v.
+func NewOptAppPermissionsOrganizationCustomOrgRoles(v AppPermissionsOrganizationCustomOrgRoles) OptAppPermissionsOrganizationCustomOrgRoles {
+	return OptAppPermissionsOrganizationCustomOrgRoles{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCustomOrgRoles is optional AppPermissionsOrganizationCustomOrgRoles.
+type OptAppPermissionsOrganizationCustomOrgRoles struct {
+	Value AppPermissionsOrganizationCustomOrgRoles
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCustomOrgRoles was set.
+func (o OptAppPermissionsOrganizationCustomOrgRoles) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCustomOrgRoles) Reset() {
+	var v AppPermissionsOrganizationCustomOrgRoles
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCustomOrgRoles) SetTo(v AppPermissionsOrganizationCustomOrgRoles) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCustomOrgRoles) Get() (v AppPermissionsOrganizationCustomOrgRoles, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCustomOrgRoles) Or(d AppPermissionsOrganizationCustomOrgRoles) AppPermissionsOrganizationCustomOrgRoles {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCustomProperties returns new OptAppPermissionsOrganizationCustomProperties with value set to v.
+func NewOptAppPermissionsOrganizationCustomProperties(v AppPermissionsOrganizationCustomProperties) OptAppPermissionsOrganizationCustomProperties {
+	return OptAppPermissionsOrganizationCustomProperties{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCustomProperties is optional AppPermissionsOrganizationCustomProperties.
+type OptAppPermissionsOrganizationCustomProperties struct {
+	Value AppPermissionsOrganizationCustomProperties
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCustomProperties was set.
+func (o OptAppPermissionsOrganizationCustomProperties) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCustomProperties) Reset() {
+	var v AppPermissionsOrganizationCustomProperties
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCustomProperties) SetTo(v AppPermissionsOrganizationCustomProperties) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCustomProperties) Get() (v AppPermissionsOrganizationCustomProperties, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCustomProperties) Or(d AppPermissionsOrganizationCustomProperties) AppPermissionsOrganizationCustomProperties {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationCustomRoles returns new OptAppPermissionsOrganizationCustomRoles with value set to v.
+func NewOptAppPermissionsOrganizationCustomRoles(v AppPermissionsOrganizationCustomRoles) OptAppPermissionsOrganizationCustomRoles {
+	return OptAppPermissionsOrganizationCustomRoles{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationCustomRoles is optional AppPermissionsOrganizationCustomRoles.
+type OptAppPermissionsOrganizationCustomRoles struct {
+	Value AppPermissionsOrganizationCustomRoles
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationCustomRoles was set.
+func (o OptAppPermissionsOrganizationCustomRoles) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationCustomRoles) Reset() {
+	var v AppPermissionsOrganizationCustomRoles
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationCustomRoles) SetTo(v AppPermissionsOrganizationCustomRoles) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationCustomRoles) Get() (v AppPermissionsOrganizationCustomRoles, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationCustomRoles) Or(d AppPermissionsOrganizationCustomRoles) AppPermissionsOrganizationCustomRoles {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationDependabotDismissalRequests returns new OptAppPermissionsOrganizationDependabotDismissalRequests with value set to v.
+func NewOptAppPermissionsOrganizationDependabotDismissalRequests(v AppPermissionsOrganizationDependabotDismissalRequests) OptAppPermissionsOrganizationDependabotDismissalRequests {
+	return OptAppPermissionsOrganizationDependabotDismissalRequests{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationDependabotDismissalRequests is optional AppPermissionsOrganizationDependabotDismissalRequests.
+type OptAppPermissionsOrganizationDependabotDismissalRequests struct {
+	Value AppPermissionsOrganizationDependabotDismissalRequests
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationDependabotDismissalRequests was set.
+func (o OptAppPermissionsOrganizationDependabotDismissalRequests) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationDependabotDismissalRequests) Reset() {
+	var v AppPermissionsOrganizationDependabotDismissalRequests
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationDependabotDismissalRequests) SetTo(v AppPermissionsOrganizationDependabotDismissalRequests) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationDependabotDismissalRequests) Get() (v AppPermissionsOrganizationDependabotDismissalRequests, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationDependabotDismissalRequests) Or(d AppPermissionsOrganizationDependabotDismissalRequests) AppPermissionsOrganizationDependabotDismissalRequests {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationDependabotSecrets returns new OptAppPermissionsOrganizationDependabotSecrets with value set to v.
+func NewOptAppPermissionsOrganizationDependabotSecrets(v AppPermissionsOrganizationDependabotSecrets) OptAppPermissionsOrganizationDependabotSecrets {
+	return OptAppPermissionsOrganizationDependabotSecrets{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationDependabotSecrets is optional AppPermissionsOrganizationDependabotSecrets.
+type OptAppPermissionsOrganizationDependabotSecrets struct {
+	Value AppPermissionsOrganizationDependabotSecrets
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationDependabotSecrets was set.
+func (o OptAppPermissionsOrganizationDependabotSecrets) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationDependabotSecrets) Reset() {
+	var v AppPermissionsOrganizationDependabotSecrets
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationDependabotSecrets) SetTo(v AppPermissionsOrganizationDependabotSecrets) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationDependabotSecrets) Get() (v AppPermissionsOrganizationDependabotSecrets, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationDependabotSecrets) Or(d AppPermissionsOrganizationDependabotSecrets) AppPermissionsOrganizationDependabotSecrets {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationEvents returns new OptAppPermissionsOrganizationEvents with value set to v.
+func NewOptAppPermissionsOrganizationEvents(v AppPermissionsOrganizationEvents) OptAppPermissionsOrganizationEvents {
+	return OptAppPermissionsOrganizationEvents{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationEvents is optional AppPermissionsOrganizationEvents.
+type OptAppPermissionsOrganizationEvents struct {
+	Value AppPermissionsOrganizationEvents
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationEvents was set.
+func (o OptAppPermissionsOrganizationEvents) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationEvents) Reset() {
+	var v AppPermissionsOrganizationEvents
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationEvents) SetTo(v AppPermissionsOrganizationEvents) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationEvents) Get() (v AppPermissionsOrganizationEvents, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationEvents) Or(d AppPermissionsOrganizationEvents) AppPermissionsOrganizationEvents {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationExternalPropertiesForRepos returns new OptAppPermissionsOrganizationExternalPropertiesForRepos with value set to v.
+func NewOptAppPermissionsOrganizationExternalPropertiesForRepos(v AppPermissionsOrganizationExternalPropertiesForRepos) OptAppPermissionsOrganizationExternalPropertiesForRepos {
+	return OptAppPermissionsOrganizationExternalPropertiesForRepos{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationExternalPropertiesForRepos is optional AppPermissionsOrganizationExternalPropertiesForRepos.
+type OptAppPermissionsOrganizationExternalPropertiesForRepos struct {
+	Value AppPermissionsOrganizationExternalPropertiesForRepos
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationExternalPropertiesForRepos was set.
+func (o OptAppPermissionsOrganizationExternalPropertiesForRepos) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationExternalPropertiesForRepos) Reset() {
+	var v AppPermissionsOrganizationExternalPropertiesForRepos
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationExternalPropertiesForRepos) SetTo(v AppPermissionsOrganizationExternalPropertiesForRepos) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationExternalPropertiesForRepos) Get() (v AppPermissionsOrganizationExternalPropertiesForRepos, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationExternalPropertiesForRepos) Or(d AppPermissionsOrganizationExternalPropertiesForRepos) AppPermissionsOrganizationExternalPropertiesForRepos {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationHooks returns new OptAppPermissionsOrganizationHooks with value set to v.
+func NewOptAppPermissionsOrganizationHooks(v AppPermissionsOrganizationHooks) OptAppPermissionsOrganizationHooks {
+	return OptAppPermissionsOrganizationHooks{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationHooks is optional AppPermissionsOrganizationHooks.
+type OptAppPermissionsOrganizationHooks struct {
+	Value AppPermissionsOrganizationHooks
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationHooks was set.
+func (o OptAppPermissionsOrganizationHooks) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationHooks) Reset() {
+	var v AppPermissionsOrganizationHooks
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationHooks) SetTo(v AppPermissionsOrganizationHooks) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationHooks) Get() (v AppPermissionsOrganizationHooks, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationHooks) Or(d AppPermissionsOrganizationHooks) AppPermissionsOrganizationHooks {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationIPAllowList returns new OptAppPermissionsOrganizationIPAllowList with value set to v.
+func NewOptAppPermissionsOrganizationIPAllowList(v AppPermissionsOrganizationIPAllowList) OptAppPermissionsOrganizationIPAllowList {
+	return OptAppPermissionsOrganizationIPAllowList{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationIPAllowList is optional AppPermissionsOrganizationIPAllowList.
+type OptAppPermissionsOrganizationIPAllowList struct {
+	Value AppPermissionsOrganizationIPAllowList
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationIPAllowList was set.
+func (o OptAppPermissionsOrganizationIPAllowList) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationIPAllowList) Reset() {
+	var v AppPermissionsOrganizationIPAllowList
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationIPAllowList) SetTo(v AppPermissionsOrganizationIPAllowList) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationIPAllowList) Get() (v AppPermissionsOrganizationIPAllowList, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationIPAllowList) Or(d AppPermissionsOrganizationIPAllowList) AppPermissionsOrganizationIPAllowList {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationInnersourceVulnerabilities returns new OptAppPermissionsOrganizationInnersourceVulnerabilities with value set to v.
+func NewOptAppPermissionsOrganizationInnersourceVulnerabilities(v AppPermissionsOrganizationInnersourceVulnerabilities) OptAppPermissionsOrganizationInnersourceVulnerabilities {
+	return OptAppPermissionsOrganizationInnersourceVulnerabilities{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationInnersourceVulnerabilities is optional AppPermissionsOrganizationInnersourceVulnerabilities.
+type OptAppPermissionsOrganizationInnersourceVulnerabilities struct {
+	Value AppPermissionsOrganizationInnersourceVulnerabilities
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationInnersourceVulnerabilities was set.
+func (o OptAppPermissionsOrganizationInnersourceVulnerabilities) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationInnersourceVulnerabilities) Reset() {
+	var v AppPermissionsOrganizationInnersourceVulnerabilities
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationInnersourceVulnerabilities) SetTo(v AppPermissionsOrganizationInnersourceVulnerabilities) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationInnersourceVulnerabilities) Get() (v AppPermissionsOrganizationInnersourceVulnerabilities, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationInnersourceVulnerabilities) Or(d AppPermissionsOrganizationInnersourceVulnerabilities) AppPermissionsOrganizationInnersourceVulnerabilities {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationModels returns new OptAppPermissionsOrganizationModels with value set to v.
+func NewOptAppPermissionsOrganizationModels(v AppPermissionsOrganizationModels) OptAppPermissionsOrganizationModels {
+	return OptAppPermissionsOrganizationModels{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationModels is optional AppPermissionsOrganizationModels.
+type OptAppPermissionsOrganizationModels struct {
+	Value AppPermissionsOrganizationModels
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationModels was set.
+func (o OptAppPermissionsOrganizationModels) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationModels) Reset() {
+	var v AppPermissionsOrganizationModels
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationModels) SetTo(v AppPermissionsOrganizationModels) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationModels) Get() (v AppPermissionsOrganizationModels, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationModels) Or(d AppPermissionsOrganizationModels) AppPermissionsOrganizationModels {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationNetworkConfigurations returns new OptAppPermissionsOrganizationNetworkConfigurations with value set to v.
+func NewOptAppPermissionsOrganizationNetworkConfigurations(v AppPermissionsOrganizationNetworkConfigurations) OptAppPermissionsOrganizationNetworkConfigurations {
+	return OptAppPermissionsOrganizationNetworkConfigurations{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationNetworkConfigurations is optional AppPermissionsOrganizationNetworkConfigurations.
+type OptAppPermissionsOrganizationNetworkConfigurations struct {
+	Value AppPermissionsOrganizationNetworkConfigurations
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationNetworkConfigurations was set.
+func (o OptAppPermissionsOrganizationNetworkConfigurations) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationNetworkConfigurations) Reset() {
+	var v AppPermissionsOrganizationNetworkConfigurations
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationNetworkConfigurations) SetTo(v AppPermissionsOrganizationNetworkConfigurations) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationNetworkConfigurations) Get() (v AppPermissionsOrganizationNetworkConfigurations, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationNetworkConfigurations) Or(d AppPermissionsOrganizationNetworkConfigurations) AppPermissionsOrganizationNetworkConfigurations {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationPackages returns new OptAppPermissionsOrganizationPackages with value set to v.
+func NewOptAppPermissionsOrganizationPackages(v AppPermissionsOrganizationPackages) OptAppPermissionsOrganizationPackages {
+	return OptAppPermissionsOrganizationPackages{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationPackages is optional AppPermissionsOrganizationPackages.
+type OptAppPermissionsOrganizationPackages struct {
+	Value AppPermissionsOrganizationPackages
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationPackages was set.
+func (o OptAppPermissionsOrganizationPackages) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationPackages) Reset() {
+	var v AppPermissionsOrganizationPackages
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationPackages) SetTo(v AppPermissionsOrganizationPackages) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationPackages) Get() (v AppPermissionsOrganizationPackages, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationPackages) Or(d AppPermissionsOrganizationPackages) AppPermissionsOrganizationPackages {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationPersonalAccessTokenRequests returns new OptAppPermissionsOrganizationPersonalAccessTokenRequests with value set to v.
+func NewOptAppPermissionsOrganizationPersonalAccessTokenRequests(v AppPermissionsOrganizationPersonalAccessTokenRequests) OptAppPermissionsOrganizationPersonalAccessTokenRequests {
+	return OptAppPermissionsOrganizationPersonalAccessTokenRequests{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationPersonalAccessTokenRequests is optional AppPermissionsOrganizationPersonalAccessTokenRequests.
+type OptAppPermissionsOrganizationPersonalAccessTokenRequests struct {
+	Value AppPermissionsOrganizationPersonalAccessTokenRequests
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationPersonalAccessTokenRequests was set.
+func (o OptAppPermissionsOrganizationPersonalAccessTokenRequests) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationPersonalAccessTokenRequests) Reset() {
+	var v AppPermissionsOrganizationPersonalAccessTokenRequests
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationPersonalAccessTokenRequests) SetTo(v AppPermissionsOrganizationPersonalAccessTokenRequests) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationPersonalAccessTokenRequests) Get() (v AppPermissionsOrganizationPersonalAccessTokenRequests, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationPersonalAccessTokenRequests) Or(d AppPermissionsOrganizationPersonalAccessTokenRequests) AppPermissionsOrganizationPersonalAccessTokenRequests {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationPersonalAccessTokens returns new OptAppPermissionsOrganizationPersonalAccessTokens with value set to v.
+func NewOptAppPermissionsOrganizationPersonalAccessTokens(v AppPermissionsOrganizationPersonalAccessTokens) OptAppPermissionsOrganizationPersonalAccessTokens {
+	return OptAppPermissionsOrganizationPersonalAccessTokens{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationPersonalAccessTokens is optional AppPermissionsOrganizationPersonalAccessTokens.
+type OptAppPermissionsOrganizationPersonalAccessTokens struct {
+	Value AppPermissionsOrganizationPersonalAccessTokens
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationPersonalAccessTokens was set.
+func (o OptAppPermissionsOrganizationPersonalAccessTokens) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationPersonalAccessTokens) Reset() {
+	var v AppPermissionsOrganizationPersonalAccessTokens
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationPersonalAccessTokens) SetTo(v AppPermissionsOrganizationPersonalAccessTokens) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationPersonalAccessTokens) Get() (v AppPermissionsOrganizationPersonalAccessTokens, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationPersonalAccessTokens) Or(d AppPermissionsOrganizationPersonalAccessTokens) AppPermissionsOrganizationPersonalAccessTokens {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationPlan returns new OptAppPermissionsOrganizationPlan with value set to v.
+func NewOptAppPermissionsOrganizationPlan(v AppPermissionsOrganizationPlan) OptAppPermissionsOrganizationPlan {
+	return OptAppPermissionsOrganizationPlan{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationPlan is optional AppPermissionsOrganizationPlan.
+type OptAppPermissionsOrganizationPlan struct {
+	Value AppPermissionsOrganizationPlan
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationPlan was set.
+func (o OptAppPermissionsOrganizationPlan) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationPlan) Reset() {
+	var v AppPermissionsOrganizationPlan
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationPlan) SetTo(v AppPermissionsOrganizationPlan) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationPlan) Get() (v AppPermissionsOrganizationPlan, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationPlan) Or(d AppPermissionsOrganizationPlan) AppPermissionsOrganizationPlan {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationPrivateRegistries returns new OptAppPermissionsOrganizationPrivateRegistries with value set to v.
+func NewOptAppPermissionsOrganizationPrivateRegistries(v AppPermissionsOrganizationPrivateRegistries) OptAppPermissionsOrganizationPrivateRegistries {
+	return OptAppPermissionsOrganizationPrivateRegistries{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationPrivateRegistries is optional AppPermissionsOrganizationPrivateRegistries.
+type OptAppPermissionsOrganizationPrivateRegistries struct {
+	Value AppPermissionsOrganizationPrivateRegistries
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationPrivateRegistries was set.
+func (o OptAppPermissionsOrganizationPrivateRegistries) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationPrivateRegistries) Reset() {
+	var v AppPermissionsOrganizationPrivateRegistries
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationPrivateRegistries) SetTo(v AppPermissionsOrganizationPrivateRegistries) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationPrivateRegistries) Get() (v AppPermissionsOrganizationPrivateRegistries, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationPrivateRegistries) Or(d AppPermissionsOrganizationPrivateRegistries) AppPermissionsOrganizationPrivateRegistries {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationProjects returns new OptAppPermissionsOrganizationProjects with value set to v.
+func NewOptAppPermissionsOrganizationProjects(v AppPermissionsOrganizationProjects) OptAppPermissionsOrganizationProjects {
+	return OptAppPermissionsOrganizationProjects{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationProjects is optional AppPermissionsOrganizationProjects.
+type OptAppPermissionsOrganizationProjects struct {
+	Value AppPermissionsOrganizationProjects
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationProjects was set.
+func (o OptAppPermissionsOrganizationProjects) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationProjects) Reset() {
+	var v AppPermissionsOrganizationProjects
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationProjects) SetTo(v AppPermissionsOrganizationProjects) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationProjects) Get() (v AppPermissionsOrganizationProjects, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationProjects) Or(d AppPermissionsOrganizationProjects) AppPermissionsOrganizationProjects {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationRunnerCustomImages returns new OptAppPermissionsOrganizationRunnerCustomImages with value set to v.
+func NewOptAppPermissionsOrganizationRunnerCustomImages(v AppPermissionsOrganizationRunnerCustomImages) OptAppPermissionsOrganizationRunnerCustomImages {
+	return OptAppPermissionsOrganizationRunnerCustomImages{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationRunnerCustomImages is optional AppPermissionsOrganizationRunnerCustomImages.
+type OptAppPermissionsOrganizationRunnerCustomImages struct {
+	Value AppPermissionsOrganizationRunnerCustomImages
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationRunnerCustomImages was set.
+func (o OptAppPermissionsOrganizationRunnerCustomImages) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationRunnerCustomImages) Reset() {
+	var v AppPermissionsOrganizationRunnerCustomImages
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationRunnerCustomImages) SetTo(v AppPermissionsOrganizationRunnerCustomImages) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationRunnerCustomImages) Get() (v AppPermissionsOrganizationRunnerCustomImages, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationRunnerCustomImages) Or(d AppPermissionsOrganizationRunnerCustomImages) AppPermissionsOrganizationRunnerCustomImages {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationSecretScanningBypassRequests returns new OptAppPermissionsOrganizationSecretScanningBypassRequests with value set to v.
+func NewOptAppPermissionsOrganizationSecretScanningBypassRequests(v AppPermissionsOrganizationSecretScanningBypassRequests) OptAppPermissionsOrganizationSecretScanningBypassRequests {
+	return OptAppPermissionsOrganizationSecretScanningBypassRequests{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationSecretScanningBypassRequests is optional AppPermissionsOrganizationSecretScanningBypassRequests.
+type OptAppPermissionsOrganizationSecretScanningBypassRequests struct {
+	Value AppPermissionsOrganizationSecretScanningBypassRequests
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationSecretScanningBypassRequests was set.
+func (o OptAppPermissionsOrganizationSecretScanningBypassRequests) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationSecretScanningBypassRequests) Reset() {
+	var v AppPermissionsOrganizationSecretScanningBypassRequests
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationSecretScanningBypassRequests) SetTo(v AppPermissionsOrganizationSecretScanningBypassRequests) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationSecretScanningBypassRequests) Get() (v AppPermissionsOrganizationSecretScanningBypassRequests, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationSecretScanningBypassRequests) Or(d AppPermissionsOrganizationSecretScanningBypassRequests) AppPermissionsOrganizationSecretScanningBypassRequests {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationSecrets returns new OptAppPermissionsOrganizationSecrets with value set to v.
+func NewOptAppPermissionsOrganizationSecrets(v AppPermissionsOrganizationSecrets) OptAppPermissionsOrganizationSecrets {
+	return OptAppPermissionsOrganizationSecrets{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationSecrets is optional AppPermissionsOrganizationSecrets.
+type OptAppPermissionsOrganizationSecrets struct {
+	Value AppPermissionsOrganizationSecrets
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationSecrets was set.
+func (o OptAppPermissionsOrganizationSecrets) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationSecrets) Reset() {
+	var v AppPermissionsOrganizationSecrets
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationSecrets) SetTo(v AppPermissionsOrganizationSecrets) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationSecrets) Get() (v AppPermissionsOrganizationSecrets, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationSecrets) Or(d AppPermissionsOrganizationSecrets) AppPermissionsOrganizationSecrets {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationSelfHostedRunners returns new OptAppPermissionsOrganizationSelfHostedRunners with value set to v.
+func NewOptAppPermissionsOrganizationSelfHostedRunners(v AppPermissionsOrganizationSelfHostedRunners) OptAppPermissionsOrganizationSelfHostedRunners {
+	return OptAppPermissionsOrganizationSelfHostedRunners{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationSelfHostedRunners is optional AppPermissionsOrganizationSelfHostedRunners.
+type OptAppPermissionsOrganizationSelfHostedRunners struct {
+	Value AppPermissionsOrganizationSelfHostedRunners
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationSelfHostedRunners was set.
+func (o OptAppPermissionsOrganizationSelfHostedRunners) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationSelfHostedRunners) Reset() {
+	var v AppPermissionsOrganizationSelfHostedRunners
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationSelfHostedRunners) SetTo(v AppPermissionsOrganizationSelfHostedRunners) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationSelfHostedRunners) Get() (v AppPermissionsOrganizationSelfHostedRunners, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationSelfHostedRunners) Or(d AppPermissionsOrganizationSelfHostedRunners) AppPermissionsOrganizationSelfHostedRunners {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationUserBlocking returns new OptAppPermissionsOrganizationUserBlocking with value set to v.
+func NewOptAppPermissionsOrganizationUserBlocking(v AppPermissionsOrganizationUserBlocking) OptAppPermissionsOrganizationUserBlocking {
+	return OptAppPermissionsOrganizationUserBlocking{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationUserBlocking is optional AppPermissionsOrganizationUserBlocking.
+type OptAppPermissionsOrganizationUserBlocking struct {
+	Value AppPermissionsOrganizationUserBlocking
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationUserBlocking was set.
+func (o OptAppPermissionsOrganizationUserBlocking) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationUserBlocking) Reset() {
+	var v AppPermissionsOrganizationUserBlocking
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationUserBlocking) SetTo(v AppPermissionsOrganizationUserBlocking) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationUserBlocking) Get() (v AppPermissionsOrganizationUserBlocking, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationUserBlocking) Or(d AppPermissionsOrganizationUserBlocking) AppPermissionsOrganizationUserBlocking {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsOrganizationVerifiableDomains returns new OptAppPermissionsOrganizationVerifiableDomains with value set to v.
+func NewOptAppPermissionsOrganizationVerifiableDomains(v AppPermissionsOrganizationVerifiableDomains) OptAppPermissionsOrganizationVerifiableDomains {
+	return OptAppPermissionsOrganizationVerifiableDomains{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsOrganizationVerifiableDomains is optional AppPermissionsOrganizationVerifiableDomains.
+type OptAppPermissionsOrganizationVerifiableDomains struct {
+	Value AppPermissionsOrganizationVerifiableDomains
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsOrganizationVerifiableDomains was set.
+func (o OptAppPermissionsOrganizationVerifiableDomains) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsOrganizationVerifiableDomains) Reset() {
+	var v AppPermissionsOrganizationVerifiableDomains
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsOrganizationVerifiableDomains) SetTo(v AppPermissionsOrganizationVerifiableDomains) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsOrganizationVerifiableDomains) Get() (v AppPermissionsOrganizationVerifiableDomains, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsOrganizationVerifiableDomains) Or(d AppPermissionsOrganizationVerifiableDomains) AppPermissionsOrganizationVerifiableDomains {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsPackages returns new OptAppPermissionsPackages with value set to v.
+func NewOptAppPermissionsPackages(v AppPermissionsPackages) OptAppPermissionsPackages {
+	return OptAppPermissionsPackages{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsPackages is optional AppPermissionsPackages.
+type OptAppPermissionsPackages struct {
+	Value AppPermissionsPackages
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsPackages was set.
+func (o OptAppPermissionsPackages) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsPackages) Reset() {
+	var v AppPermissionsPackages
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsPackages) SetTo(v AppPermissionsPackages) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsPackages) Get() (v AppPermissionsPackages, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsPackages) Or(d AppPermissionsPackages) AppPermissionsPackages {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsPages returns new OptAppPermissionsPages with value set to v.
+func NewOptAppPermissionsPages(v AppPermissionsPages) OptAppPermissionsPages {
+	return OptAppPermissionsPages{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsPages is optional AppPermissionsPages.
+type OptAppPermissionsPages struct {
+	Value AppPermissionsPages
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsPages was set.
+func (o OptAppPermissionsPages) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsPages) Reset() {
+	var v AppPermissionsPages
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsPages) SetTo(v AppPermissionsPages) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsPages) Get() (v AppPermissionsPages, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsPages) Or(d AppPermissionsPages) AppPermissionsPages {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsProfile returns new OptAppPermissionsProfile with value set to v.
+func NewOptAppPermissionsProfile(v AppPermissionsProfile) OptAppPermissionsProfile {
+	return OptAppPermissionsProfile{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsProfile is optional AppPermissionsProfile.
+type OptAppPermissionsProfile struct {
+	Value AppPermissionsProfile
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsProfile was set.
+func (o OptAppPermissionsProfile) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsProfile) Reset() {
+	var v AppPermissionsProfile
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsProfile) SetTo(v AppPermissionsProfile) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsProfile) Get() (v AppPermissionsProfile, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsProfile) Or(d AppPermissionsProfile) AppPermissionsProfile {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsPullRequests returns new OptAppPermissionsPullRequests with value set to v.
+func NewOptAppPermissionsPullRequests(v AppPermissionsPullRequests) OptAppPermissionsPullRequests {
+	return OptAppPermissionsPullRequests{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsPullRequests is optional AppPermissionsPullRequests.
+type OptAppPermissionsPullRequests struct {
+	Value AppPermissionsPullRequests
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsPullRequests was set.
+func (o OptAppPermissionsPullRequests) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsPullRequests) Reset() {
+	var v AppPermissionsPullRequests
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsPullRequests) SetTo(v AppPermissionsPullRequests) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsPullRequests) Get() (v AppPermissionsPullRequests, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsPullRequests) Or(d AppPermissionsPullRequests) AppPermissionsPullRequests {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsRepoSecretScanningDismissalRequests returns new OptAppPermissionsRepoSecretScanningDismissalRequests with value set to v.
+func NewOptAppPermissionsRepoSecretScanningDismissalRequests(v AppPermissionsRepoSecretScanningDismissalRequests) OptAppPermissionsRepoSecretScanningDismissalRequests {
+	return OptAppPermissionsRepoSecretScanningDismissalRequests{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsRepoSecretScanningDismissalRequests is optional AppPermissionsRepoSecretScanningDismissalRequests.
+type OptAppPermissionsRepoSecretScanningDismissalRequests struct {
+	Value AppPermissionsRepoSecretScanningDismissalRequests
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsRepoSecretScanningDismissalRequests was set.
+func (o OptAppPermissionsRepoSecretScanningDismissalRequests) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsRepoSecretScanningDismissalRequests) Reset() {
+	var v AppPermissionsRepoSecretScanningDismissalRequests
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsRepoSecretScanningDismissalRequests) SetTo(v AppPermissionsRepoSecretScanningDismissalRequests) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsRepoSecretScanningDismissalRequests) Get() (v AppPermissionsRepoSecretScanningDismissalRequests, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsRepoSecretScanningDismissalRequests) Or(d AppPermissionsRepoSecretScanningDismissalRequests) AppPermissionsRepoSecretScanningDismissalRequests {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsRepositoryAdvisories returns new OptAppPermissionsRepositoryAdvisories with value set to v.
+func NewOptAppPermissionsRepositoryAdvisories(v AppPermissionsRepositoryAdvisories) OptAppPermissionsRepositoryAdvisories {
+	return OptAppPermissionsRepositoryAdvisories{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsRepositoryAdvisories is optional AppPermissionsRepositoryAdvisories.
+type OptAppPermissionsRepositoryAdvisories struct {
+	Value AppPermissionsRepositoryAdvisories
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsRepositoryAdvisories was set.
+func (o OptAppPermissionsRepositoryAdvisories) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsRepositoryAdvisories) Reset() {
+	var v AppPermissionsRepositoryAdvisories
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsRepositoryAdvisories) SetTo(v AppPermissionsRepositoryAdvisories) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsRepositoryAdvisories) Get() (v AppPermissionsRepositoryAdvisories, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsRepositoryAdvisories) Or(d AppPermissionsRepositoryAdvisories) AppPermissionsRepositoryAdvisories {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsRepositoryCustomProperties returns new OptAppPermissionsRepositoryCustomProperties with value set to v.
+func NewOptAppPermissionsRepositoryCustomProperties(v AppPermissionsRepositoryCustomProperties) OptAppPermissionsRepositoryCustomProperties {
+	return OptAppPermissionsRepositoryCustomProperties{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsRepositoryCustomProperties is optional AppPermissionsRepositoryCustomProperties.
+type OptAppPermissionsRepositoryCustomProperties struct {
+	Value AppPermissionsRepositoryCustomProperties
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsRepositoryCustomProperties was set.
+func (o OptAppPermissionsRepositoryCustomProperties) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsRepositoryCustomProperties) Reset() {
+	var v AppPermissionsRepositoryCustomProperties
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsRepositoryCustomProperties) SetTo(v AppPermissionsRepositoryCustomProperties) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsRepositoryCustomProperties) Get() (v AppPermissionsRepositoryCustomProperties, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsRepositoryCustomProperties) Or(d AppPermissionsRepositoryCustomProperties) AppPermissionsRepositoryCustomProperties {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsRepositoryHooks returns new OptAppPermissionsRepositoryHooks with value set to v.
+func NewOptAppPermissionsRepositoryHooks(v AppPermissionsRepositoryHooks) OptAppPermissionsRepositoryHooks {
+	return OptAppPermissionsRepositoryHooks{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsRepositoryHooks is optional AppPermissionsRepositoryHooks.
+type OptAppPermissionsRepositoryHooks struct {
+	Value AppPermissionsRepositoryHooks
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsRepositoryHooks was set.
+func (o OptAppPermissionsRepositoryHooks) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsRepositoryHooks) Reset() {
+	var v AppPermissionsRepositoryHooks
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsRepositoryHooks) SetTo(v AppPermissionsRepositoryHooks) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsRepositoryHooks) Get() (v AppPermissionsRepositoryHooks, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsRepositoryHooks) Or(d AppPermissionsRepositoryHooks) AppPermissionsRepositoryHooks {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsRepositoryLicensePolicy returns new OptAppPermissionsRepositoryLicensePolicy with value set to v.
+func NewOptAppPermissionsRepositoryLicensePolicy(v AppPermissionsRepositoryLicensePolicy) OptAppPermissionsRepositoryLicensePolicy {
+	return OptAppPermissionsRepositoryLicensePolicy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsRepositoryLicensePolicy is optional AppPermissionsRepositoryLicensePolicy.
+type OptAppPermissionsRepositoryLicensePolicy struct {
+	Value AppPermissionsRepositoryLicensePolicy
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsRepositoryLicensePolicy was set.
+func (o OptAppPermissionsRepositoryLicensePolicy) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsRepositoryLicensePolicy) Reset() {
+	var v AppPermissionsRepositoryLicensePolicy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsRepositoryLicensePolicy) SetTo(v AppPermissionsRepositoryLicensePolicy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsRepositoryLicensePolicy) Get() (v AppPermissionsRepositoryLicensePolicy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsRepositoryLicensePolicy) Or(d AppPermissionsRepositoryLicensePolicy) AppPermissionsRepositoryLicensePolicy {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsRepositoryProjects returns new OptAppPermissionsRepositoryProjects with value set to v.
+func NewOptAppPermissionsRepositoryProjects(v AppPermissionsRepositoryProjects) OptAppPermissionsRepositoryProjects {
+	return OptAppPermissionsRepositoryProjects{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsRepositoryProjects is optional AppPermissionsRepositoryProjects.
+type OptAppPermissionsRepositoryProjects struct {
+	Value AppPermissionsRepositoryProjects
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsRepositoryProjects was set.
+func (o OptAppPermissionsRepositoryProjects) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsRepositoryProjects) Reset() {
+	var v AppPermissionsRepositoryProjects
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsRepositoryProjects) SetTo(v AppPermissionsRepositoryProjects) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsRepositoryProjects) Get() (v AppPermissionsRepositoryProjects, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsRepositoryProjects) Or(d AppPermissionsRepositoryProjects) AppPermissionsRepositoryProjects {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsSecretScanningAlerts returns new OptAppPermissionsSecretScanningAlerts with value set to v.
+func NewOptAppPermissionsSecretScanningAlerts(v AppPermissionsSecretScanningAlerts) OptAppPermissionsSecretScanningAlerts {
+	return OptAppPermissionsSecretScanningAlerts{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsSecretScanningAlerts is optional AppPermissionsSecretScanningAlerts.
+type OptAppPermissionsSecretScanningAlerts struct {
+	Value AppPermissionsSecretScanningAlerts
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsSecretScanningAlerts was set.
+func (o OptAppPermissionsSecretScanningAlerts) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsSecretScanningAlerts) Reset() {
+	var v AppPermissionsSecretScanningAlerts
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsSecretScanningAlerts) SetTo(v AppPermissionsSecretScanningAlerts) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsSecretScanningAlerts) Get() (v AppPermissionsSecretScanningAlerts, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsSecretScanningAlerts) Or(d AppPermissionsSecretScanningAlerts) AppPermissionsSecretScanningAlerts {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsSecretScanningBypassRequests returns new OptAppPermissionsSecretScanningBypassRequests with value set to v.
+func NewOptAppPermissionsSecretScanningBypassRequests(v AppPermissionsSecretScanningBypassRequests) OptAppPermissionsSecretScanningBypassRequests {
+	return OptAppPermissionsSecretScanningBypassRequests{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsSecretScanningBypassRequests is optional AppPermissionsSecretScanningBypassRequests.
+type OptAppPermissionsSecretScanningBypassRequests struct {
+	Value AppPermissionsSecretScanningBypassRequests
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsSecretScanningBypassRequests was set.
+func (o OptAppPermissionsSecretScanningBypassRequests) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsSecretScanningBypassRequests) Reset() {
+	var v AppPermissionsSecretScanningBypassRequests
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsSecretScanningBypassRequests) SetTo(v AppPermissionsSecretScanningBypassRequests) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsSecretScanningBypassRequests) Get() (v AppPermissionsSecretScanningBypassRequests, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsSecretScanningBypassRequests) Or(d AppPermissionsSecretScanningBypassRequests) AppPermissionsSecretScanningBypassRequests {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsSecretScanningDismissalRequests returns new OptAppPermissionsSecretScanningDismissalRequests with value set to v.
+func NewOptAppPermissionsSecretScanningDismissalRequests(v AppPermissionsSecretScanningDismissalRequests) OptAppPermissionsSecretScanningDismissalRequests {
+	return OptAppPermissionsSecretScanningDismissalRequests{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsSecretScanningDismissalRequests is optional AppPermissionsSecretScanningDismissalRequests.
+type OptAppPermissionsSecretScanningDismissalRequests struct {
+	Value AppPermissionsSecretScanningDismissalRequests
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsSecretScanningDismissalRequests was set.
+func (o OptAppPermissionsSecretScanningDismissalRequests) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsSecretScanningDismissalRequests) Reset() {
+	var v AppPermissionsSecretScanningDismissalRequests
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsSecretScanningDismissalRequests) SetTo(v AppPermissionsSecretScanningDismissalRequests) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsSecretScanningDismissalRequests) Get() (v AppPermissionsSecretScanningDismissalRequests, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsSecretScanningDismissalRequests) Or(d AppPermissionsSecretScanningDismissalRequests) AppPermissionsSecretScanningDismissalRequests {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsSecrets returns new OptAppPermissionsSecrets with value set to v.
+func NewOptAppPermissionsSecrets(v AppPermissionsSecrets) OptAppPermissionsSecrets {
+	return OptAppPermissionsSecrets{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsSecrets is optional AppPermissionsSecrets.
+type OptAppPermissionsSecrets struct {
+	Value AppPermissionsSecrets
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsSecrets was set.
+func (o OptAppPermissionsSecrets) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsSecrets) Reset() {
+	var v AppPermissionsSecrets
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsSecrets) SetTo(v AppPermissionsSecrets) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsSecrets) Get() (v AppPermissionsSecrets, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsSecrets) Or(d AppPermissionsSecrets) AppPermissionsSecrets {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsSecurityEvents returns new OptAppPermissionsSecurityEvents with value set to v.
+func NewOptAppPermissionsSecurityEvents(v AppPermissionsSecurityEvents) OptAppPermissionsSecurityEvents {
+	return OptAppPermissionsSecurityEvents{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsSecurityEvents is optional AppPermissionsSecurityEvents.
+type OptAppPermissionsSecurityEvents struct {
+	Value AppPermissionsSecurityEvents
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsSecurityEvents was set.
+func (o OptAppPermissionsSecurityEvents) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsSecurityEvents) Reset() {
+	var v AppPermissionsSecurityEvents
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsSecurityEvents) SetTo(v AppPermissionsSecurityEvents) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsSecurityEvents) Get() (v AppPermissionsSecurityEvents, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsSecurityEvents) Or(d AppPermissionsSecurityEvents) AppPermissionsSecurityEvents {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsSingleFile returns new OptAppPermissionsSingleFile with value set to v.
+func NewOptAppPermissionsSingleFile(v AppPermissionsSingleFile) OptAppPermissionsSingleFile {
+	return OptAppPermissionsSingleFile{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsSingleFile is optional AppPermissionsSingleFile.
+type OptAppPermissionsSingleFile struct {
+	Value AppPermissionsSingleFile
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsSingleFile was set.
+func (o OptAppPermissionsSingleFile) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsSingleFile) Reset() {
+	var v AppPermissionsSingleFile
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsSingleFile) SetTo(v AppPermissionsSingleFile) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsSingleFile) Get() (v AppPermissionsSingleFile, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsSingleFile) Or(d AppPermissionsSingleFile) AppPermissionsSingleFile {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsStarring returns new OptAppPermissionsStarring with value set to v.
+func NewOptAppPermissionsStarring(v AppPermissionsStarring) OptAppPermissionsStarring {
+	return OptAppPermissionsStarring{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsStarring is optional AppPermissionsStarring.
+type OptAppPermissionsStarring struct {
+	Value AppPermissionsStarring
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsStarring was set.
+func (o OptAppPermissionsStarring) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsStarring) Reset() {
+	var v AppPermissionsStarring
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsStarring) SetTo(v AppPermissionsStarring) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsStarring) Get() (v AppPermissionsStarring, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsStarring) Or(d AppPermissionsStarring) AppPermissionsStarring {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsStatuses returns new OptAppPermissionsStatuses with value set to v.
+func NewOptAppPermissionsStatuses(v AppPermissionsStatuses) OptAppPermissionsStatuses {
+	return OptAppPermissionsStatuses{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsStatuses is optional AppPermissionsStatuses.
+type OptAppPermissionsStatuses struct {
+	Value AppPermissionsStatuses
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsStatuses was set.
+func (o OptAppPermissionsStatuses) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsStatuses) Reset() {
+	var v AppPermissionsStatuses
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsStatuses) SetTo(v AppPermissionsStatuses) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsStatuses) Get() (v AppPermissionsStatuses, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsStatuses) Or(d AppPermissionsStatuses) AppPermissionsStatuses {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsVulnerabilityAlerts returns new OptAppPermissionsVulnerabilityAlerts with value set to v.
+func NewOptAppPermissionsVulnerabilityAlerts(v AppPermissionsVulnerabilityAlerts) OptAppPermissionsVulnerabilityAlerts {
+	return OptAppPermissionsVulnerabilityAlerts{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsVulnerabilityAlerts is optional AppPermissionsVulnerabilityAlerts.
+type OptAppPermissionsVulnerabilityAlerts struct {
+	Value AppPermissionsVulnerabilityAlerts
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsVulnerabilityAlerts was set.
+func (o OptAppPermissionsVulnerabilityAlerts) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsVulnerabilityAlerts) Reset() {
+	var v AppPermissionsVulnerabilityAlerts
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsVulnerabilityAlerts) SetTo(v AppPermissionsVulnerabilityAlerts) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsVulnerabilityAlerts) Get() (v AppPermissionsVulnerabilityAlerts, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsVulnerabilityAlerts) Or(d AppPermissionsVulnerabilityAlerts) AppPermissionsVulnerabilityAlerts {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppPermissionsWorkflows returns new OptAppPermissionsWorkflows with value set to v.
+func NewOptAppPermissionsWorkflows(v AppPermissionsWorkflows) OptAppPermissionsWorkflows {
+	return OptAppPermissionsWorkflows{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppPermissionsWorkflows is optional AppPermissionsWorkflows.
+type OptAppPermissionsWorkflows struct {
+	Value AppPermissionsWorkflows
+	Set   bool
+}
+
+// IsSet returns true if OptAppPermissionsWorkflows was set.
+func (o OptAppPermissionsWorkflows) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppPermissionsWorkflows) Reset() {
+	var v AppPermissionsWorkflows
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppPermissionsWorkflows) SetTo(v AppPermissionsWorkflows) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppPermissionsWorkflows) Get() (v AppPermissionsWorkflows, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppPermissionsWorkflows) Or(d AppPermissionsWorkflows) AppPermissionsWorkflows {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAppsCreateInstallationAccessTokenReq returns new OptAppsCreateInstallationAccessTokenReq with value set to v.
+func NewOptAppsCreateInstallationAccessTokenReq(v AppsCreateInstallationAccessTokenReq) OptAppsCreateInstallationAccessTokenReq {
+	return OptAppsCreateInstallationAccessTokenReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppsCreateInstallationAccessTokenReq is optional AppsCreateInstallationAccessTokenReq.
+type OptAppsCreateInstallationAccessTokenReq struct {
+	Value AppsCreateInstallationAccessTokenReq
+	Set   bool
+}
+
+// IsSet returns true if OptAppsCreateInstallationAccessTokenReq was set.
+func (o OptAppsCreateInstallationAccessTokenReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAppsCreateInstallationAccessTokenReq) Reset() {
+	var v AppsCreateInstallationAccessTokenReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppsCreateInstallationAccessTokenReq) SetTo(v AppsCreateInstallationAccessTokenReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppsCreateInstallationAccessTokenReq) Get() (v AppsCreateInstallationAccessTokenReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppsCreateInstallationAccessTokenReq) Or(d AppsCreateInstallationAccessTokenReq) AppsCreateInstallationAccessTokenReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties with value set to v.
 func NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties(v AppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties) OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties {
 	return OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties{
@@ -9781,6 +20225,52 @@ func (o OptFullRepositorySquashMergeCommitTitle) Get() (v FullRepositorySquashMe
 
 // Or returns value if set, or given parameter if does not.
 func (o OptFullRepositorySquashMergeCommitTitle) Or(d FullRepositorySquashMergeCommitTitle) FullRepositorySquashMergeCommitTitle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptInstallationTokenRepositorySelection returns new OptInstallationTokenRepositorySelection with value set to v.
+func NewOptInstallationTokenRepositorySelection(v InstallationTokenRepositorySelection) OptInstallationTokenRepositorySelection {
+	return OptInstallationTokenRepositorySelection{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptInstallationTokenRepositorySelection is optional InstallationTokenRepositorySelection.
+type OptInstallationTokenRepositorySelection struct {
+	Value InstallationTokenRepositorySelection
+	Set   bool
+}
+
+// IsSet returns true if OptInstallationTokenRepositorySelection was set.
+func (o OptInstallationTokenRepositorySelection) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptInstallationTokenRepositorySelection) Reset() {
+	var v InstallationTokenRepositorySelection
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptInstallationTokenRepositorySelection) SetTo(v InstallationTokenRepositorySelection) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptInstallationTokenRepositorySelection) Get() (v InstallationTokenRepositorySelection, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptInstallationTokenRepositorySelection) Or(d InstallationTokenRepositorySelection) InstallationTokenRepositorySelection {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -15684,6 +26174,57 @@ func (*OrgsGetMembershipForUserForbidden) orgsGetMembershipForUserRes() {}
 type OrgsGetMembershipForUserNotFound BasicError
 
 func (*OrgsGetMembershipForUserNotFound) orgsGetMembershipForUserRes() {}
+
+type OrgsListAppInstallationsOK struct {
+	TotalCount    int            `json:"total_count"`
+	Installations []Installation `json:"installations"`
+}
+
+// GetTotalCount returns the value of TotalCount.
+func (s *OrgsListAppInstallationsOK) GetTotalCount() int {
+	return s.TotalCount
+}
+
+// GetInstallations returns the value of Installations.
+func (s *OrgsListAppInstallationsOK) GetInstallations() []Installation {
+	return s.Installations
+}
+
+// SetTotalCount sets the value of TotalCount.
+func (s *OrgsListAppInstallationsOK) SetTotalCount(val int) {
+	s.TotalCount = val
+}
+
+// SetInstallations sets the value of Installations.
+func (s *OrgsListAppInstallationsOK) SetInstallations(val []Installation) {
+	s.Installations = val
+}
+
+// OrgsListAppInstallationsOKHeaders wraps OrgsListAppInstallationsOK with response headers.
+type OrgsListAppInstallationsOKHeaders struct {
+	Link     OptString
+	Response OrgsListAppInstallationsOK
+}
+
+// GetLink returns the value of Link.
+func (s *OrgsListAppInstallationsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *OrgsListAppInstallationsOKHeaders) GetResponse() OrgsListAppInstallationsOK {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *OrgsListAppInstallationsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *OrgsListAppInstallationsOKHeaders) SetResponse(val OrgsListAppInstallationsOK) {
+	s.Response = val
+}
 
 // OrgsListFailedInvitationsOKHeaders wraps []OrganizationInvitation with response headers.
 type OrgsListFailedInvitationsOKHeaders struct {
@@ -28910,6 +39451,7 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 
 func (*ValidationError) activityGetStargazerHistoryForRepoRes()      {}
 func (*ValidationError) activityListStargazersForRepoRes()           {}
+func (*ValidationError) appsCreateInstallationAccessTokenRes()       {}
 func (*ValidationError) issuesListCommentsForRepoRes()               {}
 func (*ValidationError) issuesListForRepoRes()                       {}
 func (*ValidationError) orgsBlockUserRes()                           {}

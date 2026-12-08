@@ -11,25 +11,28 @@ import (
 )
 
 var (
-	rn45AllowedHeaders = map[string]string{
+	rn29AllowedHeaders = map[string]string{
+		"POST": "Content-Type",
+	}
+	rn34AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
-	rn106AllowedHeaders = map[string]string{
+	rn121AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
 	rn9AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
-	rn104AllowedHeaders = map[string]string{
+	rn119AllowedHeaders = map[string]string{
 		"PUT": "Content-Type",
 	}
-	rn109AllowedHeaders = map[string]string{
+	rn124AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
-	rn110AllowedHeaders = map[string]string{
+	rn125AllowedHeaders = map[string]string{
 		"PUT": "Content-Type",
 	}
-	rn105AllowedHeaders = map[string]string{
+	rn120AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
 )
@@ -97,19 +100,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			switch elem[0] {
-			case 'i': // Prefix: "installation/repositories"
+			case 'a': // Prefix: "app"
 
-				if l := len("installation/repositories"); len(elem) >= l && elem[0:l] == "installation/repositories" {
+				if l := len("app"); len(elem) >= l && elem[0:l] == "app" {
 					elem = elem[l:]
 				} else {
 					break
 				}
 
 				if len(elem) == 0 {
-					// Leaf node.
 					switch r.Method {
 					case "GET":
-						s.handleAppsListReposAccessibleToInstallationRequest([0]string{}, elemIsEscaped, w, r)
+						s.handleAppsGetAuthenticatedRequest([0]string{}, elemIsEscaped, w, r)
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "GET",
@@ -120,6 +122,198 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					}
 
 					return
+				}
+				switch elem[0] {
+				case '/': // Prefix: "/installations"
+
+					if l := len("/installations"); len(elem) >= l && elem[0:l] == "/installations" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						switch r.Method {
+						case "GET":
+							s.handleAppsListInstallationsRequest([0]string{}, elemIsEscaped, w, r)
+						default:
+							s.notAllowed(w, r, notAllowedParams{
+								allowedMethods: "GET",
+								allowedHeaders: nil,
+								acceptPost:     "",
+								acceptPatch:    "",
+							})
+						}
+
+						return
+					}
+					switch elem[0] {
+					case '/': // Prefix: "/"
+
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						// Param: "installation_id"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[0] = elem[:idx]
+						elem = elem[idx:]
+
+						if len(elem) == 0 {
+							switch r.Method {
+							case "GET":
+								s.handleAppsGetInstallationRequest([1]string{
+									args[0],
+								}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, notAllowedParams{
+									allowedMethods: "GET",
+									allowedHeaders: nil,
+									acceptPost:     "",
+									acceptPatch:    "",
+								})
+							}
+
+							return
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/access_tokens"
+
+							if l := len("/access_tokens"); len(elem) >= l && elem[0:l] == "/access_tokens" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "POST":
+									s.handleAppsCreateInstallationAccessTokenRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "POST",
+										allowedHeaders: rn29AllowedHeaders,
+										acceptPost:     "application/json",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+
+						}
+
+					}
+
+				case 's': // Prefix: "s/"
+
+					if l := len("s/"); len(elem) >= l && elem[0:l] == "s/" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					// Param: "app_slug"
+					// Leaf parameter, slashes are prohibited
+					idx := strings.IndexByte(elem, '/')
+					if idx >= 0 {
+						break
+					}
+					args[0] = elem
+					elem = ""
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch r.Method {
+						case "GET":
+							s.handleAppsGetBySlugRequest([1]string{
+								args[0],
+							}, elemIsEscaped, w, r)
+						default:
+							s.notAllowed(w, r, notAllowedParams{
+								allowedMethods: "GET",
+								allowedHeaders: nil,
+								acceptPost:     "",
+								acceptPatch:    "",
+							})
+						}
+
+						return
+					}
+
+				}
+
+			case 'i': // Prefix: "installation/"
+
+				if l := len("installation/"); len(elem) >= l && elem[0:l] == "installation/" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					break
+				}
+				switch elem[0] {
+				case 'r': // Prefix: "repositories"
+
+					if l := len("repositories"); len(elem) >= l && elem[0:l] == "repositories" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch r.Method {
+						case "GET":
+							s.handleAppsListReposAccessibleToInstallationRequest([0]string{}, elemIsEscaped, w, r)
+						default:
+							s.notAllowed(w, r, notAllowedParams{
+								allowedMethods: "GET",
+								allowedHeaders: nil,
+								acceptPost:     "",
+								acceptPatch:    "",
+							})
+						}
+
+						return
+					}
+
+				case 't': // Prefix: "token"
+
+					if l := len("token"); len(elem) >= l && elem[0:l] == "token" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch r.Method {
+						case "DELETE":
+							s.handleAppsRevokeInstallationAccessTokenRequest([0]string{}, elemIsEscaped, w, r)
+						default:
+							s.notAllowed(w, r, notAllowedParams{
+								allowedMethods: "DELETE",
+								allowedHeaders: nil,
+								acceptPost:     "",
+								acceptPatch:    "",
+							})
+						}
+
+						return
+					}
+
 				}
 
 			case 'm': // Prefix: "meta"
@@ -251,7 +445,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							default:
 								s.notAllowed(w, r, notAllowedParams{
 									allowedMethods: "GET,PATCH",
-									allowedHeaders: rn45AllowedHeaders,
+									allowedHeaders: rn34AllowedHeaders,
 									acceptPost:     "",
 									acceptPatch:    "application/json",
 								})
@@ -374,56 +568,47 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									return
 								}
 
-							case 'i': // Prefix: "invitations"
+							case 'i': // Prefix: "in"
 
-								if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
+								if l := len("in"); len(elem) >= l && elem[0:l] == "in" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
 								if len(elem) == 0 {
-									switch r.Method {
-									case "GET":
-										s.handleOrgsListPendingInvitationsRequest([1]string{
-											args[0],
-										}, elemIsEscaped, w, r)
-									default:
-										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "GET",
-											allowedHeaders: nil,
-											acceptPost:     "",
-											acceptPatch:    "",
-										})
-									}
-
-									return
+									break
 								}
 								switch elem[0] {
-								case '/': // Prefix: "/"
+								case 's': // Prefix: "stallation"
 
-									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+									if l := len("stallation"); len(elem) >= l && elem[0:l] == "stallation" {
 										elem = elem[l:]
 									} else {
 										break
 									}
 
-									// Param: "invitation_id"
-									// Match until "/"
-									idx := strings.IndexByte(elem, '/')
-									if idx < 0 {
-										idx = len(elem)
-									}
-									args[1] = elem[:idx]
-									elem = elem[idx:]
-
 									if len(elem) == 0 {
-										break
+										switch r.Method {
+										case "GET":
+											s.handleAppsGetOrgInstallationRequest([1]string{
+												args[0],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
 									}
 									switch elem[0] {
-									case '/': // Prefix: "/teams"
+									case 's': // Prefix: "s"
 
-										if l := len("/teams"); len(elem) >= l && elem[0:l] == "/teams" {
+										if l := len("s"); len(elem) >= l && elem[0:l] == "s" {
 											elem = elem[l:]
 										} else {
 											break
@@ -433,9 +618,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 											// Leaf node.
 											switch r.Method {
 											case "GET":
-												s.handleOrgsListInvitationTeamsRequest([2]string{
+												s.handleOrgsListAppInstallationsRequest([1]string{
 													args[0],
-													args[1],
 												}, elemIsEscaped, w, r)
 											default:
 												s.notAllowed(w, r, notAllowedParams{
@@ -447,6 +631,85 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 											}
 
 											return
+										}
+
+									}
+
+								case 'v': // Prefix: "vitations"
+
+									if l := len("vitations"); len(elem) >= l && elem[0:l] == "vitations" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										switch r.Method {
+										case "GET":
+											s.handleOrgsListPendingInvitationsRequest([1]string{
+												args[0],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
+
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										// Param: "invitation_id"
+										// Match until "/"
+										idx := strings.IndexByte(elem, '/')
+										if idx < 0 {
+											idx = len(elem)
+										}
+										args[1] = elem[:idx]
+										elem = elem[idx:]
+
+										if len(elem) == 0 {
+											break
+										}
+										switch elem[0] {
+										case '/': // Prefix: "/teams"
+
+											if l := len("/teams"); len(elem) >= l && elem[0:l] == "/teams" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch r.Method {
+												case "GET":
+													s.handleOrgsListInvitationTeamsRequest([2]string{
+														args[0],
+														args[1],
+													}, elemIsEscaped, w, r)
+												default:
+													s.notAllowed(w, r, notAllowedParams{
+														allowedMethods: "GET",
+														allowedHeaders: nil,
+														acceptPost:     "",
+														acceptPatch:    "",
+													})
+												}
+
+												return
+											}
+
 										}
 
 									}
@@ -748,7 +1011,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									default:
 										s.notAllowed(w, r, notAllowedParams{
 											allowedMethods: "GET,POST",
-											allowedHeaders: rn106AllowedHeaders,
+											allowedHeaders: rn121AllowedHeaders,
 											acceptPost:     "application/json",
 											acceptPatch:    "",
 										})
@@ -1242,7 +1505,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										default:
 											s.notAllowed(w, r, notAllowedParams{
 												allowedMethods: "DELETE,GET,PUT",
-												allowedHeaders: rn104AllowedHeaders,
+												allowedHeaders: rn119AllowedHeaders,
 												acceptPost:     "",
 												acceptPatch:    "",
 											})
@@ -1324,75 +1587,117 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									break
 								}
 								switch elem[0] {
-								case 'n': // Prefix: "nvitations"
+								case 'n': // Prefix: "n"
 
-									if l := len("nvitations"); len(elem) >= l && elem[0:l] == "nvitations" {
+									if l := len("n"); len(elem) >= l && elem[0:l] == "n" {
 										elem = elem[l:]
 									} else {
 										break
 									}
 
 									if len(elem) == 0 {
-										switch r.Method {
-										case "GET":
-											s.handleReposListInvitationsRequest([2]string{
-												args[0],
-												args[1],
-											}, elemIsEscaped, w, r)
-										default:
-											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
-												allowedHeaders: nil,
-												acceptPost:     "",
-												acceptPatch:    "",
-											})
-										}
-
-										return
+										break
 									}
 									switch elem[0] {
-									case '/': // Prefix: "/"
+									case 's': // Prefix: "stallation"
 
-										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										if l := len("stallation"); len(elem) >= l && elem[0:l] == "stallation" {
 											elem = elem[l:]
 										} else {
 											break
 										}
 
-										// Param: "invitation_id"
-										// Leaf parameter, slashes are prohibited
-										idx := strings.IndexByte(elem, '/')
-										if idx >= 0 {
-											break
-										}
-										args[2] = elem
-										elem = ""
-
 										if len(elem) == 0 {
 											// Leaf node.
 											switch r.Method {
-											case "DELETE":
-												s.handleReposDeleteInvitationRequest([3]string{
+											case "GET":
+												s.handleAppsGetRepoInstallationRequest([2]string{
 													args[0],
 													args[1],
-													args[2],
-												}, elemIsEscaped, w, r)
-											case "PATCH":
-												s.handleReposUpdateInvitationRequest([3]string{
-													args[0],
-													args[1],
-													args[2],
 												}, elemIsEscaped, w, r)
 											default:
 												s.notAllowed(w, r, notAllowedParams{
-													allowedMethods: "DELETE,PATCH",
-													allowedHeaders: rn109AllowedHeaders,
+													allowedMethods: "GET",
+													allowedHeaders: nil,
 													acceptPost:     "",
-													acceptPatch:    "application/json",
+													acceptPatch:    "",
 												})
 											}
 
 											return
+										}
+
+									case 'v': // Prefix: "vitations"
+
+										if l := len("vitations"); len(elem) >= l && elem[0:l] == "vitations" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											switch r.Method {
+											case "GET":
+												s.handleReposListInvitationsRequest([2]string{
+													args[0],
+													args[1],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "GET",
+													allowedHeaders: nil,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
+										}
+										switch elem[0] {
+										case '/': // Prefix: "/"
+
+											if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											// Param: "invitation_id"
+											// Leaf parameter, slashes are prohibited
+											idx := strings.IndexByte(elem, '/')
+											if idx >= 0 {
+												break
+											}
+											args[2] = elem
+											elem = ""
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch r.Method {
+												case "DELETE":
+													s.handleReposDeleteInvitationRequest([3]string{
+														args[0],
+														args[1],
+														args[2],
+													}, elemIsEscaped, w, r)
+												case "PATCH":
+													s.handleReposUpdateInvitationRequest([3]string{
+														args[0],
+														args[1],
+														args[2],
+													}, elemIsEscaped, w, r)
+												default:
+													s.notAllowed(w, r, notAllowedParams{
+														allowedMethods: "DELETE,PATCH",
+														allowedHeaders: rn124AllowedHeaders,
+														acceptPost:     "",
+														acceptPatch:    "application/json",
+													})
+												}
+
+												return
+											}
+
 										}
 
 									}
@@ -2414,7 +2719,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										default:
 											s.notAllowed(w, r, notAllowedParams{
 												allowedMethods: "GET,PUT",
-												allowedHeaders: rn110AllowedHeaders,
+												allowedHeaders: rn125AllowedHeaders,
 												acceptPost:     "",
 												acceptPatch:    "",
 											})
@@ -2863,7 +3168,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							default:
 								s.notAllowed(w, r, notAllowedParams{
 									allowedMethods: "GET,POST",
-									allowedHeaders: rn105AllowedHeaders,
+									allowedHeaders: rn120AllowedHeaders,
 									acceptPost:     "application/json",
 									acceptPatch:    "",
 								})
@@ -3413,6 +3718,33 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									return
 								}
 
+							case 'i': // Prefix: "installation"
+
+								if l := len("installation"); len(elem) >= l && elem[0:l] == "installation" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleAppsGetUserInstallationRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
 							case 'k': // Prefix: "keys"
 
 								if l := len("keys"); len(elem) >= l && elem[0:l] == "keys" {
@@ -3786,29 +4118,214 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 				}
 			}
 			switch elem[0] {
-			case 'i': // Prefix: "installation/repositories"
+			case 'a': // Prefix: "app"
 
-				if l := len("installation/repositories"); len(elem) >= l && elem[0:l] == "installation/repositories" {
+				if l := len("app"); len(elem) >= l && elem[0:l] == "app" {
 					elem = elem[l:]
 				} else {
 					break
 				}
 
 				if len(elem) == 0 {
-					// Leaf node.
 					switch method {
 					case "GET":
-						r.name = AppsListReposAccessibleToInstallationOperation
-						r.summary = "List repositories accessible to the app installation"
-						r.operationID = "apps/list-repos-accessible-to-installation"
+						r.name = AppsGetAuthenticatedOperation
+						r.summary = "Get the authenticated app"
+						r.operationID = "apps/get-authenticated"
 						r.operationGroup = ""
-						r.pathPattern = "/installation/repositories"
+						r.pathPattern = "/app"
 						r.args = args
 						r.count = 0
 						return r, true
 					default:
 						return
 					}
+				}
+				switch elem[0] {
+				case '/': // Prefix: "/installations"
+
+					if l := len("/installations"); len(elem) >= l && elem[0:l] == "/installations" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						switch method {
+						case "GET":
+							r.name = AppsListInstallationsOperation
+							r.summary = "List installations for the authenticated app"
+							r.operationID = "apps/list-installations"
+							r.operationGroup = ""
+							r.pathPattern = "/app/installations"
+							r.args = args
+							r.count = 0
+							return r, true
+						default:
+							return
+						}
+					}
+					switch elem[0] {
+					case '/': // Prefix: "/"
+
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						// Param: "installation_id"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[0] = elem[:idx]
+						elem = elem[idx:]
+
+						if len(elem) == 0 {
+							switch method {
+							case "GET":
+								r.name = AppsGetInstallationOperation
+								r.summary = "Get an installation for the authenticated app"
+								r.operationID = "apps/get-installation"
+								r.operationGroup = ""
+								r.pathPattern = "/app/installations/{installation_id}"
+								r.args = args
+								r.count = 1
+								return r, true
+							default:
+								return
+							}
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/access_tokens"
+
+							if l := len("/access_tokens"); len(elem) >= l && elem[0:l] == "/access_tokens" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "POST":
+									r.name = AppsCreateInstallationAccessTokenOperation
+									r.summary = "Create an installation access token for an app"
+									r.operationID = "apps/create-installation-access-token"
+									r.operationGroup = ""
+									r.pathPattern = "/app/installations/{installation_id}/access_tokens"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
+						}
+
+					}
+
+				case 's': // Prefix: "s/"
+
+					if l := len("s/"); len(elem) >= l && elem[0:l] == "s/" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					// Param: "app_slug"
+					// Leaf parameter, slashes are prohibited
+					idx := strings.IndexByte(elem, '/')
+					if idx >= 0 {
+						break
+					}
+					args[0] = elem
+					elem = ""
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch method {
+						case "GET":
+							r.name = AppsGetBySlugOperation
+							r.summary = "Get an app"
+							r.operationID = "apps/get-by-slug"
+							r.operationGroup = ""
+							r.pathPattern = "/apps/{app_slug}"
+							r.args = args
+							r.count = 1
+							return r, true
+						default:
+							return
+						}
+					}
+
+				}
+
+			case 'i': // Prefix: "installation/"
+
+				if l := len("installation/"); len(elem) >= l && elem[0:l] == "installation/" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					break
+				}
+				switch elem[0] {
+				case 'r': // Prefix: "repositories"
+
+					if l := len("repositories"); len(elem) >= l && elem[0:l] == "repositories" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch method {
+						case "GET":
+							r.name = AppsListReposAccessibleToInstallationOperation
+							r.summary = "List repositories accessible to the app installation"
+							r.operationID = "apps/list-repos-accessible-to-installation"
+							r.operationGroup = ""
+							r.pathPattern = "/installation/repositories"
+							r.args = args
+							r.count = 0
+							return r, true
+						default:
+							return
+						}
+					}
+
+				case 't': // Prefix: "token"
+
+					if l := len("token"); len(elem) >= l && elem[0:l] == "token" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch method {
+						case "DELETE":
+							r.name = AppsRevokeInstallationAccessTokenOperation
+							r.summary = "Revoke an installation access token"
+							r.operationID = "apps/revoke-installation-access-token"
+							r.operationGroup = ""
+							r.pathPattern = "/installation/token"
+							r.args = args
+							r.count = 0
+							return r, true
+						default:
+							return
+						}
+					}
+
 				}
 
 			case 'm': // Prefix: "meta"
@@ -4067,54 +4584,45 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									}
 								}
 
-							case 'i': // Prefix: "invitations"
+							case 'i': // Prefix: "in"
 
-								if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
+								if l := len("in"); len(elem) >= l && elem[0:l] == "in" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
 								if len(elem) == 0 {
-									switch method {
-									case "GET":
-										r.name = OrgsListPendingInvitationsOperation
-										r.summary = "List pending organization invitations"
-										r.operationID = "orgs/list-pending-invitations"
-										r.operationGroup = ""
-										r.pathPattern = "/orgs/{org}/invitations"
-										r.args = args
-										r.count = 1
-										return r, true
-									default:
-										return
-									}
+									break
 								}
 								switch elem[0] {
-								case '/': // Prefix: "/"
+								case 's': // Prefix: "stallation"
 
-									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+									if l := len("stallation"); len(elem) >= l && elem[0:l] == "stallation" {
 										elem = elem[l:]
 									} else {
 										break
 									}
 
-									// Param: "invitation_id"
-									// Match until "/"
-									idx := strings.IndexByte(elem, '/')
-									if idx < 0 {
-										idx = len(elem)
-									}
-									args[1] = elem[:idx]
-									elem = elem[idx:]
-
 									if len(elem) == 0 {
-										break
+										switch method {
+										case "GET":
+											r.name = AppsGetOrgInstallationOperation
+											r.summary = "Get an organization installation for the authenticated app"
+											r.operationID = "apps/get-org-installation"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/installation"
+											r.args = args
+											r.count = 1
+											return r, true
+										default:
+											return
+										}
 									}
 									switch elem[0] {
-									case '/': // Prefix: "/teams"
+									case 's': // Prefix: "s"
 
-										if l := len("/teams"); len(elem) >= l && elem[0:l] == "/teams" {
+										if l := len("s"); len(elem) >= l && elem[0:l] == "s" {
 											elem = elem[l:]
 										} else {
 											break
@@ -4124,17 +4632,91 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 											// Leaf node.
 											switch method {
 											case "GET":
-												r.name = OrgsListInvitationTeamsOperation
-												r.summary = "List organization invitation teams"
-												r.operationID = "orgs/list-invitation-teams"
+												r.name = OrgsListAppInstallationsOperation
+												r.summary = "List app installations for an organization"
+												r.operationID = "orgs/list-app-installations"
 												r.operationGroup = ""
-												r.pathPattern = "/orgs/{org}/invitations/{invitation_id}/teams"
+												r.pathPattern = "/orgs/{org}/installations"
 												r.args = args
-												r.count = 2
+												r.count = 1
 												return r, true
 											default:
 												return
 											}
+										}
+
+									}
+
+								case 'v': // Prefix: "vitations"
+
+									if l := len("vitations"); len(elem) >= l && elem[0:l] == "vitations" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										switch method {
+										case "GET":
+											r.name = OrgsListPendingInvitationsOperation
+											r.summary = "List pending organization invitations"
+											r.operationID = "orgs/list-pending-invitations"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/invitations"
+											r.args = args
+											r.count = 1
+											return r, true
+										default:
+											return
+										}
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
+
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										// Param: "invitation_id"
+										// Match until "/"
+										idx := strings.IndexByte(elem, '/')
+										if idx < 0 {
+											idx = len(elem)
+										}
+										args[1] = elem[:idx]
+										elem = elem[idx:]
+
+										if len(elem) == 0 {
+											break
+										}
+										switch elem[0] {
+										case '/': // Prefix: "/teams"
+
+											if l := len("/teams"); len(elem) >= l && elem[0:l] == "/teams" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch method {
+												case "GET":
+													r.name = OrgsListInvitationTeamsOperation
+													r.summary = "List organization invitation teams"
+													r.operationID = "orgs/list-invitation-teams"
+													r.operationGroup = ""
+													r.pathPattern = "/orgs/{org}/invitations/{invitation_id}/teams"
+													r.args = args
+													r.count = 2
+													return r, true
+												default:
+													return
+												}
+											}
+
 										}
 
 									}
@@ -4966,71 +5548,110 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									break
 								}
 								switch elem[0] {
-								case 'n': // Prefix: "nvitations"
+								case 'n': // Prefix: "n"
 
-									if l := len("nvitations"); len(elem) >= l && elem[0:l] == "nvitations" {
+									if l := len("n"); len(elem) >= l && elem[0:l] == "n" {
 										elem = elem[l:]
 									} else {
 										break
 									}
 
 									if len(elem) == 0 {
-										switch method {
-										case "GET":
-											r.name = ReposListInvitationsOperation
-											r.summary = "List repository invitations"
-											r.operationID = "repos/list-invitations"
-											r.operationGroup = ""
-											r.pathPattern = "/repos/{owner}/{repo}/invitations"
-											r.args = args
-											r.count = 2
-											return r, true
-										default:
-											return
-										}
+										break
 									}
 									switch elem[0] {
-									case '/': // Prefix: "/"
+									case 's': // Prefix: "stallation"
 
-										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										if l := len("stallation"); len(elem) >= l && elem[0:l] == "stallation" {
 											elem = elem[l:]
 										} else {
 											break
 										}
 
-										// Param: "invitation_id"
-										// Leaf parameter, slashes are prohibited
-										idx := strings.IndexByte(elem, '/')
-										if idx >= 0 {
-											break
-										}
-										args[2] = elem
-										elem = ""
-
 										if len(elem) == 0 {
 											// Leaf node.
 											switch method {
-											case "DELETE":
-												r.name = ReposDeleteInvitationOperation
-												r.summary = "Delete a repository invitation"
-												r.operationID = "repos/delete-invitation"
+											case "GET":
+												r.name = AppsGetRepoInstallationOperation
+												r.summary = "Get a repository installation for the authenticated app"
+												r.operationID = "apps/get-repo-installation"
 												r.operationGroup = ""
-												r.pathPattern = "/repos/{owner}/{repo}/invitations/{invitation_id}"
+												r.pathPattern = "/repos/{owner}/{repo}/installation"
 												r.args = args
-												r.count = 3
-												return r, true
-											case "PATCH":
-												r.name = ReposUpdateInvitationOperation
-												r.summary = "Update a repository invitation"
-												r.operationID = "repos/update-invitation"
-												r.operationGroup = ""
-												r.pathPattern = "/repos/{owner}/{repo}/invitations/{invitation_id}"
-												r.args = args
-												r.count = 3
+												r.count = 2
 												return r, true
 											default:
 												return
 											}
+										}
+
+									case 'v': // Prefix: "vitations"
+
+										if l := len("vitations"); len(elem) >= l && elem[0:l] == "vitations" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											switch method {
+											case "GET":
+												r.name = ReposListInvitationsOperation
+												r.summary = "List repository invitations"
+												r.operationID = "repos/list-invitations"
+												r.operationGroup = ""
+												r.pathPattern = "/repos/{owner}/{repo}/invitations"
+												r.args = args
+												r.count = 2
+												return r, true
+											default:
+												return
+											}
+										}
+										switch elem[0] {
+										case '/': // Prefix: "/"
+
+											if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											// Param: "invitation_id"
+											// Leaf parameter, slashes are prohibited
+											idx := strings.IndexByte(elem, '/')
+											if idx >= 0 {
+												break
+											}
+											args[2] = elem
+											elem = ""
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch method {
+												case "DELETE":
+													r.name = ReposDeleteInvitationOperation
+													r.summary = "Delete a repository invitation"
+													r.operationID = "repos/delete-invitation"
+													r.operationGroup = ""
+													r.pathPattern = "/repos/{owner}/{repo}/invitations/{invitation_id}"
+													r.args = args
+													r.count = 3
+													return r, true
+												case "PATCH":
+													r.name = ReposUpdateInvitationOperation
+													r.summary = "Update a repository invitation"
+													r.operationID = "repos/update-invitation"
+													r.operationGroup = ""
+													r.pathPattern = "/repos/{owner}/{repo}/invitations/{invitation_id}"
+													r.args = args
+													r.count = 3
+													return r, true
+												default:
+													return
+												}
+											}
+
 										}
 
 									}
@@ -6935,6 +7556,31 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										r.operationID = "users/get-context-for-user"
 										r.operationGroup = ""
 										r.pathPattern = "/users/{username}/hovercard"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+
+							case 'i': // Prefix: "installation"
+
+								if l := len("installation"); len(elem) >= l && elem[0:l] == "installation" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = AppsGetUserInstallationOperation
+										r.summary = "Get a user installation for the authenticated app"
+										r.operationID = "apps/get-user-installation"
+										r.operationGroup = ""
+										r.pathPattern = "/users/{username}/installation"
 										r.args = args
 										r.count = 1
 										return r, true

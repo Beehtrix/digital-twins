@@ -141,6 +141,7 @@ func handlers() map[eventlog.Type]handler {
 		orgdomain.TypeRepoStarred:                    handle(applyRepoStarred),
 		orgdomain.TypeRepoUnstarred:                  handle(applyRepoUnstarred),
 		orgdomain.TypeRepoSubscriptionSet:            handle(applyRepoSubscriptionSet),
+		orgdomain.TypeTokenRevoked:                   handle(applyTokenRevoked),
 	}
 }
 

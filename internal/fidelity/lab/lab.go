@@ -326,12 +326,15 @@ func setup() []act {
 		{on(28, 11, 44, 42), repo("sandbox-a", "", orgdomain.Public)},
 		{on(28, 11, 45, 10), repo("sandbox-b", "", orgdomain.Public)},
 		{on(28, 11, 45, 29), repo("private-sandbox", "", orgdomain.Private)},
+		{on(28, 11, 54, 1), registerReader},
+		{on(28, 11, 55, 1), installReader},
 		{on(28, 12, 5, 57), user(Alpha)},
 		{on(28, 12, 8, 31), bio(Alpha)},
 		{on(28, 12, 26, 9), func(w *story.World) {
 			w.Do(Admin, orgdomain.OrgProfileChanged{Org: Org, Description: new(orgDescription)})
 			w.Do(Admin, orgdomain.OrgSettingChanged{Org: Org, MembersCanChangeRepoVisibility: &yes})
 		}},
+		{on(28, 12, 27, 16), widenReader},
 		{on(28, 12, 44, 19), repo("private-collab", "Test data only. Outside collaborator cases.", orgdomain.Private)},
 		{on(28, 12, 45, 59), user(Bravo)},
 		{on(28, 12, 48, 0), invite(Alpha)},

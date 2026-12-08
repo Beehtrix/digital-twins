@@ -65,6 +65,8 @@ Every viewer has a bearer token, issued by a `token_issued` event at the end of 
 
 A user's token has gh's default scopes plus `user` (`gist, read:org, repo, user`), and the owner's also `admin:org` and `delete_repo` (`world.Scopes`), so every implemented field reads for the viewer it's meant for, and only the owner passes GraphQL's `admin:org` check ([token scopes](server.md#token-scopes)). A test that needs a narrower token issues its own. The bot's token has none.
 
+`acme-reader` is registered with a homepage, the permissions it asks for, and a public key (card 081). Its RSA key is derived from the App's slug (`internal/appkey`), so every run has the same key and nothing secret is committed: `go run ./cmd/app-key acme-reader` prints the private key in PEM, for signing the App's JWT by hand (`world.AppKey()` in tests). The bot's fixed token stands in for an installation token; one made through `POST /app/installations/{id}/access_tokens` expires an hour after it is made ([server: Apps](server.md#apps)).
+
 `world.Viewers()` lists them with their kinds, and `world.Token(login)` builds one, so tests don't spell them out:
 
     curl -H "Authorization: Bearer fake-token-erin" http://127.0.0.1:8080/orgs/acme

@@ -1,10 +1,12 @@
 package world
 
 import (
+	"crypto/rsa"
 	_ "embed" // the committed seed
 	"slices"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/appkey"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/story"
 )
@@ -43,6 +45,11 @@ const read = "read"
 // Token is the bearer token the base world issues to a user. All tokens are
 // obviously fake fixtures: they are accepted by the twin and by nothing else.
 func Token(login string) string { return tokenPrefix + login }
+
+// AppKey is the App's private key, made from its slug (internal/appkey): a
+// consumer signs the App's JWTs with it (`go run ./cmd/app-key acme-reader`
+// prints it as a PEM).
+func AppKey() *rsa.PrivateKey { return appkey.For(App) }
 
 // AppToken is the installation token the base world issues to the App's bot.
 const AppToken = tokenPrefix + App + installSuffix
@@ -151,10 +158,12 @@ func Base() *story.World {
 
 	// An App installed on all of acme's repositories, read-only.
 	w.At(date(time.April, 14, 9, 0))
-	reader := acme.App(App, "Acme Reader").Describe("Reads everything in acme")
-	reader.Install(map[string]string{
+	readerPerms := map[string]string{
 		"contents": read, "issues": read, "members": read, "metadata": read, "pull_requests": read,
-	})
+	}
+	reader := acme.App(App, "Acme Reader").Describe("Reads everything in acme").
+		Homepage("https://acme.test/reader").Key(appkey.PublicPEM(AppKey())).Asks(readerPerms)
+	reader.Install(readerPerms)
 
 	w.At(date(time.April, 15, 9, 0))
 	issueTokens(w, reader)

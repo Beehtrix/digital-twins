@@ -27,6 +27,7 @@ type Domain struct {
 	blocks        map[string]map[string]bool
 	stars         map[starKey]bool         // events_star.go
 	subscriptions map[starKey]Subscription // events_star.go
+	revoked       map[string]bool          // tokens revoked (card 081)
 }
 
 type user struct {
@@ -172,9 +173,11 @@ type repo struct {
 }
 
 type app struct {
-	slug  string
-	owner string
-	id    int64
+	slug        string
+	owner       string
+	id          int64
+	clientID    string
+	permissions map[string]string // nil if not told
 }
 
 // Origin is what the initial commit of an auto-initialised repository is made
@@ -205,6 +208,8 @@ func (o Origin) CommittedAt() time.Time { return o.CreatedAt.Add(SetupTime) }
 const SetupTime = 2 * time.Second
 
 type installation struct {
+	id          int64  // the sequence of its app_installed
+	org, app    string // as told
 	selection   Selection
 	repos       map[string]bool // lowercase names, when selected
 	permissions map[string]string
@@ -223,6 +228,7 @@ func New() *Domain {
 		blocks:        map[string]map[string]bool{},
 		stars:         map[starKey]bool{},
 		subscriptions: map[starKey]Subscription{},
+		revoked:       map[string]bool{},
 	}
 }
 
@@ -250,7 +256,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		CollaboratorInvited{}, CollaboratorInvitationAccepted{}, CollaboratorInvitationRemoved{},
 		CollaboratorInvitationChanged{}, CollaboratorInvitationDeclined{},
 		AppRegistered{}, AppInstalled{}, AppInstallationChanged{}, AppUninstalled{},
-		TokenIssued{},
+		TokenIssued{}, TokenRevoked{},
 		TeamCreated{}, TeamChanged{}, TeamDeleted{}, TeamMemberAdded{}, TeamMemberRemoved{},
 		TeamRepoAdded{}, TeamRepoRemoved{},
 		UserBlocked{}, UserUnblocked{},
@@ -510,15 +516,20 @@ func (d *Domain) botPermission(actor string, o *org, r *repo) Permission {
 	return BotLevel(inst.permissions)
 }
 
-// BotLevel is what an installation's permissions give its bot on a repository
-// the installation covers (believed: invented, a coarse approximation of
-// GitHub's per-resource permissions; write if any permission is write or
-// admin, else read; see card 081).
+// BotLevel is the role an installation's permissions give its bot on a
+// repository the installation covers: what a repository's permissions object
+// and the collaborator reads show, and what a write's domain rule checks.
+// What each operation may do is decided per resource instead (card 081: the
+// operation's accepted permissions, internal/github/rest
+// accepted_permissions.txt). Believed, from what each permission allows:
+// administration at write or above is admin, contents at write or above is
+// write, and anything else is read, which metadata (every App's) gives.
 func BotLevel(permissions map[string]string) Permission {
-	for _, level := range permissions {
-		if level == string(Write) || level == string(Admin) {
-			return Write
-		}
+	switch {
+	case LevelRank(permissions["administration"]) >= LevelRank("write"):
+		return Admin
+	case LevelRank(permissions["contents"]) >= LevelRank("write"):
+		return Write
 	}
 	return Read
 }

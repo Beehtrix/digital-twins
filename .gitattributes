@@ -6,6 +6,7 @@ internal/github/graphql/fields.txt merge=union
 internal/github/rest/operations.txt merge=union
 internal/github/rest/fields.txt merge=union
 internal/github/rest/accepted_scopes.txt merge=union
+internal/github/rest/accepted_permissions.txt merge=union
 
 # Generated code: collapsed in review, and merged as a whole file. On a
 # conflict, take either side and run `mise run -f gen` (AGENTS.md).

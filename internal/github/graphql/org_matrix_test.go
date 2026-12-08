@@ -186,15 +186,19 @@ func TestMembersWithRole(t *testing.T) {
 	}
 }
 
-// An installation that has neither the members permission nor the private
-// repositories sees what any outsider does (believed: the matrix's "App, not
-// permitted" column).
+// An installation without the members permission is refused the members
+// (card 081: its permissions decide each field, GitHub's FORBIDDEN, and as
+// the connection is non-null the organisation goes null), and one without
+// the private repositories sees what any outsider does of them (believed:
+// the matrix's "App, not permitted" column).
 func TestAnAppWithoutPermissionSeesWhatAnOutsiderDoes(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
 	f.append(`{"actor":"owen","type":"app_installation_changed","payload":{"app":"acme-reader","org":"acme","repository_selection":"selected","repositories":["api"],"permissions":{"contents":"read","metadata":"read"}}}`)
-	f.ask(world.AppBot, `{ organization(login: "acme") { membersWithRole(first: 100) { totalCount nodes { login } } repositories(first: 100) { nodes { name } } } }`).
-		want(t, `{"organization":{"membersWithRole":{"totalCount":1,"nodes":[{"login":"alice"}]},"repositories":{"nodes":[{"name":"api"}]}}}`)
+	f.ask(world.AppBot, `{ organization(login: "acme") { membersWithRole(first: 100) { totalCount } } }`).
+		wantError(t, "FORBIDDEN", `["organization","membersWithRole"]`, "Resource not accessible by integration")
+	f.ask(world.AppBot, `{ organization(login: "acme") { repositories(first: 100) { nodes { name } } } }`).
+		want(t, `{"organization":{"repositories":{"nodes":[{"name":"api"}]}}}`)
 	f.ask(world.AppBot, `{ repository(owner: "acme", name: "ops") { name } }`).
 		wantError(t, "NOT_FOUND", `["repository"]`, "Could not resolve to a Repository with the name 'acme/ops'.")
 	f.ask(world.AppBot, `{ repository(owner: "acme", name: "api") { name } }`).want(t, `{"repository":{"name":"api"}}`)

@@ -88,7 +88,14 @@ func (g gate) around(ctx context.Context, next gqlgen.Resolver) (any, error) {
 		g.implemented[fc.Object+"."+fc.Field.Name] {
 		g.mu.Lock()
 		defer g.mu.Unlock()
-		return next(ctx)
+		if err := installationGate(ctx, fc.Object+"."+fc.Field.Name); err != nil {
+			return nil, err
+		}
+		v, err := next(ctx)
+		if err != nil {
+			return v, err
+		}
+		return reachable(ctx, v)
 	}
 	return nil, notImplemented(ctx)
 }

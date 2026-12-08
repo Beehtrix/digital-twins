@@ -90,6 +90,11 @@ type RepoFilter struct {
 	// the App's bot. Public repositories are readable by every bot, so
 	// reading one is not being installed on it.
 	Installed bool
+	// Installation, with Installed, keeps only that installation's
+	// repositories (an installation token's), and Only, if not nil, only the
+	// repositories with these IDs (a token narrowed to them, card 081).
+	Installation int64
+	Only         []int64
 }
 
 // RepoQuery is one page of a repository listing: an order, a filter and a
@@ -235,8 +240,20 @@ func (r *Reader) listRepos(ctx context.Context, v Viewer, q RepoQuery, extra []s
 	if f.Installed {
 		conds = append(conds, `EXISTS (SELECT 1 FROM installations i JOIN actors b ON b.id = i.app_id AND b.kind = 'Bot'
 			WHERE b.login_key = ? AND i.org_id = r.owner_id
-				AND (i.selection = 'all' OR EXISTS (SELECT 1 FROM installation_repos ir WHERE ir.installation_id = i.id AND ir.repo_id = r.id)))`)
-		args = append(args, key(string(v)))
+				AND (i.selection = 'all' OR EXISTS (SELECT 1 FROM installation_repos ir WHERE ir.installation_id = i.id AND ir.repo_id = r.id))
+				AND (? = 0 OR i.id = ?))`)
+		args = append(args, key(string(v)), f.Installation, f.Installation)
+	}
+	if f.Only != nil {
+		marks := strings.TrimSuffix(strings.Repeat("?, ", len(f.Only)), ", ")
+		if marks == "" {
+			conds = append(conds, `0`)
+		} else {
+			conds = append(conds, `r.id IN (`+marks+`)`)
+			for _, id := range f.Only {
+				args = append(args, id)
+			}
+		}
 	}
 	for _, c := range []struct {
 		want *bool

@@ -110,6 +110,11 @@ func (s *service) UsersGetAuthenticated(ctx context.Context) (oas.UsersGetAuthen
 func (s *service) UsersGetByUsername(ctx context.Context, params oas.UsersGetByUsernameParams) (oas.UsersGetByUsernameRes, error) {
 	x := exchangeFrom(ctx)
 	a, err := s.reader.Owner(ctx, params.Username)
+	if errors.Is(err, orgproj.ErrNotFound) && strings.HasSuffix(params.Username, orgdomain.BotSuffix) {
+		// An App's bot, type Bot (card 081; believed: GitHub serves one
+		// at its login, as /users/dependabot[bot]).
+		a, err = s.reader.Bot(ctx, params.Username)
+	}
 	if errors.Is(err, orgproj.ErrNotFound) {
 		return nil, x.failDocs(http.StatusNotFound, "Not Found", genericDocs)
 	}
@@ -1054,7 +1059,7 @@ func (s *service) AppsListReposAccessibleToInstallation(ctx context.Context, par
 	if err != nil {
 		return nil, err
 	}
-	page, selection, err := s.reader.InstallationRepos(ctx, v, p.args())
+	page, selection, err := s.reader.InstallationRepos(ctx, v, x.cred.Installation, p.args())
 	if err != nil {
 		return nil, fmt.Errorf("installation: %w", err)
 	}
