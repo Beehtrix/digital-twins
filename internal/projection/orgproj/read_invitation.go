@@ -71,7 +71,7 @@ func (r *Reader) repoInvitations(ctx context.Context, v Viewer, cond string, arg
 	spec := projection.Spec[row]{
 		Select: `i.id, i.invitee_id, i.inviter_id, i.permission, i.created_at, ` + projection.ReadNow + `, ` + repoColumns,
 		From:   `FROM repo_invitations i JOIN repos r ON r.id = i.repo_id JOIN actors o ON o.id = r.owner_id` + ViewerJoin,
-		Where:  []string{cond}, Args: []any{key(string(v)), arg}, ID: "i.id", Page: page,
+		Where:  []string{cond}, Args: []any{AccessKey(ctx, v), arg}, ID: "i.id", Page: page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			var (
 				rw            row

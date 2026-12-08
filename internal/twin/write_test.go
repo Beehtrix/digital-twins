@@ -8,6 +8,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/clock"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/readtrace"
 )
 
@@ -22,7 +23,7 @@ func TestWriterAppends(t *testing.T) {
 	var ev eventlog.Event
 	err := tw.Traced(tr, func() error {
 		var err error
-		ev, err = tw.Writer().Append("alice", orgdomain.RepoCreated{Owner: "acme", Name: "web", Visibility: orgdomain.Public})
+		ev, err = tw.Writer().Append(orgproj.Credential{Viewer: "alice"}, orgdomain.RepoCreated{Owner: "acme", Name: "web", Visibility: orgdomain.Public})
 		return err
 	})
 	if err != nil {
@@ -51,7 +52,7 @@ func TestWriterAppends(t *testing.T) {
 
 	seq, at := tw.Status().Seq, tw.ReadClock().Now
 	err = tw.Exclusive(func() error {
-		_, err := tw.Writer().Append("bob", orgdomain.RepoCreated{Owner: "acme", Name: "WEB", Visibility: orgdomain.Public})
+		_, err := tw.Writer().Append(orgproj.Credential{Viewer: "bob"}, orgdomain.RepoCreated{Owner: "acme", Name: "WEB", Visibility: orgdomain.Public})
 		return err
 	})
 	if !errors.Is(err, eventlog.ErrExists) && !errors.Is(err, eventlog.ErrNotAllowed) {

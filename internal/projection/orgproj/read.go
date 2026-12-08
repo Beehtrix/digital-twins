@@ -235,16 +235,21 @@ const wikiShown = `CASE WHEN r.visibility = 'private'
 
 // ViewerJoin joins the viewer's permission row (rp) to a query on a repository
 // r, and RepoVisible keeps the rows the viewer may see: public, or with a row.
-// The join has one bind argument, ViewerKey. Other modules' reads (pull
-// requests) use them, so who may see a repository is decided in one place.
+// The join has one bind argument, AccessKey: an installation token's reads
+// join the token's own rows, so it sees only its installation's
+// repositories, narrowed as it was (security review H1 to H3). Other
+// modules' reads (pull requests) use them, so who may see a repository is
+// decided in one place.
 const (
 	ViewerJoin = `
 		LEFT JOIN repo_permissions rp ON rp.repo_id = r.id
-			AND rp.actor_id = (SELECT id FROM actors WHERE login_key = ? AND kind IN ('User', 'Bot'))`
+			AND rp.actor_id = (SELECT id FROM viewer_ids WHERE viewer_key = ?)`
 	RepoVisible = ` (r.visibility = 'public' OR rp.repo_id IS NOT NULL)`
 )
 
-// ViewerKey is the bind argument of ViewerJoin: the viewer's lowercase login.
+// ViewerKey is the viewer's lowercase login, which SQL compares with
+// actors.login_key (an author, an owner). It is not ViewerJoin's bind:
+// that is AccessKey.
 func ViewerKey(v Viewer) string { return key(string(v)) }
 
 // Repo returns the repository "owner/name" as the viewer sees it, or
@@ -255,7 +260,7 @@ func (r *Reader) Repo(ctx context.Context, v Viewer, fullName string) (Repo, err
 		return Repo{}, fmt.Errorf("read repository: %w", err)
 	}
 	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (Repo, error) { return scanRepo(rows.Scan) },
-		`SELECT `+repoColumns+repoFrom+` WHERE r.full_name_key = ? AND`+repoVisible, key(string(v)), key(fullName))
+		`SELECT `+repoColumns+repoFrom+` WHERE r.full_name_key = ? AND`+repoVisible, AccessKey(ctx, v), key(fullName))
 	if err != nil {
 		return Repo{}, err
 	}
@@ -273,7 +278,7 @@ func (r *Reader) RepoByID(ctx context.Context, v Viewer, id int64) (Repo, error)
 		return Repo{}, fmt.Errorf("read repository: %w", err)
 	}
 	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (Repo, error) { return scanRepo(rows.Scan) },
-		`SELECT `+repoColumns+repoFrom+` WHERE r.id = ? AND`+repoVisible, key(string(v)), id)
+		`SELECT `+repoColumns+repoFrom+` WHERE r.id = ? AND`+repoVisible, AccessKey(ctx, v), id)
 	if err != nil {
 		return Repo{}, err
 	}

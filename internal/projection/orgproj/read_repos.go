@@ -225,7 +225,7 @@ func (r *Reader) listRepos(ctx context.Context, v Viewer, q RepoQuery, extra []s
 		return projection.Paged[Repo]{}, fmt.Errorf("%w: %q", ErrSort, q.Sort)
 	}
 	conds := append([]string{repoVisible}, extra...)
-	args := append([]any{key(string(v))}, extraArgs...) // the viewer is bound in repoFrom
+	args := append([]any{AccessKey(ctx, v)}, extraArgs...) // the viewer is bound in repoFrom
 	f := q.Filter
 	if f.Visibility != "" {
 		conds, args = append(conds, `r.visibility = ?`), append(args, string(f.Visibility))

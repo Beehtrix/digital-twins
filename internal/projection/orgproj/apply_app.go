@@ -28,8 +28,8 @@ func applyAppRegistered(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p or
 	if clientID == "" {
 		clientID = ids.AppClientID(ev.Seq)
 	}
-	if err := execOne(ctx, tx, `INSERT INTO app_details (app_id, client_id, url, public_key, permissions_told) VALUES (?, ?, ?, ?, ?)`,
-		ev.Seq, clientID, null(p.URL), null(p.PublicKey), p.Permissions != nil); err != nil {
+	if err := execOne(ctx, tx, `INSERT INTO app_details (app_id, client_id, url, public_key, permissions_told, public) VALUES (?, ?, ?, ?, ?, ?)`,
+		ev.Seq, clientID, null(p.URL), null(p.PublicKey), p.Permissions != nil, p.Public); err != nil {
 		return err
 	}
 	for _, name := range slices.Sorted(maps.Keys(p.Permissions)) {

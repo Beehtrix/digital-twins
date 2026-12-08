@@ -313,6 +313,28 @@ func TestLoadAcceptsAMissingFinalNewline(t *testing.T) {
 	}
 }
 
+// TestTheInstallationRoundTrips: an event's installation (the one a bot
+// acted through) is in its line after the actor, and loads back.
+func TestTheInstallationRoundTrips(t *testing.T) {
+	t.Parallel()
+
+	line := `{"seq":1,"at":"2026-01-02T03:04:05Z","actor":"alice","installation":7,"type":"note","payload":{"text":"a"}}`
+	l, err := eventlog.Load(strings.NewReader(line), nil, noteFactory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved bytes.Buffer
+	if err := l.Save(&saved); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(saved.String()); got != line {
+		t.Errorf("saved %s, want %s", got, line)
+	}
+	if _, err := l.Append(eventlog.Draft{Actor: "alice", At: start(), Installation: -1, Payload: note{Text: "b"}}); !errors.Is(err, eventlog.ErrInvalid) {
+		t.Errorf("a negative installation: %v, want ErrInvalid", err)
+	}
+}
+
 func TestLoadFailsLoudly(t *testing.T) {
 	t.Parallel()
 

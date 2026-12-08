@@ -8,13 +8,15 @@ func appAuthTables() []string {
 	return []string{
 		// An App's client ID (told, or derived from its ID), homepage, the
 		// PEM of its JWT key (NULL: none, so it can't authenticate), and
-		// whether its permissions were told (app_permissions holds them).
+		// whether its permissions were told (app_permissions holds them), and
+		// whether it is public (anyone sees it, any organisation installs it).
 		`CREATE TABLE app_details (
 		app_id INTEGER PRIMARY KEY REFERENCES apps (id) ON DELETE NO ACTION,
 		client_id TEXT NOT NULL UNIQUE,
 		url TEXT,
 		public_key TEXT,
-		permissions_told INTEGER NOT NULL
+		permissions_told INTEGER NOT NULL,
+		public INTEGER NOT NULL
 	) STRICT`,
 		`CREATE TABLE app_permissions (
 		app_id INTEGER NOT NULL REFERENCES apps (id) ON DELETE NO ACTION,
@@ -29,9 +31,12 @@ func appAuthTables() []string {
 		// its tokens then die (a read finds no installation). expires_at is
 		// NULL for a harness token that never expires. permissions_told and
 		// repos_told say whether the token was narrowed (the rows below);
-		// otherwise it has all the installation's, as they are now.
+		// otherwise it has all the installation's, as they are now. id is the
+		// sequence of its token_issued: minus it is the token's own actor_id
+		// in repo_permissions (viewer_ids).
 		`CREATE TABLE installation_tokens (
 		token TEXT PRIMARY KEY REFERENCES tokens (token) ON DELETE NO ACTION,
+		id INTEGER NOT NULL UNIQUE,
 		installation_id INTEGER,
 		expires_at TEXT,
 		permissions_told INTEGER NOT NULL,

@@ -30,12 +30,12 @@ func applyTokenIssued(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgd
 	if p.Scopes != nil {
 		return nil // a user's token
 	}
-	return applyInstallationToken(ctx, tx, p)
+	return applyInstallationToken(ctx, tx, ev.Seq, p)
 }
 
 // applyInstallationToken records a bot's token's grant: its installation
 // (the bot's first if none was named), expiry and narrowing.
-func applyInstallationToken(ctx context.Context, tx *sql.Tx, p orgdomain.TokenIssued) error {
+func applyInstallationToken(ctx context.Context, tx *sql.Tx, seq int64, p orgdomain.TokenIssued) error {
 	var inst any = p.Installation
 	if p.Installation == 0 {
 		var first sql.NullInt64
@@ -49,8 +49,8 @@ func applyInstallationToken(ctx context.Context, tx *sql.Tx, p orgdomain.TokenIs
 	if p.ExpiresAt != nil {
 		expires = projection.FormatTime(*p.ExpiresAt)
 	}
-	if err := execOne(ctx, tx, `INSERT INTO installation_tokens (token, installation_id, expires_at, permissions_told, repos_told)
-		VALUES (?, ?, ?, ?, ?)`, p.Token, inst, expires, p.Permissions != nil, p.Repositories != nil); err != nil {
+	if err := execOne(ctx, tx, `INSERT INTO installation_tokens (token, id, installation_id, expires_at, permissions_told, repos_told)
+		VALUES (?, ?, ?, ?, ?, ?)`, p.Token, seq, inst, expires, p.Permissions != nil, p.Repositories != nil); err != nil {
 		return err
 	}
 	for _, name := range slices.Sorted(maps.Keys(p.Permissions)) {

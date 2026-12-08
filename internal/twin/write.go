@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
 // Writer is the one append function as an API write handler reaches it
@@ -18,7 +19,10 @@ type Writer struct{ t *Twin }
 // Writer is the API's append function (Writer).
 func (t *Twin) Writer() Writer { return Writer{t: t} }
 
-// Append appends one event caused by actor, stamped with the clock's now
+// Append appends one event caused by the credential's viewer, stamped with
+// the clock's now, and for an installation token through its installation
+// (eventlog.Event.Installation: the domains bound the bot's reach by it, so
+// no handler can widen a token to another installation's account)
 // (a step clock then steps), through eventlog.Log.Append, so the domains
 // check it exactly as they check a seeded event and the projection has
 // applied it when Append returns: the handler answers from a read after it.
@@ -30,11 +34,15 @@ func (t *Twin) Writer() Writer { return Writer{t: t} }
 // A request that writes can't be verified by its read trace (card 060): its
 // answer depends on the state before it and changes the state after, so the
 // trace is marked incomplete.
-func (w Writer) Append(actor string, p eventlog.Payload) (eventlog.Event, error) {
+func (w Writer) Append(c orgproj.Credential, p eventlog.Payload) (eventlog.Event, error) {
 	if tr := w.t.recording(); tr != nil {
 		tr.Incomplete("the request wrote an event")
 	}
-	ev, err := w.t.log.Append(eventlog.Draft{Actor: actor, Payload: p})
+	d := eventlog.Draft{Actor: string(c.Viewer), Payload: p}
+	if c.Installation != nil {
+		d.Installation = c.Installation.Installation
+	}
+	ev, err := w.t.log.Append(d)
 	if err != nil {
 		return eventlog.Event{}, fmt.Errorf("append %s: %w", p.EventType(), w.t.failure(err))
 	}

@@ -84,17 +84,17 @@ func New(tokens Tokens, clock Clock) *Authenticator {
 	return &Authenticator{tokens: tokens, clock: clock}
 }
 
-type credentialKey struct{}
-
 // WithViewer returns ctx carrying v, with no scopes: for a caller the twin
 // knows only by login (tests, and git, which needs no scopes).
 func WithViewer(ctx context.Context, v Viewer) context.Context {
 	return WithCredential(ctx, Credential{Viewer: v})
 }
 
-// WithCredential returns ctx carrying c.
+// WithCredential returns ctx carrying c. The projection's reads take their
+// access key from it (orgproj.AccessKey), so a read with an installation
+// token reaches only what the token does.
 func WithCredential(ctx context.Context, c Credential) context.Context {
-	return context.WithValue(ctx, credentialKey{}, c)
+	return orgproj.WithCredential(ctx, c)
 }
 
 // ViewerFrom is the viewer an Authenticator put in the request's context. A
@@ -104,10 +104,7 @@ func ViewerFrom(ctx context.Context) Viewer { return CredentialFrom(ctx).Viewer 
 
 // CredentialFrom is the credential in the request's context: the zero one,
 // anonymous, if there is none.
-func CredentialFrom(ctx context.Context) Credential {
-	c, _ := ctx.Value(credentialKey{}).(Credential)
-	return c
-}
+func CredentialFrom(ctx context.Context) Credential { return orgproj.CredentialFrom(ctx) }
 
 // Resolve is the credential for a request's Authorization header: the zero
 // one (anonymous) if there is none, ErrBadCredentials for an unknown token,

@@ -46,7 +46,7 @@ func (p RepoTopicsReplaced) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if !d.effective(ev.Actor, r).AtLeast(Maintain) {
+	if !d.acting(ev, r).AtLeast(Maintain) {
 		return fmt.Errorf("%w: %q can't manage %s's topics", eventlog.ErrNotAllowed, ev.Actor, r.fullName())
 	}
 	if r.archived {

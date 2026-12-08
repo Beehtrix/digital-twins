@@ -498,7 +498,7 @@ func (p TeamRepoAdded) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if !o.isOwner(ev.Actor) && !d.effective(ev.Actor, r).AtLeast(Admin) {
+	if !o.isOwner(ev.Actor) && !d.acting(ev, r).AtLeast(Admin) {
 		return fmt.Errorf("%w: %q is not an admin of %s", eventlog.ErrNotAllowed, ev.Actor, r.fullName())
 	}
 	if !p.Permission.validCollaborator() {

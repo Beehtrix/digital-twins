@@ -128,7 +128,7 @@ func (d *Domain) forkHead(ev eventlog.Event, p PROpened) (access, error) {
 		return access{}, fmt.Errorf("head repository: %w", err)
 	}
 	info, ok := d.org.Repo(p.HeadRepo)
-	if !ok || !d.org.CanRead(ev.Actor, p.HeadRepo) {
+	if !ok || !d.org.CanReadOf(ev, p.HeadRepo) {
 		return access{}, fmt.Errorf("%w: head repository %q", eventlog.ErrReference, p.HeadRepo)
 	}
 	root, _ := d.org.Network(p.HeadRepo)

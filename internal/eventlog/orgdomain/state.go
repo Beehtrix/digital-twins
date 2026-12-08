@@ -188,6 +188,7 @@ type app struct {
 	id          int64
 	clientID    string
 	permissions map[string]string // nil if not told
+	public      bool
 }
 
 // Origin is what the initial commit of an auto-initialised repository is made
@@ -221,7 +222,7 @@ type installation struct {
 	id          int64  // the sequence of its app_installed
 	org, app    string // as told
 	selection   Selection
-	repos       map[string]bool // lowercase names, when selected
+	repos       map[int64]bool // repository IDs, when selected
 	permissions map[string]string
 }
 
@@ -282,7 +283,27 @@ func (d *Domain) Check(ev eventlog.Event) error {
 	if !ok {
 		return fmt.Errorf("%w: %T is not an organisation event", eventlog.ErrInvalid, ev.Payload)
 	}
+	if err := d.CheckActing(ev); err != nil {
+		return err
+	}
 	return p.check(d, ev)
+}
+
+// CheckActing validates an event's Installation: none, or an installation of
+// the App whose bot is the actor. Every domain whose events a bot may cause
+// calls it (prdomain too), so a write can't claim another App's reach.
+func (d *Domain) CheckActing(ev eventlog.Event) error {
+	if ev.Installation == 0 {
+		return nil
+	}
+	in := d.installationByID(ev.Installation)
+	if in == nil {
+		return fmt.Errorf("%w: installation %d", eventlog.ErrReference, ev.Installation)
+	}
+	if fold(in.app+BotSuffix) != fold(ev.Actor) {
+		return fmt.Errorf("%w: %q can't act through installation %d, which is %s's", eventlog.ErrInvalid, ev.Actor, ev.Installation, in.app)
+	}
+	return nil
 }
 
 // Apply implements eventlog.Domain.
@@ -389,7 +410,24 @@ func (d *Domain) Permission(actor, fullName string) (p Permission, ok bool) {
 	if !ok {
 		return None, false
 	}
-	return d.effective(actor, r), true
+	return d.effective(actor, 0, r), true
+}
+
+// PermissionOf is Permission for the event's actor, through the
+// installation it acted with (Event.Installation), if any: what a write's
+// check asks.
+func (d *Domain) PermissionOf(ev eventlog.Event, fullName string) (p Permission, ok bool) {
+	r, ok := d.repos[fold(fullName)]
+	if !ok {
+		return None, false
+	}
+	return d.acting(ev, r), true
+}
+
+// acting is the event's actor's effective permission on r, through its
+// installation if it acted with one.
+func (d *Domain) acting(ev eventlog.Event, r *repo) Permission {
+	return d.effective(ev.Actor, ev.Installation, r)
 }
 
 // Network is the root of a repository's fork network: the repository its
@@ -428,7 +466,14 @@ func (d *Domain) CanRead(actor, fullName string) bool {
 	return ok && p.AtLeast(Read)
 }
 
-func (d *Domain) effective(actor string, r *repo) Permission {
+// CanReadOf is CanRead for the event's actor, through its installation
+// (Event.Installation), if it acted with one.
+func (d *Domain) CanReadOf(ev eventlog.Event, fullName string) bool {
+	p, ok := d.PermissionOf(ev, fullName)
+	return ok && p.AtLeast(Read)
+}
+
+func (d *Domain) effective(actor string, installation int64, r *repo) Permission {
 	a := Access{Public: r.visibility == Public}
 	if p, ok := r.collaborators[fold(actor)]; ok {
 		a.Direct = p
@@ -442,7 +487,7 @@ func (d *Domain) effective(actor string, r *repo) Permission {
 	a.OrgMember = m != nil && !m.pending
 	a.OrgOwner = o.isOwner(actor)
 	a.Base = o.BasePermission
-	a.Bot = d.botPermission(actor, o, r)
+	a.Bot = d.botPermission(actor, installation, o, r)
 	a.Team = d.teamGrant(o, actor, r)
 	return a.Permission()
 }
@@ -514,14 +559,25 @@ func (o *org) mayCreateRepos(login string, vis Visibility) bool {
 	return o.MembersCanCreate(vis) && m != nil && !m.pending
 }
 
-// believed: invented, as the doc on Permission says.
-func (d *Domain) botPermission(actor string, o *org, r *repo) Permission {
+// botPermission is a bot's role on an organisation's repository from its
+// App's installation there. An event made with an installation token names
+// its installation (Event.Installation), and reaches only that
+// installation's organisation: the bot is one actor for every installation
+// of its App, but a token is one installation's (H2 of the security review;
+// believed, GitHub's docs: an installation token reaches the repositories
+// of the installation it was made for). A selected installation covers the
+// repositories selected by ID, so one deleted and made again under the same
+// name isn't covered.
+//
+// believed: the levels are invented, as the doc on Permission says.
+func (d *Domain) botPermission(actor string, installation int64, o *org, r *repo) Permission {
 	slug, ok := strings.CutSuffix(actor, BotSuffix)
 	if !ok {
 		return None
 	}
 	inst := d.installations[installKey(o.login, slug)]
-	if inst == nil || (inst.selection == SelectionSelected && !inst.repos[fold(r.name)]) {
+	if inst == nil || (installation != 0 && inst.id != installation) ||
+		(inst.selection == SelectionSelected && !inst.repos[r.id]) {
 		return None
 	}
 	return BotLevel(inst.permissions)
@@ -617,7 +673,7 @@ func (d *Domain) requireRepoAdmin(fullName string, ev eventlog.Event) (*repo, er
 	if err != nil {
 		return nil, err
 	}
-	if !d.effective(ev.Actor, r).AtLeast(Admin) {
+	if !d.acting(ev, r).AtLeast(Admin) {
 		return nil, fmt.Errorf("%w: %q is not an admin of %s/%s", eventlog.ErrNotAllowed, ev.Actor, r.owner, r.name)
 	}
 	return r, nil

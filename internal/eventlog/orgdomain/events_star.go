@@ -197,7 +197,7 @@ func (d *Domain) readableByUser(fullName string, ev eventlog.Event) (*repo, erro
 	if err != nil {
 		return nil, err
 	}
-	if !d.effective(ev.Actor, r).AtLeast(Read) {
+	if !d.acting(ev, r).AtLeast(Read) {
 		return nil, fmt.Errorf("%w: %q can't read %s", eventlog.ErrReference, ev.Actor, r.fullName())
 	}
 	return r, nil

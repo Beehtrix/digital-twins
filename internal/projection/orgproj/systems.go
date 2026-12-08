@@ -47,9 +47,17 @@ type (
 	pair struct{ a, b int64 }
 
 	install struct {
+		org     int64
 		perms   map[string]string
 		all     bool
 		repoSet map[int64]bool
+	}
+	// tokenGrant is an installation token's narrowing: perms and repos nil
+	// when it wasn't narrowed to them.
+	tokenGrant struct {
+		id, inst int64
+		perms    map[string]string
+		repos    map[int64]bool
 	}
 	grants struct {
 		base      map[int64]orgdomain.Permission // by org
@@ -57,13 +65,18 @@ type (
 		owner     map[pair]bool                  // (org, user): active owner
 		direct    map[pair]orgdomain.Permission  // (repo, user)
 		installed map[pair]*install              // (org, app)
+		byID      map[int64]*install             // installations by ID
+		tokens    []tokenGrant                   // live installation tokens, by ID
 		team      map[pair]orgdomain.Permission  // (repo, user): the best team grant (system_team.go)
 	}
 )
 
 // runPermissions recomputes every user's and bot's effective permission on
 // every repository, with orgdomain's rule (orgdomain.Access.Permission), and
-// stores the ones that are at least read. Brute force: it rebuilds the whole
+// stores the ones that are at least read. Each live installation token has
+// rows of its own too (tokenAccess), which a read made with the token joins
+// instead of its bot's (AccessKey): the bot is one actor across its App's
+// installations, but a token reaches one installation's repositories. Brute force: it rebuilds the whole
 // table from the rows each tick, which is fine at test scale and means no
 // event type can forget to update it.
 func runPermissions(ctx context.Context, tx *sql.Tx, _ eventlog.Event) error {
@@ -117,6 +130,16 @@ func insertPermissions(ctx context.Context, tx *sql.Tx, g *grants, repos []repoR
 				return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
 			}
 		}
+		// An installation token's own rows, under minus its ID (viewer_ids).
+		for _, t := range g.tokens {
+			p := g.tokenAccess(r, t)
+			if !p.AtLeast(orgdomain.Read) {
+				continue
+			}
+			if _, err := stmt.ExecContext(ctx, -t.id, r.id, string(p), p.Rank()); err != nil {
+				return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
+			}
+		}
 	}
 	return nil
 }
@@ -147,7 +170,7 @@ func (g *grants) access(r repoRow, a actingRow) orgdomain.Access {
 func loadGrants(ctx context.Context, tx *sql.Tx) (*grants, error) {
 	g := &grants{
 		base: map[int64]orgdomain.Permission{}, member: map[pair]bool{}, owner: map[pair]bool{},
-		direct: map[pair]orgdomain.Permission{}, installed: map[pair]*install{},
+		direct: map[pair]orgdomain.Permission{}, installed: map[pair]*install{}, byID: map[int64]*install{},
 		team: map[pair]orgdomain.Permission{},
 	}
 	type orgBase struct {
@@ -211,9 +234,9 @@ func loadInstallations(ctx context.Context, tx *sql.Tx, g *grants) error {
 	if err != nil {
 		return err
 	}
-	byID := map[int64]*install{}
+	byID := g.byID
 	for _, i := range insts {
-		in := &install{perms: map[string]string{}, repoSet: map[int64]bool{}, all: orgdomain.Selection(i.selection) == orgdomain.SelectionAll}
+		in := &install{org: i.org, perms: map[string]string{}, repoSet: map[int64]bool{}, all: orgdomain.Selection(i.selection) == orgdomain.SelectionAll}
 		byID[i.id] = in
 		g.installed[pair{i.org, i.app}] = in // a bot has its App's ID
 	}
@@ -242,5 +265,66 @@ func loadInstallations(ctx context.Context, tx *sql.Tx, g *grants) error {
 	for _, c := range covered {
 		byID[c.inst].repoSet[c.repo] = true
 	}
+	return loadTokenGrants(ctx, tx, g)
+}
+
+// loadTokenGrants reads every live installation token's narrowing: not
+// revoked, and of an installation still there.
+func loadTokenGrants(ctx context.Context, tx *sql.Tx, g *grants) error {
+	type tokRow struct {
+		id, inst             int64
+		token                string
+		permsTold, reposTold bool
+	}
+	toks, err := queryAll(ctx, tx, func(r *sql.Rows) (tokRow, error) {
+		var x tokRow
+		return x, scanErr(r.Scan(&x.id, &x.inst, &x.token, &x.permsTold, &x.reposTold))
+	}, `SELECT it.id, it.installation_id, it.token, it.permissions_told, it.repos_told FROM installation_tokens it
+		WHERE it.installation_id IN (SELECT id FROM installations)
+			AND NOT EXISTS (SELECT 1 FROM revoked_tokens rt WHERE rt.token = it.token)
+		ORDER BY it.id`)
+	if err != nil {
+		return err
+	}
+	for _, t := range toks {
+		tg := tokenGrant{id: t.id, inst: t.inst}
+		if t.permsTold {
+			if tg.perms, err = levels(ctx, tx, `SELECT name, level FROM installation_token_permissions WHERE token = ? ORDER BY name`, t.token); err != nil {
+				return err
+			}
+		}
+		if t.reposTold {
+			ids, err := queryAll(ctx, tx, func(r *sql.Rows) (int64, error) {
+				var id int64
+				return id, scanErr(r.Scan(&id))
+			}, `SELECT repo_id FROM installation_token_repos WHERE token = ?`, t.token)
+			if err != nil {
+				return err
+			}
+			tg.repos = map[int64]bool{}
+			for _, id := range ids {
+				tg.repos[id] = true
+			}
+		}
+		g.tokens = append(g.tokens, tg)
+	}
 	return nil
+}
+
+// tokenAccess is an installation token's own permission on a repository
+// (H2 and M1 of the security review): only its installation's
+// organisation's repositories that the installation covers and the token
+// was narrowed to, at the role its permissions as they hold now give
+// (orgdomain.Capped, orgdomain.BotLevel). None for any other: a public one
+// is read as anyone reads it, by RepoVisible.
+func (g *grants) tokenAccess(r repoRow, t tokenGrant) orgdomain.Permission {
+	in := g.byID[t.inst]
+	if in == nil || r.ownerID != in.org || (!in.all && !in.repoSet[r.id]) || (t.repos != nil && !t.repos[r.id]) {
+		return orgdomain.None
+	}
+	perms := in.perms
+	if t.perms != nil {
+		perms = orgdomain.Capped(t.perms, in.perms)
+	}
+	return orgdomain.BotLevel(perms)
 }

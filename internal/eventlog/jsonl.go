@@ -19,11 +19,13 @@ var ErrDecode = errors.New("cannot decode event")
 //
 //	{"seq":1,"at":"2026-01-01T00:00:00Z","actor":"alice","type":"user_created","payload":{...}}
 type wire struct {
-	Seq     int64           `json:"seq"`
-	At      string          `json:"at"`
-	Actor   string          `json:"actor"`
-	Type    Type            `json:"type"`
-	Payload json.RawMessage `json:"payload"`
+	Seq   int64  `json:"seq"`
+	At    string `json:"at"`
+	Actor string `json:"actor"`
+	// Installation is Event.Installation, left out when 0.
+	Installation int64           `json:"installation,omitempty"`
+	Type         Type            `json:"type"`
+	Payload      json.RawMessage `json:"payload"`
 }
 
 // Save writes every event as JSONL, one event per line: the recorded events,
@@ -156,7 +158,7 @@ func encodeEvent(ev Event) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("encode payload of event %d: %w", ev.Seq, err)
 	}
-	line, err := json.Marshal(wire{Seq: ev.Seq, At: formatTime(ev.At), Actor: ev.Actor, Type: ev.Type(), Payload: payload})
+	line, err := json.Marshal(wire{Seq: ev.Seq, At: formatTime(ev.At), Actor: ev.Actor, Installation: ev.Installation, Type: ev.Type(), Payload: payload})
 	if err != nil {
 		return nil, fmt.Errorf("encode event %d: %w", ev.Seq, err)
 	}
@@ -184,7 +186,7 @@ func (l *Log) DecodeDraft(line []byte) (Draft, error) {
 	if ev.Seq != 0 {
 		return Draft{}, fmt.Errorf("%w: seq %d given; the log assigns sequence numbers", ErrDecode, ev.Seq)
 	}
-	return Draft{Actor: ev.Actor, At: ev.At, Payload: ev.Payload}, nil
+	return Draft{Actor: ev.Actor, Installation: ev.Installation, At: ev.At, Payload: ev.Payload}, nil
 }
 
 func (l *Log) decode(line []byte) (Event, error) { return l.decodeLine(line, true) }
@@ -218,7 +220,7 @@ func (l *Log) decodeLine(line []byte, atRequired bool) (Event, error) {
 	if !ok {
 		return Event{}, fmt.Errorf("%w: %s is not a payload", ErrInvalid, reg.payload)
 	}
-	return Event{Seq: w.Seq, At: at, Actor: w.Actor, Payload: payload}, nil
+	return Event{Seq: w.Seq, At: at, Actor: w.Actor, Installation: w.Installation, Payload: payload}, nil
 }
 
 // strictUnmarshal rejects unknown fields and trailing data, so a misspelt

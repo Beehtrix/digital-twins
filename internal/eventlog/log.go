@@ -103,7 +103,7 @@ func (l *Log) Append(d Draft) (Event, error) {
 		}
 		at, stamped = now, true
 	}
-	ev := Event{At: at, Actor: d.Actor, Payload: d.Payload}
+	ev := Event{At: at, Actor: d.Actor, Installation: d.Installation, Payload: d.Payload}
 	if err := l.precheck(ev); err != nil {
 		return Event{}, err
 	}
@@ -316,6 +316,9 @@ func (l *Log) precheck(ev Event) error {
 	}
 	if ev.Payload == nil {
 		return fmt.Errorf("%w: no payload", ErrInvalid)
+	}
+	if ev.Installation < 0 {
+		return fmt.Errorf("%w: installation %d", ErrInvalid, ev.Installation)
 	}
 	reg, ok := l.types[ev.Type()]
 	if !ok {

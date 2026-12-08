@@ -154,7 +154,7 @@ func (r *Reader) StarredRepos(ctx context.Context, v Viewer, user string, ownedB
 		return projection.Paged[StarredRepo]{}, fmt.Errorf("%w: %q", ErrSort, q.Sort)
 	}
 	conds := []string{repoVisible, `s.user_id = ` + userIDOf}
-	args := []any{key(string(v)), key(user)} // the viewer is bound in repoFrom
+	args := []any{AccessKey(ctx, v), key(user)} // the viewer is bound in repoFrom
 	if ownedByViewer {
 		conds, args = append(conds, `o.login_key = ?`), append(args, key(string(v)))
 	}

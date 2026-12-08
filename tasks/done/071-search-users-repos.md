@@ -78,6 +78,8 @@ Done 2026-12-08, offline from `captures/` (`org-users`, both versions) and the s
 
   Before (main at 081): REST 106, values 148,284 of 155,594 matched, 396 fixable, 735 nothing to fix.
 
+**Security fix** (2026-12-08, H3 of the security review of card 081): repository search with an installation token narrowed to some repositories found private ones outside them (`search/repositories` wasn't in REST's list of narrowed operations). `SearchableRepos` now reads as the token (`orgproj.AccessKey`), so search finds only what the token reaches: its installation's organisation, narrowed as it was (believed). GraphQL's `Query.search` will get the same from the same read.
+
 For later cards:
 
 - **GraphQL `Query.search`** (not milestone 1; [search-extras](../backlog/search-extras.md)): `internal/github/search` parses and matches independently of REST, and `orgproj.SearchableRepos` and `SearchableAccounts` give the rows.

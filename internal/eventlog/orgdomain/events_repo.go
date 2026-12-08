@@ -316,7 +316,7 @@ func (p RepoForked) check(d *Domain, ev eventlog.Event) error {
 	if _, err := d.repo(p.Source); err != nil {
 		return err
 	}
-	if !d.CanRead(ev.Actor, p.Source) {
+	if !d.CanReadOf(ev, p.Source) {
 		// Indistinguishable from a repository that doesn't exist.
 		return fmt.Errorf("%w: repository %q", eventlog.ErrReference, p.Source)
 	}
@@ -399,7 +399,7 @@ func (p RepoDeleted) apply(d *Domain, _ eventlog.Event) {
 	if r.ownerIsOrg {
 		for k, inst := range d.installations {
 			if strings.HasPrefix(k, fold(r.owner)+"/") {
-				delete(inst.repos, fold(r.name))
+				delete(inst.repos, r.id)
 			}
 		}
 	}
@@ -496,7 +496,7 @@ func (p CollaboratorRemoved) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if fold(ev.Actor) != fold(p.User) && !d.effective(ev.Actor, r).AtLeast(Admin) {
+	if fold(ev.Actor) != fold(p.User) && !d.acting(ev, r).AtLeast(Admin) {
 		return fmt.Errorf("%w: %q is not an admin of %s/%s", eventlog.ErrNotAllowed, ev.Actor, r.owner, r.name)
 	}
 	if _, ok := r.collaborators[fold(p.User)]; !ok {

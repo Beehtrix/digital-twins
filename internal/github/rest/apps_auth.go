@@ -137,11 +137,14 @@ func (h *Handler) setPermissionHeader(hd http.Header, op string, c auth.Credenti
 // installationGate answers, before the operation runs, what an installation
 // token may not do: an operation its permissions don't cover is GitHub's
 // 403 "Resource not accessible by integration" (believed); a private
-// repository outside the repositories it was narrowed to is a 404, as one it
-// can't see, and a write to a public one the 403; and an operation that lists across repositories is not
-// implemented for a narrowed token, whose narrowing the projection's lists
-// don't apply (backlog token-repository-narrowing). It reports whether it
-// answered.
+// repository it doesn't reach (another account's than its installation's,
+// or outside the repositories it was narrowed to: orgproj.Grant.Reaches) is
+// a 404, as one it can't see, and a write to a public one the 403. It
+// reports whether it answered.
+//
+// Lists across repositories need nothing here: the projection reads as the
+// token (orgproj.AccessKey), so they list only what it reaches (security
+// review H2 and H3).
 func (h *Handler) installationGate(w http.ResponseWriter, r *http.Request, x *exchange, path string) bool {
 	g := x.cred.Installation
 	if g == nil {
@@ -151,30 +154,23 @@ func (h *Handler) installationGate(w http.ResponseWriter, r *http.Request, x *ex
 		writeJSON(w, http.StatusForbidden, errorBody{Message: "Resource not accessible by integration", DocumentationURL: x.op.docs, Status: "403"})
 		return true
 	}
-	if !g.Narrowed() {
+	owner, name, ok := repoOfPath(x.op.path, path)
+	if !ok {
 		return false
 	}
-	if listsRepos(x.op.id) {
-		writeJSON(w, http.StatusNotImplemented, errorBody{
-			Message:          "not implemented: an installation token narrowed to repositories, on a list across repositories",
-			DocumentationURL: x.op.docs, Operation: x.op.id, Status: "501",
-		})
+	// Read as the token (r's context has it): a private repository it doesn't
+	// reach is not found, which the operation answers as its own 404.
+	repo, err := h.reader.Repo(r.Context(), x.viewer, owner+"/"+name)
+	switch {
+	case err != nil || g.Reaches(repo.Owner.Login, repo.ID):
+		return false
+	case repo.Visibility != orgdomain.Public:
+		writeJSON(w, http.StatusNotFound, errorBody{Message: msgNotFound, DocumentationURL: x.op.docs, Status: "404"})
 		return true
-	}
-	if owner, name, ok := repoOfPath(x.op.path, path); ok {
-		repo, err := h.reader.Repo(r.Context(), x.viewer, owner+"/"+name)
-		switch {
-		case err != nil || g.Reaches(repo.ID):
-			return false
-		case repo.Visibility != orgdomain.Public:
-			writeJSON(w, http.StatusNotFound, errorBody{Message: msgNotFound, DocumentationURL: x.op.docs, Status: "404"})
-			return true
-		case r.Method != http.MethodGet && r.Method != http.MethodHead:
-			// A public repository it may read but wasn't given (believed).
-			writeJSON(w, http.StatusForbidden, errorBody{Message: "Resource not accessible by integration", DocumentationURL: x.op.docs, Status: "403"})
-			return true
-		}
-		return false
+	case r.Method != http.MethodGet && r.Method != http.MethodHead:
+		// A public repository it may read but doesn't reach (believed).
+		writeJSON(w, http.StatusForbidden, errorBody{Message: "Resource not accessible by integration", DocumentationURL: x.op.docs, Status: "403"})
+		return true
 	}
 	return false
 }
@@ -191,17 +187,6 @@ func repoOfPath(template, path string) (string, string, bool) {
 	}
 	return unescapedPath(segs[1]), unescapedPath(segs[2]), true
 }
-
-// listsRepos reports whether an operation lists repositories of more than
-// one: what a narrowed token would see more of than it should.
-func listsRepos(id string) bool {
-	return slices.Contains(strings.Fields(listsReposOps), id)
-}
-
-// listsReposOps are the operations listsRepos names, one string so the IDs
-// are written once.
-const listsReposOps = `repos/list-for-org repos/list-for-user repos/list-forks teams/list-repos-in-org
-	activity/list-repos-starred-by-user activity/list-repos-watched-by-user`
 
 // botWrites is how each write treats an App (auth.BotWrite; a write not
 // listed refuses an App, the zero value). Believed, from GitHub's docs on

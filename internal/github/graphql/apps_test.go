@@ -2,6 +2,7 @@ package graphql
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
@@ -48,9 +49,9 @@ func TestAppNode(t *testing.T) {
 }
 
 // TestInstallationTokenNarrowedToRepositories: a token made for some of the
-// installation's repositories finds only those of the private ones, and a
-// list across repositories, which the projection doesn't narrow, is not
-// implemented (card 081, believed).
+// installation's repositories finds only those of the private ones, in a
+// lookup and in a list across repositories (card 081 and the security
+// review, believed).
 func TestInstallationTokenNarrowedToRepositories(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
@@ -60,8 +61,8 @@ func TestInstallationTokenNarrowedToRepositories(t *testing.T) {
 	f.ask("token:narrow", `{ repository(owner: "acme", name: "ops") { name } }`).
 		wantError(t, "NOT_FOUND", `["repository"]`, "Could not resolve to a Repository with the name 'acme/ops'.")
 	f.ask(world.AppBot, `{ repository(owner: "acme", name: "ops") { name } }`).want(t, `{"repository":{"name":"ops"}}`)
-	r := f.ask("token:narrow", `{ organization(login: "acme") { repositories(first: 5) { totalCount } } }`)
-	if len(r.Errors) != 1 || r.Errors[0]["type"] != "NOT_IMPLEMENTED" {
+	r := f.ask("token:narrow", `{ organization(login: "acme") { repositories(first: 20) { nodes { name } } } }`)
+	if len(r.Errors) != 0 || strings.Contains(r.Raw, `"ops"`) || !strings.Contains(r.Raw, `"api"`) {
 		t.Errorf("a list across repositories: %s", r.Raw)
 	}
 }

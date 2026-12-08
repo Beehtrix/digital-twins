@@ -117,7 +117,11 @@ func (s *service) command(x *exchange, v auth.Viewer, p eventlog.Payload, r refu
 	if !x.writeGated {
 		return fmt.Errorf("%w: %s", errUngated, x.op.id)
 	}
-	_, err := s.writer.Append(string(v), p)
+	c := x.cred // the event names the token's installation (Writer)
+	if c.Viewer != v {
+		c = auth.Credential{Viewer: v}
+	}
+	_, err := s.writer.Append(c, p)
 	if err == nil {
 		return nil
 	}

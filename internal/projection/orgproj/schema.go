@@ -27,7 +27,7 @@ import "slices"
 //     such a delete fails the tick. prproj's schema_test.go checks this over
 //     every module's tables.
 func schema() []string {
-	return slices.Concat(accountTables(), orgTables(), reposTable(), userTables(), socialTables(), repoTables(), appTables(), appAuthTables(), teamTables(), blockTables(), starTables(), invitationTables())
+	return slices.Concat(accountTables(), orgTables(), reposTable(), userTables(), socialTables(), repoTables(), appTables(), appAuthTables(), teamTables(), blockTables(), starTables(), invitationTables(), accessViews())
 }
 
 func accountTables() []string {
@@ -210,8 +210,14 @@ func repoTables() []string {
 		// viewer if it is public or the viewer has a row; an unknown or anonymous
 		// viewer has no rows and only sees public repositories. rank is
 		// orgdomain.Permission.Rank, so reads can compare. Derived.
+		//
+		// An installation token has rows of its own, under minus its
+		// installation_tokens.id (so actor_id has no reference): only its
+		// installation's repositories, narrowed as it was (systems.go
+		// tokenAccess). A read made with the token joins them instead of its
+		// bot's, which are every installation's (viewer_ids, AccessKey).
 		`CREATE TABLE repo_permissions (
-		actor_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
+		actor_id INTEGER NOT NULL,
 		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		permission TEXT NOT NULL CHECK (permission IN ('read', 'triage', 'write', 'maintain', 'admin')),
 		rank INTEGER NOT NULL,
@@ -219,6 +225,42 @@ func repoTables() []string {
 	) STRICT, WITHOUT ROWID`,
 		`CREATE INDEX repo_permissions_by_repo ON repo_permissions (repo_id, actor_id)`,
 	}
+}
+
+// accessViews are how a read finds the viewer it reads as (AccessKey): a
+// user's or bot's lowercase login, or "token <t>" for an installation
+// token's own reach (security review H2, M1 and M2).
+func accessViews() []string {
+	return []string{
+		// viewer_ids maps an access key to the actor_id of its rows in
+		// repo_permissions.
+		`CREATE VIEW viewer_ids (viewer_key, id) AS
+			SELECT login_key, id FROM actors WHERE kind IN ('User', 'Bot')
+			UNION ALL
+			SELECT 'token ' || token, -id FROM installation_tokens`,
+		// viewer_installations is each installation an access key acts
+		// through, with its organisation and the permissions it holds there:
+		// a bot's login every installation of its App, with the
+		// installation's permissions; a token its own installation's, capped
+		// at what the installation holds now and narrowed as it was
+		// (orgdomain.Capped).
+		`CREATE VIEW viewer_installations (viewer_key, installation_id, org_id, name, level) AS
+			SELECT b.login_key, i.id, i.org_id, p.name, p.level
+			FROM installations i JOIN actors b ON b.id = i.app_id AND b.kind = 'Bot'
+			JOIN installation_permissions p ON p.installation_id = i.id
+			UNION ALL
+			SELECT 'token ' || it.token, i.id, i.org_id, p.name,
+				CASE WHEN tp.level IS NULL OR ` + levelRankOf("tp.level") + ` >= ` + levelRankOf("p.level") + ` THEN p.level ELSE tp.level END
+			FROM installation_tokens it JOIN installations i ON i.id = it.installation_id
+			JOIN installation_permissions p ON p.installation_id = i.id
+			LEFT JOIN installation_token_permissions tp ON tp.token = it.token AND tp.name = p.name
+			WHERE NOT it.permissions_told OR tp.name IS NOT NULL`,
+	}
+}
+
+// levelRankOf is SQL for orgdomain.LevelRank of a level column.
+func levelRankOf(col string) string {
+	return `(CASE ` + col + ` WHEN 'read' THEN 1 WHEN 'write' THEN 2 WHEN 'admin' THEN 3 ELSE 0 END)`
 }
 
 func appTables() []string {

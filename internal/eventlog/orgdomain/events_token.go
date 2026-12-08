@@ -131,7 +131,7 @@ func (p TokenIssued) checkInstallationToken(d *Domain, ev eventlog.Event) error 
 		if !d.RepoExists(in.org + "/" + name) {
 			return fmt.Errorf("%w: repository %s/%s", eventlog.ErrReference, in.org, name)
 		}
-		if in.selection == SelectionSelected && !in.repos[fold(name)] {
+		if in.selection == SelectionSelected && !in.repos[d.repos[fold(in.org+"/"+name)].id] {
 			return fmt.Errorf("%w: %s/%s is not in the installation", eventlog.ErrNotAllowed, in.org, name)
 		}
 	}

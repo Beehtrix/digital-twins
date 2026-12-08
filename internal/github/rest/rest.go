@@ -58,7 +58,7 @@ type Random interface {
 // checked by the domains and applied to the projection before it returns, or
 // the domain's refusal. write.go is how an operation uses it.
 type Writer interface {
-	Append(actor string, p eventlog.Payload) (eventlog.Event, error)
+	Append(c orgproj.Credential, p eventlog.Payload) (eventlog.Event, error)
 }
 
 // Handler is the REST API as an http.Handler.

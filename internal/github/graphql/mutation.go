@@ -36,7 +36,7 @@ import (
 
 // Writer is the one append function as a mutation reaches it (twin.Writer).
 type Writer interface {
-	Append(actor string, p eventlog.Payload) (eventlog.Event, error)
+	Append(c orgproj.Credential, p eventlog.Payload) (eventlog.Event, error)
 }
 
 // typeUnprocessable is GitHub's error type for a mutation whose input the
@@ -146,7 +146,7 @@ func (r *Resolver) command(ctx context.Context, field string, p eventlog.Payload
 	if r.writer == nil {
 		return fmt.Errorf("%w: %s", errNoWriter, field)
 	}
-	_, err := r.writer.Append(string(viewerOf(ctx)), p)
+	_, err := r.writer.Append(auth.CredentialFrom(ctx), p)
 	if err == nil {
 		return nil
 	}

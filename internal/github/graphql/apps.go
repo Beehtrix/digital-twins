@@ -3,7 +3,9 @@ package graphql
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"strconv"
+	"strings"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
 
@@ -25,6 +27,13 @@ const (
 	permMembers = "members"
 )
 
+// The permission sets fields and types need.
+var (
+	needMembers       = auth.Permissions{{permMembers: levelRead}}                            //nolint:gochecknoglobals // a constant set
+	needPulls         = auth.Permissions{{"pull_requests": levelRead}}                        //nolint:gochecknoglobals // a constant set
+	needIssuesOrPulls = auth.Permissions{{"issues": levelRead}, {"pull_requests": levelRead}} //nolint:gochecknoglobals // a constant set
+)
+
 // fieldPermissions are the installation permissions a field needs, any one
 // set of which will do, as REST's accepted_permissions.txt has them for the
 // operations that read the same: a field not listed needs none beyond
@@ -32,32 +41,43 @@ const (
 func fieldPermissions(coord string) auth.Permissions {
 	switch coord {
 	case "Repository.pullRequests", "Repository.pullRequest":
-		return auth.Permissions{{"pull_requests": levelRead}}
+		return needPulls
 	case "Repository.labels":
-		return auth.Permissions{{"issues": levelRead}, {"pull_requests": levelRead}}
+		return needIssuesOrPulls
 	case "Organization.membersWithRole", "Organization.pendingMembers", "Organization.teams", "Organization.team":
-		return auth.Permissions{{permMembers: levelRead}}
+		return needMembers
 	}
 	return nil
 }
 
-// acrossRepositories are the fields that reach repositories other than one
-// named, which a token narrowed to some repositories would see too many of:
-// "not implemented" for such a token, as on REST.
-func acrossRepositories(coord string) bool {
-	switch coord {
-	case "Organization.repositories", "User.repositories", "Repository.forks", "Query.node", "Query.nodes",
-		"User.starredRepositories", "User.watching", "Team.repositories":
-		return true
+// typePermissions are the installation permissions an object of a GraphQL
+// type needs, whichever field reached it (security review M2: node(id:), a
+// team's members, a pull request's comments): a team and its connections
+// members=read, a pull request and its parts pull_requests=read, a label or
+// an issue comment issues=read or pull_requests=read, as REST's operations
+// reading the same accept (accepted_permissions.txt). Believed, as
+// fieldPermissions.
+func typePermissions(typeName string) auth.Permissions {
+	switch {
+	case strings.HasPrefix(typeName, "Team"):
+		return needMembers
+	case strings.HasPrefix(typeName, "PullRequest"):
+		return needPulls
+	case strings.HasPrefix(typeName, "Label"), strings.HasPrefix(typeName, "IssueComment"):
+		return needIssuesOrPulls
 	}
-	return false
+	return nil
 }
 
 // installationGate decides a field for an installation token before it
 // resolves: GitHub's FORBIDDEN (with the rest of the data, as for any field
-// error) for one its permissions don't cover, and "not implemented" for a
-// list across repositories with a token narrowed to some. It returns nil to
-// let the field resolve, then reachable checks what it resolved to.
+// error) for one its permissions don't cover. It returns nil to let the
+// field resolve, then reachable checks what it resolved to.
+//
+// Lists across repositories (Organization.repositories, Query.search,
+// Query.node and the rest) need nothing here: the projection reads as the
+// token (orgproj.AccessKey), so a list holds only repositories of its
+// installation's account that it was narrowed to (security review H2, H3).
 func installationGate(ctx context.Context, coord string) error {
 	g := auth.CredentialFrom(ctx).Installation
 	if g == nil {
@@ -66,18 +86,28 @@ func installationGate(ctx context.Context, coord string) error {
 	if sets := fieldPermissions(coord); !sets.Permits(g.Permissions) {
 		return forbidden("Resource not accessible by integration")
 	}
-	if g.Narrowed() && acrossRepositories(coord) {
-		return notImplementedArg(coord + " with an installation token narrowed to repositories")
-	}
 	return nil
 }
 
-// reachable is a resolved value as a narrowed token may have it: a private
-// repository outside its repositories is NOT_FOUND, as one it can't see.
+// reachable is a resolved value as an installation token may have it: an
+// object whose type needs a permission the token lacks is FORBIDDEN
+// (typePermissions; a list holding one is too), and a private repository it
+// doesn't reach NOT_FOUND, as one it can't see (the projection's reads
+// already hide one; this is the check on what came back).
 func reachable(ctx context.Context, v any) (any, error) {
 	g := auth.CredentialFrom(ctx).Installation
+	if g == nil || v == nil {
+		return v, nil
+	}
+	if _, denied := deniedType(v, g.Permissions); denied {
+		return nil, forbidden("Resource not accessible by integration")
+	}
 	repo, ok := v.(*model.Repository)
-	if !g.Narrowed() || !ok || repo == nil || !repo.IsPrivate || repo.DatabaseID == nil || g.Reaches(int64(*repo.DatabaseID)) {
+	if !ok || repo == nil || !repo.IsPrivate || repo.DatabaseID == nil {
+		return v, nil
+	}
+	owner, _, _ := strings.Cut(repo.NameWithOwner, "/")
+	if g.Reaches(owner, int64(*repo.DatabaseID)) {
 		return v, nil
 	}
 	fc := gqlgen.GetFieldContext(ctx)
@@ -89,6 +119,33 @@ func reachable(ctx context.Context, v any) (any, error) {
 		}
 	}
 	return nil, notFound("Could not resolve to a Repository.")
+}
+
+// deniedType is the GraphQL type of v (an object, or a list's element)
+// whose typePermissions have doesn't satisfy, if there is one. Only objects
+// (pointers to model structs) are asked: an enum named for a type
+// (PullRequestMergeMethod on a repository) is the field's, not the
+// object's.
+func deniedType(v any, have map[string]string) (string, bool) {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Slice {
+		for i := range rv.Len() {
+			if el := rv.Index(i); el.IsValid() && (el.Kind() != reflect.Interface || !el.IsNil()) {
+				if name, ok := deniedType(el.Interface(), have); ok {
+					return name, true
+				}
+			}
+		}
+		return "", false
+	}
+	if rv.Kind() != reflect.Pointer || rv.IsNil() || rv.Elem().Kind() != reflect.Struct {
+		return "", false
+	}
+	name := rv.Elem().Type().Name()
+	if !typePermissions(name).Permits(have) {
+		return name, true
+	}
+	return "", false
 }
 
 // appNode is node(id:) of an App ("A_"): seen by the App's bot and its

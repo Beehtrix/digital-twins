@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
@@ -43,7 +44,8 @@ type Grant struct {
 	// Selection is the installation's repository selection, "all" or
 	// "selected".
 	Selection string
-	// Permissions are the token's: what it was narrowed to, or the
+	// Permissions are the token's: what it was narrowed to, each capped at
+	// what the installation holds now (orgdomain.Capped), or the
 	// installation's as they are now.
 	Permissions map[string]string
 	// Repos are the IDs of the repositories the token was narrowed to; nil if
@@ -56,13 +58,52 @@ type Grant struct {
 // Narrowed reports whether the token was narrowed to some repositories.
 func (g *Grant) Narrowed() bool { return g != nil && g.Repos != nil }
 
-// Reaches reports whether the token was narrowed to include the repository
-// (a token that wasn't narrowed reaches every one its installation does).
-func (g *Grant) Reaches(repoID int64) bool {
-	if !g.Narrowed() {
+// Reaches reports whether the token may act on the repository: one of its
+// installation's organisation, and one it was narrowed to if it was (a
+// token that wasn't narrowed reaches every one its installation does). A
+// token is bounded by its own installation's account, though its bot is
+// one actor for all its App's installations (security review H2). A nil
+// grant (not an installation token) reaches every repository.
+func (g *Grant) Reaches(owner string, repoID int64) bool {
+	switch {
+	case g == nil:
+		return true
+	case key(owner) != key(g.Org):
+		return false
+	case !g.Narrowed():
 		return true
 	}
 	return slices.Contains(g.Repos, repoID)
+}
+
+type credentialKey struct{}
+
+// WithCredential returns ctx carrying the request's credential, which
+// internal/github/auth puts there (auth.WithCredential) and reads take
+// their AccessKey from.
+func WithCredential(ctx context.Context, c Credential) context.Context {
+	return context.WithValue(ctx, credentialKey{}, c)
+}
+
+// CredentialFrom is the credential in ctx: the zero one (anonymous) if
+// there is none.
+func CredentialFrom(ctx context.Context) Credential {
+	c, _ := ctx.Value(credentialKey{}).(Credential)
+	return c
+}
+
+// AccessKey is what a read binds to say who reads (ViewerJoin, and the
+// installation checks of member and team reads): the viewer's lowercase
+// login, or for a read as the caller with an installation token, the
+// token's own key, so it reaches only its installation's account, narrowed
+// as it was, with its permissions as they hold now (security review H2, M1
+// and M2). A read as anyone else (another viewer, or a bot known by login
+// only) reads as that login.
+func AccessKey(ctx context.Context, v Viewer) string {
+	if c := CredentialFrom(ctx); c.Installation != nil && key(string(c.Viewer)) == key(string(v)) {
+		return "token " + c.Installation.Token
+	}
+	return key(string(v))
 }
 
 // ViewerForToken is who a bearer token acts as: the holder's login, as the
@@ -152,13 +193,15 @@ func (x tokenRow) grant(ctx context.Context, db projection.Querier, token string
 		}
 		g.ExpiresAt = &at
 	}
-	permsQuery := `SELECT name, level FROM installation_permissions WHERE installation_id = ? ORDER BY name`
-	var permsArg any = g.Installation
-	if x.permsT.Bool {
-		permsQuery, permsArg = `SELECT name, level FROM installation_token_permissions WHERE token = ? ORDER BY name`, token
-	}
-	if g.Permissions, err = levels(ctx, db, permsQuery, permsArg); err != nil {
+	if g.Permissions, err = levels(ctx, db, `SELECT name, level FROM installation_permissions WHERE installation_id = ? ORDER BY name`, g.Installation); err != nil {
 		return nil, err
+	}
+	if x.permsT.Bool {
+		told, err := levels(ctx, db, `SELECT name, level FROM installation_token_permissions WHERE token = ? ORDER BY name`, token)
+		if err != nil {
+			return nil, err
+		}
+		g.Permissions = orgdomain.Capped(told, g.Permissions)
 	}
 	if x.reposT.Bool {
 		g.Repos, err = queryAll(ctx, db, func(rows *sql.Rows) (int64, error) {

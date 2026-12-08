@@ -30,7 +30,10 @@ type Team struct {
 	CreatedAt, UpdatedAt time.Time
 	// MembersCount counts the team's own members and ReposCount its own
 	// repositories, not its child teams' (believed: GitHub's members_count
-	// and repos_count; the one capture is a new team, 1 and 0).
+	// and repos_count; the one capture is a new team, 1 and 0). ReposCount
+	// counts every one, private ones the viewer can't read included, as
+	// docs/domain.md "Repositories" says (believed: GitHub's counts are the
+	// team's, not the viewer's; only someone who sees the team sees it).
 	MembersCount, ReposCount int
 	// ViewerRole is the viewer's role in the team itself, "" if they aren't
 	// in it. ViewerIsOwner is true for an owner of the organisation.
@@ -61,21 +64,21 @@ const (
 			AND vo.user_id = ` + viewerUser + `)`
 	teamFrom = `FROM teams t JOIN actors o ON o.id = t.org_id`
 
-	// teamVisible keeps the teams t the viewer may see, two binds of the
-	// viewer: an owner sees every team of the organisation, a member every
-	// closed team and the secret teams they are in, and an App's bot with
-	// the members permission every team (believed, from GitHub's docs on team
-	// visibility: "Visible teams can be viewed and @mentioned by every
-	// organization member", secret ones "only by the people on the team and
-	// people with owner permissions"; an App's from its members permission,
-	// which covers teams). Nobody else sees any.
+	// teamVisible keeps the teams t the viewer may see, two binds: the
+	// viewer's login, and its AccessKey. An owner sees every team of the
+	// organisation, a member every closed team and the secret teams they are
+	// in, and an App's installation token every team of its installation's
+	// organisation if it has the members permission (believed, from GitHub's
+	// docs on team visibility: "Visible teams can be viewed and @mentioned by
+	// every organization member", secret ones "only by the people on the
+	// team and people with owner permissions"; an App's from its members
+	// permission, which covers teams; the token's permissions, not its
+	// installation's: security review M2). Nobody else sees any.
 	teamVisible = `(EXISTS (SELECT 1 FROM memberships vm WHERE vm.org_id = t.org_id AND vm.state = 'active'
 			AND vm.user_id = ` + viewerUser + ` AND (vm.role = 'admin' OR t.privacy = 'closed'
 				OR EXISTS (SELECT 1 FROM team_members tv WHERE tv.team_id = t.id AND tv.user_id = vm.user_id)))
-		OR EXISTS (SELECT 1 FROM installations i
-			JOIN installation_permissions ip ON ip.installation_id = i.id AND ip.name = 'members'
-			JOIN actors b ON b.id = i.app_id AND b.kind = 'Bot'
-			WHERE i.org_id = t.org_id AND b.login_key = ?))`
+		OR EXISTS (SELECT 1 FROM viewer_installations vi
+			WHERE vi.viewer_key = ? AND vi.org_id = t.org_id AND vi.name = 'members'))`
 )
 
 // descendants is a team and every team under it, one bind: the team's ID.
@@ -86,7 +89,10 @@ const descendants = `(WITH RECURSIVE sub (id) AS (SELECT ? UNION ALL SELECT c.id
 const ancestors = `(WITH RECURSIVE up (id) AS (SELECT ? UNION ALL SELECT p.parent_id FROM teams p JOIN up ON p.id = up.id
 	WHERE p.parent_id IS NOT NULL) SELECT id FROM up)`
 
-func teamArgs(v Viewer) []any { return []any{key(string(v)), key(string(v))} }
+// teamColumnArgs are teamColumns' two binds, and teamArgs teamVisible's.
+func teamColumnArgs(v Viewer) []any { return []any{key(string(v)), key(string(v))} }
+
+func teamArgs(ctx context.Context, v Viewer) []any { return []any{key(string(v)), AccessKey(ctx, v)} }
 
 func scanTeam(scan func(dest ...any) error, extra ...any) (Team, error) {
 	var (
@@ -121,8 +127,8 @@ func scanTeam(scan func(dest ...any) error, extra ...any) (Team, error) {
 // teamList runs a paginated listing of teams t.
 func (r *Reader) teamList(ctx context.Context, v Viewer, what string, conds []string, args []any, page projection.PageArgs) (projection.Paged[Team], error) {
 	spec := projection.Spec[Team]{
-		Select: teamColumns, SelectArgs: teamArgs(v), From: teamFrom,
-		Where: append(conds, teamVisible), Args: append(args, teamArgs(v)...),
+		Select: teamColumns, SelectArgs: teamColumnArgs(v), From: teamFrom,
+		Where: append(conds, teamVisible), Args: append(args, teamArgs(ctx, v)...),
 		ID: teamIDColumn, Page: page,
 		Scan: func(scan func(dest ...any) error) (Team, error) { return scanTeam(scan) },
 	}
@@ -143,7 +149,7 @@ func (r *Reader) team(ctx context.Context, v Viewer, what, cond string, args ...
 	if err != nil {
 		return Team{}, fmt.Errorf("read team: %w", err)
 	}
-	all := append(append(teamArgs(v), args...), teamArgs(v)...)
+	all := append(append(teamColumnArgs(v), args...), teamArgs(ctx, v)...)
 	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (Team, error) { return scanTeam(rows.Scan) },
 		`SELECT `+teamColumns+` `+teamFrom+` WHERE `+cond+` AND `+teamVisible, all...)
 	if err != nil {
@@ -215,8 +221,8 @@ func (r *Reader) Teams(ctx context.Context, v Viewer, org string, q TeamQuery) (
 		}
 	}
 	spec := projection.Spec[Team]{
-		Select: teamColumns, SelectArgs: teamArgs(v), From: teamFrom,
-		Where: append(conds, teamVisible), Args: append(args, teamArgs(v)...),
+		Select: teamColumns, SelectArgs: teamColumnArgs(v), From: teamFrom,
+		Where: append(conds, teamVisible), Args: append(args, teamArgs(ctx, v)...),
 		ID: teamIDColumn, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (Team, error) { return scanTeam(scan) },
 	}
@@ -416,7 +422,7 @@ func (r *Reader) TeamRepos(ctx context.Context, v Viewer, t Team, page projectio
 	spec := projection.Spec[TeamRepo]{
 		Select: repoColumns + `, tr.permission`,
 		From:   `FROM team_repos tr JOIN repos r ON r.id = tr.repo_id JOIN actors o ON o.id = r.owner_id` + ViewerJoin,
-		Where:  []string{`tr.team_id = ?`, repoVisible}, Args: []any{key(string(v)), t.ID},
+		Where:  []string{`tr.team_id = ?`, repoVisible}, Args: []any{AccessKey(ctx, v), t.ID},
 		ID: "r.id", Page: page,
 		Scan: func(scan func(dest ...any) error) (TeamRepo, error) {
 			var perm string
@@ -490,9 +496,9 @@ func (r *Reader) RepoTeams(ctx context.Context, v Viewer, fullName string, page 
 		return projection.Paged[RepoTeam]{}, fmt.Errorf("%w: teams of %q", ErrNotFound, fullName)
 	}
 	spec := projection.Spec[RepoTeam]{
-		Select: teamColumns + `, tr.permission`, SelectArgs: teamArgs(v),
+		Select: teamColumns + `, tr.permission`, SelectArgs: teamColumnArgs(v),
 		From:  `FROM team_repos tr JOIN teams t ON t.id = tr.team_id JOIN actors o ON o.id = t.org_id`,
-		Where: []string{`tr.repo_id = ?`, teamVisible}, Args: append([]any{repo.ID}, teamArgs(v)...),
+		Where: []string{`tr.repo_id = ?`, teamVisible}, Args: append([]any{repo.ID}, teamArgs(ctx, v)...),
 		ID: teamIDColumn, Page: page,
 		Scan: func(scan func(dest ...any) error) (RepoTeam, error) {
 			var perm string

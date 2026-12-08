@@ -103,6 +103,8 @@ One event per line, keys in this order:
 }
 ```
 
+An event an App's bot made with an installation token also has `"installation"` (after `"actor"`): the installation it acted through, its `app_installed` sequence (`Event.Installation`). The domains bound the bot's reach by it: a token acts for its own installation's organisation only, though its bot is one actor for every installation of its App (`orgdomain.CheckActing`, `botPermission`). The API's append function (`twin.Writer.Append`) takes the request's credential and fills it in, so no handler can leave it out; a seeded bot event without it may act through any installation of its App, as before.
+
 `Save` is deterministic: the same log gives the same bytes. Optional payload fields (a pointer, or `omitempty`) are left out when unset; a pointer means "this field changes".
 
 ## Writes
@@ -112,7 +114,7 @@ A write endpoint is a command handler ([decision](writes-now.md)). It runs insid
 1. **Authenticate and find the viewer**, as a read does. Credentials are checked before the route's rules, as on GitHub.
 2. **Check permission per viewer** against the projection, with GitHub's answers: a repository the caller can't see is a 404, not a 403; one it sees but may not change is a 403 (or the operation's own 404 where GitHub gives one). A token's scopes and an App's permissions limit it too ([server](server.md#token-scopes)).
 3. **Validate** the body and state. A failure is a 422 in GitHub's shape (`message`, `errors` with `resource`, `field`, `code`, `documentation_url`), a malformed body a 400, a conflict (a name taken, a stale `sha`) the status GitHub gives. Check in the domain's `Check`, so a seed that does the same thing is refused the same way.
-4. **Append one event** through the one append function, with the caller as its actor and the clock's now as its time. It records the cause ("comment posted"), never the effect; derived fields (`updated_at`, counts) come from the projection. A write that changes several things is still one event; a handler never writes SQLite.
+4. **Append one event** through the one append function, with the caller as its actor (and an installation token's installation, from the credential) and the clock's now as its time. It records the cause ("comment posted"), never the effect; derived fields (`updated_at`, counts) come from the projection. A write that changes several things is still one event; a handler never writes SQLite.
 5. **Answer from the projection** after the tick, so the body is what a read would return a moment later. Status codes follow GitHub's (201 for a create with a `Location` header, 200, 204 for a delete, 202 where GitHub accepts and works later). A GraphQL mutation answers with its payload from the same projection.
 6. **Secondary rate limits** are not simulated from load. A write counts against the primary budget like a read; a secondary limit comes only from a [scripted fault](faults.md), which fires before the handler and so appends nothing.
 

@@ -168,8 +168,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // serve runs holding the twin.
 func (h *Handler) serve(w *buffer, r *http.Request, req Request, service string, body []byte) error {
-	ctx := r.Context()
-	c, err := h.viewer(ctx, r)
+	c, err := h.viewer(r.Context(), r)
+	ctx := auth.WithCredential(r.Context(), c) // the projection reads as the token reaches
 	v := c.Viewer
 	if errors.Is(err, auth.ErrBadCredentials) {
 		w.Header().Set("WWW-Authenticate", `Basic realm="GitHub"`)
@@ -237,15 +237,16 @@ var contentsRead = auth.Permissions{{"contents": "read"}} //nolint:gochecknoglob
 
 // reaches reports whether the credential may clone a repository its viewer
 // can see (card 081): an installation token needs contents=read for a
-// private repository, and one narrowed to some repositories reaches only
-// those of the private ones; a public repository is anyone's to clone.
+// private repository, which must be its installation's and one it was
+// narrowed to (the projection's read already hides any other, as the
+// token's: auth.WithCredential); a public repository is anyone's to clone.
 // Believed: not captured.
 func reaches(c auth.Credential, repo orgproj.Repo) bool {
 	g := c.Installation
 	if g == nil || repo.Visibility == orgdomain.Public {
 		return true
 	}
-	return contentsRead.Permits(g.Permissions) && g.Reaches(repo.ID)
+	return contentsRead.Permits(g.Permissions) && g.Reaches(repo.Owner.Login, repo.ID)
 }
 
 // notFound answers a repository the viewer can't see as GitHub does one that

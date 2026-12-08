@@ -24,7 +24,10 @@ type App struct {
 	// PublicKey is the PEM of its JWT key, nil if it has none.
 	PublicKey *string
 	// Permissions are what it asks of an installation; nil if not told.
-	Permissions          map[string]string
+	Permissions map[string]string
+	// Public is true for a public App: anyone sees it, and any
+	// organisation may install it.
+	Public               bool
 	CreatedAt, UpdatedAt time.Time
 }
 
@@ -40,7 +43,7 @@ type Installation struct {
 }
 
 const appColumns = `ap.id, ap.slug, ap.name, ap.description, o.id, o.kind, o.login, d.client_id, d.url, d.public_key,
-	d.permissions_told, ap.created_at, ap.updated_at`
+	d.permissions_told, d.public, ap.created_at, ap.updated_at`
 
 const appFrom = ` FROM apps ap JOIN actors o ON o.id = ap.owner_id JOIN app_details d ON d.app_id = ap.id`
 
@@ -58,7 +61,7 @@ func (r *Reader) apps(ctx context.Context, cond string, args ...any) ([]App, err
 		var desc, url, key sql.NullString
 		var created, updated string
 		if err := rows.Scan(&x.a.ID, &x.a.Slug, &x.a.Name, &desc, &x.a.Owner.ID, &x.a.Owner.Kind, &x.a.Owner.Login,
-			&x.a.ClientID, &url, &key, &x.told, &created, &updated); err != nil {
+			&x.a.ClientID, &url, &key, &x.told, &x.a.Public, &created, &updated); err != nil {
 			return x, scanErr(err)
 		}
 		x.a.Description, x.a.URL, x.a.PublicKey = nullable(desc), nullable(url), nullable(key)
@@ -219,12 +222,16 @@ func one[T any](rows []T, err error) (T, error) {
 }
 
 // SeesApp reports whether the viewer may see the App (GET /apps/{slug},
-// GraphQL's node). The twin's Apps are all private, installable only on
-// their owner, and GitHub hides one from everyone else (test org, observed
-// by hand: 404). Believed: the App itself (its bot: a JWT or an installation
-// token) and its owner (the user, or an owner of the organisation) see it.
+// GraphQL's node). A private App (the default) installs only on its owner,
+// and GitHub hides one from everyone else (test org, observed by hand: 404).
+// Believed: the App itself (its bot: a JWT or an installation token) and its
+// owner (the user, or an owner of the organisation) see it; and anyone sees
+// a public one (GitHub's docs: GET /apps/{app_slug} needs no authentication
+// for a public App).
 func (r *Reader) SeesApp(ctx context.Context, v Viewer, a App) (bool, error) {
 	switch {
+	case a.Public:
+		return true, nil
 	case v == "":
 		return false, nil
 	case key(string(v)) == key(a.Slug+"[bot]"):

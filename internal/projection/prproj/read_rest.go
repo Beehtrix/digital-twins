@@ -176,7 +176,7 @@ func (e *env) visibleRepo(ctx context.Context, repo string) (int64, error) {
 	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (int64, error) {
 		var id int64
 		return id, scanErr(rows.Scan(&id))
-	}, `SELECT r.id FROM repos r`+orgproj.ViewerJoin+` WHERE r.full_name_key = ? AND`+orgproj.RepoVisible, orgproj.ViewerKey(e.v), strings.ToLower(repo))
+	}, `SELECT r.id FROM repos r`+orgproj.ViewerJoin+` WHERE r.full_name_key = ? AND`+orgproj.RepoVisible, orgproj.AccessKey(ctx, e.v), strings.ToLower(repo))
 	if err != nil {
 		return 0, err
 	}

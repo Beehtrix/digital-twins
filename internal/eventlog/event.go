@@ -77,6 +77,11 @@ type Event struct {
 	// Actor is the login of who caused the event: a user, an App's bot
 	// ("slug[bot]"), or the harness for causes that are GitHub's own.
 	Actor string
+	// Installation is, for an event an App's bot caused with an installation
+	// access token, the installation it acted through (the sequence of its
+	// app_installed); 0 otherwise. The domains bound the bot's reach by it:
+	// a token acts for its own installation's account only.
+	Installation int64
 	// Payload is the cause. Its EventType is the event's type.
 	Payload Payload
 }
@@ -92,6 +97,9 @@ func (e Event) Type() Type { return e.Payload.EventType() }
 type Draft struct {
 	// Actor is required.
 	Actor string
+	// Installation is optional: the installation a bot acted through
+	// (Event.Installation).
+	Installation int64
 	// At is optional: the zero time asks the log to stamp the event from its
 	// clock. A seed file or a builder sets it to give the event a fixed date;
 	// a date after the clock's now schedules the event until the clock gets there.

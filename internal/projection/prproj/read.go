@@ -531,7 +531,7 @@ func (r *Reader) onePull(ctx context.Context, v Viewer, cond, what string, args 
 		return Pull{}, err
 	}
 	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (pullRow, error) { return scanPull(rows.Scan) },
-		`SELECT `+pullColumns+` `+pullFrom+` WHERE `+orgproj.RepoVisible+` AND `+cond, append([]any{orgproj.ViewerKey(v)}, args...)...)
+		`SELECT `+pullColumns+` `+pullFrom+` WHERE `+orgproj.RepoVisible+` AND `+cond, append([]any{orgproj.AccessKey(ctx, v)}, args...)...)
 	if err != nil {
 		return Pull{}, err
 	}
@@ -632,7 +632,7 @@ func (r *Reader) Pulls(ctx context.Context, v Viewer, repo string, q PullQuery) 
 	}
 	filters, filterArgs := q.filters()
 	conds := append([]string{orgproj.RepoVisible, `p.repo_id = ?`}, filters...)
-	args := append([]any{orgproj.ViewerKey(v), repoID}, filterArgs...)
+	args := append([]any{orgproj.AccessKey(ctx, v), repoID}, filterArgs...)
 	spec := projection.Spec[pullRow]{
 		Select: pullColumns, From: pullFrom, Where: conds, Args: args, ID: "p.id",
 		Descending: q.Descending, Page: q.Page, Scan: scanPull,
@@ -664,7 +664,7 @@ func (e *env) requirePull(ctx context.Context, pullID int64) (PullRef, error) {
 	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (PullRef, error) {
 		var ref PullRef
 		return ref, scanErr(rows.Scan(&ref.ID, &ref.RepoID, &ref.Repo, &ref.Number))
-	}, `SELECT p.id, p.repo_id, o.login || '/' || r.name, p.number `+pullFrom+` WHERE `+orgproj.RepoVisible+` AND p.id = ?`, orgproj.ViewerKey(e.v), pullID)
+	}, `SELECT p.id, p.repo_id, o.login || '/' || r.name, p.number `+pullFrom+` WHERE `+orgproj.RepoVisible+` AND p.id = ?`, orgproj.AccessKey(ctx, e.v), pullID)
 	if err != nil {
 		return PullRef{}, err
 	}

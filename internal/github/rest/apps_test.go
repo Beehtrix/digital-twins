@@ -209,8 +209,13 @@ func TestInstallationTokenNarrowing(t *testing.T) {
 		t.Errorf("X-Accepted-GitHub-Permissions %q", got)
 	}
 	wantStatus(t, f.get(world.AppBot, "/orgs/acme/members"), http.StatusOK, "")
-	// A list across repositories isn't narrowed by the projection.
-	wantStatus(t, f.get(tok, "/orgs/acme/repos"), http.StatusNotImplemented, "")
+	// A list across repositories holds only what the token reaches (the
+	// projection reads as the token: security review H3).
+	r = f.get(tok, "/orgs/acme/repos")
+	wantStatus(t, r, http.StatusOK, "")
+	if strings.Contains(r.Raw, `"acme/ops"`) || !strings.Contains(r.Raw, `"acme/api"`) {
+		t.Errorf("a narrowed token's list of acme's repositories: %.300s", r.Raw)
+	}
 }
 
 // TestInstallationTokenExpires: an hour on the simulated clock, then 401.

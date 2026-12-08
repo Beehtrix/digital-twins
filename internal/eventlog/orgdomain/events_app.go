@@ -31,6 +31,12 @@ const (
 // "write" or "admin"): no installation may hold more. An App told without
 // URL or Permissions can't be served where GitHub shows them (GET /app),
 // which answers "not implemented" rather than invent them.
+//
+// Public makes it a public App, which any organisation's owner may install
+// and anyone may see; an App is private unless told (GitHub's default), and
+// a private App installs only on the account that owns it (believed,
+// GitHub's docs: "Private GitHub Apps can only be installed on the account
+// that owns the app").
 type AppRegistered struct {
 	Slug        string `json:"slug"`
 	Name        string `json:"name"`
@@ -41,6 +47,7 @@ type AppRegistered struct {
 	URL         string            `json:"url,omitempty"`
 	PublicKey   string            `json:"public_key,omitempty"`
 	Permissions map[string]string `json:"permissions,omitempty"`
+	Public      bool              `json:"public,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -91,7 +98,7 @@ func (p AppRegistered) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p AppRegistered) apply(d *Domain, ev eventlog.Event) {
-	a := &app{slug: p.Slug, owner: p.Owner, id: ev.Seq, clientID: p.ClientID}
+	a := &app{slug: p.Slug, owner: p.Owner, id: ev.Seq, clientID: p.ClientID, public: p.Public}
 	if p.Permissions != nil {
 		a.permissions = maps.Clone(p.Permissions)
 	}
@@ -126,8 +133,12 @@ func (p AppInstalled) check(d *Domain, ev eventlog.Event) error {
 	if _, err := d.requireOwner(p.Org, ev); err != nil {
 		return err
 	}
-	if d.apps[fold(p.App)] == nil {
+	a := d.apps[fold(p.App)]
+	if a == nil {
 		return fmt.Errorf("%w: App %q", eventlog.ErrReference, p.App)
+	}
+	if !a.public && fold(a.owner) != fold(p.Org) {
+		return fmt.Errorf("%w: %s is a private App of %s, which only its owner may install", eventlog.ErrNotAllowed, a.slug, a.owner)
 	}
 	if d.installations[installKey(p.Org, p.App)] != nil {
 		return fmt.Errorf("%w: %s is already installed on %s", eventlog.ErrExists, p.App, p.Org)
@@ -136,7 +147,7 @@ func (p AppInstalled) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p AppInstalled) apply(d *Domain, ev eventlog.Event) {
-	in := newInstallation(p.Selection, p.Repos, p.Permissions)
+	in := d.newInstallation(p.Org, p.Selection, p.Repos, p.Permissions)
 	in.id, in.org, in.app = ev.Seq, p.Org, p.App
 	d.installations[installKey(p.Org, p.App)] = in
 }
@@ -166,7 +177,7 @@ func (p AppInstallationChanged) check(d *Domain, ev eventlog.Event) error {
 
 func (p AppInstallationChanged) apply(d *Domain, _ eventlog.Event) {
 	old := d.installations[installKey(p.Org, p.App)]
-	in := newInstallation(p.Selection, p.Repos, p.Permissions)
+	in := d.newInstallation(p.Org, p.Selection, p.Repos, p.Permissions)
 	in.id, in.org, in.app = old.id, old.org, old.app
 	d.installations[installKey(p.Org, p.App)] = in
 }
@@ -262,10 +273,33 @@ func Within(perms, grant map[string]string) (string, bool) {
 	return "", true
 }
 
-func newInstallation(sel Selection, repos []string, perms map[string]string) *installation {
-	in := &installation{selection: sel, repos: map[string]bool{}, permissions: map[string]string{}}
+// Capped is a narrowed token's permissions as they hold now: each at most
+// what the installation holds at present, and gone if it holds none (M1 of
+// the security review: an installation that loses a permission takes it
+// from the tokens already made; believed, GitHub's docs: a token has the
+// installation's permissions, which it may only narrow).
+func Capped(token, installation map[string]string) map[string]string {
+	out := make(map[string]string, len(token))
+	for _, name := range slices.Sorted(maps.Keys(token)) {
+		have, level := installation[name], token[name]
+		switch {
+		case LevelRank(have) == 0:
+			continue
+		case LevelRank(have) < LevelRank(level):
+			level = have
+		}
+		out[name] = level
+	}
+	return out
+}
+
+// newInstallation is an installation as told: its selected repositories
+// kept by ID (the projection's installation_repos does too, so a repository
+// deleted and made again under the same name is covered by neither).
+func (d *Domain) newInstallation(orgLogin string, sel Selection, repos []string, perms map[string]string) *installation {
+	in := &installation{selection: sel, repos: map[int64]bool{}, permissions: map[string]string{}}
 	for _, name := range repos {
-		in.repos[fold(name)] = true
+		in.repos[d.repos[fold(orgLogin+"/"+name)].id] = true
 	}
 	maps.Copy(in.permissions, perms)
 	return in

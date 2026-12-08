@@ -135,7 +135,7 @@ func (p CollaboratorInvitationRemoved) check(d *Domain, ev eventlog.Event) error
 	if err != nil {
 		return err
 	}
-	if !d.effective(ev.Actor, r).AtLeast(Admin) {
+	if !d.acting(ev, r).AtLeast(Admin) {
 		return fmt.Errorf("%w: %q can't cancel %q's invitation to %s", eventlog.ErrNotAllowed, ev.Actor, p.User, r.fullName())
 	}
 	return nil

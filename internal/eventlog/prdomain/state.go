@@ -230,6 +230,9 @@ func (d *Domain) Check(ev eventlog.Event) error {
 	if !ok {
 		return fmt.Errorf("%w: %T is not a pull request event", eventlog.ErrInvalid, ev.Payload)
 	}
+	if err := d.org.CheckActing(ev); err != nil {
+		return fmt.Errorf("acting installation: %w", err)
+	}
 	return p.check(d, ev)
 }
 
@@ -319,7 +322,7 @@ func (d *Domain) repoAccess(ev eventlog.Event, repo string, need orgdomain.Permi
 		return access{}, fmt.Errorf("repository: %w", err)
 	}
 	info, ok := d.org.Repo(repo)
-	perm, _ := d.org.Permission(ev.Actor, repo)
+	perm, _ := d.org.PermissionOf(ev, repo)
 	if !ok || !perm.AtLeast(orgdomain.Read) {
 		return access{}, fmt.Errorf("%w: repository %q", eventlog.ErrReference, repo)
 	}

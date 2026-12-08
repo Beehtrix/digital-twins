@@ -190,7 +190,8 @@ func (r *Reader) requireOrg(ctx context.Context, org string) error {
 }
 
 // seesConcealedMembers is true for an active member of the organisation, and
-// for a bot whose installation on it has the members permission.
+// for an installation token of it with the members permission (AccessKey:
+// the token's own installation and permissions).
 func (r *Reader) seesConcealedMembers(ctx context.Context, v Viewer, org string) (bool, error) {
 	db, err := r.p.Read(ctx)
 	if err != nil {
@@ -202,11 +203,9 @@ func (r *Reader) seesConcealedMembers(ctx context.Context, v Viewer, org string)
 	}, `SELECT
 		EXISTS (SELECT 1 FROM memberships m JOIN actors u ON u.id = m.user_id
 			WHERE m.org_id = `+orgByLogin+` AND m.state = 'active' AND u.login_key = ? AND u.kind = 'User')
-		OR EXISTS (SELECT 1 FROM installations i
-			JOIN installation_permissions p ON p.installation_id = i.id AND p.name = 'members'
-			JOIN actors b ON b.id = i.app_id AND b.kind = 'Bot'
-			WHERE i.org_id = `+orgByLogin+` AND b.login_key = ?)`,
-		key(org), key(string(v)), key(org), key(string(v)))
+		OR EXISTS (SELECT 1 FROM viewer_installations vi
+			WHERE vi.viewer_key = ? AND vi.org_id = `+orgByLogin+` AND vi.name = 'members')`,
+		key(org), key(string(v)), AccessKey(ctx, v), key(org))
 	if err != nil {
 		return false, err
 	}
