@@ -336,7 +336,7 @@ func TestCollaboratorsNeedWriteAccess(t *testing.T) {
 	billing := `{"repository":{"name":"billing","collaborators":{"totalCount":7,"edges":[` +
 		`{"permission":"ADMIN","node":{"login":"owen"}},{"permission":"READ","node":{"login":"alice"}},` +
 		`{"permission":"READ","node":{"login":"bob"}},{"permission":"READ","node":{"login":"dana"}},` +
-		`{"permission":"WRITE","node":{"login":"dave"}},{"permission":"READ","node":{"login":"mia"}},` +
+		`{"permission":"WRITE","node":{"login":"dave"}},{"permission":"TRIAGE","node":{"login":"mia"}},` +
 		`{"permission":"READ","node":{"login":"tom"}}]}}}`
 	// The owner, and anyone with write access, list them: members appear at
 	// their effective permission (observed 2026-11-29: owner ADMIN, members at
@@ -346,6 +346,7 @@ func TestCollaboratorsNeedWriteAccess(t *testing.T) {
 	f.ask("mia", fmt.Sprintf(q, "api")).want(t, api) // maintain is above write (the spec: "write, maintain or admin")
 	f.ask("owen", fmt.Sprintf(q, "billing")).want(t, billing)
 	f.ask("dave", fmt.Sprintf(q, "billing")).want(t, billing) // an outside collaborator with write
+	// mia's triage on billing is her platform team's (card 070).
 	// Read access is not enough (observed 2026-11-29: a member with base read,
 	// and a non-member on a public repository): the repository is served and
 	// the field is null with FORBIDDEN.

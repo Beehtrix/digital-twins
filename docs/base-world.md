@@ -33,11 +33,23 @@ The seed is generated, never edited by hand. `mise run gen` regenerates it (it r
 | --- | --- | --- | --- |
 | `acme/api` | public | `alice` and `bob` write and `mia` maintain (direct grants), everyone else read | `sandbox-a` (PR scenarios) |
 | `acme/ops` | private | `alice` and `bob` write and `tom` triage (direct grants), other members read through the base permission; hidden from everyone else | `private-sandbox` (404 and 403 checks) |
-| `acme/billing` | private | members read through the base permission, `dave` write as an outside collaborator | `private-collab` |
+| `acme/billing` | private | members read through the base permission, `mia` triage through the `platform` team, `dave` write as an outside collaborator | `private-collab` |
 | `frank/dotfiles` | public | `frank` admin, read for the rest | none |
 | `frank/notes` | private | `frank` admin, `alice` write; hidden from everyone else | none |
 
 All have an initial commit on `main` (a README, made by the creator when the repository was created: real git objects, [pull request events](pull-request-events.md#git)). There is no second public repository (`sandbox-b`) yet; a card that needs one adds it. What each viewer sees of each repository is `TestEachViewerSeesWhatItsKindShould`.
+
+## Teams
+
+Card 070. `owen` created acme's three teams, so he maintains each; they are told after the two-factor states, so no earlier ID moves. Only `mia` gains a permission through one: every other persona's is what it was before teams.
+
+| Team | Privacy | Members | Repositories |
+| --- | --- | --- | --- |
+| `engineering` | closed | `owen` and `alice` maintain it, `bob` is in it | write on `acme/api` |
+| `platform` | closed, `engineering`'s child | `owen` maintains it, `mia` is in it | triage on `acme/billing` (and `engineering`'s write on `acme/api`, below `mia`'s maintain) |
+| `security` | secret, notifications off | `owen` and `mia` maintain it | read on `acme/ops` |
+
+Members of acme see `engineering` and `platform`; only `owen` and `mia` see `security`. `dana`, `tom`, `carol`, `dave` and the rest are in none. The test org has no team; `org-writes.sh` makes one with a child, a member and a repository.
 
 ## Tokens
 

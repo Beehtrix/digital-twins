@@ -52,6 +52,7 @@ const (
 	// Card 061 closed the others (declared differences conditioned on the
 	// viewer, maintain and triage personas, every Link rel compared).
 	gapSharedCode      = "projection code both APIs share: both are wrong the same way; killed outside agreement by orgproj's TestForksAreCountedAndKeepTheirSourcesVisibility (card 061)"
+	gapSelfMembership  = "a pending invitee's own membership is REST's only: GraphQL lists active members, so agreement has nothing to pair it with; killed outside agreement by rest's TestMembership and fidelity's TestReplay (org-users, charlie pending)"
 	gapAgreeingRefusal = "REST's 403 agrees with GraphQL's FORBIDDEN, so only the observed 404 rule shows it; killed outside agreement by rest's TestCollaborators, TestGhCLI and fidelity's TestReplay (before card 061 agreement caught it only because restHidesBelowPush went stale; backlog: required-differences)"
 )
 
@@ -186,7 +187,7 @@ func mutants() []mutant {
 		// Projection reads only REST uses.
 		{
 			id: "proj-viewer-repos-pending", class: classProjREST, file: projReadREST,
-			old: `AND vm.user_id = ` + "`+viewer+`" + ` AND vm.state = 'active')`, new: `AND vm.user_id = ` + "`+viewer+`" + `)`,
+			old: `AND vm.user_id = ` + "`+viewer+`" + ` AND vm.state = 'active')` + "`)", new: `AND vm.user_id = ` + "`+viewer+`" + `)` + "`)",
 			bug: "a SQL filter that drops a state condition: a pending invitation counts as membership",
 		},
 		{
@@ -201,8 +202,9 @@ func mutants() []mutant {
 		},
 		{
 			id: "proj-membership-self", class: classProjREST, file: projReadREST,
-			old: "if !sees {\n\t\treturn Membership{}", new: "if !sees && key(string(v)) != key(user) {\n\t\treturn Membership{}",
-			bug: "a visibility rule copied from a neighbouring endpoint: a non-member may read their own membership",
+			old: "if !sees && key(string(v)) != key(user) {\n\t\treturn Membership{}", new: "if !sees {\n\t\treturn Membership{}",
+			bug: "a visibility rule copied from a neighbouring endpoint: a pending invitee may not read their own membership",
+			gap: gapSelfMembership,
 		},
 
 		// Shared projection code.

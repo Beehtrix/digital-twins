@@ -73,6 +73,10 @@ type OrgsListForAuthenticatedUserRes interface {
 	orgsListForAuthenticatedUserRes()
 }
 
+type OrgsListInvitationTeamsRes interface {
+	orgsListInvitationTeamsRes()
+}
+
 type OrgsListMembersRes interface {
 	orgsListMembersRes()
 }
@@ -189,8 +193,36 @@ type ReposListInvitationsForAuthenticatedUserRes interface {
 	reposListInvitationsForAuthenticatedUserRes()
 }
 
+type ReposListTeamsRes interface {
+	reposListTeamsRes()
+}
+
 type ReposRemoveCollaboratorRes interface {
 	reposRemoveCollaboratorRes()
+}
+
+type TeamsCheckPermissionsForRepoInOrgRes interface {
+	teamsCheckPermissionsForRepoInOrgRes()
+}
+
+type TeamsGetByNameRes interface {
+	teamsGetByNameRes()
+}
+
+type TeamsGetMembershipForUserInOrgRes interface {
+	teamsGetMembershipForUserInOrgRes()
+}
+
+type TeamsListForAuthenticatedUserRes interface {
+	teamsListForAuthenticatedUserRes()
+}
+
+type TeamsListPendingInvitationsInOrgRes interface {
+	teamsListPendingInvitationsInOrgRes()
+}
+
+type TeamsListRes interface {
+	teamsListRes()
 }
 
 type UsersGetAuthenticatedRes interface {

@@ -1753,6 +1753,7 @@ func (*BasicError) metaGetAllVersionsRes()                       {}
 func (*BasicError) orgsGetOrgRoleRes()                           {}
 func (*BasicError) orgsGetRes()                                  {}
 func (*BasicError) orgsListFailedInvitationsRes()                {}
+func (*BasicError) orgsListInvitationTeamsRes()                  {}
 func (*BasicError) orgsListOrgRolesRes()                         {}
 func (*BasicError) orgsListPendingInvitationsRes()               {}
 func (*BasicError) pullsGetReviewCommentRes()                    {}
@@ -1767,7 +1768,10 @@ func (*BasicError) reposCreateInOrgRes()                         {}
 func (*BasicError) reposGetCollaboratorPermissionLevelRes()      {}
 func (*BasicError) reposListCollaboratorsRes()                   {}
 func (*BasicError) reposListForksRes()                           {}
+func (*BasicError) reposListTeamsRes()                           {}
 func (*BasicError) reposRemoveCollaboratorRes()                  {}
+func (*BasicError) teamsGetByNameRes()                           {}
+func (*BasicError) teamsListRes()                                {}
 func (*BasicError) usersGetByIDRes()                             {}
 func (*BasicError) usersGetByUsernameRes()                       {}
 func (*BasicError) usersGetContextForUserRes()                   {}
@@ -2695,6 +2699,11 @@ func (s *Email) SetVisibility(val NilString) {
 // An object without any properties.
 // Ref: #/components/schemas/empty-object
 type EmptyObject struct{}
+
+// Ref: #/components/responses/enterprise_team_unsupported
+type EnterpriseTeamUnsupported struct{}
+
+func (*EnterpriseTeamUnsupported) teamsListPendingInvitationsInOrgRes() {}
 
 // Full Repository.
 // Ref: #/components/schemas/full-repository
@@ -5611,6 +5620,7 @@ type MinimalRepository struct {
 	CreatedAt                 OptNilDateTime                                `json:"created_at"`
 	UpdatedAt                 OptNilDateTime                                `json:"updated_at"`
 	Permissions               OptMinimalRepositoryPermissions               `json:"permissions"`
+	RoleName                  OptString                                     `json:"role_name"`
 	License                   OptNilMinimalRepositoryLicense                `json:"license"`
 	Forks                     OptInt                                        `json:"forks"`
 	OpenIssues                OptInt                                        `json:"open_issues"`
@@ -6001,6 +6011,11 @@ func (s *MinimalRepository) GetUpdatedAt() OptNilDateTime {
 // GetPermissions returns the value of Permissions.
 func (s *MinimalRepository) GetPermissions() OptMinimalRepositoryPermissions {
 	return s.Permissions
+}
+
+// GetRoleName returns the value of RoleName.
+func (s *MinimalRepository) GetRoleName() OptString {
+	return s.RoleName
 }
 
 // GetLicense returns the value of License.
@@ -6421,6 +6436,11 @@ func (s *MinimalRepository) SetUpdatedAt(val OptNilDateTime) {
 // SetPermissions sets the value of Permissions.
 func (s *MinimalRepository) SetPermissions(val OptMinimalRepositoryPermissions) {
 	s.Permissions = val
+}
+
+// SetRoleName sets the value of RoleName.
+func (s *MinimalRepository) SetRoleName(val OptString) {
+	s.RoleName = val
 }
 
 // SetLicense sets the value of License.
@@ -7219,6 +7239,51 @@ func (o NilNullableSimpleUser) Or(d NullableSimpleUser) NullableSimpleUser {
 	return d
 }
 
+// NewNilNullableTeamSimple returns new NilNullableTeamSimple with value set to v.
+func NewNilNullableTeamSimple(v NullableTeamSimple) NilNullableTeamSimple {
+	return NilNullableTeamSimple{
+		Value: v,
+	}
+}
+
+// NilNullableTeamSimple is nullable NullableTeamSimple.
+type NilNullableTeamSimple struct {
+	Value NullableTeamSimple
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilNullableTeamSimple) SetTo(v NullableTeamSimple) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilNullableTeamSimple) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilNullableTeamSimple) SetToNull() {
+	o.Null = true
+	var v NullableTeamSimple
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilNullableTeamSimple) Get() (v NullableTeamSimple, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilNullableTeamSimple) Or(d NullableTeamSimple) NullableTeamSimple {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewNilRepository returns new NilRepository with value set to v.
 func NewNilRepository(v Repository) NilRepository {
 	return NilRepository{
@@ -7372,6 +7437,7 @@ func (*NotModified) reposCreateForAuthenticatedUserRes()            {}
 func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes() {}
 func (*NotModified) reposListForAuthenticatedUserRes()              {}
 func (*NotModified) reposListInvitationsForAuthenticatedUserRes()   {}
+func (*NotModified) teamsListForAuthenticatedUserRes()              {}
 func (*NotModified) usersGetAuthenticatedRes()                      {}
 func (*NotModified) usersListEmailsForAuthenticatedUserRes()        {}
 func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes()  {}
@@ -8266,6 +8332,216 @@ func (s *NullableSimpleUser) SetSiteAdmin(val bool) {
 // SetUserViewType sets the value of UserViewType.
 func (s *NullableSimpleUser) SetUserViewType(val OptString) {
 	s.UserViewType = val
+}
+
+// Groups of organization members that gives permissions on specified repositories.
+// Ref: #/components/schemas/nullable-team-simple
+type NullableTeamSimple struct {
+	// Unique identifier of the team.
+	ID     int    `json:"id"`
+	NodeID string `json:"node_id"`
+	// URL for the team.
+	URL        string `json:"url"`
+	MembersURL string `json:"members_url"`
+	// Name of the team.
+	Name string `json:"name"`
+	// Description of the team.
+	Description NilString `json:"description"`
+	// Permission that the team will have for its repositories.
+	Permission string `json:"permission"`
+	// The level of privacy this team should have.
+	Privacy OptString `json:"privacy"`
+	// The notification setting the team has set.
+	NotificationSetting OptString `json:"notification_setting"`
+	HTMLURL             string    `json:"html_url"`
+	RepositoriesURL     string    `json:"repositories_url"`
+	Slug                string    `json:"slug"`
+	// The ownership type of the team.
+	Type NullableTeamSimpleType `json:"type"`
+	// Unique identifier of the organization to which this team belongs.
+	OrganizationID OptInt `json:"organization_id"`
+}
+
+// GetID returns the value of ID.
+func (s *NullableTeamSimple) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *NullableTeamSimple) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *NullableTeamSimple) GetURL() string {
+	return s.URL
+}
+
+// GetMembersURL returns the value of MembersURL.
+func (s *NullableTeamSimple) GetMembersURL() string {
+	return s.MembersURL
+}
+
+// GetName returns the value of Name.
+func (s *NullableTeamSimple) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *NullableTeamSimple) GetDescription() NilString {
+	return s.Description
+}
+
+// GetPermission returns the value of Permission.
+func (s *NullableTeamSimple) GetPermission() string {
+	return s.Permission
+}
+
+// GetPrivacy returns the value of Privacy.
+func (s *NullableTeamSimple) GetPrivacy() OptString {
+	return s.Privacy
+}
+
+// GetNotificationSetting returns the value of NotificationSetting.
+func (s *NullableTeamSimple) GetNotificationSetting() OptString {
+	return s.NotificationSetting
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *NullableTeamSimple) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetRepositoriesURL returns the value of RepositoriesURL.
+func (s *NullableTeamSimple) GetRepositoriesURL() string {
+	return s.RepositoriesURL
+}
+
+// GetSlug returns the value of Slug.
+func (s *NullableTeamSimple) GetSlug() string {
+	return s.Slug
+}
+
+// GetType returns the value of Type.
+func (s *NullableTeamSimple) GetType() NullableTeamSimpleType {
+	return s.Type
+}
+
+// GetOrganizationID returns the value of OrganizationID.
+func (s *NullableTeamSimple) GetOrganizationID() OptInt {
+	return s.OrganizationID
+}
+
+// SetID sets the value of ID.
+func (s *NullableTeamSimple) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *NullableTeamSimple) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *NullableTeamSimple) SetURL(val string) {
+	s.URL = val
+}
+
+// SetMembersURL sets the value of MembersURL.
+func (s *NullableTeamSimple) SetMembersURL(val string) {
+	s.MembersURL = val
+}
+
+// SetName sets the value of Name.
+func (s *NullableTeamSimple) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *NullableTeamSimple) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetPermission sets the value of Permission.
+func (s *NullableTeamSimple) SetPermission(val string) {
+	s.Permission = val
+}
+
+// SetPrivacy sets the value of Privacy.
+func (s *NullableTeamSimple) SetPrivacy(val OptString) {
+	s.Privacy = val
+}
+
+// SetNotificationSetting sets the value of NotificationSetting.
+func (s *NullableTeamSimple) SetNotificationSetting(val OptString) {
+	s.NotificationSetting = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *NullableTeamSimple) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetRepositoriesURL sets the value of RepositoriesURL.
+func (s *NullableTeamSimple) SetRepositoriesURL(val string) {
+	s.RepositoriesURL = val
+}
+
+// SetSlug sets the value of Slug.
+func (s *NullableTeamSimple) SetSlug(val string) {
+	s.Slug = val
+}
+
+// SetType sets the value of Type.
+func (s *NullableTeamSimple) SetType(val NullableTeamSimpleType) {
+	s.Type = val
+}
+
+// SetOrganizationID sets the value of OrganizationID.
+func (s *NullableTeamSimple) SetOrganizationID(val OptInt) {
+	s.OrganizationID = val
+}
+
+// The ownership type of the team.
+type NullableTeamSimpleType string
+
+const (
+	NullableTeamSimpleTypeEnterprise   NullableTeamSimpleType = "enterprise"
+	NullableTeamSimpleTypeOrganization NullableTeamSimpleType = "organization"
+)
+
+// AllValues returns all NullableTeamSimpleType values.
+func (NullableTeamSimpleType) AllValues() []NullableTeamSimpleType {
+	return []NullableTeamSimpleType{
+		NullableTeamSimpleTypeEnterprise,
+		NullableTeamSimpleTypeOrganization,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s NullableTeamSimpleType) MarshalText() ([]byte, error) {
+	switch s {
+	case NullableTeamSimpleTypeEnterprise:
+		return []byte(s), nil
+	case NullableTeamSimpleTypeOrganization:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *NullableTeamSimpleType) UnmarshalText(data []byte) error {
+	switch NullableTeamSimpleType(data) {
+	case NullableTeamSimpleTypeEnterprise:
+		*s = NullableTeamSimpleTypeEnterprise
+		return nil
+	case NullableTeamSimpleTypeOrganization:
+		*s = NullableTeamSimpleTypeOrganization
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // NewOptAPIOverviewDomains returns new OptAPIOverviewDomains with value set to v.
@@ -9984,6 +10260,74 @@ func (o OptNilNullableSimpleUser) Get() (v NullableSimpleUser, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilNullableSimpleUser) Or(d NullableSimpleUser) NullableSimpleUser {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilNullableTeamSimple returns new OptNilNullableTeamSimple with value set to v.
+func NewOptNilNullableTeamSimple(v NullableTeamSimple) OptNilNullableTeamSimple {
+	return OptNilNullableTeamSimple{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilNullableTeamSimple is optional nullable NullableTeamSimple.
+type OptNilNullableTeamSimple struct {
+	Value NullableTeamSimple
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilNullableTeamSimple was set.
+func (o OptNilNullableTeamSimple) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilNullableTeamSimple) Reset() {
+	var v NullableTeamSimple
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilNullableTeamSimple) SetTo(v NullableTeamSimple) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilNullableTeamSimple) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilNullableTeamSimple) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v NullableTeamSimple
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilNullableTeamSimple) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilNullableTeamSimple) Get() (v NullableTeamSimple, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilNullableTeamSimple) Or(d NullableTeamSimple) NullableTeamSimple {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -12052,6 +12396,144 @@ func (o OptString) Or(d string) string {
 	return d
 }
 
+// NewOptTeamFullNotificationSetting returns new OptTeamFullNotificationSetting with value set to v.
+func NewOptTeamFullNotificationSetting(v TeamFullNotificationSetting) OptTeamFullNotificationSetting {
+	return OptTeamFullNotificationSetting{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamFullNotificationSetting is optional TeamFullNotificationSetting.
+type OptTeamFullNotificationSetting struct {
+	Value TeamFullNotificationSetting
+	Set   bool
+}
+
+// IsSet returns true if OptTeamFullNotificationSetting was set.
+func (o OptTeamFullNotificationSetting) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamFullNotificationSetting) Reset() {
+	var v TeamFullNotificationSetting
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamFullNotificationSetting) SetTo(v TeamFullNotificationSetting) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamFullNotificationSetting) Get() (v TeamFullNotificationSetting, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamFullNotificationSetting) Or(d TeamFullNotificationSetting) TeamFullNotificationSetting {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamFullPrivacy returns new OptTeamFullPrivacy with value set to v.
+func NewOptTeamFullPrivacy(v TeamFullPrivacy) OptTeamFullPrivacy {
+	return OptTeamFullPrivacy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamFullPrivacy is optional TeamFullPrivacy.
+type OptTeamFullPrivacy struct {
+	Value TeamFullPrivacy
+	Set   bool
+}
+
+// IsSet returns true if OptTeamFullPrivacy was set.
+func (o OptTeamFullPrivacy) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamFullPrivacy) Reset() {
+	var v TeamFullPrivacy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamFullPrivacy) SetTo(v TeamFullPrivacy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamFullPrivacy) Get() (v TeamFullPrivacy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamFullPrivacy) Or(d TeamFullPrivacy) TeamFullPrivacy {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamPermissions returns new OptTeamPermissions with value set to v.
+func NewOptTeamPermissions(v TeamPermissions) OptTeamPermissions {
+	return OptTeamPermissions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamPermissions is optional TeamPermissions.
+type OptTeamPermissions struct {
+	Value TeamPermissions
+	Set   bool
+}
+
+// IsSet returns true if OptTeamPermissions was set.
+func (o OptTeamPermissions) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamPermissions) Reset() {
+	var v TeamPermissions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamPermissions) SetTo(v TeamPermissions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamPermissions) Get() (v TeamPermissions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamPermissions) Or(d TeamPermissions) TeamPermissions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptValidationErrorErrorsItemValue returns new OptValidationErrorErrorsItemValue with value set to v.
 func NewOptValidationErrorErrorsItemValue(v ValidationErrorErrorsItemValue) OptValidationErrorErrorsItemValue {
 	return OptValidationErrorErrorsItemValue{
@@ -13876,6 +14358,34 @@ func (s *OrgsListForUserOKHeaders) SetLink(val OptString) {
 func (s *OrgsListForUserOKHeaders) SetResponse(val []OrganizationSimple) {
 	s.Response = val
 }
+
+// OrgsListInvitationTeamsOKHeaders wraps []Team with response headers.
+type OrgsListInvitationTeamsOKHeaders struct {
+	Link     OptString
+	Response []Team
+}
+
+// GetLink returns the value of Link.
+func (s *OrgsListInvitationTeamsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *OrgsListInvitationTeamsOKHeaders) GetResponse() []Team {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *OrgsListInvitationTeamsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *OrgsListInvitationTeamsOKHeaders) SetResponse(val []Team) {
+	s.Response = val
+}
+
+func (*OrgsListInvitationTeamsOKHeaders) orgsListInvitationTeamsRes() {}
 
 // OrgsListMembersOKHeaders wraps []SimpleUser with response headers.
 type OrgsListMembersOKHeaders struct {
@@ -19701,6 +20211,34 @@ func (s *ReposListInvitationsOKHeaders) SetResponse(val []RepositoryInvitation) 
 	s.Response = val
 }
 
+// ReposListTeamsOKHeaders wraps []Team with response headers.
+type ReposListTeamsOKHeaders struct {
+	Link     OptString
+	Response []Team
+}
+
+// GetLink returns the value of Link.
+func (s *ReposListTeamsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ReposListTeamsOKHeaders) GetResponse() []Team {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ReposListTeamsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ReposListTeamsOKHeaders) SetResponse(val []Team) {
+	s.Response = val
+}
+
+func (*ReposListTeamsOKHeaders) reposListTeamsRes() {}
+
 // ReposRemoveCollaboratorNoContent is response for ReposRemoveCollaborator operation.
 type ReposRemoveCollaboratorNoContent struct{}
 
@@ -22527,18 +23065,24 @@ func (s *SimpleUser) SetUserViewType(val OptString) {
 // Groups of organization members that gives permissions on specified repositories.
 // Ref: #/components/schemas/team
 type Team struct {
-	ID              int       `json:"id"`
-	NodeID          string    `json:"node_id"`
-	Name            string    `json:"name"`
-	Slug            string    `json:"slug"`
-	Description     NilString `json:"description"`
-	Permission      string    `json:"permission"`
-	URL             string    `json:"url"`
-	HTMLURL         string    `json:"html_url"`
-	MembersURL      string    `json:"members_url"`
-	RepositoriesURL string    `json:"repositories_url"`
+	ID                  int                `json:"id"`
+	NodeID              string             `json:"node_id"`
+	Name                string             `json:"name"`
+	Slug                string             `json:"slug"`
+	Description         NilString          `json:"description"`
+	Privacy             OptString          `json:"privacy"`
+	NotificationSetting OptString          `json:"notification_setting"`
+	Permission          string             `json:"permission"`
+	Permissions         OptTeamPermissions `json:"permissions"`
+	URL                 string             `json:"url"`
+	HTMLURL             string             `json:"html_url"`
+	MembersURL          string             `json:"members_url"`
+	RepositoriesURL     string             `json:"repositories_url"`
 	// The ownership type of the team.
 	Type TeamType `json:"type"`
+	// Unique identifier of the organization to which this team belongs.
+	OrganizationID OptInt                `json:"organization_id"`
+	Parent         NilNullableTeamSimple `json:"parent"`
 }
 
 // GetID returns the value of ID.
@@ -22566,9 +23110,24 @@ func (s *Team) GetDescription() NilString {
 	return s.Description
 }
 
+// GetPrivacy returns the value of Privacy.
+func (s *Team) GetPrivacy() OptString {
+	return s.Privacy
+}
+
+// GetNotificationSetting returns the value of NotificationSetting.
+func (s *Team) GetNotificationSetting() OptString {
+	return s.NotificationSetting
+}
+
 // GetPermission returns the value of Permission.
 func (s *Team) GetPermission() string {
 	return s.Permission
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *Team) GetPermissions() OptTeamPermissions {
+	return s.Permissions
 }
 
 // GetURL returns the value of URL.
@@ -22596,6 +23155,16 @@ func (s *Team) GetType() TeamType {
 	return s.Type
 }
 
+// GetOrganizationID returns the value of OrganizationID.
+func (s *Team) GetOrganizationID() OptInt {
+	return s.OrganizationID
+}
+
+// GetParent returns the value of Parent.
+func (s *Team) GetParent() NilNullableTeamSimple {
+	return s.Parent
+}
+
 // SetID sets the value of ID.
 func (s *Team) SetID(val int) {
 	s.ID = val
@@ -22621,9 +23190,24 @@ func (s *Team) SetDescription(val NilString) {
 	s.Description = val
 }
 
+// SetPrivacy sets the value of Privacy.
+func (s *Team) SetPrivacy(val OptString) {
+	s.Privacy = val
+}
+
+// SetNotificationSetting sets the value of NotificationSetting.
+func (s *Team) SetNotificationSetting(val OptString) {
+	s.NotificationSetting = val
+}
+
 // SetPermission sets the value of Permission.
 func (s *Team) SetPermission(val string) {
 	s.Permission = val
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *Team) SetPermissions(val OptTeamPermissions) {
+	s.Permissions = val
 }
 
 // SetURL sets the value of URL.
@@ -22650,6 +23234,1164 @@ func (s *Team) SetRepositoriesURL(val string) {
 func (s *Team) SetType(val TeamType) {
 	s.Type = val
 }
+
+// SetOrganizationID sets the value of OrganizationID.
+func (s *Team) SetOrganizationID(val OptInt) {
+	s.OrganizationID = val
+}
+
+// SetParent sets the value of Parent.
+func (s *Team) SetParent(val NilNullableTeamSimple) {
+	s.Parent = val
+}
+
+// Groups of organization members that gives permissions on specified repositories.
+// Ref: #/components/schemas/team-full
+type TeamFull struct {
+	// Unique identifier of the team.
+	ID     int    `json:"id"`
+	NodeID string `json:"node_id"`
+	// URL for the team.
+	URL     string `json:"url"`
+	HTMLURL string `json:"html_url"`
+	// Name of the team.
+	Name        string    `json:"name"`
+	Slug        string    `json:"slug"`
+	Description NilString `json:"description"`
+	// The level of privacy this team should have.
+	Privacy OptTeamFullPrivacy `json:"privacy"`
+	// The notification setting the team has set.
+	NotificationSetting OptTeamFullNotificationSetting `json:"notification_setting"`
+	// Permission that the team will have for its repositories.
+	Permission      string                   `json:"permission"`
+	MembersURL      string                   `json:"members_url"`
+	RepositoriesURL string                   `json:"repositories_url"`
+	Parent          OptNilNullableTeamSimple `json:"parent"`
+	MembersCount    int                      `json:"members_count"`
+	ReposCount      int                      `json:"repos_count"`
+	CreatedAt       time.Time                `json:"created_at"`
+	UpdatedAt       time.Time                `json:"updated_at"`
+	Organization    TeamOrganization         `json:"organization"`
+	// The ownership type of the team.
+	Type TeamFullType `json:"type"`
+	// Unique identifier of the organization to which this team belongs.
+	OrganizationID OptInt `json:"organization_id"`
+}
+
+// GetID returns the value of ID.
+func (s *TeamFull) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *TeamFull) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *TeamFull) GetURL() string {
+	return s.URL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *TeamFull) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetName returns the value of Name.
+func (s *TeamFull) GetName() string {
+	return s.Name
+}
+
+// GetSlug returns the value of Slug.
+func (s *TeamFull) GetSlug() string {
+	return s.Slug
+}
+
+// GetDescription returns the value of Description.
+func (s *TeamFull) GetDescription() NilString {
+	return s.Description
+}
+
+// GetPrivacy returns the value of Privacy.
+func (s *TeamFull) GetPrivacy() OptTeamFullPrivacy {
+	return s.Privacy
+}
+
+// GetNotificationSetting returns the value of NotificationSetting.
+func (s *TeamFull) GetNotificationSetting() OptTeamFullNotificationSetting {
+	return s.NotificationSetting
+}
+
+// GetPermission returns the value of Permission.
+func (s *TeamFull) GetPermission() string {
+	return s.Permission
+}
+
+// GetMembersURL returns the value of MembersURL.
+func (s *TeamFull) GetMembersURL() string {
+	return s.MembersURL
+}
+
+// GetRepositoriesURL returns the value of RepositoriesURL.
+func (s *TeamFull) GetRepositoriesURL() string {
+	return s.RepositoriesURL
+}
+
+// GetParent returns the value of Parent.
+func (s *TeamFull) GetParent() OptNilNullableTeamSimple {
+	return s.Parent
+}
+
+// GetMembersCount returns the value of MembersCount.
+func (s *TeamFull) GetMembersCount() int {
+	return s.MembersCount
+}
+
+// GetReposCount returns the value of ReposCount.
+func (s *TeamFull) GetReposCount() int {
+	return s.ReposCount
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *TeamFull) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *TeamFull) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetOrganization returns the value of Organization.
+func (s *TeamFull) GetOrganization() TeamOrganization {
+	return s.Organization
+}
+
+// GetType returns the value of Type.
+func (s *TeamFull) GetType() TeamFullType {
+	return s.Type
+}
+
+// GetOrganizationID returns the value of OrganizationID.
+func (s *TeamFull) GetOrganizationID() OptInt {
+	return s.OrganizationID
+}
+
+// SetID sets the value of ID.
+func (s *TeamFull) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *TeamFull) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *TeamFull) SetURL(val string) {
+	s.URL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *TeamFull) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetName sets the value of Name.
+func (s *TeamFull) SetName(val string) {
+	s.Name = val
+}
+
+// SetSlug sets the value of Slug.
+func (s *TeamFull) SetSlug(val string) {
+	s.Slug = val
+}
+
+// SetDescription sets the value of Description.
+func (s *TeamFull) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetPrivacy sets the value of Privacy.
+func (s *TeamFull) SetPrivacy(val OptTeamFullPrivacy) {
+	s.Privacy = val
+}
+
+// SetNotificationSetting sets the value of NotificationSetting.
+func (s *TeamFull) SetNotificationSetting(val OptTeamFullNotificationSetting) {
+	s.NotificationSetting = val
+}
+
+// SetPermission sets the value of Permission.
+func (s *TeamFull) SetPermission(val string) {
+	s.Permission = val
+}
+
+// SetMembersURL sets the value of MembersURL.
+func (s *TeamFull) SetMembersURL(val string) {
+	s.MembersURL = val
+}
+
+// SetRepositoriesURL sets the value of RepositoriesURL.
+func (s *TeamFull) SetRepositoriesURL(val string) {
+	s.RepositoriesURL = val
+}
+
+// SetParent sets the value of Parent.
+func (s *TeamFull) SetParent(val OptNilNullableTeamSimple) {
+	s.Parent = val
+}
+
+// SetMembersCount sets the value of MembersCount.
+func (s *TeamFull) SetMembersCount(val int) {
+	s.MembersCount = val
+}
+
+// SetReposCount sets the value of ReposCount.
+func (s *TeamFull) SetReposCount(val int) {
+	s.ReposCount = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *TeamFull) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *TeamFull) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetOrganization sets the value of Organization.
+func (s *TeamFull) SetOrganization(val TeamOrganization) {
+	s.Organization = val
+}
+
+// SetType sets the value of Type.
+func (s *TeamFull) SetType(val TeamFullType) {
+	s.Type = val
+}
+
+// SetOrganizationID sets the value of OrganizationID.
+func (s *TeamFull) SetOrganizationID(val OptInt) {
+	s.OrganizationID = val
+}
+
+func (*TeamFull) teamsGetByNameRes() {}
+
+// The notification setting the team has set.
+type TeamFullNotificationSetting string
+
+const (
+	TeamFullNotificationSettingNotificationsEnabled  TeamFullNotificationSetting = "notifications_enabled"
+	TeamFullNotificationSettingNotificationsDisabled TeamFullNotificationSetting = "notifications_disabled"
+)
+
+// AllValues returns all TeamFullNotificationSetting values.
+func (TeamFullNotificationSetting) AllValues() []TeamFullNotificationSetting {
+	return []TeamFullNotificationSetting{
+		TeamFullNotificationSettingNotificationsEnabled,
+		TeamFullNotificationSettingNotificationsDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamFullNotificationSetting) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamFullNotificationSettingNotificationsEnabled:
+		return []byte(s), nil
+	case TeamFullNotificationSettingNotificationsDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamFullNotificationSetting) UnmarshalText(data []byte) error {
+	switch TeamFullNotificationSetting(data) {
+	case TeamFullNotificationSettingNotificationsEnabled:
+		*s = TeamFullNotificationSettingNotificationsEnabled
+		return nil
+	case TeamFullNotificationSettingNotificationsDisabled:
+		*s = TeamFullNotificationSettingNotificationsDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of privacy this team should have.
+type TeamFullPrivacy string
+
+const (
+	TeamFullPrivacyClosed TeamFullPrivacy = "closed"
+	TeamFullPrivacySecret TeamFullPrivacy = "secret"
+)
+
+// AllValues returns all TeamFullPrivacy values.
+func (TeamFullPrivacy) AllValues() []TeamFullPrivacy {
+	return []TeamFullPrivacy{
+		TeamFullPrivacyClosed,
+		TeamFullPrivacySecret,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamFullPrivacy) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamFullPrivacyClosed:
+		return []byte(s), nil
+	case TeamFullPrivacySecret:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamFullPrivacy) UnmarshalText(data []byte) error {
+	switch TeamFullPrivacy(data) {
+	case TeamFullPrivacyClosed:
+		*s = TeamFullPrivacyClosed
+		return nil
+	case TeamFullPrivacySecret:
+		*s = TeamFullPrivacySecret
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The ownership type of the team.
+type TeamFullType string
+
+const (
+	TeamFullTypeEnterprise   TeamFullType = "enterprise"
+	TeamFullTypeOrganization TeamFullType = "organization"
+)
+
+// AllValues returns all TeamFullType values.
+func (TeamFullType) AllValues() []TeamFullType {
+	return []TeamFullType{
+		TeamFullTypeEnterprise,
+		TeamFullTypeOrganization,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamFullType) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamFullTypeEnterprise:
+		return []byte(s), nil
+	case TeamFullTypeOrganization:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamFullType) UnmarshalText(data []byte) error {
+	switch TeamFullType(data) {
+	case TeamFullTypeEnterprise:
+		*s = TeamFullTypeEnterprise
+		return nil
+	case TeamFullTypeOrganization:
+		*s = TeamFullTypeOrganization
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// A user that is a member of a team, including their role on the team and whether the membership is
+// inherited from a child team.
+// Ref: #/components/schemas/team-member
+type TeamMember struct {
+	Login             string    `json:"login"`
+	ID                int64     `json:"id"`
+	NodeID            string    `json:"node_id"`
+	AvatarURL         string    `json:"avatar_url"`
+	GravatarID        NilString `json:"gravatar_id"`
+	URL               string    `json:"url"`
+	HTMLURL           string    `json:"html_url"`
+	FollowersURL      string    `json:"followers_url"`
+	FollowingURL      string    `json:"following_url"`
+	GistsURL          string    `json:"gists_url"`
+	StarredURL        string    `json:"starred_url"`
+	SubscriptionsURL  string    `json:"subscriptions_url"`
+	OrganizationsURL  string    `json:"organizations_url"`
+	ReposURL          string    `json:"repos_url"`
+	EventsURL         string    `json:"events_url"`
+	ReceivedEventsURL string    `json:"received_events_url"`
+	Type              string    `json:"type"`
+	SiteAdmin         bool      `json:"site_admin"`
+	UserViewType      OptString `json:"user_view_type"`
+}
+
+// GetLogin returns the value of Login.
+func (s *TeamMember) GetLogin() string {
+	return s.Login
+}
+
+// GetID returns the value of ID.
+func (s *TeamMember) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *TeamMember) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetAvatarURL returns the value of AvatarURL.
+func (s *TeamMember) GetAvatarURL() string {
+	return s.AvatarURL
+}
+
+// GetGravatarID returns the value of GravatarID.
+func (s *TeamMember) GetGravatarID() NilString {
+	return s.GravatarID
+}
+
+// GetURL returns the value of URL.
+func (s *TeamMember) GetURL() string {
+	return s.URL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *TeamMember) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetFollowersURL returns the value of FollowersURL.
+func (s *TeamMember) GetFollowersURL() string {
+	return s.FollowersURL
+}
+
+// GetFollowingURL returns the value of FollowingURL.
+func (s *TeamMember) GetFollowingURL() string {
+	return s.FollowingURL
+}
+
+// GetGistsURL returns the value of GistsURL.
+func (s *TeamMember) GetGistsURL() string {
+	return s.GistsURL
+}
+
+// GetStarredURL returns the value of StarredURL.
+func (s *TeamMember) GetStarredURL() string {
+	return s.StarredURL
+}
+
+// GetSubscriptionsURL returns the value of SubscriptionsURL.
+func (s *TeamMember) GetSubscriptionsURL() string {
+	return s.SubscriptionsURL
+}
+
+// GetOrganizationsURL returns the value of OrganizationsURL.
+func (s *TeamMember) GetOrganizationsURL() string {
+	return s.OrganizationsURL
+}
+
+// GetReposURL returns the value of ReposURL.
+func (s *TeamMember) GetReposURL() string {
+	return s.ReposURL
+}
+
+// GetEventsURL returns the value of EventsURL.
+func (s *TeamMember) GetEventsURL() string {
+	return s.EventsURL
+}
+
+// GetReceivedEventsURL returns the value of ReceivedEventsURL.
+func (s *TeamMember) GetReceivedEventsURL() string {
+	return s.ReceivedEventsURL
+}
+
+// GetType returns the value of Type.
+func (s *TeamMember) GetType() string {
+	return s.Type
+}
+
+// GetSiteAdmin returns the value of SiteAdmin.
+func (s *TeamMember) GetSiteAdmin() bool {
+	return s.SiteAdmin
+}
+
+// GetUserViewType returns the value of UserViewType.
+func (s *TeamMember) GetUserViewType() OptString {
+	return s.UserViewType
+}
+
+// SetLogin sets the value of Login.
+func (s *TeamMember) SetLogin(val string) {
+	s.Login = val
+}
+
+// SetID sets the value of ID.
+func (s *TeamMember) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *TeamMember) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetAvatarURL sets the value of AvatarURL.
+func (s *TeamMember) SetAvatarURL(val string) {
+	s.AvatarURL = val
+}
+
+// SetGravatarID sets the value of GravatarID.
+func (s *TeamMember) SetGravatarID(val NilString) {
+	s.GravatarID = val
+}
+
+// SetURL sets the value of URL.
+func (s *TeamMember) SetURL(val string) {
+	s.URL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *TeamMember) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetFollowersURL sets the value of FollowersURL.
+func (s *TeamMember) SetFollowersURL(val string) {
+	s.FollowersURL = val
+}
+
+// SetFollowingURL sets the value of FollowingURL.
+func (s *TeamMember) SetFollowingURL(val string) {
+	s.FollowingURL = val
+}
+
+// SetGistsURL sets the value of GistsURL.
+func (s *TeamMember) SetGistsURL(val string) {
+	s.GistsURL = val
+}
+
+// SetStarredURL sets the value of StarredURL.
+func (s *TeamMember) SetStarredURL(val string) {
+	s.StarredURL = val
+}
+
+// SetSubscriptionsURL sets the value of SubscriptionsURL.
+func (s *TeamMember) SetSubscriptionsURL(val string) {
+	s.SubscriptionsURL = val
+}
+
+// SetOrganizationsURL sets the value of OrganizationsURL.
+func (s *TeamMember) SetOrganizationsURL(val string) {
+	s.OrganizationsURL = val
+}
+
+// SetReposURL sets the value of ReposURL.
+func (s *TeamMember) SetReposURL(val string) {
+	s.ReposURL = val
+}
+
+// SetEventsURL sets the value of EventsURL.
+func (s *TeamMember) SetEventsURL(val string) {
+	s.EventsURL = val
+}
+
+// SetReceivedEventsURL sets the value of ReceivedEventsURL.
+func (s *TeamMember) SetReceivedEventsURL(val string) {
+	s.ReceivedEventsURL = val
+}
+
+// SetType sets the value of Type.
+func (s *TeamMember) SetType(val string) {
+	s.Type = val
+}
+
+// SetSiteAdmin sets the value of SiteAdmin.
+func (s *TeamMember) SetSiteAdmin(val bool) {
+	s.SiteAdmin = val
+}
+
+// SetUserViewType sets the value of UserViewType.
+func (s *TeamMember) SetUserViewType(val OptString) {
+	s.UserViewType = val
+}
+
+// Team Membership.
+// Ref: #/components/schemas/team-membership
+type TeamMembership struct {
+	URL string `json:"url"`
+	// The role of the user in the team.
+	Role TeamMembershipRole `json:"role"`
+	// The state of the user's membership in the team.
+	State TeamMembershipState `json:"state"`
+}
+
+// GetURL returns the value of URL.
+func (s *TeamMembership) GetURL() string {
+	return s.URL
+}
+
+// GetRole returns the value of Role.
+func (s *TeamMembership) GetRole() TeamMembershipRole {
+	return s.Role
+}
+
+// GetState returns the value of State.
+func (s *TeamMembership) GetState() TeamMembershipState {
+	return s.State
+}
+
+// SetURL sets the value of URL.
+func (s *TeamMembership) SetURL(val string) {
+	s.URL = val
+}
+
+// SetRole sets the value of Role.
+func (s *TeamMembership) SetRole(val TeamMembershipRole) {
+	s.Role = val
+}
+
+// SetState sets the value of State.
+func (s *TeamMembership) SetState(val TeamMembershipState) {
+	s.State = val
+}
+
+func (*TeamMembership) teamsGetMembershipForUserInOrgRes() {}
+
+// The role of the user in the team.
+type TeamMembershipRole string
+
+const (
+	TeamMembershipRoleMember     TeamMembershipRole = "member"
+	TeamMembershipRoleMaintainer TeamMembershipRole = "maintainer"
+)
+
+// AllValues returns all TeamMembershipRole values.
+func (TeamMembershipRole) AllValues() []TeamMembershipRole {
+	return []TeamMembershipRole{
+		TeamMembershipRoleMember,
+		TeamMembershipRoleMaintainer,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamMembershipRole) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamMembershipRoleMember:
+		return []byte(s), nil
+	case TeamMembershipRoleMaintainer:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamMembershipRole) UnmarshalText(data []byte) error {
+	switch TeamMembershipRole(data) {
+	case TeamMembershipRoleMember:
+		*s = TeamMembershipRoleMember
+		return nil
+	case TeamMembershipRoleMaintainer:
+		*s = TeamMembershipRoleMaintainer
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The state of the user's membership in the team.
+type TeamMembershipState string
+
+const (
+	TeamMembershipStateActive  TeamMembershipState = "active"
+	TeamMembershipStatePending TeamMembershipState = "pending"
+)
+
+// AllValues returns all TeamMembershipState values.
+func (TeamMembershipState) AllValues() []TeamMembershipState {
+	return []TeamMembershipState{
+		TeamMembershipStateActive,
+		TeamMembershipStatePending,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamMembershipState) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamMembershipStateActive:
+		return []byte(s), nil
+	case TeamMembershipStatePending:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamMembershipState) UnmarshalText(data []byte) error {
+	switch TeamMembershipState(data) {
+	case TeamMembershipStateActive:
+		*s = TeamMembershipStateActive
+		return nil
+	case TeamMembershipStatePending:
+		*s = TeamMembershipStatePending
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Team Organization.
+// Ref: #/components/schemas/team-organization
+type TeamOrganization struct {
+	Login                   string       `json:"login"`
+	ID                      int          `json:"id"`
+	NodeID                  string       `json:"node_id"`
+	URL                     string       `json:"url"`
+	ReposURL                string       `json:"repos_url"`
+	EventsURL               string       `json:"events_url"`
+	HooksURL                string       `json:"hooks_url"`
+	IssuesURL               string       `json:"issues_url"`
+	MembersURL              string       `json:"members_url"`
+	PublicMembersURL        string       `json:"public_members_url"`
+	AvatarURL               string       `json:"avatar_url"`
+	Description             NilString    `json:"description"`
+	Name                    OptString    `json:"name"`
+	Company                 OptNilString `json:"company"`
+	Blog                    OptNilString `json:"blog"`
+	Location                OptNilString `json:"location"`
+	Email                   OptNilString `json:"email"`
+	TwitterUsername         OptNilString `json:"twitter_username"`
+	IsVerified              OptBool      `json:"is_verified"`
+	HasOrganizationProjects bool         `json:"has_organization_projects"`
+	HasRepositoryProjects   bool         `json:"has_repository_projects"`
+	PublicRepos             int          `json:"public_repos"`
+	PublicGists             int          `json:"public_gists"`
+	Followers               int          `json:"followers"`
+	Following               int          `json:"following"`
+	HTMLURL                 string       `json:"html_url"`
+	CreatedAt               time.Time    `json:"created_at"`
+	Type                    string       `json:"type"`
+	UpdatedAt               time.Time    `json:"updated_at"`
+	ArchivedAt              NilDateTime  `json:"archived_at"`
+}
+
+// GetLogin returns the value of Login.
+func (s *TeamOrganization) GetLogin() string {
+	return s.Login
+}
+
+// GetID returns the value of ID.
+func (s *TeamOrganization) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *TeamOrganization) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *TeamOrganization) GetURL() string {
+	return s.URL
+}
+
+// GetReposURL returns the value of ReposURL.
+func (s *TeamOrganization) GetReposURL() string {
+	return s.ReposURL
+}
+
+// GetEventsURL returns the value of EventsURL.
+func (s *TeamOrganization) GetEventsURL() string {
+	return s.EventsURL
+}
+
+// GetHooksURL returns the value of HooksURL.
+func (s *TeamOrganization) GetHooksURL() string {
+	return s.HooksURL
+}
+
+// GetIssuesURL returns the value of IssuesURL.
+func (s *TeamOrganization) GetIssuesURL() string {
+	return s.IssuesURL
+}
+
+// GetMembersURL returns the value of MembersURL.
+func (s *TeamOrganization) GetMembersURL() string {
+	return s.MembersURL
+}
+
+// GetPublicMembersURL returns the value of PublicMembersURL.
+func (s *TeamOrganization) GetPublicMembersURL() string {
+	return s.PublicMembersURL
+}
+
+// GetAvatarURL returns the value of AvatarURL.
+func (s *TeamOrganization) GetAvatarURL() string {
+	return s.AvatarURL
+}
+
+// GetDescription returns the value of Description.
+func (s *TeamOrganization) GetDescription() NilString {
+	return s.Description
+}
+
+// GetName returns the value of Name.
+func (s *TeamOrganization) GetName() OptString {
+	return s.Name
+}
+
+// GetCompany returns the value of Company.
+func (s *TeamOrganization) GetCompany() OptNilString {
+	return s.Company
+}
+
+// GetBlog returns the value of Blog.
+func (s *TeamOrganization) GetBlog() OptNilString {
+	return s.Blog
+}
+
+// GetLocation returns the value of Location.
+func (s *TeamOrganization) GetLocation() OptNilString {
+	return s.Location
+}
+
+// GetEmail returns the value of Email.
+func (s *TeamOrganization) GetEmail() OptNilString {
+	return s.Email
+}
+
+// GetTwitterUsername returns the value of TwitterUsername.
+func (s *TeamOrganization) GetTwitterUsername() OptNilString {
+	return s.TwitterUsername
+}
+
+// GetIsVerified returns the value of IsVerified.
+func (s *TeamOrganization) GetIsVerified() OptBool {
+	return s.IsVerified
+}
+
+// GetHasOrganizationProjects returns the value of HasOrganizationProjects.
+func (s *TeamOrganization) GetHasOrganizationProjects() bool {
+	return s.HasOrganizationProjects
+}
+
+// GetHasRepositoryProjects returns the value of HasRepositoryProjects.
+func (s *TeamOrganization) GetHasRepositoryProjects() bool {
+	return s.HasRepositoryProjects
+}
+
+// GetPublicRepos returns the value of PublicRepos.
+func (s *TeamOrganization) GetPublicRepos() int {
+	return s.PublicRepos
+}
+
+// GetPublicGists returns the value of PublicGists.
+func (s *TeamOrganization) GetPublicGists() int {
+	return s.PublicGists
+}
+
+// GetFollowers returns the value of Followers.
+func (s *TeamOrganization) GetFollowers() int {
+	return s.Followers
+}
+
+// GetFollowing returns the value of Following.
+func (s *TeamOrganization) GetFollowing() int {
+	return s.Following
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *TeamOrganization) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *TeamOrganization) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetType returns the value of Type.
+func (s *TeamOrganization) GetType() string {
+	return s.Type
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *TeamOrganization) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetArchivedAt returns the value of ArchivedAt.
+func (s *TeamOrganization) GetArchivedAt() NilDateTime {
+	return s.ArchivedAt
+}
+
+// SetLogin sets the value of Login.
+func (s *TeamOrganization) SetLogin(val string) {
+	s.Login = val
+}
+
+// SetID sets the value of ID.
+func (s *TeamOrganization) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *TeamOrganization) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *TeamOrganization) SetURL(val string) {
+	s.URL = val
+}
+
+// SetReposURL sets the value of ReposURL.
+func (s *TeamOrganization) SetReposURL(val string) {
+	s.ReposURL = val
+}
+
+// SetEventsURL sets the value of EventsURL.
+func (s *TeamOrganization) SetEventsURL(val string) {
+	s.EventsURL = val
+}
+
+// SetHooksURL sets the value of HooksURL.
+func (s *TeamOrganization) SetHooksURL(val string) {
+	s.HooksURL = val
+}
+
+// SetIssuesURL sets the value of IssuesURL.
+func (s *TeamOrganization) SetIssuesURL(val string) {
+	s.IssuesURL = val
+}
+
+// SetMembersURL sets the value of MembersURL.
+func (s *TeamOrganization) SetMembersURL(val string) {
+	s.MembersURL = val
+}
+
+// SetPublicMembersURL sets the value of PublicMembersURL.
+func (s *TeamOrganization) SetPublicMembersURL(val string) {
+	s.PublicMembersURL = val
+}
+
+// SetAvatarURL sets the value of AvatarURL.
+func (s *TeamOrganization) SetAvatarURL(val string) {
+	s.AvatarURL = val
+}
+
+// SetDescription sets the value of Description.
+func (s *TeamOrganization) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetName sets the value of Name.
+func (s *TeamOrganization) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetCompany sets the value of Company.
+func (s *TeamOrganization) SetCompany(val OptNilString) {
+	s.Company = val
+}
+
+// SetBlog sets the value of Blog.
+func (s *TeamOrganization) SetBlog(val OptNilString) {
+	s.Blog = val
+}
+
+// SetLocation sets the value of Location.
+func (s *TeamOrganization) SetLocation(val OptNilString) {
+	s.Location = val
+}
+
+// SetEmail sets the value of Email.
+func (s *TeamOrganization) SetEmail(val OptNilString) {
+	s.Email = val
+}
+
+// SetTwitterUsername sets the value of TwitterUsername.
+func (s *TeamOrganization) SetTwitterUsername(val OptNilString) {
+	s.TwitterUsername = val
+}
+
+// SetIsVerified sets the value of IsVerified.
+func (s *TeamOrganization) SetIsVerified(val OptBool) {
+	s.IsVerified = val
+}
+
+// SetHasOrganizationProjects sets the value of HasOrganizationProjects.
+func (s *TeamOrganization) SetHasOrganizationProjects(val bool) {
+	s.HasOrganizationProjects = val
+}
+
+// SetHasRepositoryProjects sets the value of HasRepositoryProjects.
+func (s *TeamOrganization) SetHasRepositoryProjects(val bool) {
+	s.HasRepositoryProjects = val
+}
+
+// SetPublicRepos sets the value of PublicRepos.
+func (s *TeamOrganization) SetPublicRepos(val int) {
+	s.PublicRepos = val
+}
+
+// SetPublicGists sets the value of PublicGists.
+func (s *TeamOrganization) SetPublicGists(val int) {
+	s.PublicGists = val
+}
+
+// SetFollowers sets the value of Followers.
+func (s *TeamOrganization) SetFollowers(val int) {
+	s.Followers = val
+}
+
+// SetFollowing sets the value of Following.
+func (s *TeamOrganization) SetFollowing(val int) {
+	s.Following = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *TeamOrganization) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *TeamOrganization) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetType sets the value of Type.
+func (s *TeamOrganization) SetType(val string) {
+	s.Type = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *TeamOrganization) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetArchivedAt sets the value of ArchivedAt.
+func (s *TeamOrganization) SetArchivedAt(val NilDateTime) {
+	s.ArchivedAt = val
+}
+
+type TeamPermissions struct {
+	Pull     bool `json:"pull"`
+	Triage   bool `json:"triage"`
+	Push     bool `json:"push"`
+	Maintain bool `json:"maintain"`
+	Admin    bool `json:"admin"`
+}
+
+// GetPull returns the value of Pull.
+func (s *TeamPermissions) GetPull() bool {
+	return s.Pull
+}
+
+// GetTriage returns the value of Triage.
+func (s *TeamPermissions) GetTriage() bool {
+	return s.Triage
+}
+
+// GetPush returns the value of Push.
+func (s *TeamPermissions) GetPush() bool {
+	return s.Push
+}
+
+// GetMaintain returns the value of Maintain.
+func (s *TeamPermissions) GetMaintain() bool {
+	return s.Maintain
+}
+
+// GetAdmin returns the value of Admin.
+func (s *TeamPermissions) GetAdmin() bool {
+	return s.Admin
+}
+
+// SetPull sets the value of Pull.
+func (s *TeamPermissions) SetPull(val bool) {
+	s.Pull = val
+}
+
+// SetTriage sets the value of Triage.
+func (s *TeamPermissions) SetTriage(val bool) {
+	s.Triage = val
+}
+
+// SetPush sets the value of Push.
+func (s *TeamPermissions) SetPush(val bool) {
+	s.Push = val
+}
+
+// SetMaintain sets the value of Maintain.
+func (s *TeamPermissions) SetMaintain(val bool) {
+	s.Maintain = val
+}
+
+// SetAdmin sets the value of Admin.
+func (s *TeamPermissions) SetAdmin(val bool) {
+	s.Admin = val
+}
+
+// A team's access to a repository.
+// Ref: #/components/schemas/team-repository
+type TeamRepository struct {
+	// Unique identifier of the repository.
+	ID     int    `json:"id"`
+	NodeID string `json:"node_id"`
+	// The name of the repository.
+	Name     string `json:"name"`
+	FullName string `json:"full_name"`
+}
+
+// GetID returns the value of ID.
+func (s *TeamRepository) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *TeamRepository) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetName returns the value of Name.
+func (s *TeamRepository) GetName() string {
+	return s.Name
+}
+
+// GetFullName returns the value of FullName.
+func (s *TeamRepository) GetFullName() string {
+	return s.FullName
+}
+
+// SetID sets the value of ID.
+func (s *TeamRepository) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *TeamRepository) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetName sets the value of Name.
+func (s *TeamRepository) SetName(val string) {
+	s.Name = val
+}
+
+// SetFullName sets the value of FullName.
+func (s *TeamRepository) SetFullName(val string) {
+	s.FullName = val
+}
+
+func (*TeamRepository) teamsCheckPermissionsForRepoInOrgRes() {}
 
 // Groups of organization members that gives permissions on specified repositories.
 // Ref: #/components/schemas/team-simple
@@ -22811,6 +24553,191 @@ func (s *TeamType) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// TeamsCheckPermissionsForRepoInOrgNoContent is response for TeamsCheckPermissionsForRepoInOrg operation.
+type TeamsCheckPermissionsForRepoInOrgNoContent struct{}
+
+func (*TeamsCheckPermissionsForRepoInOrgNoContent) teamsCheckPermissionsForRepoInOrgRes() {}
+
+// TeamsCheckPermissionsForRepoInOrgNotFound is response for TeamsCheckPermissionsForRepoInOrg operation.
+type TeamsCheckPermissionsForRepoInOrgNotFound struct{}
+
+func (*TeamsCheckPermissionsForRepoInOrgNotFound) teamsCheckPermissionsForRepoInOrgRes() {}
+
+// TeamsGetMembershipForUserInOrgNotFound is response for TeamsGetMembershipForUserInOrg operation.
+type TeamsGetMembershipForUserInOrgNotFound struct{}
+
+func (*TeamsGetMembershipForUserInOrgNotFound) teamsGetMembershipForUserInOrgRes() {}
+
+// TeamsListChildInOrgOKHeaders wraps []Team with response headers.
+type TeamsListChildInOrgOKHeaders struct {
+	Link     OptString
+	Response []Team
+}
+
+// GetLink returns the value of Link.
+func (s *TeamsListChildInOrgOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *TeamsListChildInOrgOKHeaders) GetResponse() []Team {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *TeamsListChildInOrgOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *TeamsListChildInOrgOKHeaders) SetResponse(val []Team) {
+	s.Response = val
+}
+
+type TeamsListForAuthenticatedUserForbidden BasicError
+
+func (*TeamsListForAuthenticatedUserForbidden) teamsListForAuthenticatedUserRes() {}
+
+type TeamsListForAuthenticatedUserNotFound BasicError
+
+func (*TeamsListForAuthenticatedUserNotFound) teamsListForAuthenticatedUserRes() {}
+
+// TeamsListForAuthenticatedUserOKHeaders wraps []TeamFull with response headers.
+type TeamsListForAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []TeamFull
+}
+
+// GetLink returns the value of Link.
+func (s *TeamsListForAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *TeamsListForAuthenticatedUserOKHeaders) GetResponse() []TeamFull {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *TeamsListForAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *TeamsListForAuthenticatedUserOKHeaders) SetResponse(val []TeamFull) {
+	s.Response = val
+}
+
+func (*TeamsListForAuthenticatedUserOKHeaders) teamsListForAuthenticatedUserRes() {}
+
+// TeamsListMembersInOrgOKHeaders wraps []TeamMember with response headers.
+type TeamsListMembersInOrgOKHeaders struct {
+	Link     OptString
+	Response []TeamMember
+}
+
+// GetLink returns the value of Link.
+func (s *TeamsListMembersInOrgOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *TeamsListMembersInOrgOKHeaders) GetResponse() []TeamMember {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *TeamsListMembersInOrgOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *TeamsListMembersInOrgOKHeaders) SetResponse(val []TeamMember) {
+	s.Response = val
+}
+
+// TeamsListOKHeaders wraps []Team with response headers.
+type TeamsListOKHeaders struct {
+	Link     OptString
+	Response []Team
+}
+
+// GetLink returns the value of Link.
+func (s *TeamsListOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *TeamsListOKHeaders) GetResponse() []Team {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *TeamsListOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *TeamsListOKHeaders) SetResponse(val []Team) {
+	s.Response = val
+}
+
+func (*TeamsListOKHeaders) teamsListRes() {}
+
+// TeamsListPendingInvitationsInOrgOKHeaders wraps []OrganizationInvitation with response headers.
+type TeamsListPendingInvitationsInOrgOKHeaders struct {
+	Link     OptString
+	Response []OrganizationInvitation
+}
+
+// GetLink returns the value of Link.
+func (s *TeamsListPendingInvitationsInOrgOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *TeamsListPendingInvitationsInOrgOKHeaders) GetResponse() []OrganizationInvitation {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *TeamsListPendingInvitationsInOrgOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *TeamsListPendingInvitationsInOrgOKHeaders) SetResponse(val []OrganizationInvitation) {
+	s.Response = val
+}
+
+func (*TeamsListPendingInvitationsInOrgOKHeaders) teamsListPendingInvitationsInOrgRes() {}
+
+// TeamsListReposInOrgOKHeaders wraps []MinimalRepository with response headers.
+type TeamsListReposInOrgOKHeaders struct {
+	Link     OptString
+	Response []MinimalRepository
+}
+
+// GetLink returns the value of Link.
+func (s *TeamsListReposInOrgOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *TeamsListReposInOrgOKHeaders) GetResponse() []MinimalRepository {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *TeamsListReposInOrgOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *TeamsListReposInOrgOKHeaders) SetResponse(val []MinimalRepository) {
+	s.Response = val
 }
 
 type UsersGetAuthenticatedForbidden BasicError

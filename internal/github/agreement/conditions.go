@@ -28,6 +28,7 @@ const (
 	missingUser = "nobody"
 	missingOrg  = "nobody-org"
 	missingRepo = world.Org + "/missing"
+	missingTeam = world.Org + "/no-such-team"
 )
 
 // A situation is what a difference may ask about the comparison it is

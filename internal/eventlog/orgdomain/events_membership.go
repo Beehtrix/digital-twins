@@ -203,6 +203,7 @@ func (p MemberRemoved) check(d *Domain, ev eventlog.Event) error {
 
 func (p MemberRemoved) apply(d *Domain, _ eventlog.Event) {
 	delete(d.orgs[fold(p.Org)].members, fold(p.Member))
+	d.dropFromTeams(p.Org, p.Member)
 }
 
 func (o *org) activeMember(login string) (*member, error) {

@@ -218,3 +218,13 @@
 {"seq":218,"at":"2025-06-03T09:30:14Z","actor":"frank","type":"user_profile_changed","payload":{"login":"frank","blog":"https://frank.example","twitter_username":"frankfork"}}
 {"seq":219,"at":"2025-06-03T09:30:15Z","actor":"frank","type":"user_email_set","payload":{"login":"frank","email":"frank@fork.test","primary":true,"verified":true,"visibility":"private"}}
 {"seq":220,"at":"2025-06-03T09:30:16Z","actor":"frank","type":"user_email_set","payload":{"login":"frank","email":"frank@old.test"}}
+{"seq":221,"at":"2025-06-03T09:30:17Z","actor":"owen","type":"team_created","payload":{"org":"acme","name":"Engineering","description":"Everyone who ships code","privacy":"closed"}}
+{"seq":222,"at":"2025-06-03T09:30:18Z","actor":"owen","type":"team_member_added","payload":{"org":"acme","team":"engineering","member":"alice","role":"maintainer"}}
+{"seq":223,"at":"2025-06-03T09:30:19Z","actor":"owen","type":"team_member_added","payload":{"org":"acme","team":"engineering","member":"bob","role":"member"}}
+{"seq":224,"at":"2025-06-03T09:30:20Z","actor":"owen","type":"team_repo_added","payload":{"org":"acme","team":"engineering","repo":"acme/api","permission":"write"}}
+{"seq":225,"at":"2025-06-03T09:30:21Z","actor":"owen","type":"team_created","payload":{"org":"acme","name":"Platform","description":"The platform under engineering","parent":"engineering"}}
+{"seq":226,"at":"2025-06-03T09:30:22Z","actor":"owen","type":"team_member_added","payload":{"org":"acme","team":"platform","member":"mia","role":"member"}}
+{"seq":227,"at":"2025-06-03T09:30:23Z","actor":"owen","type":"team_repo_added","payload":{"org":"acme","team":"platform","repo":"acme/billing","permission":"triage"}}
+{"seq":228,"at":"2025-06-03T09:30:24Z","actor":"owen","type":"team_created","payload":{"org":"acme","name":"Security","notification_setting":"notifications_disabled"}}
+{"seq":229,"at":"2025-06-03T09:30:25Z","actor":"owen","type":"team_member_added","payload":{"org":"acme","team":"security","member":"mia","role":"maintainer"}}
+{"seq":230,"at":"2025-06-03T09:30:26Z","actor":"owen","type":"team_repo_added","payload":{"org":"acme","team":"security","repo":"acme/ops","permission":"read"}}

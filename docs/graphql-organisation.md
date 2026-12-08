@@ -22,12 +22,13 @@ Every field in [`fields.txt`](../internal/github/graphql/fields.txt), nothing el
 | Type | Fields |
 | --- | --- |
 | `Query` | `viewer`, `organization`, `user`, `repositoryOwner`, `repository`, `node`, `nodes` |
-| `Organization` | `id`, `databaseId`, `login`, `name`, `description`, `email`, `location`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `archivedAt`, `viewerIsAMember`, `viewerCanAdminister`, `requiresTwoFactorAuthentication`, `membersCanForkPrivateRepositories`, `repositories`, `repository(name)`, `membersWithRole`, `pendingMembers`, and from card 065 `websiteUrl`, `twitterUsername`, `descriptionHTML`, `isVerified`, `webCommitSignoffRequired`, `viewerCanCreateRepositories`, `viewerCanCreateTeams`, `newTeamUrl`, `teamsUrl`, `projectsUrl` and their `*ResourcePath`, `ipAllowListEnabledSetting`, `ipAllowListForInstalledAppsEnabledSetting`, `notificationDeliveryRestrictionEnabledSetting`, and from card 066 `organizationBillingEmail` |
+| `Organization` | `id`, `databaseId`, `login`, `name`, `description`, `email`, `location`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `archivedAt`, `viewerIsAMember`, `viewerCanAdminister`, `requiresTwoFactorAuthentication`, `membersCanForkPrivateRepositories`, `repositories`, `repository(name)`, `membersWithRole`, `pendingMembers`, and from card 065 `websiteUrl`, `twitterUsername`, `descriptionHTML`, `isVerified`, `webCommitSignoffRequired`, `viewerCanCreateRepositories`, `viewerCanCreateTeams`, `newTeamUrl`, `teamsUrl`, `projectsUrl` and their `*ResourcePath`, `ipAllowListEnabledSetting`, `ipAllowListForInstalledAppsEnabledSetting`, `notificationDeliveryRestrictionEnabledSetting`, and from card 066 `organizationBillingEmail`, and from card 070 `team(slug)` and `teams` ([Teams](#teams)) |
+| `Team` | `id`, `databaseId`, `name`, `slug`, `combinedSlug`, `description`, `privacy`, `notificationSetting`, `createdAt`, `updatedAt`, `url`, `resourcePath`, the edit, members, repositories and teams pages' `*Url` and `*ResourcePath`, `viewerCanAdminister`, `organization`, `parentTeam`, `ancestors`, `childTeams`, `members`, `repositories` |
 | `User` | `id`, `databaseId`, `login`, `name`, `email`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `isSiteAdmin`, `repositories`, `organizations`, and from card 067 `bio`, `bioHTML`, `company`, `companyHTML`, `location`, `websiteUrl`, `twitterUsername`, `pronouns`, `isHireable`, `isViewer`, `userViewType`, `isEmployee`, `isBountyHunter`, `isCampusExpert`, `isDeveloperProgramMember`, `isGitHubStar`, `organization(login)`, `repository(name)`, `organizationVerifiedDomainEmails(login)`, `canReceiveOrganizationEmailsWhenNotificationsRestricted(login)` |
 | `Bot` | `id`, `databaseId`, `login`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt` |
 | `Repository` | `id`, `databaseId`, `fullDatabaseId`, `name`, `nameWithOwner`, `owner`, `visibility`, `isPrivate`, `description`, `homepageUrl`, `isFork`, `parent`, `forkCount`, `forks`, `isArchived`, `isDisabled`, `isEmpty`, `isTemplate`, `defaultBranchRef { name }`, the five `has*Enabled`, `createdAt`, `updatedAt`, `pushedAt`, `url`, `resourcePath`, `sshUrl`, `viewerPermission`, `viewerCanAdminister`, `collaborators`, and for gh (card 041) `stargazerCount`, `mergeCommitAllowed`, `rebaseMergeAllowed`, `squashMergeAllowed`, and from card 066 `forkingAllowed`, `webCommitSignoffRequired`, `pullRequestCreationPolicy`, `autoMergeAllowed`, `deleteBranchOnMerge`, `allowUpdateBranch`, `mergeCommitTitle`, `mergeCommitMessage`, `squashMergeCommitTitle`, `squashMergeCommitMessage`, `diskUsage`, `tempCloneToken`, `templateRepository` |
-| Connections | `edges`, `nodes`, `pageInfo`, `totalCount` (and `totalDiskUsage` on a repository connection), and each edge's `cursor`, `node` (`role` and `hasTwoFactorEnabled` on a member, `permission` and `permissionSources` on a collaborator) |
-| `PermissionSource` | `permission`, `source` (the `Organization` or the `Repository`) |
+| Connections | `edges`, `nodes`, `pageInfo`, `totalCount` (and `totalDiskUsage` on a repository connection), and each edge's `cursor`, `node` (`role` and `hasTwoFactorEnabled` on a member, `permission` and `permissionSources` on a collaborator, `role` on a team member, `permission` on a team's repository) |
+| `PermissionSource` | `permission`, `source` (the `Organization`, the `Repository` or a `Team`) |
 
 Implement a type's non-null fields together: one unimplemented non-null field nulls its parent. `Organization.membersCanForkPrivateRepositories` is non-null and owner-only, so it nulls the organisation for everyone else, as on GitHub.
 
@@ -48,7 +49,7 @@ Card 065's fields, all believed (no capture asked for them):
 
 - `websiteUrl` and `twitterUsername` are null and `isVerified` false, as REST's `blog`, `twitter_username` and `is_verified` (the agreement suite compares them); `webCommitSignoffRequired` is false, GitHub's default. No event sets any of them; REST's `TestConstantsNameTheirLimit` guards the event list.
 - `descriptionHTML` is null with no description, else the description HTML-escaped in a `<div>`, as GitHub renders a profile's text. GitHub also links mentions, URLs and references and renders emoji, which the twin doesn't, so a description holding `@`, `#`, `:`, `/`, `<`, `>`, `&` or `www.`, or an empty one, is `NOT_IMPLEMENTED`.
-- `viewerCanCreateRepositories`: an owner, or a member when `members_can_create_repositories` is on. `viewerCanCreateTeams`: any member (GitHub's "members can create teams" is on by default and no cause turns it off until teams, card 070).
+- `viewerCanCreateRepositories`: an owner, or a member when `members_can_create_repositories` is on. `viewerCanCreateTeams`: an owner, or a member when `members_can_create_teams` is on (the default), as `team_created` checks (believed).
 - `newTeamUrl`, `teamsUrl` and `projectsUrl` are `https://github.com/orgs/<login>/new-team`, `/teams` and `/projects`.
 - The IP allow list and notification restriction settings are `DISABLED`, their only value on the Free plan, and owner-only like the other settings (`FORBIDDEN` to anyone else).
 - `repository(name:)` is `Query.repository` for the organisation's login: one the viewer can't read is `NOT_FOUND`.
@@ -64,7 +65,20 @@ Card 067's User fields, all believed (no GraphQL capture asked for them; REST's 
 
 `UserEmailMetadata` isn't served: only SAML and SCIM identities (`ExternalIdentity`, Enterprise Cloud) reach it.
 
-The organisation invitation types (`OrganizationInvitation`, `RepositoryInvitation`) aren't reachable from anything the twin serves: the schema reaches them only from `Team.invitations`, enterprises, the audit log and SAML identities, so they wait for teams.
+The organisation invitation types (`OrganizationInvitation`, `RepositoryInvitation`) aren't reachable from anything the twin serves: the schema reaches them only from `Team.invitations` (not served: card 076), enterprises, the audit log and SAML identities.
+
+### Teams
+
+Card 070; the rules are [domain.md's Teams](domain.md#teams), decided by the Reader for both APIs ([`resolver_team.go`](../internal/github/graphql/resolver_team.go)).
+
+- `Organization.teams` lists the teams the viewer may see, by ID, or by name with `orderBy: {field: NAME}`; `privacy`, `notificationSetting`, `rootTeamsOnly`, `query` (name or slug, ignoring case) and `userLogins` (teams any of them is in, themselves) filter it. A non-member gets an empty list, no error (captured: `org-users` 1255). `ldapMapped: true` and `role` are `NOT_IMPLEMENTED`.
+- `Organization.team(slug:)` is null, without an error, for a team that doesn't exist or the viewer can't see (believed).
+- A team's web pages are under `https://github.com/orgs/<org>/teams/<slug>`: the team, then `/edit`, `/members`, `/repositories`, `/teams` (believed, from the schema's descriptions); `combinedSlug` is `<org>/<slug>`. `privacy` is `VISIBLE` for REST's `closed`. `viewerCanAdminister` is an owner or the team's maintainer.
+- `members` includes child teams' members unless `membership: IMMEDIATE` (`CHILD_TEAM` is those only through a child team); the edge's `role` is the role in the team, else the highest in its child teams. `role` and `query` filter; `orderBy: LOGIN` orders, `CREATED_AT` is `NOT_IMPLEMENTED`.
+- `repositories` are the team's own grants the viewer can see, the edge's `permission` the team's; `orderBy` and `query` are `NOT_IMPLEMENTED`. `childTeams` is the children, or every descendant with `immediateOnly: false` (`orderBy` and `userLogins` `NOT_IMPLEMENTED`); `ancestors` the teams above, by ID.
+- A team's node ID is `T_` and `[0, organisation ID, team ID]` (captured); `node(id:)` finds it for a viewer who can see the team.
+- `permissionSources` adds a `Team` source, at its grant, for each team whose grant reaches the collaborator, after the organisation's and the repository's (believed); a secret team the viewer can't see is left out.
+- Not served: `avatarUrl`, the `newTeam*` links, `memberStatuses`, `invitations`, projects, discussions, subscriptions and the review request delegation settings (card 077 stores them).
 
 Not served: `avatarUrl` beyond `size`, `Ref` beyond `name`, `orderBy` on `organizations`, the `STARGAZERS` order, `isLocked`.
 

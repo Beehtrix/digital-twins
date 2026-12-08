@@ -42,8 +42,8 @@ type bumpCase struct {
 }
 
 // bumpRun is the state of a run: the env, the clock's now, and the subjects
-// watched. A subject is "acme/api#3", "org acme", "repo acme/api" or
-// "user alice"; a watched pull request brings its children (labels,
+// watched. A subject is "acme/api#3", "org acme", "repo acme/api", "team
+// acme/engineering" or "user alice"; a watched pull request brings its children (labels,
 // milestone, comments, reviews) as subjects of their own.
 type bumpRun struct {
 	t     *testing.T
@@ -155,6 +155,8 @@ func (b *bumpRun) snapshot() map[string]string {
 			}
 			out[s+" (REST)"] = str(obj(r.body)["updated_at"])
 			out[s+" (GraphQL)"] = str(obj(b.gql(fmt.Sprintf(`{ %s { updatedAt } }`, gqlRepoRoot(name)))["repository"])["updatedAt"])
+		case kind == "team":
+			b.readTeam(out, s, name)
 		default:
 			b.t.Fatalf("unknown subject %q", s)
 		}
@@ -283,7 +285,7 @@ var (
 )
 
 func bumpCases() []bumpCase {
-	return slices.Concat(pullCases(), commentCases(), pendingCases(), repoCases(), orgCases())
+	return slices.Concat(pullCases(), commentCases(), pendingCases(), repoCases(), orgCases(), teamCases())
 }
 
 // pullCases are what is done to a pull request itself, and pushes.

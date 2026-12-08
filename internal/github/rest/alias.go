@@ -2,6 +2,7 @@ package rest
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -42,6 +43,10 @@ func (h *Handler) aliased(w http.ResponseWriter, r *http.Request) (path string, 
 		o, err := h.reader.OrgByID(r.Context(), viewer, id)
 		if err == nil {
 			named = "/orgs/" + url.PathEscape(o.Login) + rest.tail
+			if named, err = h.teamAlias(r, viewer, o, rest.tail, named); err != nil {
+				h.internalError(w, err)
+				return "", true
+			}
 		} else if !errors.Is(err, orgproj.ErrNotFound) {
 			h.internalError(w, err)
 			return "", true
@@ -70,6 +75,36 @@ func (h *Handler) aliased(w http.ResponseWriter, r *http.Request) (path string, 
 		return r.URL.EscapedPath(), false
 	}
 	return named, false
+}
+
+// teamAlias resolves a team's by-ID listing URL (card 070):
+// `/organizations/{id}/team/{team id}/members` is
+// `/orgs/{org}/teams/{slug}/members`, as a team's url and its Link headers
+// name it (captured: a team's url). A team the viewer can't see leaves the
+// path as it was.
+func (h *Handler) teamAlias(r *http.Request, viewer orgproj.Viewer, o orgproj.Org, tail, named string) (string, error) {
+	after, ok := strings.CutPrefix(tail, "/team/")
+	if !ok {
+		return named, nil
+	}
+	idPart, more, _ := strings.Cut(after, "/")
+	id, perr := strconv.ParseInt(idPart, 10, 64)
+	if perr != nil {
+		return "", nil //nolint:nilerr // not a team's ID: no alias, so the usual 404
+	}
+	t, err := h.reader.TeamByID(r.Context(), viewer, id)
+	switch {
+	case errors.Is(err, orgproj.ErrNotFound):
+		return "", nil
+	case err != nil:
+		return "", fmt.Errorf("team %d: %w", id, err)
+	case t.Org.ID != o.ID:
+		return "", nil
+	}
+	if more != "" {
+		more = "/" + more
+	}
+	return "/orgs/" + url.PathEscape(o.Login) + "/teams/" + url.PathEscape(t.Slug) + more, nil
 }
 
 type aliasRest struct{ id, tail string }

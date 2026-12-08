@@ -88,7 +88,7 @@ type step struct {
 
 // story continues base with one event of every remaining type.
 func story() []step {
-	return []step{
+	return slices.Concat([]step{
 		// A member creates a repository: its admin, by a direct grant.
 		{"bob", orgdomain.RepoCreated{Owner: "acme", Name: "bobs", Visibility: orgdomain.Private}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
@@ -126,7 +126,7 @@ func story() []step {
 			App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"web"},
 			Permissions: map[string]string{"contents": "write"},
 		}},
-		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
+	}, teamSteps(), []step{
 		// A user-owned repository going private takes it away from everyone but
 		// its owner and collaborators, and its public fork is unaffected.
 		{"dave", orgdomain.RepoVisibilityChanged{Repo: "dave/tools", Visibility: orgdomain.Private}},
@@ -136,11 +136,36 @@ func story() []step {
 		{"alice", orgdomain.RepoCreated{Owner: "acme", Name: "scratch", Visibility: orgdomain.Private}},
 		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/scratch", User: "dave", Permission: orgdomain.Read}},
 		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/scratch", User: "carol", Permission: orgdomain.Write}},
+		{"alice", orgdomain.TeamRepoAdded{Org: "acme", Team: "platform", Repo: "acme/scratch", Permission: orgdomain.Write}},
 		{"alice", orgdomain.RepoDeleted{Repo: "acme/scratch"}},
+		// Deleting a team deletes its child teams.
+		{"alice", orgdomain.TeamDeleted{Org: "acme", Team: "core"}},
 		// Tokens: a user's own, one the harness issues for a user, and a bot's.
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
+	})
+}
+
+// teamSteps are story's teams (card 070): a grant through a team, one
+// inherited from a parent, a rename, a member leaving and coming back, and a
+// secret team deleted. Carol's removal from acme takes her out of platform.
+func teamSteps() []step {
+	return []step{
+		{"alice", orgdomain.TeamCreated{Org: "acme", Name: "Core Team", Privacy: orgdomain.TeamClosed}},
+		{"alice", orgdomain.TeamMemberAdded{Org: "acme", Team: "core-team", Member: "bob", Role: orgdomain.TeamMember}},
+		{"alice", orgdomain.TeamRepoAdded{Org: "acme", Team: "core-team", Repo: "acme/api", Permission: orgdomain.Maintain}},
+		{"alice", orgdomain.TeamCreated{Org: "acme", Name: "Platform", Parent: "core-team"}},
+		{"alice", orgdomain.TeamMemberAdded{Org: "acme", Team: "platform", Member: "carol", Role: orgdomain.TeamMaintainer}},
+		{"carol", orgdomain.TeamRepoAdded{Org: "acme", Team: "platform", Repo: "acme/web", Permission: orgdomain.Admin}},
+		{"alice", orgdomain.TeamChanged{Org: "acme", Team: "core-team", Name: new("Core"), Description: new("the core")}},
+		{"alice", orgdomain.TeamRepoAdded{Org: "acme", Team: "core", Repo: "acme/web", Permission: orgdomain.Triage}},
+		{"alice", orgdomain.TeamRepoRemoved{Org: "acme", Team: "core", Repo: "acme/web"}},
+		{"bob", orgdomain.TeamMemberRemoved{Org: "acme", Team: "core", Member: "bob"}},
+		{"alice", orgdomain.TeamMemberAdded{Org: "acme", Team: "core", Member: "bob", Role: orgdomain.TeamMember}},
+		{"alice", orgdomain.TeamCreated{Org: "acme", Name: "Secret Ops"}},
+		{"alice", orgdomain.TeamDeleted{Org: "acme", Team: "secret-ops"}},
+		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
 	}
 }
 

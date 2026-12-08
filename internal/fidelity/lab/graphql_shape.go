@@ -17,7 +17,8 @@ func dec3(minute, second int) time.Time {
 // opened and closed by alpha with its branch deleted) used the numbers #15
 // follows, so they are told as well, without their review requests, which
 // nothing reads. The team the script made (admin, with read on sandbox-a),
-// requested as a reviewer next to bravo, has no event: the twin has no teams.
+// requested as a reviewer next to bravo, has no event: the twin has no team
+// writes (card 077) and no team review requests (backlog teams-domain).
 // The effect, a reviewer of type Team and the requested_reviewers list's
 // teams, is declared.
 func graphqlShape() []act {

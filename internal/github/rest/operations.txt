@@ -71,6 +71,20 @@ repos/delete-invitation
 repos/accept-invitation-for-authenticated-user
 repos/decline-invitation-for-authenticated-user
 
+# Teams (card 070): the /orgs/{org}/teams reads, the viewer's and a
+# repository's teams. The legacy /teams/{id} routes are out (milestone 1).
+teams/list
+teams/get-by-name
+teams/list-members-in-org
+teams/get-membership-for-user-in-org
+teams/list-pending-invitations-in-org
+teams/list-repos-in-org
+teams/check-permissions-for-repo-in-org
+teams/list-child-in-org
+teams/list-for-authenticated-user
+repos/list-teams
+orgs/list-invitation-teams
+
 # Pull requests (docs/rest-pull-requests.md)
 pulls/list
 pulls/get

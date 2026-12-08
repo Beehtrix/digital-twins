@@ -100,11 +100,12 @@ func TestEachViewerSeesWhatItsKindShould(t *testing.T) {
 	// In the order of world.Viewers: api, ops, billing, dotfiles, notes.
 	repos := []string{a, o, b, d, n}
 	want := map[string][]orgdomain.Permission{
-		world.Owner:  {orgdomain.Admin, orgdomain.Admin, orgdomain.Admin, orgdomain.Read, ""},
-		world.Alice:  {orgdomain.Write, orgdomain.Write, orgdomain.Read, orgdomain.Read, orgdomain.Write},
-		world.Bob:    {orgdomain.Write, orgdomain.Write, orgdomain.Read, orgdomain.Read, ""},
-		world.Dana:   {orgdomain.Read, orgdomain.Read, orgdomain.Read, orgdomain.Read, ""},
-		world.Mia:    {orgdomain.Maintain, orgdomain.Read, orgdomain.Read, orgdomain.Read, ""},
+		world.Owner: {orgdomain.Admin, orgdomain.Admin, orgdomain.Admin, orgdomain.Read, ""},
+		world.Alice: {orgdomain.Write, orgdomain.Write, orgdomain.Read, orgdomain.Read, orgdomain.Write},
+		world.Bob:   {orgdomain.Write, orgdomain.Write, orgdomain.Read, orgdomain.Read, ""},
+		world.Dana:  {orgdomain.Read, orgdomain.Read, orgdomain.Read, orgdomain.Read, ""},
+		// mia's triage on billing is her platform team's (card 070).
+		world.Mia:    {orgdomain.Maintain, orgdomain.Read, orgdomain.Triage, orgdomain.Read, ""},
 		world.Tom:    {orgdomain.Read, orgdomain.Triage, orgdomain.Read, orgdomain.Read, ""},
 		world.Carol:  {orgdomain.Read, "", "", orgdomain.Read, ""},
 		world.Dave:   {orgdomain.Read, "", orgdomain.Write, orgdomain.Read, ""},
@@ -190,7 +191,7 @@ func TestBaseWorldIsServed(t *testing.T) {
 
 	status := func(token string) int {
 		t.Helper()
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/orgs/"+world.Org+"/teams", nil)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/orgs/"+world.Org+"/hooks", nil)
 		if err != nil {
 			t.Fatal(err)
 		}

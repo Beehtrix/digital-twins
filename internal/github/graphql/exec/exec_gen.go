@@ -39,6 +39,7 @@ type ResolverRoot interface {
 	PullRequestReviewThread() PullRequestReviewThreadResolver
 	Query() QueryResolver
 	Repository() RepositoryResolver
+	Team() TeamResolver
 	User() UserResolver
 }
 
@@ -10217,6 +10218,9 @@ type OrganizationResolver interface {
 	Repository(ctx context.Context, obj *model.Organization, followRenames *bool, name string) (*model.Repository, error)
 
 	RequiresTwoFactorAuthentication(ctx context.Context, obj *model.Organization) (*bool, error)
+
+	Team(ctx context.Context, obj *model.Organization, slug string) (*model.Team, error)
+	Teams(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, ldapMapped *bool, notificationSetting *model.TeamNotificationSetting, orderBy *model.TeamOrder, privacy *model.TeamPrivacy, query *string, role *model.TeamRole, rootTeamsOnly *bool, userLogins []string) (*model.TeamConnection, error)
 }
 type PullRequestResolver interface {
 	Assignees(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
@@ -10314,6 +10318,18 @@ type RepositoryResolver interface {
 	PullRequest(ctx context.Context, obj *model.Repository, number int) (*model.PullRequest, error)
 
 	PullRequests(ctx context.Context, obj *model.Repository, after *string, baseRefName *string, before *string, first *int, headRefName *string, labels []string, last *int, orderBy *model.IssueOrder, states []model.PullRequestState) (*model.PullRequestConnection, error)
+}
+type TeamResolver interface {
+	Ancestors(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int) (*model.TeamConnection, error)
+
+	ChildTeams(ctx context.Context, obj *model.Team, after *string, before *string, first *int, immediateOnly *bool, last *int, orderBy *model.TeamOrder, userLogins []string) (*model.TeamConnection, error)
+
+	Members(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, membership *model.TeamMembershipType, orderBy *model.TeamMemberOrder, query *string, role *model.TeamMemberRole) (*model.TeamMemberConnection, error)
+
+	Organization(ctx context.Context, obj *model.Team) (*model.Organization, error)
+	ParentTeam(ctx context.Context, obj *model.Team) (*model.Team, error)
+
+	Repositories(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, orderBy *model.TeamRepositoryOrder, query *string) (*model.TeamRepositoryConnection, error)
 }
 type UserResolver interface {
 	AvatarURL(ctx context.Context, obj *model.User, size *int) (string, error)
@@ -268697,7 +268713,8 @@ func (ec *executionContext) _Organization_team(ctx context.Context, field graphq
 			return ec.fieldContext_Organization_team(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Team, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Organization().Team(ctx, obj, fc.Args["slug"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Team) graphql.Marshaler {
@@ -268711,8 +268728,8 @@ func (ec *executionContext) fieldContext_Organization_team(ctx context.Context, 
 	fc = &graphql.FieldContext{
 		Object:     "Organization",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Team(ctx, field)
 		},
@@ -268740,7 +268757,8 @@ func (ec *executionContext) _Organization_teams(ctx context.Context, field graph
 			return ec.fieldContext_Organization_teams(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Teams, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Organization().Teams(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["ldapMapped"].(*bool), fc.Args["notificationSetting"].(*model.TeamNotificationSetting), fc.Args["orderBy"].(*model.TeamOrder), fc.Args["privacy"].(*model.TeamPrivacy), fc.Args["query"].(*string), fc.Args["role"].(*model.TeamRole), fc.Args["rootTeamsOnly"].(*bool), fc.Args["userLogins"].([]string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TeamConnection) graphql.Marshaler {
@@ -268754,8 +268772,8 @@ func (ec *executionContext) fieldContext_Organization_teams(ctx context.Context,
 	fc = &graphql.FieldContext{
 		Object:     "Organization",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_TeamConnection(ctx, field)
 		},
@@ -338941,7 +338959,8 @@ func (ec *executionContext) _Team_ancestors(ctx context.Context, field graphql.C
 			return ec.fieldContext_Team_ancestors(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Ancestors, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Team().Ancestors(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TeamConnection) graphql.Marshaler {
@@ -338955,8 +338974,8 @@ func (ec *executionContext) fieldContext_Team_ancestors(ctx context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "Team",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_TeamConnection(ctx, field)
 		},
@@ -339027,7 +339046,8 @@ func (ec *executionContext) _Team_childTeams(ctx context.Context, field graphql.
 			return ec.fieldContext_Team_childTeams(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ChildTeams, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Team().ChildTeams(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["immediateOnly"].(*bool), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.TeamOrder), fc.Args["userLogins"].([]string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TeamConnection) graphql.Marshaler {
@@ -339041,8 +339061,8 @@ func (ec *executionContext) fieldContext_Team_childTeams(ctx context.Context, fi
 	fc = &graphql.FieldContext{
 		Object:     "Team",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_TeamConnection(ctx, field)
 		},
@@ -339317,7 +339337,8 @@ func (ec *executionContext) _Team_members(ctx context.Context, field graphql.Col
 			return ec.fieldContext_Team_members(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Members, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Team().Members(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["membership"].(*model.TeamMembershipType), fc.Args["orderBy"].(*model.TeamMemberOrder), fc.Args["query"].(*string), fc.Args["role"].(*model.TeamMemberRole))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TeamMemberConnection) graphql.Marshaler {
@@ -339331,8 +339352,8 @@ func (ec *executionContext) fieldContext_Team_members(ctx context.Context, field
 	fc = &graphql.FieldContext{
 		Object:     "Team",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_TeamMemberConnection(ctx, field)
 		},
@@ -339498,7 +339519,7 @@ func (ec *executionContext) _Team_organization(ctx context.Context, field graphq
 			return ec.fieldContext_Team_organization(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Organization, nil
+			return ec.Resolvers.Team().Organization(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Organization) graphql.Marshaler {
@@ -339512,8 +339533,8 @@ func (ec *executionContext) fieldContext_Team_organization(_ context.Context, fi
 	fc = &graphql.FieldContext{
 		Object:     "Team",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Organization(ctx, field)
 		},
@@ -339530,7 +339551,7 @@ func (ec *executionContext) _Team_parentTeam(ctx context.Context, field graphql.
 			return ec.fieldContext_Team_parentTeam(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ParentTeam, nil
+			return ec.Resolvers.Team().ParentTeam(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Team) graphql.Marshaler {
@@ -339544,8 +339565,8 @@ func (ec *executionContext) fieldContext_Team_parentTeam(_ context.Context, fiel
 	fc = &graphql.FieldContext{
 		Object:     "Team",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Team(ctx, field)
 		},
@@ -339671,7 +339692,8 @@ func (ec *executionContext) _Team_repositories(ctx context.Context, field graphq
 			return ec.fieldContext_Team_repositories(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Repositories, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Team().Repositories(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.TeamRepositoryOrder), fc.Args["query"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TeamRepositoryConnection) graphql.Marshaler {
@@ -339685,8 +339707,8 @@ func (ec *executionContext) fieldContext_Team_repositories(ctx context.Context, 
 	fc = &graphql.FieldContext{
 		Object:     "Team",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_TeamRepositoryConnection(ctx, field)
 		},
@@ -438422,15 +438444,17 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "team":
-			out.Values[i] = ec._Organization_team(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_team(ctx, field, obj)
+				})
 		case "teams":
-			out.Values[i] = ec._Organization_teams(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_teams(ctx, field, obj)
+				})
 		case "teamsResourcePath":
 			out.Values[i] = ec._Organization_teamsResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -462624,204 +462648,210 @@ func (ec *executionContext) _Team(ctx context.Context, sel ast.SelectionSet, obj
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Team")
 		case "ancestors":
-			out.Values[i] = ec._Team_ancestors(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Team_ancestors(ctx, field, obj)
+				})
 		case "avatarUrl":
 			out.Values[i] = ec._Team_avatarUrl(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "childTeams":
-			out.Values[i] = ec._Team_childTeams(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Team_childTeams(ctx, field, obj)
+				})
 		case "combinedSlug":
 			out.Values[i] = ec._Team_combinedSlug(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "createdAt":
 			out.Values[i] = ec._Team_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "databaseId":
 			out.Values[i] = ec._Team_databaseId(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "description":
 			out.Values[i] = ec._Team_description(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "editTeamResourcePath":
 			out.Values[i] = ec._Team_editTeamResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "editTeamUrl":
 			out.Values[i] = ec._Team_editTeamUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._Team_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "invitations":
 			out.Values[i] = ec._Team_invitations(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "memberStatuses":
 			out.Values[i] = ec._Team_memberStatuses(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "members":
-			out.Values[i] = ec._Team_members(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Team_members(ctx, field, obj)
+				})
 		case "membersResourcePath":
 			out.Values[i] = ec._Team_membersResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "membersUrl":
 			out.Values[i] = ec._Team_membersUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "name":
 			out.Values[i] = ec._Team_name(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "newTeamResourcePath":
 			out.Values[i] = ec._Team_newTeamResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "newTeamUrl":
 			out.Values[i] = ec._Team_newTeamUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "notificationSetting":
 			out.Values[i] = ec._Team_notificationSetting(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "organization":
-			out.Values[i] = ec._Team_organization(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Team_organization(ctx, field, obj)
+				})
 		case "parentTeam":
-			out.Values[i] = ec._Team_parentTeam(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Team_parentTeam(ctx, field, obj)
+				})
 		case "privacy":
 			out.Values[i] = ec._Team_privacy(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "projectV2":
 			out.Values[i] = ec._Team_projectV2(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "projectsV2":
 			out.Values[i] = ec._Team_projectsV2(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "repositories":
-			out.Values[i] = ec._Team_repositories(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Team_repositories(ctx, field, obj)
+				})
 		case "repositoriesResourcePath":
 			out.Values[i] = ec._Team_repositoriesResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "repositoriesUrl":
 			out.Values[i] = ec._Team_repositoriesUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "resourcePath":
 			out.Values[i] = ec._Team_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "reviewRequestDelegationAlgorithm":
 			out.Values[i] = ec._Team_reviewRequestDelegationAlgorithm(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "reviewRequestDelegationEnabled":
 			out.Values[i] = ec._Team_reviewRequestDelegationEnabled(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "reviewRequestDelegationMemberCount":
 			out.Values[i] = ec._Team_reviewRequestDelegationMemberCount(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "reviewRequestDelegationNotifyTeam":
 			out.Values[i] = ec._Team_reviewRequestDelegationNotifyTeam(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "slug":
 			out.Values[i] = ec._Team_slug(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "teamsResourcePath":
 			out.Values[i] = ec._Team_teamsResourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "teamsUrl":
 			out.Values[i] = ec._Team_teamsUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "updatedAt":
 			out.Values[i] = ec._Team_updatedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "url":
 			out.Values[i] = ec._Team_url(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanAdminister":
 			out.Values[i] = ec._Team_viewerCanAdminister(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanSubscribe":
 			out.Values[i] = ec._Team_viewerCanSubscribe(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerSubscription":
 			out.Values[i] = ec._Team_viewerSubscription(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))

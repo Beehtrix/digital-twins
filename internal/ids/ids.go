@@ -27,6 +27,10 @@ const (
 	Repository   Kind = "R"
 	Bot          Kind = "BOT"
 	App          Kind = "A"
+	// Team's IDs carry the organisation's: [0, organisationID, teamID]
+	// (captured, graphql-shape: "T_kwDOFZhgG84BQEG9" is team 20988349 of the
+	// test org, 362307611). TeamNode makes one and ParseRepoNode reads it.
+	Team Kind = "T"
 )
 
 // Node ID prefixes of the pull request domain. Their shapes carry the
@@ -194,7 +198,14 @@ func NodeCommit(repoID int64, sha string) string {
 	return nodeIn(Commit, msgpack.Array3, 0, repoID, sha)
 }
 
-// ParseRepoNode is the inverse of NodeInRepo. It accepts only the
+// TeamNode is a team's node ID: "T_" and the MessagePack array [0,
+// organisationID, teamID].
+func TeamNode(orgID, teamID int64) string {
+	return nodeIn(Team, msgpack.Array3, 0, orgID, teamID)
+}
+
+// ParseRepoNode is the inverse of NodeInRepo (and of TeamNode, with the
+// organisation's ID in place of the repository's). It accepts only the
 // [0, repositoryID, ID] shape; the other prefixes have no parser yet.
 func ParseRepoNode(id string) (kind Kind, repoID, entityID int64, err error) {
 	prefix, body, ok := strings.Cut(id, "_")

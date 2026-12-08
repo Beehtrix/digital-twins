@@ -110,11 +110,19 @@ func viewerCanCreateRepositories(o orgproj.Org) bool {
 	}
 }
 
-// viewerCanCreateTeams: any member can, an owner included, anyone else
-// can't. GitHub's "Allow members to create teams" setting is on by default
-// and nothing in the model turns it off (believed: no team cause yet, cards
-// 070 and 077; REST's TestConstantsNameTheirLimit).
-func viewerCanCreateTeams(o orgproj.Org) bool { return o.ViewerIsMember }
+// viewerCanCreateTeams: an owner can, a member if the organisation lets
+// members create teams (members_can_create_teams, on by default), anyone else
+// can't: orgdomain.TeamCreated's rule (believed, from the setting's meaning).
+func viewerCanCreateTeams(o orgproj.Org) bool {
+	switch {
+	case o.ViewerIsOwner:
+		return true
+	case o.Member != nil:
+		return o.Member.Settings.MembersCanCreateTeams
+	default:
+		return false
+	}
+}
 
 // websiteURL and twitterUsername are an organisation's profile links: no
 // event sets them, so null is the true value for every organisation the model

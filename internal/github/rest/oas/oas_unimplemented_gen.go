@@ -382,6 +382,16 @@ func (UnimplementedHandler) OrgsListForUser(ctx context.Context, params OrgsList
 	return r, ht.ErrNotImplemented
 }
 
+// OrgsListInvitationTeams implements orgs/list-invitation-teams operation.
+//
+// List all teams associated with an invitation. In order to see invitations in an organization, the
+// authenticated user must be an organization owner.
+//
+// GET /orgs/{org}/invitations/{invitation_id}/teams
+func (UnimplementedHandler) OrgsListInvitationTeams(ctx context.Context, params OrgsListInvitationTeamsParams) (r OrgsListInvitationTeamsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // OrgsListMembers implements orgs/list-members operation.
 //
 // List all users who are members of an organization. If the authenticated user is also a member of
@@ -1118,6 +1128,22 @@ func (UnimplementedHandler) ReposListInvitationsForAuthenticatedUser(ctx context
 	return r, ht.ErrNotImplemented
 }
 
+// ReposListTeams implements repos/list-teams operation.
+//
+// Lists the teams that have access to the specified repository and that are also visible to the
+// authenticated user.
+//
+// For a public repository, a team is listed only if that team added the public repository explicitly.
+//
+// OAuth app tokens and personal access tokens (classic) need the `public_repo` or `repo` scope to use
+// this endpoint with a public repository, and `repo` scope to use this endpoint with a private
+// repository.
+//
+// GET /repos/{owner}/{repo}/teams
+func (UnimplementedHandler) ReposListTeams(ctx context.Context, params ReposListTeamsParams) (r ReposListTeamsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ReposRemoveCollaborator implements repos/remove-collaborator operation.
 //
 // Removes a collaborator from a repository.
@@ -1165,6 +1191,152 @@ func (UnimplementedHandler) ReposRemoveCollaborator(ctx context.Context, params 
 //
 // PATCH /repos/{owner}/{repo}/invitations/{invitation_id}
 func (UnimplementedHandler) ReposUpdateInvitation(ctx context.Context, req OptReposUpdateInvitationReq, params ReposUpdateInvitationParams) (r *RepositoryInvitation, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsCheckPermissionsForRepoInOrg implements teams/check-permissions-for-repo-in-org operation.
+//
+// Checks whether a team has `admin`, `push`, `maintain`, `triage`, or `pull` permission for a
+// repository. Repositories inherited through a parent team will also be checked.
+//
+// You can also get information about the specified repository, including what permissions the team
+// grants on it, by passing the following custom [media type] via the
+// `application/vnd.github.v3.repository+json` accept header.
+//
+// If a team doesn't have permission for the repository, you will receive a `404 Not Found` response
+// status.
+//
+// If the repository is private, you must have at least `read` permission for that repository, and your
+// token must have the `repo` or `admin:org` scope. Otherwise, you will receive a `404 Not Found`
+// response status.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/repos/{owner}/{repo}`.
+//
+// GET /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
+//
+// [media type]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types/
+func (UnimplementedHandler) TeamsCheckPermissionsForRepoInOrg(ctx context.Context, params TeamsCheckPermissionsForRepoInOrgParams) (r TeamsCheckPermissionsForRepoInOrgRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsGetByName implements teams/get-by-name operation.
+//
+// Gets a team using the team's `slug`. To create the `slug`, GitHub replaces special characters in the
+// `name` string, changes all words to lowercase, and replaces spaces with a `-` separator. For
+// example, `"My TEam Näme"` would become `my-team-name`.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}`.
+//
+// GET /orgs/{org}/teams/{team_slug}
+func (UnimplementedHandler) TeamsGetByName(ctx context.Context, params TeamsGetByNameParams) (r TeamsGetByNameRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsGetMembershipForUserInOrg implements teams/get-membership-for-user-in-org operation.
+//
+// Team members will include the members of child teams.
+//
+// To get a user's membership with a team, the team must be visible to the authenticated user.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/memberships/{username}`.
+//
+//	[!NOTE] The response contains the `state` of the membership and the member's `role`.
+//
+// The `role` for organization owners is set to `maintainer`. For more information about `maintainer`
+// roles, see [Create a team].
+//
+// GET /orgs/{org}/teams/{team_slug}/memberships/{username}
+//
+// [Create a team]: https://docs.github.com/rest/teams/teams#create-a-team
+func (UnimplementedHandler) TeamsGetMembershipForUserInOrg(ctx context.Context, params TeamsGetMembershipForUserInOrgParams) (r TeamsGetMembershipForUserInOrgRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsList implements teams/list operation.
+//
+// Lists all teams in an organization that are visible to the authenticated user.
+//
+// GET /orgs/{org}/teams
+func (UnimplementedHandler) TeamsList(ctx context.Context, params TeamsListParams) (r TeamsListRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsListChildInOrg implements teams/list-child-in-org operation.
+//
+// Lists the child teams of the team specified by `{team_slug}`.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/teams`.
+//
+// GET /orgs/{org}/teams/{team_slug}/teams
+func (UnimplementedHandler) TeamsListChildInOrg(ctx context.Context, params TeamsListChildInOrgParams) (r *TeamsListChildInOrgOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsListForAuthenticatedUser implements teams/list-for-authenticated-user operation.
+//
+// List all of the teams across all of the organizations to which the authenticated user belongs.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user`, `repo`, or `read:org` scope
+// to use this endpoint.
+//
+// When using a fine-grained personal access token, the resource owner of the token must be a single
+// organization, and the response will only include the teams from that organization.
+//
+// GET /user/teams
+func (UnimplementedHandler) TeamsListForAuthenticatedUser(ctx context.Context, params TeamsListForAuthenticatedUserParams) (r TeamsListForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsListMembersInOrg implements teams/list-members-in-org operation.
+//
+// Team members will include the members of child teams.
+//
+// Each member includes their `role` on the team (`member` or `maintainer`) and an `inherited` flag
+// indicating whether the membership is inherited from a child team (`true`) or is a direct membership
+// (`false`). These fields let you read a member's role and direct/inherited status without additional
+// requests.
+//
+// To list members in a team, the team must be visible to the authenticated user.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/members`.
+//
+// GET /orgs/{org}/teams/{team_slug}/members
+func (UnimplementedHandler) TeamsListMembersInOrg(ctx context.Context, params TeamsListMembersInOrgParams) (r *TeamsListMembersInOrgOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsListPendingInvitationsInOrg implements teams/list-pending-invitations-in-org operation.
+//
+// The return hash contains a `role` field which refers to the Organization Invitation role and will be
+// one of the following values: `direct_member`, `admin`, `billing_manager`, `hiring_manager`, or
+// `reinstate`. If the invitee is not a GitHub member, the `login` field in the return hash will be
+// `null`.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/invitations`.
+//
+// GET /orgs/{org}/teams/{team_slug}/invitations
+func (UnimplementedHandler) TeamsListPendingInvitationsInOrg(ctx context.Context, params TeamsListPendingInvitationsInOrgParams) (r TeamsListPendingInvitationsInOrgRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsListReposInOrg implements teams/list-repos-in-org operation.
+//
+// Lists a team's repositories visible to the authenticated user.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:org` or `repo` scope to use
+// this endpoint.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/repos`.
+//
+// GET /orgs/{org}/teams/{team_slug}/repos
+func (UnimplementedHandler) TeamsListReposInOrg(ctx context.Context, params TeamsListReposInOrgParams) (r *TeamsListReposInOrgOKHeaders, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

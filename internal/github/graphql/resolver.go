@@ -203,11 +203,8 @@ func (q queryResolver) Nodes(ctx context.Context, idList []string) ([]model.Node
 // Legacy IDs ("MDEw...") are not accepted yet: GitHub resolves them, with a
 // deprecation warning, and the twin answers not found (deferred in card 010).
 func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
-	if kind, resolved, ok := pullNodeKind(id); ok {
-		if !resolved {
-			return nil, notImplementedArg(fmt.Sprintf("node(id:) of a %s", kind))
-		}
-		return r.pullNode(ctx, kind, id)
+	if found, ok, err := r.prefixedNode(ctx, id); ok {
+		return found, err
 	}
 	kind, n, err := ids.ParseNode(id)
 	switch {
@@ -258,6 +255,26 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 	}
 	return found, nil
 }
+
+// prefixedNode resolves the node IDs that ids.ParseNode doesn't: a team's
+// and a pull request's (and their kin). ok is false for any other ID.
+func (r *Resolver) prefixedNode(ctx context.Context, id string) (found model.Node, ok bool, err error) {
+	if strings.HasPrefix(id, string(ids.Team)+"_") {
+		found, err = r.teamNode(ctx, id)
+		return found, true, err
+	}
+	if kind, resolved, ok := pullNodeKind(id); ok {
+		if !resolved {
+			return nil, true, notImplementedArg(fmt.Sprintf("node(id:) of a %s", kind))
+		}
+		found, err = r.pullNode(ctx, kind, id)
+		return found, true, err
+	}
+	return nil, false, nil
+}
+
+// repositoriesField names the repositories connections in their errors.
+const repositoriesField = "repositories"
 
 // ---- Organization ----
 
@@ -357,7 +374,7 @@ func (o organizationResolver) Repository(ctx context.Context, obj *model.Organiz
 // 2026-11-29: every combination listed the same repositories, for an owner, a
 // member and a non-member).
 func (o organizationResolver) Repositories(ctx context.Context, obj *model.Organization, _ []*model.RepositoryAffiliation, after, before *string, first *int, hasIssuesEnabled, isArchived, isFork, isLocked *bool, last *int, orderBy *model.RepositoryOrder, _ []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
-	args := connArgs{first: first, last: last, after: after, before: before, field: "repositories", named: true}
+	args := connArgs{first: first, last: last, after: after, before: before, field: repositoriesField, named: true}
 	q, err := repoQuery(ctx, "Organization.repositories", args, repoArgs{
 		hasIssues: hasIssuesEnabled, isArchived: isArchived, isFork: isFork, isLocked: isLocked,
 		orderBy: orderBy, privacy: privacy, visibility: visibility,
@@ -464,7 +481,7 @@ func (u userResolver) Organizations(ctx context.Context, obj *model.User, after,
 // orgproj.UserRepoRelation for what affiliations mean, and how they were
 // observed).
 func (u userResolver) Repositories(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after, before *string, first *int, hasIssuesEnabled, isArchived, isFork, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
-	args := connArgs{first: first, last: last, after: after, before: before, field: "repositories", named: true}
+	args := connArgs{first: first, last: last, after: after, before: before, field: repositoriesField, named: true}
 	q, err := repoQuery(ctx, "User.repositories", args, repoArgs{
 		hasIssues: hasIssuesEnabled, isArchived: isArchived, isFork: isFork, isLocked: isLocked,
 		orderBy: orderBy, privacy: privacy, visibility: visibility,
@@ -600,20 +617,41 @@ func (rr repositoryResolver) Collaborators(ctx context.Context, obj *model.Repos
 		if edges[i].Permission, err = permissionOf(c.Permission); err != nil {
 			return nil, err
 		}
-		for _, src := range c.Sources {
-			ps := &model.PermissionSource{Permission: sourcePermissionOf(src.Permission), Source: obj}
-			if src.Org {
-				if org == nil {
-					if org, err = rr.ownerOrg(ctx, obj); err != nil {
-						return nil, err
-					}
-				}
-				ps.Source = org
-			}
-			edges[i].PermissionSources = append(edges[i].PermissionSources, ps)
+		if edges[i].PermissionSources, err = rr.sources(ctx, obj, c.Sources, &org); err != nil {
+			return nil, err
 		}
 	}
 	return &model.RepositoryCollaboratorConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
+}
+
+// sources is a collaborator's permission sources: the repository, its
+// owning organisation (read into org the first time one needs it) or a team.
+func (rr repositoryResolver) sources(ctx context.Context, obj *model.Repository, srcs []orgproj.PermissionSource, org *model.PermissionGranter) ([]*model.PermissionSource, error) {
+	var out []*model.PermissionSource
+	for _, src := range srcs {
+		ps := &model.PermissionSource{Permission: sourcePermissionOf(src.Permission), Source: obj}
+		switch {
+		case src.Org:
+			if *org == nil {
+				var err error
+				if *org, err = rr.ownerOrg(ctx, obj); err != nil {
+					return nil, err
+				}
+			}
+			ps.Source = *org
+		case src.Team != 0:
+			t, err := rr.r.reader.TeamByID(ctx, viewerOf(ctx), src.Team)
+			if errors.Is(err, orgproj.ErrNotFound) {
+				continue // a secret team the viewer isn't in (believed: GitHub hides it)
+			}
+			if err != nil {
+				return nil, fmt.Errorf("team %d: %w", src.Team, err)
+			}
+			ps.Source = teamModel(t)
+		}
+		out = append(out, ps)
+	}
+	return out, nil
 }
 
 // ownerOrg is the organisation that owns a repository, as a permission

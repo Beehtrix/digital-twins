@@ -23,15 +23,19 @@ import (
 // owner as its collaborator (believed: GitHub's answer outside the captures).
 const msgOwnerNotCollaborator = "Repository owner cannot be a collaborator"
 
-// permPush is add-collaborator's default permission (GitHub's description).
-const permPush = "push"
+// permPull is read as REST names it, and permPush write: add-collaborator's
+// default (GitHub's description).
+const (
+	permPull = "pull"
+	permPush = "push"
+)
 
 // addPermissions are add-collaborator's permission names (GitHub's
 // description: pull, triage, moderate, push, maintain, admin, or a custom
 // role), as the list's permission filter reads them (collaboratorQuery).
 func addPermission(name string) (orgdomain.Permission, bool) {
 	switch name {
-	case "pull":
+	case permPull:
 		return orgdomain.Read, true
 	case "triage":
 		return orgdomain.Triage, true

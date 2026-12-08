@@ -647,7 +647,7 @@ func (x *exchange) collaboratorQuery(params oas.ReposListCollaboratorsParams) (o
 	}
 	switch params.Permission.Value {
 	case "":
-	case "pull":
+	case permPull:
 		q.MinPermission = orgdomain.Read
 	case "triage":
 		q.MinPermission = orgdomain.Triage

@@ -57,6 +57,7 @@ type (
 		owner     map[pair]bool                  // (org, user): active owner
 		direct    map[pair]orgdomain.Permission  // (repo, user)
 		installed map[pair]*install              // (org, app)
+		team      map[pair]orgdomain.Permission  // (repo, user): the best team grant (system_team.go)
 	}
 )
 
@@ -132,6 +133,7 @@ func (g *grants) access(r repoRow, a actingRow) orgdomain.Access {
 	}
 	org := pair{r.ownerID, a.id}
 	acc.OrgMember, acc.OrgOwner, acc.Base = g.member[org], g.owner[org], g.base[r.ownerID]
+	acc.Team = g.teamGrant(r.id, a.id)
 	acc.Bot = orgdomain.None
 	if a.isBot {
 		if in := g.installed[org]; in != nil && (in.all || in.repoSet[r.id]) {
@@ -146,6 +148,7 @@ func loadGrants(ctx context.Context, tx *sql.Tx) (*grants, error) {
 	g := &grants{
 		base: map[int64]orgdomain.Permission{}, member: map[pair]bool{}, owner: map[pair]bool{},
 		direct: map[pair]orgdomain.Permission{}, installed: map[pair]*install{},
+		team: map[pair]orgdomain.Permission{},
 	}
 	type orgBase struct {
 		id   int64
@@ -189,6 +192,9 @@ func loadGrants(ctx context.Context, tx *sql.Tx) (*grants, error) {
 	}
 	for _, c := range collabs {
 		g.direct[pair{c.repo, c.user}] = orgdomain.Permission(c.perm)
+	}
+	if err := loadTeamGrants(ctx, tx, g); err != nil {
+		return nil, err
 	}
 	return g, loadInstallations(ctx, tx, g)
 }

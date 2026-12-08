@@ -17,7 +17,7 @@ const (
 	Alice         = "alice" // member, public membership, write on the repos she works in
 	Bob           = "bob"   // member, private membership, write on the repos he works in
 	Dana          = "dana"  // member with only the organisation's base permission
-	Mia           = "mia"   // member with maintain on acme/api
+	Mia           = "mia"   // member with maintain on acme/api, and triage on acme/billing through a team
 	Tom           = "tom"   // member with triage on acme/ops
 	Carol         = "carol" // invited to acme, not yet accepted
 	Dave          = "dave"  // outside collaborator on acme/billing
@@ -30,6 +30,9 @@ const (
 	RepoBilling   = "acme/billing"   // private, with an outside collaborator
 	RepoDotfiles  = "frank/dotfiles" // public
 	RepoNotes     = "frank/notes"    // private, alice has write
+	TeamEng       = "engineering"    // acme's closed team: alice maintains, bob is in it
+	TeamPlatform  = "platform"       // engineering's child: mia
+	TeamSecurity  = "security"       // acme's secret team: mia
 	tokenPrefix   = "fake-token-"
 	installSuffix = "-installation"
 )
@@ -158,6 +161,7 @@ func Base() *story.World {
 	tellPulls(w)
 	tellTwoFactor(w)
 	tellProfiles(w)
+	tellTeams(acme)
 	return w
 }
 
@@ -182,6 +186,29 @@ func tellProfiles(w *story.World) {
 	w.Do(Frank, orgdomain.UserProfileChanged{Login: Frank, Blog: s("https://frank.example"), TwitterUsername: s("frankfork")})
 	w.Do(Frank, orgdomain.UserEmailSet{Login: Frank, Email: "frank@fork.test", Primary: true, Verified: true, Visibility: orgdomain.EmailPrivate})
 	w.Do(Frank, orgdomain.UserEmailSet{Login: Frank, Email: "frank@old.test"})
+}
+
+// tellTeams makes acme's teams (card 070), told after everything else (the
+// profiles included) so the IDs before stay put. Owen creates each, so he
+// maintains each.
+//
+//   - engineering (closed): alice maintains it and bob is in it; it has
+//     write on acme/api, which they have anyway.
+//   - platform (closed, engineering's child): mia, who inherits engineering's
+//     write on acme/api (below her own maintain) and gains platform's triage
+//     on acme/billing, her one permission through a team.
+//   - security (secret, notifications off): mia maintains it, and it has
+//     read on acme/ops, the base permission. Only owen and mia see it.
+//
+// Dana, the base-permission member, and tom, the triager, are in none, so
+// every other persona's permissions are what they were before teams.
+func tellTeams(acme *story.Org) {
+	eng := acme.Team("Engineering").Closed().Describe("Everyone who ships code")
+	eng.Maintainer(Alice).Member(Bob).Repo(RepoAPI, orgdomain.Write)
+	acme.Team("Platform").Parent(eng).Describe("The platform under engineering").
+		Member(Mia).Repo(RepoBilling, orgdomain.Triage)
+	acme.Team("Security").NotificationsOff().
+		Maintainer(Mia).Repo(RepoOps, orgdomain.Read)
 }
 
 // tellTwoFactor sets everyone's two-factor authentication. Acme requires it,

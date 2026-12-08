@@ -65,6 +65,9 @@ Organization.projectsResourcePath
 Organization.ipAllowListEnabledSetting
 Organization.ipAllowListForInstalledAppsEnabledSetting
 Organization.notificationDeliveryRestrictionEnabledSetting
+# Card 070
+Organization.team
+Organization.teams
 
 # User
 User.id
@@ -219,6 +222,58 @@ RepositoryCollaboratorEdge.permissionSources
 # Card 036: where a collaborator's access comes from (needs admin:org).
 PermissionSource.permission
 PermissionSource.source
+
+# Teams (card 070; docs/graphql-organisation.md "Teams"). Not served: avatarUrl
+# (a team's avatar isn't modelled), the newTeam* links, memberStatuses,
+# invitations (card 076), projects, discussions, subscriptions and the review
+# request delegation settings (card 077 stores them).
+Team.id
+Team.databaseId
+Team.name
+Team.slug
+Team.combinedSlug
+Team.description
+Team.privacy
+Team.notificationSetting
+Team.createdAt
+Team.updatedAt
+Team.url
+Team.resourcePath
+Team.editTeamUrl
+Team.editTeamResourcePath
+Team.membersUrl
+Team.membersResourcePath
+Team.repositoriesUrl
+Team.repositoriesResourcePath
+Team.teamsUrl
+Team.teamsResourcePath
+Team.viewerCanAdminister
+Team.organization
+Team.parentTeam
+Team.ancestors
+Team.childTeams
+Team.members
+Team.repositories
+TeamConnection.edges
+TeamConnection.nodes
+TeamConnection.pageInfo
+TeamConnection.totalCount
+TeamEdge.cursor
+TeamEdge.node
+TeamMemberConnection.edges
+TeamMemberConnection.nodes
+TeamMemberConnection.pageInfo
+TeamMemberConnection.totalCount
+TeamMemberEdge.cursor
+TeamMemberEdge.node
+TeamMemberEdge.role
+TeamRepositoryConnection.edges
+TeamRepositoryConnection.nodes
+TeamRepositoryConnection.pageInfo
+TeamRepositoryConnection.totalCount
+TeamRepositoryEdge.cursor
+TeamRepositoryEdge.node
+TeamRepositoryEdge.permission
 
 # The pull request domain (card 018): docs/domain-pull-requests.md lists these
 # as core. docs/graphql-pull-requests.md says what each does and what isn't

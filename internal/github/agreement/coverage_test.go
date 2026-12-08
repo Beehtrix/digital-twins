@@ -45,6 +45,10 @@ var restUnmatched = []reasoned{
 	{"repos/update-invitation", "a write to an invitation, which GraphQL doesn't serve (card 065); tested by TestInvitationLifecycle in internal/github/rest"},
 	{"repos/delete-invitation", "a write to an invitation, which GraphQL doesn't serve; tested by TestInvitationLifecycle in internal/github/rest"},
 	{"repos/decline-invitation-for-authenticated-user", "a write to an invitation, which GraphQL doesn't serve; tested by TestInvitationLifecycle in internal/github/rest"},
+	{"teams/get-membership-for-user-in-org", "one user of the list the team members entity compares, with REST's owner-is-maintainer rule; tested by TestTeamMembership in internal/github/rest"},
+	{"teams/check-permissions-for-repo-in-org", "a status with no body (204 or 404), from the team's and its parents' grants; tested by TestTeamRepoPermission in internal/github/rest"},
+	{"teams/list-pending-invitations-in-org", "GraphQL's Team.invitations isn't served; empty until card 076's invitations carry teams (TestTeamInvitations in internal/github/rest)"},
+	{"orgs/list-invitation-teams", "GraphQL serves no invitation's teams; empty until card 076 (TestTeamInvitations in internal/github/rest)"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.
@@ -64,12 +68,12 @@ var gqlUnmatched = []reasoned{
 	{"Organization.repository", "the repository by name, as Query.repository, which the repository entity compares; tested in internal/github/graphql"},
 	{"Organization.newTeamUrl", "GraphQL only: a web URL built from the login; tested in internal/github/graphql"},
 	{"Organization.newTeamResourcePath", "GraphQL only: a web path built from the login; tested in internal/github/graphql"},
-	{"Organization.teamsUrl", "GraphQL only: a web URL built from the login (REST's teams are card 070's); tested in internal/github/graphql"},
+	{"Organization.teamsUrl", "GraphQL only: a web URL built from the login; tested in internal/github/graphql"},
 	{"Organization.teamsResourcePath", "GraphQL only: a web path built from the login; tested in internal/github/graphql"},
 	{"Organization.projectsUrl", "GraphQL only: a web URL built from the login; tested in internal/github/graphql"},
 	{"Organization.projectsResourcePath", "GraphQL only: a web path built from the login; tested in internal/github/graphql"},
 	{"Organization.viewerCanCreateRepositories", "GraphQL only: derived from membership and members_can_create_repositories, which REST shows members and the organization entity leaves out; tested in internal/github/graphql"},
-	{"Organization.viewerCanCreateTeams", "GraphQL only: derived from membership, which the membership entities compare; tested in internal/github/graphql"},
+	{"Organization.viewerCanCreateTeams", "GraphQL only: derived from membership and members_can_create_teams, which the membership and organisation entities compare; tested in internal/github/graphql"},
 	{"Organization.ipAllowListEnabledSetting", "GraphQL only: an Enterprise Cloud setting, DISABLED on the Free plan; REST's IP allow list routes are out of scope; tested in internal/github/graphql"},
 	{"Organization.ipAllowListForInstalledAppsEnabledSetting", "GraphQL only: an Enterprise Cloud setting, DISABLED on the Free plan; tested in internal/github/graphql"},
 	{"Organization.notificationDeliveryRestrictionEnabledSetting", "GraphQL only: an Enterprise Cloud setting, DISABLED on the Free plan; tested in internal/github/graphql"},

@@ -2226,6 +2226,103 @@ func (s *Server) handleOrgsListForUserRequest(args [1]string, argsEscaped bool, 
 	}
 }
 
+// handleOrgsListInvitationTeamsRequest handles orgs/list-invitation-teams operation.
+//
+// List all teams associated with an invitation. In order to see invitations in an organization, the
+// authenticated user must be an organization owner.
+//
+// GET /orgs/{org}/invitations/{invitation_id}/teams
+func (s *Server) handleOrgsListInvitationTeamsRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsListInvitationTeamsOperation,
+			ID:   "orgs/list-invitation-teams",
+		}
+	)
+	params, err := decodeOrgsListInvitationTeamsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsListInvitationTeamsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsListInvitationTeamsOperation,
+			OperationSummary: "List organization invitation teams",
+			OperationID:      "orgs/list-invitation-teams",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "invitation_id",
+					In:   "path",
+				}: params.InvitationID,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsListInvitationTeamsParams
+			Response = OrgsListInvitationTeamsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsListInvitationTeamsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsListInvitationTeams(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsListInvitationTeams(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsListInvitationTeamsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleOrgsListMembersRequest handles orgs/list-members operation.
 //
 // List all users who are members of an organization. If the authenticated user is also a member of
@@ -6378,6 +6475,109 @@ func (s *Server) handleReposListInvitationsForAuthenticatedUserRequest(args [0]s
 	}
 }
 
+// handleReposListTeamsRequest handles repos/list-teams operation.
+//
+// Lists the teams that have access to the specified repository and that are also visible to the
+// authenticated user.
+//
+// For a public repository, a team is listed only if that team added the public repository explicitly.
+//
+// OAuth app tokens and personal access tokens (classic) need the `public_repo` or `repo` scope to use
+// this endpoint with a public repository, and `repo` scope to use this endpoint with a private
+// repository.
+//
+// GET /repos/{owner}/{repo}/teams
+func (s *Server) handleReposListTeamsRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposListTeamsOperation,
+			ID:   "repos/list-teams",
+		}
+	)
+	params, err := decodeReposListTeamsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReposListTeamsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposListTeamsOperation,
+			OperationSummary: "List repository teams",
+			OperationID:      "repos/list-teams",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposListTeamsParams
+			Response = ReposListTeamsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposListTeamsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposListTeams(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposListTeams(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposListTeamsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleReposRemoveCollaboratorRequest handles repos/remove-collaborator operation.
 //
 // Removes a collaborator from a repository.
@@ -6601,6 +6801,919 @@ func (s *Server) handleReposUpdateInvitationRequest(args [3]string, argsEscaped 
 	}
 
 	if err := encodeReposUpdateInvitationResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsCheckPermissionsForRepoInOrgRequest handles teams/check-permissions-for-repo-in-org operation.
+//
+// Checks whether a team has `admin`, `push`, `maintain`, `triage`, or `pull` permission for a
+// repository. Repositories inherited through a parent team will also be checked.
+//
+// You can also get information about the specified repository, including what permissions the team
+// grants on it, by passing the following custom [media type] via the
+// `application/vnd.github.v3.repository+json` accept header.
+//
+// If a team doesn't have permission for the repository, you will receive a `404 Not Found` response
+// status.
+//
+// If the repository is private, you must have at least `read` permission for that repository, and your
+// token must have the `repo` or `admin:org` scope. Otherwise, you will receive a `404 Not Found`
+// response status.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/repos/{owner}/{repo}`.
+//
+// GET /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
+//
+// [media type]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types/
+func (s *Server) handleTeamsCheckPermissionsForRepoInOrgRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsCheckPermissionsForRepoInOrgOperation,
+			ID:   "teams/check-permissions-for-repo-in-org",
+		}
+	)
+	params, err := decodeTeamsCheckPermissionsForRepoInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response TeamsCheckPermissionsForRepoInOrgRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsCheckPermissionsForRepoInOrgOperation,
+			OperationSummary: "Check team permissions for a repository",
+			OperationID:      "teams/check-permissions-for-repo-in-org",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsCheckPermissionsForRepoInOrgParams
+			Response = TeamsCheckPermissionsForRepoInOrgRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsCheckPermissionsForRepoInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsCheckPermissionsForRepoInOrg(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsCheckPermissionsForRepoInOrg(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsCheckPermissionsForRepoInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsGetByNameRequest handles teams/get-by-name operation.
+//
+// Gets a team using the team's `slug`. To create the `slug`, GitHub replaces special characters in the
+// `name` string, changes all words to lowercase, and replaces spaces with a `-` separator. For
+// example, `"My TEam Näme"` would become `my-team-name`.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}`.
+//
+// GET /orgs/{org}/teams/{team_slug}
+func (s *Server) handleTeamsGetByNameRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsGetByNameOperation,
+			ID:   "teams/get-by-name",
+		}
+	)
+	params, err := decodeTeamsGetByNameParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response TeamsGetByNameRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsGetByNameOperation,
+			OperationSummary: "Get a team by name",
+			OperationID:      "teams/get-by-name",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsGetByNameParams
+			Response = TeamsGetByNameRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsGetByNameParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsGetByName(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsGetByName(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsGetByNameResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsGetMembershipForUserInOrgRequest handles teams/get-membership-for-user-in-org operation.
+//
+// Team members will include the members of child teams.
+//
+// To get a user's membership with a team, the team must be visible to the authenticated user.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/memberships/{username}`.
+//
+//	[!NOTE] The response contains the `state` of the membership and the member's `role`.
+//
+// The `role` for organization owners is set to `maintainer`. For more information about `maintainer`
+// roles, see [Create a team].
+//
+// GET /orgs/{org}/teams/{team_slug}/memberships/{username}
+//
+// [Create a team]: https://docs.github.com/rest/teams/teams#create-a-team
+func (s *Server) handleTeamsGetMembershipForUserInOrgRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsGetMembershipForUserInOrgOperation,
+			ID:   "teams/get-membership-for-user-in-org",
+		}
+	)
+	params, err := decodeTeamsGetMembershipForUserInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response TeamsGetMembershipForUserInOrgRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsGetMembershipForUserInOrgOperation,
+			OperationSummary: "Get team membership for a user",
+			OperationID:      "teams/get-membership-for-user-in-org",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsGetMembershipForUserInOrgParams
+			Response = TeamsGetMembershipForUserInOrgRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsGetMembershipForUserInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsGetMembershipForUserInOrg(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsGetMembershipForUserInOrg(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsGetMembershipForUserInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsListRequest handles teams/list operation.
+//
+// Lists all teams in an organization that are visible to the authenticated user.
+//
+// GET /orgs/{org}/teams
+func (s *Server) handleTeamsListRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsListOperation,
+			ID:   "teams/list",
+		}
+	)
+	params, err := decodeTeamsListParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response TeamsListRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsListOperation,
+			OperationSummary: "List teams",
+			OperationID:      "teams/list",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+				{
+					Name: "team_type",
+					In:   "query",
+				}: params.TeamType,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsListParams
+			Response = TeamsListRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsListParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsList(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsList(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsListResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsListChildInOrgRequest handles teams/list-child-in-org operation.
+//
+// Lists the child teams of the team specified by `{team_slug}`.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/teams`.
+//
+// GET /orgs/{org}/teams/{team_slug}/teams
+func (s *Server) handleTeamsListChildInOrgRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsListChildInOrgOperation,
+			ID:   "teams/list-child-in-org",
+		}
+	)
+	params, err := decodeTeamsListChildInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *TeamsListChildInOrgOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsListChildInOrgOperation,
+			OperationSummary: "List child teams",
+			OperationID:      "teams/list-child-in-org",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsListChildInOrgParams
+			Response = *TeamsListChildInOrgOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsListChildInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsListChildInOrg(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsListChildInOrg(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsListChildInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsListForAuthenticatedUserRequest handles teams/list-for-authenticated-user operation.
+//
+// List all of the teams across all of the organizations to which the authenticated user belongs.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user`, `repo`, or `read:org` scope
+// to use this endpoint.
+//
+// When using a fine-grained personal access token, the resource owner of the token must be a single
+// organization, and the response will only include the teams from that organization.
+//
+// GET /user/teams
+func (s *Server) handleTeamsListForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsListForAuthenticatedUserOperation,
+			ID:   "teams/list-for-authenticated-user",
+		}
+	)
+	params, err := decodeTeamsListForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response TeamsListForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsListForAuthenticatedUserOperation,
+			OperationSummary: "List teams for the authenticated user",
+			OperationID:      "teams/list-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsListForAuthenticatedUserParams
+			Response = TeamsListForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsListForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsListForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsListForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsListForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsListMembersInOrgRequest handles teams/list-members-in-org operation.
+//
+// Team members will include the members of child teams.
+//
+// Each member includes their `role` on the team (`member` or `maintainer`) and an `inherited` flag
+// indicating whether the membership is inherited from a child team (`true`) or is a direct membership
+// (`false`). These fields let you read a member's role and direct/inherited status without additional
+// requests.
+//
+// To list members in a team, the team must be visible to the authenticated user.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/members`.
+//
+// GET /orgs/{org}/teams/{team_slug}/members
+func (s *Server) handleTeamsListMembersInOrgRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsListMembersInOrgOperation,
+			ID:   "teams/list-members-in-org",
+		}
+	)
+	params, err := decodeTeamsListMembersInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *TeamsListMembersInOrgOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsListMembersInOrgOperation,
+			OperationSummary: "List team members",
+			OperationID:      "teams/list-members-in-org",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "role",
+					In:   "query",
+				}: params.Role,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsListMembersInOrgParams
+			Response = *TeamsListMembersInOrgOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsListMembersInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsListMembersInOrg(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsListMembersInOrg(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsListMembersInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsListPendingInvitationsInOrgRequest handles teams/list-pending-invitations-in-org operation.
+//
+// The return hash contains a `role` field which refers to the Organization Invitation role and will be
+// one of the following values: `direct_member`, `admin`, `billing_manager`, `hiring_manager`, or
+// `reinstate`. If the invitee is not a GitHub member, the `login` field in the return hash will be
+// `null`.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/invitations`.
+//
+// GET /orgs/{org}/teams/{team_slug}/invitations
+func (s *Server) handleTeamsListPendingInvitationsInOrgRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsListPendingInvitationsInOrgOperation,
+			ID:   "teams/list-pending-invitations-in-org",
+		}
+	)
+	params, err := decodeTeamsListPendingInvitationsInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response TeamsListPendingInvitationsInOrgRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsListPendingInvitationsInOrgOperation,
+			OperationSummary: "List pending team invitations",
+			OperationID:      "teams/list-pending-invitations-in-org",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsListPendingInvitationsInOrgParams
+			Response = TeamsListPendingInvitationsInOrgRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsListPendingInvitationsInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsListPendingInvitationsInOrg(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsListPendingInvitationsInOrg(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsListPendingInvitationsInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsListReposInOrgRequest handles teams/list-repos-in-org operation.
+//
+// Lists a team's repositories visible to the authenticated user.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:org` or `repo` scope to use
+// this endpoint.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`GET /organizations/{org_id}/team/{team_id}/repos`.
+//
+// GET /orgs/{org}/teams/{team_slug}/repos
+func (s *Server) handleTeamsListReposInOrgRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsListReposInOrgOperation,
+			ID:   "teams/list-repos-in-org",
+		}
+	)
+	params, err := decodeTeamsListReposInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *TeamsListReposInOrgOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsListReposInOrgOperation,
+			OperationSummary: "List team repositories",
+			OperationID:      "teams/list-repos-in-org",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsListReposInOrgParams
+			Response = *TeamsListReposInOrgOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsListReposInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsListReposInOrg(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsListReposInOrg(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsListReposInOrgResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

@@ -90,7 +90,7 @@ Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields 
 Systems run after the event is applied, in module order and then the order a module lists them, all in the same tick. Each reads what the ones before it wrote. The organisation module's:
 
 1. `org_counts`: public and private repository counts and filled seats (believed: active members only), brute force over all orgs.
-2. `permissions`: deletes and rebuilds `repo_permissions` from the tables, for every organisation-domain event, so no event type can forget to update it. O(users x repositories) per tick, fine at test scale ([backlog](../tasks/backlog/incremental-permissions.md)).
+2. `permissions`: deletes and rebuilds `repo_permissions` from the tables, for every organisation-domain event, so no event type can forget to update it. O(users x repositories) per tick, fine at test scale ([backlog](../tasks/backlog/incremental-permissions.md)). Team grants (card 070) come from one recursive query over `teams`, `team_members` and `team_repos` (`system_team.go`): each member of a team or of any of its descendants gets the team's grant, inside the active-member condition of `orgdomain.Access.Permission`.
 3. `updated_at`: sets `updated_at` to the event's time on the rows `bumpRules` names ([below](#updatedat-bump-rules)).
 
 ### updatedAt bump rules

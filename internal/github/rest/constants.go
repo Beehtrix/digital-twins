@@ -32,7 +32,18 @@ import (
 // makes a site administrator, and a user's email addresses (user_email_set)
 // are only GET /user/emails'.
 func accountSafe() []string {
-	return slices.Concat(orgSafe(), prSafe(), faultSafe())
+	return slices.Concat(orgSafe(), teamSafe(), prSafe(), faultSafe())
+}
+
+// teamSafe are the team events (card 070), reviewed for both groups: a team
+// sets no account's profile fields, and no repository's stars, topics or
+// pages. Nor do they turn off an organisation's projects (team-organization's
+// has_organization_projects and has_repository_projects, rep_team.go).
+func teamSafe() []string {
+	return []string{
+		"team_created", "team_changed", "team_deleted", "team_member_added", "team_member_removed",
+		"team_repo_added", "team_repo_removed",
+	}
 }
 
 func orgSafe() []string {
@@ -66,7 +77,7 @@ func orgSafe() []string {
 // a LICENSE file, which the twin does not do, and no lab repository has one
 // (card 066). custom_properties is empty: no event defines a custom property
 // (later milestones).
-func repoSafe() []string { return slices.Concat(orgSafe(), prSafe(), faultSafe()) }
+func repoSafe() []string { return slices.Concat(orgSafe(), teamSafe(), prSafe(), faultSafe()) }
 
 // faultSafe are the harness's event types that change how the twin answers
 // but nothing GitHub stores: the fault domain's rules (card 021) and the
@@ -138,7 +149,7 @@ func customProperties(orgproj.Repo) *obj { return newObj() }
 // default label, an archived label, a Copilot review, a commit comment or a
 // signature.
 
-// requestedTeams is empty: the twin has no teams.
+// requestedTeams is empty: no team is requested as a reviewer (milestone 4).
 func requestedTeams(prproj.Pull) []any { return []any{} }
 
 // autoMerge is null: nothing enables auto-merge.

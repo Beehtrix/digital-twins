@@ -6,7 +6,7 @@ import (
 )
 
 const sourcesQuery = `{ repository(owner: "%s", name: "%s") { collaborators(first: 10) { edges { node { login }
-	permissionSources { permission source { __typename ... on Organization { login } ... on Repository { nameWithOwner } } } } } } }`
+	permissionSources { permission source { __typename ... on Organization { login } ... on Repository { nameWithOwner } ... on Team { slug } } } } } } }`
 
 // Captured (org-reads) on the lab's organisation repositories: an owner has
 // the organisation's admin and the repository's, a member the base
@@ -18,21 +18,26 @@ func TestPermissionSources(t *testing.T) {
 		org  = `{"__typename":"Organization","login":"acme"}`
 		api  = `{"__typename":"Repository","nameWithOwner":"acme/api"}`
 		bill = `{"__typename":"Repository","nameWithOwner":"acme/billing"}`
+		// Teams (card 070, believed): each team whose grant reaches the
+		// user, after the other sources. mia's engineering grant on api comes
+		// through her platform team, its child; owen created both teams.
+		eng      = `{"permission":"WRITE","source":{"__typename":"Team","slug":"engineering"}}`
+		platform = `{"permission":"READ","source":{"__typename":"Team","slug":"platform"}}`
 	)
 	f.ask("owen", fmt.Sprintf(sourcesQuery, "acme", "api")).want(t, `{"repository":{"collaborators":{"edges":[
-		{"node":{"login":"owen"},"permissionSources":[{"permission":"ADMIN","source":`+org+`},{"permission":"ADMIN","source":`+api+`}]},
-		{"node":{"login":"alice"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`}]},
-		{"node":{"login":"bob"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`}]},
+		{"node":{"login":"owen"},"permissionSources":[{"permission":"ADMIN","source":`+org+`},{"permission":"ADMIN","source":`+api+`},`+eng+`]},
+		{"node":{"login":"alice"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`},`+eng+`]},
+		{"node":{"login":"bob"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`},`+eng+`]},
 		{"node":{"login":"dana"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
-		{"node":{"login":"mia"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`}]},
+		{"node":{"login":"mia"},"permissionSources":[{"permission":"READ","source":`+org+`},{"permission":"WRITE","source":`+api+`},`+eng+`]},
 		{"node":{"login":"tom"},"permissionSources":[{"permission":"READ","source":`+org+`}]}]}}}`)
 	f.ask("owen", fmt.Sprintf(sourcesQuery, "acme", "billing")).want(t, `{"repository":{"collaborators":{"edges":[
-		{"node":{"login":"owen"},"permissionSources":[{"permission":"ADMIN","source":`+org+`},{"permission":"ADMIN","source":`+bill+`}]},
+		{"node":{"login":"owen"},"permissionSources":[{"permission":"ADMIN","source":`+org+`},{"permission":"ADMIN","source":`+bill+`},`+platform+`]},
 		{"node":{"login":"alice"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
 		{"node":{"login":"bob"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
 		{"node":{"login":"dana"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
 		{"node":{"login":"dave"},"permissionSources":[{"permission":"WRITE","source":`+bill+`}]},
-		{"node":{"login":"mia"},"permissionSources":[{"permission":"READ","source":`+org+`}]},
+		{"node":{"login":"mia"},"permissionSources":[{"permission":"READ","source":`+org+`},`+platform+`]},
 		{"node":{"login":"tom"},"permissionSources":[{"permission":"READ","source":`+org+`}]}]}}}`)
 
 	// A user's repository (believed): its owner holds the repository's admin.

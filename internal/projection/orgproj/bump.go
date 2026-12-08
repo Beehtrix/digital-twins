@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"maps"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
@@ -56,6 +57,12 @@ type rule struct {
 // were about pull requests, and the organisation's own questions (4 and 8:
 // what a push, a membership or a repository change bumps) are open.
 func bumpRules() map[eventlog.Type]rule {
+	rules := orgBumpRules()
+	maps.Copy(rules, teamBumpRules())
+	return rules
+}
+
+func orgBumpRules() map[eventlog.Type]rule {
 	return map[eventlog.Type]rule{
 		orgdomain.TypeUserCreated: none("creation sets it"),
 		orgdomain.TypeUserProfileChanged: on("the user", "domain.md Actor",

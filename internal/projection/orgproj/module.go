@@ -35,7 +35,11 @@ type Module struct {
 var _ projection.Module = (*Module)(nil)
 
 // New returns the organisation domain's module.
-func New() *Module { return &Module{handlers: handlers(), bumps: bumpRules()} }
+func New() *Module {
+	h := handlers()
+	maps.Copy(h, teamHandlers())
+	return &Module{handlers: h, bumps: bumpRules()}
+}
 
 // Name implements projection.Module.
 func (*Module) Name() string { return "org" }
@@ -87,8 +91,8 @@ func handle[P eventlog.Payload](f func(ctx context.Context, tx *sql.Tx, ev event
 	}
 }
 
-// handlers has one entry for every event type orgdomain owns; a test checks it
-// against orgdomain's Payloads.
+// handlers, with teamHandlers, have one entry for every event type orgdomain
+// owns; a test checks them against orgdomain's Payloads.
 func handlers() map[eventlog.Type]handler {
 	return map[eventlog.Type]handler{
 		orgdomain.TypeUserCreated:                    handle(applyUserCreated),

@@ -55,6 +55,21 @@ repos/get-collaborator-permission-level        |                                
 repos/check-collaborator                       |                                          | =
 repos/list-invitations                         |                                          | =
 repos/list-invitations-for-authenticated-user  | public_repo, repo, repo:invite           | -
+# Card 070: captured in org-users for teams/list, the viewer's and a
+# repository's teams and an invitation's teams. The lab had no team, so a
+# team's own routes were captured only as 404s ("repo"); their value on a 2xx
+# is believed to be teams/list's (org-writes.sh records one).
+teams/list                                     | admin:org, read:org, repo, user, write:org| -
+teams/list-for-authenticated-user              | admin:org, read:org, repo, user, write:org| -
+repos/list-teams                               |                                          | =
+orgs/list-invitation-teams                     | admin:org                                | -
+teams/get-by-name                              | admin:org, read:org, repo, user, write:org| repo
+teams/list-members-in-org                      | admin:org, read:org, repo, user, write:org| repo
+teams/get-membership-for-user-in-org           | admin:org, read:org, repo, user, write:org| repo
+teams/list-pending-invitations-in-org          | admin:org, read:org, repo, user, write:org| repo
+teams/list-repos-in-org                        | admin:org, read:org, repo, user, write:org| repo
+teams/check-permissions-for-repo-in-org        | admin:org, read:org, repo, user, write:org| repo
+teams/list-child-in-org                        | admin:org, read:org, repo, user, write:org| repo
 pulls/list                                     |                                          | =
 pulls/get                                      | repo                                     | =
 pulls/list-files                               |                                          | -

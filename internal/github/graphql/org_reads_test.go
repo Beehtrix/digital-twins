@@ -58,6 +58,10 @@ func TestOrganizationViewerCanCreate(t *testing.T) {
 	f.append(`{"actor":"owen","type":"org_setting_changed","payload":{"org":"acme","members_can_create_repositories":true}}`)
 	f.ask("alice", q).want(t, `{"organization":{"viewerCanCreateRepositories":true,"viewerCanCreateTeams":true}}`)
 	f.ask("erin", q).want(t, `{"organization":{"viewerCanCreateRepositories":false,"viewerCanCreateTeams":false}}`)
+	// And members_can_create_teams, which an owner ignores.
+	f.append(`{"actor":"owen","type":"org_setting_changed","payload":{"org":"acme","members_can_create_teams":false}}`)
+	f.ask("alice", q).want(t, `{"organization":{"viewerCanCreateRepositories":true,"viewerCanCreateTeams":false}}`)
+	f.ask("owen", q).want(t, `{"organization":{"viewerCanCreateRepositories":true,"viewerCanCreateTeams":true}}`)
 }
 
 func TestOrganizationEnterpriseSettingsAreForTheOwner(t *testing.T) {

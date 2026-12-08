@@ -53,7 +53,7 @@ Every read has a **viewer**: who the token acts as. The server resolves it from 
 | App installation, with the permission | `ghtwin-app-reader` | The reader has read on everything, so it only shows the "permitted" side |
 | App installation, without the permission | none yet | Needs a narrower App ([backlog](../tasks/backlog/github-app-auth.md)) |
 
-Teams can grant repository permissions, and team members appear in collaborator lists. Teams are out of v1: the test org has none, and a team grant is simply zero in the effective-permission rule.
+Teams grant repository permissions, and team members appear in collaborator lists at the level a team gives them ([Teams](#teams), card 070). The test org has no team of its own, so team rules are believed from the docs and the one team `graphql-shape` created; the base world's teams are in [base world](base-world.md).
 
 ### Identifiers
 
@@ -270,7 +270,9 @@ The names differ: REST filters use `pull` and `push` where `role_name` uses `rea
 2. The org's base permission, if V is a member of R's organisation (`none`, `read`, `write`, `admin`).
 3. The direct collaboration on R, if any (an org member or an outside collaborator).
 4. Read, if R is public (any viewer, including anonymous).
-5. Team grants: zero in v1.
+5. Every grant of every team V is in, and of each of those teams' ancestors (a child team inherits its parent's access), if V is an active member of R's organisation ([Teams](#teams)).
+
+A team's grant is never a direct one: the collaborator writes (card 075's `Standing`), `affiliation=direct` and an organisation's `collaborators` count see only rule 3, which includes a creator's admin (card 072's `CreatorGrant`). A direct grant below a team's doesn't lower it.
 
 The spec says there is "presently not a way to differentiate between an organization level grant and a repository level grant" from the collaborator endpoints. GraphQL has `permissionSources` on the collaborator edge, which does. The twin computes from the rule above and can serve both.
 
@@ -288,6 +290,7 @@ The spec says there is "presently not a way to differentiate between an organiza
 | Collaborator removed | Repo admin, or the collaborator themselves (GitHub's description) | Removes it, and cancels the invitations to the repository they sent (GitHub's description; believed) |
 | Base permission changed | Owner | Changes every member's baseline |
 | Member added or removed, role changed | Owner | See membership |
+| Team given or denied a repository, member added or removed, team nested, moved or deleted | See [Teams](#teams) | Changes the grants of the team's members and its descendants' members |
 
 **Derived state.** The viewer's effective permission (above), the list of collaborators with their highest role, whether a collaborator is "outside" (not an org member), `viewerCanAdminister`.
 
@@ -305,6 +308,48 @@ The spec says there is "presently not a way to differentiate between an organiza
 | Pending invitations | not served | `GET /repos/{owner}/{repo}/invitations` (admins), `GET /user/repository_invitations` (the invitee's own) |
 
 Listing collaborators needs write, maintain or admin on the repo (from the spec), and for an org repo the caller must be an org member. For org-owned repos the list includes owners, members with base permission, direct collaborators and outside collaborators.
+
+### Teams
+
+Card 070. A team belongs to one organisation and groups its members; it may have a parent team in the same organisation. Team writes over the APIs are card 077; teams as requested reviewers are milestone 4.
+
+**Rules (believed from GitHub's docs, unless marked).**
+
+- A team's slug is its name, decomposed and stripped of accents, with every run of characters other than ASCII letters, digits and `_` made one `-`, trimmed and lower-cased (captured: "Capture shape 20261203T121125Z" is `capture-shape-20261203t121125z`, `graphql-shape`). Slugs and names are unique in an organisation, ignoring case.
+- Privacy is `secret` (the default for a top-level team) or `closed` (visible to every member; the default, and the only choice, for a team with a parent). A secret team can have neither a parent nor children. Parents are in the same organisation and never form a cycle. The log refuses anything else on load.
+- An owner, or any active member while `members_can_create_teams` is on (the default; card 066), may create a team, and becomes its maintainer (captured: `members_count` 1 on a new team). Nesting under a parent needs an owner or the parent's maintainer. An owner, or a maintainer of the team, edits it and its members; giving it a repository needs an owner, or a maintainer with admin on the repository. Only active members of the organisation join a team; leaving the organisation leaves every team, and coming back doesn't restore them. Deleting a team deletes its descendants.
+- **Who sees a team.** An owner sees every team; a member sees the closed ones and the secret ones they are in; an App's installation with the members permission sees them all; anyone else sees none. `GET /orgs/{org}/teams` is a 403 to a non-member (captured: `org-users` 124, "Must have admin rights to Repository."), and `Organization.teams` an empty list (captured: `org-users` 1255). A team the viewer can't see is a 404 (REST) or null (`Organization.team`).
+- **Members.** A team's members include its child teams' members (REST: "Team members will include the members of child teams"), each with their role in the team itself, or else their highest role in the child teams. `members_count` counts the team's own members only. A membership is `active` (pending ones are card 076's invitations); an owner's reads as `maintainer` ("The role for organization owners is set to maintainer").
+- **Repositories.** A team's list holds the repositories given to the team itself, with the team's permission (`role_name`, `permissions`), which the viewer can see; `repos_count` counts them all. The permission check (`teams/check-permissions-for-repo-in-org`) includes the ancestors' grants ("Repositories inherited through a parent team will also be checked"): 204 or 404. A repository's teams (`GET /repos/{owner}/{repo}/teams`) are those given it themselves, for its admins only (captured: `org-users` 486 to 561, a 404 to members with read).
+- **Permissions.** Rule 5 of [effective permission](#repository-permissions): a team's grant reaches its members and every member of its descendants. GraphQL's `permissionSources` lists each team whose grant reaches the user, after the organisation's and the repository's.
+- **updatedAt.** Creating a team sets it; editing the team (name, description, privacy, notifications, parent) bumps it. Whether members, repositories or child teams bump it is open: nothing does until a capture says so.
+
+**Causes**
+
+| Event | Actor | Effect |
+| --- | --- | --- |
+| `team_created` | An owner, or an active member while `members_can_create_teams` is on | A team, with the creator as maintainer |
+| `team_changed` | Owner or the team's maintainer | Name (and so slug), description, privacy, notification setting, parent (`""` for top-level) |
+| `team_deleted` | Owner or the team's maintainer | The team and its descendants are gone |
+| `team_member_added` (member or maintainer) | Owner or the team's maintainer | Joins, or changes role |
+| `team_member_removed` | The member, an owner or the team's maintainer | Leaves |
+| `team_repo_added` (with a permission) | Owner, or a maintainer with admin on the repository | Grants, or changes the grant |
+| `team_repo_removed` | As `team_repo_added` | Removes the grant |
+
+**Core fields.** REST `team`: `id`, `node_id` (`T_`, MessagePack `[0, organisation ID, team ID]`, captured), `name`, `slug`, `description`, `privacy`, `notification_setting`, `permission` (`pull`, or the team's grant in a repository's teams), `url` (`/organizations/{org id}/team/{team id}`, captured), `html_url`, `members_url`, `repositories_url`, `type` (`organization`), `organization_id`, `parent`. `team-full` adds `members_count`, `repos_count`, `created_at`, `updated_at` and `organization` (the organisation's public profile with `has_organization_projects` and `has_repository_projects`, captured). GraphQL `Team`: the same facts, its web URLs, `combinedSlug`, `viewerCanAdminister`, `organization`, `parentTeam`, `ancestors`, `childTeams`, `members` (edge `role`) and `repositories` (edge `permission`).
+
+**Endpoints**
+
+| What | GraphQL | REST |
+| --- | --- | --- |
+| An organisation's teams | `Organization.teams(privacy, notificationSetting, rootTeamsOnly, query, userLogins, orderBy)` | `GET /orgs/{org}/teams` |
+| One team | `Organization.team(slug:)` | `GET /orgs/{org}/teams/{team_slug}` |
+| Members | `Team.members(membership, role, query, orderBy: LOGIN)` | `GET .../members?role`, `GET .../memberships/{username}` |
+| Repositories | `Team.repositories` | `GET .../repos`, `GET .../repos/{owner}/{repo}` |
+| Child teams | `Team.childTeams(immediateOnly)`, `ancestors`, `parentTeam` | `GET .../teams` |
+| The viewer's teams | `organization.teams(userLogins: [viewer])` per organisation | `GET /user/teams` |
+| A repository's teams | each team's `repositories` | `GET /repos/{owner}/{repo}/teams` |
+| Pending invitations | not served | `GET .../invitations`, `GET /orgs/{org}/invitations/{id}/teams`: empty until card 076 |
 
 ### Visibility matrix
 

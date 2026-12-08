@@ -340,8 +340,11 @@ func TestOmittedFieldsHeader(t *testing.T) {
 	if o := fields(f.get(owen, "/orgs/acme")); len(o) != 0 {
 		t.Errorf("orgs/get omits %v", o)
 	}
-	if !slices.Contains(fields(f.get(owen, "/orgs/acme/repos")), "role_name") {
-		t.Error("repos/list-for-org omits role_name")
+	// (role_name is minimal-repository's since card 070, which serves it on a
+	// team's repositories; the organisation's list leaves it out, as GitHub's
+	// recordings do.)
+	if !slices.Contains(fields(f.get(owen, "/orgs/acme/repos")), "subscribers_count") {
+		t.Error("repos/list-for-org omits subscribers_count")
 	}
 	if u := fields(f.get(anon, "/users/alice")); !slices.Contains(u, "plan") || slices.Contains(u, "two_factor_authentication") {
 		t.Errorf("users/get-by-username: %v", u)

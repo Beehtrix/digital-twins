@@ -218,23 +218,33 @@
 {"seq":218,"at":"2025-06-03T09:30:14Z","actor":"frank","type":"user_profile_changed","payload":{"login":"frank","blog":"https://frank.example","twitter_username":"frankfork"}}
 {"seq":219,"at":"2025-06-03T09:30:15Z","actor":"frank","type":"user_email_set","payload":{"login":"frank","email":"frank@fork.test","primary":true,"verified":true,"visibility":"private"}}
 {"seq":220,"at":"2025-06-03T09:30:16Z","actor":"frank","type":"user_email_set","payload":{"login":"frank","email":"frank@old.test"}}
-{"seq":221,"at":"2025-10-06T09:00:00Z","actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"churn","visibility":"public","auto_init":true,"description":"Pagination while things change"}}
-{"seq":222,"at":"2025-10-06T09:00:01Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/churn","user":"alice","permission":"write"}}
-{"seq":223,"at":"2025-10-06T09:00:02Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/churn","user":"bob","permission":"write"}}
-{"seq":224,"at":"2025-10-06T10:00:00Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-1","from":"main","commits":[{"message":"Churn 1","files":[{"path":"churn/1.md","content":"Churn 1\n"}]}]}}
-{"seq":225,"at":"2025-10-06T10:00:01Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 1","base":"main","head":"churn-1"}}
-{"seq":226,"at":"2025-10-06T10:00:02Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-2","from":"main","commits":[{"message":"Churn 2","files":[{"path":"churn/2.md","content":"Churn 2\n"}]}]}}
-{"seq":227,"at":"2025-10-06T10:00:03Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 2","base":"main","head":"churn-2"}}
-{"seq":228,"at":"2025-10-06T10:00:04Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-3","from":"main","commits":[{"message":"Churn 3","files":[{"path":"churn/3.md","content":"Churn 3\n"}]}]}}
-{"seq":229,"at":"2025-10-06T10:00:05Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 3","base":"main","head":"churn-3"}}
-{"seq":230,"at":"2025-10-06T10:00:06Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-4","from":"main","commits":[{"message":"Churn 4","files":[{"path":"churn/4.md","content":"Churn 4\n"}]}]}}
-{"seq":231,"at":"2025-10-06T10:00:07Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 4","base":"main","head":"churn-4"}}
-{"seq":232,"at":"2025-10-06T10:00:08Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-5","from":"main","commits":[{"message":"Churn 5","files":[{"path":"churn/5.md","content":"Churn 5\n"}]}]}}
-{"seq":233,"at":"2025-10-06T10:00:09Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 5","base":"main","head":"churn-5"}}
-{"seq":234,"at":"2025-10-06T10:00:10Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"five-files","from":"main","commits":[{"message":"Five files","files":[{"path":"b.txt","content":"b.txt\n"},{"path":"c.txt","content":"c.txt\n"},{"path":"d.txt","content":"d.txt\n"},{"path":"e.txt","content":"e.txt\n"},{"path":"f.txt","content":"f.txt\n"}]}]}}
-{"seq":235,"at":"2025-10-06T10:00:11Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Five files and five comments","base":"main","head":"five-files"}}
-{"seq":236,"at":"2025-10-06T10:00:12Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 1."}}
-{"seq":237,"at":"2025-10-06T10:00:13Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 2."}}
-{"seq":238,"at":"2025-10-06T10:00:14Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 3."}}
-{"seq":239,"at":"2025-10-06T10:00:15Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 4."}}
-{"seq":240,"at":"2025-10-06T10:00:16Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 5."}}
+{"seq":221,"at":"2025-06-03T09:30:17Z","actor":"owen","type":"team_created","payload":{"org":"acme","name":"Engineering","description":"Everyone who ships code","privacy":"closed"}}
+{"seq":222,"at":"2025-06-03T09:30:18Z","actor":"owen","type":"team_member_added","payload":{"org":"acme","team":"engineering","member":"alice","role":"maintainer"}}
+{"seq":223,"at":"2025-06-03T09:30:19Z","actor":"owen","type":"team_member_added","payload":{"org":"acme","team":"engineering","member":"bob","role":"member"}}
+{"seq":224,"at":"2025-06-03T09:30:20Z","actor":"owen","type":"team_repo_added","payload":{"org":"acme","team":"engineering","repo":"acme/api","permission":"write"}}
+{"seq":225,"at":"2025-06-03T09:30:21Z","actor":"owen","type":"team_created","payload":{"org":"acme","name":"Platform","description":"The platform under engineering","parent":"engineering"}}
+{"seq":226,"at":"2025-06-03T09:30:22Z","actor":"owen","type":"team_member_added","payload":{"org":"acme","team":"platform","member":"mia","role":"member"}}
+{"seq":227,"at":"2025-06-03T09:30:23Z","actor":"owen","type":"team_repo_added","payload":{"org":"acme","team":"platform","repo":"acme/billing","permission":"triage"}}
+{"seq":228,"at":"2025-06-03T09:30:24Z","actor":"owen","type":"team_created","payload":{"org":"acme","name":"Security","notification_setting":"notifications_disabled"}}
+{"seq":229,"at":"2025-06-03T09:30:25Z","actor":"owen","type":"team_member_added","payload":{"org":"acme","team":"security","member":"mia","role":"maintainer"}}
+{"seq":230,"at":"2025-06-03T09:30:26Z","actor":"owen","type":"team_repo_added","payload":{"org":"acme","team":"security","repo":"acme/ops","permission":"read"}}
+{"seq":231,"at":"2025-10-06T09:00:00Z","actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"churn","visibility":"public","auto_init":true,"description":"Pagination while things change"}}
+{"seq":232,"at":"2025-10-06T09:00:01Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/churn","user":"alice","permission":"write"}}
+{"seq":233,"at":"2025-10-06T09:00:02Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/churn","user":"bob","permission":"write"}}
+{"seq":234,"at":"2025-10-06T10:00:00Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-1","from":"main","commits":[{"message":"Churn 1","files":[{"path":"churn/1.md","content":"Churn 1\n"}]}]}}
+{"seq":235,"at":"2025-10-06T10:00:01Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 1","base":"main","head":"churn-1"}}
+{"seq":236,"at":"2025-10-06T10:00:02Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-2","from":"main","commits":[{"message":"Churn 2","files":[{"path":"churn/2.md","content":"Churn 2\n"}]}]}}
+{"seq":237,"at":"2025-10-06T10:00:03Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 2","base":"main","head":"churn-2"}}
+{"seq":238,"at":"2025-10-06T10:00:04Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-3","from":"main","commits":[{"message":"Churn 3","files":[{"path":"churn/3.md","content":"Churn 3\n"}]}]}}
+{"seq":239,"at":"2025-10-06T10:00:05Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 3","base":"main","head":"churn-3"}}
+{"seq":240,"at":"2025-10-06T10:00:06Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-4","from":"main","commits":[{"message":"Churn 4","files":[{"path":"churn/4.md","content":"Churn 4\n"}]}]}}
+{"seq":241,"at":"2025-10-06T10:00:07Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 4","base":"main","head":"churn-4"}}
+{"seq":242,"at":"2025-10-06T10:00:08Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"churn-5","from":"main","commits":[{"message":"Churn 5","files":[{"path":"churn/5.md","content":"Churn 5\n"}]}]}}
+{"seq":243,"at":"2025-10-06T10:00:09Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Churn 5","base":"main","head":"churn-5"}}
+{"seq":244,"at":"2025-10-06T10:00:10Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/churn","branch":"five-files","from":"main","commits":[{"message":"Five files","files":[{"path":"b.txt","content":"b.txt\n"},{"path":"c.txt","content":"c.txt\n"},{"path":"d.txt","content":"d.txt\n"},{"path":"e.txt","content":"e.txt\n"},{"path":"f.txt","content":"f.txt\n"}]}]}}
+{"seq":245,"at":"2025-10-06T10:00:11Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/churn","title":"Five files and five comments","base":"main","head":"five-files"}}
+{"seq":246,"at":"2025-10-06T10:00:12Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 1."}}
+{"seq":247,"at":"2025-10-06T10:00:13Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 2."}}
+{"seq":248,"at":"2025-10-06T10:00:14Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 3."}}
+{"seq":249,"at":"2025-10-06T10:00:15Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 4."}}
+{"seq":250,"at":"2025-10-06T10:00:16Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/churn","number":6,"body":"Comment 5."}}

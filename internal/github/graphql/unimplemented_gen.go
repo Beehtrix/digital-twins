@@ -86,6 +86,12 @@ func (Unimplemented) Repository() exec.RepositoryResolver { return Unimplemented
 // UnimplementedRepository answers "not implemented" for every field of Repository.
 type UnimplementedRepository struct{}
 
+// Team returns exec.TeamResolver implementation.
+func (Unimplemented) Team() exec.TeamResolver { return UnimplementedTeam{} }
+
+// UnimplementedTeam answers "not implemented" for every field of Team.
+type UnimplementedTeam struct{}
+
 // User returns exec.UserResolver implementation.
 func (Unimplemented) User() exec.UserResolver { return UnimplementedUser{} }
 
@@ -1304,6 +1310,14 @@ func (UnimplementedOrganization) RequiresTwoFactorAuthentication(ctx context.Con
 	var zero *bool
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedOrganization) Team(ctx context.Context, obj *model.Organization, slug string) (*model.Team, error) {
+	var zero *model.Team
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) Teams(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, ldapMapped *bool, notificationSetting *model.TeamNotificationSetting, orderBy *model.TeamOrder, privacy *model.TeamPrivacy, query *string, role *model.TeamRole, rootTeamsOnly *bool, userLogins []string) (*model.TeamConnection, error) {
+	var zero *model.TeamConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedPullRequest) Assignees(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.UserConnection, error) {
 	var zero *model.UserConnection
 	return zero, notImplemented(ctx)
@@ -1570,6 +1584,30 @@ func (UnimplementedRepository) PullRequest(ctx context.Context, obj *model.Repos
 }
 func (UnimplementedRepository) PullRequests(ctx context.Context, obj *model.Repository, after *string, baseRefName *string, before *string, first *int, headRefName *string, labels []string, last *int, orderBy *model.IssueOrder, states []model.PullRequestState) (*model.PullRequestConnection, error) {
 	var zero *model.PullRequestConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTeam) Ancestors(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int) (*model.TeamConnection, error) {
+	var zero *model.TeamConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTeam) ChildTeams(ctx context.Context, obj *model.Team, after *string, before *string, first *int, immediateOnly *bool, last *int, orderBy *model.TeamOrder, userLogins []string) (*model.TeamConnection, error) {
+	var zero *model.TeamConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTeam) Members(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, membership *model.TeamMembershipType, orderBy *model.TeamMemberOrder, query *string, role *model.TeamMemberRole) (*model.TeamMemberConnection, error) {
+	var zero *model.TeamMemberConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTeam) Organization(ctx context.Context, obj *model.Team) (*model.Organization, error) {
+	var zero *model.Organization
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTeam) ParentTeam(ctx context.Context, obj *model.Team) (*model.Team, error) {
+	var zero *model.Team
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTeam) Repositories(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, orderBy *model.TeamRepositoryOrder, query *string) (*model.TeamRepositoryConnection, error) {
+	var zero *model.TeamRepositoryConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedUser) AvatarURL(ctx context.Context, obj *model.User, size *int) (string, error) {

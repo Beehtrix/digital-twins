@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
@@ -16,6 +17,9 @@ import (
 // kind that doesn't exist, so "not found" is compared too.
 type cast struct {
 	users, orgs, repos []string
+	// teams are "org/slug", every slug a team has had, with a missing one
+	// (card 070).
+	teams []string
 	// pulls are "owner/name#number", with one missing number in a real
 	// repository and one in a missing repository.
 	pulls []string
@@ -28,7 +32,7 @@ var missingPulls = []string{world.RepoAPI + "#999", "acme/missing#1"}
 func readCast(e *env) cast {
 	e.t.Helper()
 	c := cast{users: []string{missingUser}, orgs: []string{missingOrg}, repos: []string{missingRepo},
-		pulls: append([]string{}, missingPulls...)}
+		teams: []string{missingTeam}, pulls: append([]string{}, missingPulls...)}
 	numbers := map[string]int{} // the next number of each repository: no issues yet, so pull requests count alone
 	for line := range strings.SplitSeq(e.control("GET", "/_twin/events", "").raw, "\n") {
 		if strings.TrimSpace(line) == "" {
@@ -41,6 +45,7 @@ func readCast(e *env) cast {
 				Owner string `json:"owner"`
 				Name  string `json:"name"`
 				Repo  string `json:"repo"`
+				Org   string `json:"org"` // a team's; Name is its (new) name
 			} `json:"payload"`
 		}
 		if err := json.Unmarshal([]byte(line), &ev); err != nil {
@@ -53,6 +58,10 @@ func readCast(e *env) cast {
 			c.orgs = append(c.orgs, ev.Payload.Login)
 		case "repo_created", "repo_forked":
 			c.repos = append(c.repos, ev.Payload.Owner+"/"+ev.Payload.Name)
+		case "team_created", "team_changed":
+			if p := ev.Payload; p.Name != "" {
+				c.teams = append(c.teams, p.Org+"/"+orgdomain.TeamSlug(p.Name))
+			}
 		case "pr_opened":
 			numbers[ev.Payload.Repo]++
 			c.pulls = append(c.pulls, fmt.Sprintf("%s#%d", ev.Payload.Repo, numbers[ev.Payload.Repo]))

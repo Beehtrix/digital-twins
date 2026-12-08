@@ -36,12 +36,14 @@ type Collaborator struct {
 }
 
 // PermissionSource is one grant behind a collaborator's access: the owning
-// organisation's (ownership or the base permission) or the repository's own
-// (a direct grant).
+// organisation's (ownership or the base permission), a team's, or the
+// repository's own (a direct grant).
 type PermissionSource struct {
 	Permission orgdomain.Permission
 	// Org is true for the organisation's grant, false for the repository's.
 	Org bool
+	// Team is the ID of the team whose grant it is, 0 if it isn't a team's.
+	Team int64
 }
 
 // permissionSources is GraphQL's permissionSources rule. Captured (org-reads)
@@ -50,8 +52,9 @@ type PermissionSource struct {
 // affiliation=direct; a member has the organisation's base permission, then
 // their direct grant if any; an outside collaborator has their direct grant.
 // Believed: a user's own repository gives its owner the repository's admin,
-// and a member under a base permission of none has only their grant (teams
-// would be more sources; there are none).
+// and a member under a base permission of none has only their grant. Each
+// team that gives the user access, themselves or through a child team, is one
+// more source after these (withTeamSources; believed: no team was captured).
 func permissionSources(ownerIsOrg bool, role orgdomain.Role, base, direct orgdomain.Permission, isOwner bool) []PermissionSource {
 	var out []PermissionSource
 	switch {
@@ -104,18 +107,20 @@ func (r *Reader) Collaborators(ctx context.Context, v Viewer, fullName string, q
 		Select: accountColumns + `, rp.permission,
 			COALESCE((SELECT c.permission FROM collaborations c WHERE c.repo_id = rp.repo_id AND c.user_id = a.id), ''),
 			COALESCE((SELECT m.role FROM memberships m WHERE m.org_id = ? AND m.user_id = a.id AND m.state = 'active'), ''),
-			COALESCE((SELECT o.base_permission FROM orgs o WHERE o.actor_id = ?), 'none')`,
+			COALESCE((SELECT o.base_permission FROM orgs o WHERE o.actor_id = ?), 'none'),
+			` + teamSources,
 		SelectArgs: []any{repo.Owner.ID, repo.Owner.ID},
 		From:       `FROM actors a JOIN repo_permissions rp ON rp.actor_id = a.id AND rp.repo_id = ?`,
 		Where:      conds, Args: args, ID: accountID, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (Collaborator, error) {
-			var perm, direct, role, base string
-			a, err := scanAccount(scan, &perm, &direct, &role, &base)
-			return Collaborator{
-				Account: a, Permission: orgdomain.Permission(perm),
-				Sources: permissionSources(ownerIsOrg, orgdomain.Role(role), orgdomain.Permission(base),
-					orgdomain.Permission(direct), a.ID == repo.Owner.ID),
-			}, err
+			var perm, direct, role, base, teams string
+			a, err := scanAccount(scan, &perm, &direct, &role, &base, &teams)
+			if err != nil {
+				return Collaborator{}, err
+			}
+			sources, err := withTeamSources(permissionSources(ownerIsOrg, orgdomain.Role(role), orgdomain.Permission(base),
+				orgdomain.Permission(direct), a.ID == repo.Owner.ID), teams)
+			return Collaborator{Account: a, Permission: orgdomain.Permission(perm), Sources: sources}, err
 		},
 	}
 	db, err := r.p.Read(ctx)
@@ -136,11 +141,12 @@ func collaboratorConds(repoID int64, q CollaboratorQuery) ([]string, []any, erro
 	const (
 		direct = `EXISTS (SELECT 1 FROM collaborations c WHERE c.repo_id = rp.repo_id AND c.user_id = a.id)`
 		// A user's own repository, or an organisation's that the user owns or
-		// is let into by the base permission.
+		// is let into by the base permission or a team.
 		access = `EXISTS (SELECT 1 FROM repos r WHERE r.id = rp.repo_id AND r.owner_id = a.id)
 			OR EXISTS (SELECT 1 FROM repos r JOIN orgs o ON o.actor_id = r.owner_id
 				JOIN memberships m ON m.org_id = o.actor_id AND m.user_id = a.id AND m.state = 'active'
-				WHERE r.id = rp.repo_id AND (m.role = 'admin' OR o.base_permission <> 'none'))`
+				WHERE r.id = rp.repo_id AND (m.role = 'admin' OR o.base_permission <> 'none'))
+			OR ` + teamAccess
 		outside = direct + ` AND EXISTS (SELECT 1 FROM repos r JOIN actors o ON o.id = r.owner_id AND o.kind = 'Organization'
 			WHERE r.id = rp.repo_id AND NOT EXISTS (SELECT 1 FROM memberships m
 				WHERE m.org_id = o.id AND m.user_id = a.id AND m.state = 'active'))`

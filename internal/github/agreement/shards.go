@@ -41,6 +41,9 @@ var shards = []shard{
 		"pending members", "outside collaborators", "public members", "viewer's organisations",
 		"viewer's memberships", "installation repositories", "viewer",
 	}},
+	{name: "teams", entities: []string{ // card 070, not yet measured
+		"teams", "team", "team members", "team repositories", "child teams", "viewer's teams", "repository teams",
+	}},
 	{name: "pulls", entities: []string{ // 5.5, 3.8
 		"repository pull requests",
 	}},

@@ -155,3 +155,14 @@ func TestRepositoryInvitationNodeMatchesCapturedGitHubID(t *testing.T) {
 		t.Errorf("RepositoryInvitationNode = %q, want %q", got, want)
 	}
 }
+
+func TestTeamNode(t *testing.T) {
+	// captured, graphql-shape 002: team 20988349 of ghtwin-lab (362307611)
+	if got, want := TeamNode(362307611, 20988349), "T_kwDOFZhgG84BQEG9"; got != want {
+		t.Fatalf("TeamNode = %q, want %q", got, want)
+	}
+	kind, org, team, err := ParseRepoNode("T_kwDOFZhgG84BQEG9")
+	if err != nil || kind != Team || org != 362307611 || team != 20988349 {
+		t.Fatalf("ParseRepoNode = %q %d %d %v", kind, org, team, err)
+	}
+}

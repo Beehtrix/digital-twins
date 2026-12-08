@@ -49,7 +49,23 @@ organization-role: id name description base_role source permissions organization
 repository-collaborator-permission: permission role_name user
 repository-invitation: id repository invitee inviter permissions created_at expired url html_url node_id
 
-minimal-repository: id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at permissions forks open_issues watchers allow_forking license pull_request_creation_policy size web_commit_signoff_required custom_properties security_and_analysis
+# Teams (card 070; docs/rest-organisation.md "Teams"). Shapes captured in
+# 20261203T121125Z-graphql-shape 002 (team-full, a new team with its
+# organisation). Not served: ldap_dn and enterprise_id (Enterprise only),
+# access_source, and a team member's role and inherited ("only when the feature
+# is enabled for the organization", the description). team-repository is the
+# repository media type of teams/check-permissions-for-repo-in-org, which
+# answers 501; listed so the type exists.
+team: id node_id name slug description privacy notification_setting permission permissions url html_url members_url repositories_url type organization_id parent
+team.permissions: pull triage push maintain admin
+nullable-team-simple: id node_id url members_url name description permission privacy notification_setting html_url repositories_url slug type organization_id
+team-full: id node_id url html_url name slug description privacy notification_setting permission members_url repositories_url parent members_count repos_count created_at updated_at organization type organization_id
+team-organization: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description name company blog location email twitter_username is_verified has_organization_projects has_repository_projects public_repos public_gists followers following html_url created_at updated_at archived_at type
+team-member: login id node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin user_view_type
+team-membership: url role state
+team-repository: id node_id name full_name
+
+minimal-repository: id node_id name full_name owner private role_name html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at permissions forks open_issues watchers allow_forking license pull_request_creation_policy size web_commit_signoff_required custom_properties security_and_analysis
 repository: id node_id name full_name forks permissions owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at open_issues watchers allow_forking license pull_request_creation_policy size web_commit_signoff_required
 full-repository: id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at permissions organization parent source forks open_issues watchers allow_merge_commit allow_squash_merge allow_rebase_merge allow_auto_merge allow_forking allow_update_branch custom_properties delete_branch_on_merge license merge_commit_message merge_commit_title network_count pull_request_creation_policy security_and_analysis size squash_merge_commit_message squash_merge_commit_title temp_clone_token use_squash_pr_title_as_default web_commit_signoff_required
 minimal-repository.permissions: admin maintain push triage pull
@@ -81,13 +97,12 @@ pull-request-simple.base: label ref repo sha user
 pull-request-simple._links: comments commits statuses html issue review_comments review_comment self
 link: href
 nullable-milestone: url html_url labels_url id node_id number state title description creator open_issues closed_issues created_at updated_at closed_at due_on
-# Never produced: the twin has no auto-merge and no teams, so auto_merge is
-# null and requested_teams empty. Listed (with what GitHub requires) so the
-# generated types exist.
+# Never produced: the twin has no auto-merge and no teams as reviewers, so
+# auto_merge is null and requested_teams empty. Listed (with what GitHub
+# requires) so the generated types exist.
 auto-merge: enabled_by merge_method commit_title commit_message
 team-simple: id node_id url members_url name description permission html_url repositories_url slug
-team: id node_id url members_url name description permission html_url repositories_url slug type
-unserved: private-user nullable-license-simple auto-merge team-simple team nullable-integration issue-type issue-field-value nullable-issue-comment-minimized
+unserved: private-user nullable-license-simple auto-merge team-simple team-repository nullable-integration issue-type issue-field-value nullable-issue-comment-minimized
 diff-entry: sha filename status additions deletions changes blob_url raw_url contents_url patch previous_filename
 commit: url sha node_id html_url comments_url commit author committer parents
 commit.commit: url author committer message comment_count tree verification

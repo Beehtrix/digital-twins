@@ -19,6 +19,7 @@ type Domain struct {
 	installations map[string]*installation // by lowercase "org/slug"
 	tokens        map[string]string        // token to the holder's lowercase login
 	forked        []func(RepoForked)       // OnForked
+	teams         map[string]*team         // by lowercase "org/slug" (events_team.go)
 }
 
 type user struct {
@@ -67,6 +68,9 @@ type Settings struct {
 	DefaultRepositoryBranch string `json:"default_repository_branch"`
 	// BillingEmail is empty until set (REST's null).
 	BillingEmail string `json:"billing_email,omitempty"`
+	// MembersCanCreateTeams lets a member who isn't an owner create a team
+	// (TeamCreated, card 070).
+	MembersCanCreateTeams bool `json:"members_can_create_teams"`
 
 	// Settings no rule of the twin reads yet: reads show them as set.
 	HasOrganizationProjects                       bool   `json:"has_organization_projects"`
@@ -76,7 +80,6 @@ type Settings struct {
 	MembersCanCreatePrivatePages                  bool   `json:"members_can_create_private_pages"`
 	MembersCanInviteOutsideCollaborators          bool   `json:"members_can_invite_outside_collaborators"`
 	MembersCanDeleteIssues                        bool   `json:"members_can_delete_issues"`
-	MembersCanCreateTeams                         bool   `json:"members_can_create_teams"`
 	MembersCanViewDependencyInsights              bool   `json:"members_can_view_dependency_insights"`
 	ReadersCanCreateDiscussions                   bool   `json:"readers_can_create_discussions"`
 	DisplayCommenterFullName                      bool   `json:"display_commenter_full_name_setting_enabled"`
@@ -209,6 +212,7 @@ func New() *Domain {
 		apps:          map[string]*app{},
 		installations: map[string]*installation{},
 		tokens:        map[string]string{},
+		teams:         map[string]*team{},
 	}
 }
 
@@ -236,6 +240,8 @@ func (*Domain) Payloads() []eventlog.Payload {
 		CollaboratorInvitationChanged{}, CollaboratorInvitationDeclined{},
 		AppRegistered{}, AppInstalled{}, AppInstallationChanged{}, AppUninstalled{},
 		TokenIssued{},
+		TeamCreated{}, TeamChanged{}, TeamDeleted{}, TeamMemberAdded{}, TeamMemberRemoved{},
+		TeamRepoAdded{}, TeamRepoRemoved{},
 	}
 }
 
@@ -346,7 +352,7 @@ func (d *Domain) RepoExists(fullName string) bool {
 // write if any permission is write or admin, else read; see card 081,
 // which models them). The result is None when the
 // actor can't see the repository, and ok is false if there is no such
-// repository. Teams are not modelled.
+// repository. A member's teams count, with their parents' grants (card 070).
 func (d *Domain) Permission(actor, fullName string) (p Permission, ok bool) {
 	r, ok := d.repos[fold(fullName)]
 	if !ok {
@@ -406,6 +412,7 @@ func (d *Domain) effective(actor string, r *repo) Permission {
 	a.OrgOwner = o.isOwner(actor)
 	a.Base = o.BasePermission
 	a.Bot = d.botPermission(actor, o, r)
+	a.Team = d.teamGrant(o, actor, r)
 	return a.Permission()
 }
 
@@ -431,12 +438,16 @@ type Access struct {
 	// Bot is what the actor's App installation grants on this repository, or
 	// None (see BotLevel).
 	Bot Permission
+	// Team is the highest grant of the actor's teams in the organisation,
+	// their parents' included (a child team inherits its parent's
+	// repositories), or None. It only counts for a member.
+	Team Permission
 }
 
 // Permission is the highest of the grants in docs/domain.md "Effective
 // permission": read on a public repository, a direct collaboration, admin for
 // the owner, the organisation's base permission for a member, and an App
-// installation's grant. Teams are not modelled.
+// installation's grant, and for a member their teams' grants.
 func (a Access) Permission() Permission {
 	best := None
 	raise := func(p Permission) {
@@ -456,6 +467,7 @@ func (a Access) Permission() Permission {
 	}
 	if a.OrgMember {
 		raise(a.Base)
+		raise(a.Team)
 	}
 	raise(a.Bot)
 	return best

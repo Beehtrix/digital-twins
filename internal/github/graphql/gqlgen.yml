@@ -43,6 +43,17 @@ models:
       ipAllowListEnabledSetting: { resolver: true }
       ipAllowListForInstalledAppsEnabledSetting: { resolver: true }
       notificationDeliveryRestrictionEnabledSetting: { resolver: true }
+      team: { resolver: true }
+      teams: { resolver: true }
+  # Teams (card 070): the connections, and the rows a team points at.
+  Team:
+    fields:
+      organization: { resolver: true }
+      parentTeam: { resolver: true }
+      ancestors: { resolver: true }
+      childTeams: { resolver: true }
+      members: { resolver: true }
+      repositories: { resolver: true }
   User:
     fields:
       avatarUrl: { resolver: true }
