@@ -1,6 +1,6 @@
 # 050: Capture the issues milestone
 
-Depends on: 046, 047, 048
+Depends on: 047, 048 (the writer App viewer: 046)
 
 Needs test org: yes, all of it.
 
@@ -11,6 +11,10 @@ Captures cover every in-scope operation of milestone 2 (issues, as card 047 scop
 ## Context
 
 The twin serves an issue only as a pull request's issue facet; a plain issue is a 404 ([issues-domain](../backlog/issues-domain.md)). Captures so far hold one plain issue (`new-repos`), the `issues` read scenario (REST issues for pull requests), and a few label, milestone, assignee, lock and reaction writes on pull requests. Issues and pull requests share a number counter per repository, and pull requests are issues over REST, so the captures should show both side by side where they meet.
+
+## Viewers (2026-12-08)
+
+No new accounts can be made for now ([new-personas](../backlog/new-personas.md), on hold indefinitely), so `delta` and `outsider` won't exist for this card. Record the read-only member, non-member and outside collaborator with the [persona substitutions](../../docs/test-org.md#persona-substitutions), marking recordings from flagged `charlie` as such, and spend invitation-type changes sparingly (50 per org per 24 hours). What only a clean persona can show goes in [capture-new-personas](../backlog/capture-new-personas.md), not here; the card is done without it.
 
 ## In scope
 

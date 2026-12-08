@@ -1,12 +1,12 @@
 # 048: Capture as the Apps and the new personas
 
-Depends on: 046
+Depends on: none (the writer App's part: 046)
 
 Needs test org: to run the capture library as each new actor. Building it doesn't.
 
 ## Goal
 
-`scripts/capture/lib.sh` can act as every actor in one script: the personas (including `delta` and `outsider`), the reader App's installation and the writer App's installation, with no token printed or stored.
+`scripts/capture/lib.sh` can act as every actor in one script: the personas, the reader App's installation and the writer App's installation, with no token printed or stored.
 
 ## Context
 
@@ -15,7 +15,6 @@ Captures so far act only as personas through their gh config dirs. Card 028 coul
 ## In scope
 
 - A persona name per App installation (`reader-app`, `writer-app`) that the library resolves to an installation token minted from the key through `op`, cached for the run in memory or a private temp file, and revoked at the end.
-- The new personas in the library, the replay's persona list and the lab world (their logins, ids and lab tokens).
 - Redactions checked for installation tokens and JWTs.
 - A smoke capture: `GET /installation/repositories` and one read as each App, kept as a scenario if it's useful, else discarded.
 
@@ -39,8 +38,8 @@ Done:
 - Docs: [raw captures](../../docs/raw-captures.md#running) and [test org](../../docs/test-org.md#credentials).
 - Run as the existing personas with `API_VERSION=2026-03-10` (discarded): 200 everywhere, no token in any file. New observation: anonymously, `X-GitHub-Api-Version: 2026-03-10` answers `x-github-api-version-selected: 2022-11-28`; the personas get `2026-03-10`.
 
-Left for after 046:
+Left (the reader App can run now; the writer App after 046):
 
 - Unlock 1Password and run `scripts/capture/app-smoke.sh` (reader), then `WRITER=1 scripts/capture/app-smoke.sh`; keep the scenario if its answers are useful, adding it to the scenario table; check `jq` over the files for `ghs_` and `eyJ`.
-- The new personas `delta` and `outsider`: add to `lib.sh` nothing special (any gh config dir name works), but add their logins and ids to `internal/fidelity/lab/lab.go` (the persona map), and the lab world, from the real values card 046 produces. Not added now, so no invented ids can reach a recording.
+- The new personas `delta` and `outsider` moved to [capture-new-personas](../backlog/capture-new-personas.md) (2026-12-08: no new accounts for now). The reader App needs nothing from card 046; run it first.
 - Tick the Done when box and finish the card (Outcome, `git mv` to `done/`, milestones row).

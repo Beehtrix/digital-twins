@@ -1,6 +1,6 @@
 # 056: Card the organisations and users milestone
 
-Depends on: 047, 049, 052, 053
+Depends on: 047, 052, 053 (and card 049's part 1 recordings, which are in)
 
 ## Goal
 
@@ -9,6 +9,10 @@ Milestone 1 (organisations and users at 100%) is split into numbered `ready/` ca
 ## Context
 
 Jack approved on 2026-12-03 that this card's agent writes the milestone's cards into `ready/`, an exception to the [tasks README](../README.md)'s rule that only the human adds them. Card 047 says what's in scope and what 100% means; card 049's recordings say what GitHub did; cards 052 and 053 say how writes work and how the replay scores them.
+
+## Without the rest of card 049 (2026-12-08)
+
+Card 049 is part done and its remaining captures need the test org, which the machine doing this work may not reach. Card from what is recorded: `org-users`, and the earlier scenarios the milestone's operations appear in. An operation with no recording yet still gets a card, implemented from GitHub's spec and docs as "believed", with a `Needs test org:` line for the capture that will confirm it; the writes `org-writes.sh` would record are the main case. Order cards so the recorded reads come first.
 
 ## In scope
 

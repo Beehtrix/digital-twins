@@ -1,6 +1,6 @@
 # 051: Capture the git database milestone
 
-Depends on: 046, 047, 048
+Depends on: 047, 048 (the writer App viewer: 046)
 
 Needs test org: yes, all of it.
 
@@ -11,6 +11,10 @@ Captures cover every in-scope operation of milestone 3 (the git database, as car
 ## Context
 
 This milestone has the most captured writes already, made as set-up for pull request scenarios: 61 blob, 16 ref, 6 commit and 4 tree creations, 12 ref deletions, ref updates, and 22 contents API writes. They don't cover the reads, the error cases or the viewers. The twin writes real bare repositories and serves clones with `git http-backend` ([git](../../docs/git.md)); pushes need [git push groundwork](../backlog/git-push-groundwork.md), since a pushed commit must keep its exact bytes.
+
+## Viewers (2026-12-08)
+
+No new accounts can be made for now ([new-personas](../backlog/new-personas.md), on hold indefinitely), so `delta` and `outsider` won't exist for this card. Record the read-only member, non-member and outside collaborator with the [persona substitutions](../../docs/test-org.md#persona-substitutions), marking recordings from flagged `charlie` as such, and spend invitation-type changes sparingly (50 per org per 24 hours). What only a clean persona can show goes in [capture-new-personas](../backlog/capture-new-personas.md), not here; the card is done without it.
 
 ## In scope
 

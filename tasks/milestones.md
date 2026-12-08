@@ -22,7 +22,7 @@ These cards serve every milestone:
 
 | Card                                        | What                                            |
 | ------------------------------------------- | ----------------------------------------------- |
-| [046](ready/046-test-org-personas.md)       | New personas and the writer App (Jack, by hand) |
+| [046](ready/046-test-org-personas.md)       | The writer App (Jack, by hand); personas on hold |
 | [047](done/047-domain-scopes.md)            | Domain scopes and what 100% means               |
 | [048](ready/048-capture-as-apps.md)         | Capturing as the Apps and the new personas      |
 | [052](done/052-writes-decision.md)          | The twin takes writes                           |

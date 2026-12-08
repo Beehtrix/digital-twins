@@ -125,7 +125,7 @@ Every operation in `rest.txt` carries a profile (the second column). A recording
 
 | Profile | Operations | Viewers |
 | --- | --- | --- |
-| `read` | a GET of organisation or repository data | `anon`, owner (`ghtwin-admin`), member with write (`alpha`, `bravo` or `delta`), **read-only member** (`delta`, downgraded for the capture), non-member (`ghtwin-outsider`), outside collaborator (`outsider` on `private-collab`), reader App, writer App |
+| `read` | a GET of organisation or repository data | `anon`, owner (`ghtwin-admin`), member with write (`alpha`, `bravo` or `delta`), **read-only member** (`delta`, downgraded for the capture), non-member (`ghtwin-outsider`), outside collaborator (`outsider` on `private-collab`), reader App, writer App. Until `delta` and `outsider` exist (on hold since 2026-12-08), the [persona substitutions](test-org.md#persona-substitutions) stand in |
 | `write` | a POST, PUT, PATCH or DELETE | the same viewers: success where permitted, and GitHub's refusal where not; each write is followed by a read that shows its effect, as a permitted and a denied viewer |
 | `self` | `/user...` | owner, a member, the non-member, `anon` (401), reader App and writer App (403 or 401 as GitHub gives) |
 | `app` | `/app...`, `/installation...` | reader App and writer App by JWT or installation token, `anon`, the owner's PAT (401 or 403) |

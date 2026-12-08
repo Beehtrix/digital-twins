@@ -1,6 +1,6 @@
 # 049: Capture the organisations and users milestone
 
-Depends on: 046, 047, 048
+Depends on: 047, 048 (the writer App viewer: 046)
 
 Needs test org: yes, all of it.
 
@@ -13,6 +13,10 @@ Captures in `captures/` cover every in-scope operation of milestone 1 (organisat
 The existing captures are mostly pull requests and the git database API; for organisations and users they hold the reads in `reads`, `scopes`, `org-reads` and `new-repos`, and only a handful of writes (repo create and delete, a collaborator, invitations). See [raw captures](../../docs/raw-captures.md) and [fidelity replay](../../docs/fidelity.md). This milestone is the first with writes, so its write responses (status, headers, bodies) matter as much as the reads.
 
 Jack is the one who can run captures, on his personal machine, so plan for one sitting: write and dry-run the scripts against the twin first where that works (`mise run gh-twin`), then run them against GitHub.
+
+## Viewers (2026-12-08)
+
+No new accounts can be made for now ([new-personas](../backlog/new-personas.md), on hold indefinitely), so `delta` and `outsider` won't exist for this card. Record the read-only member, non-member and outside collaborator with the [persona substitutions](../../docs/test-org.md#persona-substitutions), marking recordings from flagged `charlie` as such, and spend invitation-type changes sparingly (50 per org per 24 hours). What only a clean persona can show goes in [capture-new-personas](../backlog/capture-new-personas.md), not here; the card is done without it.
 
 ## In scope
 
