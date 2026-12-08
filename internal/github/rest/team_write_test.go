@@ -85,6 +85,20 @@ func TestTeamCreate(t *testing.T) { // POST /orgs/{org}/teams
 	}
 }
 
+// An outsider who may not create teams gets the one 403 whoever they name
+// as a maintainer: naming Bob (a concealed member) and Frank (no member)
+// must not tell them apart.
+func TestTeamCreateHidesMaintainersMembership(t *testing.T) {
+	f := newBase(t)
+	concealed := f.refused(t, http.MethodPost, world.Erin, "/orgs/acme/teams", `{"name":"S","maintainers":["bob"]}`, http.StatusForbidden)
+	outsider := f.refused(t, http.MethodPost, world.Erin, "/orgs/acme/teams", `{"name":"S","maintainers":["frank"]}`, http.StatusForbidden)
+	if concealed.Raw != outsider.Raw {
+		t.Errorf("a concealed member's answer %s differs from a non-member's %s", concealed.Raw, outsider.Raw)
+	}
+	// So does naming a repository: the refusal to create comes first.
+	f.refused(t, http.MethodPost, world.Erin, "/orgs/acme/teams", `{"name":"S","repo_names":["acme/api"]}`, http.StatusForbidden)
+}
+
 func TestTeamUpdate(t *testing.T) { // PATCH /orgs/{org}/teams/{team_slug}
 	f := newBase(t)
 	var r reply
@@ -133,9 +147,12 @@ func TestTeamDelete(t *testing.T) { // DELETE /orgs/{org}/teams/{team_slug}
 	f := newBase(t)
 	f.refused(t, http.MethodDelete, world.Bob, "/orgs/acme/teams/engineering", "", http.StatusForbidden)
 	f.refused(t, http.MethodDelete, world.Owner, "/orgs/acme/teams/nope", "", http.StatusNotFound)
+	// Alice maintains engineering, but only an owner deletes its child
+	// teams with it (believed: TeamDeleted).
+	f.refused(t, http.MethodDelete, world.Alice, "/orgs/acme/teams/engineering", "", http.StatusForbidden)
 	var r reply
-	twintest.WantAppended(t, f.tw, func() { r = f.send(http.MethodDelete, world.Alice, "/orgs/acme/teams/engineering", "") },
-		twintest.Want{Actor: world.Alice, Payload: orgdomain.TeamDeleted{Org: world.Org, Team: "engineering"}})
+	twintest.WantAppended(t, f.tw, func() { r = f.send(http.MethodDelete, world.Owner, "/orgs/acme/teams/engineering", "") },
+		twintest.Want{Actor: world.Owner, Payload: orgdomain.TeamDeleted{Org: world.Org, Team: "engineering"}})
 	wantStatus(t, r, http.StatusNoContent, "")
 	// Its child went with it.
 	if g := f.get(world.Owner, "/orgs/acme/teams/platform"); g.Status != http.StatusNotFound {
@@ -193,6 +210,21 @@ func TestTeamMembershipWrites(t *testing.T) { // PUT, DELETE /orgs/{org}/teams/{
 	// A member of the team who isn't its maintainer removing another.
 	f.send(http.MethodPut, world.Owner, path+world.Bob, "")
 	f.refused(t, http.MethodDelete, world.Bob, path+world.Alice, "", http.StatusForbidden)
+
+	// Erin's invitation has the team: as a maintainer is its own 501.
+	r = f.refused(t, http.MethodPut, world.Owner, path+world.Erin, `{"role":"maintainer"}`, http.StatusNotImplemented)
+	if !strings.Contains(r.Raw, "maintainer") || strings.Contains(r.Raw, "another team") {
+		t.Errorf("a teamed invitee as maintainer: %s", r.Raw)
+	}
+	// Under GitHub's lifetime carol's invitation (April 2025) has expired,
+	// so she is invited afresh, with the team.
+	f.append(`{"actor":"twin","type":"invitation_limits_set","payload":{"lifetime":604800}}`)
+	twintest.WantAppended(t, f.tw, func() { r = f.send(http.MethodPut, world.Owner, path+world.Carol, "") },
+		twintest.Want{Actor: world.Owner, Payload: orgdomain.MemberInvited{Org: world.Org, Invitee: world.Carol, Role: orgdomain.RoleMember, Teams: []string{"engineering"}}})
+	wantStatus(t, r, http.StatusOK, "")
+	if r.object(t)["state"] != "pending" {
+		t.Errorf("carol invited afresh: %s", r.Raw)
+	}
 }
 
 func TestTeamRepoWrites(t *testing.T) { // PUT, DELETE /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}

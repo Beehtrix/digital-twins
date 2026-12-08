@@ -72,6 +72,13 @@ func checkFollow(d *Domain, ev eventlog.Event, login, target string) error {
 	return nil
 }
 
+// FollowSelfMessage is both APIs' refusal to follow yourself, REST's 422
+// and GraphQL's UNPROCESSABLE, in one place so they agree (believed:
+// GitHub's description lists a 422 for users/follow, and no recording has
+// the wording; it follows the block's, with no trailing period, as
+// GitHub's REST messages have none).
+const FollowSelfMessage = "You can't follow yourself"
+
 func (p UserFollowed) check(d *Domain, ev eventlog.Event) error {
 	if err := checkFollow(d, ev, p.Login, p.Target); err != nil {
 		return err

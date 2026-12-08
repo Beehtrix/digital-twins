@@ -72,7 +72,18 @@ func TestUpdateTeamReviewAssignment(t *testing.T) {
 		NotifyTeam: new(false), CountMembersAlreadyRequested: &on, IncludeChildTeamMembers: &on, RemoveTeamRequest: &on,
 		Excluded: []string{world.Bob},
 	}})
-	r.want(t, `{"updateTeamReviewAssignment":{"team":{"slug":"engineering","reviewRequestDelegationEnabled":true,"reviewRequestDelegationAlgorithm":"LOAD_BALANCE","reviewRequestDelegationMemberCount":2,"reviewRequestDelegationNotifyTeam":false}}}`)
+	const wantSet = `{"updateTeamReviewAssignment":{"team":{"slug":"engineering","reviewRequestDelegationEnabled":true,"reviewRequestDelegationAlgorithm":"LOAD_BALANCE","reviewRequestDelegationMemberCount":2,"reviewRequestDelegationNotifyTeam":false}}}`
+	r.want(t, wantSet)
+	// The same settings again change nothing; one setting more does.
+	same := fmt.Sprintf(`, algorithm: LOAD_BALANCE, teamMemberCount: 2, notifyTeam: false, excludedTeamMemberIds: [%q]`, user(world.Bob))
+	twintest.WantNothingAppended(t, f.tw, func() { r = f.ask(world.Alice, set(same)) })
+	r.want(t, wantSet)
+	twintest.WantAppended(t, f.tw, func() { r = f.ask(world.Alice, set(same+`, removeTeamRequest: false`)) },
+		twintest.Want{Actor: world.Alice, Payload: orgdomain.TeamReviewAssignmentChanged{
+			Org: world.Org, Team: "engineering", Enabled: true, Algorithm: orgdomain.TeamReviewLoadBalance, MemberCount: new(2),
+			NotifyTeam: new(false), CountMembersAlreadyRequested: &on, IncludeChildTeamMembers: &on, RemoveTeamRequest: new(false),
+			Excluded: []string{world.Bob},
+		}})
 
 	twintest.WantNothingAppended(t, f.tw, func() { r = f.ask(world.Bob, set("")) })
 	r.wantError(t, typeForbidden, `["updateTeamReviewAssignment"]`, "bob does not have the correct permissions to execute `UpdateTeamReviewAssignment`")

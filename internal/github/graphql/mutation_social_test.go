@@ -112,7 +112,7 @@ func TestSocialMutationRefusals(t *testing.T) {
 		{"watch unseen", world.Erin, "updateSubscription", watch(billing), typeNotFound, nf(billing)},
 		{"watch a blocker's", world.Erin, "updateSubscription", watch(dotfiles), typeForbidden, msgBlockedSocial},
 		{"watch a team", world.Erin, "updateSubscription", watch(team), typeNotImplemented, "not implemented: a Team's subscription"},
-		{"follow yourself", world.Erin, "followUser", follow(erin), typeUnprocessable, msgFollowSelf},
+		{"follow yourself", world.Erin, "followUser", follow(erin), typeUnprocessable, orgdomain.FollowSelfMessage},
 		{"follow a blocker", world.Erin, "followUser", follow(frank), typeForbidden, msgBlockedSocial},
 		{"follow a repository", world.Erin, "followUser", follow(billing), typeNotFound, nf(billing)},
 		{"follow a user as an organisation", world.Erin, "followOrganization",

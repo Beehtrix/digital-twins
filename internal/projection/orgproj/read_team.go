@@ -549,3 +549,37 @@ func (r *Reader) TeamGrant(ctx context.Context, t Team, repoID int64) (orgdomain
 	}
 	return orgdomain.Permission(perms[0]), nil
 }
+
+// TeamReviewAssignment is the team's whole review assignment as last set:
+// every setting, and the excluded members' logins in lower case, sorted,
+// for a write that has found the team as the viewer and changes nothing if
+// it sets them again.
+func (r *Reader) TeamReviewAssignment(ctx context.Context, t Team) (orgdomain.TeamReviewSettings, []string, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return orgdomain.TeamReviewSettings{}, nil, fmt.Errorf("read team review assignment: %w", err)
+	}
+	all, err := queryAll(ctx, db, func(rows *sql.Rows) (orgdomain.TeamReviewSettings, error) {
+		var s orgdomain.TeamReviewSettings
+		var algorithm string
+		err := rows.Scan(&s.Enabled, &algorithm, &s.MemberCount, &s.NotifyTeam, &s.CountMembersAlreadyRequested,
+			&s.IncludeChildTeamMembers, &s.RemoveTeamRequest)
+		s.Algorithm = orgdomain.TeamReviewAlgorithm(algorithm)
+		return s, scanErr(err)
+	}, `SELECT review_enabled, review_algorithm, review_member_count, review_notify_team, review_count_requested,
+		review_include_children, review_remove_request FROM teams WHERE id = ?`, t.ID)
+	if err != nil {
+		return orgdomain.TeamReviewSettings{}, nil, err
+	}
+	if len(all) == 0 {
+		return orgdomain.TeamReviewSettings{}, nil, fmt.Errorf("%w: team %d", ErrNotFound, t.ID)
+	}
+	excluded, err := queryAll(ctx, db, func(rows *sql.Rows) (string, error) {
+		var login string
+		return login, scanErr(rows.Scan(&login))
+	}, `SELECT a.login_key FROM team_review_excluded x JOIN actors a ON a.id = x.user_id WHERE x.team_id = ? ORDER BY a.login_key`, t.ID)
+	if err != nil {
+		return orgdomain.TeamReviewSettings{}, nil, err
+	}
+	return all[0], excluded, nil
+}

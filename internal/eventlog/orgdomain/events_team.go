@@ -416,8 +416,11 @@ func (p TeamChanged) apply(d *Domain, _ eventlog.Event) {
 }
 
 // TeamDeleted is an owner or the team's maintainer deleting it. Its child
-// teams are deleted with it, and theirs (believed: GitHub's docs on deleting
-// a team say child teams are deleted too).
+// teams are deleted with it, and theirs, which only an owner may do ("If
+// you are an organization owner, deleting a parent team will delete all of
+// its child teams as well", teams/delete-in-org's description). Believed,
+// and the conservative reading: a maintainer who isn't an owner may delete
+// only a team with no child teams, and is refused one with them.
 type TeamDeleted struct {
 	Org  string `json:"org"`
 	Team string `json:"team"`
@@ -427,8 +430,14 @@ type TeamDeleted struct {
 func (TeamDeleted) EventType() eventlog.Type { return TypeTeamDeleted }
 
 func (p TeamDeleted) check(d *Domain, ev eventlog.Event) error {
-	_, _, err := d.requireTeamAdmin(p.Org, p.Team, ev)
-	return err
+	o, t, err := d.requireTeamAdmin(p.Org, p.Team, ev)
+	if err != nil {
+		return err
+	}
+	if !o.isOwner(ev.Actor) && d.hasChildren(p.Org, t) {
+		return fmt.Errorf("%w: only an owner of %s can delete %s with its child teams", eventlog.ErrNotAllowed, o.login, t.slug)
+	}
+	return nil
 }
 
 func (p TeamDeleted) apply(d *Domain, _ eventlog.Event) {

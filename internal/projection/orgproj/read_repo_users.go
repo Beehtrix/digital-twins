@@ -49,30 +49,20 @@ type RepoUserQuery struct {
 // RepoUsers lists a repository's assignable or mentionable users, ordered
 // by user ID (believed: GitHub's order wasn't recorded), or ErrNotFound if
 // the viewer can't read the repository. Every viewer who can read it may
-// list them (believed: gh's `pr create` reads them with read access).
+// list them (believed: gh's `pr create` reads them with read access), but
+// not everyone in them: see repoUserVisible.
 func (r *Reader) RepoUsers(ctx context.Context, v Viewer, fullName string, q RepoUserQuery) (projection.Paged[Account], error) {
 	repo, err := r.Repo(ctx, v, fullName)
 	if err != nil {
 		return projection.Paged[Account]{}, err
 	}
-	conds := []string{isUser}
-	var args []any
-	switch q.Kind {
-	case Assignable:
-		conds = append(conds, `EXISTS (SELECT 1 FROM repo_permissions rp WHERE rp.repo_id = ? AND rp.actor_id = a.id
-			AND (rp.rank >= ? OR EXISTS (SELECT 1 FROM memberships m
-				WHERE m.org_id = ? AND m.user_id = a.id AND m.state = 'active')))`)
-		args = append(args, repo.ID, orgdomain.Write.Rank(), repo.Owner.ID)
-	case Mentionable:
-		ids, err := json.Marshal(append([]int64{}, q.Participants...))
-		if err != nil {
-			return projection.Paged[Account]{}, fmt.Errorf("mentionable users: %w", err)
-		}
-		conds = append(conds, `EXISTS (SELECT 1 FROM repo_permissions rp WHERE rp.repo_id = ? AND rp.actor_id = a.id)
-			OR a.id IN (SELECT value FROM json_each(?))`)
-		args = append(args, repo.ID, string(ids))
-	default:
-		return projection.Paged[Account]{}, fmt.Errorf("%w: repository user kind %d", ErrFilter, q.Kind)
+	visible, visibleArgs, err := r.repoUserVisible(ctx, v, repo)
+	if err != nil {
+		return projection.Paged[Account]{}, err
+	}
+	conds, args, err := repoUserKind(repo, q, visible, visibleArgs)
+	if err != nil {
+		return projection.Paged[Account]{}, err
 	}
 	if q.Logins != nil {
 		keys := make([]string, len(q.Logins))
@@ -101,4 +91,68 @@ func (r *Reader) RepoUsers(ctx context.Context, v Viewer, fullName string, q Rep
 		return projection.Paged[Account]{}, fmt.Errorf("list repository users: %w", err)
 	}
 	return out, nil
+}
+
+// repoUserVisible is the condition on actors a (and its binds) keeping the
+// repository's users the viewer may see in the lists: believed, and the
+// conservative reading, as no recording lists them for a viewer who can't
+// see everyone. A viewer with write access or above sees them all, as they
+// may list the repository's collaborators (Collaborators). Anyone else
+// sees themselves, the repository's owner, and those of the owning
+// organisation's active members whose membership they could see in its
+// member list: the public ones, or all of them for a viewer who sees
+// concealed members (seesConcealedMembers, which binds AccessKey). So a
+// reader doesn't learn of a concealed member or an outside collaborator
+// from who may be assigned or mentioned. A participant, whom
+// RepoUserQuery.Participants adds to the mentionable users, took part in
+// public and isn't narrowed.
+func (r *Reader) repoUserVisible(ctx context.Context, v Viewer, repo Repo) (string, []any, error) {
+	if repo.Permission.AtLeast(orgdomain.Write) {
+		return `1`, nil, nil
+	}
+	seeAll := false
+	if repo.Owner.Kind == KindOrganization {
+		var err error
+		if seeAll, err = r.seesConcealedMembers(ctx, v, repo.Owner.Login); err != nil {
+			return "", nil, err
+		}
+	}
+	return `(a.login_key = ? OR a.id = ? OR EXISTS (SELECT 1 FROM memberships vm
+		WHERE vm.org_id = ? AND vm.user_id = a.id AND vm.state = 'active' AND (vm.public = 1 OR ?)))`,
+		[]any{key(string(v)), repo.Owner.ID, repo.Owner.ID, seeAll}, nil
+}
+
+// repoUserKind is the condition (and its binds) keeping the users of the
+// query's kind, each narrowed by visible, and the participants for the
+// mentionable.
+func repoUserKind(repo Repo, q RepoUserQuery, visible string, visibleArgs []any) ([]string, []any, error) {
+	conds := []string{isUser}
+	var args []any
+	switch q.Kind {
+	case Assignable:
+		conds = append(conds, `EXISTS (SELECT 1 FROM repo_permissions rp WHERE rp.repo_id = ? AND rp.actor_id = a.id
+			AND (rp.rank >= ? OR EXISTS (SELECT 1 FROM memberships m
+				WHERE m.org_id = ? AND m.user_id = a.id AND m.state = 'active')))`, visible)
+		args = append(args, repo.ID, orgdomain.Write.Rank(), repo.Owner.ID)
+		args = append(args, visibleArgs...)
+	case Mentionable:
+		ids, err := json.Marshal(append([]int64{}, q.Participants...))
+		if err != nil {
+			return nil, nil, fmt.Errorf("mentionable users: %w", err)
+		}
+		if repo.Visibility == orgdomain.Public {
+			// Everyone can read a public repository, so its mentionable
+			// users are every user: narrowing them would tell by who was
+			// missing who has more than read.
+			visible, visibleArgs = `1`, nil
+		}
+		conds = append(conds, `(EXISTS (SELECT 1 FROM repo_permissions rp WHERE rp.repo_id = ? AND rp.actor_id = a.id) AND `+visible+`)
+			OR a.id IN (SELECT value FROM json_each(?))`)
+		args = append(args, repo.ID)
+		args = append(args, visibleArgs...)
+		args = append(args, string(ids))
+	default:
+		return nil, nil, fmt.Errorf("%w: repository user kind %d", ErrFilter, q.Kind)
+	}
+	return conds, args, nil
 }

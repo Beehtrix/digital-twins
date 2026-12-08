@@ -61,3 +61,5 @@ Done 2026-12-09, offline from the specs and `captures/`. No capture selects any 
   - values 154,213 of 155,492 matched, 8 not implemented, 420 fixable, 851 nothing to fix, 0 unexplained;
   - not MET.
 - **For card 083:** `ActorConnection` and `ActorEdge` are done.
+
+**Addendum (review fixes).** `assignableUsers`, `mentionableUsers` and `suggestedActors` listed concealed members and outside collaborators to anyone who could read the repository. They are now narrowed by `orgproj.repoUserVisible` (believed, the conservative reading): a viewer with write or above (who may list the collaborators) sees everyone; anyone else sees themselves, the owner, and the members they could see in the organisation's member list (public ones, or all through `seesConcealedMembers`, which binds `AccessKey`). A public repository's mentionable users are every user, so they aren't narrowed. `viewerPossibleCommitEmails` and `viewerDefaultCommitEmail` now need `user:email` or `read:user`, as `User.email`, reversing "Not added: an OAuth scope for the address fields" above (believed). `hasVulnerabilityAlertsEnabled` is unchanged, with a note that REST's check needs admin.

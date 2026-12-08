@@ -29,16 +29,15 @@ import (
 
 // msgBlockedSocial is GitHub's refusal of a star, a watch or a follow a
 // block forbids (believed: GitHub's wording for a blocked user's action on
-// the web; the API's isn't recorded).
+// the web; the API's isn't recorded). REST's 403 says "Forbidden"
+// (blockedSocial); both are believed.
 const msgBlockedSocial = "You can't perform that action at this time."
-
-// msgFollowSelf is the refusal to follow yourself (believed, as REST's).
-const msgFollowSelf = "You can't follow yourself."
 
 func blockedSocial() error { return forbidden(msgBlockedSocial) }
 
-// unchanged is a refusal answered as success: nothing to append.
-func unchanged() error { return nil }
+// done is a refusal answered as success: the write changes nothing, so
+// nothing is appended (as REST's done).
+func done() error { return nil }
 
 // unresolvable is node(id:)'s NOT_FOUND for an ID.
 func unresolvable(id string) error {
@@ -105,7 +104,7 @@ func (m mutationResolver) AddStar(ctx context.Context, input model.AddStarInput)
 		return nil, err
 	}
 	out, err := m.r.writeRepoRelation(ctx, "Mutation.addStar", repo, orgdomain.RepoStarred{Repo: repo.FullName()},
-		refusals{exists: unchanged, blocked: blockedSocial})
+		refusals{exists: done, blocked: blockedSocial})
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +118,7 @@ func (m mutationResolver) RemoveStar(ctx context.Context, input model.RemoveStar
 		return nil, err
 	}
 	out, err := m.r.writeRepoRelation(ctx, "Mutation.removeStar", repo, orgdomain.RepoUnstarred{Repo: repo.FullName()},
-		refusals{reference: unchanged})
+		refusals{reference: done})
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +145,7 @@ func (m mutationResolver) UpdateSubscription(ctx context.Context, input model.Up
 	// The domain's only ErrInvalid for a state from the table is "already
 	// so".
 	out, err := m.r.writeRepoRelation(ctx, "Mutation.updateSubscription", repo, orgdomain.RepoSubscriptionSet{Repo: repo.FullName(), State: state},
-		refusals{invalid: unchanged, blocked: blockedSocial})
+		refusals{invalid: done, blocked: blockedSocial})
 	if err != nil {
 		return nil, err
 	}
@@ -158,13 +157,13 @@ func (r *Resolver) follow(ctx context.Context, field, target string, followed bo
 	v := string(viewerOf(ctx))
 	if followed {
 		return r.command(ctx, field, orgdomain.UserFollowed{Login: v, Target: target}, refusals{
-			exists:  unchanged,
-			invalid: func() error { return unprocessable(msgFollowSelf) },
+			exists:  done,
+			invalid: func() error { return unprocessable(orgdomain.FollowSelfMessage) },
 			blocked: blockedSocial,
 		})
 	}
 	// Unfollowing someone not followed, or yourself, changes nothing.
-	return r.command(ctx, field, orgdomain.UserUnfollowed{Login: v, Target: target}, refusals{reference: unchanged, invalid: unchanged})
+	return r.command(ctx, field, orgdomain.UserUnfollowed{Login: v, Target: target}, refusals{reference: done, invalid: done})
 }
 
 // followUser follows or unfollows the user an ID names, after the write

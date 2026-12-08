@@ -1,6 +1,7 @@
 package orgdomain
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
@@ -140,25 +141,17 @@ func (p TeamsRepoGranted) check(d *Domain, ev eventlog.Event) error {
 	if len(p.Teams) == 0 || len(p.Teams) > MaxTeamsPerGrant {
 		return fmt.Errorf("%w: %d teams (want 1 to %d)", eventlog.ErrInvalid, len(p.Teams), MaxTeamsPerGrant)
 	}
-	if !p.Permission.validCollaborator() {
-		return fmt.Errorf("%w: permission %q (want read, triage, write, maintain or admin)", eventlog.ErrInvalid, p.Permission)
-	}
 	seen := map[string]bool{}
 	for _, slug := range p.Teams {
 		if seen[fold(slug)] {
 			return fmt.Errorf("%w: team %q named twice", eventlog.ErrInvalid, slug)
 		}
 		seen[fold(slug)] = true
-		o, _, err := d.requireTeamAdmin(p.Org, slug, ev)
-		if err != nil {
+		// TeamRepoAdded's rule for each team; one that has the permission
+		// already keeps it.
+		one := TeamRepoAdded{Org: p.Org, Team: slug, Repo: p.Repo, Permission: p.Permission}
+		if err := one.check(d, ev); err != nil && !errors.Is(err, eventlog.ErrExists) {
 			return err
-		}
-		r, err := d.teamRepo(o, p.Repo)
-		if err != nil {
-			return err
-		}
-		if !o.isOwner(ev.Actor) && !d.acting(ev, r).AtLeast(Admin) {
-			return fmt.Errorf("%w: %q is not an admin of %s", eventlog.ErrNotAllowed, ev.Actor, r.fullName())
 		}
 	}
 	return nil

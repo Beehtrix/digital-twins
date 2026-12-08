@@ -134,7 +134,7 @@ func TestSocialWriteRefusals(t *testing.T) {
 		{"follow without user:follow", http.MethodPut, "token:erin-gist", "/user/following/alice", "", http.StatusNotFound, "Not Found"},
 		{"follow no one", http.MethodPut, "erin", "/user/following/nobody", "", http.StatusNotFound, "Not Found"},
 		{"follow an organisation", http.MethodPut, "erin", "/user/following/acme", "", http.StatusNotFound, "Not Found"},
-		{"follow yourself", http.MethodPut, "erin", "/user/following/erin", "", http.StatusUnprocessableEntity, msgFollowSelf},
+		{"follow yourself", http.MethodPut, "erin", "/user/following/erin", "", http.StatusUnprocessableEntity, orgdomain.FollowSelfMessage},
 		{"follow a blocker", http.MethodPut, "erin", "/user/following/frank", "", http.StatusForbidden, "Forbidden"},
 		{"unfollow yourself", http.MethodDelete, "erin", "/user/following/erin", "", http.StatusNoContent, ""},
 		{"unfollow no one", http.MethodDelete, "erin", "/user/following/nobody", "", http.StatusNotFound, "Not Found"},

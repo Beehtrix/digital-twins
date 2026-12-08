@@ -392,7 +392,7 @@ Card 070. A team belongs to one organisation and groups its members; it may have
 | --- | --- | --- |
 | `team_created` | An owner, or an active member while `members_can_create_teams` is on | A team, with the creator as maintainer |
 | `team_changed` | Owner or the team's maintainer | Name (and so slug), description, privacy, notification setting, parent (`""` for top-level) |
-| `team_deleted` | Owner or the team's maintainer | The team and its descendants are gone |
+| `team_deleted` | Owner or the team's maintainer; only an owner for a team with child teams (believed) | The team and its descendants are gone |
 | `team_member_added` (member or maintainer) | Owner or the team's maintainer | Joins, or changes role |
 | `team_member_removed` | The member, an owner or the team's maintainer | Leaves |
 | `team_repo_added` (with a permission) | Owner, or a maintainer with admin on the repository | Grants, or changes the grant |
@@ -400,7 +400,7 @@ Card 070. A team belongs to one organisation and groups its members; it may have
 | `teams_repo_granted` (card 077, several teams, one permission) | As `team_repo_added`, for every team | Grants each team, or changes its grant (GraphQL's `updateTeamsRepository`: one write, one event) |
 | `team_review_assignment_changed` (card 077) | Owner or the team's maintainer | The review assignment settings, replaced |
 
-`team_created` can also name `maintainers` (active members) and `repos` (the organisation's, given at read; an actor who isn't an owner needs admin on each), as REST's create does (card 077).
+`team_created` can also name `maintainers` (active members) and `repos` (the organisation's, given at read; an actor who isn't an owner needs admin on each), as REST's create does (card 077). Whether the actor may create a team is checked first, so a refusal doesn't depend on the maintainers' membership.
 
 **Core fields.** REST `team`: `id`, `node_id` (`T_`, MessagePack `[0, organisation ID, team ID]`, captured), `name`, `slug`, `description`, `privacy`, `notification_setting`, `permission` (`pull`, or the team's grant in a repository's teams), `url` (`/organizations/{org id}/team/{team id}`, captured), `html_url`, `members_url`, `repositories_url`, `type` (`organization`), `organization_id`, `parent`. `team-full` adds `members_count`, `repos_count`, `created_at`, `updated_at` and `organization` (the organisation's public profile with `has_organization_projects` and `has_repository_projects`, captured). GraphQL `Team`: the same facts, its web URLs, `combinedSlug`, `viewerCanAdminister`, `organization`, `parentTeam`, `ancestors`, `childTeams`, `members` (edge `role`) and `repositories` (edge `permission`).
 

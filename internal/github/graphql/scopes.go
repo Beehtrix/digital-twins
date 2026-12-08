@@ -38,9 +38,19 @@ var followScopes = []orgdomain.Scope{"user:follow"} //nolint:gochecknoglobals //
 
 var repoScopes = []orgdomain.Scope{"public_repo", scopeRepo} //nolint:gochecknoglobals // a constant list
 
+// emailScopes are the scopes a user's addresses need (captured for
+// User.email).
+var emailScopes = []orgdomain.Scope{"user:email", "read:user"} //nolint:gochecknoglobals // a constant list
+
 func fieldScopes() map[string][]orgdomain.Scope {
 	return map[string][]orgdomain.Scope{
-		"User.email": {"user:email", "read:user"},
+		"User.email": emailScopes,
+		// believed (card 082's review): the viewer's own addresses, private
+		// ones included, need what User.email does. An App's installation
+		// token has no addresses (viewerEmails), and its permissions aren't
+		// asked, as User.email's aren't.
+		"Repository.viewerPossibleCommitEmails":        emailScopes,
+		"Repository.viewerDefaultCommitEmail":          emailScopes,
 		"Organization.requiresTwoFactorAuthentication": {scopeAdminOrg},
 		"Organization.pendingMembers":                  {scopeAdminOrg},
 		// Captured (org-reads): alpha's query got one error for each.

@@ -83,7 +83,7 @@ func TestTeamWritesReadBackAcrossAPIs(t *testing.T) {
 	w.send("bob leaving", http.MethodDelete, "/orgs/acme/teams/quality/memberships/bob", bob, "", http.StatusNoContent)
 	w.team("quality")
 	w.org()
-	w.send("deleting engineering and its children", http.MethodDelete, "/orgs/acme/teams/engineering", viewerNamed("alice"), "", http.StatusNoContent)
+	w.send("deleting engineering and its children", http.MethodDelete, "/orgs/acme/teams/engineering", owen, "", http.StatusNoContent)
 	w.org()
 	entityAgrees(t, en, repoTeams(), "acme/api", w.who...)
 }

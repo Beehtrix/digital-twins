@@ -71,7 +71,7 @@ func (x *exchange) teamRefusals(field string) refusals {
 // its maintainers (believed, from GitHub's docs on team maintainers), and
 // the 404 for a token with none of scopes.
 func (s *service) teamAdmin(ctx context.Context, x *exchange, v auth.Viewer, org, slug string, scopes []orgdomain.Scope) (orgproj.Team, error) {
-	t, err := s.writableTeam(ctx, x, v, org, slug, scopes)
+	t, err := s.gatedTeam(ctx, x, v, org, slug, scopes)
 	if err != nil {
 		return orgproj.Team{}, err
 	}
@@ -81,9 +81,11 @@ func (s *service) teamAdmin(ctx context.Context, x *exchange, v auth.Viewer, org
 	return t, nil
 }
 
-// writableTeam is teamAdmin without the 403, for a write a member may make
-// of themselves (leaving).
-func (s *service) writableTeam(ctx context.Context, x *exchange, v auth.Viewer, org, slug string, scopes []orgdomain.Scope) (orgproj.Team, error) {
+// gatedTeam is the team a write names past the write gate and the token's
+// scope, whatever the viewer's role in it: teamAdmin without the 403, for a
+// write a member may make of themselves (leaving). GraphQL's
+// maintainedTeam is teamAdmin's counterpart, not this.
+func (s *service) gatedTeam(ctx context.Context, x *exchange, v auth.Viewer, org, slug string, scopes []orgdomain.Scope) (orgproj.Team, error) {
 	if err := s.writeGate(x, v); err != nil {
 		return orgproj.Team{}, err
 	}
@@ -195,15 +197,13 @@ func (s *service) TeamsCreate(ctx context.Context, req *oas.TeamsCreateReq, para
 		}
 		p.Parent = parent.Slug
 	}
-	if p.Maintainers, err = s.newMaintainers(ctx, x, o, req.Maintainers); err != nil {
+	if p.Maintainers, err = s.newMaintainers(ctx, x, req.Maintainers); err != nil {
 		return nil, err
 	}
 	if p.Repos, err = s.newTeamRepos(ctx, x, v, o, req.RepoNames); err != nil {
 		return nil, err
 	}
-	ref := x.teamRefusals(teamNameField)
-	ref.notAllowed = func() error { return x.fail(http.StatusForbidden, msgTeamCreateNotAllowed) }
-	if err := s.command(x, v, p, ref); err != nil {
+	if err := s.command(x, v, p, x.teamCreateRefusals(o)); err != nil {
 		return nil, err
 	}
 	var out oas.TeamFull
@@ -213,10 +213,37 @@ func (s *service) TeamsCreate(ctx context.Context, req *oas.TeamsCreateReq, para
 	return &out, nil
 }
 
-// newMaintainers are a create's maintainers: each an active member of the
-// organisation, or the 422 (believed: "organization members who will become
-// team maintainers", the description).
-func (s *service) newMaintainers(ctx context.Context, x *exchange, o orgproj.Org, logins []string) ([]string, error) {
+// teamCreateRefusals are a create's. The domain refuses a viewer who may
+// not create teams before it looks at the maintainers or the repositories,
+// so an outsider gets the one 403 whoever they name: a maintainer's
+// concealed membership doesn't show. One who may create teams is refused
+// for a repository they don't administer, or a parent they don't maintain,
+// as a team's admin is. The parent and the repositories were found before,
+// so what the domain can't find is a maintainer who isn't an active member.
+func (x *exchange) teamCreateRefusals(o orgproj.Org) refusals {
+	ref := x.teamRefusals(teamNameField)
+	ref.notAllowed = func() error {
+		if mayCreateTeams(o) {
+			return x.fail(http.StatusForbidden, msgTeamNeedsAdmin)
+		}
+		return x.fail(http.StatusForbidden, msgTeamCreateNotAllowed)
+	}
+	ref.reference = func() error { return x.teamInvalid("invalid", "maintainers", "") }
+	return ref
+}
+
+// mayCreateTeams reports whether the viewer may create a team in the
+// organisation: an owner, or a member while members may (TeamCreated's
+// rule).
+func mayCreateTeams(o orgproj.Org) bool {
+	return o.ViewerIsOwner || o.Member != nil && o.Member.Settings.MembersCanCreateTeams
+}
+
+// newMaintainers are a create's maintainers, each a user, or the 422
+// (believed: "organization members who will become team maintainers", the
+// description). That each is an active member is the domain's to check,
+// after whether the viewer may create a team at all.
+func (s *service) newMaintainers(ctx context.Context, x *exchange, logins []string) ([]string, error) {
 	var out []string
 	for _, login := range logins {
 		u, err := s.reader.User(ctx, login)
@@ -226,13 +253,6 @@ func (s *service) newMaintainers(ctx context.Context, x *exchange, o orgproj.Org
 		if err != nil {
 			return nil, fmt.Errorf("maintainer: %w", err)
 		}
-		m, ok, err := s.standing(ctx, u, o.Login)
-		if err != nil {
-			return nil, err
-		}
-		if !ok || m.State != orgproj.StateActive {
-			return nil, x.teamInvalid("invalid", "maintainers", "")
-		}
 		if !slices.Contains(out, u.Login) {
 			out = append(out, u.Login)
 		}
@@ -241,8 +261,9 @@ func (s *service) newMaintainers(ctx context.Context, x *exchange, o orgproj.Org
 }
 
 // newTeamRepos are a create's repo_names: each a repository of the
-// organisation the viewer can see, by full name, or the 422, and one they
-// administer unless they are an owner, or the 403 (believed).
+// organisation the viewer can see, by full name, or the 422 (believed).
+// That a viewer who isn't an owner administers each is the domain's to
+// check (TeamCreated), after whether they may create a team.
 func (s *service) newTeamRepos(ctx context.Context, x *exchange, v auth.Viewer, o orgproj.Org, names []string) ([]string, error) {
 	var out []string
 	for _, name := range names {
@@ -255,9 +276,6 @@ func (s *service) newTeamRepos(ctx context.Context, x *exchange, v auth.Viewer, 
 		}
 		if err != nil {
 			return nil, fmt.Errorf("team repository: %w", err)
-		}
-		if !o.ViewerIsOwner && !r.CanAdminister() { // believed, as TeamRepoAdded's
-			return nil, x.fail(http.StatusForbidden, msgTeamNeedsAdmin)
 		}
 		if !slices.Contains(out, r.FullName()) {
 			out = append(out, r.FullName())
@@ -369,9 +387,11 @@ func (s *service) newParent(ctx context.Context, x *exchange, v auth.Viewer, t o
 }
 
 // TeamsDeleteInOrg is DELETE /orgs/{org}/teams/{team_slug}: an owner or the
-// team's maintainer deleting it and its child teams ("If you are an
-// organization owner, deleting a parent team will delete all of its child
-// teams as well", the description), 204 (captured: graphql-shape 070).
+// team's maintainer deleting it, 204 (captured: graphql-shape 070). An owner
+// deletes its child teams with it ("If you are an organization owner,
+// deleting a parent team will delete all of its child teams as well", the
+// description); a maintainer who isn't an owner is 403 for a team with child
+// teams (believed, the conservative reading: TeamDeleted).
 func (s *service) TeamsDeleteInOrg(ctx context.Context, params oas.TeamsDeleteInOrgParams) (oas.TeamsDeleteInOrgRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	t, err := s.teamAdmin(ctx, x, v, params.Org, params.TeamSlug, teamScopes)
@@ -427,14 +447,21 @@ func (s *service) TeamsAddOrUpdateMembershipForUserInOrg(ctx context.Context, re
 	if ok && m.State == orgproj.StateActive {
 		return s.addTeamMember(ctx, x, v, t, u, role)
 	}
-	if _, has, err := s.reader.TeamInvitationTo(ctx, t, u.ID); err != nil {
+	// ok here is a pending membership on an unexpired invitation: standing
+	// reads one whose invitation has expired as none, so that invitee is
+	// invited afresh below, as MemberInvited allows.
+	_, has, err := s.reader.TeamInvitationTo(ctx, t, u.ID)
+	if err != nil {
 		return nil, fmt.Errorf("team invitation: %w", err)
-	} else if has && role == orgdomain.TeamMember {
+	}
+	if has && role == orgdomain.TeamMember {
 		return x.teamMembershipBody(t, u.Login, role, string(orgproj.StatePending))
 	}
 	switch {
 	case !t.ViewerIsOwner:
 		return nil, x.fail(http.StatusForbidden, msgTeamInviteNeedsOwner)
+	case has:
+		return nil, x.notImplemented("making a pending invitee a team's maintainer (an invitation's teams are joined as a member)")
 	case ok:
 		return nil, x.notImplemented("adding a pending invitee to another team (their invitation would change)")
 	case role == orgdomain.TeamMaintainer:
@@ -509,7 +536,7 @@ func (s *service) inviteToTeam(ctx context.Context, x *exchange, v auth.Viewer, 
 // modelled, as whether it changes the invitation isn't known.
 func (s *service) TeamsRemoveMembershipForUserInOrg(ctx context.Context, params oas.TeamsRemoveMembershipForUserInOrgParams) (oas.TeamsRemoveMembershipForUserInOrgRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	t, err := s.writableTeam(ctx, x, v, params.Org, params.TeamSlug, teamMemberScopes)
+	t, err := s.gatedTeam(ctx, x, v, params.Org, params.TeamSlug, teamMemberScopes)
 	if err != nil {
 		return nil, err
 	}

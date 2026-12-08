@@ -33,16 +33,12 @@ var (
 	followScopes    = []orgdomain.Scope{"user:follow"}              //nolint:gochecknoglobals // a constant list
 )
 
-// msgFollowSelf is GitHub's 422 for following yourself (believed: GitHub's
-// description lists a 422 for users/follow, and the domain refuses it; the
-// wording follows the block's, msgBlockSelf).
-const msgFollowSelf = "You can't follow yourself"
-
 // blockedSocial is the answer to a star, a watch or a follow that a block
 // refuses: the repository's owner, or the user to follow, has blocked the
 // viewer (believed: 403, from GitHub's docs on blocking, "they can't star
 // or watch your repositories or follow you", whose API answer isn't
-// recorded; org-writes.sh's block pass would).
+// recorded; org-writes.sh's block pass would). GraphQL's FORBIDDEN words
+// it otherwise (msgBlockedSocial); both are believed.
 func (x *exchange) blockedSocial() error { return x.fail(http.StatusForbidden, "Forbidden") }
 
 // errNoSubscription means a subscription just set doesn't read back.
@@ -212,7 +208,7 @@ func (s *service) UsersFollow(ctx context.Context, params oas.UsersFollowParams)
 	}
 	if err := s.command(x, v, orgdomain.UserFollowed{Login: a.Login, Target: u.Login}, refusals{
 		exists:  done,
-		invalid: func() error { return x.validationFailed(msgFollowSelf) },
+		invalid: func() error { return x.validationFailed(orgdomain.FollowSelfMessage) },
 		blocked: x.blockedSocial,
 	}); err != nil {
 		return nil, err

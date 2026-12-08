@@ -154,23 +154,41 @@ func TestAssignableAndMentionableUsers(t *testing.T) {
 		}
 		return out
 	}
-	r := f.ask(world.Erin, `{ repository(owner: "acme", name: "api") { assignableUsers(first: 50) { totalCount nodes { login } }
-		mentionableUsers(first: 50) { totalCount nodes { login } } } }`)
+	// Dana, a member with read, sees every member (concealed ones too).
+	const lists = `{ repository(owner: "acme", name: "api") { assignableUsers(first: 50) { totalCount nodes { login } }
+		mentionableUsers(first: 50) { totalCount nodes { login } } } }`
+	r := f.ask(world.Dana, lists)
 	if got, want := logins(r, "repository", "assignableUsers", "nodes"), []string{"owen", "alice", "bob", "dana", "mia", "tom"}; !slices.Equal(got, want) {
 		t.Errorf("assignable = %v, want %v: %s", got, want, r.Raw)
 	}
-	if got, want := logins(r, "repository", "mentionableUsers", "nodes"),
-		[]string{"frank", "owen", "alice", "bob", "dana", "carol", "dave", "erin", "mia", "tom"}; !slices.Equal(got, want) {
-		t.Errorf("mentionable = %v, want %v: %s", got, want, r.Raw)
+	allUsers := []string{"frank", "owen", "alice", "bob", "dana", "carol", "dave", "erin", "mia", "tom"}
+	if got := logins(r, "repository", "mentionableUsers", "nodes"); !slices.Equal(got, allUsers) {
+		t.Errorf("mentionable = %v, want %v: %s", got, allUsers, r.Raw)
+	}
+	// Erin, outside acme, sees only its public members among the
+	// assignable (believed, repoUserVisible): not bob, whose membership is
+	// concealed. A public repository's mentionable are everyone, for her
+	// too.
+	r = f.ask(world.Erin, lists)
+	if got, want := logins(r, "repository", "assignableUsers", "nodes"), []string{"alice"}; !slices.Equal(got, want) {
+		t.Errorf("assignable to an outsider = %v, want %v: %s", got, want, r.Raw)
+	}
+	if got := logins(r, "repository", "mentionableUsers", "nodes"); !slices.Equal(got, allUsers) {
+		t.Errorf("mentionable to an outsider = %v, want %v: %s", got, allUsers, r.Raw)
 	}
 	// An outside collaborator with read isn't assignable on acme/billing,
-	// one with write is.
-	r = f.ask(world.Alice, `{ repository(owner: "acme", name: "billing") { collaborators(first: 50) { edges { permission node { login } } }
-		assignableUsers(first: 50) { nodes { login } } } }`)
+	// one with write is: the owner, who may list its collaborators, sees
+	// dave; alice, a member with read who may not, sees its members only.
+	const billing = `{ repository(owner: "acme", name: "billing") { assignableUsers(first: 50) { nodes { login } } } }`
+	r = f.ask(world.Owner, billing)
 	if got := logins(r, "repository", "assignableUsers", "nodes"); !slices.Contains(got, "dave") || len(got) != 7 {
 		t.Errorf("billing's assignable = %v: %s", got, r.Raw)
 	}
-	f.ask(world.Erin, `{ repository(owner: "acme", name: "api") { assignableUsers(first: 1, query: "A") { totalCount nodes { login } pageInfo { hasNextPage } }
+	r = f.ask(world.Alice, billing)
+	if got := logins(r, "repository", "assignableUsers", "nodes"); slices.Contains(got, "dave") || !slices.Contains(got, "bob") || len(got) != 6 {
+		t.Errorf("billing's assignable to a reader = %v: %s", got, r.Raw)
+	}
+	f.ask(world.Dana, `{ repository(owner: "acme", name: "api") { assignableUsers(first: 1, query: "A") { totalCount nodes { login } pageInfo { hasNextPage } }
 		suggestedActors(first: 5, capabilities: [CAN_BE_ASSIGNED], loginNames: "alice, BOB,erin") { totalCount nodes { __typename ... on User { login } } } } }`).
 		want(t, `{"repository":{"assignableUsers":{"totalCount":4,"nodes":[{"login":"alice"}],"pageInfo":{"hasNextPage":true}},`+
 			`"suggestedActors":{"totalCount":2,"nodes":[{"__typename":"User","login":"alice"},{"__typename":"User","login":"bob"}]}}}`)
@@ -199,7 +217,9 @@ func TestRepositoryFieldsAsAnApp(t *testing.T) {
 			wantError(t, "FORBIDDEN", `["repository","`+name+`"]`, "Resource not accessible by integration")
 	}
 	const q = `{ repository(owner: "acme", name: "api") { viewerCanCreateIssues viewerDefaultCommitEmail viewerPossibleCommitEmails viewerDefaultMergeMethod assignableUsers(first: 1) { totalCount } } }`
-	f.ask("token:filer-token", q).want(t, `{"repository":{"viewerCanCreateIssues":true,"viewerDefaultCommitEmail":null,"viewerPossibleCommitEmails":null,"viewerDefaultMergeMethod":"MERGE","assignableUsers":{"totalCount":6}}}`)
+	// Without the members permission it sees only acme's public members
+	// (believed, repoUserVisible), as in acme's member list.
+	f.ask("token:filer-token", q).want(t, `{"repository":{"viewerCanCreateIssues":true,"viewerDefaultCommitEmail":null,"viewerPossibleCommitEmails":null,"viewerDefaultMergeMethod":"MERGE","assignableUsers":{"totalCount":1}}}`)
 	f.ask(world.AppBot, q).want(t, `{"repository":{"viewerCanCreateIssues":false,"viewerDefaultCommitEmail":null,"viewerPossibleCommitEmails":null,"viewerDefaultMergeMethod":"MERGE","assignableUsers":{"totalCount":6}}}`)
 }
 

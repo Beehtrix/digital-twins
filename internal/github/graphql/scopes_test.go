@@ -77,3 +77,19 @@ func TestInsufficientScopesSkipsAbstractFragments(t *testing.T) {
 	f.ask(v, `{ repositoryOwner(login: "bob") { login ... on User { email } } }`).
 		want(t, `{"repositoryOwner":{"login":"bob","email":""}}`)
 }
+
+// Believed (card 082's review): the viewer's commit addresses, private ones
+// included, need what User.email does.
+func TestCommitEmailsNeedEmailScopes(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	v := narrow(f)
+	for _, field := range []string{"viewerPossibleCommitEmails", "viewerDefaultCommitEmail"} {
+		r := f.ask(v, `{ repository(owner: "acme", name: "api") { name `+field+` } }`)
+		r.wantData(t, `null`)
+		r.wantError(t, "INSUFFICIENT_SCOPES", `null`, scopeMessage(field, "['user:email', 'read:user']", "['gist', 'read:org', 'repo']"))
+	}
+	f.append(`{"actor":"alice","type":"token_issued","payload":{"token":"alice-email","login":"alice","scopes":["repo","user:email"]}}`)
+	f.ask("token:alice-email", `{ repository(owner: "acme", name: "api") { viewerDefaultCommitEmail } }`).
+		want(t, `{"repository":{"viewerDefaultCommitEmail":"alice@acme.test"}}`)
+}

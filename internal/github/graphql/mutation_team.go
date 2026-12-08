@@ -20,10 +20,11 @@ import (
 // maintainer (and, for a repository, its admin) is FORBIDDEN (noPermission);
 // a team of another organisation, or more than ten, is UNPROCESSABLE.
 
-// writableTeam is the team a mutation's ID names, after the write gate:
-// NOT_FOUND if the viewer can't see it, FORBIDDEN unless they are an owner
-// or its maintainer.
-func (r *Resolver) writableTeam(ctx context.Context, id, mutation string) (orgproj.Team, error) {
+// maintainedTeam is the team a mutation's ID names that the viewer may
+// administer, for a mutation past its write gate: NOT_FOUND if the viewer
+// can't see it, FORBIDDEN unless they are an owner or its maintainer (REST's
+// is teamAdmin; its gatedTeam has no such check).
+func (r *Resolver) maintainedTeam(ctx context.Context, id, mutation string) (orgproj.Team, error) {
 	t, err := r.teamByNode(ctx, id)
 	if err != nil {
 		return orgproj.Team{}, err
@@ -50,7 +51,7 @@ func (m mutationResolver) UpdateTeamsRepository(ctx context.Context, input model
 	var teams []orgproj.Team
 	var slugs []string
 	for _, id := range input.TeamIds {
-		t, err := m.r.writableTeam(ctx, id, mutation)
+		t, err := m.r.maintainedTeam(ctx, id, mutation)
 		if err != nil {
 			return nil, err
 		}
@@ -108,13 +109,14 @@ func (r *Resolver) teamsRepositoryPayload(ctx context.Context, clientID *string,
 // UpdateTeamReviewAssignment sets the team's review assignment settings,
 // each the input's value or its default (gqlgen fills the schema's in).
 // An excluded user who isn't in the team or one of its child teams is
-// UNPROCESSABLE (believed).
+// UNPROCESSABLE (believed). Settings the team has already append nothing,
+// as updateTeamsRepository's grants a team has.
 func (m mutationResolver) UpdateTeamReviewAssignment(ctx context.Context, input model.UpdateTeamReviewAssignmentInput) (*model.UpdateTeamReviewAssignmentPayload, error) {
 	const mutation = "UpdateTeamReviewAssignment"
 	if err := m.r.writeGate(ctx); err != nil {
 		return nil, err
 	}
-	t, err := m.r.writableTeam(ctx, input.ID, mutation)
+	t, err := m.r.maintainedTeam(ctx, input.ID, mutation)
 	if err != nil {
 		return nil, err
 	}
@@ -133,15 +135,39 @@ func (m mutationResolver) UpdateTeamReviewAssignment(ctx context.Context, input 
 		}
 		p.Excluded = append(p.Excluded, u.Login)
 	}
-	if err := m.r.command(ctx, "Mutation.updateTeamReviewAssignment", p, refusals{
-		notAllowed: func() error { return noPermission(viewerOf(ctx), mutation) },
-		invalid:    func() error { return unprocessable("Invalid review assignment settings for %s.", t.Slug) },
-		reference:  func() error { return unprocessable("Excluded members must be members of %s.", t.Slug) },
-	}); err != nil {
+	same, err := m.r.sameReviewAssignment(ctx, t, p)
+	if err != nil {
 		return nil, err
+	}
+	if !same {
+		if err := m.r.command(ctx, "Mutation.updateTeamReviewAssignment", p, refusals{
+			notAllowed: func() error { return noPermission(viewerOf(ctx), mutation) },
+			invalid:    func() error { return unprocessable("Invalid review assignment settings for %s.", t.Slug) },
+			reference:  func() error { return unprocessable("Excluded members must be members of %s.", t.Slug) },
+		}); err != nil {
+			return nil, err
+		}
 	}
 	if t, err = m.r.reader.TeamByID(ctx, viewerOf(ctx), t.ID); err != nil {
 		return nil, fmt.Errorf("twin: the team just written: %w", err)
 	}
 	return &model.UpdateTeamReviewAssignmentPayload{ClientMutationID: input.ClientMutationID, Team: teamModel(t)}, nil
+}
+
+// sameReviewAssignment reports whether the team's review assignment is
+// already p's: every setting, and the same members excluded.
+func (r *Resolver) sameReviewAssignment(ctx context.Context, t orgproj.Team, p orgdomain.TeamReviewAssignmentChanged) (bool, error) {
+	own, excluded, err := r.reader.TeamReviewAssignment(ctx, t)
+	if err != nil {
+		return false, fmt.Errorf("twin: %w", err)
+	}
+	if own != p.Settings() {
+		return false, nil
+	}
+	sent := make([]string, len(p.Excluded))
+	for i, login := range p.Excluded {
+		sent[i] = orgdomain.Fold(login)
+	}
+	slices.Sort(sent)
+	return slices.Equal(sent, excluded), nil
 }

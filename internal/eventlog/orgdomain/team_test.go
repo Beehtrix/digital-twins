@@ -188,14 +188,29 @@ func TestTeamWriteRules(t *testing.T) {
 		{"eleven teams", "alice", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"}, Repo: "acme/web", Permission: orgdomain.Write}, eventlog.ErrInvalid},
 		{"a team bob doesn't maintain", "bob", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core", "other"}, Repo: "acme/api", Permission: orgdomain.Write}, eventlog.ErrNotAllowed},
 		{"a repository bob doesn't administer", "bob", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core"}, Repo: "acme/web", Permission: orgdomain.Write}, eventlog.ErrNotAllowed},
+		// A non-member is refused before the maintainers are looked at, so
+		// naming a member or not gives the one refusal.
+		{"a non-member names a member", "carol", orgdomain.TeamCreated{Org: "acme", Name: "X", Maintainers: []string{"bob"}}, eventlog.ErrNotAllowed},
+		{"a non-member names a non-member", "carol", orgdomain.TeamCreated{Org: "acme", Name: "X", Maintainers: []string{"dave"}}, eventlog.ErrNotAllowed},
 	} {
 		if err := w.try(c.actor, c.p); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v, want %v", c.name, err, c.want)
 		}
 	}
 	w.do("alice", orgdomain.TeamReviewAssignmentChanged{Org: "acme", Team: "core", Enabled: true, Excluded: []string{"bob"}})
+	w.do("alice", orgdomain.TeamRepoAdded{Org: "acme", Team: "other", Repo: "acme/api", Permission: orgdomain.Maintain})
+	// Other has maintain already and keeps it; core gets it.
 	w.do("alice", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core", "other"}, Repo: "acme/api", Permission: orgdomain.Maintain})
 	if p, _ := w.org.Permission("bob", "acme/api"); p != orgdomain.Maintain {
 		t.Errorf("bob after both teams got maintain: %s, want maintain", p)
 	}
+
+	// Bob maintains core; only an owner deletes a team with its children.
+	w.do("alice", orgdomain.TeamCreated{Org: "acme", Name: "Core child", Parent: "core"})
+	if err := w.try("bob", orgdomain.TeamDeleted{Org: "acme", Team: "core"}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("a maintainer deletes a team with a child: %v, want not allowed", err)
+	}
+	w.do("bob", orgdomain.TeamCreated{Org: "acme", Name: "Bobs"})
+	w.do("bob", orgdomain.TeamDeleted{Org: "acme", Team: "bobs"})
+	w.do("alice", orgdomain.TeamDeleted{Org: "acme", Team: "core"})
 }
