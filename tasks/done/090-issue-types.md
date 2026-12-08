@@ -102,3 +102,21 @@ Total: 78.4% (4592 steps, 530900 values, 114848 diverged), 0 unexplained across 
   - `gqlgen.yml`: the Organization and Repository resolver flags;
   - `agreement/registry.go` and `shards.go`, and `model.go`'s outcome;
   - `orgproj/schema.go` and `module.go`, and `OrgCreated.apply`'s one line.
+
+## Addendum (review fixes)
+
+A review of 9010733 found four things; all four are fixed, in "Review fixes for 090".
+
+- **Updates and deletes are keyed by ID** (medium). `issue_type_updated` and `issue_type_deleted` named the type by its current name. That had two problems:
+  - card 091 couldn't clear issues' `type_id` on delete. A prproj module can't also own `issue_type_deleted`, and a system runs after orgproj has deleted the row, with no ID in the event to go on;
+  - a rename between a handler's read and its append could send a PUT or DELETE to another type that had taken the old name.
+  - Now both events carry `id` (the type's database ID) **instead of** `type`: `{org, id, name?, description?, color?, enabled?}` and `{org, id}`. The domain keys on the ID alone, refusing an ID that isn't one of the organisation's types (`ErrReference`). Keying on ID alone was chosen over checking that ID and name agree because GitHub keys both writes on the ID (REST's path, GraphQL's node ID). An agreement check would refuse a write GitHub accepts after a concurrent rename.
+  - orgproj's UPDATE and DELETE are keyed on `id` (and the organisation).
+  - No fixture or log held these events except the bump test's fixed JSON, which now looks the ID up through REST. The domain's and the projection's stories compute the created type's ID from its sequence.
+  - `docs/domain.md#issue-types`'s handover for card 091 is rewritten: a `prproj` _system_ on `issue_type_deleted` sets `type_id = NULL` where `type_id` is the event's `id`.
+  - Tests: `TestIssueTypeByIDNotName` (domain: rename, then a new type with the old name, then the write by ID lands on the renamed one; another organisation's ID is refused) and the same case in `TestIssueTypesProject`.
+- **An App's REST list is 501, not 404** (low-medium). An installation is never a member (`orgColumns`), so an App holding `issue_types:read` got a confident 404 for `GET /orgs/{org}/issue-types`, where GraphQL answers `NOT_IMPLEMENTED`. `issueTypeOrg` now answers 501 for a bot's read (believed). Test: `TestIssueTypesToAnAppREST` (an App with `issue_types` read gets 501; without it, the integration 403).
+- **`Organization.issueTypes` scopes** (low). It is now in `fieldScopes` as `admin:org`, `read:org` or `write:org`, what REST's list accepts (believed), mirroring `Team.invitations`. Test: `TestIssueTypesScopes` (a `repo`-only token gets `INSUFFICIENT_SCOPES`; one with `read:org` reads them).
+- **Default types' timing note** (low). The defaults are stamped 2 s after the organisation but exist at once. A believed note in `apply_issue_type.go` and `docs/domain.md` says GitHub likely makes them asynchronously. No behaviour changed.
+- Agreement: selection, sampling and skips are unchanged. Mutants: run by the orchestrator at the end.
+- `mise run check`, `verify` and `fidelity` pass. Fidelity's milestone 2 block is unchanged from the Outcome above (17209 of 86897 values matched, 0 unexplained), and the total is still 78.4% with 0 unexplained across milestones.

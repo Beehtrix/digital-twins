@@ -22,10 +22,14 @@ import (
 // its own event's sequence (IssueTypeID), so ordering by ID is creation
 // order across the defaults and the created ones.
 //
-// Events name a type by its current name (as prdomain's label events do),
-// matched case-insensitively: GitHub's names are unique in an organisation
-// regardless of case (believed: GitHub's docs on managing issue types say
-// nothing of case; labels' rule).
+// IssueTypeUpdated and IssueTypeDeleted name a type by its ID, as both
+// APIs do (REST's path, GraphQL's node ID), not by its name: a rename
+// between a handler's read and its append must not send the write to
+// another type that took the old name, and the issue domain (card 091)
+// clears a deleted type from its issues by the event's ID, after orgproj's
+// row has gone. Names are unique in an organisation regardless of case
+// (believed: GitHub's docs on managing issue types say nothing of case;
+// labels' rule).
 //
 // What a type's deletion does to the issues that carry it is the issue
 // domain's rule (believed, from GitHub's docs: "the issue type will be
@@ -158,14 +162,14 @@ func (p IssueTypeCreated) apply(d *Domain, ev eventlog.Event) {
 	d.issueTypes[id] = &issueType{id: id, org: fold(p.Org), name: p.Name, enabled: p.Enabled}
 }
 
-// IssueTypeUpdated is an owner changing a type, named by its current name.
-// Only the fields set change; a Description set to "" removes it. The name
+// IssueTypeUpdated is an owner changing the organisation's type with that
+// ID. Only the fields set change; a Description set to "" removes it. The name
 // and colour follow IssueTypeCreated's rules. updated_at moves even when
 // nothing does (captured: issues-rest's PUT moved it; believed for a PUT
 // that changes nothing).
 type IssueTypeUpdated struct {
 	Org         string          `json:"org"`
-	Type        string          `json:"type"` // its current name
+	ID          int64           `json:"id"` // the type's database ID
 	Name        *string         `json:"name,omitempty"`
 	Description *string         `json:"description,omitempty"`
 	Color       *IssueTypeColor `json:"color,omitempty"`
@@ -180,7 +184,7 @@ func (p IssueTypeUpdated) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	t, err := d.issueType(o.login, p.Type)
+	t, err := d.issueTypeByID(o.login, p.ID)
 	if err != nil {
 		return err
 	}
@@ -196,7 +200,7 @@ func (p IssueTypeUpdated) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p IssueTypeUpdated) apply(d *Domain, _ eventlog.Event) {
-	t, err := d.issueType(p.Org, p.Type)
+	t, err := d.issueTypeByID(p.Org, p.ID)
 	if err != nil {
 		return
 	}
@@ -208,11 +212,12 @@ func (p IssueTypeUpdated) apply(d *Domain, _ eventlog.Event) {
 	}
 }
 
-// IssueTypeDeleted is an owner deleting a type, named by its current name.
-// The issues that carry it lose it (the issue domain's rule, card 091).
+// IssueTypeDeleted is an owner deleting the organisation's type with that
+// ID. The issues that carry it lose it (the issue domain's rule, card 091,
+// keyed on this ID).
 type IssueTypeDeleted struct {
-	Org  string `json:"org"`
-	Type string `json:"type"`
+	Org string `json:"org"`
+	ID  int64  `json:"id"` // the type's database ID
 }
 
 // EventType implements eventlog.Payload.
@@ -223,12 +228,12 @@ func (p IssueTypeDeleted) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	_, err = d.issueType(o.login, p.Type)
+	_, err = d.issueTypeByID(o.login, p.ID)
 	return err
 }
 
 func (p IssueTypeDeleted) apply(d *Domain, _ eventlog.Event) {
-	if t, err := d.issueType(p.Org, p.Type); err == nil {
+	if t, err := d.issueTypeByID(p.Org, p.ID); err == nil {
 		delete(d.issueTypes, t.id)
 	}
 }
@@ -257,6 +262,15 @@ func (d *Domain) issueType(org, name string) (*issueType, error) {
 		}
 	}
 	return nil, fmt.Errorf("%w: %s has no issue type %q", eventlog.ErrReference, org, name)
+}
+
+// issueTypeByID is the organisation's type with that ID: another
+// organisation's is none.
+func (d *Domain) issueTypeByID(org string, id int64) (*issueType, error) {
+	if t, ok := d.issueTypes[id]; ok && t.org == fold(org) {
+		return t, nil
+	}
+	return nil, fmt.Errorf("%w: %s has no issue type %d", eventlog.ErrReference, org, id)
 }
 
 // sortedIssueTypes are the organisation's types, by ID (creation order), so

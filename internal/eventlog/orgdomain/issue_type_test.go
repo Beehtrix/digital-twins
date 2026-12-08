@@ -44,18 +44,53 @@ func TestIssueTypeRules(t *testing.T) {
 	if feature, _ := w.org.IssueType("acme", "Feature"); epic.ID <= feature.ID {
 		t.Errorf("a created type's ID %d isn't above the defaults' (%d)", epic.ID, feature.ID)
 	}
-	refused("alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "Epic", Name: new("Task")}, eventlog.ErrExists, "renaming onto another type")
-	refused("alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "Saga", Name: new("Story")}, eventlog.ErrReference, "updating no type")
-	refused("bob", orgdomain.IssueTypeDeleted{Org: "acme", Type: "Epic"}, eventlog.ErrNotAllowed, "a member deleting a type")
+	refused("alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: epic.ID, Name: new("Task")}, eventlog.ErrExists, "renaming onto another type")
+	refused("alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: epic.ID + 1000, Name: new("Story")}, eventlog.ErrReference, "updating no type")
+	refused("bob", orgdomain.IssueTypeDeleted{Org: "acme", ID: epic.ID}, eventlog.ErrNotAllowed, "a member deleting a type")
 
 	// Renaming to itself in another case is allowed; disabling keeps it.
-	w.do("alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "Epic", Name: new("epic"), Enabled: new(false)})
+	w.do("alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: epic.ID, Name: new("epic"), Enabled: new(false)})
 	if got, ok := w.org.IssueType("acme", "Epic"); !ok || got.Name != "epic" || got.Enabled {
 		t.Errorf("after the update: IssueType = %+v, %v; want epic, disabled", got, ok)
 	}
-	w.do("alice", orgdomain.IssueTypeDeleted{Org: "acme", Type: "EPIC"})
+	w.do("alice", orgdomain.IssueTypeDeleted{Org: "acme", ID: epic.ID})
 	if _, ok := w.org.IssueType("acme", "epic"); ok {
 		t.Error("a deleted type is still there")
 	}
-	refused("alice", orgdomain.IssueTypeDeleted{Org: "acme", Type: "epic"}, eventlog.ErrReference, "deleting it twice")
+	refused("alice", orgdomain.IssueTypeDeleted{Org: "acme", ID: epic.ID}, eventlog.ErrReference, "deleting it twice")
+}
+
+// TestIssueTypeByIDNotName: the update and delete name a type by ID, so a
+// rename between a handler's read and its append (another type then taking
+// the old name) doesn't send the write to the wrong type, and another
+// organisation's ID is no type of this one's (card 090's review).
+func TestIssueTypeByIDNotName(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	refused := refuser(t, w)
+	ev := w.do("alice", orgdomain.IssueTypeCreated{Org: "acme", Name: "Epic", Enabled: true})
+	first := orgdomain.IssueTypeID(ev.Seq)
+	// A handler reads Epic (first); meanwhile it is renamed and a new Epic made.
+	w.do("alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: first, Name: new("Saga")})
+	ev = w.do("alice", orgdomain.IssueTypeCreated{Org: "acme", Name: "Epic", Enabled: true})
+	second := orgdomain.IssueTypeID(ev.Seq)
+	// The handler's write, by the ID it read, lands on the renamed type.
+	w.do("alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: first, Enabled: new(false)})
+	if saga, _ := w.org.IssueType("acme", "Saga"); saga.ID != first || saga.Enabled {
+		t.Errorf("Saga = %+v; want ID %d, disabled", saga, first)
+	}
+	if epic, _ := w.org.IssueType("acme", "Epic"); epic.ID != second || !epic.Enabled {
+		t.Errorf("the new Epic = %+v; want ID %d, untouched", epic, second)
+	}
+	w.do("alice", orgdomain.IssueTypeDeleted{Org: "acme", ID: first})
+	if _, ok := w.org.IssueType("acme", "Saga"); ok {
+		t.Error("Saga is still there")
+	}
+	if epic, ok := w.org.IssueType("acme", "Epic"); !ok || epic.ID != second {
+		t.Errorf("the new Epic = %+v, %v; want it kept", epic, ok)
+	}
+
+	w.do("carol", orgdomain.OrgCreated{Login: "other"})
+	refused("carol", orgdomain.IssueTypeDeleted{Org: "other", ID: second}, eventlog.ErrReference, "another organisation's type")
 }

@@ -30,6 +30,7 @@ const (
 	scopeAdminOrg orgdomain.Scope = "admin:org"
 	scopeRepo     orgdomain.Scope = "repo"
 	scopeUser     orgdomain.Scope = "user"
+	scopeWriteOrg orgdomain.Scope = "write:org"
 )
 
 // repoScopes are the scopes a repository write takes: public_repo or repo
@@ -43,9 +44,13 @@ var repoScopes = []orgdomain.Scope{"public_repo", scopeRepo} //nolint:gochecknog
 // issueTypeScopes are what the issue type mutations take (card 090).
 var issueTypeScopes = []orgdomain.Scope{scopeAdminOrg, scopeUser} //nolint:gochecknoglobals // a constant list
 
+// issueTypeReadScopes are what REST's orgs/list-issue-types accepts
+// (accepted_scopes.txt), and so Organization.issueTypes.
+var issueTypeReadScopes = []orgdomain.Scope{scopeAdminOrg, "read:org", scopeWriteOrg} //nolint:gochecknoglobals // a constant list
+
 // teamScopes are what REST's team reads accept (accepted_scopes.txt), and
 // so updateTeamsRepository (card 077) and Team.invitations (card 085).
-var teamScopes = []orgdomain.Scope{scopeAdminOrg, "read:org", scopeRepo, scopeUser, "write:org"} //nolint:gochecknoglobals // a constant list
+var teamScopes = []orgdomain.Scope{scopeAdminOrg, "read:org", scopeRepo, scopeUser, scopeWriteOrg} //nolint:gochecknoglobals // a constant list
 
 // orgInvitationScopes are what REST's orgs/list-pending-invitations
 // accepts, and repoInviteeScopes what
@@ -92,7 +97,7 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.updateTopics": repoScopes,
 		// believed (card 076): REST's membership writes' write:org, which
 		// admin:org includes.
-		"Mutation.removeOutsideCollaborator": {"write:org"},
+		"Mutation.removeOutsideCollaborator": {scopeWriteOrg},
 		// believed (card 077): what REST's team writes accept, the
 		// repository permission's (captured) and a team edit's.
 		"Mutation.updateTeamsRepository":      teamScopes,
@@ -118,6 +123,10 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.createIssueType": issueTypeScopes,
 		"Mutation.updateIssueType": issueTypeScopes,
 		"Mutation.deleteIssueType": issueTypeScopes,
+		// believed (card 090's review): what REST's orgs/list-issue-types
+		// accepts (X-Accepted-OAuth-Scopes, captured), as Team.invitations
+		// mirrors REST's.
+		"Organization.issueTypes": issueTypeReadScopes,
 	}
 }
 

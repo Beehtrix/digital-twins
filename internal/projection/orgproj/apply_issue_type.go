@@ -12,7 +12,10 @@ import (
 
 // defaultIssueTypesAfter is how long after an organisation GitHub's default
 // issue types are made (captured once: issues-rest, the lab organisation
-// created at 11:31:45 and its types at 11:31:47).
+// created at 11:31:45 and its types at 11:31:47). The twin's exist as soon
+// as the organisation does, stamped two seconds on; GitHub likely makes
+// them asynchronously, so a read in those two seconds may see none there
+// (believed; not captured).
 const defaultIssueTypesAfter = 2 * time.Second
 
 // insertDefaultIssueTypes gives an organisation created by ev its default
@@ -36,7 +39,8 @@ func applyIssueTypeCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p
 		null(p.Description), string(p.ColorOrDefault()), p.Enabled, ts(ev), ts(ev))
 }
 
-// applyIssueTypeUpdated changes the fields set, and moves updated_at.
+// applyIssueTypeUpdated changes the fields set of the type with the event's
+// ID, and moves updated_at.
 func applyIssueTypeUpdated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.IssueTypeUpdated) error {
 	setName, name := opt(p.Name)
 	var nameKey string
@@ -56,10 +60,10 @@ func applyIssueTypeUpdated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p
 		color = COALESCE(?, color),
 		enabled = CASE WHEN ? THEN ? ELSE enabled END,
 		updated_at = ?
-		WHERE org_id = `+orgIDOf+` AND name_key = ?`,
-		setName, name, setName, nameKey, setDesc, desc, color, setEnabled, enabled, ts(ev), key(p.Org), key(p.Type))
+		WHERE id = ? AND org_id = `+orgIDOf,
+		setName, name, setName, nameKey, setDesc, desc, color, setEnabled, enabled, ts(ev), p.ID, key(p.Org))
 }
 
 func applyIssueTypeDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.IssueTypeDeleted) error {
-	return execOne(ctx, tx, `DELETE FROM issue_types WHERE org_id = `+orgIDOf+` AND name_key = ?`, key(p.Org), key(p.Type))
+	return execOne(ctx, tx, `DELETE FROM issue_types WHERE id = ? AND org_id = `+orgIDOf, p.ID, key(p.Org))
 }

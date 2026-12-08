@@ -89,7 +89,7 @@ type step struct {
 // story continues base with one event of every remaining type.
 func story() []step {
 	// Card 068's first, so the first key's ID is base's 11 events and four more.
-	return slices.Concat(socialSteps(), []step{
+	head := slices.Concat(socialSteps(), []step{
 		// A member creates a repository: its admin, by a direct grant.
 		{"bob", orgdomain.RepoCreated{Owner: "acme", Name: "bobs", Visibility: orgdomain.Private}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
@@ -149,7 +149,9 @@ func story() []step {
 		{"dave", orgdomain.CollaboratorAdded{Repo: "dave/tools", User: "carol", Permission: orgdomain.Write}},
 		{"dave", orgdomain.UserBlocked{Blocker: "dave", User: "carol"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
-	}, issueTypeSteps(), membershipSteps(), []step{
+	})
+	// The issue type steps' creation's sequence, after base's and head's.
+	return slices.Concat(head, issueTypeSteps(int64(len(baseSteps())+len(head)+1)), membershipSteps(), []step{
 		// Tokens: a user's own, one the harness issues for a user, and a bot's.
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
@@ -906,12 +908,24 @@ func TestApplyFailsWhenItHitsNoRow(t *testing.T) {
 }
 
 // issueTypeSteps (card 090): one type created, renamed and disabled, and
-// deleted, and a default's colour changed.
-func issueTypeSteps() []step {
+// deleted, and a default's colour changed; the creation at sequence seq.
+func issueTypeSteps(seq int64) []step {
+	id := orgdomain.IssueTypeID(seq)
+	bug := orgdomain.DefaultIssueTypeID(acmeSeq(), 1)
 	return []step{
 		{"alice", orgdomain.IssueTypeCreated{Org: "acme", Name: "Epic", Description: "Big", Color: orgdomain.IssueTypePurple, Enabled: true}},
-		{"alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "epic", Name: new("Saga"), Description: new(""), Enabled: new(false)}},
-		{"alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "Bug", Color: new(orgdomain.IssueTypeOrange)}},
-		{"alice", orgdomain.IssueTypeDeleted{Org: "acme", Type: "Saga"}},
+		{"alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: id, Name: new("Saga"), Description: new(""), Enabled: new(false)}},
+		{"alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: bug, Color: new(orgdomain.IssueTypeOrange)}},
+		{"alice", orgdomain.IssueTypeDeleted{Org: "acme", ID: id}},
 	}
+}
+
+// acmeSeq is the sequence of base's OrgCreated for acme.
+func acmeSeq() int64 {
+	for i, s := range baseSteps() {
+		if c, ok := s.p.(orgdomain.OrgCreated); ok && c.Login == "acme" {
+			return int64(i + 1)
+		}
+	}
+	panic("base creates no acme")
 }

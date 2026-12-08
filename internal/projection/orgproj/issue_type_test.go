@@ -46,7 +46,7 @@ func TestIssueTypesProject(t *testing.T) {
 	if err != nil || epic.ID != orgdomain.IssueTypeID(ev.Seq) || epic.Color != orgdomain.DefaultIssueTypeColor || epic.Description != nil {
 		t.Fatalf("Epic: %+v, %v", epic, err)
 	}
-	up := w.do("alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "Epic", Description: new("Large"), Color: new(orgdomain.IssueTypeGreen), Enabled: new(false)})
+	up := w.do("alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: epic.ID, Description: new("Large"), Color: new(orgdomain.IssueTypeGreen), Enabled: new(false)})
 	epic, err = rd.IssueTypeByID(ctx, acme.ID, epic.ID)
 	if err != nil || epic.Name != "Epic" || epic.Description == nil || *epic.Description != "Large" || epic.Color != orgdomain.IssueTypeGreen || epic.Enabled {
 		t.Fatalf("Epic updated: %+v, %v", epic, err)
@@ -60,8 +60,38 @@ func TestIssueTypesProject(t *testing.T) {
 	if all, err := rd.IssueTypes(ctx, acme.ID, false); err != nil || all[len(all)-1].ID != epic.ID {
 		t.Errorf("all types: %+v, %v; want Epic last", all, err)
 	}
-	w.do("alice", orgdomain.IssueTypeDeleted{Org: "acme", Type: "epic"})
+	w.do("alice", orgdomain.IssueTypeDeleted{Org: "acme", ID: epic.ID})
 	if _, err := rd.IssueTypeByID(ctx, acme.ID, epic.ID); !errors.Is(err, orgproj.ErrNotFound) {
 		t.Errorf("a deleted type: %v, want ErrNotFound", err)
+	}
+}
+
+// TestIssueTypesProjectByID: a rename and a new type taking the old name;
+// the update and delete, by ID, still reach the renamed row (card 090's
+// review).
+func TestIssueTypesProjectByID(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	rd := orgproj.NewReader(w.proj)
+	acme, err := rd.Org(ctx, "alice", "acme")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := w.do("alice", orgdomain.IssueTypeCreated{Org: "acme", Name: "Epic", Enabled: true})
+	first := orgdomain.IssueTypeID(ev.Seq)
+	w.do("alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: first, Name: new("Saga")})
+	ev = w.do("alice", orgdomain.IssueTypeCreated{Org: "acme", Name: "Epic", Enabled: true})
+	w.do("alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: first, Description: new("Long")})
+	if saga, err := rd.IssueTypeByID(ctx, acme.ID, first); err != nil || saga.Name != "Saga" || saga.Description == nil || *saga.Description != "Long" {
+		t.Errorf("Saga: %+v, %v; want its description Long", saga, err)
+	}
+	w.do("alice", orgdomain.IssueTypeDeleted{Org: "acme", ID: first})
+	if _, err := rd.IssueTypeByID(ctx, acme.ID, first); !errors.Is(err, orgproj.ErrNotFound) {
+		t.Errorf("a deleted type: %v, want ErrNotFound", err)
+	}
+	if again, err := rd.IssueTypeByName(ctx, acme.ID, "Epic"); err != nil || again.ID != orgdomain.IssueTypeID(ev.Seq) || again.Description != nil {
+		t.Errorf("the new Epic: %+v, %v; want it untouched", again, err)
 	}
 }

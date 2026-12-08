@@ -292,7 +292,7 @@ Card 090, in [`service_issue_type.go`](../internal/github/rest/service_issue_typ
 
 | Operation | Answers |
 | --- | --- |
-| `GET /orgs/{org}/issue-types` | Active members: every type, disabled ones too, in creation order, unpaginated (captured: admin and bravo). 404 for anyone else (captured: charlie) or a token without `read:org`, `write:org` or `admin:org` (believed); 401 anonymously (captured) |
+| `GET /orgs/{org}/issue-types` | Active members: every type, disabled ones too, in creation order, unpaginated (captured: admin and bravo). 404 for anyone else (captured: charlie) or a token without `read:org`, `write:org` or `admin:org` (believed); 401 anonymously (captured). An App's installation token with `issue_types` read is 501, as GraphQL's: an installation is never a member, and GitHub's answer wasn't recorded |
 | `POST /orgs/{org}/issue-types` | Owners: 200 with the type (captured), with a strong ETag and private caching, as a create's 201. 404 for a member who isn't an owner (captured: bravo); 422 "Invalid request.\n\nInvalid input: object is missing required key: is_enabled." for a body without it (captured; GitHub's schema wording, not the "wasn't supplied" of older writes). A name taken or refused is 501 (GitHub's 422 wasn't recorded) |
 | `PUT /orgs/{org}/issue-types/{id}` | Owners: the name and enabled state, and the description and colour when sent (a null description removes it, a null colour keeps the type's; believed). 200 with the type (captured), 404 for no such type |
 | `DELETE /orgs/{org}/issue-types/{id}` | Owners: 204, then 404 for the same ID (captured) |

@@ -45,7 +45,7 @@ func missingKey(name string) string {
 // sees it: 401 anonymously (captured), 404 to anyone who can't see it, and
 // to one who isn't a member (captured: charlie's list) or, for a write, an
 // owner (captured: bravo's create), or whose token lacks the scopes
-// (believed: a 404, as the blocks').
+// (believed: a 404, as the blocks'). An App's read is not implemented.
 func (s *service) issueTypeOrg(ctx context.Context, x *exchange, v auth.Viewer, login string, write bool) (orgproj.Org, error) {
 	if err := x.requireAuth(v, genericDocs); err != nil {
 		return orgproj.Org{}, err
@@ -53,6 +53,13 @@ func (s *service) issueTypeOrg(ctx context.Context, x *exchange, v auth.Viewer, 
 	o, err := s.org(ctx, x, v, login)
 	if err != nil {
 		return orgproj.Org{}, err
+	}
+	if !write && auth.IsBot(v) {
+		// An installation is never a member (orgColumns), so the member
+		// check below would be a confident 404; GitHub's answer to an App
+		// with issue_types:read wasn't recorded, so it is not implemented,
+		// as GraphQL's Organization.issueTypes (believed).
+		return orgproj.Org{}, x.notImplemented("an App's list of an organisation's issue types")
 	}
 	scopes := issueTypeReadScopes
 	if write {
@@ -182,7 +189,7 @@ func (s *service) OrgsUpdateIssueType(ctx context.Context, req *oas.IssueTypeReq
 	if err != nil {
 		return nil, err
 	}
-	p := orgdomain.IssueTypeUpdated{Org: o.Login, Type: t.Name, Name: &req.Name, Enabled: &req.IsEnabled}
+	p := orgdomain.IssueTypeUpdated{Org: o.Login, ID: t.ID, Name: &req.Name, Enabled: &req.IsEnabled}
 	if req.Description.Set {
 		d := req.Description.Value // "" when null: removed
 		p.Description = &d
@@ -218,7 +225,7 @@ func (s *service) OrgsDeleteIssueType(ctx context.Context, params oas.OrgsDelete
 	if err != nil {
 		return nil, err
 	}
-	if err := s.command(x, v, orgdomain.IssueTypeDeleted{Org: o.Login, Type: t.Name}, refusals{reference: x.notFound}); err != nil {
+	if err := s.command(x, v, orgdomain.IssueTypeDeleted{Org: o.Login, ID: t.ID}, refusals{reference: x.notFound}); err != nil {
 		return nil, err
 	}
 	return &oas.OrgsDeleteIssueTypeNoContent{}, nil

@@ -75,7 +75,7 @@ func (m mutationResolver) UpdateIssueType(ctx context.Context, input model.Updat
 	if err != nil {
 		return nil, err
 	}
-	p := orgdomain.IssueTypeUpdated{Org: org.Login, Type: t.Name, Name: input.Name, Description: input.Description, Enabled: input.IsEnabled}
+	p := orgdomain.IssueTypeUpdated{Org: org.Login, ID: t.ID, Name: input.Name, Description: input.Description, Enabled: input.IsEnabled}
 	if input.Color != nil {
 		c := issueTypeColor(*input.Color)
 		p.Color = &c
@@ -107,7 +107,7 @@ func (m mutationResolver) DeleteIssueType(ctx context.Context, input model.Delet
 	if err != nil {
 		return nil, err
 	}
-	if err := m.r.command(ctx, "Mutation.deleteIssueType", orgdomain.IssueTypeDeleted{Org: org.Login, Type: t.Name}, refusals{
+	if err := m.r.command(ctx, "Mutation.deleteIssueType", orgdomain.IssueTypeDeleted{Org: org.Login, ID: t.ID}, refusals{
 		notAllowed: func() error { return noPermission(viewerOf(ctx), mutation) },
 		reference: func() error {
 			return notFound("Could not resolve to a node with the global id of '%s'.", input.IssueTypeID)

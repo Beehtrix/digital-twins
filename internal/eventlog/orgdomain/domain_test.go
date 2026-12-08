@@ -91,7 +91,7 @@ type step struct {
 
 // story continues base with one event of every remaining type.
 func story() []step {
-	return append([]step{
+	head := []step{
 		// Card 068's first, so the key's ID is base's 11 events and four more.
 		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "alice"}},
 		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "acme"}},
@@ -151,16 +151,19 @@ func story() []step {
 		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Ignored}},
 		{"alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
-	}, slices.Concat(issueTypeSteps(), membershipSteps(), tokenSteps(), profileSteps())...)
+	}
+	// base's 11 events, then head: the type's creation's sequence.
+	return slices.Concat(head, issueTypeSteps(int64(11+len(head)+1)), membershipSteps(), tokenSteps(), profileSteps())
 }
 
 // issueTypeSteps are story's issue type writes (card 090): one created,
-// renamed and disabled, and deleted.
-func issueTypeSteps() []step {
+// renamed and disabled, and deleted, the creation at sequence seq.
+func issueTypeSteps(seq int64) []step {
+	id := orgdomain.IssueTypeID(seq)
 	return []step{
 		{"alice", orgdomain.IssueTypeCreated{Org: "acme", Name: "Epic", Color: orgdomain.IssueTypePurple, Enabled: true}},
-		{"alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "epic", Name: new("Saga"), Enabled: new(false)}},
-		{"alice", orgdomain.IssueTypeDeleted{Org: "acme", Type: "Saga"}},
+		{"alice", orgdomain.IssueTypeUpdated{Org: "acme", ID: id, Name: new("Saga"), Enabled: new(false)}},
+		{"alice", orgdomain.IssueTypeDeleted{Org: "acme", ID: id}},
 	}
 }
 

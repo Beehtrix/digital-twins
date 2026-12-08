@@ -259,6 +259,12 @@ func (b *bumpRun) find(path string, match func(map[string]any) bool) int64 {
 	return 0
 }
 
+// issueType is the ID of acme's issue type of that name.
+func (b *bumpRun) issueType(name string) int64 {
+	b.t.Helper()
+	return b.find("/orgs/acme/issue-types", func(x map[string]any) bool { return str(x["name"]) == name })
+}
+
 func login(x map[string]any) string { return str(obj(x["user"])["login"]) }
 
 // unresolvedThread is the ID of an unresolved thread of acme/api#3 (its root
@@ -556,7 +562,11 @@ func membershipBumpCases() []bumpCase {
 func issueTypeBumpCases() []bumpCase {
 	return []bumpCase{
 		{name: "issue type created", typ: "issue_type_created", event: fixed(`{"actor":"owen","type":"issue_type_created","payload":{"org":"acme","name":"Epic","color":"purple","enabled":true}}`), want: nothing},
-		{name: "issue type updated", typ: "issue_type_updated", event: fixed(`{"actor":"owen","type":"issue_type_updated","payload":{"org":"acme","type":"Epic","name":"Saga","enabled":false}}`), want: nothing},
-		{name: "issue type deleted", typ: "issue_type_deleted", event: fixed(`{"actor":"owen","type":"issue_type_deleted","payload":{"org":"acme","type":"Saga"}}`), want: nothing},
+		{name: "issue type updated", typ: "issue_type_updated", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"owen","type":"issue_type_updated","payload":{"org":"acme","id":%d,"name":"Saga","enabled":false}}`, b.issueType("Epic"))
+		}, want: nothing},
+		{name: "issue type deleted", typ: "issue_type_deleted", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"owen","type":"issue_type_deleted","payload":{"org":"acme","id":%d}}`, b.issueType("Saga"))
+		}, want: nothing},
 	}
 }

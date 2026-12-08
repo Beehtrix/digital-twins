@@ -73,7 +73,7 @@ func TestIssueTypesREST(t *testing.T) {
 	path := fmt.Sprintf("/orgs/acme/issue-types/%d", id)
 	twintest.WantAppended(t, f.tw, func() {
 		r = f.send(http.MethodPut, world.Owner, path, `{"name":"Saga","is_enabled":false,"description":null}`)
-	}, twintest.Want{Actor: world.Owner, Payload: orgdomain.IssueTypeUpdated{Org: "acme", Type: "Epic", Name: new("Saga"), Description: new(""), Enabled: new(false)}})
+	}, twintest.Want{Actor: world.Owner, Payload: orgdomain.IssueTypeUpdated{Org: "acme", ID: int64(id), Name: new("Saga"), Description: new(""), Enabled: new(false)}})
 	o := r.object(t)
 	if r.Status != http.StatusOK || str(t, o, "name") != "Saga" || o["description"] != nil || o["is_enabled"] != false || str(t, o, "color") != "purple" {
 		t.Fatalf("update: %d %s", r.Status, r.Raw)
@@ -88,7 +88,7 @@ func TestIssueTypesREST(t *testing.T) {
 	wantStatus(t, f.get(world.Erin, "/repos/acme/billing/issue-types"), http.StatusNotFound, "Not Found")
 
 	twintest.WantAppended(t, f.tw, func() { r = f.send(http.MethodDelete, world.Owner, path, "") },
-		twintest.Want{Actor: world.Owner, Payload: orgdomain.IssueTypeDeleted{Org: "acme", Type: "Saga"}})
+		twintest.Want{Actor: world.Owner, Payload: orgdomain.IssueTypeDeleted{Org: "acme", ID: int64(id)}})
 	if r.Status != http.StatusNoContent {
 		t.Fatalf("delete: %d %s", r.Status, r.Raw)
 	}
@@ -129,4 +129,20 @@ func TestIssueTypeRefusalsREST(t *testing.T) {
 		}
 	}
 	wantStatus(t, f.get(world.Alice, "/user/issue-types"), http.StatusForbidden, msgUserIssueTypes)
+}
+
+// TestIssueTypesToAnAppREST (card 090's review): an installation is never
+// an organisation's member, so its list of the organisation's types is not
+// implemented (GitHub's answer wasn't recorded), as GraphQL's, rather than
+// a confident 404; without issue_types it is the integration 403.
+func TestIssueTypesToAnAppREST(t *testing.T) {
+	f := newBase(t)
+	wantStatus(t, f.get(world.AppBot, "/orgs/acme/issue-types"), http.StatusForbidden, "Resource not accessible by integration")
+	f.append(`{"actor":"owen","type":"app_registered","payload":{"slug":"typer","name":"Typer","owner":"acme"}}
+{"actor":"owen","type":"app_installed","payload":{"app":"typer","org":"acme","repository_selection":"all","permissions":{"issue_types":"read","metadata":"read"}}}
+{"actor":"twin","type":"token_issued","payload":{"token":"typer-token","login":"typer[bot]"}}`)
+	r := f.get("token:typer-token", "/orgs/acme/issue-types")
+	if r.Status != http.StatusNotImplemented {
+		t.Errorf("an App with issue_types:read: %d %s, want 501", r.Status, r.Raw)
+	}
 }
