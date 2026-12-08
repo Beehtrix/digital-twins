@@ -23,9 +23,11 @@ import (
 // agrees with the twin's REST API, or fails with the twin's "not implemented"
 // naming a field the table below expects. Any other failure fails the test.
 //
-// gh is pinned in mise.toml. Outside mise, a missing gh or another version
-// skips the test (another gh sends other queries); `mise run check` sets
-// TWIN_GH_REQUIRED, so there it fails instead.
+// gh is pinned in mise.toml, and the test runs that gh (ghPath: TWIN_GH,
+// else `mise which gh`, else PATH), never just the first on PATH. A missing
+// gh or another version skips the test (another gh sends other queries);
+// `mise run check` and `verify` set TWIN_GH_REQUIRED, so there it fails
+// instead.
 //
 // It never reaches GitHub: every gh and git runs with an environment built
 // from scratch (no GITHUB_TOKEN, GH_ENTERPRISE_TOKEN or the user's config,
@@ -65,21 +67,42 @@ func ghTools(t *testing.T) (gh, git string) {
 		t.Skipf(format+" (set TWIN_GH_REQUIRED to fail instead)", args...)
 	}
 	pin := ghPin(t)
-	gh, err := exec.LookPath("gh")
-	if err != nil {
-		unavailable("gh %s is not on PATH: run under mise (mise run check)", pin)
+	gh, from := ghPath(t)
+	if gh == "" {
+		unavailable("gh %s is not installed: run under mise (mise install, mise run check), or set TWIN_GH to its path", pin)
 	}
 	out, err := exec.CommandContext(t.Context(), gh, "--version").Output()
 	if err != nil {
-		t.Fatalf("gh --version: %v", err)
+		t.Fatalf("%s --version (%s): %v", gh, from, err)
 	}
 	if !strings.HasPrefix(string(out), "gh version "+pin+" ") {
-		unavailable("gh on PATH is %q, not the pinned %s", strings.SplitN(string(out), "\n", 2)[0], pin)
+		unavailable("gh from %s (%s) is %q, not the pinned %s", from, gh, strings.SplitN(string(out), "\n", 2)[0], pin)
 	}
 	if git, err = exec.LookPath("git"); err != nil {
 		unavailable("git is not on PATH")
 	}
 	return gh, git
+}
+
+// ghPath is the gh to run and where it came from: TWIN_GH if set, else the
+// gh mise resolves for this repository (`mise which gh`: the pin, even where
+// another gh is earlier on PATH, as Nix's can be inside `mise run`), else
+// the first gh on PATH; "" if there is none.
+func ghPath(t *testing.T) (path, from string) {
+	t.Helper()
+	if p := os.Getenv("TWIN_GH"); p != "" {
+		return p, "TWIN_GH"
+	}
+	if mise, err := exec.LookPath("mise"); err == nil {
+		out, err := exec.CommandContext(t.Context(), mise, "which", "gh").Output() //nolint:gosec // G204: mise, asked for the repository's pinned gh
+		if p := strings.TrimSpace(string(out)); err == nil && p != "" {
+			return p, "mise which gh"
+		}
+	}
+	if p, err := exec.LookPath("gh"); err == nil {
+		return p, "PATH"
+	}
+	return "", ""
 }
 
 // ghToken is the gho_-style token the test issues each user, with the base

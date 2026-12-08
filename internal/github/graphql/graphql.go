@@ -41,6 +41,10 @@ var ErrNotImplemented = errors.New("not implemented")
 // doesn't have.
 var ErrBadImplementedField = errors.New("fields.txt lists a field not in the schema")
 
+// ErrDuplicateField means fields.txt lists a field twice (a union merge of
+// two branches that both added it): remove one line.
+var ErrDuplicateField = errors.New("fields.txt lists a field twice")
+
 // typeNotImplemented is the twin's own error type. GitHub's execution errors
 // carry a top-level "type" (NOT_FOUND, FORBIDDEN, ...); GitHub never sends
 // this one, so a consumer can't mistake it for GitHub.
@@ -55,7 +59,11 @@ const typeNotImplemented = "NOT_IMPLEMENTED"
 // mutation appends through writer (mutation.go). The handler must run
 // inside twin.Exclusive, like every read.
 func New(authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader, writer Writer) (http.Handler, error) {
-	srv, err := newHandler(&Resolver{reader: reader, pulls: pulls, writer: writer}, implementedFields())
+	implemented, err := implementedFields()
+	if err != nil {
+		return nil, err
+	}
+	srv, err := newHandler(&Resolver{reader: reader, pulls: pulls, writer: writer}, implemented)
 	if err != nil {
 		return nil, err
 	}

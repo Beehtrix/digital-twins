@@ -61,10 +61,7 @@ func addPermission(name string) (orgdomain.Permission, bool) {
 // admin (believed: the message the invitation list gives a member with read,
 // captured in org-reads, and the delete's).
 func (s *service) repoAdmin(ctx context.Context, x *exchange, v auth.Viewer, owner, name string) (orgproj.Repo, error) {
-	if err := x.requireAuth(v, genericDocs); err != nil {
-		return orgproj.Repo{}, err
-	}
-	if err := s.userWriter(x, v); err != nil {
+	if err := s.writeGate(x, v); err != nil {
 		return orgproj.Repo{}, err
 	}
 	r, err := s.repo(ctx, x, v, owner, name)
@@ -232,10 +229,7 @@ func (s *service) invitationBody(ctx context.Context, x *exchange, v auth.Viewer
 // GitHub cancels it wasn't captured.
 func (s *service) ReposRemoveCollaborator(ctx context.Context, params oas.ReposRemoveCollaboratorParams) (oas.ReposRemoveCollaboratorRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	if err := x.requireAuth(v, genericDocs); err != nil {
-		return nil, err
-	}
-	if err := s.userWriter(x, v); err != nil {
+	if err := s.writeGate(x, v); err != nil {
 		return nil, err
 	}
 	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)
@@ -340,6 +334,9 @@ func (s *service) ReposDeleteInvitation(ctx context.Context, params oas.ReposDel
 // accept); GitHub hides another's invitation, so every refusal is its 404
 // (believed, as is the 404 for an expired one: no capture asked).
 func (s *service) viewerInvitation(ctx context.Context, x *exchange, v auth.Viewer, id int) (orgproj.RepoInvitation, error) {
+	if err := s.writeGate(x, v); err != nil {
+		return orgproj.RepoInvitation{}, err
+	}
 	if _, err := s.user(ctx, x, v, genericDocs); err != nil {
 		return orgproj.RepoInvitation{}, err
 	}

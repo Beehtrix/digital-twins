@@ -130,3 +130,12 @@ func spanning(param string) bool {
 func isParam(seg string) bool {
 	return strings.HasPrefix(seg, "{") && strings.HasSuffix(seg, "}")
 }
+
+// OperationID is GitHub's operationId for a request's method and escaped
+// path (no query), from the route table every request is matched against,
+// and whether GitHub has one: for a test that asks which operations it sent
+// (the agreement suite's writes check).
+func OperationID(method, path string) (string, bool) {
+	op, ok := newRouter(operations).match(method, path)
+	return op.id, ok
+}

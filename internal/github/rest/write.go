@@ -7,7 +7,6 @@ import (
 	"mime"
 	"net/http"
 	"slices"
-	"strings"
 
 	"github.com/ogen-go/ogen/ogenerrors"
 	"github.com/ogen-go/ogen/validate"
@@ -22,7 +21,7 @@ import (
 //
 //	func (s *service) ReposDelete(ctx, params) (oas.ReposDeleteRes, error) {
 //		x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-//		// 1. authenticate: x.requireAuth, x.userWriter (no App bots yet)
+//		// 1. authenticate: s.writeGate (anonymous 401, an App's bot 403)
 //		// 2. permission, against the projection, with GitHub's answers:
 //		//    404 for what the viewer can't see (s.repo), 403 for what it
 //		//    sees but may not change, x.requireScope for the token
@@ -42,66 +41,87 @@ import (
 // message. A refusal an operation doesn't map is a twin bug, a 500, never a
 // guess. A refused write appends nothing and leaves the clock where it was.
 
-// refusals map the domain's refusal of a write (eventlog's sentinels) to the
-// operation's GitHub answer. Each returns the operation's error (an
-// exchange.fail and the like); a nil one leaves that refusal unmapped.
+// refusals map the domain's refusal of a write (orgdomain.RefusalOf's
+// kinds) to the operation's GitHub answer. Each returns the operation's
+// error (an exchange.fail and the like); a nil one leaves that refusal
+// unmapped.
 type refusals struct {
 	notAllowed func() error // eventlog.ErrNotAllowed: a rule says no
 	exists     func() error // eventlog.ErrExists: the name or thing is taken
 	invalid    func() error // eventlog.ErrInvalid: a value the domain refuses
 	reference  func() error // eventlog.ErrReference: something named isn't there
 	// blocked is orgdomain.ErrBlocked, a refusal because of a block (card
-	// 078), matched before the ErrInvalid it is wrapped beside; nil leaves
-	// it to invalid.
+	// 078); nil leaves it to invalid, which it is wrapped beside.
 	blocked func() error
+}
+
+// answer is the operation's answer to a refusal of kind k, or nil if it
+// maps none.
+func (r refusals) answer(k orgdomain.Refusal) func() error {
+	switch k {
+	case orgdomain.RefusedBlocked:
+		if r.blocked != nil {
+			return r.blocked
+		}
+		return r.invalid
+	case orgdomain.RefusedNotAllowed:
+		return r.notAllowed
+	case orgdomain.RefusedExists:
+		return r.exists
+	case orgdomain.RefusedInvalid:
+		return r.invalid
+	case orgdomain.RefusedReference:
+		return r.reference
+	case orgdomain.NotRefused:
+	}
+	return nil
 }
 
 // errUnmapped means the domain refused a write in a way its operation has no
 // GitHub answer for: the operation should have checked first, or mapped it.
 var errUnmapped = errors.New("the domain refused a write its operation doesn't map")
 
+// errUngated means an operation appended without passing writeGate first: a
+// twin bug, so the gate card 081 replaces can't be skipped by one write.
+var errUngated = errors.New("a write appended without its write gate")
+
+// writeGate is every write operation's first step: 401 for an anonymous
+// caller, and GitHub's integration 403 for a caller that may not write at
+// all (auth.MayWrite: an App's bot, until card 081 gives Apps their
+// permissions; believed: no installation token has written in a capture).
+// command refuses to append for an operation that didn't pass it.
+func (s *service) writeGate(x *exchange, v auth.Viewer) error {
+	if err := x.requireAuth(v, genericDocs); err != nil {
+		return err
+	}
+	if !auth.MayWrite(v) {
+		return x.bot()
+	}
+	x.writeGated = true
+	return nil
+}
+
 // command appends a write's one event, caused by the viewer and stamped with
 // the clock's now, through the one append function (Writer). The domain
 // checks it, and the projection has applied it when command returns, so the
 // operation answers with a read. A refusal is answered through r.
 func (s *service) command(x *exchange, v auth.Viewer, p eventlog.Payload, r refusals) error {
+	if !x.writeGated {
+		return fmt.Errorf("%w: %s", errUngated, x.op.id)
+	}
 	_, err := s.writer.Append(string(v), p)
 	if err == nil {
 		return nil
 	}
-	for _, m := range []struct {
-		sentinel error
-		answer   func() error
-	}{
-		{orgdomain.ErrBlocked, r.blocked},
-		{eventlog.ErrNotAllowed, r.notAllowed},
-		{eventlog.ErrExists, r.exists},
-		{eventlog.ErrInvalid, r.invalid},
-		{eventlog.ErrReference, r.reference},
-	} {
-		if errors.Is(err, m.sentinel) && m.answer != nil {
-			return m.answer()
-		}
+	k := orgdomain.RefusalOf(err)
+	if k == orgdomain.NotRefused {
+		return fmt.Errorf("write: %w", err)
 	}
-	if errors.Is(err, eventlog.ErrNotAllowed) || errors.Is(err, eventlog.ErrExists) ||
-		errors.Is(err, eventlog.ErrInvalid) || errors.Is(err, eventlog.ErrReference) {
-		return fmt.Errorf("%w: %s: %w", errUnmapped, x.op.id, err)
+	if answer := r.answer(k); answer != nil {
+		return answer()
 	}
-	return fmt.Errorf("write: %w", err)
+	return fmt.Errorf("%w: %s: %w", errUnmapped, x.op.id, err)
 }
-
-// userWriter refuses an App's bot: the twin's Apps have no permissions yet
-// (card 081), so an installation token can't write, and GitHub's answer to an
-// integration without the permission is this 403 (believed: no
-// installation token has written in a capture).
-func (s *service) userWriter(x *exchange, v auth.Viewer) error {
-	if isBotViewer(v) {
-		return x.bot()
-	}
-	return nil
-}
-
-func isBotViewer(v auth.Viewer) bool { return strings.HasSuffix(string(v), orgdomain.BotSuffix) }
 
 // requireScope is GitHub's answer when the caller's classic token lacks a
 // scope the write needs: one of scopes (a scope that includes one counts,

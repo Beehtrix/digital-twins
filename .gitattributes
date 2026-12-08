@@ -1,0 +1,26 @@
+# Hand-edited lists that every card appends to: merged as the union of both
+# sides' lines, so two branches adding lines never conflict. A line both
+# sides added, or changed differently, ends up twice, and each list's
+# generator or loader refuses a duplicate, naming it: remove one.
+internal/github/graphql/fields.txt merge=union
+internal/github/rest/operations.txt merge=union
+internal/github/rest/fields.txt merge=union
+internal/github/rest/accepted_scopes.txt merge=union
+
+# Generated code: collapsed in review, and merged as a whole file. On a
+# conflict, take either side and run `mise run -f gen` (AGENTS.md).
+internal/github/rest/oas/** linguist-generated -diff
+internal/github/rest/routes_gen.go linguist-generated -diff
+internal/github/rest/omitted_gen.go linguist-generated -diff
+internal/github/graphql/exec/** linguist-generated -diff
+internal/github/graphql/model/** linguist-generated -diff
+internal/github/graphql/unimplemented_gen.go linguist-generated -diff
+
+# Generated, but the review surface (what changed in the trimmed REST
+# description, the seeds, the recordings and the scope lists): collapsed,
+# diffs kept. The same rule on a conflict.
+internal/github/rest/openapi.json linguist-generated
+internal/world/base.jsonl linguist-generated
+internal/world/stories/*.jsonl linguist-generated
+recordings/*.jsonl linguist-generated
+docs/scope/*.txt linguist-generated

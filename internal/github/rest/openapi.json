@@ -1167,8 +1167,7 @@
                   },
                   "private": {
                     "type": "boolean",
-                    "description": "Whether the repository is private.",
-                    "default": false
+                    "description": "Whether the repository is private."
                   },
                   "visibility": {
                     "type": "string",
@@ -1180,29 +1179,24 @@
                   },
                   "has_issues": {
                     "type": "boolean",
-                    "description": "Either `true` to enable issues for this repository or `false` to disable them.",
-                    "default": true
+                    "description": "Either `true` to enable issues for this repository or `false` to disable them."
                   },
                   "has_projects": {
                     "type": "boolean",
-                    "description": "Either `true` to enable projects for this repository or `false` to disable them. **Note:** If you're creating a repository in an organization that has disabled repository projects, the default is `false`, and if you pass `true`, the API returns an error.",
-                    "default": true
+                    "description": "Either `true` to enable projects for this repository or `false` to disable them. **Note:** If you're creating a repository in an organization that has disabled repository projects, the default is `false`, and if you pass `true`, the API returns an error."
                   },
                   "has_wiki": {
                     "type": "boolean",
-                    "description": "Either `true` to enable the wiki for this repository or `false` to disable it.",
-                    "default": true
+                    "description": "Either `true` to enable the wiki for this repository or `false` to disable it."
                   },
                   "has_downloads": {
                     "description": "Whether downloads are enabled.",
-                    "default": true,
                     "type": "boolean",
                     "example": true
                   },
                   "is_template": {
                     "type": "boolean",
-                    "description": "Either `true` to make this repo available as a template repository or `false` to prevent it.",
-                    "default": false
+                    "description": "Either `true` to make this repo available as a template repository or `false` to prevent it."
                   },
                   "team_id": {
                     "type": "integer",
@@ -1210,8 +1204,7 @@
                   },
                   "auto_init": {
                     "type": "boolean",
-                    "description": "Pass `true` to create an initial commit with empty README.",
-                    "default": false
+                    "description": "Pass `true` to create an initial commit with empty README."
                   },
                   "gitignore_template": {
                     "type": "string",
@@ -1223,33 +1216,27 @@
                   },
                   "allow_squash_merge": {
                     "type": "boolean",
-                    "description": "Either `true` to allow squash-merging pull requests, or `false` to prevent squash-merging.",
-                    "default": true
+                    "description": "Either `true` to allow squash-merging pull requests, or `false` to prevent squash-merging."
                   },
                   "allow_merge_commit": {
                     "type": "boolean",
-                    "description": "Either `true` to allow merging pull requests with a merge commit, or `false` to prevent merging pull requests with merge commits.",
-                    "default": true
+                    "description": "Either `true` to allow merging pull requests with a merge commit, or `false` to prevent merging pull requests with merge commits."
                   },
                   "allow_rebase_merge": {
                     "type": "boolean",
-                    "description": "Either `true` to allow rebase-merging pull requests, or `false` to prevent rebase-merging.",
-                    "default": true
+                    "description": "Either `true` to allow rebase-merging pull requests, or `false` to prevent rebase-merging."
                   },
                   "allow_auto_merge": {
                     "type": "boolean",
-                    "description": "Either `true` to allow auto-merge on pull requests, or `false` to disallow auto-merge.",
-                    "default": false
+                    "description": "Either `true` to allow auto-merge on pull requests, or `false` to disallow auto-merge."
                   },
                   "delete_branch_on_merge": {
                     "type": "boolean",
-                    "description": "Either `true` to allow automatically deleting head branches when pull requests are merged, or `false` to prevent automatic deletion. **The authenticated user must be an organization owner to set this property to `true`.**",
-                    "default": false
+                    "description": "Either `true` to allow automatically deleting head branches when pull requests are merged, or `false` to prevent automatic deletion. **The authenticated user must be an organization owner to set this property to `true`.**"
                   },
                   "use_squash_pr_title_as_default": {
                     "type": "boolean",
                     "description": "Either `true` to allow squash-merge commits to use pull request title, or `false` to use commit message. **This property is closing down. Please use `squash_merge_commit_title` instead.**",
-                    "default": false,
                     "deprecated": true
                   },
                   "squash_merge_commit_title": {
@@ -2057,8 +2044,7 @@
                 "properties": {
                   "permission": {
                     "type": "string",
-                    "description": "The permission to grant the collaborator. **Only valid on organization-owned repositories.** We accept the following permissions to be set: `pull`, `triage`, `moderate`, `push`, `maintain`, `admin` and you can also specify a custom repository role name, if the owning organization has defined any.",
-                    "default": "push"
+                    "description": "The permission to grant the collaborator. **Only valid on organization-owned repositories.** We accept the following permissions to be set: `pull`, `triage`, `moderate`, `push`, `maintain`, `admin` and you can also specify a custom repository role name, if the owning organization has defined any."
                   }
                 }
               }
@@ -4830,30 +4816,25 @@
                   },
                   "private": {
                     "description": "Whether the repository is private.",
-                    "default": false,
                     "type": "boolean"
                   },
                   "has_issues": {
                     "description": "Whether issues are enabled.",
-                    "default": true,
                     "type": "boolean",
                     "example": true
                   },
                   "has_projects": {
                     "description": "Whether projects are enabled.",
-                    "default": true,
                     "type": "boolean",
                     "example": true
                   },
                   "has_wiki": {
                     "description": "Whether the wiki is enabled.",
-                    "default": true,
                     "type": "boolean",
                     "example": true
                   },
                   "has_discussions": {
                     "description": "Whether discussions are enabled.",
-                    "default": false,
                     "type": "boolean",
                     "example": true
                   },
@@ -4863,7 +4844,6 @@
                   },
                   "auto_init": {
                     "description": "Whether the repository is initialized with a minimal README.",
-                    "default": false,
                     "type": "boolean"
                   },
                   "gitignore_template": {
@@ -4878,31 +4858,26 @@
                   },
                   "allow_squash_merge": {
                     "description": "Whether to allow squash merges for pull requests.",
-                    "default": true,
                     "type": "boolean",
                     "example": true
                   },
                   "allow_merge_commit": {
                     "description": "Whether to allow merge commits for pull requests.",
-                    "default": true,
                     "type": "boolean",
                     "example": true
                   },
                   "allow_rebase_merge": {
                     "description": "Whether to allow rebase merges for pull requests.",
-                    "default": true,
                     "type": "boolean",
                     "example": true
                   },
                   "allow_auto_merge": {
                     "description": "Whether to allow Auto-merge to be used on pull requests.",
-                    "default": false,
                     "type": "boolean",
                     "example": false
                   },
                   "delete_branch_on_merge": {
                     "description": "Whether to delete head branches when pull requests are merged",
-                    "default": false,
                     "type": "boolean",
                     "example": false
                   },
@@ -4942,13 +4917,11 @@
                   },
                   "has_downloads": {
                     "description": "Whether downloads are enabled.",
-                    "default": true,
                     "type": "boolean",
                     "example": true
                   },
                   "is_template": {
                     "description": "Whether this repository acts as a template that can be used to generate new repositories.",
-                    "default": false,
                     "type": "boolean",
                     "example": true
                   }

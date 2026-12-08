@@ -190,6 +190,7 @@ func (c *client) send(method, path, token, version, body string) response {
 	t := c.t
 	t.Helper()
 	c.requests++
+	noteWrite(method, path, body)
 	m := c.memo
 	if m != nil && changesState(method, path, body) {
 		t.Fatalf("%s %s on a twin whose responses are memoised: a change must be a step (twins.borrow)", method, path)

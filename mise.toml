@@ -13,8 +13,10 @@ gh = "2.105.0"
 # package takes about 4 minutes each time it's regenerated (docs/graphql-codegen.md).
 
 # Report only: fails on any problem, changes nothing. Use while working.
-# TWIN_GH_REQUIRED makes the gh CLI test (cmd/github-twin/gh_test.go) fail,
-# not skip, when the pinned gh isn't on PATH.
+# TWIN_GH_REQUIRED makes the gh CLI tests (cmd/github-twin/gh_test.go) fail,
+# not skip, without the pinned gh. They run TWIN_GH if set, else
+# `mise which gh` (so a gh earlier on PATH, such as Nix's, can't shadow the
+# pin), else the first gh on PATH, and check its version against the pin.
 [tasks.check]
 env = { TWIN_GH_REQUIRED = "1" }
 run = [

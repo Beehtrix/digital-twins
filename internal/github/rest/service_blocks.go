@@ -146,7 +146,7 @@ func (s *service) OrgsCheckBlockedUser(ctx context.Context, params oas.OrgsCheck
 // user who isn't a member (believed throughout; not captured).
 func (s *service) OrgsBlockUser(ctx context.Context, params oas.OrgsBlockUserParams) (oas.OrgsBlockUserRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	if err := s.userWriter(x, v); err != nil {
+	if err := s.writeGate(x, v); err != nil {
 		return nil, err
 	}
 	o, err := s.orgBlocker(ctx, x, v, params.Org, scopeAdminOrg)
@@ -170,7 +170,7 @@ func (s *service) OrgsBlockUser(ctx context.Context, params oas.OrgsBlockUserPar
 // the user isn't blocked (believed).
 func (s *service) OrgsUnblockUser(ctx context.Context, params oas.OrgsUnblockUserParams) error {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	if err := s.userWriter(x, v); err != nil {
+	if err := s.writeGate(x, v); err != nil {
 		return err
 	}
 	o, err := s.orgBlocker(ctx, x, v, params.Org, scopeAdminOrg)
@@ -216,6 +216,9 @@ func (s *service) UsersCheckBlocked(ctx context.Context, params oas.UsersCheckBl
 // captured).
 func (s *service) UsersBlock(ctx context.Context, params oas.UsersBlockParams) (oas.UsersBlockRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	if err := s.writeGate(x, v); err != nil {
+		return nil, err
+	}
 	a, err := s.userBlocker(ctx, x, v)
 	if err != nil {
 		return nil, err
@@ -237,6 +240,9 @@ func (s *service) UsersBlock(ctx context.Context, params oas.UsersBlockParams) (
 // isn't blocked (believed).
 func (s *service) UsersUnblock(ctx context.Context, params oas.UsersUnblockParams) (oas.UsersUnblockRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	if err := s.writeGate(x, v); err != nil {
+		return nil, err
+	}
 	a, err := s.userBlocker(ctx, x, v)
 	if err != nil {
 		return nil, err

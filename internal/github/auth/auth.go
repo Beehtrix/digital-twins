@@ -33,6 +33,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/faults"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
@@ -51,6 +52,15 @@ var (
 // Viewer is who is calling: a login, or empty for anonymous. It is the type
 // the projection's reads take.
 type Viewer = orgproj.Viewer
+
+// IsBot reports whether v is an App's bot (its installation token).
+func IsBot(v Viewer) bool { return strings.HasSuffix(string(v), orgdomain.BotSuffix) }
+
+// MayWrite is the one rule, shared by REST's and GraphQL's write gates
+// (rest's service.writeGate, graphql's Resolver.writeGate), for whether a
+// caller may write at all: an App's bot may not, because the twin's Apps
+// have no permissions yet. Card 081 replaces it with the App's permissions.
+func MayWrite(v Viewer) bool { return !IsBot(v) }
 
 // Credential is the caller's token: the viewer, and a user's OAuth scopes.
 // The anonymous caller's is the zero Credential.

@@ -60,6 +60,9 @@ type exchange struct {
 	// Link header to return it in (the block lists, card 078); finish sends
 	// it.
 	pageLink string
+	// writeGated says the operation passed writeGate, which command
+	// requires before it appends.
+	writeGated bool
 }
 
 type problem struct {

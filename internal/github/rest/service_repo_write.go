@@ -36,38 +36,56 @@ const (
 // request: what RepoCreated records, and what the twin doesn't model yet.
 type createRepo struct {
 	owner      string
-	payload    orgdomain.RepoCreated
+	payload    orgdomain.RepoCreated // all but the visibility, which createRepo checks
+	visibility string
 	unmodelled []string // the fields sent that the twin can't honour
 }
 
 // visibilityOf is the visibility a create body asks for: visibility, else
-// private, else public (GitHub's default). believed: visibility wins over
-// private when both are sent, as GitHub's description has private only for
-// the older clients.
-func visibilityOf(visibility string, private oas.OptBool) orgdomain.Visibility {
+// private, else public (GitHub's default), through the rule GraphQL's
+// createRepository shares (orgdomain.NewRepoVisibility). believed:
+// visibility wins over private when both are sent, as GitHub's description
+// has private only for the older clients.
+func visibilityOf(visibility string, private oas.OptBool) string {
 	switch {
 	case visibility != "":
-		return orgdomain.Visibility(visibility)
+		return visibility
 	case private.Or(false):
-		return orgdomain.Private
+		return string(orgdomain.Private)
 	}
-	return orgdomain.Public
+	return string(orgdomain.Public)
 }
 
-// asked is what a body's flag asks for beyond GitHub's default, or nil:
-// the generated decoder fills a flag that wasn't sent with the default from
-// GitHub's description, so sent-as-the-default and not sent are the same
-// request, and the event records neither.
-func asked(o oas.OptBool, def bool) *bool {
-	if v, ok := o.Get(); ok && v != def {
+// The defaults GitHub's description gives a create body's flags. The
+// generated decoder leaves a flag that wasn't sent unset (the generator
+// strips request bodies' defaults, docs/rest-codegen.md), so a handler
+// applies GitHub's default itself, by name, where it needs one.
+const (
+	defHasDownloads        = true
+	defAllowSquashMerge    = true
+	defAllowMergeCommit    = true
+	defAllowRebaseMerge    = true
+	defAllowAutoMerge      = false
+	defDeleteBranchOnMerge = false
+	defUseSquashPrTitle    = false
+)
+
+// sentBool is a body's flag as the event records it: what was sent, or nil
+// for not sent, which the domain reads as GitHub's default.
+func sentBool(o oas.OptBool) *bool {
+	if v, ok := o.Get(); ok {
 		return &v
 	}
 	return nil
 }
 
-// changes reports whether a flag the twin doesn't model asks for other than
-// its default (see asked).
-func changes(o oas.OptBool, def bool) bool { return asked(o, def) != nil }
+// offDefault reports whether a flag the twin doesn't model was sent as other
+// than GitHub's default: sending the default asks for nothing the twin
+// can't honour.
+func offDefault(o oas.OptBool, def bool) bool {
+	v, ok := o.Get()
+	return ok && v != def
+}
 
 // field is a body field the twin doesn't model, and whether it was sent.
 type field struct {
@@ -93,19 +111,20 @@ func orgCreate(org string, req *oas.ReposCreateInOrgReq) createRepo {
 	return createRepo{
 		owner: org,
 		payload: orgdomain.RepoCreated{
-			Owner: org, Name: req.Name, Visibility: visibilityOf(string(req.Visibility.Or("")), req.Private),
+			Owner: org, Name: req.Name,
 			AutoInit: req.AutoInit.Or(false), Description: req.Description.Or(""), Homepage: req.Homepage.Or(""),
-			HasIssues: asked(req.HasIssues, true), HasProjects: asked(req.HasProjects, true),
-			HasWiki: asked(req.HasWiki, true), IsTemplate: req.IsTemplate.Or(false),
+			HasIssues: sentBool(req.HasIssues), HasProjects: sentBool(req.HasProjects),
+			HasWiki: sentBool(req.HasWiki), IsTemplate: req.IsTemplate.Or(false),
 		},
+		visibility: visibilityOf(string(req.Visibility.Or("")), req.Private),
 		unmodelled: sent(
-			sentIf("has_downloads", changes(req.HasDownloads, true)), sentIf("team_id", req.TeamID.Set),
+			sentIf("has_downloads", offDefault(req.HasDownloads, defHasDownloads)), sentIf("team_id", req.TeamID.Set),
 			sentIf("gitignore_template", req.GitignoreTemplate.Set), sentIf("license_template", req.LicenseTemplate.Set),
-			sentIf("allow_squash_merge", changes(req.AllowSquashMerge, true)), sentIf("allow_merge_commit", changes(req.AllowMergeCommit, true)),
-			sentIf("allow_rebase_merge", changes(req.AllowRebaseMerge, true)), sentIf("allow_auto_merge", changes(req.AllowAutoMerge, false)),
-			sentIf("delete_branch_on_merge", changes(req.DeleteBranchOnMerge, false)),
+			sentIf("allow_squash_merge", offDefault(req.AllowSquashMerge, defAllowSquashMerge)), sentIf("allow_merge_commit", offDefault(req.AllowMergeCommit, defAllowMergeCommit)),
+			sentIf("allow_rebase_merge", offDefault(req.AllowRebaseMerge, defAllowRebaseMerge)), sentIf("allow_auto_merge", offDefault(req.AllowAutoMerge, defAllowAutoMerge)),
+			sentIf("delete_branch_on_merge", offDefault(req.DeleteBranchOnMerge, defDeleteBranchOnMerge)),
 			//nolint:staticcheck // deprecated in the description, still taken: off its default it isn't modelled
-			sentIf("use_squash_pr_title_as_default", changes(req.UseSquashPrTitleAsDefault, false)),
+			sentIf("use_squash_pr_title_as_default", offDefault(req.UseSquashPrTitleAsDefault, defUseSquashPrTitle)),
 			sentIf("squash_merge_commit_title", req.SquashMergeCommitTitle.Set),
 			sentIf("squash_merge_commit_message", req.SquashMergeCommitMessage.Set),
 			sentIf("merge_commit_title", req.MergeCommitTitle.Set), sentIf("merge_commit_message", req.MergeCommitMessage.Set),
@@ -118,18 +137,19 @@ func userCreate(login string, req *oas.ReposCreateForAuthenticatedUserReq) creat
 	return createRepo{
 		owner: login,
 		payload: orgdomain.RepoCreated{
-			Owner: login, Name: req.Name, Visibility: visibilityOf("", req.Private),
+			Owner: login, Name: req.Name,
 			AutoInit: req.AutoInit.Or(false), Description: req.Description.Or(""), Homepage: req.Homepage.Or(""),
-			HasIssues: asked(req.HasIssues, true), HasProjects: asked(req.HasProjects, true),
-			HasWiki: asked(req.HasWiki, true), HasDiscussions: asked(req.HasDiscussions, false),
+			HasIssues: sentBool(req.HasIssues), HasProjects: sentBool(req.HasProjects),
+			HasWiki: sentBool(req.HasWiki), HasDiscussions: sentBool(req.HasDiscussions),
 			IsTemplate: req.IsTemplate.Or(false),
 		},
+		visibility: visibilityOf("", req.Private),
 		unmodelled: sent(
-			sentIf("has_downloads", changes(req.HasDownloads, true)), sentIf("team_id", req.TeamID.Set),
+			sentIf("has_downloads", offDefault(req.HasDownloads, defHasDownloads)), sentIf("team_id", req.TeamID.Set),
 			sentIf("gitignore_template", req.GitignoreTemplate.Set), sentIf("license_template", req.LicenseTemplate.Set),
-			sentIf("allow_squash_merge", changes(req.AllowSquashMerge, true)), sentIf("allow_merge_commit", changes(req.AllowMergeCommit, true)),
-			sentIf("allow_rebase_merge", changes(req.AllowRebaseMerge, true)), sentIf("allow_auto_merge", changes(req.AllowAutoMerge, false)),
-			sentIf("delete_branch_on_merge", changes(req.DeleteBranchOnMerge, false)),
+			sentIf("allow_squash_merge", offDefault(req.AllowSquashMerge, defAllowSquashMerge)), sentIf("allow_merge_commit", offDefault(req.AllowMergeCommit, defAllowMergeCommit)),
+			sentIf("allow_rebase_merge", offDefault(req.AllowRebaseMerge, defAllowRebaseMerge)), sentIf("allow_auto_merge", offDefault(req.AllowAutoMerge, defAllowAutoMerge)),
+			sentIf("delete_branch_on_merge", offDefault(req.DeleteBranchOnMerge, defDeleteBranchOnMerge)),
 			sentIf("squash_merge_commit_title", req.SquashMergeCommitTitle.Set),
 			sentIf("squash_merge_commit_message", req.SquashMergeCommitMessage.Set),
 			sentIf("merge_commit_title", req.MergeCommitTitle.Set), sentIf("merge_commit_message", req.MergeCommitMessage.Set),
@@ -141,10 +161,7 @@ func userCreate(login string, req *oas.ReposCreateForAuthenticatedUserReq) creat
 // issues-rest and issues-graphql, admin creating; the refusals are believed).
 func (s *service) ReposCreateInOrg(ctx context.Context, req *oas.ReposCreateInOrgReq, params oas.ReposCreateInOrgParams) (oas.ReposCreateInOrgRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	if err := x.requireAuth(v, genericDocs); err != nil {
-		return nil, err
-	}
-	if err := s.userWriter(x, v); err != nil {
+	if err := s.writeGate(x, v); err != nil {
 		return nil, err
 	}
 	o, err := s.org(ctx, x, v, params.Org)
@@ -162,6 +179,9 @@ func (s *service) ReposCreateInOrg(ctx context.Context, req *oas.ReposCreateInOr
 // the viewer's own account (believed: not captured; org-writes.sh has it).
 func (s *service) ReposCreateForAuthenticatedUser(ctx context.Context, req *oas.ReposCreateForAuthenticatedUserReq) (oas.ReposCreateForAuthenticatedUserRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+	if err := s.writeGate(x, v); err != nil {
+		return nil, err
+	}
 	a, err := s.user(ctx, x, v, genericDocs)
 	if err != nil {
 		return nil, err
@@ -185,12 +205,18 @@ func (s *service) createRepo(ctx context.Context, x *exchange, v auth.Viewer, c 
 	// GitHub hides the operation from one without, as it does other writes
 	// a token's scopes don't reach.
 	need := []orgdomain.Scope{"repo"}
-	if p.Visibility == orgdomain.Public {
+	if c.visibility == string(orgdomain.Public) {
 		need = append(need, "public_repo")
 	}
 	if err := x.requireScope(x.notFound, need...); err != nil {
 		return nil, err
 	}
+	vis, err := orgdomain.NewRepoVisibility(c.visibility)
+	if err != nil {
+		// internal: an enterprise's, a known gap (orgdomain.Visibility)
+		return nil, x.notImplemented("repository creation with visibility " + c.visibility)
+	}
+	p.Visibility = vis
 	if len(c.unmodelled) > 0 {
 		return nil, x.notImplemented("repository creation with " + strings.Join(c.unmodelled, ", "))
 	}
@@ -247,10 +273,7 @@ func (x *exchange) checkRepoName(name string) error {
 // (captured: new-repos 079 on).
 func (s *service) ReposDelete(ctx context.Context, params oas.ReposDeleteParams) (oas.ReposDeleteRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	if err := x.requireAuth(v, genericDocs); err != nil {
-		return nil, err
-	}
-	if err := s.userWriter(x, v); err != nil {
+	if err := s.writeGate(x, v); err != nil {
 		return nil, err
 	}
 	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)

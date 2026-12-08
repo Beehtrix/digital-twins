@@ -8,24 +8,29 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
-	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
 // A mutation is a command handler, as a REST write is
-// (docs/event-log.md#writes, internal/github/rest/write.go): the viewer, its
-// permission against the projection (NOT_FOUND for what it can't see), the
-// input, one event through the one append function (Writer) with the
-// domain's refusals mapped to GitHub's error types, and the payload read
-// back from the projection. A mutation's error is an execution error at the
+// (docs/event-log.md#writes, internal/github/rest/write.go): the write gate
+// (writeGate), the viewer's permission against the projection (NOT_FOUND for
+// what it can't see), the input, one event through the one append function
+// (Writer) with the domain's refusals mapped to GitHub's error types, and
+// the payload read back from the projection. A mutation's error is an execution error at the
 // mutation's path, beside "data": {"createRepository": null} (gqlgen nulls
 // the nullable payload). Scopes are checked before the operation runs, as
 // for any field (fieldScopes).
 //
 // gqlgen runs a mutation's root fields one after the other, in document
 // order, as the spec says, so two writes in one operation append in order.
+//
+// This file is the plumbing every mutation shares: writeGate first, then
+// command with its refusals. Each domain's mutations are in a file of their
+// own, mutation_<domain>.go (mutation_repo.go's createRepository is the
+// example to copy).
 
 // Writer is the one append function as a mutation reaches it (twin.Writer).
 type Writer interface {
@@ -51,13 +56,49 @@ var errUnmapped = errors.New("the domain refused a mutation its resolver doesn't
 // reads only: a mutation is a twin wiring bug, not a domain refusal.
 var errNoWriter = errors.New("the resolver has no writer")
 
-// refusals map the domain's refusal of a mutation to GitHub's error. A nil
-// one leaves that refusal unmapped.
+// refusals map the domain's refusal of a mutation (orgdomain.RefusalOf's
+// kinds) to GitHub's error. A nil one leaves that refusal unmapped.
 type refusals struct {
 	notAllowed func() error // eventlog.ErrNotAllowed
 	exists     func() error // eventlog.ErrExists
 	invalid    func() error // eventlog.ErrInvalid
 	reference  func() error // eventlog.ErrReference
+	// blocked is orgdomain.ErrBlocked; nil leaves it to invalid, which it
+	// is wrapped beside.
+	blocked func() error
+}
+
+// answer is the mutation's answer to a refusal of kind k, or nil if it maps
+// none.
+func (rf refusals) answer(k orgdomain.Refusal) func() error {
+	switch k {
+	case orgdomain.RefusedBlocked:
+		if rf.blocked != nil {
+			return rf.blocked
+		}
+		return rf.invalid
+	case orgdomain.RefusedNotAllowed:
+		return rf.notAllowed
+	case orgdomain.RefusedExists:
+		return rf.exists
+	case orgdomain.RefusedInvalid:
+		return rf.invalid
+	case orgdomain.RefusedReference:
+		return rf.reference
+	case orgdomain.NotRefused:
+	}
+	return nil
+}
+
+// writeGate is every mutation's first step: FORBIDDEN for a caller that may
+// not write at all (auth.MayWrite: an App's bot, until card 081 gives Apps
+// their permissions). An anonymous caller never gets here: GraphQL refuses
+// it before the operation runs.
+func (r *Resolver) writeGate(ctx context.Context) error {
+	if !auth.MayWrite(viewerOf(ctx)) {
+		return integrationForbidden()
+	}
+	return nil
 }
 
 // command appends a mutation's one event, caused by the viewer and stamped
@@ -70,23 +111,14 @@ func (r *Resolver) command(ctx context.Context, field string, p eventlog.Payload
 	if err == nil {
 		return nil
 	}
-	for _, m := range []struct {
-		sentinel error
-		answer   func() error
-	}{
-		{eventlog.ErrNotAllowed, rf.notAllowed},
-		{eventlog.ErrExists, rf.exists},
-		{eventlog.ErrInvalid, rf.invalid},
-		{eventlog.ErrReference, rf.reference},
-	} {
-		if errors.Is(err, m.sentinel) {
-			if m.answer == nil {
-				return fmt.Errorf("%w: %s: %w", errUnmapped, field, err)
-			}
-			return m.answer()
-		}
+	k := orgdomain.RefusalOf(err)
+	if k == orgdomain.NotRefused {
+		return fmt.Errorf("twin: %w", err)
 	}
-	return fmt.Errorf("twin: %w", err)
+	if answer := rf.answer(k); answer != nil {
+		return answer()
+	}
+	return fmt.Errorf("%w: %s: %w", errUnmapped, field, err)
 }
 
 // noPermission is GitHub's FORBIDDEN for a user who may not run a mutation
@@ -107,75 +139,6 @@ func (r *Resolver) Mutation() exec.MutationResolver { return mutationResolver{r:
 type mutationResolver struct {
 	UnimplementedMutation
 	r *Resolver
-}
-
-// CreateRepository creates a repository in the viewer's account or, with
-// ownerId, an organisation's, as REST's creates do (the same RepoCreated,
-// refused by the same rule). The input has no autoInit: the repository
-// starts empty. All of its answers but success are believed until
-// org-writes.sh's GraphQL block runs: a name taken is UNPROCESSABLE "Name
-// already exists on this account", an organisation the viewer may not create
-// in FORBIDDEN, an ownerId that finds nothing NOT_FOUND as node(id:) words it.
-func (m mutationResolver) CreateRepository(ctx context.Context, input model.CreateRepositoryInput) (*model.CreateRepositoryPayload, error) {
-	const mutation = "CreateRepository"
-	v := viewerOf(ctx)
-	if isBot(v) {
-		return nil, integrationForbidden()
-	}
-	owner := string(v)
-	if input.OwnerID != nil {
-		o, err := m.r.ownerOf(ctx, *input.OwnerID)
-		if err != nil {
-			return nil, err
-		}
-		owner = o
-	}
-	var vis orgdomain.Visibility
-	switch input.Visibility {
-	case model.RepositoryVisibilityPublic:
-		vis = orgdomain.Public
-	case model.RepositoryVisibilityPrivate:
-		vis = orgdomain.Private
-	case model.RepositoryVisibilityInternal:
-		return nil, notImplementedArg("Mutation.createRepository(input: {visibility: INTERNAL})")
-	default:
-		return nil, notImplementedArg("Mutation.createRepository(input: {visibility: " + string(input.Visibility) + "})")
-	}
-	if input.TeamID != nil {
-		return nil, notImplementedArg("Mutation.createRepository(input: {teamId})")
-	}
-	// The rule REST's creates share (orgdomain.CheckNewRepoName). An empty
-	// name is UNPROCESSABLE in REST's words, capitalised as for a taken
-	// name (believed).
-	if err := orgdomain.CheckNewRepoName(input.Name); errors.Is(err, orgdomain.ErrNameTooShort) {
-		return nil, unprocessable("%s", capitalise(orgdomain.NameTooShort))
-	} else if err != nil {
-		return nil, notImplementedArg("Mutation.createRepository(input: {name}) with a name GitHub would rewrite")
-	}
-	p := orgdomain.RepoCreated{
-		Owner: owner, Name: input.Name, Visibility: vis,
-		Description: deref(input.Description), Homepage: deref(input.HomepageURL),
-		// The schema's defaults (hasIssuesEnabled true, hasWikiEnabled
-		// false) arrive filled in: the event records what differs from
-		// REST's defaults, so a GraphQL create has no wiki unless asked.
-		HasIssues: unlessDefault(input.HasIssuesEnabled, true), HasWiki: unlessDefault(input.HasWikiEnabled, true),
-		IsTemplate: input.Template != nil && *input.Template,
-	}
-	if err := m.r.command(ctx, "Mutation.createRepository", p, refusals{
-		notAllowed: func() error { return noPermission(v, mutation) },
-		exists:     func() error { return unprocessable("Name already exists on this account") },
-	}); err != nil {
-		return nil, err
-	}
-	repo, err := m.r.reader.Repo(ctx, v, owner+"/"+input.Name)
-	if err != nil {
-		return nil, fmt.Errorf("twin: the repository just created: %w", err)
-	}
-	out, err := repoModel(repo, v)
-	if err != nil {
-		return nil, err
-	}
-	return &model.CreateRepositoryPayload{ClientMutationID: input.ClientMutationID, Repository: out}, nil
 }
 
 // ownerOf is the login of the user or organisation a node ID names, or

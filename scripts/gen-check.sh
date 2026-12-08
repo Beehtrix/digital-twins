@@ -56,8 +56,8 @@ trap 'rm -f "$marker" "$saved"' EXIT
 echo "== bringing everything up to date"
 "${MISE[@]}" gen >/dev/null 2>&1
 # What the working tree holds now, changes included: the generators must give
-# it back byte for byte.
-tree() { { git diff HEAD; git status --porcelain; } | git hash-object --stdin; }
+# it back byte for byte (--text: .gitattributes marks generated code -diff).
+tree() { { git diff --text HEAD; git status --porcelain; } | git hash-object --stdin; }
 before=$(tree)
 
 echo "== a second gen skips both and changes no mtime"

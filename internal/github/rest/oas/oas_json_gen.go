@@ -29687,7 +29687,6 @@ func (s *ReposAddCollaboratorReq) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode ReposAddCollaboratorReq to nil")
 	}
-	s.setDefaults()
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -30018,7 +30017,6 @@ func (s *ReposCreateForAuthenticatedUserReq) Decode(d *jx.Decoder) error {
 		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserReq to nil")
 	}
 	var requiredBitSet [3]uint8
-	s.setDefaults()
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -30707,7 +30705,6 @@ func (s *ReposCreateInOrgReq) Decode(d *jx.Decoder) error {
 		return errors.New("invalid: unable to decode ReposCreateInOrgReq to nil")
 	}
 	var requiredBitSet [4]uint8
-	s.setDefaults()
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {

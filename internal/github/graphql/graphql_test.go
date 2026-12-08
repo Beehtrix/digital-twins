@@ -145,6 +145,19 @@ func TestImplementedFieldsMustBeInSchema(t *testing.T) {
 	}
 }
 
+// TestFieldsListedOnce: fields.txt is union-merged (.gitattributes), so a
+// field two branches both added is listed twice, which fails loudly.
+func TestFieldsListedOnce(t *testing.T) {
+	t.Parallel()
+	if _, err := implementedFields(); err != nil {
+		t.Fatal(err)
+	}
+	_, err := parseFields("# a comment\nUser.login\nUser.name\n User.login \n")
+	if !errors.Is(err, ErrDuplicateField) || !strings.HasSuffix(err.Error(), ": User.login") {
+		t.Errorf("got %v", err)
+	}
+}
+
 type orgRoot struct{ Unimplemented }
 
 func (orgRoot) Query() exec.QueryResolver { return orgQuery{} }

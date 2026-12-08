@@ -131,6 +131,13 @@ Each domain is a small change:
 3. **Register** them in `allEntities` (`registry.go`), and give each a shard in `shards.go` (`TestEveryEntityIsInOneShard` lists the ones in none).
 4. **Run**. The coverage tests list every operation or field not yet compared; the base-world test lists every unexplained difference. Declare a difference only after checking `domain.md` (and, read-only, real GitHub) says it is real.
 5. For **changes**, add a step to `TestAgreementUnderChange`: the events as JSONL, and what must now be visible.
+6. For **writes**, add `writes_<domain>_test.go` (below).
+
+## Writes
+
+Each domain's writes have a test file of their own, `writes_<domain>_test.go` (`writes_repo_test.go`, `writes_collab_test.go`, `writes_block_test.go`). It makes the writes through the API, as a consumer would, not through the control plane as the rest of the suite changes the world, and after each reads back what it did with `entityAgrees(t, en, entity, subject, viewers...)`: the entity's own comparison (its columns, its declared differences) of the world the write left, as each viewer. So a writes test lists no field pairs; a column added for reads is checked after writes too. A write whose effect GraphQL can't show (an invitation, a block: GraphQL serves neither) is still sent, and read back through what it changes that both APIs serve (the collaborators an accepted invitation grants, the repositories a block hides).
+
+A write needs no line in `restUnmatched` or `gqlUnmatched`: everything in `WriteEffects` (`internal/fidelity/writes.go`) is exempt from the coverage lists, and instead the package's `TestMain` checks, after a whole run passes (not under `-run`, `-skip` or `-list`), that some test of the package sent each one (`everyWriteSent`: the harness notes each write request's operation, `rest.OperationID` for REST, the mutation's root fields for GraphQL). A new write without a writes test fails `mise run check`.
 
 ## What it found
 

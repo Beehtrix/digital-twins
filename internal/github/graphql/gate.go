@@ -19,15 +19,29 @@ import (
 //go:embed fields.txt
 var fieldsTxt string
 
-func implementedFields() map[string]bool {
+func implementedFields() (map[string]bool, error) { return parseFields(fieldsTxt) }
+
+// parseFields reads fields.txt, and fails on a line listed twice: the file
+// is merged as a union of both sides' lines (.gitattributes), so two
+// branches adding the same field leave a duplicate to remove, never a
+// conflict.
+func parseFields(txt string) (map[string]bool, error) {
 	implemented := map[string]bool{}
-	for line := range strings.Lines(fieldsTxt) {
+	var dup []string
+	for line := range strings.Lines(txt) {
 		line = strings.TrimSpace(line)
-		if line != "" && !strings.HasPrefix(line, "#") {
-			implemented[line] = true
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
 		}
+		if implemented[line] {
+			dup = append(dup, line)
+		}
+		implemented[line] = true
 	}
-	return implemented
+	if len(dup) > 0 {
+		return nil, fmt.Errorf("%w: %s", ErrDuplicateField, strings.Join(dup, ", "))
+	}
+	return implemented, nil
 }
 
 // checkFields fails if an implemented field isn't an object type's field in

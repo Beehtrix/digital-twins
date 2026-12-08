@@ -29,8 +29,10 @@ var running string
 // (shards.go) names itself, and this package's own tests, the whole-suite
 // checks, name no shard (""). It caps the Ps, and opens and closes the
 // meters: the cell recorder for the mutation harness, and the request
-// counter (docs/mutation.md), which each package writes for itself.
-func Main(m *testing.M, shard string) {
+// counter (docs/mutation.md), which each package writes for itself. Each
+// of after runs once the tests have passed, as a check of the whole run
+// (this package's: every write was sent, main_test.go).
+func Main(m *testing.M, shard string, after ...func() error) {
 	if runtime.GOMAXPROCS(0) > maxProcs {
 		runtime.GOMAXPROCS(maxProcs)
 	}
@@ -46,6 +48,14 @@ func Main(m *testing.M, shard string) {
 		os.Exit(1)
 	}
 	code := m.Run()
+	if code == 0 {
+		for _, check := range after {
+			if err := check(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				code = 1
+			}
+		}
+	}
 	for _, err := range []error{closeCells(), writeStats()} {
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)

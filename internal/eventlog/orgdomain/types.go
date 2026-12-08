@@ -155,6 +155,23 @@ func CheckNewRepoName(name string) error {
 	return nil
 }
 
+// ErrVisibilityNotModelled is a visibility asked for at creation that the
+// twin can't create: internal (an enterprise's, a known gap), or one GitHub
+// doesn't have. Both APIs answer "not implemented" rather than guess.
+var ErrVisibilityNotModelled = errors.New("a repository visibility the twin doesn't model")
+
+// NewRepoVisibility is the rule REST's creates and GraphQL's
+// createRepository share for the visibility a caller asks for, in either
+// API's spelling (REST's "private", GraphQL's PRIVATE): Public, Private, or
+// ErrVisibilityNotModelled.
+func NewRepoVisibility(asked string) (Visibility, error) {
+	v := Visibility(fold(asked))
+	if !v.valid() {
+		return "", fmt.Errorf("%w: %q", ErrVisibilityNotModelled, asked)
+	}
+	return v, nil
+}
+
 // SplitRepo splits "owner/name" into its parts.
 func SplitRepo(fullName string) (owner, name string, err error) {
 	owner, name, ok := strings.Cut(fullName, "/")

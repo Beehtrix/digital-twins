@@ -57,7 +57,118 @@ func trim(src *object, later []*object, routes []route, ids []string, fields []f
 		return nil, err
 	}
 	walk(out, loosenQuery)
+	if err := stripBodyDefaults(out); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// stripBodyDefaults drops `default` from every schema a request body
+// reaches, inline or through a $ref. ogen's decoder fills a property the
+// body left out with its default, so a handler couldn't tell "sent the
+// default" from "not sent", and a PATCH would set every defaulted property
+// it didn't mention (repos/update has has_issues: true, private: false and
+// more). Without it an optional property is unset unless sent, and a create
+// handler applies GitHub's default itself, by name. A response schema's
+// defaults are already gone (tidyProperty).
+func stripBodyDefaults(spec *object) error {
+	components, err := spec.child("components")
+	if err != nil {
+		return err
+	}
+	paths, err := spec.child("paths")
+	if err != nil {
+		return err
+	}
+	st := &defaultStripper{seen: map[*object]bool{}}
+	walk(paths, func(o *object) {
+		if rb, err := o.child("requestBody"); err == nil {
+			st.body(rb)
+		}
+	})
+	for len(st.queue) > 0 {
+		ref := st.queue[0]
+		st.queue = st.queue[1:]
+		section, name, err := splitRef(ref)
+		if err != nil {
+			return err
+		}
+		sec, err := components.child(section)
+		if err != nil {
+			return fmt.Errorf("%s: %w", ref, err)
+		}
+		target, err := sec.child(name)
+		if err != nil {
+			return fmt.Errorf("%s: %w", ref, err)
+		}
+		if section == "requestBodies" {
+			st.body(target)
+		} else {
+			st.schema(target)
+		}
+	}
+	return nil
+}
+
+// defaultStripper drops defaults schema by schema (stripBodyDefaults),
+// queueing the components a $ref names.
+type defaultStripper struct {
+	seen  map[*object]bool
+	queue []string
+}
+
+// body strips the schemas of a request body's media types.
+func (st *defaultStripper) body(rb *object) {
+	if ref := rb.str("$ref"); ref != "" {
+		st.queue = append(st.queue, ref)
+		return
+	}
+	content, err := rb.child("content")
+	if err != nil {
+		return
+	}
+	for _, mt := range content.keys {
+		if m, err := content.child(mt); err == nil {
+			if s, err := m.child("schema"); err == nil {
+				st.schema(s)
+			}
+		}
+	}
+}
+
+// schema strips a schema and every schema inside it: its properties (not
+// the properties map itself, where "default" could be a property's name),
+// items, additionalProperties, not, and the branches of allOf, anyOf and
+// oneOf.
+func (st *defaultStripper) schema(s *object) {
+	if s == nil || st.seen[s] {
+		return
+	}
+	st.seen[s] = true
+	s.del("default")
+	if ref := s.str("$ref"); ref != "" {
+		st.queue = append(st.queue, ref)
+	}
+	if props, err := s.child("properties"); err == nil {
+		for _, k := range props.keys {
+			if p, err := props.child(k); err == nil {
+				st.schema(p)
+			}
+		}
+	}
+	for _, k := range []string{"items", "additionalProperties", "not"} {
+		if c, err := s.child(k); err == nil {
+			st.schema(c)
+		}
+	}
+	for _, k := range []string{"allOf", "anyOf", "oneOf"} {
+		list, _ := s.vals[k].([]any)
+		for _, e := range list {
+			if o, ok := e.(*object); ok {
+				st.schema(o)
+			}
+		}
+	}
 }
 
 // applyFields cuts each listed schema down to the properties the twin serves,

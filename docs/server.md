@@ -40,7 +40,7 @@ gh auth status --hostname github.localhost
 - **Clones.** `gh repo clone` runs `git clone http://github.localhost/<owner>/<repo>.git`, which git sends through `http_proxy` (lowercase: curl ignores `HTTP_PROXY`). gh's credential helper answers only for `https`, so a private clone needs the token in git's URL, as Basic's password ([git](git.md)): `git config --global url."http://x-access-token:$GH_TOKEN@github.localhost/".insteadOf http://github.localhost/`.
 - An installation token (`fake-token-acme-reader-installation`) works for repository reads, but `gh auth status` and `gh repo list` with no owner read `viewer`, which GitHub refuses an installation (`Resource not accessible by integration`), so gh calls the token invalid.
 
-What works, from `cmd/github-twin/gh_test.go`, which runs the pinned gh (`mise.toml`) as every base-world viewer and checks each outcome, against the twin's REST API where it can:
+What works, from `cmd/github-twin/gh_test.go`, which runs the pinned gh (`mise.toml`; found as `TWIN_GH`, else `mise which gh`, else on `PATH`, and refused at another version) as every base-world viewer and checks each outcome, against the twin's REST API where it can:
 
 | Command | Against the twin |
 | --- | --- |

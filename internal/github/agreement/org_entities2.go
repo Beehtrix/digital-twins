@@ -206,8 +206,34 @@ func repository() entity {
 		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
 			return gqlOne(c, v, gqlRepoRoot(s), repoDetailCols)
 		},
-		differences: append(viewerPermissionDifferences(), mergeSettingsBelowPush, anonymousCloneToken),
+		differences: append(viewerPermissionDifferences(), mergeSettingsBelowPush, anonymousCloneToken, emptyRepoDefaultBranch),
 	}
+}
+
+// emptyRepoDefaultBranch: an empty repository (one created without
+// auto_init, which the base world has none of; the writes tests make one)
+// has no default branch ref for GraphQL to point at, so defaultBranchRef is
+// null (captured: new-repos 013, isEmpty true), where REST names the branch
+// it will have. Only where GraphQL's is null and GraphQL says the repository
+// is empty; optional, since the base world never shows it.
+var emptyRepoDefaultBranch = optional(dropFor("an empty repository has no defaultBranchRef on GraphQL (captured: new-repos 013), where REST names the branch it will have. Only where GraphQL's is null and the repository is empty.",
+	func(x situation, rest, gql *result) bool {
+		if rest.outcome != answered || gql.outcome != answered {
+			return false
+		}
+		for _, f := range gql.rows {
+			if f["default_branch"] != nil {
+				return false
+			}
+		}
+		g := x.cl.graphql(x.gqlViewer, `{ `+gqlRepoRoot(x.subject)+` { isEmpty } }`)
+		return obj(g.data["repository"])["isEmpty"] == true
+	}, "default_branch"))
+
+// optional marks a difference that needs a change to the base world to show.
+func optional(d difference) difference {
+	d.optional = true
+	return d
 }
 
 // mergeSettings are the merge methods and the other merge settings, which

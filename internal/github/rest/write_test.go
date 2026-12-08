@@ -98,6 +98,63 @@ func TestCreateInOrg(t *testing.T) {
 	}
 }
 
+// TestCreateBodyDefaults: the generated decoder fills no default (the
+// generator strips them from request bodies), so the event records the
+// flags the body sent, the default included, and none it didn't; a flag the
+// twin doesn't model, sent as GitHub's default, asks for nothing.
+func TestCreateBodyDefaults(t *testing.T) {
+	f := newBase(t)
+	var r reply
+	twintest.WantAppended(t, f.tw, func() {
+		r = f.send(http.MethodPost, world.Owner, "/orgs/acme/repos", `{"name":"sent","has_issues":true,"has_wiki":true,"allow_merge_commit":true,"has_downloads":true}`)
+	}, twintest.Want{Actor: world.Owner, Payload: orgdomain.RepoCreated{
+		Owner: "acme", Name: "sent", Visibility: orgdomain.Public, HasIssues: new(true), HasWiki: new(true),
+	}})
+	wantStatus(t, r, http.StatusCreated, "")
+	twintest.WantAppended(t, f.tw, func() {
+		r = f.send(http.MethodPost, world.Owner, "/orgs/acme/repos", `{"name":"unsent"}`)
+	}, twintest.Want{Actor: world.Owner, Payload: orgdomain.RepoCreated{Owner: "acme", Name: "unsent", Visibility: orgdomain.Public}})
+	wantStatus(t, r, http.StatusCreated, "")
+	body := r.object(t)
+	if body["has_issues"] != true || body["has_projects"] != true || body["has_wiki"] != true || body["is_template"] != false {
+		t.Errorf("GitHub's defaults, applied: %s", r.Raw)
+	}
+}
+
+// TestEveryWritePassesTheWriteGate: every write operation served refuses
+// an App's bot with the integration 403 and appends nothing, so the one
+// gate (writeGate, auth.MayWrite) is where card 081 gives Apps their
+// permissions. A new write that skips the gate fails here, and command
+// refuses to append for it (errUngated).
+func TestEveryWritePassesTheWriteGate(t *testing.T) {
+	f := newBase(t)
+	// The gate comes before any lookup, so a parameter left as its
+	// template still reaches it; the body only has to pass the generated
+	// decoder, which runs first: a write whose body requires more than a
+	// name gets its own here.
+	params := strings.NewReplacer("{org}", "acme", "{owner}", "acme", "{repo}", "api", "{username}", "dave", "{invitation_id}", "1")
+	bodies := map[string]string{}
+	n := 0
+	for _, op := range operations {
+		if !op.generated || op.method == http.MethodGet || op.method == http.MethodHead {
+			continue
+		}
+		n++
+		t.Run(op.id, func(t *testing.T) {
+			body, ok := bodies[op.id]
+			if !ok && op.method != http.MethodDelete {
+				body = `{"name":"x"}`
+			}
+			var r reply
+			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(op.method, world.AppBot, params.Replace(op.path), body) })
+			wantStatus(t, r, http.StatusForbidden, "Resource not accessible by integration")
+		})
+	}
+	if n == 0 {
+		t.Fatal("no write operation is served")
+	}
+}
+
 // TestCreateRefusals: every refusal appends nothing and leaves the clock.
 func TestCreateRefusals(t *testing.T) {
 	f := newBase(t)
@@ -121,6 +178,7 @@ func TestCreateRefusals(t *testing.T) {
 		{"a name GitHub rewrites", world.Owner, "/orgs/acme/repos", `{"name":"my repo"}`, http.StatusNotImplemented, ""},
 		{"a template", world.Owner, "/orgs/acme/repos", `{"name":"x","license_template":"mit"}`, http.StatusNotImplemented, ""},
 		{"a merge setting off its default", world.Owner, "/orgs/acme/repos", `{"name":"x","allow_merge_commit":false}`, http.StatusNotImplemented, ""},
+		{"internal visibility", world.Owner, "/orgs/acme/repos", `{"name":"x","visibility":"internal"}`, http.StatusNotImplemented, ""},
 		{"the owner's name taken in the user's account", "frank", "/user/repos", `{"name":"dotfiles"}`, http.StatusUnprocessableEntity, msgCreateFailed},
 	}
 	for _, c := range cases {

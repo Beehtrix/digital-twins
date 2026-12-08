@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity"
 )
 
 // The coverage checks make "every entity in domain.md is compared" a test:
@@ -14,7 +16,9 @@ import (
 // with the reason it isn't. Adding an operation or a field without teaching
 // the agreement tests about it fails.
 
-// restUnmatched are served operations no entity compares, and why.
+// restUnmatched are served operations no entity compares, and why. A write
+// (fidelity's WriteEffects) needs no line: a writes test sends it and reads
+// back what it did, which everyWriteSent (main_test.go) checks.
 var restUnmatched = []reasoned{
 	{"meta/get", "a pinned constant (TestMetaIsPinnedFromTheCapture in internal/github/rest); GraphQL's Query.meta is not implemented"},
 	{"meta/get-all-versions", "REST only: API versions from the clock, tested by TestVersions in internal/github/rest"},
@@ -36,27 +40,14 @@ var restUnmatched = []reasoned{
 	{"users/get-context-for-user", "GraphQL's User.hovercard is not implemented; REST only, tested by TestHovercard in internal/github/rest"},
 	{"users/list-emails-for-authenticated-user", "GraphQL serves no user's addresses (its UserEmailMetadata is SAML and SCIM's, Enterprise Cloud); tested by TestEmails in internal/github/rest"},
 	{"users/list-public-emails-for-authenticated-user", "GraphQL serves no user's addresses; tested by TestEmails in internal/github/rest"},
-	{"repos/create-in-org", "a write: TestWritesReadBackAcrossAPIs reads what it makes back through GraphQL; entities compare reads"},
-	{"repos/create-for-authenticated-user", "a write: as repos/create-in-org; Mutation.createRepository is GraphQL's, read back through REST by the same test"},
-	{"repos/delete", "a write: TestWritesReadBackAcrossAPIs checks both APIs hide what it deletes"},
-	{"repos/add-collaborator", "a write: TestCollaboratorWritesReadBackAcrossAPIs reads the grants it makes back through GraphQL"},
-	{"repos/remove-collaborator", "a write: as repos/add-collaborator"},
-	{"repos/accept-invitation-for-authenticated-user", "a write: as repos/add-collaborator, the grant an accepted invitation makes"},
-	{"repos/update-invitation", "a write to an invitation, which GraphQL doesn't serve (card 065); tested by TestInvitationLifecycle in internal/github/rest"},
-	{"repos/delete-invitation", "a write to an invitation, which GraphQL doesn't serve; tested by TestInvitationLifecycle in internal/github/rest"},
-	{"repos/decline-invitation-for-authenticated-user", "a write to an invitation, which GraphQL doesn't serve; tested by TestInvitationLifecycle in internal/github/rest"},
 	{"teams/get-membership-for-user-in-org", "one user of the list the team members entity compares, with REST's owner-is-maintainer rule; tested by TestTeamMembership in internal/github/rest"},
 	{"teams/check-permissions-for-repo-in-org", "a status with no body (204 or 404), from the team's and its parents' grants; tested by TestTeamRepoPermission in internal/github/rest"},
 	{"teams/list-pending-invitations-in-org", "GraphQL's Team.invitations isn't served; empty until card 076's invitations carry teams (TestTeamInvitations in internal/github/rest)"},
 	{"orgs/list-invitation-teams", "GraphQL serves no invitation's teams; empty until card 076 (TestTeamInvitations in internal/github/rest)"},
 	{"orgs/list-blocked-users", "GraphQL serves no blocks (milestone 1 has no block fields); tested by TestOrgBlocks in internal/github/rest"},
 	{"orgs/check-blocked-user", "a status with no body (204 or 404); GraphQL serves no blocks (TestOrgBlocks)"},
-	{"orgs/block-user", "a write: TestBlocksReadBackAcrossAPIs checks both APIs hide what the block takes"},
-	{"orgs/unblock-user", "a write with nothing to compare: GraphQL serves no blocks (TestOrgBlocks)"},
 	{"users/list-blocked-by-authenticated-user", "GraphQL serves no blocks; tested by TestUserBlocks in internal/github/rest"},
 	{"users/check-blocked", "a status with no body (204 or 404); GraphQL serves no blocks (TestUserBlocks)"},
-	{"users/block", "a write: TestBlocksReadBackAcrossAPIs checks both APIs hide what the block takes"},
-	{"users/unblock", "a write with nothing to compare: GraphQL serves no blocks (TestUserBlocks)"},
 	{"users/list-public-ssh-keys-for-authenticated-user", "needs read:public_key, which no base-world token has (the 404 is captured); a user's keys are compared by the user public keys entity, and the viewer's list is tested by TestKeys in internal/github/rest"},
 	{"users/get-public-ssh-key-for-authenticated-user", "needs read:public_key, which no base-world token has; GraphQL finds a key by node ID only; tested by TestKeys in internal/github/rest"},
 	{"users/list-ssh-signing-keys-for-authenticated-user", "GraphQL serves no signing keys (User.publicKeys are authentication keys); tested by TestKeys in internal/github/rest"},
@@ -148,6 +139,12 @@ func TestEveryServedOperationIsCompared(t *testing.T) {
 	served := map[string]bool{}
 	for _, op := range readList(t, "../rest/operations.txt") {
 		served[op] = true
+		if _, write := fidelity.WriteEffects[op]; write {
+			if declared(restUnmatched, op) {
+				t.Errorf("%s is a write, which needs no restUnmatched line (everyWriteSent checks a writes test sends it)", op)
+			}
+			continue
+		}
 		if !compared[op] && !declared(restUnmatched, op) {
 			t.Errorf("REST operation %s is served but no entity compares it: add one (docs/api-agreement.md)", op)
 		}

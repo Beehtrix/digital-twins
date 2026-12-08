@@ -56,7 +56,7 @@ func (r *Resolver) Repository() exec.RepositoryResolver { return repositoryResol
 
 func viewerOf(ctx context.Context) orgproj.Viewer { return auth.ViewerFrom(ctx) }
 
-func isBot(v orgproj.Viewer) bool { return strings.HasSuffix(string(v), orgdomain.BotSuffix) }
+func isBot(v orgproj.Viewer) bool { return auth.IsBot(v) }
 
 // fail turns an error from the reader into the error GraphQL answers with.
 // notFoundMsg is GitHub's NOT_FOUND text for the thing asked for; it is always
