@@ -133,7 +133,7 @@ func TestRepresentationFields(t *testing.T) {
 	// Only an owner gets the validity checks flag (captured: org-users).
 	check("organization-full, owner", f.get(owen, "/orgs/acme").object(t), append(slices.Clone(orgMember), "secret_scanning_validity_checks_enabled"))
 	check("minimal-repository", f.get(owen, "/orgs/acme/repos").list(t)[0], withPerms)
-	check("minimal-repository, anonymous", f.get(anon, "/orgs/acme/repos").list(t)[0], repo)
+	check("minimal-repository, anonymous", f.get(anon, "/orgs/acme/repos").list(t)[0], withPerms)
 	check("repository", f.get(alice, "/user/repos").list(t)[0], withPerms)
 	check("full-repository", f.get(owen, "/repos/acme/api").object(t), full)
 	check("full-repository, reader", f.get(erin, "/repos/acme/api").object(t), append(slices.Clone(withPerms), "organization"))

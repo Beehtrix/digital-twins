@@ -22,11 +22,11 @@ Every field in [`fields.txt`](../internal/github/graphql/fields.txt), nothing el
 | Type | Fields |
 | --- | --- |
 | `Query` | `viewer`, `organization`, `user`, `repositoryOwner`, `repository`, `node`, `nodes` |
-| `Organization` | `id`, `databaseId`, `login`, `name`, `description`, `email`, `location`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `archivedAt`, `viewerIsAMember`, `viewerCanAdminister`, `requiresTwoFactorAuthentication`, `membersCanForkPrivateRepositories`, `repositories`, `membersWithRole`, `pendingMembers` |
+| `Organization` | `id`, `databaseId`, `login`, `name`, `description`, `email`, `location`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `archivedAt`, `viewerIsAMember`, `viewerCanAdminister`, `requiresTwoFactorAuthentication`, `membersCanForkPrivateRepositories`, `repositories`, `repository(name)`, `membersWithRole`, `pendingMembers`, and from card 065 `websiteUrl`, `twitterUsername`, `descriptionHTML`, `isVerified`, `webCommitSignoffRequired`, `viewerCanCreateRepositories`, `viewerCanCreateTeams`, `newTeamUrl`, `teamsUrl`, `projectsUrl` and their `*ResourcePath`, `ipAllowListEnabledSetting`, `ipAllowListForInstalledAppsEnabledSetting`, `notificationDeliveryRestrictionEnabledSetting` |
 | `User` | `id`, `databaseId`, `login`, `name`, `email`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `isSiteAdmin`, `repositories`, `organizations` |
 | `Bot` | `id`, `databaseId`, `login`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt` |
 | `Repository` | `id`, `databaseId`, `fullDatabaseId`, `name`, `nameWithOwner`, `owner`, `visibility`, `isPrivate`, `description`, `homepageUrl`, `isFork`, `parent`, `forkCount`, `forks`, `isArchived`, `isDisabled`, `isEmpty`, `isTemplate`, `defaultBranchRef { name }`, the five `has*Enabled`, `createdAt`, `updatedAt`, `pushedAt`, `url`, `resourcePath`, `sshUrl`, `viewerPermission`, `viewerCanAdminister`, `collaborators`, and for gh (card 041) `stargazerCount`, `mergeCommitAllowed`, `rebaseMergeAllowed`, `squashMergeAllowed` |
-| Connections | `edges`, `nodes`, `pageInfo`, `totalCount`, and each edge's `cursor`, `node` (`role` on a member, `permission` and `permissionSources` on a collaborator) |
+| Connections | `edges`, `nodes`, `pageInfo`, `totalCount`, and each edge's `cursor`, `node` (`role` and `hasTwoFactorEnabled` on a member, `permission` and `permissionSources` on a collaborator) |
 | `PermissionSource` | `permission`, `source` (the `Organization` or the `Repository`) |
 
 Implement a type's non-null fields together: one unimplemented non-null field nulls its parent. `Organization.membersCanForkPrivateRepositories` is non-null and owner-only, so it nulls the organisation for everyone else, as on GitHub.
@@ -35,7 +35,19 @@ Two fields are constants, on purpose: `User.isSiteAdmin` is always false and `Or
 
 Card 041 adds three more, for gh, in the same way: `stargazerCount` is 0 (nothing stars a repository; REST's `stargazers_count` agrees), and `mergeCommitAllowed`, `rebaseMergeAllowed` and `squashMergeAllowed` are true, GitHub's defaults (`orgproj.Repo.MergeMethods`: REST showed all three true on every repository a persona with push read, captured; no event changes them). GraphQL gives them to every viewer who can read the repository (believed: `gh repo clone` reads them and works for anyone who can read). REST's `allow_merge_commit`, `allow_squash_merge` and `allow_rebase_merge` are served from the same method, but only to a viewer with push, as GitHub does (captured). The agreement tests declare that difference. The rest of REST's merge group isn't served (card [066](../tasks/ready/066-settings-fields.md)). `TestNoMergeMethodCause` fails when an event could star a repository or change its merge methods.
 
-Not served: `hasTwoFactorEnabled` (nothing models two-factor per user), `avatarUrl` beyond `size`, `Ref` beyond `name`, `Organization.repository(name:)`, `orderBy` on `organizations`, the `STARGAZERS` order, `isLocked`.
+Card 065's fields, all believed (no capture asked for them):
+
+- `websiteUrl` and `twitterUsername` are null and `isVerified` false, as REST's `blog`, `twitter_username` and `is_verified` (the agreement suite compares them); `webCommitSignoffRequired` is false, GitHub's default. No event sets any of them; REST's `TestConstantsNameTheirLimit` guards the event list.
+- `descriptionHTML` is null with no description, else the description HTML-escaped in a `<div>`, as GitHub renders a profile's text. GitHub also links mentions, URLs and references and renders emoji, which the twin doesn't, so a description holding `@`, `#`, `:`, `/`, `<`, `>`, `&` or `www.`, or an empty one, is `NOT_IMPLEMENTED`.
+- `viewerCanCreateRepositories`: an owner, or a member when `members_can_create_repositories` is on. `viewerCanCreateTeams`: any member (GitHub's "members can create teams" is on by default and no cause turns it off until teams, card 070).
+- `newTeamUrl`, `teamsUrl` and `projectsUrl` are `https://github.com/orgs/<login>/new-team`, `/teams` and `/projects`.
+- The IP allow list and notification restriction settings are `DISABLED`, their only value on the Free plan, and owner-only like the other settings (`FORBIDDEN` to anyone else).
+- `repository(name:)` is `Query.repository` for the organisation's login: one the viewer can't read is `NOT_FOUND`.
+- `OrganizationMemberEdge.hasTwoFactorEnabled` is the member's two-factor state (`user_two_factor_set`; SMS counts as on) to an owner, and null to anyone else, as the schema allows ("null if information is not available to viewer"; which viewers is taken from REST's owner-only `2fa_*` filters).
+
+The organisation invitation types (`OrganizationInvitation`, `RepositoryInvitation`) aren't reachable from anything the twin serves: the schema reaches them only from `Team.invitations`, enterprises, the audit log and SAML identities, so they wait for teams.
+
+Not served: `avatarUrl` beyond `size`, `Ref` beyond `name`, `orderBy` on `organizations`, the `STARGAZERS` order, `isLocked`.
 
 ## The viewer
 

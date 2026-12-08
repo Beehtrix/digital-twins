@@ -41,6 +41,24 @@ Organization.viewerCanAdminister
 Organization.repositories
 Organization.membersWithRole
 Organization.pendingMembers
+# Card 065
+Organization.repository
+Organization.websiteUrl
+Organization.twitterUsername
+Organization.descriptionHTML
+Organization.isVerified
+Organization.webCommitSignoffRequired
+Organization.viewerCanCreateRepositories
+Organization.viewerCanCreateTeams
+Organization.newTeamUrl
+Organization.newTeamResourcePath
+Organization.teamsUrl
+Organization.teamsResourcePath
+Organization.projectsUrl
+Organization.projectsResourcePath
+Organization.ipAllowListEnabledSetting
+Organization.ipAllowListForInstalledAppsEnabledSetting
+Organization.notificationDeliveryRestrictionEnabledSetting
 
 # User
 User.id
@@ -131,6 +149,7 @@ OrganizationMemberConnection.totalCount
 OrganizationMemberEdge.cursor
 OrganizationMemberEdge.node
 OrganizationMemberEdge.role
+OrganizationMemberEdge.hasTwoFactorEnabled
 UserConnection.edges
 UserConnection.nodes
 UserConnection.pageInfo

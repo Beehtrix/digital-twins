@@ -49,6 +49,13 @@ func (u *User) At(t time.Time) *User {
 	return u
 }
 
+// TwoFactor has the user set their two-factor authentication method.
+func (u *User) TwoFactor(method orgdomain.TwoFactor) *User {
+	u.w.settle()
+	u.w.emit(u.login, orgdomain.UserTwoFactorSet{Login: u.login, Method: method})
+	return u
+}
+
 // Token has the user issue themselves a classic token with the given OAuth
 // scopes, none if none are given, so a request that presents it acts as them
 // (docs/server.md). Tokens are fixtures, never real credentials.

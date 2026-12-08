@@ -201,7 +201,7 @@ GraphQL: the 19 mutations are in `org-writes.sh` (repository create, update, arc
 **Next batch**, in order:
 
 1. Wait until the invitation limit clears (about 24 hours after 2026-12-03 14:15Z; check with `gh api -X PUT /orgs/ghtwin-lab/memberships/ghtwin-alpha -f role=member` as admin), then restore the org ([test-org.md](test-org.md#leftovers)).
-2. Run `scripts/capture/org-writes.sh` (it checks the org first), and add its scenario to `Scenarios()` with a lab chapter: acts for the repository and membership writes it tells (`RepoCreated`, `RepoSettingsChanged`, `RepoArchived`, `RepoVisibilityChanged`, `CollaboratorAdded`, `CollaboratorRemoved`, `RepoDeleted`, `MemberRoleChanged`, `MembershipPublicised`) at the responses' `Date`s, and declare what the twin has no event for (teams, topics, stars, subscriptions, follows) under `causeM1`.
+2. Run `scripts/capture/org-writes.sh` (it checks the org first), and add its scenario to `Scenarios()` with a lab chapter: acts for the repository and membership writes it tells (`RepoCreated`, `RepoSettingsChanged`, `RepoArchived`, `RepoVisibilityChanged`, `CollaboratorAdded`, `CollaboratorRemoved`, `RepoDeleted`, `MemberRoleChanged`, `MembershipPublicised`) at the responses' `Date`s, and declare what the twin has no event for (teams, topics, stars, subscriptions, follows) under a cause that names the card modelling it.
 3. Capture the App viewers (`reader-app`, `writer-app` when card 046 exists), the delta and outsider personas, and the invitation lifecycle.
 4. Fix the normaliser so the small numbers in requests aren't IDs (card [063](../tasks/done/063-milestone-one-replay-causes.md)).
 

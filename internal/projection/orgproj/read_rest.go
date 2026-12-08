@@ -68,7 +68,9 @@ func (r *Reader) canSeeConcealed(ctx context.Context, v Viewer, o Org) (bool, er
 // Membership is a user's membership of an organisation, as the viewer may
 // see it. Observed 2026-11-29: a member or an owner gets the membership of
 // any user (404 for one with none, pending ones included); a non-member gets
-// 403 for any user that exists, and 404 for one that doesn't. An unknown
+// 403 for any user that exists but themselves, and 404 for one that doesn't.
+// A pending invitee may read their own pending membership (captured
+// 2026-12-03, org-users). An unknown
 // organisation is ErrNotFound, and so is an unknown user.
 func (r *Reader) Membership(ctx context.Context, v Viewer, org, user string) (Membership, error) {
 	o, err := r.Org(ctx, v, org)
@@ -83,7 +85,10 @@ func (r *Reader) Membership(ctx context.Context, v Viewer, org, user string) (Me
 	if err != nil {
 		return Membership{}, err
 	}
-	if !sees {
+	// Anyone may read their own membership, pending included (captured
+	// 2026-12-03, org-users: charlie, a pending invitee, gets state
+	// "pending"), as with CheckMember.
+	if !sees && key(string(v)) != key(user) {
 		return Membership{}, fmt.Errorf("%w: membership of %q in %q", ErrForbidden, user, org)
 	}
 	ms, err := r.memberships(ctx, `m.org_id = ? AND m.user_id = ?`, o.ID, u.ID)
@@ -289,8 +294,9 @@ func (r *Reader) Invitations(ctx context.Context, v Viewer, org string, role org
 // OutsideCollaborators lists the users with a direct grant on a repository of
 // the organisation who aren't active members, ordered by user ID. Only an
 // owner may ask (observed 2026-11-29: ErrForbidden for a member and a
-// non-member). An unknown organisation is ErrNotFound.
-func (r *Reader) OutsideCollaborators(ctx context.Context, v Viewer, org string, page projection.PageArgs) (projection.Paged[Account], error) {
+// non-member). tf keeps only those the two-factor filter keeps. An unknown
+// organisation is ErrNotFound.
+func (r *Reader) OutsideCollaborators(ctx context.Context, v Viewer, org string, tf TwoFactorFilter, page projection.PageArgs) (projection.Paged[Account], error) {
 	o, err := r.Org(ctx, v, org)
 	if err != nil {
 		return projection.Paged[Account]{}, err
@@ -298,14 +304,18 @@ func (r *Reader) OutsideCollaborators(ctx context.Context, v Viewer, org string,
 	if !o.ViewerIsOwner {
 		return projection.Paged[Account]{}, fmt.Errorf("%w: outside collaborators of %q", ErrForbidden, org)
 	}
+	where := []string{
+		`a.kind = 'User'`,
+		`EXISTS (SELECT 1 FROM collaborations c JOIN repos r ON r.id = c.repo_id WHERE c.user_id = a.id AND r.owner_id = ?)`,
+		`NOT EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = ? AND m.user_id = a.id AND m.state = 'active')`,
+	}
+	if c := tf.cond(); c != "" {
+		where = append(where, c)
+	}
 	spec := projection.Spec[Account]{
 		Select: accountColumns, From: `FROM actors a`,
-		Where: []string{
-			`a.kind = 'User'`,
-			`EXISTS (SELECT 1 FROM collaborations c JOIN repos r ON r.id = c.repo_id WHERE c.user_id = a.id AND r.owner_id = ?)`,
-			`NOT EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = ? AND m.user_id = a.id AND m.state = 'active')`,
-		},
-		Args: []any{o.ID, o.ID}, ID: accountID, Page: page,
+		Where: where,
+		Args:  []any{o.ID, o.ID}, ID: accountID, Page: page,
 		Scan: func(scan func(dest ...any) error) (Account, error) { return scanAccount(scan) },
 	}
 	db, err := r.p.Read(ctx)
@@ -375,6 +385,11 @@ type ViewerRepoQuery struct {
 	// empty list matches nothing (observed 2026-11-29: REST's affiliation
 	// with no valid value lists nothing), so the caller applies the default.
 	Affiliations []Affiliation
+	// MembershipOnly keeps only the repositories the viewer reaches through
+	// an organisation's membership alone: not owned, no direct grant. It is
+	// what GET /user/repos lists with since or before (captured: org-reads
+	// 41 to 45, believed in general), and applies after Affiliations.
+	MembershipOnly bool
 }
 
 // ViewerRepos lists the repositories related to the viewer, as REST's
@@ -410,7 +425,14 @@ func (r *Reader) ViewerRepos(ctx context.Context, v Viewer, q ViewerRepoQuery) (
 	if len(conds) == 0 {
 		conds, args = []string{`0`}, nil
 	}
-	return r.listRepos(ctx, v, q.RepoQuery, []string{strings.Join(conds, ` OR `)}, args)
+	where := []string{strings.Join(conds, ` OR `)}
+	if q.MembershipOnly {
+		where = append(where, `EXISTS (SELECT 1 FROM memberships vm WHERE vm.org_id = r.owner_id
+				AND vm.user_id = `+viewer+` AND vm.state = 'active')`,
+			`NOT EXISTS (SELECT 1 FROM collaborations c WHERE c.repo_id = r.id AND c.user_id = `+viewer+`)`)
+		args = append(args, key(string(v)), key(string(v)))
+	}
+	return r.listRepos(ctx, v, q.RepoQuery, where, args)
 }
 
 // ViewerKind is the kind of account the viewer is: KindUser, KindBot, or empty

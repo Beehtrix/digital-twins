@@ -84,9 +84,13 @@ func TestCheckCollaborator(t *testing.T) { // GET .../collaborators/{user}
 		}
 	}
 	// It needs push access: a reader gets the 404 on a private repository
-	// (captured: org-reads), and on a public one too (believed).
+	// (captured: org-reads), and the list's 403 on a public one (captured for
+	// a non-member: org-users 549 and 550; believed for a member with read).
 	statuses(t, f, "/repos/acme/ops/collaborators/owen", map[string]int{alice: 204, dana: 404, erin: 404, anon: 401})
-	statuses(t, f, "/repos/acme/api/collaborators/owen", map[string]int{dana: 404, erin: 404})
+	statuses(t, f, "/repos/acme/api/collaborators/owen", map[string]int{dana: 403, erin: 403})
+	if msg, _, _ := errorOf(t, f.get(erin, "/repos/acme/api/collaborators/owen")); msg != "Must have push access to view repository collaborators." {
+		t.Errorf("403: %q", msg)
+	}
 	if msg, docs, _ := errorOf(t, f.get(dana, "/repos/acme/ops/collaborators/owen")); msg != "Not Found" ||
 		docs != "https://docs.github.com/rest/collaborators/collaborators#check-if-a-user-is-a-repository-collaborator" {
 		t.Errorf("404: %q %q", msg, docs)

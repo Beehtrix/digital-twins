@@ -27,7 +27,7 @@ The seed is generated, never edited by hand. `mise run gen` regenerates it (it r
 
 ## Organisation and repositories
 
-`acme` is a Free plan org (the plan numbers are believed), with the base permission `read`, two-factor authentication required, and members unable to create repositories, as in the test org. `owen` created it, then the members joined, and `carol` was invited.
+`acme` is a Free plan org (the plan numbers are believed), with the base permission `read`, two-factor authentication required, and members unable to create repositories, as in the test org. Every user has two-factor on (an authenticator app) but Bob, who uses SMS (`filter=2fa_insecure` lists him), and Frank and Erin, who have it off; those states are told last, so they don't move any other event's ID. `owen` created it, then the members joined, and `carol` was invited.
 
 | Repository | Visibility | Permissions | Test org stand-in |
 | --- | --- | --- | --- |

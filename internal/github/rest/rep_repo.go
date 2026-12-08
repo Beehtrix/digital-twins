@@ -19,7 +19,8 @@ import (
 // repoObj builds a repository as the viewer sees it. permissions is the
 // viewer's effective permission and is left out for an anonymous caller
 // (observed 2026-11-29: no permissions key at all, where a non-member gets
-// pull only). The fork count is every fork, visible or not.
+// pull only), but in an organisation's list (ReposListForOrg). The fork count is
+// every fork, visible or not.
 func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r orgproj.Repo) (*obj, error) {
 	forks, err := s.reader.ForkCount(ctx, r.ID)
 	if err != nil {

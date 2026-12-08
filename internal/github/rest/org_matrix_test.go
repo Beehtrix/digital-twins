@@ -145,10 +145,11 @@ func TestMembersList(t *testing.T) { // GET /orgs/{org}/members
 			t.Errorf("%s: %v, want %v", q, got, want)
 		}
 	}
-	// filter=2fa_disabled is the owner's: 422 for anyone else (observed). acme
-	// requires two-factor authentication, so nobody lacks it (captured on the
-	// lab: org-reads); 2fa_insecure is "not implemented", as the twin models
-	// no per-user two-factor state.
+	// filter=2fa_disabled is the owner's: 422 for anyone else (observed).
+	// Every member of acme has two-factor authentication (base world: nobody
+	// lacks it, as on the lab, captured: org-reads); 2fa_insecure is the
+	// members whose method is SMS (believed: GitHub's docs call SMS the
+	// insecure method), which is Bob.
 	msg, docs, _ := errorOf(t, f.get(alice, "/orgs/acme/members?filter=2fa_disabled"))
 	if f.get(alice, "/orgs/acme/members?filter=2fa_disabled").Status != 422 || msg != "Only owners can use this filter." ||
 		docs != "https://docs.github.com/v3/orgs/members/#audit-two-factor-auth" {
@@ -157,8 +158,16 @@ func TestMembersList(t *testing.T) { // GET /orgs/{org}/members
 	if got := f.get(owen, "/orgs/acme/members?filter=2fa_disabled"); got.Status != 200 || got.Raw != "[]" {
 		t.Errorf("owner with filter: %d %s", got.Status, got.Raw)
 	}
-	if got := f.get(owen, "/orgs/acme/members?filter=2fa_insecure"); got.Status != 501 {
-		t.Errorf("owner with 2fa_insecure: %d %s", got.Status, got.Raw)
+	if got := logins(t, f.get(owen, "/orgs/acme/members?filter=2fa_insecure"), "login"); !slices.Equal(got, []string{"bob"}) {
+		t.Errorf("owner with 2fa_insecure: %v", got)
+	}
+	if r := f.get(alice, "/orgs/acme/members?filter=2fa_insecure"); r.Status != 422 {
+		t.Errorf("member with 2fa_insecure: %d", r.Status)
+	}
+	// A member who turns two-factor off is listed by 2fa_disabled.
+	f.append(`{"type":"user_two_factor_set","actor":"bob","payload":{"login":"bob","method":"off"}}`)
+	if got := logins(t, f.get(owen, "/orgs/acme/members?filter=2fa_disabled"), "login"); !slices.Equal(got, []string{"bob"}) {
+		t.Errorf("after bob turns it off: %v", got)
 	}
 	if got := f.get(owen, "/orgs/acme/members?filter=2FA_DISABLED"); got.Status != 200 {
 		t.Errorf("the filter is case-sensitive (observed): %d", got.Status)
@@ -247,6 +256,11 @@ func TestMembership(t *testing.T) { // GET /orgs/{org}/memberships/{user}
 	if m["state"] != "pending" || m["role"] != "member" || m["direct_membership"] != false {
 		t.Errorf("carol: %v", m)
 	}
+	// A pending invitee may read their own membership (captured: org-users),
+	// though no one else's.
+	if m := f.get(carol, "/orgs/acme/memberships/carol"); m.Status != 200 || m.object(t)["state"] != "pending" {
+		t.Errorf("carol's own: %d %s", m.Status, m.Raw)
+	}
 	if msg, _, _ := errorOf(t, f.get(anon, "/orgs/acme/memberships/bob")); msg != "Requires authentication" {
 		t.Errorf("anonymous: %q", msg)
 	}
@@ -297,8 +311,13 @@ func TestOutsideCollaborators(t *testing.T) { // GET /orgs/{org}/outside_collabo
 	if got := f.get(owen, "/orgs/acme/outside_collaborators?filter=2fa_disabled"); got.Status != 200 || got.Raw != "[]" {
 		t.Errorf("filter: %d %s", got.Status, got.Raw)
 	}
-	if got := f.get(owen, "/orgs/acme/outside_collaborators?filter=2fa_insecure"); got.Status != 501 {
-		t.Errorf("2fa_insecure: %d", got.Status)
+	if got := f.get(owen, "/orgs/acme/outside_collaborators?filter=2fa_insecure"); got.Status != 200 || got.Raw != "[]" {
+		t.Errorf("2fa_insecure: %d %s", got.Status, got.Raw)
+	}
+	// Dave is secure; with SMS he is insecure.
+	f.append(`{"type":"user_two_factor_set","actor":"dave","payload":{"login":"dave","method":"sms"}}`)
+	if got := logins(t, f.get(owen, "/orgs/acme/outside_collaborators?filter=2fa_insecure"), "login"); !slices.Equal(got, []string{"dave"}) {
+		t.Errorf("2fa_insecure after dave's sms: %v", got)
 	}
 }
 
@@ -393,10 +412,15 @@ func TestRepositoryPermissionsObject(t *testing.T) { // REST `permissions` objec
 			t.Errorf("%v: %v", e["full_name"], p)
 		}
 	}
+	// An organisation's list gives an anonymous caller pull (captured:
+	// org-users 581); a single repository gives none.
 	for _, e := range f.get(anon, "/orgs/acme/repos").list(t) {
-		if _, ok := e["permissions"]; ok {
-			t.Errorf("anonymous: %v has permissions", e["full_name"])
+		if p := sub(t, e, "permissions"); p["pull"] != true || p["push"] != false || p["admin"] != false {
+			t.Errorf("anonymous: %v: %v", e["full_name"], p)
 		}
+	}
+	if _, ok := f.get(anon, "/repos/acme/api").object(t)["permissions"]; ok {
+		t.Error("anonymous: GET /repos/acme/api has permissions")
 	}
 }
 

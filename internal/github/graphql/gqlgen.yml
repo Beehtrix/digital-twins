@@ -38,6 +38,11 @@ models:
       pendingMembers: { resolver: true }
       requiresTwoFactorAuthentication: { resolver: true }
       membersCanForkPrivateRepositories: { resolver: true }
+      repository: { resolver: true }
+      descriptionHTML: { resolver: true }
+      ipAllowListEnabledSetting: { resolver: true }
+      ipAllowListForInstalledAppsEnabledSetting: { resolver: true }
+      notificationDeliveryRestrictionEnabledSetting: { resolver: true }
   User:
     fields:
       avatarUrl: { resolver: true }

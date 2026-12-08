@@ -160,130 +160,104 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						return
 					}
 
-				case 'r': // Prefix: "rgs/"
+				case 'r': // Prefix: "rg"
 
-					if l := len("rgs/"); len(elem) >= l && elem[0:l] == "rgs/" {
+					if l := len("rg"); len(elem) >= l && elem[0:l] == "rg" {
 						elem = elem[l:]
 					} else {
 						break
 					}
 
-					// Param: "org"
-					// Match until "/"
-					idx := strings.IndexByte(elem, '/')
-					if idx < 0 {
-						idx = len(elem)
-					}
-					args[0] = elem[:idx]
-					elem = elem[idx:]
-
 					if len(elem) == 0 {
-						switch r.Method {
-						case "GET":
-							s.handleOrgsGetRequest([1]string{
-								args[0],
-							}, elemIsEscaped, w, r)
-						default:
-							s.notAllowed(w, r, notAllowedParams{
-								allowedMethods: "GET",
-								allowedHeaders: nil,
-								acceptPost:     "",
-								acceptPatch:    "",
-							})
-						}
-
-						return
+						break
 					}
 					switch elem[0] {
-					case '/': // Prefix: "/"
+					case 'a': // Prefix: "anizations"
 
-						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+						if l := len("anizations"); len(elem) >= l && elem[0:l] == "anizations" {
 							elem = elem[l:]
 						} else {
 							break
 						}
 
 						if len(elem) == 0 {
+							// Leaf node.
+							switch r.Method {
+							case "GET":
+								s.handleOrgsListRequest([0]string{}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, notAllowedParams{
+									allowedMethods: "GET",
+									allowedHeaders: nil,
+									acceptPost:     "",
+									acceptPatch:    "",
+								})
+							}
+
+							return
+						}
+
+					case 's': // Prefix: "s/"
+
+						if l := len("s/"); len(elem) >= l && elem[0:l] == "s/" {
+							elem = elem[l:]
+						} else {
 							break
 						}
+
+						// Param: "org"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[0] = elem[:idx]
+						elem = elem[idx:]
+
+						if len(elem) == 0 {
+							switch r.Method {
+							case "GET":
+								s.handleOrgsGetRequest([1]string{
+									args[0],
+								}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, notAllowedParams{
+									allowedMethods: "GET",
+									allowedHeaders: nil,
+									acceptPost:     "",
+									acceptPatch:    "",
+								})
+							}
+
+							return
+						}
 						switch elem[0] {
-						case 'i': // Prefix: "invitations"
+						case '/': // Prefix: "/"
 
-							if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleOrgsListPendingInvitationsRequest([1]string{
-										args[0],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-
-						case 'm': // Prefix: "members"
-
-							if l := len("members"); len(elem) >= l && elem[0:l] == "members" {
-								elem = elem[l:]
-							} else {
 								break
-							}
-
-							if len(elem) == 0 {
-								switch r.Method {
-								case "GET":
-									s.handleOrgsListMembersRequest([1]string{
-										args[0],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
 							}
 							switch elem[0] {
-							case '/': // Prefix: "/"
+							case 'f': // Prefix: "failed_invitations"
 
-								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+								if l := len("failed_invitations"); len(elem) >= l && elem[0:l] == "failed_invitations" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
-								// Param: "username"
-								// Leaf parameter, slashes are prohibited
-								idx := strings.IndexByte(elem, '/')
-								if idx >= 0 {
-									break
-								}
-								args[1] = elem
-								elem = ""
-
 								if len(elem) == 0 {
 									// Leaf node.
 									switch r.Method {
 									case "GET":
-										s.handleOrgsCheckMembershipForUserRequest([2]string{
+										s.handleOrgsListFailedInvitationsRequest([1]string{
 											args[0],
-											args[1],
 										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
@@ -297,30 +271,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									return
 								}
 
-							case 'h': // Prefix: "hips/"
+							case 'i': // Prefix: "invitations"
 
-								if l := len("hips/"); len(elem) >= l && elem[0:l] == "hips/" {
+								if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
-								// Param: "username"
-								// Leaf parameter, slashes are prohibited
-								idx := strings.IndexByte(elem, '/')
-								if idx >= 0 {
-									break
-								}
-								args[1] = elem
-								elem = ""
-
 								if len(elem) == 0 {
 									// Leaf node.
 									switch r.Method {
 									case "GET":
-										s.handleOrgsGetMembershipForUserRequest([2]string{
+										s.handleOrgsListPendingInvitationsRequest([1]string{
 											args[0],
-											args[1],
 										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
@@ -334,85 +298,293 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									return
 								}
 
-							}
+							case 'm': // Prefix: "members"
 
-						case 'o': // Prefix: "outside_collaborators"
-
-							if l := len("outside_collaborators"); len(elem) >= l && elem[0:l] == "outside_collaborators" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleOrgsListOutsideCollaboratorsRequest([1]string{
-										args[0],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-
-						case 'p': // Prefix: "public_members"
-
-							if l := len("public_members"); len(elem) >= l && elem[0:l] == "public_members" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								switch r.Method {
-								case "GET":
-									s.handleOrgsListPublicMembersRequest([1]string{
-										args[0],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-							switch elem[0] {
-							case '/': // Prefix: "/"
-
-								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+								if l := len("members"); len(elem) >= l && elem[0:l] == "members" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
-								// Param: "username"
-								// Leaf parameter, slashes are prohibited
-								idx := strings.IndexByte(elem, '/')
-								if idx >= 0 {
+								if len(elem) == 0 {
+									switch r.Method {
+									case "GET":
+										s.handleOrgsListMembersRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+								switch elem[0] {
+								case '/': // Prefix: "/"
+
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "username"
+									// Leaf parameter, slashes are prohibited
+									idx := strings.IndexByte(elem, '/')
+									if idx >= 0 {
+										break
+									}
+									args[1] = elem
+									elem = ""
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch r.Method {
+										case "GET":
+											s.handleOrgsCheckMembershipForUserRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+
+								case 'h': // Prefix: "hips/"
+
+									if l := len("hips/"); len(elem) >= l && elem[0:l] == "hips/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "username"
+									// Leaf parameter, slashes are prohibited
+									idx := strings.IndexByte(elem, '/')
+									if idx >= 0 {
+										break
+									}
+									args[1] = elem
+									elem = ""
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch r.Method {
+										case "GET":
+											s.handleOrgsGetMembershipForUserRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+
+								}
+
+							case 'o': // Prefix: "o"
+
+								if l := len("o"); len(elem) >= l && elem[0:l] == "o" {
+									elem = elem[l:]
+								} else {
 									break
 								}
-								args[1] = elem
-								elem = ""
+
+								if len(elem) == 0 {
+									break
+								}
+								switch elem[0] {
+								case 'r': // Prefix: "rganization-roles"
+
+									if l := len("rganization-roles"); len(elem) >= l && elem[0:l] == "rganization-roles" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										switch r.Method {
+										case "GET":
+											s.handleOrgsListOrgRolesRequest([1]string{
+												args[0],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
+
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										// Param: "role_id"
+										// Leaf parameter, slashes are prohibited
+										idx := strings.IndexByte(elem, '/')
+										if idx >= 0 {
+											break
+										}
+										args[1] = elem
+										elem = ""
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch r.Method {
+											case "GET":
+												s.handleOrgsGetOrgRoleRequest([2]string{
+													args[0],
+													args[1],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "GET",
+													allowedHeaders: nil,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
+										}
+
+									}
+
+								case 'u': // Prefix: "utside_collaborators"
+
+									if l := len("utside_collaborators"); len(elem) >= l && elem[0:l] == "utside_collaborators" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch r.Method {
+										case "GET":
+											s.handleOrgsListOutsideCollaboratorsRequest([1]string{
+												args[0],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+
+								}
+
+							case 'p': // Prefix: "public_members"
+
+								if l := len("public_members"); len(elem) >= l && elem[0:l] == "public_members" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									switch r.Method {
+									case "GET":
+										s.handleOrgsListPublicMembersRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+								switch elem[0] {
+								case '/': // Prefix: "/"
+
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "username"
+									// Leaf parameter, slashes are prohibited
+									idx := strings.IndexByte(elem, '/')
+									if idx >= 0 {
+										break
+									}
+									args[1] = elem
+									elem = ""
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch r.Method {
+										case "GET":
+											s.handleOrgsCheckPublicMembershipForUserRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+
+								}
+
+							case 'r': // Prefix: "repos"
+
+								if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
+									elem = elem[l:]
+								} else {
+									break
+								}
 
 								if len(elem) == 0 {
 									// Leaf node.
 									switch r.Method {
 									case "GET":
-										s.handleOrgsCheckPublicMembershipForUserRequest([2]string{
+										s.handleReposListForOrgRequest([1]string{
 											args[0],
-											args[1],
 										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
@@ -426,33 +598,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									return
 								}
 
-							}
-
-						case 'r': // Prefix: "repos"
-
-							if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleReposListForOrgRequest([1]string{
-										args[0],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
 							}
 
 						}
@@ -1721,31 +1866,72 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						return
 					}
 					switch elem[0] {
-					case '/': // Prefix: "/repos"
+					case '/': // Prefix: "/"
 
-						if l := len("/repos"); len(elem) >= l && elem[0:l] == "/repos" {
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 							elem = elem[l:]
 						} else {
 							break
 						}
 
 						if len(elem) == 0 {
-							// Leaf node.
-							switch r.Method {
-							case "GET":
-								s.handleReposListForUserRequest([1]string{
-									args[0],
-								}, elemIsEscaped, w, r)
-							default:
-								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
-									acceptPost:     "",
-									acceptPatch:    "",
-								})
+							break
+						}
+						switch elem[0] {
+						case 'o': // Prefix: "orgs"
+
+							if l := len("orgs"); len(elem) >= l && elem[0:l] == "orgs" {
+								elem = elem[l:]
+							} else {
+								break
 							}
 
-							return
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "GET":
+									s.handleOrgsListForUserRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "GET",
+										allowedHeaders: nil,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+
+						case 'r': // Prefix: "repos"
+
+							if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "GET":
+									s.handleReposListForUserRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "GET",
+										allowedHeaders: nil,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+
 						}
 
 					}
@@ -2001,278 +2187,416 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						}
 					}
 
-				case 'r': // Prefix: "rgs/"
+				case 'r': // Prefix: "rg"
 
-					if l := len("rgs/"); len(elem) >= l && elem[0:l] == "rgs/" {
+					if l := len("rg"); len(elem) >= l && elem[0:l] == "rg" {
 						elem = elem[l:]
 					} else {
 						break
 					}
 
-					// Param: "org"
-					// Match until "/"
-					idx := strings.IndexByte(elem, '/')
-					if idx < 0 {
-						idx = len(elem)
-					}
-					args[0] = elem[:idx]
-					elem = elem[idx:]
-
 					if len(elem) == 0 {
-						switch method {
-						case "GET":
-							r.name = OrgsGetOperation
-							r.summary = "Get an organization"
-							r.operationID = "orgs/get"
-							r.operationGroup = ""
-							r.pathPattern = "/orgs/{org}"
-							r.args = args
-							r.count = 1
-							return r, true
-						default:
-							return
-						}
+						break
 					}
 					switch elem[0] {
-					case '/': // Prefix: "/"
+					case 'a': // Prefix: "anizations"
 
-						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+						if l := len("anizations"); len(elem) >= l && elem[0:l] == "anizations" {
 							elem = elem[l:]
 						} else {
 							break
 						}
 
 						if len(elem) == 0 {
+							// Leaf node.
+							switch method {
+							case "GET":
+								r.name = OrgsListOperation
+								r.summary = "List organizations"
+								r.operationID = "orgs/list"
+								r.operationGroup = ""
+								r.pathPattern = "/organizations"
+								r.args = args
+								r.count = 0
+								return r, true
+							default:
+								return
+							}
+						}
+
+					case 's': // Prefix: "s/"
+
+						if l := len("s/"); len(elem) >= l && elem[0:l] == "s/" {
+							elem = elem[l:]
+						} else {
 							break
 						}
+
+						// Param: "org"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[0] = elem[:idx]
+						elem = elem[idx:]
+
+						if len(elem) == 0 {
+							switch method {
+							case "GET":
+								r.name = OrgsGetOperation
+								r.summary = "Get an organization"
+								r.operationID = "orgs/get"
+								r.operationGroup = ""
+								r.pathPattern = "/orgs/{org}"
+								r.args = args
+								r.count = 1
+								return r, true
+							default:
+								return
+							}
+						}
 						switch elem[0] {
-						case 'i': // Prefix: "invitations"
+						case '/': // Prefix: "/"
 
-							if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = OrgsListPendingInvitationsOperation
-									r.summary = "List pending organization invitations"
-									r.operationID = "orgs/list-pending-invitations"
-									r.operationGroup = ""
-									r.pathPattern = "/orgs/{org}/invitations"
-									r.args = args
-									r.count = 1
-									return r, true
-								default:
-									return
-								}
-							}
-
-						case 'm': // Prefix: "members"
-
-							if l := len("members"); len(elem) >= l && elem[0:l] == "members" {
-								elem = elem[l:]
-							} else {
 								break
-							}
-
-							if len(elem) == 0 {
-								switch method {
-								case "GET":
-									r.name = OrgsListMembersOperation
-									r.summary = "List organization members"
-									r.operationID = "orgs/list-members"
-									r.operationGroup = ""
-									r.pathPattern = "/orgs/{org}/members"
-									r.args = args
-									r.count = 1
-									return r, true
-								default:
-									return
-								}
 							}
 							switch elem[0] {
-							case '/': // Prefix: "/"
+							case 'f': // Prefix: "failed_invitations"
 
-								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+								if l := len("failed_invitations"); len(elem) >= l && elem[0:l] == "failed_invitations" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
-								// Param: "username"
-								// Leaf parameter, slashes are prohibited
-								idx := strings.IndexByte(elem, '/')
-								if idx >= 0 {
-									break
-								}
-								args[1] = elem
-								elem = ""
-
 								if len(elem) == 0 {
 									// Leaf node.
 									switch method {
 									case "GET":
-										r.name = OrgsCheckMembershipForUserOperation
-										r.summary = "Check organization membership for a user"
-										r.operationID = "orgs/check-membership-for-user"
+										r.name = OrgsListFailedInvitationsOperation
+										r.summary = "List failed organization invitations"
+										r.operationID = "orgs/list-failed-invitations"
 										r.operationGroup = ""
-										r.pathPattern = "/orgs/{org}/members/{username}"
+										r.pathPattern = "/orgs/{org}/failed_invitations"
 										r.args = args
-										r.count = 2
+										r.count = 1
 										return r, true
 									default:
 										return
 									}
 								}
 
-							case 'h': // Prefix: "hips/"
+							case 'i': // Prefix: "invitations"
 
-								if l := len("hips/"); len(elem) >= l && elem[0:l] == "hips/" {
+								if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
-								// Param: "username"
-								// Leaf parameter, slashes are prohibited
-								idx := strings.IndexByte(elem, '/')
-								if idx >= 0 {
-									break
-								}
-								args[1] = elem
-								elem = ""
-
 								if len(elem) == 0 {
 									// Leaf node.
 									switch method {
 									case "GET":
-										r.name = OrgsGetMembershipForUserOperation
-										r.summary = "Get organization membership for a user"
-										r.operationID = "orgs/get-membership-for-user"
+										r.name = OrgsListPendingInvitationsOperation
+										r.summary = "List pending organization invitations"
+										r.operationID = "orgs/list-pending-invitations"
 										r.operationGroup = ""
-										r.pathPattern = "/orgs/{org}/memberships/{username}"
+										r.pathPattern = "/orgs/{org}/invitations"
 										r.args = args
-										r.count = 2
+										r.count = 1
 										return r, true
 									default:
 										return
 									}
 								}
 
-							}
+							case 'm': // Prefix: "members"
 
-						case 'o': // Prefix: "outside_collaborators"
-
-							if l := len("outside_collaborators"); len(elem) >= l && elem[0:l] == "outside_collaborators" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = OrgsListOutsideCollaboratorsOperation
-									r.summary = "List outside collaborators for an organization"
-									r.operationID = "orgs/list-outside-collaborators"
-									r.operationGroup = ""
-									r.pathPattern = "/orgs/{org}/outside_collaborators"
-									r.args = args
-									r.count = 1
-									return r, true
-								default:
-									return
-								}
-							}
-
-						case 'p': // Prefix: "public_members"
-
-							if l := len("public_members"); len(elem) >= l && elem[0:l] == "public_members" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								switch method {
-								case "GET":
-									r.name = OrgsListPublicMembersOperation
-									r.summary = "List public organization members"
-									r.operationID = "orgs/list-public-members"
-									r.operationGroup = ""
-									r.pathPattern = "/orgs/{org}/public_members"
-									r.args = args
-									r.count = 1
-									return r, true
-								default:
-									return
-								}
-							}
-							switch elem[0] {
-							case '/': // Prefix: "/"
-
-								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+								if l := len("members"); len(elem) >= l && elem[0:l] == "members" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
-								// Param: "username"
-								// Leaf parameter, slashes are prohibited
-								idx := strings.IndexByte(elem, '/')
-								if idx >= 0 {
+								if len(elem) == 0 {
+									switch method {
+									case "GET":
+										r.name = OrgsListMembersOperation
+										r.summary = "List organization members"
+										r.operationID = "orgs/list-members"
+										r.operationGroup = ""
+										r.pathPattern = "/orgs/{org}/members"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+								switch elem[0] {
+								case '/': // Prefix: "/"
+
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "username"
+									// Leaf parameter, slashes are prohibited
+									idx := strings.IndexByte(elem, '/')
+									if idx >= 0 {
+										break
+									}
+									args[1] = elem
+									elem = ""
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch method {
+										case "GET":
+											r.name = OrgsCheckMembershipForUserOperation
+											r.summary = "Check organization membership for a user"
+											r.operationID = "orgs/check-membership-for-user"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/members/{username}"
+											r.args = args
+											r.count = 2
+											return r, true
+										default:
+											return
+										}
+									}
+
+								case 'h': // Prefix: "hips/"
+
+									if l := len("hips/"); len(elem) >= l && elem[0:l] == "hips/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "username"
+									// Leaf parameter, slashes are prohibited
+									idx := strings.IndexByte(elem, '/')
+									if idx >= 0 {
+										break
+									}
+									args[1] = elem
+									elem = ""
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch method {
+										case "GET":
+											r.name = OrgsGetMembershipForUserOperation
+											r.summary = "Get organization membership for a user"
+											r.operationID = "orgs/get-membership-for-user"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/memberships/{username}"
+											r.args = args
+											r.count = 2
+											return r, true
+										default:
+											return
+										}
+									}
+
+								}
+
+							case 'o': // Prefix: "o"
+
+								if l := len("o"); len(elem) >= l && elem[0:l] == "o" {
+									elem = elem[l:]
+								} else {
 									break
 								}
-								args[1] = elem
-								elem = ""
+
+								if len(elem) == 0 {
+									break
+								}
+								switch elem[0] {
+								case 'r': // Prefix: "rganization-roles"
+
+									if l := len("rganization-roles"); len(elem) >= l && elem[0:l] == "rganization-roles" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										switch method {
+										case "GET":
+											r.name = OrgsListOrgRolesOperation
+											r.summary = "Get all organization roles for an organization"
+											r.operationID = "orgs/list-org-roles"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/organization-roles"
+											r.args = args
+											r.count = 1
+											return r, true
+										default:
+											return
+										}
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
+
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										// Param: "role_id"
+										// Leaf parameter, slashes are prohibited
+										idx := strings.IndexByte(elem, '/')
+										if idx >= 0 {
+											break
+										}
+										args[1] = elem
+										elem = ""
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch method {
+											case "GET":
+												r.name = OrgsGetOrgRoleOperation
+												r.summary = "Get an organization role"
+												r.operationID = "orgs/get-org-role"
+												r.operationGroup = ""
+												r.pathPattern = "/orgs/{org}/organization-roles/{role_id}"
+												r.args = args
+												r.count = 2
+												return r, true
+											default:
+												return
+											}
+										}
+
+									}
+
+								case 'u': // Prefix: "utside_collaborators"
+
+									if l := len("utside_collaborators"); len(elem) >= l && elem[0:l] == "utside_collaborators" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch method {
+										case "GET":
+											r.name = OrgsListOutsideCollaboratorsOperation
+											r.summary = "List outside collaborators for an organization"
+											r.operationID = "orgs/list-outside-collaborators"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/outside_collaborators"
+											r.args = args
+											r.count = 1
+											return r, true
+										default:
+											return
+										}
+									}
+
+								}
+
+							case 'p': // Prefix: "public_members"
+
+								if l := len("public_members"); len(elem) >= l && elem[0:l] == "public_members" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									switch method {
+									case "GET":
+										r.name = OrgsListPublicMembersOperation
+										r.summary = "List public organization members"
+										r.operationID = "orgs/list-public-members"
+										r.operationGroup = ""
+										r.pathPattern = "/orgs/{org}/public_members"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+								switch elem[0] {
+								case '/': // Prefix: "/"
+
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "username"
+									// Leaf parameter, slashes are prohibited
+									idx := strings.IndexByte(elem, '/')
+									if idx >= 0 {
+										break
+									}
+									args[1] = elem
+									elem = ""
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch method {
+										case "GET":
+											r.name = OrgsCheckPublicMembershipForUserOperation
+											r.summary = "Check public organization membership for a user"
+											r.operationID = "orgs/check-public-membership-for-user"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/public_members/{username}"
+											r.args = args
+											r.count = 2
+											return r, true
+										default:
+											return
+										}
+									}
+
+								}
+
+							case 'r': // Prefix: "repos"
+
+								if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
+									elem = elem[l:]
+								} else {
+									break
+								}
 
 								if len(elem) == 0 {
 									// Leaf node.
 									switch method {
 									case "GET":
-										r.name = OrgsCheckPublicMembershipForUserOperation
-										r.summary = "Check public organization membership for a user"
-										r.operationID = "orgs/check-public-membership-for-user"
+										r.name = ReposListForOrgOperation
+										r.summary = "List organization repositories"
+										r.operationID = "repos/list-for-org"
 										r.operationGroup = ""
-										r.pathPattern = "/orgs/{org}/public_members/{username}"
+										r.pathPattern = "/orgs/{org}/repos"
 										r.args = args
-										r.count = 2
+										r.count = 1
 										return r, true
 									default:
 										return
 									}
 								}
 
-							}
-
-						case 'r': // Prefix: "repos"
-
-							if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = ReposListForOrgOperation
-									r.summary = "List organization repositories"
-									r.operationID = "repos/list-for-org"
-									r.operationGroup = ""
-									r.pathPattern = "/orgs/{org}/repos"
-									r.args = args
-									r.count = 1
-									return r, true
-								default:
-									return
-								}
 							}
 
 						}
@@ -3432,29 +3756,68 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						}
 					}
 					switch elem[0] {
-					case '/': // Prefix: "/repos"
+					case '/': // Prefix: "/"
 
-						if l := len("/repos"); len(elem) >= l && elem[0:l] == "/repos" {
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 							elem = elem[l:]
 						} else {
 							break
 						}
 
 						if len(elem) == 0 {
-							// Leaf node.
-							switch method {
-							case "GET":
-								r.name = ReposListForUserOperation
-								r.summary = "List repositories for a user"
-								r.operationID = "repos/list-for-user"
-								r.operationGroup = ""
-								r.pathPattern = "/users/{username}/repos"
-								r.args = args
-								r.count = 1
-								return r, true
-							default:
-								return
+							break
+						}
+						switch elem[0] {
+						case 'o': // Prefix: "orgs"
+
+							if l := len("orgs"); len(elem) >= l && elem[0:l] == "orgs" {
+								elem = elem[l:]
+							} else {
+								break
 							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "GET":
+									r.name = OrgsListForUserOperation
+									r.summary = "List organizations for a user"
+									r.operationID = "orgs/list-for-user"
+									r.operationGroup = ""
+									r.pathPattern = "/users/{username}/orgs"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
+						case 'r': // Prefix: "repos"
+
+							if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "GET":
+									r.name = ReposListForUserOperation
+									r.summary = "List repositories for a user"
+									r.operationID = "repos/list-for-user"
+									r.operationGroup = ""
+									r.pathPattern = "/users/{username}/repos"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
 						}
 
 					}

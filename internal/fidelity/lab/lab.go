@@ -130,6 +130,7 @@ func chapters() []struct {
 		{"issues-graphql", issuesGraphQL()},
 		{"issues-rest", issuesREST()},
 		{"git-rest", gitREST()},
+		{"org-users", orgUsers()},
 	}
 }
 
@@ -382,8 +383,13 @@ func repo(name, description string, visibility orgdomain.Visibility) func(w *sto
 	}
 }
 
+// user is a persona signing up and turning on two-factor authentication
+// with an authenticator app at once (docs/test-org-setup.md: TOTP at signup).
 func user(login string) func(w *story.World) {
-	return func(w *story.World) { w.Do(login, orgdomain.UserCreated{Login: login}) }
+	return func(w *story.World) {
+		w.Do(login, orgdomain.UserCreated{Login: login})
+		w.Do(login, orgdomain.UserTwoFactorSet{Login: login, Method: orgdomain.TwoFactorSecure})
+	}
 }
 
 // bio is a persona setting its bio, by hand after signing up.

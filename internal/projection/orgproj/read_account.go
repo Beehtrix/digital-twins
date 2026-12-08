@@ -239,7 +239,7 @@ func (r *Reader) UserOrgs(ctx context.Context, v Viewer, user string, page proje
 		Select: orgColumns, From: strings.TrimSpace(orgFrom) + ` JOIN memberships m ON m.org_id = a.id`,
 		Where: []string{
 			`m.user_id = (SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`,
-			`m.state = 'active'`,
+			activeMembership,
 			`m.public = 1 OR m.user_id = ` + viewer + ` OR EXISTS (SELECT 1 FROM memberships vm
 				WHERE vm.org_id = m.org_id AND vm.user_id = ` + viewer + ` AND vm.state = 'active')`,
 		},
@@ -256,4 +256,54 @@ func (r *Reader) UserOrgs(ctx context.Context, v Viewer, user string, page proje
 		return projection.Paged[Org]{}, fmt.Errorf("list organisations: %w", err)
 	}
 	return out, nil
+}
+
+// PublicOrgs lists the organisations a user is a public, active member of,
+// ordered by the organisation's ID: what GET /users/{username}/orgs shows to
+// everyone, the user themself included (captured 2026-12-03, org-users: each
+// persona, whose membership is concealed, gets [] for their own). An unknown
+// user is ErrNotFound.
+func (r *Reader) PublicOrgs(ctx context.Context, v Viewer, user string, page projection.PageArgs) (projection.Paged[Org], error) {
+	if _, err := r.User(ctx, user); err != nil {
+		return projection.Paged[Org]{}, err
+	}
+	spec := projection.Spec[Org]{
+		Select: orgColumns, From: strings.TrimSpace(orgFrom) + ` JOIN memberships m ON m.org_id = a.id`,
+		Where: []string{
+			`m.user_id = (SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`,
+			activeMembership, `m.public = 1`,
+		},
+		SelectArgs: []any{key(string(v)), key(string(v))},
+		Args:       []any{key(user)},
+		ID:         accountID, Page: page, Scan: scanOrg,
+	}
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return projection.Paged[Org]{}, fmt.Errorf("read organisations: %w", err)
+	}
+	out, err := projection.Paginate(ctx, db, spec)
+	if err != nil {
+		return projection.Paged[Org]{}, fmt.Errorf("list public organisations: %w", err)
+	}
+	return out, nil
+}
+
+// AllOrgs is GitHub's list of every organisation, in the order of their IDs,
+// from the first with an ID above since: at most limit of them, and whether
+// there are more.
+func (r *Reader) AllOrgs(ctx context.Context, since int64, limit int) ([]Account, bool, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return nil, false, fmt.Errorf("read organisations: %w", err)
+	}
+	rows, err := queryAll(ctx, db, func(rows *sql.Rows) (Account, error) { return scanAccount(rows.Scan) },
+		`SELECT `+accountColumns+` FROM actors a WHERE a.kind = 'Organization' AND a.id > ? ORDER BY a.id LIMIT ?`,
+		since, limit+1)
+	if err != nil {
+		return nil, false, fmt.Errorf("list all organisations: %w", err)
+	}
+	if len(rows) > limit {
+		return rows[:limit], true, nil
+	}
+	return rows, false, nil
 }

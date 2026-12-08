@@ -61,6 +61,13 @@ func accountTables() []string {
 		oauth_client_id TEXT NOT NULL
 	) STRICT, WITHOUT ROWID`,
 
+		// A user's two-factor method, once they have set one (card 065); no
+		// row is 'off', a new user's state.
+		`CREATE TABLE two_factor (
+		user_id INTEGER PRIMARY KEY REFERENCES actors (id) ON DELETE NO ACTION,
+		method TEXT NOT NULL CHECK (method IN ('off', 'sms', 'secure'))
+	) STRICT`,
+
 		// Organisation-only columns.
 		`CREATE TABLE orgs (
 		actor_id INTEGER PRIMARY KEY REFERENCES actors (id) ON DELETE NO ACTION,

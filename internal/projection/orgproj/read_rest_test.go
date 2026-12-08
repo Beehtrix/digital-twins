@@ -166,14 +166,14 @@ func TestInvitationsAndOutsideCollaborators(t *testing.T) {
 		if _, err := rd.Invitations(ctx, v, "acme", "", tenRows()); !errors.Is(err, orgproj.ErrForbidden) {
 			t.Errorf("%q: %v", v, err)
 		}
-		if _, err := rd.OutsideCollaborators(ctx, v, "acme", tenRows()); !errors.Is(err, orgproj.ErrForbidden) {
+		if _, err := rd.OutsideCollaborators(ctx, v, "acme", orgproj.TwoFactorAll, tenRows()); !errors.Is(err, orgproj.ErrForbidden) {
 			t.Errorf("%q: outside collaborators: %v", v, err)
 		}
 	}
 	if _, err := rd.Invitations(ctx, "alice", "nosuchorg", "", tenRows()); !errors.Is(err, orgproj.ErrNotFound) {
 		t.Errorf("unknown org: %v", err)
 	}
-	out, err := rd.OutsideCollaborators(ctx, "alice", "acme", tenRows())
+	out, err := rd.OutsideCollaborators(ctx, "alice", "acme", orgproj.TwoFactorAll, tenRows())
 	if err != nil || !slices.Equal(pluck(out.Items, func(a orgproj.Account) string { return a.Login }), []string{"dave"}) {
 		t.Errorf("outside collaborators = %v, %v", out.Items, err)
 	}
@@ -277,7 +277,95 @@ func TestViewerRepos(t *testing.T) {
 	if got := related("dave"); !slices.Equal(got, []string{"acme/web", "dave/tools"}) {
 		t.Errorf("related to dave: %v", got)
 	}
+	// MembershipOnly (since or before): only what membership alone reaches,
+	// not a repository the viewer also collaborates on, nor their own.
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "bob", Permission: orgdomain.Write})
+	mo := func(v orgproj.Viewer) []string {
+		qq := q(owner, collab, member)
+		qq.MembershipOnly = true
+		return names(rd.ViewerRepos(ctx, v, qq))
+	}
+	if got := mo("bob"); !slices.Equal(got, []string{"acme/web"}) {
+		t.Errorf("bob, membership only: %v", got)
+	}
+	if got := mo("dave"); len(got) != 0 {
+		t.Errorf("dave, membership only: %v", got)
+	}
+}
 
+func TestOrgLists(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	w.do("dave", orgdomain.OrgCreated{Login: "dave-co"})
+	w.do(orgdomain.HarnessActor, orgdomain.OrgCreated{Login: "empty"})
+	rd := orgproj.NewReader(w.proj)
+	// AllOrgs: in ID order, after since, with whether more follow.
+	all, more, err := rd.AllOrgs(ctx, 0, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := pluck(all, func(a orgproj.Account) string { return a.Login }); !slices.Equal(got, []string{"acme", "dave-co"}) || !more {
+		t.Errorf("first two: %v, more %v", got, more)
+	}
+	rest, more, err := rd.AllOrgs(ctx, all[1].ID, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := pluck(rest, func(a orgproj.Account) string { return a.Login }); !slices.Equal(got, []string{"empty"}) || more {
+		t.Errorf("after dave-co: %v, more %v", got, more)
+	}
+	// PublicOrgs: public memberships only, whoever asks.
+	public := func(v orgproj.Viewer, user string) []string {
+		t.Helper()
+		p, err := rd.PublicOrgs(ctx, v, user, tenRows())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return pluck(p.Items, func(o orgproj.Org) string { return o.Login })
+	}
+	if got := public("bob", "bob"); len(got) != 0 {
+		t.Errorf("bob's, concealed: %v", got)
+	}
+	w.do("bob", orgdomain.MembershipPublicised{Org: "acme", Member: "bob"})
+	for _, v := range []orgproj.Viewer{"", "bob", "carol"} {
+		if got := public(v, "bob"); !slices.Equal(got, []string{"acme"}) {
+			t.Errorf("bob's as %q: %v", v, got)
+		}
+	}
+	if _, err := rd.PublicOrgs(ctx, "", "nobody", tenRows()); !errors.Is(err, orgproj.ErrNotFound) {
+		t.Errorf("unknown user: %v", err)
+	}
+}
+
+func TestMembersTwoFactor(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	rd := orgproj.NewReader(w.proj)
+	members := func(tf orgproj.TwoFactorFilter) []string {
+		t.Helper()
+		p, err := rd.MembersFiltered(ctx, "alice", "acme", "", tf, tenRows())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return pluck(p.Items, func(m orgproj.Member) string { return m.Login + ":" + string(m.TwoFactor) })
+	}
+	// No event yet: off, so disabled.
+	if got := members(orgproj.TwoFactorDisabled); !slices.Equal(got, []string{"alice:off", "bob:off"}) {
+		t.Errorf("disabled: %v", got)
+	}
+	w.do("alice", orgdomain.UserTwoFactorSet{Login: "alice", Method: orgdomain.TwoFactorSecure})
+	w.do("bob", orgdomain.UserTwoFactorSet{Login: "bob", Method: orgdomain.TwoFactorSMS})
+	for tf, want := range map[orgproj.TwoFactorFilter][]string{
+		orgproj.TwoFactorAll:      {"alice:secure", "bob:sms"},
+		orgproj.TwoFactorDisabled: nil,
+		orgproj.TwoFactorInsecure: {"bob:sms"},
+	} {
+		if got := members(tf); !slices.Equal(got, want) && (len(got) != 0 || len(want) != 0) {
+			t.Errorf("%q: %v, want %v", tf, got, want)
+		}
+	}
 }
 
 func TestInstallationRepos(t *testing.T) {

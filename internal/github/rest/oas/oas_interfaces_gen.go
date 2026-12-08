@@ -57,8 +57,16 @@ type OrgsGetMembershipForUserRes interface {
 	orgsGetMembershipForUserRes()
 }
 
+type OrgsGetOrgRoleRes interface {
+	orgsGetOrgRoleRes()
+}
+
 type OrgsGetRes interface {
 	orgsGetRes()
+}
+
+type OrgsListFailedInvitationsRes interface {
+	orgsListFailedInvitationsRes()
 }
 
 type OrgsListForAuthenticatedUserRes interface {
@@ -73,8 +81,16 @@ type OrgsListMembershipsForAuthenticatedUserRes interface {
 	orgsListMembershipsForAuthenticatedUserRes()
 }
 
+type OrgsListOrgRolesRes interface {
+	orgsListOrgRolesRes()
+}
+
 type OrgsListPendingInvitationsRes interface {
 	orgsListPendingInvitationsRes()
+}
+
+type OrgsListRes interface {
+	orgsListRes()
 }
 
 type PullsCheckIfMergedRes interface {

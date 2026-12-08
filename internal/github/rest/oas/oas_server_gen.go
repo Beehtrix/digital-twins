@@ -240,6 +240,44 @@ type Handler interface {
 	//
 	// GET /orgs/{org}/memberships/{username}
 	OrgsGetMembershipForUser(ctx context.Context, params OrgsGetMembershipForUserParams) (OrgsGetMembershipForUserRes, error)
+	// OrgsGetOrgRole implements orgs/get-org-role operation.
+	//
+	// Gets an organization role that is available to this organization. For more information on
+	// organization roles, see "[Using organization roles]."
+	//
+	// To use this endpoint, the authenticated user must be one of:
+	//
+	//  - An administrator for the organization.
+	//  - An organization member (or a member of a team) assigned a custom organization role that includes
+	//    the View organization roles (`read_organization_custom_org_role`) permission. For more
+	//    information, see "[Permissions for organization access]."
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this
+	// endpoint.
+	//
+	// [Using organization roles]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/using-organization-roles
+	// [Permissions for organization access]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/permissions-of-custom-organization-roles#permissions-for-organization-access
+	//
+	// GET /orgs/{org}/organization-roles/{role_id}
+	OrgsGetOrgRole(ctx context.Context, params OrgsGetOrgRoleParams) (OrgsGetOrgRoleRes, error)
+	// OrgsList implements orgs/list operation.
+	//
+	// Lists all organizations, in the order that they were created.
+	//
+	// 	[!NOTE] Pagination is powered exclusively by the `since` parameter. Use the [Link header] to get
+	// 	the URL for the next page of organizations.
+	//
+	// [Link header]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api#using-link-headers
+	//
+	// GET /organizations
+	OrgsList(ctx context.Context, params OrgsListParams) (OrgsListRes, error)
+	// OrgsListFailedInvitations implements orgs/list-failed-invitations operation.
+	//
+	// The return hash contains `failed_at` and `failed_reason` fields which represent the time at which
+	// the invitation failed and the reason for the failure.
+	//
+	// GET /orgs/{org}/failed_invitations
+	OrgsListFailedInvitations(ctx context.Context, params OrgsListFailedInvitationsParams) (OrgsListFailedInvitationsRes, error)
 	// OrgsListForAuthenticatedUser implements orgs/list-for-authenticated-user operation.
 	//
 	// List organizations for the authenticated user.
@@ -255,6 +293,19 @@ type Handler interface {
 	//
 	// GET /user/orgs
 	OrgsListForAuthenticatedUser(ctx context.Context, params OrgsListForAuthenticatedUserParams) (OrgsListForAuthenticatedUserRes, error)
+	// OrgsListForUser implements orgs/list-for-user operation.
+	//
+	// List [public organization memberships] for the specified user.
+	//
+	// This method only lists public memberships, regardless of authentication. If you need to fetch all of
+	// the organization memberships (public and private) for the authenticated user, use the
+	// [List organizations for the authenticated user] API instead.
+	//
+	// [public organization memberships]: https://docs.github.com/articles/publicizing-or-concealing-organization-membership
+	// [List organizations for the authenticated user]: https://docs.github.com/rest/orgs/orgs#list-organizations-for-the-authenticated-user
+	//
+	// GET /users/{username}/orgs
+	OrgsListForUser(ctx context.Context, params OrgsListForUserParams) (*OrgsListForUserOKHeaders, error)
 	// OrgsListMembers implements orgs/list-members operation.
 	//
 	// List all users who are members of an organization. If the authenticated user is also a member of
@@ -268,6 +319,26 @@ type Handler interface {
 	//
 	// GET /user/memberships/orgs
 	OrgsListMembershipsForAuthenticatedUser(ctx context.Context, params OrgsListMembershipsForAuthenticatedUserParams) (OrgsListMembershipsForAuthenticatedUserRes, error)
+	// OrgsListOrgRoles implements orgs/list-org-roles operation.
+	//
+	// Lists the organization roles available in this organization. For more information on organization
+	// roles, see "[Using organization roles]."
+	//
+	// To use this endpoint, the authenticated user must be one of:
+	//
+	//  - An administrator for the organization.
+	//  - An organization member (or a member of a team) assigned a custom organization role that includes
+	//    the View organization roles (`read_organization_custom_org_role`) permission. For more
+	//    information, see "[Permissions for organization access]."
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this
+	// endpoint.
+	//
+	// [Using organization roles]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/using-organization-roles
+	// [Permissions for organization access]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/permissions-of-custom-organization-roles#permissions-for-organization-access
+	//
+	// GET /orgs/{org}/organization-roles
+	OrgsListOrgRoles(ctx context.Context, params OrgsListOrgRolesParams) (OrgsListOrgRolesRes, error)
 	// OrgsListOutsideCollaborators implements orgs/list-outside-collaborators operation.
 	//
 	// List all users who are outside collaborators of an organization.

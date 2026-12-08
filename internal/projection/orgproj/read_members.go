@@ -13,7 +13,42 @@ import (
 type Member struct {
 	Account
 	Role orgdomain.Role
+	// TwoFactor is the member's two-factor method; who may see it is the
+	// caller's rule (an owner's, on GitHub).
+	TwoFactor orgdomain.TwoFactor
 }
+
+// TwoFactorFilter keeps people by their two-factor method: REST's
+// filter=2fa_disabled and filter=2fa_insecure. The zero value keeps
+// everyone. Who may use it is the caller's rule.
+type TwoFactorFilter string
+
+// Two-factor filters. Insecure is SMS (believed, from GitHub's docs: "members
+// with insecure 2FA methods"; SMS is the method GitHub calls less secure).
+const (
+	TwoFactorAll      TwoFactorFilter = ""
+	TwoFactorDisabled TwoFactorFilter = "2fa_disabled"
+	TwoFactorInsecure TwoFactorFilter = "2fa_insecure"
+)
+
+// twoFactorOf is a user's two-factor method; a.id is the user.
+const twoFactorOf = `COALESCE((SELECT t.method FROM two_factor t WHERE t.user_id = a.id), 'off')`
+
+// cond is the filter as a condition on a.id, or "" for none.
+func (f TwoFactorFilter) cond() string {
+	switch f {
+	case TwoFactorAll:
+		return ""
+	case TwoFactorDisabled:
+		return twoFactorOf + ` = 'off'`
+	case TwoFactorInsecure:
+		return twoFactorOf + ` = 'sms'`
+	}
+	return ""
+}
+
+// activeMembership keeps the active memberships m: not pending invitations.
+const activeMembership = `m.state = 'active'`
 
 // orgByLogin is an organisation's account ID by login, or NULL.
 const orgByLogin = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'Organization')`
@@ -40,7 +75,20 @@ func (r *Reader) MembersWithRole(ctx context.Context, v Viewer, org string, role
 	if err != nil {
 		return projection.Paged[Member]{}, err
 	}
-	return r.members(ctx, org, seeAll, role, page)
+	return r.members(ctx, org, seeAll, role, TwoFactorAll, page)
+}
+
+// MembersFiltered is MembersWithRole keeping only the members the two-factor
+// filter keeps.
+func (r *Reader) MembersFiltered(ctx context.Context, v Viewer, org string, role orgdomain.Role, tf TwoFactorFilter, page projection.PageArgs) (projection.Paged[Member], error) {
+	if err := r.requireOrg(ctx, org); err != nil {
+		return projection.Paged[Member]{}, err
+	}
+	seeAll, err := r.seesConcealedMembers(ctx, v, org)
+	if err != nil {
+		return projection.Paged[Member]{}, err
+	}
+	return r.members(ctx, org, seeAll, role, tf, page)
 }
 
 // PublicMembers lists the members who made their membership public, whoever
@@ -50,11 +98,11 @@ func (r *Reader) PublicMembers(ctx context.Context, org string, page projection.
 	if err := r.requireOrg(ctx, org); err != nil {
 		return projection.Paged[Member]{}, err
 	}
-	return r.members(ctx, org, false, "", page)
+	return r.members(ctx, org, false, "", TwoFactorAll, page)
 }
 
-func (r *Reader) members(ctx context.Context, org string, seeAll bool, role orgdomain.Role, page projection.PageArgs) (projection.Paged[Member], error) {
-	conds := []string{`m.org_id = ` + orgByLogin, `m.state = 'active'`}
+func (r *Reader) members(ctx context.Context, org string, seeAll bool, role orgdomain.Role, tf TwoFactorFilter, page projection.PageArgs) (projection.Paged[Member], error) {
+	conds := []string{`m.org_id = ` + orgByLogin, activeMembership}
 	args := []any{key(org)}
 	if !seeAll {
 		conds = append(conds, `m.public = 1`)
@@ -62,13 +110,16 @@ func (r *Reader) members(ctx context.Context, org string, seeAll bool, role orgd
 	if role != "" {
 		conds, args = append(conds, `m.role = ?`), append(args, string(role))
 	}
+	if c := tf.cond(); c != "" {
+		conds = append(conds, c)
+	}
 	spec := projection.Spec[Member]{
-		Select: accountColumns + `, m.role`, From: fromMemberUsers,
+		Select: accountColumns + `, m.role, ` + twoFactorOf, From: fromMemberUsers,
 		Where: conds, Args: args, ID: "m.user_id", Page: page,
 		Scan: func(scan func(dest ...any) error) (Member, error) {
-			var role string
-			a, err := scanAccount(scan, &role)
-			return Member{Account: a, Role: orgdomain.Role(role)}, err
+			var role, tf string
+			a, err := scanAccount(scan, &role, &tf)
+			return Member{Account: a, Role: orgdomain.Role(role), TwoFactor: orgdomain.TwoFactor(tf)}, err
 		},
 	}
 	db, err := r.p.Read(ctx)

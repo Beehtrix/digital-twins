@@ -11,6 +11,7 @@ import (
 const (
 	TypeUserCreated        eventlog.Type = "user_created"
 	TypeUserProfileChanged eventlog.Type = "user_profile_changed"
+	TypeUserTwoFactorSet   eventlog.Type = "user_two_factor_set"
 	TypeOrgCreated         eventlog.Type = "org_created"
 	TypeOrgProfileChanged  eventlog.Type = "org_profile_changed"
 	TypeOrgSettingChanged  eventlog.Type = "org_setting_changed"
@@ -74,14 +75,67 @@ func (p UserProfileChanged) check(d *Domain, ev eventlog.Event) error {
 
 func (UserProfileChanged) apply(*Domain, eventlog.Event) {}
 
+// TwoFactor is how a user signs in with a second factor, as far as GitHub's
+// member filters tell them apart: not at all, by SMS (which GitHub calls
+// insecure: GET /orgs/{org}/members?filter=2fa_insecure), or by a method it
+// doesn't (an authenticator app, a security key or a passkey).
+type TwoFactor string
+
+// Two-factor states. A new user has TwoFactorOff.
+const (
+	TwoFactorOff    TwoFactor = "off"
+	TwoFactorSMS    TwoFactor = "sms"
+	TwoFactorSecure TwoFactor = "secure"
+)
+
+// UserTwoFactorSet is a user turning two-factor authentication on or off, or
+// changing its method.
+//
+// Not modelled: what an organisation that requires two-factor
+// authentication does about it (GitHub removes a member or outside
+// collaborator who turns it off, and refuses to let anyone in without it).
+// The story keeps such an organisation's people enabled.
+type UserTwoFactorSet struct {
+	Login  string    `json:"login"`
+	Method TwoFactor `json:"method"`
+}
+
+// EventType implements eventlog.Payload.
+func (UserTwoFactorSet) EventType() eventlog.Type { return TypeUserTwoFactorSet }
+
+func (p UserTwoFactorSet) check(d *Domain, ev eventlog.Event) error {
+	if _, err := d.user(p.Login); err != nil {
+		return err
+	}
+	if fold(ev.Actor) != fold(p.Login) {
+		return fmt.Errorf("%w: only %q can set their two-factor authentication, not %q", eventlog.ErrNotAllowed, p.Login, ev.Actor)
+	}
+	switch p.Method {
+	case TwoFactorOff, TwoFactorSMS, TwoFactorSecure:
+		return nil
+	default:
+		return fmt.Errorf("%w: two-factor method %q", eventlog.ErrInvalid, p.Method)
+	}
+}
+
+func (UserTwoFactorSet) apply(*Domain, eventlog.Event) {}
+
 // OrgCreated is a user creating an organisation, and becoming its first
 // owner. A new organisation has DefaultSettings.
+//
+// The harness may create one too: an organisation the world holds only as
+// GitHub's record of it, with no members, such as GitHub's first
+// organisations that GET /organizations pages through (the fidelity lab
+// tells them). Nobody owns it, so nobody can change it.
 type OrgCreated struct {
-	Login       string `json:"login"`
-	Name        string `json:"name,omitempty"`
-	Description string `json:"description,omitempty"`
-	Email       string `json:"email,omitempty"`
-	Location    string `json:"location,omitempty"`
+	Login string `json:"login"`
+	Name  string `json:"name,omitempty"`
+	// Description is the profile's description: nil for none, which GitHub
+	// shows as null, and "" for an empty one, which it shows as "" (observed
+	// 2026-12-03, org-users: both among its first organisations).
+	Description *string `json:"description,omitempty"`
+	Email       string  `json:"email,omitempty"`
+	Location    string  `json:"location,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -91,8 +145,10 @@ func (p OrgCreated) check(d *Domain, ev eventlog.Event) error {
 	if err := validLogin(p.Login); err != nil {
 		return err
 	}
-	if err := d.requireUserActor(ev); err != nil {
-		return err
+	if ev.Actor != HarnessActor {
+		if err := d.requireUserActor(ev); err != nil {
+			return err
+		}
 	}
 	if d.accountTaken(p.Login) {
 		return fmt.Errorf("%w: login %q", eventlog.ErrExists, p.Login)
@@ -101,10 +157,14 @@ func (p OrgCreated) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p OrgCreated) apply(d *Domain, ev eventlog.Event) {
+	members := map[string]*member{}
+	if ev.Actor != HarnessActor {
+		members[fold(ev.Actor)] = &member{role: RoleAdmin}
+	}
 	d.orgs[fold(p.Login)] = &org{
 		login:    p.Login,
 		id:       ev.Seq,
-		members:  map[string]*member{fold(ev.Actor): {role: RoleAdmin}},
+		members:  members,
 		Settings: DefaultSettings(),
 	}
 }

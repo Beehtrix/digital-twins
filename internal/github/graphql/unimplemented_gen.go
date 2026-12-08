@@ -1264,6 +1264,18 @@ func (UnimplementedOrganization) AvatarURL(ctx context.Context, obj *model.Organ
 	var zero string
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedOrganization) DescriptionHTML(ctx context.Context, obj *model.Organization) (*string, error) {
+	var zero *string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) IPAllowListEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListEnabledSettingValue, error) {
+	var zero model.IPAllowListEnabledSettingValue
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) IPAllowListForInstalledAppsEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListForInstalledAppsEnabledSettingValue, error) {
+	var zero model.IPAllowListForInstalledAppsEnabledSettingValue
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedOrganization) MembersCanForkPrivateRepositories(ctx context.Context, obj *model.Organization) (bool, error) {
 	var zero bool
 	return zero, notImplemented(ctx)
@@ -1272,12 +1284,20 @@ func (UnimplementedOrganization) MembersWithRole(ctx context.Context, obj *model
 	var zero *model.OrganizationMemberConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedOrganization) NotificationDeliveryRestrictionEnabledSetting(ctx context.Context, obj *model.Organization) (model.NotificationRestrictionSettingValue, error) {
+	var zero model.NotificationRestrictionSettingValue
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedOrganization) PendingMembers(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int) (*model.UserConnection, error) {
 	var zero *model.UserConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedOrganization) Repositories(ctx context.Context, obj *model.Organization, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isArchived *bool, isFork *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
 	var zero *model.RepositoryConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) Repository(ctx context.Context, obj *model.Organization, followRenames *bool, name string) (*model.Repository, error) {
+	var zero *model.Repository
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedOrganization) RequiresTwoFactorAuthentication(ctx context.Context, obj *model.Organization) (*bool, error) {

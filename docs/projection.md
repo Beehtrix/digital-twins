@@ -60,6 +60,7 @@ Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields 
 | Table | Holds | Notes |
 | --- | --- | --- |
 | `actors` | Users, organisations, bots | One ID space. `login_key` is the lowercase lookup. A bot takes its App's ID |
+| `two_factor` | A user's two-factor method | `off`, `sms` or `secure`; no row is `off` (card 065) |
 | `orgs` | Organisation settings, plan, counts | Counts and `filled_seats` are derived |
 | `memberships` | Members and pending invitations | `role`, `state`, `public`. Sort by user ID. A pending invitation also has its ID (the event's sequence), time and inviter, for REST's invitations list |
 | `repos` | Repositories | Indexed for the listing sorts, each ending in the ID tie-break |

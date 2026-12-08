@@ -125,15 +125,15 @@ var orgCols = []column{
 	{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
 	{name: "archived_at", rest: "archived_at", gql: "archivedAt"},
 	{name: "public_repos", rest: "public_repos", gql: "publicRepos:repositories(privacy: PUBLIC).totalCount"},
+	{name: "blog", rest: "blog", gql: "websiteUrl"},
+	{name: "twitter_username", rest: "twitter_username", gql: "twitterUsername"},
+	{name: "is_verified", rest: "is_verified", gql: "isVerified"},
 }
 
 var orgOnlyREST = []reasoned{
 	{"url", "the API URL"},
 	{"*_url", "URL templates for routes the twin doesn't serve"},
 	{"company", "not a core field"},
-	{"blog", "not a core field"},
-	{"twitter_username", "not a core field"},
-	{"is_verified", "documented constant"},
 	{"public_gists", "documented constant"},
 	{"followers", "documented constant"},
 	{"following", "documented constant"},

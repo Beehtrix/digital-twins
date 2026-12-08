@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -119,14 +120,14 @@ func TestCreationWaitsForItsModifiers(t *testing.T) {
 	}
 	want := []eventlog.Payload{
 		orgdomain.UserCreated{Login: "alice", Name: "Alice", Email: "alice@example.com"},
-		orgdomain.OrgCreated{Login: "acme", Name: "Acme Inc", Description: "An org"},
+		orgdomain.OrgCreated{Login: "acme", Name: "Acme Inc", Description: new("An org")},
 		orgdomain.RepoCreated{Owner: "acme", Name: "api", Visibility: orgdomain.Private, AutoInit: true, DefaultBranch: "trunk", Description: "API"},
 	}
 	if len(events) != len(want) {
 		t.Fatalf("%d events, want %d", len(events), len(want))
 	}
 	for i := range want {
-		if events[i].Payload != want[i] {
+		if !reflect.DeepEqual(events[i].Payload, want[i]) {
 			t.Errorf("event %d = %+v, want %+v", i+1, events[i].Payload, want[i])
 		}
 	}

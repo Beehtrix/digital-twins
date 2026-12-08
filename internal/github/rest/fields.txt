@@ -41,6 +41,7 @@ organization-full.plan: name space private_repos filled_seats seats
 organization-full: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description name company blog location email twitter_username is_verified public_repos public_gists followers following html_url created_at updated_at archived_at type total_private_repos owned_private_repos plan default_repository_permission members_can_create_repositories two_factor_requirement_enabled members_can_change_repo_visibility members_can_fork_private_repositories secret_scanning_validity_checks_enabled
 org-membership: url state role direct_membership enterprise_teams_providing_indirect_membership organization_url organization user
 organization-invitation: id login email role created_at failed_at failed_reason inviter team_count node_id invitation_teams_url invitation_source
+organization-role: id name description base_role source permissions organization created_at updated_at
 repository-collaborator-permission: permission role_name user
 repository-invitation: id repository invitee inviter permissions created_at expired url html_url node_id
 

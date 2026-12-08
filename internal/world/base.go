@@ -155,7 +155,24 @@ func Base() *story.World {
 	w.At(date(time.April, 15, 9, 0))
 	issueTokens(w, reader)
 	tellPulls(w)
+	tellTwoFactor(w)
 	return w
+}
+
+// tellTwoFactor sets everyone's two-factor authentication. Acme requires it,
+// so its owner, members, invitee and outside collaborator have it on: bob
+// by SMS, the method filter=2fa_insecure finds (believed), the rest with an
+// authenticator app. Frank and erin, outside acme, never turned it on. It
+// is told last so the IDs of everything before stay put; GitHub would have
+// had them turn it on before joining.
+func tellTwoFactor(w *story.World) {
+	for _, login := range []string{Owner, Alice, Bob, Dana, Carol, Dave, Mia, Tom} {
+		method := orgdomain.TwoFactorSecure
+		if login == Bob {
+			method = orgdomain.TwoFactorSMS
+		}
+		w.Do(login, orgdomain.UserTwoFactorSet{Login: login, Method: method})
+	}
 }
 
 // issueTokens issues a token to every viewer that can have one. Users issue

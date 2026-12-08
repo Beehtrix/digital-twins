@@ -32,6 +32,11 @@ orgs/list-memberships-for-authenticated-user
 orgs/get-membership-for-authenticated-user
 orgs/list-pending-invitations
 orgs/list-outside-collaborators
+orgs/list
+orgs/list-for-user
+orgs/list-failed-invitations
+orgs/list-org-roles
+orgs/get-org-role
 
 # Repositories and permissions
 repos/get

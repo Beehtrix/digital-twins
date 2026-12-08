@@ -76,8 +76,51 @@ func orgModel(o orgproj.Org) *model.Organization {
 		Email: o.Email, Location: o.Location, URL: webURL + o.Login, ResourcePath: "/" + o.Login,
 		CreatedAt: timestamp(o.CreatedAt), UpdatedAt: timestamp(o.UpdatedAt),
 		ArchivedAt: archivedAt(o), ViewerIsAMember: o.ViewerIsMember, ViewerCanAdminister: o.ViewerIsOwner,
+		WebsiteURL: websiteURL(o), TwitterUsername: twitterUsername(o), IsVerified: isVerified(o),
+		WebCommitSignoffRequired:    webCommitSignoffRequired(o),
+		ViewerCanCreateRepositories: viewerCanCreateRepositories(o), ViewerCanCreateTeams: viewerCanCreateTeams(o),
+		NewTeamURL: webURL + "orgs/" + o.Login + "/new-team", NewTeamResourcePath: "/orgs/" + o.Login + "/new-team",
+		TeamsURL: webURL + "orgs/" + o.Login + "/teams", TeamsResourcePath: "/orgs/" + o.Login + "/teams",
+		ProjectsURL: webURL + "orgs/" + o.Login + "/projects", ProjectsResourcePath: "/orgs/" + o.Login + "/projects",
 	}
 }
+
+// viewerCanCreateRepositories: an owner can, a member if the organisation lets
+// members create repositories, anyone else can't (believed, from the
+// setting's meaning; REST's members_can_create_repositories is the same
+// setting).
+func viewerCanCreateRepositories(o orgproj.Org) bool {
+	switch {
+	case o.ViewerIsOwner:
+		return true
+	case o.Member != nil:
+		return o.Member.MembersCanCreateRepos
+	default:
+		return false
+	}
+}
+
+// viewerCanCreateTeams: any member can, an owner included, anyone else
+// can't. GitHub's "Allow members to create teams" setting is on by default
+// and nothing in the model turns it off (believed: no team cause yet, cards
+// 070 and 077; REST's TestConstantsNameTheirLimit).
+func viewerCanCreateTeams(o orgproj.Org) bool { return o.ViewerIsMember }
+
+// websiteURL and twitterUsername are an organisation's profile links: no
+// event sets them, so null is the true value for every organisation the model
+// can produce, as REST's blog and twitter_username, whose event list REST's
+// TestConstantsNameTheirLimit guards.
+func websiteURL(orgproj.Org) *string { return nil }
+
+func twitterUsername(orgproj.Org) *string { return nil }
+
+// isVerified is false: nothing verifies an organisation's domain, as REST's
+// is_verified (REST's TestConstantsNameTheirLimit).
+func isVerified(orgproj.Org) bool { return false }
+
+// webCommitSignoffRequired is GitHub's default, off: no event turns it on
+// (REST's TestConstantsNameTheirLimit; REST's field is card 066's).
+func webCommitSignoffRequired(orgproj.Org) bool { return false }
 
 // botModel is an App's bot. GraphQL's login is the App's slug, without the
 // "[bot]" REST adds, and its page is the App's (observed 2026-11-29 on

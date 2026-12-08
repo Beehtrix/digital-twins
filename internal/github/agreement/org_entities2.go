@@ -276,7 +276,10 @@ func orgRepositories() entity {
 		graphql: func(c *client, v world.Viewer, s string, vr variant) result {
 			return gqlMany(c, v, connection{gqlOrg(s), "repositories", vr.gql}, repoCols)
 		},
-		differences: viewerPermissionDifferences(),
+		// An organisation's list gives an anonymous caller pull (captured:
+		// org-users 581), as GraphQL's stand-in non-member has READ, so
+		// only the bot's difference applies.
+		differences: viewerPermissionDifferences()[:1],
 	}
 }
 
@@ -679,7 +682,7 @@ func membershipRole() entity {
 // membershipNotFound: when REST 404s a membership that GraphQL just leaves
 // out of the members it lists.
 var membershipNotFound = difference{
-	reason: "REST answers 404 for a missing organisation, for a user who doesn't exist, and to a viewer who may read memberships (a member, the App with the members permission) for a user who isn't a member; GraphQL lists the members the viewer can see, so the user is just absent (and a missing organisation is NOT_FOUND). Only in those cases: anyone else is refused (403, below) for a user who exists.",
+	reason: "REST answers 404 for a missing organisation, for a user who doesn't exist, to a viewer who may read memberships (a member, the App with the members permission) for a user who isn't a member, and to a user for their own membership when they have none (believed; a pending invitee reads theirs, captured); GraphQL lists the members the viewer can see, so the user is just absent (and a missing organisation is NOT_FOUND). Only in those cases: anyone else is refused (403, below) for a user who exists.",
 	reconcile: func(x situation, rest, gql *result) bool {
 		org, user, _ := strings.Cut(x.subject, "/")
 		roles, exists := x.roles(org)
@@ -694,7 +697,7 @@ var membershipNotFound = difference{
 			return true
 		case gql.outcome != answered || len(gql.rows) != 0:
 			return false
-		case user == missingUser, x.mayReadMemberships(org) && roles[user] != roleOwner && roles[user] != roleMember:
+		case user == missingUser, (x.mayReadMemberships(org) || strings.EqualFold(user, x.viewer.Login)) && roles[user] != roleOwner && roles[user] != roleMember:
 			*rest = result{outcome: answered, rows: []fact{}, detail: rest.detail}
 			return true
 		}

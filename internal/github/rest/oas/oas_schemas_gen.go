@@ -1648,7 +1648,10 @@ func (*BasicError) issuesGetLabelRes()                           {}
 func (*BasicError) issuesListCommentsForRepoRes()                {}
 func (*BasicError) issuesListLabelsForRepoRes()                  {}
 func (*BasicError) metaGetAllVersionsRes()                       {}
+func (*BasicError) orgsGetOrgRoleRes()                           {}
 func (*BasicError) orgsGetRes()                                  {}
+func (*BasicError) orgsListFailedInvitationsRes()                {}
+func (*BasicError) orgsListOrgRolesRes()                         {}
 func (*BasicError) orgsListPendingInvitationsRes()               {}
 func (*BasicError) pullsGetReviewCommentRes()                    {}
 func (*BasicError) pullsGetReviewRes()                           {}
@@ -6423,6 +6426,7 @@ func (*NotModified) issuesGetRes()                                {}
 func (*NotModified) metaGetRes()                                  {}
 func (*NotModified) orgsListForAuthenticatedUserRes()             {}
 func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()  {}
+func (*NotModified) orgsListRes()                                 {}
 func (*NotModified) pullsGetRes()                                 {}
 func (*NotModified) pullsGetReviewCommentRes()                    {}
 func (*NotModified) pullsListRes()                                {}
@@ -8500,6 +8504,142 @@ func (o OptNilNullableSimpleUser) Or(d NullableSimpleUser) NullableSimpleUser {
 	return d
 }
 
+// NewOptNilOrganizationRoleBaseRole returns new OptNilOrganizationRoleBaseRole with value set to v.
+func NewOptNilOrganizationRoleBaseRole(v OrganizationRoleBaseRole) OptNilOrganizationRoleBaseRole {
+	return OptNilOrganizationRoleBaseRole{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilOrganizationRoleBaseRole is optional nullable OrganizationRoleBaseRole.
+type OptNilOrganizationRoleBaseRole struct {
+	Value OrganizationRoleBaseRole
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilOrganizationRoleBaseRole was set.
+func (o OptNilOrganizationRoleBaseRole) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilOrganizationRoleBaseRole) Reset() {
+	var v OrganizationRoleBaseRole
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilOrganizationRoleBaseRole) SetTo(v OrganizationRoleBaseRole) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilOrganizationRoleBaseRole) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilOrganizationRoleBaseRole) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v OrganizationRoleBaseRole
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilOrganizationRoleBaseRole) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilOrganizationRoleBaseRole) Get() (v OrganizationRoleBaseRole, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilOrganizationRoleBaseRole) Or(d OrganizationRoleBaseRole) OrganizationRoleBaseRole {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilOrganizationRoleSource returns new OptNilOrganizationRoleSource with value set to v.
+func NewOptNilOrganizationRoleSource(v OrganizationRoleSource) OptNilOrganizationRoleSource {
+	return OptNilOrganizationRoleSource{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilOrganizationRoleSource is optional nullable OrganizationRoleSource.
+type OptNilOrganizationRoleSource struct {
+	Value OrganizationRoleSource
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilOrganizationRoleSource was set.
+func (o OptNilOrganizationRoleSource) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilOrganizationRoleSource) Reset() {
+	var v OrganizationRoleSource
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilOrganizationRoleSource) SetTo(v OrganizationRoleSource) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilOrganizationRoleSource) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilOrganizationRoleSource) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v OrganizationRoleSource
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilOrganizationRoleSource) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilOrganizationRoleSource) Get() (v OrganizationRoleSource, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilOrganizationRoleSource) Or(d OrganizationRoleSource) OrganizationRoleSource {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilPullRequestReviewCommentCopilotCodeReviewSeverity returns new OptNilPullRequestReviewCommentCopilotCodeReviewSeverity with value set to v.
 func NewOptNilPullRequestReviewCommentCopilotCodeReviewSeverity(v PullRequestReviewCommentCopilotCodeReviewSeverity) OptNilPullRequestReviewCommentCopilotCodeReviewSeverity {
 	return OptNilPullRequestReviewCommentCopilotCodeReviewSeverity{
@@ -10151,6 +10291,239 @@ func (s *OrganizationInvitation) SetInvitationSource(val OptString) {
 	s.InvitationSource = val
 }
 
+// Organization roles.
+// Ref: #/components/schemas/organization-role
+type OrganizationRole struct {
+	// The unique identifier of the role.
+	ID int64 `json:"id"`
+	// The name of the role.
+	Name string `json:"name"`
+	// A short description about who this role is for or what permissions it grants.
+	Description OptNilString `json:"description"`
+	// The system role from which this role inherits permissions.
+	BaseRole OptNilOrganizationRoleBaseRole `json:"base_role"`
+	// Source answers the question, "where did this role come from?".
+	Source OptNilOrganizationRoleSource `json:"source"`
+	// A list of permissions included in this role.
+	Permissions  []string              `json:"permissions"`
+	Organization NilNullableSimpleUser `json:"organization"`
+	// The date and time the role was created.
+	CreatedAt time.Time `json:"created_at"`
+	// The date and time the role was last updated.
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// GetID returns the value of ID.
+func (s *OrganizationRole) GetID() int64 {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *OrganizationRole) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *OrganizationRole) GetDescription() OptNilString {
+	return s.Description
+}
+
+// GetBaseRole returns the value of BaseRole.
+func (s *OrganizationRole) GetBaseRole() OptNilOrganizationRoleBaseRole {
+	return s.BaseRole
+}
+
+// GetSource returns the value of Source.
+func (s *OrganizationRole) GetSource() OptNilOrganizationRoleSource {
+	return s.Source
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *OrganizationRole) GetPermissions() []string {
+	return s.Permissions
+}
+
+// GetOrganization returns the value of Organization.
+func (s *OrganizationRole) GetOrganization() NilNullableSimpleUser {
+	return s.Organization
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *OrganizationRole) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *OrganizationRole) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// SetID sets the value of ID.
+func (s *OrganizationRole) SetID(val int64) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *OrganizationRole) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *OrganizationRole) SetDescription(val OptNilString) {
+	s.Description = val
+}
+
+// SetBaseRole sets the value of BaseRole.
+func (s *OrganizationRole) SetBaseRole(val OptNilOrganizationRoleBaseRole) {
+	s.BaseRole = val
+}
+
+// SetSource sets the value of Source.
+func (s *OrganizationRole) SetSource(val OptNilOrganizationRoleSource) {
+	s.Source = val
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *OrganizationRole) SetPermissions(val []string) {
+	s.Permissions = val
+}
+
+// SetOrganization sets the value of Organization.
+func (s *OrganizationRole) SetOrganization(val NilNullableSimpleUser) {
+	s.Organization = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *OrganizationRole) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *OrganizationRole) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+func (*OrganizationRole) orgsGetOrgRoleRes() {}
+
+// The system role from which this role inherits permissions.
+type OrganizationRoleBaseRole string
+
+const (
+	OrganizationRoleBaseRoleRead     OrganizationRoleBaseRole = "read"
+	OrganizationRoleBaseRoleTriage   OrganizationRoleBaseRole = "triage"
+	OrganizationRoleBaseRoleModerate OrganizationRoleBaseRole = "moderate"
+	OrganizationRoleBaseRoleWrite    OrganizationRoleBaseRole = "write"
+	OrganizationRoleBaseRoleMaintain OrganizationRoleBaseRole = "maintain"
+	OrganizationRoleBaseRoleAdmin    OrganizationRoleBaseRole = "admin"
+)
+
+// AllValues returns all OrganizationRoleBaseRole values.
+func (OrganizationRoleBaseRole) AllValues() []OrganizationRoleBaseRole {
+	return []OrganizationRoleBaseRole{
+		OrganizationRoleBaseRoleRead,
+		OrganizationRoleBaseRoleTriage,
+		OrganizationRoleBaseRoleModerate,
+		OrganizationRoleBaseRoleWrite,
+		OrganizationRoleBaseRoleMaintain,
+		OrganizationRoleBaseRoleAdmin,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s OrganizationRoleBaseRole) MarshalText() ([]byte, error) {
+	switch s {
+	case OrganizationRoleBaseRoleRead:
+		return []byte(s), nil
+	case OrganizationRoleBaseRoleTriage:
+		return []byte(s), nil
+	case OrganizationRoleBaseRoleModerate:
+		return []byte(s), nil
+	case OrganizationRoleBaseRoleWrite:
+		return []byte(s), nil
+	case OrganizationRoleBaseRoleMaintain:
+		return []byte(s), nil
+	case OrganizationRoleBaseRoleAdmin:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *OrganizationRoleBaseRole) UnmarshalText(data []byte) error {
+	switch OrganizationRoleBaseRole(data) {
+	case OrganizationRoleBaseRoleRead:
+		*s = OrganizationRoleBaseRoleRead
+		return nil
+	case OrganizationRoleBaseRoleTriage:
+		*s = OrganizationRoleBaseRoleTriage
+		return nil
+	case OrganizationRoleBaseRoleModerate:
+		*s = OrganizationRoleBaseRoleModerate
+		return nil
+	case OrganizationRoleBaseRoleWrite:
+		*s = OrganizationRoleBaseRoleWrite
+		return nil
+	case OrganizationRoleBaseRoleMaintain:
+		*s = OrganizationRoleBaseRoleMaintain
+		return nil
+	case OrganizationRoleBaseRoleAdmin:
+		*s = OrganizationRoleBaseRoleAdmin
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Source answers the question, "where did this role come from?".
+type OrganizationRoleSource string
+
+const (
+	OrganizationRoleSourceOrganization OrganizationRoleSource = "Organization"
+	OrganizationRoleSourceEnterprise   OrganizationRoleSource = "Enterprise"
+	OrganizationRoleSourcePredefined   OrganizationRoleSource = "Predefined"
+)
+
+// AllValues returns all OrganizationRoleSource values.
+func (OrganizationRoleSource) AllValues() []OrganizationRoleSource {
+	return []OrganizationRoleSource{
+		OrganizationRoleSourceOrganization,
+		OrganizationRoleSourceEnterprise,
+		OrganizationRoleSourcePredefined,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s OrganizationRoleSource) MarshalText() ([]byte, error) {
+	switch s {
+	case OrganizationRoleSourceOrganization:
+		return []byte(s), nil
+	case OrganizationRoleSourceEnterprise:
+		return []byte(s), nil
+	case OrganizationRoleSourcePredefined:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *OrganizationRoleSource) UnmarshalText(data []byte) error {
+	switch OrganizationRoleSource(data) {
+	case OrganizationRoleSourceOrganization:
+		*s = OrganizationRoleSourceOrganization
+		return nil
+	case OrganizationRoleSourceEnterprise:
+		*s = OrganizationRoleSourceEnterprise
+		return nil
+	case OrganizationRoleSourcePredefined:
+		*s = OrganizationRoleSourcePredefined
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // A GitHub organization.
 // Ref: #/components/schemas/organization-simple
 type OrganizationSimple struct {
@@ -10341,6 +10714,34 @@ type OrgsGetMembershipForUserNotFound BasicError
 
 func (*OrgsGetMembershipForUserNotFound) orgsGetMembershipForUserRes() {}
 
+// OrgsListFailedInvitationsOKHeaders wraps []OrganizationInvitation with response headers.
+type OrgsListFailedInvitationsOKHeaders struct {
+	Link     OptString
+	Response []OrganizationInvitation
+}
+
+// GetLink returns the value of Link.
+func (s *OrgsListFailedInvitationsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *OrgsListFailedInvitationsOKHeaders) GetResponse() []OrganizationInvitation {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *OrgsListFailedInvitationsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *OrgsListFailedInvitationsOKHeaders) SetResponse(val []OrganizationInvitation) {
+	s.Response = val
+}
+
+func (*OrgsListFailedInvitationsOKHeaders) orgsListFailedInvitationsRes() {}
+
 type OrgsListForAuthenticatedUserForbidden BasicError
 
 func (*OrgsListForAuthenticatedUserForbidden) orgsListForAuthenticatedUserRes() {}
@@ -10376,6 +10777,32 @@ func (*OrgsListForAuthenticatedUserOKHeaders) orgsListForAuthenticatedUserRes() 
 type OrgsListForAuthenticatedUserUnauthorized BasicError
 
 func (*OrgsListForAuthenticatedUserUnauthorized) orgsListForAuthenticatedUserRes() {}
+
+// OrgsListForUserOKHeaders wraps []OrganizationSimple with response headers.
+type OrgsListForUserOKHeaders struct {
+	Link     OptString
+	Response []OrganizationSimple
+}
+
+// GetLink returns the value of Link.
+func (s *OrgsListForUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *OrgsListForUserOKHeaders) GetResponse() []OrganizationSimple {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *OrgsListForUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *OrgsListForUserOKHeaders) SetResponse(val []OrganizationSimple) {
+	s.Response = val
+}
 
 // OrgsListMembersOKHeaders wraps []SimpleUser with response headers.
 type OrgsListMembersOKHeaders struct {
@@ -10443,6 +10870,63 @@ type OrgsListMembershipsForAuthenticatedUserUnauthorized BasicError
 
 func (*OrgsListMembershipsForAuthenticatedUserUnauthorized) orgsListMembershipsForAuthenticatedUserRes() {
 }
+
+// OrgsListOKHeaders wraps []OrganizationSimple with response headers.
+type OrgsListOKHeaders struct {
+	Link     OptString
+	Response []OrganizationSimple
+}
+
+// GetLink returns the value of Link.
+func (s *OrgsListOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *OrgsListOKHeaders) GetResponse() []OrganizationSimple {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *OrgsListOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *OrgsListOKHeaders) SetResponse(val []OrganizationSimple) {
+	s.Response = val
+}
+
+func (*OrgsListOKHeaders) orgsListRes() {}
+
+type OrgsListOrgRolesOK struct {
+	// The total number of organization roles available to the organization.
+	TotalCount OptInt `json:"total_count"`
+	// The list of organization roles available to the organization.
+	Roles []OrganizationRole `json:"roles"`
+}
+
+// GetTotalCount returns the value of TotalCount.
+func (s *OrgsListOrgRolesOK) GetTotalCount() OptInt {
+	return s.TotalCount
+}
+
+// GetRoles returns the value of Roles.
+func (s *OrgsListOrgRolesOK) GetRoles() []OrganizationRole {
+	return s.Roles
+}
+
+// SetTotalCount sets the value of TotalCount.
+func (s *OrgsListOrgRolesOK) SetTotalCount(val OptInt) {
+	s.TotalCount = val
+}
+
+// SetRoles sets the value of Roles.
+func (s *OrgsListOrgRolesOK) SetRoles(val []OrganizationRole) {
+	s.Roles = val
+}
+
+func (*OrgsListOrgRolesOK) orgsListOrgRolesRes() {}
 
 // OrgsListOutsideCollaboratorsOKHeaders wraps []SimpleUser with response headers.
 type OrgsListOutsideCollaboratorsOKHeaders struct {
@@ -17676,8 +18160,10 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 
 func (*ValidationError) issuesListCommentsForRepoRes()               {}
 func (*ValidationError) issuesListForRepoRes()                       {}
+func (*ValidationError) orgsGetOrgRoleRes()                          {}
 func (*ValidationError) orgsListMembersRes()                         {}
 func (*ValidationError) orgsListMembershipsForAuthenticatedUserRes() {}
+func (*ValidationError) orgsListOrgRolesRes()                        {}
 func (*ValidationError) pullsGetRes()                                {}
 func (*ValidationError) pullsListFilesRes()                          {}
 func (*ValidationError) pullsListRes()                               {}

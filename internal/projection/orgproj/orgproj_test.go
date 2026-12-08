@@ -88,6 +88,7 @@ type step struct {
 func story() []step {
 	return []step{
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
+		{"bob", orgdomain.UserTwoFactorSet{Login: "bob", Method: orgdomain.TwoFactorSMS}},
 		{"alice", orgdomain.OrgProfileChanged{Org: "acme", Description: new("Acme Inc")}},
 		{"alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryPermission: new(orgdomain.Write), MembersCanCreateRepositories: new(false), TwoFactorRequired: new(true)}},
 		{orgdomain.HarnessActor, orgdomain.OrgPlanSet{Org: "acme", Name: "free", Space: 976562499, PrivateRepos: 10000, Seats: 5}},

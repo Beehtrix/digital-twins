@@ -1742,6 +1742,294 @@ func (s *Server) handleOrgsGetMembershipForUserRequest(args [2]string, argsEscap
 	}
 }
 
+// handleOrgsGetOrgRoleRequest handles orgs/get-org-role operation.
+//
+// Gets an organization role that is available to this organization. For more information on
+// organization roles, see "[Using organization roles]."
+//
+// To use this endpoint, the authenticated user must be one of:
+//
+//   - An administrator for the organization.
+//   - An organization member (or a member of a team) assigned a custom organization role that includes
+//     the View organization roles (`read_organization_custom_org_role`) permission. For more
+//     information, see "[Permissions for organization access]."
+//
+// OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this
+// endpoint.
+//
+// GET /orgs/{org}/organization-roles/{role_id}
+//
+// [Using organization roles]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/using-organization-roles
+// [Permissions for organization access]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/permissions-of-custom-organization-roles#permissions-for-organization-access
+func (s *Server) handleOrgsGetOrgRoleRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsGetOrgRoleOperation,
+			ID:   "orgs/get-org-role",
+		}
+	)
+	params, err := decodeOrgsGetOrgRoleParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsGetOrgRoleRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsGetOrgRoleOperation,
+			OperationSummary: "Get an organization role",
+			OperationID:      "orgs/get-org-role",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "role_id",
+					In:   "path",
+				}: params.RoleID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsGetOrgRoleParams
+			Response = OrgsGetOrgRoleRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsGetOrgRoleParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsGetOrgRole(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsGetOrgRole(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsGetOrgRoleResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsListRequest handles orgs/list operation.
+//
+// Lists all organizations, in the order that they were created.
+//
+//	[!NOTE] Pagination is powered exclusively by the `since` parameter. Use the [Link header] to get
+//	the URL for the next page of organizations.
+//
+// GET /organizations
+//
+// [Link header]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api#using-link-headers
+func (s *Server) handleOrgsListRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsListOperation,
+			ID:   "orgs/list",
+		}
+	)
+	params, err := decodeOrgsListParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsListRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsListOperation,
+			OperationSummary: "List organizations",
+			OperationID:      "orgs/list",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "since",
+					In:   "query",
+				}: params.Since,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsListParams
+			Response = OrgsListRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsListParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsList(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsList(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsListResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsListFailedInvitationsRequest handles orgs/list-failed-invitations operation.
+//
+// The return hash contains `failed_at` and `failed_reason` fields which represent the time at which
+// the invitation failed and the reason for the failure.
+//
+// GET /orgs/{org}/failed_invitations
+func (s *Server) handleOrgsListFailedInvitationsRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsListFailedInvitationsOperation,
+			ID:   "orgs/list-failed-invitations",
+		}
+	)
+	params, err := decodeOrgsListFailedInvitationsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsListFailedInvitationsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsListFailedInvitationsOperation,
+			OperationSummary: "List failed organization invitations",
+			OperationID:      "orgs/list-failed-invitations",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsListFailedInvitationsParams
+			Response = OrgsListFailedInvitationsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsListFailedInvitationsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsListFailedInvitations(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsListFailedInvitations(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsListFailedInvitationsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleOrgsListForAuthenticatedUserRequest handles orgs/list-for-authenticated-user operation.
 //
 // List organizations for the authenticated user.
@@ -1831,6 +2119,105 @@ func (s *Server) handleOrgsListForAuthenticatedUserRequest(args [0]string, argsE
 	}
 
 	if err := encodeOrgsListForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsListForUserRequest handles orgs/list-for-user operation.
+//
+// List [public organization memberships] for the specified user.
+//
+// This method only lists public memberships, regardless of authentication. If you need to fetch all of
+// the organization memberships (public and private) for the authenticated user, use the
+// [List organizations for the authenticated user] API instead.
+//
+// GET /users/{username}/orgs
+//
+// [public organization memberships]: https://docs.github.com/articles/publicizing-or-concealing-organization-membership
+// [List organizations for the authenticated user]: https://docs.github.com/rest/orgs/orgs#list-organizations-for-the-authenticated-user
+func (s *Server) handleOrgsListForUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsListForUserOperation,
+			ID:   "orgs/list-for-user",
+		}
+	)
+	params, err := decodeOrgsListForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *OrgsListForUserOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsListForUserOperation,
+			OperationSummary: "List organizations for a user",
+			OperationID:      "orgs/list-for-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsListForUserParams
+			Response = *OrgsListForUserOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsListForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsListForUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsListForUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsListForUserResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -2024,6 +2411,104 @@ func (s *Server) handleOrgsListMembershipsForAuthenticatedUserRequest(args [0]st
 	}
 
 	if err := encodeOrgsListMembershipsForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsListOrgRolesRequest handles orgs/list-org-roles operation.
+//
+// Lists the organization roles available in this organization. For more information on organization
+// roles, see "[Using organization roles]."
+//
+// To use this endpoint, the authenticated user must be one of:
+//
+//   - An administrator for the organization.
+//   - An organization member (or a member of a team) assigned a custom organization role that includes
+//     the View organization roles (`read_organization_custom_org_role`) permission. For more
+//     information, see "[Permissions for organization access]."
+//
+// OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this
+// endpoint.
+//
+// GET /orgs/{org}/organization-roles
+//
+// [Using organization roles]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/using-organization-roles
+// [Permissions for organization access]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/permissions-of-custom-organization-roles#permissions-for-organization-access
+func (s *Server) handleOrgsListOrgRolesRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsListOrgRolesOperation,
+			ID:   "orgs/list-org-roles",
+		}
+	)
+	params, err := decodeOrgsListOrgRolesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsListOrgRolesRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsListOrgRolesOperation,
+			OperationSummary: "Get all organization roles for an organization",
+			OperationID:      "orgs/list-org-roles",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsListOrgRolesParams
+			Response = OrgsListOrgRolesRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsListOrgRolesParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsListOrgRoles(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsListOrgRoles(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsListOrgRolesResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

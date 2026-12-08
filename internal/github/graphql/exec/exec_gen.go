@@ -10200,12 +10200,21 @@ type MutationResolver interface {
 type OrganizationResolver interface {
 	AvatarURL(ctx context.Context, obj *model.Organization, size *int) (string, error)
 
+	DescriptionHTML(ctx context.Context, obj *model.Organization) (*string, error)
+
+	IPAllowListEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListEnabledSettingValue, error)
+
+	IPAllowListForInstalledAppsEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListForInstalledAppsEnabledSettingValue, error)
+
 	MembersCanForkPrivateRepositories(ctx context.Context, obj *model.Organization) (bool, error)
 	MembersWithRole(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int) (*model.OrganizationMemberConnection, error)
+
+	NotificationDeliveryRestrictionEnabledSetting(ctx context.Context, obj *model.Organization) (model.NotificationRestrictionSettingValue, error)
 
 	PendingMembers(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
 
 	Repositories(ctx context.Context, obj *model.Organization, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isArchived *bool, isFork *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error)
+	Repository(ctx context.Context, obj *model.Organization, followRenames *bool, name string) (*model.Repository, error)
 
 	RequiresTwoFactorAuthentication(ctx context.Context, obj *model.Organization) (*bool, error)
 }
@@ -266298,7 +266307,7 @@ func (ec *executionContext) _Organization_descriptionHTML(ctx context.Context, f
 			return ec.fieldContext_Organization_descriptionHTML(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.DescriptionHTML, nil
+			return ec.Resolvers.Organization().DescriptionHTML(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -266309,7 +266318,7 @@ func (ec *executionContext) _Organization_descriptionHTML(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_Organization_descriptionHTML(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Organization", field, false, false, "String")
+	return graphql.NewScalarFieldContext("Organization", field, true, true, "String")
 }
 
 func (ec *executionContext) _Organization_domains(ctx context.Context, field graphql.CollectedField, obj *model.Organization) (ret graphql.Marshaler) {
@@ -266574,7 +266583,7 @@ func (ec *executionContext) _Organization_ipAllowListEnabledSetting(ctx context.
 			return ec.fieldContext_Organization_ipAllowListEnabledSetting(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IPAllowListEnabledSetting, nil
+			return ec.Resolvers.Organization().IPAllowListEnabledSetting(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v model.IPAllowListEnabledSettingValue) graphql.Marshaler {
@@ -266585,7 +266594,7 @@ func (ec *executionContext) _Organization_ipAllowListEnabledSetting(ctx context.
 	)
 }
 func (ec *executionContext) fieldContext_Organization_ipAllowListEnabledSetting(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Organization", field, false, false, "IpAllowListEnabledSettingValue")
+	return graphql.NewScalarFieldContext("Organization", field, true, true, "IpAllowListEnabledSettingValue")
 }
 
 func (ec *executionContext) _Organization_ipAllowListEntries(ctx context.Context, field graphql.CollectedField, obj *model.Organization) (ret graphql.Marshaler) {
@@ -266640,7 +266649,7 @@ func (ec *executionContext) _Organization_ipAllowListForInstalledAppsEnabledSett
 			return ec.fieldContext_Organization_ipAllowListForInstalledAppsEnabledSetting(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IPAllowListForInstalledAppsEnabledSetting, nil
+			return ec.Resolvers.Organization().IPAllowListForInstalledAppsEnabledSetting(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v model.IPAllowListForInstalledAppsEnabledSettingValue) graphql.Marshaler {
@@ -266651,7 +266660,7 @@ func (ec *executionContext) _Organization_ipAllowListForInstalledAppsEnabledSett
 	)
 }
 func (ec *executionContext) fieldContext_Organization_ipAllowListForInstalledAppsEnabledSetting(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Organization", field, false, false, "IpAllowListForInstalledAppsEnabledSettingValue")
+	return graphql.NewScalarFieldContext("Organization", field, true, true, "IpAllowListForInstalledAppsEnabledSettingValue")
 }
 
 func (ec *executionContext) _Organization_isSponsoredBy(ctx context.Context, field graphql.CollectedField, obj *model.Organization) (ret graphql.Marshaler) {
@@ -267204,7 +267213,7 @@ func (ec *executionContext) _Organization_notificationDeliveryRestrictionEnabled
 			return ec.fieldContext_Organization_notificationDeliveryRestrictionEnabledSetting(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.NotificationDeliveryRestrictionEnabledSetting, nil
+			return ec.Resolvers.Organization().NotificationDeliveryRestrictionEnabledSetting(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v model.NotificationRestrictionSettingValue) graphql.Marshaler {
@@ -267215,7 +267224,7 @@ func (ec *executionContext) _Organization_notificationDeliveryRestrictionEnabled
 	)
 }
 func (ec *executionContext) fieldContext_Organization_notificationDeliveryRestrictionEnabledSetting(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Organization", field, false, false, "NotificationRestrictionSettingValue")
+	return graphql.NewScalarFieldContext("Organization", field, true, true, "NotificationRestrictionSettingValue")
 }
 
 func (ec *executionContext) _Organization_organizationBillingEmail(ctx context.Context, field graphql.CollectedField, obj *model.Organization) (ret graphql.Marshaler) {
@@ -267869,7 +267878,8 @@ func (ec *executionContext) _Organization_repository(ctx context.Context, field 
 			return ec.fieldContext_Organization_repository(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Repository, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Organization().Repository(ctx, obj, fc.Args["followRenames"].(*bool), fc.Args["name"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Repository) graphql.Marshaler {
@@ -267883,8 +267893,8 @@ func (ec *executionContext) fieldContext_Organization_repository(ctx context.Con
 	fc = &graphql.FieldContext{
 		Object:     "Organization",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Repository(ctx, field)
 		},
@@ -438043,10 +438053,11 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "descriptionHTML":
-			out.Values[i] = ec._Organization_descriptionHTML(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_descriptionHTML(ctx, field, obj)
+				})
 		case "domains":
 			out.Values[i] = ec._Organization_domains(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -438088,20 +438099,22 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "ipAllowListEnabledSetting":
-			out.Values[i] = ec._Organization_ipAllowListEnabledSetting(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_ipAllowListEnabledSetting(ctx, field, obj)
+				})
 		case "ipAllowListEntries":
 			out.Values[i] = ec._Organization_ipAllowListEntries(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "ipAllowListForInstalledAppsEnabledSetting":
-			out.Values[i] = ec._Organization_ipAllowListForInstalledAppsEnabledSetting(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_ipAllowListForInstalledAppsEnabledSetting(ctx, field, obj)
+				})
 		case "isSponsoredBy":
 			out.Values[i] = ec._Organization_isSponsoredBy(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -438190,10 +438203,11 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "notificationDeliveryRestrictionEnabledSetting":
-			out.Values[i] = ec._Organization_notificationDeliveryRestrictionEnabledSetting(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_notificationDeliveryRestrictionEnabledSetting(ctx, field, obj)
+				})
 		case "organizationBillingEmail":
 			out.Values[i] = ec._Organization_organizationBillingEmail(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -438282,10 +438296,11 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 					return ec._Organization_repositories(ctx, field, obj)
 				})
 		case "repository":
-			out.Values[i] = ec._Organization_repository(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_repository(ctx, field, obj)
+				})
 		case "repositoryCustomProperties":
 			out.Values[i] = ec._Organization_repositoryCustomProperties(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {

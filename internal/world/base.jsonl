@@ -202,3 +202,11 @@
 {"seq":202,"at":"2025-06-03T09:00:00Z","actor":"frank","type":"commits_pushed","payload":{"repo":"frank/notes","branch":"april-notes","from":"main","commits":[{"message":"Write up the April meetings","files":[{"path":"notes/2025-04.md","content":"# April\n\n- Planning: ship the API in May.\n- Retro: fewer meetings.\n"}]}]}}
 {"seq":203,"at":"2025-06-03T09:05:00Z","actor":"frank","type":"pr_opened","payload":{"repo":"frank/notes","title":"Meeting notes (April)","base":"main","head":"april-notes"}}
 {"seq":204,"at":"2025-06-03T09:30:00Z","actor":"alice","type":"review_submitted","payload":{"repo":"frank/notes","number":1,"state":"approved","body":"Looks accurate."}}
+{"seq":205,"at":"2025-06-03T09:30:01Z","actor":"owen","type":"user_two_factor_set","payload":{"login":"owen","method":"secure"}}
+{"seq":206,"at":"2025-06-03T09:30:02Z","actor":"alice","type":"user_two_factor_set","payload":{"login":"alice","method":"secure"}}
+{"seq":207,"at":"2025-06-03T09:30:03Z","actor":"bob","type":"user_two_factor_set","payload":{"login":"bob","method":"sms"}}
+{"seq":208,"at":"2025-06-03T09:30:04Z","actor":"dana","type":"user_two_factor_set","payload":{"login":"dana","method":"secure"}}
+{"seq":209,"at":"2025-06-03T09:30:05Z","actor":"carol","type":"user_two_factor_set","payload":{"login":"carol","method":"secure"}}
+{"seq":210,"at":"2025-06-03T09:30:06Z","actor":"dave","type":"user_two_factor_set","payload":{"login":"dave","method":"secure"}}
+{"seq":211,"at":"2025-06-03T09:30:07Z","actor":"mia","type":"user_two_factor_set","payload":{"login":"mia","method":"secure"}}
+{"seq":212,"at":"2025-06-03T09:30:08Z","actor":"tom","type":"user_two_factor_set","payload":{"login":"tom","method":"secure"}}

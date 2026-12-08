@@ -168,13 +168,6 @@ func TestViewerRepositories(t *testing.T) { // GET /user/repos
 			t.Errorf("%s: %d %q %q", q, r.Status, msg, docs)
 		}
 	}
-	// since and before aren't modelled: said so, not ignored (captured:
-	// org-reads, GitHub isn't ignoring them, but the rule is unknown).
-	for _, q := range []string{"?since=2025-01-01T00:00:00Z", "?before=2025-01-01T00:00:00Z", "?since=nope"} {
-		if r := f.get(alice, "/user/repos"+q); r.Status != 501 {
-			t.Errorf("%s: %d", q, r.Status)
-		}
-	}
 	// 401 for none, with this operation's documentation_url (observed), and 403 for an App (believed).
 	r := f.get(anon, "/user/repos")
 	if msg, docs, _ := errorOf(t, r); r.Status != 401 || msg != "Requires authentication" ||
@@ -183,5 +176,28 @@ func TestViewerRepositories(t *testing.T) { // GET /user/repos
 	}
 	if r := f.get(appBot, "/user/repos"); r.Status != 403 {
 		t.Errorf("app: %d", r.Status)
+	}
+}
+
+func TestViewerRepositoriesSinceBefore(t *testing.T) { // GET /user/repos?since|before
+	f := newBase(t)
+	const billing = "acme/billing"
+	// since and before, whatever their value, keep only the repositories
+	// reached through membership alone (captured: org-reads 41 to 45, for
+	// one member; believed in general). Alice reaches billing by the base
+	// permission only; Dave is in no organisation.
+	for _, q := range []string{"?since=2025-01-01T00:00:00Z", "?before=2025-01-01T00:00:00Z", "?since=nope", "?since=2030-01-01T00:00:00Z"} {
+		if got := fullNames(t, f, alice, "/user/repos"+q); !slices.Equal(got, []string{billing}) {
+			t.Errorf("%s: %v", q, got)
+		}
+	}
+	if got := fullNames(t, f, dave, "/user/repos?since=2025-01-01T00:00:00Z"); len(got) != 0 {
+		t.Errorf("dave with since: %v", got)
+	}
+	// With affiliation or type alongside nothing was seen: said so.
+	for _, q := range []string{"?since=2025-01-01T00:00:00Z&affiliation=owner", "?before=2025-01-01T00:00:00Z&type=all"} {
+		if r := f.get(alice, "/user/repos"+q); r.Status != 501 {
+			t.Errorf("%s: %d", q, r.Status)
+		}
 	}
 }

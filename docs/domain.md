@@ -196,7 +196,7 @@ Anything that acts: a user, a bot (an App's identity), an organisation (as an ow
 | Organisation | `Organization` (implements `Actor`) | `Organization` |  |
 | Mannequin | `Mannequin` | none | Not in v1 |
 
-**Causes.** User created and profile changed (the user). App registered, installed and removed (owner). All are seeded in v1.
+**Causes.** User created and profile changed (the user). Two-factor set (the user; `user_two_factor_set`: `off`, `sms` or `secure`, `off` until set; card 065): read by the members' and outside collaborators' `2fa_*` filters and an owner's `hasTwoFactorEnabled`, and bumps nothing (believed: a security setting, not the profile). App registered, installed and removed (owner). All are seeded in v1.
 
 **Core fields.** `login`, `id`/`databaseId`, `node_id`, `avatarUrl`/`avatar_url`, `url`/`html_url`, `type`/`__typename`, `createdAt`/`created_at`, `updatedAt`/`updated_at`, `name`, `email` (public email, null if private), `site_admin`/`isSiteAdmin`. Not implemented: followers, gists, sponsors, projects, status, contributions, and the REST `*_url` templates.
 
@@ -234,9 +234,9 @@ Membership is concealed (private) by default, so `orgs/ghtwin-lab/public_members
 | Membership publicised or concealed | The member (believed: only their own) | Changes `public_members` |
 | Member removed | Owner, or the member leaving | Removes the membership. Whether their direct grants survive, as outside-collaborator grants, is open |
 
-**Derived state.** Whether a user is an org member, an owner, or neither; the set of public members; `hasTwoFactorEnabled` (visible to owners only, null otherwise, per the schema description).
+**Derived state.** Whether a user is an org member, an owner, or neither; the set of public members; `hasTwoFactorEnabled`, from the user's two-factor method (visible to owners only, null otherwise, per the schema description).
 
-**Core fields.** REST `org-membership`: `state`, `role`, `user`, `organization`, `organization_url`, `url`. GraphQL edge: `role`, `node`. Not implemented: `hasTwoFactorEnabled`, `permissions`, `direct_membership`, `enterprise_teams_providing_indirect_membership`.
+**Core fields.** REST `org-membership`: `state`, `role`, `user`, `organization`, `organization_url`, `url`. GraphQL edge: `role`, `node`, `hasTwoFactorEnabled`. Not implemented: `permissions`, `direct_membership`, `enterprise_teams_providing_indirect_membership`.
 
 **Endpoints**
 
@@ -328,7 +328,7 @@ Conventions: a missing or hidden thing is **404 on REST** and **`null` with a `N
 | `GET /orgs/{org}/members/{user}` | 204 or 404 (observed) | 204 or 404 (observed) | 302 to `/organizations/{id}/public_members/{user}` (?) | **302** to the same, even for a user that exists and is no member (observed); about themselves, the 404 (captured 2026-12-01) | **302** (observed) | 204 or 404 (?) | 302 (?) |
 | `GET /orgs/{org}/memberships/{user}` | 200 (observed) | 200 (observed) | 403 (?) | **403** "You must be a member of `{org}` to see membership information for `{user}`." for a user that exists, 404 for one that doesn't (observed) | **401** `Requires authentication` (observed) | 200 (?) | 403 (?) |
 | `GET /orgs/{org}/invitations` (pending) | 200 (observed) | **403** "You must be an admin to view organization pending invitations." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
-| `GET /orgs/{org}/outside_collaborators` | 200 (observed); lists an accepted invitee, not a pending one (captured); `filter=2fa_disabled` `[]` when the organisation requires two-factor (captured) | **403** "You must be an owner of this organization to list outside collaborators." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
+| `GET /orgs/{org}/outside_collaborators` | 200 (observed); lists an accepted invitee, not a pending one (captured); `filter=2fa_disabled` `[]` on the lab, where everyone has two-factor (captured) | **403** "You must be an owner of this organization to list outside collaborators." (observed) | 403 (?) | **403**, the same (observed) | **401** (observed) | 403 (?) | 403 (?) |
 | GraphQL `membersWithRole` | all, `hasTwoFactorEnabled` set | all (observed 2026-11-29, as a plain member), `hasTwoFactorEnabled` null | public only (?) | public only: an empty connection, not an error (observed; no membership of the test org is public) | 403 | all, with the `members` permission (?) | public only (?) |
 | GraphQL `pendingMembers` | list | `INSUFFICIENT_SCOPES` without `admin:org` (captured); behind an abstract fragment a connection, not an error (captured; the same list, believed) | as a member (?) | as a member (?) | 403 | `FORBIDDEN` (?) | as a member (?) |
 
@@ -430,7 +430,7 @@ Observed 2026-11-29 with the persona accounts against `ghtwin-lab` (four reposit
 - **`GET /orgs/{org}/members/{user}`**: 204, or 404 with "User does not exist or is not a member of the organization" (a user that exists) or "Not Found" (one that doesn't); a viewer who can't see concealed members gets a 302 to `https://api.github.com/organizations/{id}/public_members/{user}`.
 - **404 bodies carry the operation's `documentation_url`**, except `GET /users/{user}`, which sends the generic `https://docs.github.com/rest`; a 401 sends the generic one except on `GET /user/repos` and `GET /installation/repositories`.
 - **Unauthenticated**: a repository's collaborators, invitations, outside collaborators, memberships and `/user/*` are 401 `Requires authentication`; the public reads (`/orgs/{org}`, its members and repositories, a public repository, a user) are 200.
-- **`filter=2fa_disabled`** on the members list is a 422 "Only owners can use this filter." for a non-owner and an empty list for the owner (captured in `org-reads`; the twin gives `[]` when the organisation requires two-factor, which the lab does); **`/user/repos?type=...` with `visibility` or `affiliation`** is a 422 "If you specify visibility or affiliation, you cannot specify type." (even `type=all`).
+- **`filter=2fa_disabled`** on the members list is a 422 "Only owners can use this filter." for a non-owner and an empty list for the owner (captured in `org-reads`, where every persona has TOTP; the twin lists the users whose two-factor is off, and for `2fa_insecure` SMS, card 065); **`/user/repos?type=...` with `visibility` or `affiliation`** is a 422 "If you specify visibility or affiliation, you cannot specify type." (even `type=all`).
 - **Fields**: `GET /repos/{o}/{r}` carries the merge options only for a viewer with push; `has_downloads` and `use_squash_pr_title_as_default` disappear under `2026-03-10`; an organisation with no name has no `name` key; an invitation's `created_at` is `2026-11-28T23:54:52.000+11:00`, with milliseconds and an offset; an invitation's node ID is `OI_` and base64 of the MessagePack `[0, organisationID, invitationID]`.
 
 ### Cross-cutting rules

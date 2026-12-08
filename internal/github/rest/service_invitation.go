@@ -20,11 +20,12 @@ import (
 // ReposCheckCollaborator is GET /repos/{owner}/{repo}/collaborators/{username}:
 // 204 if the user is among the repository's collaborators (every affiliation:
 // owners, members let in by the base permission, direct grants), else 404.
-// It needs push access, as the list does. Captured (org-reads): a member with
-// read on a private repository gets a 404, and a pending invitee is not a
-// collaborator (404). Believed: a viewer below push on a public repository
-// gets the 404 too, not the list's 403, since the description gives this
-// operation no 403.
+// It needs push access, as the list does, and answers a viewer without it
+// as the list does (needsPush). Captured: a member with read on a private
+// repository gets a 404, and a pending invitee is not a collaborator (404)
+// (org-reads); a non-member on a public repository gets the list's 403,
+// "Must have push access to view repository collaborators.", though the
+// description gives this operation no 403 (org-users 549 and 550).
 func (s *service) ReposCheckCollaborator(ctx context.Context, params oas.ReposCheckCollaboratorParams) (oas.ReposCheckCollaboratorRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	if err := x.requireAuth(v, genericDocs); err != nil {
@@ -35,11 +36,11 @@ func (s *service) ReposCheckCollaborator(ctx context.Context, params oas.ReposCh
 		return nil, err
 	}
 	if !r.Permission.AtLeast(orgdomain.Write) {
-		return nil, x.notFound()
+		return nil, x.needsPush(r, collaboratorsNeedPush)
 	}
 	page, err := s.reader.Collaborators(ctx, v, r.FullName(), orgproj.CollaboratorQuery{Login: params.Username})
 	if errors.Is(err, orgproj.ErrForbidden) {
-		return nil, x.notFound()
+		return nil, x.needsPush(r, collaboratorsNeedPush)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("collaborator: %w", err)

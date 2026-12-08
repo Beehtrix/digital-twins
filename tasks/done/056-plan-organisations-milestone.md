@@ -46,7 +46,7 @@ The 114 unimplemented REST operations are split exactly across 064 to 081, and t
 | --- | --- | --- | --- |
 | [063](../ready/063-milestone-one-replay-causes.md) | Cross-cutting replay causes: small numbers, edge headers, spec gaps, invitation times, error columns | none | to confirm the error columns |
 | [064](../ready/064-meta-and-rate-limit.md) | `meta` operations; `rate-limit/get` counted as implemented | none | no |
-| [065](../ready/065-organisation-reads.md) | Organisation reads, the four `causeM1` rules, `since`/`before`, invitation GraphQL | 063 | to confirm |
+| [065](065-organisation-reads.md) | Organisation reads, the four `causeM1` rules, `since`/`before`, invitation GraphQL | 063 | to confirm |
 | [066](../ready/066-settings-fields.md) | Organisation and repository settings fields (omitted fields, `causeNested`) | 063 | to confirm changed values |
 | [067](../ready/067-users.md) | Users by ID, all users, hovercard, emails, `User` fields | 063 | to confirm profiles |
 | [068](../ready/068-follows-keys-social.md) | Follows, keys, social accounts: 14 reads, new events | 067 | to confirm non-empty |

@@ -202,21 +202,29 @@
 {"seq":202,"at":"2025-06-03T09:00:00Z","actor":"frank","type":"commits_pushed","payload":{"repo":"frank/notes","branch":"april-notes","from":"main","commits":[{"message":"Write up the April meetings","files":[{"path":"notes/2025-04.md","content":"# April\n\n- Planning: ship the API in May.\n- Retro: fewer meetings.\n"}]}]}}
 {"seq":203,"at":"2025-06-03T09:05:00Z","actor":"frank","type":"pr_opened","payload":{"repo":"frank/notes","title":"Meeting notes (April)","base":"main","head":"april-notes"}}
 {"seq":204,"at":"2025-06-03T09:30:00Z","actor":"alice","type":"review_submitted","payload":{"repo":"frank/notes","number":1,"state":"approved","body":"Looks accurate."}}
-{"seq":205,"at":"2025-09-01T07:00:00Z","actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"backfill","visibility":"public","auto_init":true,"description":"Backfill windows, some empty"}}
-{"seq":206,"at":"2025-09-01T07:00:01Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/backfill","user":"alice","permission":"write"}}
-{"seq":207,"at":"2025-09-01T07:00:02Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/backfill","user":"bob","permission":"write"}}
-{"seq":208,"at":"2025-09-01T08:00:00Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-1","from":"main","commits":[{"message":"Work 1","files":[{"path":"work/1.md","content":"work\n"}]}]}}
-{"seq":209,"at":"2025-09-01T08:00:01Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-2","from":"main","commits":[{"message":"Work 2","files":[{"path":"work/2.md","content":"work\n"}]}]}}
-{"seq":210,"at":"2025-09-01T08:00:02Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-3","from":"main","commits":[{"message":"Work 3","files":[{"path":"work/3.md","content":"work\n"}]}]}}
-{"seq":211,"at":"2025-09-01T08:00:03Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-4","from":"main","commits":[{"message":"Work 4","files":[{"path":"work/4.md","content":"work\n"}]}]}}
-{"seq":212,"at":"2025-09-01T08:00:04Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-5","from":"main","commits":[{"message":"Work 5","files":[{"path":"work/5.md","content":"work\n"}]}]}}
-{"seq":213,"at":"2025-09-01T08:00:05Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-6","from":"main","commits":[{"message":"Work 6","files":[{"path":"work/6.md","content":"work\n"}]}]}}
-{"seq":214,"at":"2025-09-01T08:00:06Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-7","from":"main","commits":[{"message":"Work 7","files":[{"path":"work/7.md","content":"work\n"}]}]}}
-{"seq":215,"at":"2025-09-01T09:00:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 1","base":"main","head":"work-1"}}
-{"seq":216,"at":"2025-09-01T09:59:59Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 2","base":"main","head":"work-2"}}
-{"seq":217,"at":"2025-09-01T11:00:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 3","base":"main","head":"work-3"}}
-{"seq":218,"at":"2025-09-01T11:00:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 4","base":"main","head":"work-4"}}
-{"seq":219,"at":"2025-09-01T11:30:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 5","base":"main","head":"work-5"}}
-{"seq":220,"at":"2025-09-01T13:30:00Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/backfill","number":1,"body":"Picking this up again."}}
-{"seq":221,"at":"2025-09-01T14:59:59Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 6","base":"main","head":"work-6"}}
-{"seq":222,"at":"2025-09-01T15:00:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 7","base":"main","head":"work-7"}}
+{"seq":205,"at":"2025-06-03T09:30:01Z","actor":"owen","type":"user_two_factor_set","payload":{"login":"owen","method":"secure"}}
+{"seq":206,"at":"2025-06-03T09:30:02Z","actor":"alice","type":"user_two_factor_set","payload":{"login":"alice","method":"secure"}}
+{"seq":207,"at":"2025-06-03T09:30:03Z","actor":"bob","type":"user_two_factor_set","payload":{"login":"bob","method":"sms"}}
+{"seq":208,"at":"2025-06-03T09:30:04Z","actor":"dana","type":"user_two_factor_set","payload":{"login":"dana","method":"secure"}}
+{"seq":209,"at":"2025-06-03T09:30:05Z","actor":"carol","type":"user_two_factor_set","payload":{"login":"carol","method":"secure"}}
+{"seq":210,"at":"2025-06-03T09:30:06Z","actor":"dave","type":"user_two_factor_set","payload":{"login":"dave","method":"secure"}}
+{"seq":211,"at":"2025-06-03T09:30:07Z","actor":"mia","type":"user_two_factor_set","payload":{"login":"mia","method":"secure"}}
+{"seq":212,"at":"2025-06-03T09:30:08Z","actor":"tom","type":"user_two_factor_set","payload":{"login":"tom","method":"secure"}}
+{"seq":213,"at":"2025-09-01T07:00:00Z","actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"backfill","visibility":"public","auto_init":true,"description":"Backfill windows, some empty"}}
+{"seq":214,"at":"2025-09-01T07:00:01Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/backfill","user":"alice","permission":"write"}}
+{"seq":215,"at":"2025-09-01T07:00:02Z","actor":"owen","type":"collaborator_added","payload":{"repo":"acme/backfill","user":"bob","permission":"write"}}
+{"seq":216,"at":"2025-09-01T08:00:00Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-1","from":"main","commits":[{"message":"Work 1","files":[{"path":"work/1.md","content":"work\n"}]}]}}
+{"seq":217,"at":"2025-09-01T08:00:01Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-2","from":"main","commits":[{"message":"Work 2","files":[{"path":"work/2.md","content":"work\n"}]}]}}
+{"seq":218,"at":"2025-09-01T08:00:02Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-3","from":"main","commits":[{"message":"Work 3","files":[{"path":"work/3.md","content":"work\n"}]}]}}
+{"seq":219,"at":"2025-09-01T08:00:03Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-4","from":"main","commits":[{"message":"Work 4","files":[{"path":"work/4.md","content":"work\n"}]}]}}
+{"seq":220,"at":"2025-09-01T08:00:04Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-5","from":"main","commits":[{"message":"Work 5","files":[{"path":"work/5.md","content":"work\n"}]}]}}
+{"seq":221,"at":"2025-09-01T08:00:05Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-6","from":"main","commits":[{"message":"Work 6","files":[{"path":"work/6.md","content":"work\n"}]}]}}
+{"seq":222,"at":"2025-09-01T08:00:06Z","actor":"alice","type":"commits_pushed","payload":{"repo":"acme/backfill","branch":"work-7","from":"main","commits":[{"message":"Work 7","files":[{"path":"work/7.md","content":"work\n"}]}]}}
+{"seq":223,"at":"2025-09-01T09:00:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 1","base":"main","head":"work-1"}}
+{"seq":224,"at":"2025-09-01T09:59:59Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 2","base":"main","head":"work-2"}}
+{"seq":225,"at":"2025-09-01T11:00:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 3","base":"main","head":"work-3"}}
+{"seq":226,"at":"2025-09-01T11:00:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 4","base":"main","head":"work-4"}}
+{"seq":227,"at":"2025-09-01T11:30:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 5","base":"main","head":"work-5"}}
+{"seq":228,"at":"2025-09-01T13:30:00Z","actor":"bob","type":"issue_comment_posted","payload":{"repo":"acme/backfill","number":1,"body":"Picking this up again."}}
+{"seq":229,"at":"2025-09-01T14:59:59Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 6","base":"main","head":"work-6"}}
+{"seq":230,"at":"2025-09-01T15:00:00Z","actor":"alice","type":"pr_opened","payload":{"repo":"acme/backfill","title":"Work 7","base":"main","head":"work-7"}}

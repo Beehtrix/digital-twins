@@ -30,9 +30,15 @@ func applyUserProfileChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, 
 		WHERE login_key = ?`, setName, name, setEmail, email, setBio, bio, key(p.Login))
 }
 
+func applyUserTwoFactorSet(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.UserTwoFactorSet) error {
+	return execOne(ctx, tx, `INSERT INTO two_factor (user_id, method)
+		SELECT id, ? FROM actors WHERE login_key = ? AND kind = 'User'
+		ON CONFLICT (user_id) DO UPDATE SET method = excluded.method`, string(p.Method), key(p.Login))
+}
+
 func applyOrgCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.OrgCreated) error {
 	if err := exec(ctx, tx, insertActor, ev.Seq, "Organization", p.Login, key(p.Login),
-		null(p.Name), null(p.Description), null(p.Email), null(p.Location), ts(ev), ts(ev)); err != nil {
+		null(p.Name), p.Description, null(p.Email), null(p.Location), ts(ev), ts(ev)); err != nil {
 		return err
 	}
 	s := orgdomain.DefaultSettings()
@@ -42,7 +48,11 @@ func applyOrgCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdo
 		b2i(s.MembersCanForkPrivateRepos), b2i(s.MembersCanChangeRepoVisibility)); err != nil {
 		return err
 	}
-	// The creator becomes the first owner.
+	// The creator becomes the first owner; an organisation the harness
+	// records has none (orgdomain.OrgCreated).
+	if ev.Actor == orgdomain.HarnessActor {
+		return nil
+	}
 	return execOne(ctx, tx, `INSERT INTO memberships (org_id, user_id, role, state, public)
 		VALUES (?, (SELECT id FROM actors WHERE login_key = ?), 'admin', 'active', 0)`, ev.Seq, key(ev.Actor))
 }

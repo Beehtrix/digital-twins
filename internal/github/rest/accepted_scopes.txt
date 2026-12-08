@@ -31,15 +31,21 @@ orgs/list-memberships-for-authenticated-user   | admin:org, read:org, repo, user
 orgs/get-membership-for-authenticated-user     | admin:org, read:org, repo, user, write:org | -
 orgs/list-pending-invitations                  | admin:org, repo                          | -
 orgs/list-outside-collaborators                | admin:org, read:org, repo, write:org     | -
+# Card 065: captured in org-users.
+orgs/list                                      |                                          | -
+orgs/list-for-user                             |                                          | -
+orgs/list-failed-invitations                   | admin:org, repo                          | -
+orgs/list-org-roles                            | admin:org                                | =
+orgs/get-org-role                              | admin:org                                | =
 repos/get                                      | repo                                     | =
 repos/list-for-org                             |                                          | -
-repos/list-forks                               |                                          | -
+repos/list-forks                               |                                          | =
 repos/list-for-user                            |                                          | -
 repos/list-for-authenticated-user              |                                          | -
 repos/list-collaborators                       |                                          | =
 repos/get-collaborator-permission-level        |                                          | =
 repos/check-collaborator                       |                                          | =
-repos/list-invitations                         |                                          | -
+repos/list-invitations                         |                                          | =
 repos/list-invitations-for-authenticated-user  | public_repo, repo, repo:invite           | -
 pulls/list                                     |                                          | =
 pulls/get                                      | repo                                     | =

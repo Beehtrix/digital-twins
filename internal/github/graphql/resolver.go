@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html"
 	"slices"
 	"strings"
 
@@ -296,6 +297,60 @@ func (o organizationResolver) RequiresTwoFactorAuthentication(ctx context.Contex
 	return &s.TwoFactorRequired, nil
 }
 
+// The IP allow list and notification delivery settings are owner-only, like
+// the other settings (believed: GitHub ties them to administering the
+// organisation), and DISABLED, their only value on the Free plan, which the
+// twin's organisations are on: they need GitHub Enterprise Cloud. No event
+// sets them (REST's TestConstantsNameTheirLimit guards the event list).
+
+func (o organizationResolver) IPAllowListEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListEnabledSettingValue, error) {
+	if _, err := o.settings(ctx, obj, "ipAllowListEnabledSetting"); err != nil {
+		return "", err
+	}
+	return model.IPAllowListEnabledSettingValueDisabled, nil
+}
+
+func (o organizationResolver) IPAllowListForInstalledAppsEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListForInstalledAppsEnabledSettingValue, error) {
+	if _, err := o.settings(ctx, obj, "ipAllowListForInstalledAppsEnabledSetting"); err != nil {
+		return "", err
+	}
+	return model.IPAllowListForInstalledAppsEnabledSettingValueDisabled, nil
+}
+
+func (o organizationResolver) NotificationDeliveryRestrictionEnabledSetting(ctx context.Context, obj *model.Organization) (model.NotificationRestrictionSettingValue, error) {
+	if _, err := o.settings(ctx, obj, "notificationDeliveryRestrictionEnabledSetting"); err != nil {
+		return "", err
+	}
+	return model.NotificationRestrictionSettingValueDisabled, nil
+}
+
+// DescriptionHTML is the description rendered as GitHub renders a profile's
+// text: escaped, in a div (believed, as GitHub renders a repository's
+// descriptionHTML and a user's bioHTML), null with no description. GitHub
+// also links mentions, URLs and issue references and turns :emoji: codes into
+// images, which the twin doesn't model, so a description that may hold one
+// (or an empty one, whose rendering wasn't seen) is not implemented.
+func (organizationResolver) DescriptionHTML(ctx context.Context, obj *model.Organization) (*string, error) {
+	d := obj.Description
+	if d == nil {
+		return nil, nil //nolint:nilnil // no description: null, without an error
+	}
+	if *d == "" || strings.ContainsAny(*d, "@#:/<>&") || strings.Contains(*d, "www.") {
+		return nil, notImplementedArg("Organization.descriptionHTML (a description with mentions, links, references, emoji or markup, or an empty one)")
+	}
+	out := "<div>" + html.EscapeString(*d) + "</div>"
+	return &out, nil
+}
+
+// Repository finds one of the organisation's repositories by name, as
+// Query.repository does for owner and name: one the viewer can't read is
+// NOT_FOUND (believed: GitHub's answer for a missing name here wasn't
+// captured). followRenames is ignored, as on Query.repository: no rename is
+// modelled.
+func (o organizationResolver) Repository(ctx context.Context, obj *model.Organization, _ *bool, name string) (*model.Repository, error) {
+	return queryResolver{r: o.r}.Repository(ctx, nil, name, obj.Login)
+}
+
 // Repositories lists the organisation's repositories the viewer can see.
 // affiliations and ownerAffiliations make no difference here (observed
 // 2026-11-29: every combination listed the same repositories, for an owner, a
@@ -331,12 +386,23 @@ func (o organizationResolver) MembersWithRole(ctx context.Context, obj *model.Or
 		func(cursor string, n *model.User) *model.OrganizationMemberEdge {
 			return &model.OrganizationMemberEdge{Cursor: cursor, Node: n}
 		})
+	// hasTwoFactorEnabled is an owner's to see; anyone else gets null
+	// ("Returns null if information is not available to viewer", the schema;
+	// believed which viewers, from REST's owner-only 2fa filters).
+	org, err := o.r.reader.Org(ctx, viewerOf(ctx), obj.Login)
+	if err != nil {
+		return nil, fail(err, "Could not resolve to an Organization with the login of '"+obj.Login+"'.")
+	}
 	for i, m := range page.Items {
 		role := model.OrganizationMemberRoleMember
 		if m.Role == orgdomain.RoleAdmin {
 			role = model.OrganizationMemberRoleAdmin
 		}
 		edges[i].Role = &role
+		if org.ViewerIsOwner {
+			on := m.TwoFactor != orgdomain.TwoFactorOff
+			edges[i].HasTwoFactorEnabled = &on
+		}
 	}
 	return &model.OrganizationMemberConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
 }

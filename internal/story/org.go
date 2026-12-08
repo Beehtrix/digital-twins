@@ -40,7 +40,7 @@ func (o *Org) Name(name string) *Org {
 // Describe sets the description the organisation is created with.
 func (o *Org) Describe(description string) *Org {
 	if o.w.staged(o, "Org.Describe") {
-		o.profile.Description = description
+		o.profile.Description = &description
 	}
 	return o
 }

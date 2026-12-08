@@ -187,9 +187,9 @@ func TestFieldsOutsideTheDomainAreNotImplemented(t *testing.T) {
 	if len(r.Errors) != 2 || r.Errors[0]["type"] != "NOT_IMPLEMENTED" || r.Errors[1]["type"] != "NOT_IMPLEMENTED" {
 		t.Errorf("%s", r.Raw)
 	}
-	// hasTwoFactorEnabled isn't modelled: null with an error, never a guess.
-	r = f.ask("owen", `{ organization(login: "acme") { membersWithRole(first: 1) { edges { hasTwoFactorEnabled node { login } } } } }`)
-	if len(r.Errors) != 1 || r.Errors[0]["message"] != "not implemented: OrganizationMemberEdge.hasTwoFactorEnabled" {
+	// interactionAbility isn't modelled: null with an error, never a guess.
+	r = f.ask("owen", `{ organization(login: "acme") { login interactionAbility { limit } } }`)
+	if len(r.Errors) != 1 || r.Errors[0]["message"] != "not implemented: Organization.interactionAbility" {
 		t.Errorf("%s", r.Raw)
 	}
 }
