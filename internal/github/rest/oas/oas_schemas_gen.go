@@ -1660,6 +1660,7 @@ func (*BasicError) pullsListFilesRes()                           {}
 func (*BasicError) rateLimitGetRes()                             {}
 func (*BasicError) reactionsListForIssueCommentRes()             {}
 func (*BasicError) reactionsListForPullRequestReviewCommentRes() {}
+func (*BasicError) reposCreateInOrgRes()                         {}
 func (*BasicError) reposGetCollaboratorPermissionLevelRes()      {}
 func (*BasicError) reposListCollaboratorsRes()                   {}
 func (*BasicError) reposListForksRes()                           {}
@@ -3512,6 +3513,35 @@ func (s *FullRepository) SetWatchers(val int) {
 }
 
 func (*FullRepository) reposGetRes() {}
+
+// FullRepositoryHeaders wraps FullRepository with response headers.
+type FullRepositoryHeaders struct {
+	Location OptString
+	Response FullRepository
+}
+
+// GetLocation returns the value of Location.
+func (s *FullRepositoryHeaders) GetLocation() OptString {
+	return s.Location
+}
+
+// GetResponse returns the value of Response.
+func (s *FullRepositoryHeaders) GetResponse() FullRepository {
+	return s.Response
+}
+
+// SetLocation sets the value of Location.
+func (s *FullRepositoryHeaders) SetLocation(val OptString) {
+	s.Location = val
+}
+
+// SetResponse sets the value of Response.
+func (s *FullRepositoryHeaders) SetResponse(val FullRepository) {
+	s.Response = val
+}
+
+func (*FullRepositoryHeaders) reposCreateForAuthenticatedUserRes() {}
+func (*FullRepositoryHeaders) reposCreateInOrgRes()                {}
 
 type FullRepositoryPermissions struct {
 	Admin    bool    `json:"admin"`
@@ -6525,6 +6555,7 @@ func (*NotModified) pullsGetRes()                                  {}
 func (*NotModified) pullsGetReviewCommentRes()                     {}
 func (*NotModified) pullsListRes()                                 {}
 func (*NotModified) rateLimitGetRes()                              {}
+func (*NotModified) reposCreateForAuthenticatedUserRes()           {}
 func (*NotModified) reposListForAuthenticatedUserRes()             {}
 func (*NotModified) reposListInvitationsForAuthenticatedUserRes()  {}
 func (*NotModified) usersGetAuthenticatedRes()                     {}
@@ -9347,6 +9378,466 @@ func (o OptReactionRollup) Get() (v ReactionRollup, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptReactionRollup) Or(d ReactionRollup) ReactionRollup {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateForAuthenticatedUserReqMergeCommitMessage returns new OptReposCreateForAuthenticatedUserReqMergeCommitMessage with value set to v.
+func NewOptReposCreateForAuthenticatedUserReqMergeCommitMessage(v ReposCreateForAuthenticatedUserReqMergeCommitMessage) OptReposCreateForAuthenticatedUserReqMergeCommitMessage {
+	return OptReposCreateForAuthenticatedUserReqMergeCommitMessage{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateForAuthenticatedUserReqMergeCommitMessage is optional ReposCreateForAuthenticatedUserReqMergeCommitMessage.
+type OptReposCreateForAuthenticatedUserReqMergeCommitMessage struct {
+	Value ReposCreateForAuthenticatedUserReqMergeCommitMessage
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateForAuthenticatedUserReqMergeCommitMessage was set.
+func (o OptReposCreateForAuthenticatedUserReqMergeCommitMessage) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateForAuthenticatedUserReqMergeCommitMessage) Reset() {
+	var v ReposCreateForAuthenticatedUserReqMergeCommitMessage
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateForAuthenticatedUserReqMergeCommitMessage) SetTo(v ReposCreateForAuthenticatedUserReqMergeCommitMessage) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateForAuthenticatedUserReqMergeCommitMessage) Get() (v ReposCreateForAuthenticatedUserReqMergeCommitMessage, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateForAuthenticatedUserReqMergeCommitMessage) Or(d ReposCreateForAuthenticatedUserReqMergeCommitMessage) ReposCreateForAuthenticatedUserReqMergeCommitMessage {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateForAuthenticatedUserReqMergeCommitTitle returns new OptReposCreateForAuthenticatedUserReqMergeCommitTitle with value set to v.
+func NewOptReposCreateForAuthenticatedUserReqMergeCommitTitle(v ReposCreateForAuthenticatedUserReqMergeCommitTitle) OptReposCreateForAuthenticatedUserReqMergeCommitTitle {
+	return OptReposCreateForAuthenticatedUserReqMergeCommitTitle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateForAuthenticatedUserReqMergeCommitTitle is optional ReposCreateForAuthenticatedUserReqMergeCommitTitle.
+type OptReposCreateForAuthenticatedUserReqMergeCommitTitle struct {
+	Value ReposCreateForAuthenticatedUserReqMergeCommitTitle
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateForAuthenticatedUserReqMergeCommitTitle was set.
+func (o OptReposCreateForAuthenticatedUserReqMergeCommitTitle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateForAuthenticatedUserReqMergeCommitTitle) Reset() {
+	var v ReposCreateForAuthenticatedUserReqMergeCommitTitle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateForAuthenticatedUserReqMergeCommitTitle) SetTo(v ReposCreateForAuthenticatedUserReqMergeCommitTitle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateForAuthenticatedUserReqMergeCommitTitle) Get() (v ReposCreateForAuthenticatedUserReqMergeCommitTitle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateForAuthenticatedUserReqMergeCommitTitle) Or(d ReposCreateForAuthenticatedUserReqMergeCommitTitle) ReposCreateForAuthenticatedUserReqMergeCommitTitle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage returns new OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage with value set to v.
+func NewOptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage(v ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage {
+	return OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage is optional ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage.
+type OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage struct {
+	Value ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage was set.
+func (o OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) Reset() {
+	var v ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) SetTo(v ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) Get() (v ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) Or(d ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle returns new OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle with value set to v.
+func NewOptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle(v ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle {
+	return OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle is optional ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle.
+type OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle struct {
+	Value ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle was set.
+func (o OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) Reset() {
+	var v ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) SetTo(v ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) Get() (v ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) Or(d ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateInOrgReqCustomProperties returns new OptReposCreateInOrgReqCustomProperties with value set to v.
+func NewOptReposCreateInOrgReqCustomProperties(v ReposCreateInOrgReqCustomProperties) OptReposCreateInOrgReqCustomProperties {
+	return OptReposCreateInOrgReqCustomProperties{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateInOrgReqCustomProperties is optional ReposCreateInOrgReqCustomProperties.
+type OptReposCreateInOrgReqCustomProperties struct {
+	Value ReposCreateInOrgReqCustomProperties
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateInOrgReqCustomProperties was set.
+func (o OptReposCreateInOrgReqCustomProperties) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateInOrgReqCustomProperties) Reset() {
+	var v ReposCreateInOrgReqCustomProperties
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateInOrgReqCustomProperties) SetTo(v ReposCreateInOrgReqCustomProperties) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateInOrgReqCustomProperties) Get() (v ReposCreateInOrgReqCustomProperties, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateInOrgReqCustomProperties) Or(d ReposCreateInOrgReqCustomProperties) ReposCreateInOrgReqCustomProperties {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateInOrgReqMergeCommitMessage returns new OptReposCreateInOrgReqMergeCommitMessage with value set to v.
+func NewOptReposCreateInOrgReqMergeCommitMessage(v ReposCreateInOrgReqMergeCommitMessage) OptReposCreateInOrgReqMergeCommitMessage {
+	return OptReposCreateInOrgReqMergeCommitMessage{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateInOrgReqMergeCommitMessage is optional ReposCreateInOrgReqMergeCommitMessage.
+type OptReposCreateInOrgReqMergeCommitMessage struct {
+	Value ReposCreateInOrgReqMergeCommitMessage
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateInOrgReqMergeCommitMessage was set.
+func (o OptReposCreateInOrgReqMergeCommitMessage) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateInOrgReqMergeCommitMessage) Reset() {
+	var v ReposCreateInOrgReqMergeCommitMessage
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateInOrgReqMergeCommitMessage) SetTo(v ReposCreateInOrgReqMergeCommitMessage) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateInOrgReqMergeCommitMessage) Get() (v ReposCreateInOrgReqMergeCommitMessage, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateInOrgReqMergeCommitMessage) Or(d ReposCreateInOrgReqMergeCommitMessage) ReposCreateInOrgReqMergeCommitMessage {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateInOrgReqMergeCommitTitle returns new OptReposCreateInOrgReqMergeCommitTitle with value set to v.
+func NewOptReposCreateInOrgReqMergeCommitTitle(v ReposCreateInOrgReqMergeCommitTitle) OptReposCreateInOrgReqMergeCommitTitle {
+	return OptReposCreateInOrgReqMergeCommitTitle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateInOrgReqMergeCommitTitle is optional ReposCreateInOrgReqMergeCommitTitle.
+type OptReposCreateInOrgReqMergeCommitTitle struct {
+	Value ReposCreateInOrgReqMergeCommitTitle
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateInOrgReqMergeCommitTitle was set.
+func (o OptReposCreateInOrgReqMergeCommitTitle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateInOrgReqMergeCommitTitle) Reset() {
+	var v ReposCreateInOrgReqMergeCommitTitle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateInOrgReqMergeCommitTitle) SetTo(v ReposCreateInOrgReqMergeCommitTitle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateInOrgReqMergeCommitTitle) Get() (v ReposCreateInOrgReqMergeCommitTitle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateInOrgReqMergeCommitTitle) Or(d ReposCreateInOrgReqMergeCommitTitle) ReposCreateInOrgReqMergeCommitTitle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateInOrgReqSquashMergeCommitMessage returns new OptReposCreateInOrgReqSquashMergeCommitMessage with value set to v.
+func NewOptReposCreateInOrgReqSquashMergeCommitMessage(v ReposCreateInOrgReqSquashMergeCommitMessage) OptReposCreateInOrgReqSquashMergeCommitMessage {
+	return OptReposCreateInOrgReqSquashMergeCommitMessage{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateInOrgReqSquashMergeCommitMessage is optional ReposCreateInOrgReqSquashMergeCommitMessage.
+type OptReposCreateInOrgReqSquashMergeCommitMessage struct {
+	Value ReposCreateInOrgReqSquashMergeCommitMessage
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateInOrgReqSquashMergeCommitMessage was set.
+func (o OptReposCreateInOrgReqSquashMergeCommitMessage) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateInOrgReqSquashMergeCommitMessage) Reset() {
+	var v ReposCreateInOrgReqSquashMergeCommitMessage
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateInOrgReqSquashMergeCommitMessage) SetTo(v ReposCreateInOrgReqSquashMergeCommitMessage) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateInOrgReqSquashMergeCommitMessage) Get() (v ReposCreateInOrgReqSquashMergeCommitMessage, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateInOrgReqSquashMergeCommitMessage) Or(d ReposCreateInOrgReqSquashMergeCommitMessage) ReposCreateInOrgReqSquashMergeCommitMessage {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateInOrgReqSquashMergeCommitTitle returns new OptReposCreateInOrgReqSquashMergeCommitTitle with value set to v.
+func NewOptReposCreateInOrgReqSquashMergeCommitTitle(v ReposCreateInOrgReqSquashMergeCommitTitle) OptReposCreateInOrgReqSquashMergeCommitTitle {
+	return OptReposCreateInOrgReqSquashMergeCommitTitle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateInOrgReqSquashMergeCommitTitle is optional ReposCreateInOrgReqSquashMergeCommitTitle.
+type OptReposCreateInOrgReqSquashMergeCommitTitle struct {
+	Value ReposCreateInOrgReqSquashMergeCommitTitle
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateInOrgReqSquashMergeCommitTitle was set.
+func (o OptReposCreateInOrgReqSquashMergeCommitTitle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateInOrgReqSquashMergeCommitTitle) Reset() {
+	var v ReposCreateInOrgReqSquashMergeCommitTitle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateInOrgReqSquashMergeCommitTitle) SetTo(v ReposCreateInOrgReqSquashMergeCommitTitle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateInOrgReqSquashMergeCommitTitle) Get() (v ReposCreateInOrgReqSquashMergeCommitTitle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateInOrgReqSquashMergeCommitTitle) Or(d ReposCreateInOrgReqSquashMergeCommitTitle) ReposCreateInOrgReqSquashMergeCommitTitle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposCreateInOrgReqVisibility returns new OptReposCreateInOrgReqVisibility with value set to v.
+func NewOptReposCreateInOrgReqVisibility(v ReposCreateInOrgReqVisibility) OptReposCreateInOrgReqVisibility {
+	return OptReposCreateInOrgReqVisibility{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposCreateInOrgReqVisibility is optional ReposCreateInOrgReqVisibility.
+type OptReposCreateInOrgReqVisibility struct {
+	Value ReposCreateInOrgReqVisibility
+	Set   bool
+}
+
+// IsSet returns true if OptReposCreateInOrgReqVisibility was set.
+func (o OptReposCreateInOrgReqVisibility) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposCreateInOrgReqVisibility) Reset() {
+	var v ReposCreateInOrgReqVisibility
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposCreateInOrgReqVisibility) SetTo(v ReposCreateInOrgReqVisibility) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposCreateInOrgReqVisibility) Get() (v ReposCreateInOrgReqVisibility, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposCreateInOrgReqVisibility) Or(d ReposCreateInOrgReqVisibility) ReposCreateInOrgReqVisibility {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -15272,6 +15763,1166 @@ type ReposCheckCollaboratorNotFound struct{}
 
 func (*ReposCheckCollaboratorNotFound) reposCheckCollaboratorRes() {}
 
+type ReposCreateForAuthenticatedUserApplicationJSONBadRequest BasicError
+
+func (*ReposCreateForAuthenticatedUserApplicationJSONBadRequest) reposCreateForAuthenticatedUserRes() {
+}
+
+type ReposCreateForAuthenticatedUserForbidden BasicError
+
+func (*ReposCreateForAuthenticatedUserForbidden) reposCreateForAuthenticatedUserRes() {}
+
+type ReposCreateForAuthenticatedUserNotFound BasicError
+
+func (*ReposCreateForAuthenticatedUserNotFound) reposCreateForAuthenticatedUserRes() {}
+
+type ReposCreateForAuthenticatedUserReq struct {
+	// The name of the repository.
+	Name string `json:"name"`
+	// A short description of the repository.
+	Description OptString `json:"description"`
+	// A URL with more information about the repository.
+	Homepage OptString `json:"homepage"`
+	// Whether the repository is private.
+	Private OptBool `json:"private"`
+	// Whether issues are enabled.
+	HasIssues OptBool `json:"has_issues"`
+	// Whether projects are enabled.
+	HasProjects OptBool `json:"has_projects"`
+	// Whether the wiki is enabled.
+	HasWiki OptBool `json:"has_wiki"`
+	// Whether discussions are enabled.
+	HasDiscussions OptBool `json:"has_discussions"`
+	// The id of the team that will be granted access to this repository. This is only valid when creating
+	// a repository in an organization.
+	TeamID OptInt `json:"team_id"`
+	// Whether the repository is initialized with a minimal README.
+	AutoInit OptBool `json:"auto_init"`
+	// The desired language or platform to apply to the .gitignore.
+	GitignoreTemplate OptString `json:"gitignore_template"`
+	// The license keyword of the open source license for this repository.
+	LicenseTemplate OptString `json:"license_template"`
+	// Whether to allow squash merges for pull requests.
+	AllowSquashMerge OptBool `json:"allow_squash_merge"`
+	// Whether to allow merge commits for pull requests.
+	AllowMergeCommit OptBool `json:"allow_merge_commit"`
+	// Whether to allow rebase merges for pull requests.
+	AllowRebaseMerge OptBool `json:"allow_rebase_merge"`
+	// Whether to allow Auto-merge to be used on pull requests.
+	AllowAutoMerge OptBool `json:"allow_auto_merge"`
+	// Whether to delete head branches when pull requests are merged.
+	DeleteBranchOnMerge OptBool `json:"delete_branch_on_merge"`
+	// Required when using `squash_merge_commit_message`.
+	//
+	// The default value for a squash merge commit title:
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
+	//    title (when more than one commit).
+	SquashMergeCommitTitle OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle `json:"squash_merge_commit_title"`
+	// The default value for a squash merge commit message:
+	//
+	//  - `PR_BODY` - default to the pull request's body.
+	//  - `COMMIT_MESSAGES` - default to the branch's commit messages.
+	//  - `BLANK` - default to a blank commit message.
+	SquashMergeCommitMessage OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage `json:"squash_merge_commit_message"`
+	// Required when using `merge_commit_message`.
+	//
+	// The default value for a merge commit title.
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
+	//    from branch-name).
+	MergeCommitTitle OptReposCreateForAuthenticatedUserReqMergeCommitTitle `json:"merge_commit_title"`
+	// The default value for a merge commit message.
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `PR_BODY` - default to the pull request's body.
+	//  - `BLANK` - default to a blank commit message.
+	MergeCommitMessage OptReposCreateForAuthenticatedUserReqMergeCommitMessage `json:"merge_commit_message"`
+	// Whether downloads are enabled.
+	HasDownloads OptBool `json:"has_downloads"`
+	// Whether this repository acts as a template that can be used to generate new repositories.
+	IsTemplate OptBool `json:"is_template"`
+}
+
+// GetName returns the value of Name.
+func (s *ReposCreateForAuthenticatedUserReq) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *ReposCreateForAuthenticatedUserReq) GetDescription() OptString {
+	return s.Description
+}
+
+// GetHomepage returns the value of Homepage.
+func (s *ReposCreateForAuthenticatedUserReq) GetHomepage() OptString {
+	return s.Homepage
+}
+
+// GetPrivate returns the value of Private.
+func (s *ReposCreateForAuthenticatedUserReq) GetPrivate() OptBool {
+	return s.Private
+}
+
+// GetHasIssues returns the value of HasIssues.
+func (s *ReposCreateForAuthenticatedUserReq) GetHasIssues() OptBool {
+	return s.HasIssues
+}
+
+// GetHasProjects returns the value of HasProjects.
+func (s *ReposCreateForAuthenticatedUserReq) GetHasProjects() OptBool {
+	return s.HasProjects
+}
+
+// GetHasWiki returns the value of HasWiki.
+func (s *ReposCreateForAuthenticatedUserReq) GetHasWiki() OptBool {
+	return s.HasWiki
+}
+
+// GetHasDiscussions returns the value of HasDiscussions.
+func (s *ReposCreateForAuthenticatedUserReq) GetHasDiscussions() OptBool {
+	return s.HasDiscussions
+}
+
+// GetTeamID returns the value of TeamID.
+func (s *ReposCreateForAuthenticatedUserReq) GetTeamID() OptInt {
+	return s.TeamID
+}
+
+// GetAutoInit returns the value of AutoInit.
+func (s *ReposCreateForAuthenticatedUserReq) GetAutoInit() OptBool {
+	return s.AutoInit
+}
+
+// GetGitignoreTemplate returns the value of GitignoreTemplate.
+func (s *ReposCreateForAuthenticatedUserReq) GetGitignoreTemplate() OptString {
+	return s.GitignoreTemplate
+}
+
+// GetLicenseTemplate returns the value of LicenseTemplate.
+func (s *ReposCreateForAuthenticatedUserReq) GetLicenseTemplate() OptString {
+	return s.LicenseTemplate
+}
+
+// GetAllowSquashMerge returns the value of AllowSquashMerge.
+func (s *ReposCreateForAuthenticatedUserReq) GetAllowSquashMerge() OptBool {
+	return s.AllowSquashMerge
+}
+
+// GetAllowMergeCommit returns the value of AllowMergeCommit.
+func (s *ReposCreateForAuthenticatedUserReq) GetAllowMergeCommit() OptBool {
+	return s.AllowMergeCommit
+}
+
+// GetAllowRebaseMerge returns the value of AllowRebaseMerge.
+func (s *ReposCreateForAuthenticatedUserReq) GetAllowRebaseMerge() OptBool {
+	return s.AllowRebaseMerge
+}
+
+// GetAllowAutoMerge returns the value of AllowAutoMerge.
+func (s *ReposCreateForAuthenticatedUserReq) GetAllowAutoMerge() OptBool {
+	return s.AllowAutoMerge
+}
+
+// GetDeleteBranchOnMerge returns the value of DeleteBranchOnMerge.
+func (s *ReposCreateForAuthenticatedUserReq) GetDeleteBranchOnMerge() OptBool {
+	return s.DeleteBranchOnMerge
+}
+
+// GetSquashMergeCommitTitle returns the value of SquashMergeCommitTitle.
+func (s *ReposCreateForAuthenticatedUserReq) GetSquashMergeCommitTitle() OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle {
+	return s.SquashMergeCommitTitle
+}
+
+// GetSquashMergeCommitMessage returns the value of SquashMergeCommitMessage.
+func (s *ReposCreateForAuthenticatedUserReq) GetSquashMergeCommitMessage() OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage {
+	return s.SquashMergeCommitMessage
+}
+
+// GetMergeCommitTitle returns the value of MergeCommitTitle.
+func (s *ReposCreateForAuthenticatedUserReq) GetMergeCommitTitle() OptReposCreateForAuthenticatedUserReqMergeCommitTitle {
+	return s.MergeCommitTitle
+}
+
+// GetMergeCommitMessage returns the value of MergeCommitMessage.
+func (s *ReposCreateForAuthenticatedUserReq) GetMergeCommitMessage() OptReposCreateForAuthenticatedUserReqMergeCommitMessage {
+	return s.MergeCommitMessage
+}
+
+// GetHasDownloads returns the value of HasDownloads.
+func (s *ReposCreateForAuthenticatedUserReq) GetHasDownloads() OptBool {
+	return s.HasDownloads
+}
+
+// GetIsTemplate returns the value of IsTemplate.
+func (s *ReposCreateForAuthenticatedUserReq) GetIsTemplate() OptBool {
+	return s.IsTemplate
+}
+
+// SetName sets the value of Name.
+func (s *ReposCreateForAuthenticatedUserReq) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *ReposCreateForAuthenticatedUserReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetHomepage sets the value of Homepage.
+func (s *ReposCreateForAuthenticatedUserReq) SetHomepage(val OptString) {
+	s.Homepage = val
+}
+
+// SetPrivate sets the value of Private.
+func (s *ReposCreateForAuthenticatedUserReq) SetPrivate(val OptBool) {
+	s.Private = val
+}
+
+// SetHasIssues sets the value of HasIssues.
+func (s *ReposCreateForAuthenticatedUserReq) SetHasIssues(val OptBool) {
+	s.HasIssues = val
+}
+
+// SetHasProjects sets the value of HasProjects.
+func (s *ReposCreateForAuthenticatedUserReq) SetHasProjects(val OptBool) {
+	s.HasProjects = val
+}
+
+// SetHasWiki sets the value of HasWiki.
+func (s *ReposCreateForAuthenticatedUserReq) SetHasWiki(val OptBool) {
+	s.HasWiki = val
+}
+
+// SetHasDiscussions sets the value of HasDiscussions.
+func (s *ReposCreateForAuthenticatedUserReq) SetHasDiscussions(val OptBool) {
+	s.HasDiscussions = val
+}
+
+// SetTeamID sets the value of TeamID.
+func (s *ReposCreateForAuthenticatedUserReq) SetTeamID(val OptInt) {
+	s.TeamID = val
+}
+
+// SetAutoInit sets the value of AutoInit.
+func (s *ReposCreateForAuthenticatedUserReq) SetAutoInit(val OptBool) {
+	s.AutoInit = val
+}
+
+// SetGitignoreTemplate sets the value of GitignoreTemplate.
+func (s *ReposCreateForAuthenticatedUserReq) SetGitignoreTemplate(val OptString) {
+	s.GitignoreTemplate = val
+}
+
+// SetLicenseTemplate sets the value of LicenseTemplate.
+func (s *ReposCreateForAuthenticatedUserReq) SetLicenseTemplate(val OptString) {
+	s.LicenseTemplate = val
+}
+
+// SetAllowSquashMerge sets the value of AllowSquashMerge.
+func (s *ReposCreateForAuthenticatedUserReq) SetAllowSquashMerge(val OptBool) {
+	s.AllowSquashMerge = val
+}
+
+// SetAllowMergeCommit sets the value of AllowMergeCommit.
+func (s *ReposCreateForAuthenticatedUserReq) SetAllowMergeCommit(val OptBool) {
+	s.AllowMergeCommit = val
+}
+
+// SetAllowRebaseMerge sets the value of AllowRebaseMerge.
+func (s *ReposCreateForAuthenticatedUserReq) SetAllowRebaseMerge(val OptBool) {
+	s.AllowRebaseMerge = val
+}
+
+// SetAllowAutoMerge sets the value of AllowAutoMerge.
+func (s *ReposCreateForAuthenticatedUserReq) SetAllowAutoMerge(val OptBool) {
+	s.AllowAutoMerge = val
+}
+
+// SetDeleteBranchOnMerge sets the value of DeleteBranchOnMerge.
+func (s *ReposCreateForAuthenticatedUserReq) SetDeleteBranchOnMerge(val OptBool) {
+	s.DeleteBranchOnMerge = val
+}
+
+// SetSquashMergeCommitTitle sets the value of SquashMergeCommitTitle.
+func (s *ReposCreateForAuthenticatedUserReq) SetSquashMergeCommitTitle(val OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) {
+	s.SquashMergeCommitTitle = val
+}
+
+// SetSquashMergeCommitMessage sets the value of SquashMergeCommitMessage.
+func (s *ReposCreateForAuthenticatedUserReq) SetSquashMergeCommitMessage(val OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) {
+	s.SquashMergeCommitMessage = val
+}
+
+// SetMergeCommitTitle sets the value of MergeCommitTitle.
+func (s *ReposCreateForAuthenticatedUserReq) SetMergeCommitTitle(val OptReposCreateForAuthenticatedUserReqMergeCommitTitle) {
+	s.MergeCommitTitle = val
+}
+
+// SetMergeCommitMessage sets the value of MergeCommitMessage.
+func (s *ReposCreateForAuthenticatedUserReq) SetMergeCommitMessage(val OptReposCreateForAuthenticatedUserReqMergeCommitMessage) {
+	s.MergeCommitMessage = val
+}
+
+// SetHasDownloads sets the value of HasDownloads.
+func (s *ReposCreateForAuthenticatedUserReq) SetHasDownloads(val OptBool) {
+	s.HasDownloads = val
+}
+
+// SetIsTemplate sets the value of IsTemplate.
+func (s *ReposCreateForAuthenticatedUserReq) SetIsTemplate(val OptBool) {
+	s.IsTemplate = val
+}
+
+// The default value for a merge commit message.
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `PR_BODY` - default to the pull request's body.
+//   - `BLANK` - default to a blank commit message.
+type ReposCreateForAuthenticatedUserReqMergeCommitMessage string
+
+const (
+	ReposCreateForAuthenticatedUserReqMergeCommitMessagePRBODY  ReposCreateForAuthenticatedUserReqMergeCommitMessage = "PR_BODY"
+	ReposCreateForAuthenticatedUserReqMergeCommitMessagePRTITLE ReposCreateForAuthenticatedUserReqMergeCommitMessage = "PR_TITLE"
+	ReposCreateForAuthenticatedUserReqMergeCommitMessageBLANK   ReposCreateForAuthenticatedUserReqMergeCommitMessage = "BLANK"
+)
+
+// AllValues returns all ReposCreateForAuthenticatedUserReqMergeCommitMessage values.
+func (ReposCreateForAuthenticatedUserReqMergeCommitMessage) AllValues() []ReposCreateForAuthenticatedUserReqMergeCommitMessage {
+	return []ReposCreateForAuthenticatedUserReqMergeCommitMessage{
+		ReposCreateForAuthenticatedUserReqMergeCommitMessagePRBODY,
+		ReposCreateForAuthenticatedUserReqMergeCommitMessagePRTITLE,
+		ReposCreateForAuthenticatedUserReqMergeCommitMessageBLANK,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposCreateForAuthenticatedUserReqMergeCommitMessage) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposCreateForAuthenticatedUserReqMergeCommitMessagePRBODY:
+		return []byte(s), nil
+	case ReposCreateForAuthenticatedUserReqMergeCommitMessagePRTITLE:
+		return []byte(s), nil
+	case ReposCreateForAuthenticatedUserReqMergeCommitMessageBLANK:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposCreateForAuthenticatedUserReqMergeCommitMessage) UnmarshalText(data []byte) error {
+	switch ReposCreateForAuthenticatedUserReqMergeCommitMessage(data) {
+	case ReposCreateForAuthenticatedUserReqMergeCommitMessagePRBODY:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitMessagePRBODY
+		return nil
+	case ReposCreateForAuthenticatedUserReqMergeCommitMessagePRTITLE:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitMessagePRTITLE
+		return nil
+	case ReposCreateForAuthenticatedUserReqMergeCommitMessageBLANK:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitMessageBLANK
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Required when using `merge_commit_message`.
+//
+// The default value for a merge commit title.
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
+//     from branch-name).
+type ReposCreateForAuthenticatedUserReqMergeCommitTitle string
+
+const (
+	ReposCreateForAuthenticatedUserReqMergeCommitTitlePRTITLE      ReposCreateForAuthenticatedUserReqMergeCommitTitle = "PR_TITLE"
+	ReposCreateForAuthenticatedUserReqMergeCommitTitleMERGEMESSAGE ReposCreateForAuthenticatedUserReqMergeCommitTitle = "MERGE_MESSAGE"
+)
+
+// AllValues returns all ReposCreateForAuthenticatedUserReqMergeCommitTitle values.
+func (ReposCreateForAuthenticatedUserReqMergeCommitTitle) AllValues() []ReposCreateForAuthenticatedUserReqMergeCommitTitle {
+	return []ReposCreateForAuthenticatedUserReqMergeCommitTitle{
+		ReposCreateForAuthenticatedUserReqMergeCommitTitlePRTITLE,
+		ReposCreateForAuthenticatedUserReqMergeCommitTitleMERGEMESSAGE,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposCreateForAuthenticatedUserReqMergeCommitTitle) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposCreateForAuthenticatedUserReqMergeCommitTitlePRTITLE:
+		return []byte(s), nil
+	case ReposCreateForAuthenticatedUserReqMergeCommitTitleMERGEMESSAGE:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposCreateForAuthenticatedUserReqMergeCommitTitle) UnmarshalText(data []byte) error {
+	switch ReposCreateForAuthenticatedUserReqMergeCommitTitle(data) {
+	case ReposCreateForAuthenticatedUserReqMergeCommitTitlePRTITLE:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitTitlePRTITLE
+		return nil
+	case ReposCreateForAuthenticatedUserReqMergeCommitTitleMERGEMESSAGE:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitTitleMERGEMESSAGE
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The default value for a squash merge commit message:
+//
+//   - `PR_BODY` - default to the pull request's body.
+//   - `COMMIT_MESSAGES` - default to the branch's commit messages.
+//   - `BLANK` - default to a blank commit message.
+type ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage string
+
+const (
+	ReposCreateForAuthenticatedUserReqSquashMergeCommitMessagePRBODY         ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage = "PR_BODY"
+	ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageCOMMITMESSAGES ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage = "COMMIT_MESSAGES"
+	ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageBLANK          ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage = "BLANK"
+)
+
+// AllValues returns all ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage values.
+func (ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) AllValues() []ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage {
+	return []ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage{
+		ReposCreateForAuthenticatedUserReqSquashMergeCommitMessagePRBODY,
+		ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageCOMMITMESSAGES,
+		ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageBLANK,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitMessagePRBODY:
+		return []byte(s), nil
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageCOMMITMESSAGES:
+		return []byte(s), nil
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageBLANK:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) UnmarshalText(data []byte) error {
+	switch ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage(data) {
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitMessagePRBODY:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitMessagePRBODY
+		return nil
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageCOMMITMESSAGES:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageCOMMITMESSAGES
+		return nil
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageBLANK:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageBLANK
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Required when using `squash_merge_commit_message`.
+//
+// The default value for a squash merge commit title:
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
+//     title (when more than one commit).
+type ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle string
+
+const (
+	ReposCreateForAuthenticatedUserReqSquashMergeCommitTitlePRTITLE         ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle = "PR_TITLE"
+	ReposCreateForAuthenticatedUserReqSquashMergeCommitTitleCOMMITORPRTITLE ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle = "COMMIT_OR_PR_TITLE"
+)
+
+// AllValues returns all ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle values.
+func (ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) AllValues() []ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle {
+	return []ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle{
+		ReposCreateForAuthenticatedUserReqSquashMergeCommitTitlePRTITLE,
+		ReposCreateForAuthenticatedUserReqSquashMergeCommitTitleCOMMITORPRTITLE,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitTitlePRTITLE:
+		return []byte(s), nil
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitTitleCOMMITORPRTITLE:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) UnmarshalText(data []byte) error {
+	switch ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle(data) {
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitTitlePRTITLE:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitTitlePRTITLE
+		return nil
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitTitleCOMMITORPRTITLE:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitTitleCOMMITORPRTITLE
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type ReposCreateForAuthenticatedUserUnauthorized BasicError
+
+func (*ReposCreateForAuthenticatedUserUnauthorized) reposCreateForAuthenticatedUserRes() {}
+
+type ReposCreateInOrgReq struct {
+	// The name of the repository.
+	Name string `json:"name"`
+	// A short description of the repository.
+	Description OptString `json:"description"`
+	// A URL with more information about the repository.
+	Homepage OptString `json:"homepage"`
+	// Whether the repository is private.
+	Private OptBool `json:"private"`
+	// The visibility of the repository.
+	Visibility OptReposCreateInOrgReqVisibility `json:"visibility"`
+	// Either `true` to enable issues for this repository or `false` to disable them.
+	HasIssues OptBool `json:"has_issues"`
+	// Either `true` to enable projects for this repository or `false` to disable them. Note: If you're
+	// creating a repository in an organization that has disabled repository projects, the default is
+	// `false`, and if you pass `true`, the API returns an error.
+	HasProjects OptBool `json:"has_projects"`
+	// Either `true` to enable the wiki for this repository or `false` to disable it.
+	HasWiki OptBool `json:"has_wiki"`
+	// Whether downloads are enabled.
+	HasDownloads OptBool `json:"has_downloads"`
+	// Either `true` to make this repo available as a template repository or `false` to prevent it.
+	IsTemplate OptBool `json:"is_template"`
+	// The id of the team that will be granted access to this repository. This is only valid when creating
+	// a repository in an organization.
+	TeamID OptInt `json:"team_id"`
+	// Pass `true` to create an initial commit with empty README.
+	AutoInit OptBool `json:"auto_init"`
+	// Desired language or platform [.gitignore template] to apply. Use the name of the template without
+	// the extension. For example, "Haskell".
+	//
+	// [.gitignore template]: https://github.com/github/gitignore
+	GitignoreTemplate OptString `json:"gitignore_template"`
+	// Choose an [open source license template] that best suits your needs, and then use the
+	// [license keyword] as the `license_template` string. For example, "mit" or "mpl-2.0".
+	//
+	// [open source license template]: https://choosealicense.com/
+	// [license keyword]: https://docs.github.com/articles/licensing-a-repository/#searching-github-by-license-type
+	LicenseTemplate OptString `json:"license_template"`
+	// Either `true` to allow squash-merging pull requests, or `false` to prevent squash-merging.
+	AllowSquashMerge OptBool `json:"allow_squash_merge"`
+	// Either `true` to allow merging pull requests with a merge commit, or `false` to prevent merging pull
+	// requests with merge commits.
+	AllowMergeCommit OptBool `json:"allow_merge_commit"`
+	// Either `true` to allow rebase-merging pull requests, or `false` to prevent rebase-merging.
+	AllowRebaseMerge OptBool `json:"allow_rebase_merge"`
+	// Either `true` to allow auto-merge on pull requests, or `false` to disallow auto-merge.
+	AllowAutoMerge OptBool `json:"allow_auto_merge"`
+	// Either `true` to allow automatically deleting head branches when pull requests are merged, or
+	// `false` to prevent automatic deletion. The authenticated user must be an organization owner to set
+	// this property to `true`.
+	DeleteBranchOnMerge OptBool `json:"delete_branch_on_merge"`
+	// Either `true` to allow squash-merge commits to use pull request title, or `false` to use commit
+	// message. This property is closing down. Please use `squash_merge_commit_title` instead.
+	//
+	// Deprecated: schema marks this property as deprecated.
+	UseSquashPrTitleAsDefault OptBool `json:"use_squash_pr_title_as_default"`
+	// Required when using `squash_merge_commit_message`.
+	//
+	// The default value for a squash merge commit title:
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
+	//    title (when more than one commit).
+	SquashMergeCommitTitle OptReposCreateInOrgReqSquashMergeCommitTitle `json:"squash_merge_commit_title"`
+	// The default value for a squash merge commit message:
+	//
+	//  - `PR_BODY` - default to the pull request's body.
+	//  - `COMMIT_MESSAGES` - default to the branch's commit messages.
+	//  - `BLANK` - default to a blank commit message.
+	SquashMergeCommitMessage OptReposCreateInOrgReqSquashMergeCommitMessage `json:"squash_merge_commit_message"`
+	// Required when using `merge_commit_message`.
+	//
+	// The default value for a merge commit title.
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
+	//    from branch-name).
+	MergeCommitTitle OptReposCreateInOrgReqMergeCommitTitle `json:"merge_commit_title"`
+	// The default value for a merge commit message.
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `PR_BODY` - default to the pull request's body.
+	//  - `BLANK` - default to a blank commit message.
+	MergeCommitMessage OptReposCreateInOrgReqMergeCommitMessage `json:"merge_commit_message"`
+	// The custom properties for the new repository. The keys are the custom property names, and the values
+	// are the corresponding custom property values.
+	CustomProperties OptReposCreateInOrgReqCustomProperties `json:"custom_properties"`
+}
+
+// GetName returns the value of Name.
+func (s *ReposCreateInOrgReq) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *ReposCreateInOrgReq) GetDescription() OptString {
+	return s.Description
+}
+
+// GetHomepage returns the value of Homepage.
+func (s *ReposCreateInOrgReq) GetHomepage() OptString {
+	return s.Homepage
+}
+
+// GetPrivate returns the value of Private.
+func (s *ReposCreateInOrgReq) GetPrivate() OptBool {
+	return s.Private
+}
+
+// GetVisibility returns the value of Visibility.
+func (s *ReposCreateInOrgReq) GetVisibility() OptReposCreateInOrgReqVisibility {
+	return s.Visibility
+}
+
+// GetHasIssues returns the value of HasIssues.
+func (s *ReposCreateInOrgReq) GetHasIssues() OptBool {
+	return s.HasIssues
+}
+
+// GetHasProjects returns the value of HasProjects.
+func (s *ReposCreateInOrgReq) GetHasProjects() OptBool {
+	return s.HasProjects
+}
+
+// GetHasWiki returns the value of HasWiki.
+func (s *ReposCreateInOrgReq) GetHasWiki() OptBool {
+	return s.HasWiki
+}
+
+// GetHasDownloads returns the value of HasDownloads.
+func (s *ReposCreateInOrgReq) GetHasDownloads() OptBool {
+	return s.HasDownloads
+}
+
+// GetIsTemplate returns the value of IsTemplate.
+func (s *ReposCreateInOrgReq) GetIsTemplate() OptBool {
+	return s.IsTemplate
+}
+
+// GetTeamID returns the value of TeamID.
+func (s *ReposCreateInOrgReq) GetTeamID() OptInt {
+	return s.TeamID
+}
+
+// GetAutoInit returns the value of AutoInit.
+func (s *ReposCreateInOrgReq) GetAutoInit() OptBool {
+	return s.AutoInit
+}
+
+// GetGitignoreTemplate returns the value of GitignoreTemplate.
+func (s *ReposCreateInOrgReq) GetGitignoreTemplate() OptString {
+	return s.GitignoreTemplate
+}
+
+// GetLicenseTemplate returns the value of LicenseTemplate.
+func (s *ReposCreateInOrgReq) GetLicenseTemplate() OptString {
+	return s.LicenseTemplate
+}
+
+// GetAllowSquashMerge returns the value of AllowSquashMerge.
+func (s *ReposCreateInOrgReq) GetAllowSquashMerge() OptBool {
+	return s.AllowSquashMerge
+}
+
+// GetAllowMergeCommit returns the value of AllowMergeCommit.
+func (s *ReposCreateInOrgReq) GetAllowMergeCommit() OptBool {
+	return s.AllowMergeCommit
+}
+
+// GetAllowRebaseMerge returns the value of AllowRebaseMerge.
+func (s *ReposCreateInOrgReq) GetAllowRebaseMerge() OptBool {
+	return s.AllowRebaseMerge
+}
+
+// GetAllowAutoMerge returns the value of AllowAutoMerge.
+func (s *ReposCreateInOrgReq) GetAllowAutoMerge() OptBool {
+	return s.AllowAutoMerge
+}
+
+// GetDeleteBranchOnMerge returns the value of DeleteBranchOnMerge.
+func (s *ReposCreateInOrgReq) GetDeleteBranchOnMerge() OptBool {
+	return s.DeleteBranchOnMerge
+}
+
+// GetUseSquashPrTitleAsDefault returns the value of UseSquashPrTitleAsDefault.
+func (s *ReposCreateInOrgReq) GetUseSquashPrTitleAsDefault() OptBool {
+	return s.UseSquashPrTitleAsDefault
+}
+
+// GetSquashMergeCommitTitle returns the value of SquashMergeCommitTitle.
+func (s *ReposCreateInOrgReq) GetSquashMergeCommitTitle() OptReposCreateInOrgReqSquashMergeCommitTitle {
+	return s.SquashMergeCommitTitle
+}
+
+// GetSquashMergeCommitMessage returns the value of SquashMergeCommitMessage.
+func (s *ReposCreateInOrgReq) GetSquashMergeCommitMessage() OptReposCreateInOrgReqSquashMergeCommitMessage {
+	return s.SquashMergeCommitMessage
+}
+
+// GetMergeCommitTitle returns the value of MergeCommitTitle.
+func (s *ReposCreateInOrgReq) GetMergeCommitTitle() OptReposCreateInOrgReqMergeCommitTitle {
+	return s.MergeCommitTitle
+}
+
+// GetMergeCommitMessage returns the value of MergeCommitMessage.
+func (s *ReposCreateInOrgReq) GetMergeCommitMessage() OptReposCreateInOrgReqMergeCommitMessage {
+	return s.MergeCommitMessage
+}
+
+// GetCustomProperties returns the value of CustomProperties.
+func (s *ReposCreateInOrgReq) GetCustomProperties() OptReposCreateInOrgReqCustomProperties {
+	return s.CustomProperties
+}
+
+// SetName sets the value of Name.
+func (s *ReposCreateInOrgReq) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *ReposCreateInOrgReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetHomepage sets the value of Homepage.
+func (s *ReposCreateInOrgReq) SetHomepage(val OptString) {
+	s.Homepage = val
+}
+
+// SetPrivate sets the value of Private.
+func (s *ReposCreateInOrgReq) SetPrivate(val OptBool) {
+	s.Private = val
+}
+
+// SetVisibility sets the value of Visibility.
+func (s *ReposCreateInOrgReq) SetVisibility(val OptReposCreateInOrgReqVisibility) {
+	s.Visibility = val
+}
+
+// SetHasIssues sets the value of HasIssues.
+func (s *ReposCreateInOrgReq) SetHasIssues(val OptBool) {
+	s.HasIssues = val
+}
+
+// SetHasProjects sets the value of HasProjects.
+func (s *ReposCreateInOrgReq) SetHasProjects(val OptBool) {
+	s.HasProjects = val
+}
+
+// SetHasWiki sets the value of HasWiki.
+func (s *ReposCreateInOrgReq) SetHasWiki(val OptBool) {
+	s.HasWiki = val
+}
+
+// SetHasDownloads sets the value of HasDownloads.
+func (s *ReposCreateInOrgReq) SetHasDownloads(val OptBool) {
+	s.HasDownloads = val
+}
+
+// SetIsTemplate sets the value of IsTemplate.
+func (s *ReposCreateInOrgReq) SetIsTemplate(val OptBool) {
+	s.IsTemplate = val
+}
+
+// SetTeamID sets the value of TeamID.
+func (s *ReposCreateInOrgReq) SetTeamID(val OptInt) {
+	s.TeamID = val
+}
+
+// SetAutoInit sets the value of AutoInit.
+func (s *ReposCreateInOrgReq) SetAutoInit(val OptBool) {
+	s.AutoInit = val
+}
+
+// SetGitignoreTemplate sets the value of GitignoreTemplate.
+func (s *ReposCreateInOrgReq) SetGitignoreTemplate(val OptString) {
+	s.GitignoreTemplate = val
+}
+
+// SetLicenseTemplate sets the value of LicenseTemplate.
+func (s *ReposCreateInOrgReq) SetLicenseTemplate(val OptString) {
+	s.LicenseTemplate = val
+}
+
+// SetAllowSquashMerge sets the value of AllowSquashMerge.
+func (s *ReposCreateInOrgReq) SetAllowSquashMerge(val OptBool) {
+	s.AllowSquashMerge = val
+}
+
+// SetAllowMergeCommit sets the value of AllowMergeCommit.
+func (s *ReposCreateInOrgReq) SetAllowMergeCommit(val OptBool) {
+	s.AllowMergeCommit = val
+}
+
+// SetAllowRebaseMerge sets the value of AllowRebaseMerge.
+func (s *ReposCreateInOrgReq) SetAllowRebaseMerge(val OptBool) {
+	s.AllowRebaseMerge = val
+}
+
+// SetAllowAutoMerge sets the value of AllowAutoMerge.
+func (s *ReposCreateInOrgReq) SetAllowAutoMerge(val OptBool) {
+	s.AllowAutoMerge = val
+}
+
+// SetDeleteBranchOnMerge sets the value of DeleteBranchOnMerge.
+func (s *ReposCreateInOrgReq) SetDeleteBranchOnMerge(val OptBool) {
+	s.DeleteBranchOnMerge = val
+}
+
+// SetUseSquashPrTitleAsDefault sets the value of UseSquashPrTitleAsDefault.
+func (s *ReposCreateInOrgReq) SetUseSquashPrTitleAsDefault(val OptBool) {
+	s.UseSquashPrTitleAsDefault = val
+}
+
+// SetSquashMergeCommitTitle sets the value of SquashMergeCommitTitle.
+func (s *ReposCreateInOrgReq) SetSquashMergeCommitTitle(val OptReposCreateInOrgReqSquashMergeCommitTitle) {
+	s.SquashMergeCommitTitle = val
+}
+
+// SetSquashMergeCommitMessage sets the value of SquashMergeCommitMessage.
+func (s *ReposCreateInOrgReq) SetSquashMergeCommitMessage(val OptReposCreateInOrgReqSquashMergeCommitMessage) {
+	s.SquashMergeCommitMessage = val
+}
+
+// SetMergeCommitTitle sets the value of MergeCommitTitle.
+func (s *ReposCreateInOrgReq) SetMergeCommitTitle(val OptReposCreateInOrgReqMergeCommitTitle) {
+	s.MergeCommitTitle = val
+}
+
+// SetMergeCommitMessage sets the value of MergeCommitMessage.
+func (s *ReposCreateInOrgReq) SetMergeCommitMessage(val OptReposCreateInOrgReqMergeCommitMessage) {
+	s.MergeCommitMessage = val
+}
+
+// SetCustomProperties sets the value of CustomProperties.
+func (s *ReposCreateInOrgReq) SetCustomProperties(val OptReposCreateInOrgReqCustomProperties) {
+	s.CustomProperties = val
+}
+
+// The custom properties for the new repository. The keys are the custom property names, and the values
+// are the corresponding custom property values.
+type ReposCreateInOrgReqCustomProperties map[string]jx.Raw
+
+func (s *ReposCreateInOrgReqCustomProperties) init() ReposCreateInOrgReqCustomProperties {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+// The default value for a merge commit message.
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `PR_BODY` - default to the pull request's body.
+//   - `BLANK` - default to a blank commit message.
+type ReposCreateInOrgReqMergeCommitMessage string
+
+const (
+	ReposCreateInOrgReqMergeCommitMessagePRBODY  ReposCreateInOrgReqMergeCommitMessage = "PR_BODY"
+	ReposCreateInOrgReqMergeCommitMessagePRTITLE ReposCreateInOrgReqMergeCommitMessage = "PR_TITLE"
+	ReposCreateInOrgReqMergeCommitMessageBLANK   ReposCreateInOrgReqMergeCommitMessage = "BLANK"
+)
+
+// AllValues returns all ReposCreateInOrgReqMergeCommitMessage values.
+func (ReposCreateInOrgReqMergeCommitMessage) AllValues() []ReposCreateInOrgReqMergeCommitMessage {
+	return []ReposCreateInOrgReqMergeCommitMessage{
+		ReposCreateInOrgReqMergeCommitMessagePRBODY,
+		ReposCreateInOrgReqMergeCommitMessagePRTITLE,
+		ReposCreateInOrgReqMergeCommitMessageBLANK,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposCreateInOrgReqMergeCommitMessage) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposCreateInOrgReqMergeCommitMessagePRBODY:
+		return []byte(s), nil
+	case ReposCreateInOrgReqMergeCommitMessagePRTITLE:
+		return []byte(s), nil
+	case ReposCreateInOrgReqMergeCommitMessageBLANK:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposCreateInOrgReqMergeCommitMessage) UnmarshalText(data []byte) error {
+	switch ReposCreateInOrgReqMergeCommitMessage(data) {
+	case ReposCreateInOrgReqMergeCommitMessagePRBODY:
+		*s = ReposCreateInOrgReqMergeCommitMessagePRBODY
+		return nil
+	case ReposCreateInOrgReqMergeCommitMessagePRTITLE:
+		*s = ReposCreateInOrgReqMergeCommitMessagePRTITLE
+		return nil
+	case ReposCreateInOrgReqMergeCommitMessageBLANK:
+		*s = ReposCreateInOrgReqMergeCommitMessageBLANK
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Required when using `merge_commit_message`.
+//
+// The default value for a merge commit title.
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
+//     from branch-name).
+type ReposCreateInOrgReqMergeCommitTitle string
+
+const (
+	ReposCreateInOrgReqMergeCommitTitlePRTITLE      ReposCreateInOrgReqMergeCommitTitle = "PR_TITLE"
+	ReposCreateInOrgReqMergeCommitTitleMERGEMESSAGE ReposCreateInOrgReqMergeCommitTitle = "MERGE_MESSAGE"
+)
+
+// AllValues returns all ReposCreateInOrgReqMergeCommitTitle values.
+func (ReposCreateInOrgReqMergeCommitTitle) AllValues() []ReposCreateInOrgReqMergeCommitTitle {
+	return []ReposCreateInOrgReqMergeCommitTitle{
+		ReposCreateInOrgReqMergeCommitTitlePRTITLE,
+		ReposCreateInOrgReqMergeCommitTitleMERGEMESSAGE,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposCreateInOrgReqMergeCommitTitle) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposCreateInOrgReqMergeCommitTitlePRTITLE:
+		return []byte(s), nil
+	case ReposCreateInOrgReqMergeCommitTitleMERGEMESSAGE:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposCreateInOrgReqMergeCommitTitle) UnmarshalText(data []byte) error {
+	switch ReposCreateInOrgReqMergeCommitTitle(data) {
+	case ReposCreateInOrgReqMergeCommitTitlePRTITLE:
+		*s = ReposCreateInOrgReqMergeCommitTitlePRTITLE
+		return nil
+	case ReposCreateInOrgReqMergeCommitTitleMERGEMESSAGE:
+		*s = ReposCreateInOrgReqMergeCommitTitleMERGEMESSAGE
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The default value for a squash merge commit message:
+//
+//   - `PR_BODY` - default to the pull request's body.
+//   - `COMMIT_MESSAGES` - default to the branch's commit messages.
+//   - `BLANK` - default to a blank commit message.
+type ReposCreateInOrgReqSquashMergeCommitMessage string
+
+const (
+	ReposCreateInOrgReqSquashMergeCommitMessagePRBODY         ReposCreateInOrgReqSquashMergeCommitMessage = "PR_BODY"
+	ReposCreateInOrgReqSquashMergeCommitMessageCOMMITMESSAGES ReposCreateInOrgReqSquashMergeCommitMessage = "COMMIT_MESSAGES"
+	ReposCreateInOrgReqSquashMergeCommitMessageBLANK          ReposCreateInOrgReqSquashMergeCommitMessage = "BLANK"
+)
+
+// AllValues returns all ReposCreateInOrgReqSquashMergeCommitMessage values.
+func (ReposCreateInOrgReqSquashMergeCommitMessage) AllValues() []ReposCreateInOrgReqSquashMergeCommitMessage {
+	return []ReposCreateInOrgReqSquashMergeCommitMessage{
+		ReposCreateInOrgReqSquashMergeCommitMessagePRBODY,
+		ReposCreateInOrgReqSquashMergeCommitMessageCOMMITMESSAGES,
+		ReposCreateInOrgReqSquashMergeCommitMessageBLANK,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposCreateInOrgReqSquashMergeCommitMessage) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposCreateInOrgReqSquashMergeCommitMessagePRBODY:
+		return []byte(s), nil
+	case ReposCreateInOrgReqSquashMergeCommitMessageCOMMITMESSAGES:
+		return []byte(s), nil
+	case ReposCreateInOrgReqSquashMergeCommitMessageBLANK:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposCreateInOrgReqSquashMergeCommitMessage) UnmarshalText(data []byte) error {
+	switch ReposCreateInOrgReqSquashMergeCommitMessage(data) {
+	case ReposCreateInOrgReqSquashMergeCommitMessagePRBODY:
+		*s = ReposCreateInOrgReqSquashMergeCommitMessagePRBODY
+		return nil
+	case ReposCreateInOrgReqSquashMergeCommitMessageCOMMITMESSAGES:
+		*s = ReposCreateInOrgReqSquashMergeCommitMessageCOMMITMESSAGES
+		return nil
+	case ReposCreateInOrgReqSquashMergeCommitMessageBLANK:
+		*s = ReposCreateInOrgReqSquashMergeCommitMessageBLANK
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Required when using `squash_merge_commit_message`.
+//
+// The default value for a squash merge commit title:
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
+//     title (when more than one commit).
+type ReposCreateInOrgReqSquashMergeCommitTitle string
+
+const (
+	ReposCreateInOrgReqSquashMergeCommitTitlePRTITLE         ReposCreateInOrgReqSquashMergeCommitTitle = "PR_TITLE"
+	ReposCreateInOrgReqSquashMergeCommitTitleCOMMITORPRTITLE ReposCreateInOrgReqSquashMergeCommitTitle = "COMMIT_OR_PR_TITLE"
+)
+
+// AllValues returns all ReposCreateInOrgReqSquashMergeCommitTitle values.
+func (ReposCreateInOrgReqSquashMergeCommitTitle) AllValues() []ReposCreateInOrgReqSquashMergeCommitTitle {
+	return []ReposCreateInOrgReqSquashMergeCommitTitle{
+		ReposCreateInOrgReqSquashMergeCommitTitlePRTITLE,
+		ReposCreateInOrgReqSquashMergeCommitTitleCOMMITORPRTITLE,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposCreateInOrgReqSquashMergeCommitTitle) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposCreateInOrgReqSquashMergeCommitTitlePRTITLE:
+		return []byte(s), nil
+	case ReposCreateInOrgReqSquashMergeCommitTitleCOMMITORPRTITLE:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposCreateInOrgReqSquashMergeCommitTitle) UnmarshalText(data []byte) error {
+	switch ReposCreateInOrgReqSquashMergeCommitTitle(data) {
+	case ReposCreateInOrgReqSquashMergeCommitTitlePRTITLE:
+		*s = ReposCreateInOrgReqSquashMergeCommitTitlePRTITLE
+		return nil
+	case ReposCreateInOrgReqSquashMergeCommitTitleCOMMITORPRTITLE:
+		*s = ReposCreateInOrgReqSquashMergeCommitTitleCOMMITORPRTITLE
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The visibility of the repository.
+type ReposCreateInOrgReqVisibility string
+
+const (
+	ReposCreateInOrgReqVisibilityPublic  ReposCreateInOrgReqVisibility = "public"
+	ReposCreateInOrgReqVisibilityPrivate ReposCreateInOrgReqVisibility = "private"
+)
+
+// AllValues returns all ReposCreateInOrgReqVisibility values.
+func (ReposCreateInOrgReqVisibility) AllValues() []ReposCreateInOrgReqVisibility {
+	return []ReposCreateInOrgReqVisibility{
+		ReposCreateInOrgReqVisibilityPublic,
+		ReposCreateInOrgReqVisibilityPrivate,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposCreateInOrgReqVisibility) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposCreateInOrgReqVisibilityPublic:
+		return []byte(s), nil
+	case ReposCreateInOrgReqVisibilityPrivate:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposCreateInOrgReqVisibility) UnmarshalText(data []byte) error {
+	switch ReposCreateInOrgReqVisibility(data) {
+	case ReposCreateInOrgReqVisibilityPublic:
+		*s = ReposCreateInOrgReqVisibilityPublic
+		return nil
+	case ReposCreateInOrgReqVisibilityPrivate:
+		*s = ReposCreateInOrgReqVisibilityPrivate
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type ReposDeleteConflict BasicError
+
+func (*ReposDeleteConflict) reposDeleteRes() {}
+
+type ReposDeleteForbidden struct {
+	Message          OptString `json:"message"`
+	DocumentationURL OptString `json:"documentation_url"`
+}
+
+// GetMessage returns the value of Message.
+func (s *ReposDeleteForbidden) GetMessage() OptString {
+	return s.Message
+}
+
+// GetDocumentationURL returns the value of DocumentationURL.
+func (s *ReposDeleteForbidden) GetDocumentationURL() OptString {
+	return s.DocumentationURL
+}
+
+// SetMessage sets the value of Message.
+func (s *ReposDeleteForbidden) SetMessage(val OptString) {
+	s.Message = val
+}
+
+// SetDocumentationURL sets the value of DocumentationURL.
+func (s *ReposDeleteForbidden) SetDocumentationURL(val OptString) {
+	s.DocumentationURL = val
+}
+
+func (*ReposDeleteForbidden) reposDeleteRes() {}
+
+// ReposDeleteNoContent is response for ReposDelete operation.
+type ReposDeleteNoContent struct{}
+
+func (*ReposDeleteNoContent) reposDeleteRes() {}
+
+type ReposDeleteNotFound BasicError
+
+func (*ReposDeleteNotFound) reposDeleteRes() {}
+
+type ReposDeleteTemporaryRedirect BasicError
+
+func (*ReposDeleteTemporaryRedirect) reposDeleteRes() {}
+
 type ReposGetForbidden BasicError
 
 func (*ReposGetForbidden) reposGetRes() {}
@@ -17527,7 +19178,8 @@ func (s *ScimError) SetSchemas(val []string) {
 	s.Schemas = val
 }
 
-func (*ScimError) reposListForksRes() {}
+func (*ScimError) reposCreateForAuthenticatedUserRes() {}
+func (*ScimError) reposListForksRes()                  {}
 
 type ServiceUnavailable struct {
 	Code             OptString `json:"code"`
@@ -18443,6 +20095,8 @@ func (*ValidationError) orgsListOrgRolesRes()                        {}
 func (*ValidationError) pullsGetRes()                                {}
 func (*ValidationError) pullsListFilesRes()                          {}
 func (*ValidationError) pullsListRes()                               {}
+func (*ValidationError) reposCreateForAuthenticatedUserRes()         {}
+func (*ValidationError) reposCreateInOrgRes()                        {}
 func (*ValidationError) reposListForAuthenticatedUserRes()           {}
 func (*ValidationError) usersGetContextForUserRes()                  {}
 

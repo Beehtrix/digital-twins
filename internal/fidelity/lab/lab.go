@@ -372,14 +372,9 @@ func createOrg(w *story.World) {
 
 func repo(name, description string, visibility orgdomain.Visibility) func(w *story.World) {
 	return func(w *story.World) {
+		// GitHub Free has no wikis for private repositories: the projection
+		// derives has_wiki false from the organisation's plan (card 072).
 		w.Do(Admin, orgdomain.RepoCreated{Owner: Org, Name: name, Visibility: visibility, AutoInit: true, Description: description})
-		if visibility == orgdomain.Private {
-			// GitHub Free has no wikis for private repositories, so GitHub
-			// answers has_wiki false for them; the twin has no plans, so the
-			// story turns it off (backlog: plan-derived-features).
-			no := false
-			w.Do(Admin, orgdomain.RepoSettingsChanged{Repo: Org + "/" + name, HasWiki: &no})
-		}
 	}
 }
 

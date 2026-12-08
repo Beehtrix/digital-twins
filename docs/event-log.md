@@ -117,6 +117,34 @@ A write endpoint is a command handler ([decision](writes-now.md)). It runs insid
 
 A rejected write appends nothing and doesn't move the clock. A seeded event and an API-made one are the same event, so a lab story act and a write endpoint are interchangeable, and a write replayed from the log gives the same state.
 
+### The pieces every write uses
+
+Card 072 (repository create and delete, `createRepository`) built them; later write cards copy its handlers.
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| `twin.Writer` | `internal/twin/write.go` | The one append function as a handler reaches it: `Append(actor, payload)` drafts an event with no `at`, so the clock stamps it (a step clock then steps), runs it through `Log.Append` (the domains' `check`, then the projection), and marks the request's read trace incomplete. Only inside `Exclusive`. `server.New` hands it to both APIs (`rest.Writer`, `graphql.Writer`) |
+| `service.command` and `refusals` | `internal/github/rest/write.go` | Appends the operation's one event and maps the domain's refusal (`ErrNotAllowed`, `ErrExists`, `ErrInvalid`, `ErrReference`) to the operation's GitHub answer. A refusal the operation doesn't map is a 500, never a guess |
+| `x.validationFailed` and `fieldError` | the same | GitHub's 422: the operation's message ("Repository creation failed.") and `errors[]` entries in GitHub's key order (`resource`, `code`, `field`, `message`), with the operation's `documentation_url` |
+| `x.badBody` and `jsonBody` | the same | A body the generated decoder refuses: not JSON is 400 "Problems parsing JSON", a required field missing is 422 "Invalid request." naming it, anything else 501 (GitHub's wording not captured). The body is read as JSON whatever its `Content-Type`, as GitHub does |
+| `x.requireScope`, `s.userWriter` | the same | A classic token's scope (any of a list, implications included), with the operation's own answer; an App's bot is refused (Apps have no permissions yet, card 081) |
+| 201 headers | `internal/github/rest/conditional.go` (`finish`) | A create's 201 gets `Cache-Control: private`, the viewer `Vary` and an ETag, no `Last-Modified` (captured) |
+| Deprecation headers | `internal/github/rest/version.go` (`deprecatedOps`) | `Deprecation`, `Sunset` and the versions `Link` on a superseded version's answer, for the operations GitHub sends them on (captured: `POST /orgs/{org}/repos` under 2022-11-28) |
+| `Resolver.command` and `refusals` | `internal/github/graphql/mutation.go` | The same for a mutation: errors at the mutation's path beside a null payload, with GitHub's types (`unprocessable` is `UNPROCESSABLE`, `noPermission` and `integrationForbidden` are `FORBIDDEN`). A mutation's scopes go in `fieldScopes` (`scopes.go`), checked before the operation runs |
+| `twintest.WantAppended`, `WantNothingAppended` | `internal/twin/twintest` | "This write appended exactly these events, at the clock's now", and "this refused write appended nothing and didn't move the clock" |
+| `WriteEffects` | `internal/fidelity/writes.go` | The event types each implemented write appends, so the replay sends the recorded write and the lab leaves out the act that told it ([fidelity](fidelity.md#writes)) |
+
+A REST write operation, in order (`ReposDelete` in `service_repo_write.go` is the shortest whole example):
+
+1. `x.requireAuth`, `s.userWriter`: the caller.
+2. Find what it names as the viewer sees it (`s.repo`, `s.org`): a 404 for what it can't see. Then what GitHub answers before the rule: a permission the projection shows (`r.Permission`), `x.requireScope`, a body the twin doesn't model (`x.notImplemented`), a value GitHub would answer differently from the domain.
+3. `s.command(x, v, payload, refusals{...})` (it returns the error to answer with, or nil). The rule itself (who may create in an organisation, a name taken, card 066's settings) is the domain's `check`, so it isn't written twice: the refusal comes back and `refusals` says what GitHub answers.
+4. Read the result back as a read would (`s.reader.Repo`, `s.fullRepoObj`) and answer: 201 with `Location`, 200, or 204.
+
+A body flag the generated decoder fills with the description's default (ogen does, for `has_wiki` and the merge settings) is indistinguishable from one not sent, so the event records only what differs from GitHub's default (`asked`), and a flag the twin doesn't model is 501 only when it differs. GraphQL input defaults arrive filled the same way (gqlgen).
+
+Messages and statuses GitHub gives for refusals are believed until a capture records them, and say so where they are defined.
+
 ## Not yet in the log
 
 Causes from [domain.md](domain.md) left out of card 005:

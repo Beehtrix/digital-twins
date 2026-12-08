@@ -2204,6 +2204,299 @@ func (s *ReactionsListForPullRequestReviewCommentOKHeaders) Validate() error {
 	return nil
 }
 
+func (s *ReposCreateForAuthenticatedUserReq) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if value, ok := s.SquashMergeCommitTitle.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "squash_merge_commit_title",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.SquashMergeCommitMessage.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "squash_merge_commit_message",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.MergeCommitTitle.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "merge_commit_title",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.MergeCommitMessage.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "merge_commit_message",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s ReposCreateForAuthenticatedUserReqMergeCommitMessage) Validate() error {
+	switch s {
+	case "PR_BODY":
+		return nil
+	case "PR_TITLE":
+		return nil
+	case "BLANK":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s ReposCreateForAuthenticatedUserReqMergeCommitTitle) Validate() error {
+	switch s {
+	case "PR_TITLE":
+		return nil
+	case "MERGE_MESSAGE":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) Validate() error {
+	switch s {
+	case "PR_BODY":
+		return nil
+	case "COMMIT_MESSAGES":
+		return nil
+	case "BLANK":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) Validate() error {
+	switch s {
+	case "PR_TITLE":
+		return nil
+	case "COMMIT_OR_PR_TITLE":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *ReposCreateInOrgReq) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if value, ok := s.Visibility.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "visibility",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.SquashMergeCommitTitle.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "squash_merge_commit_title",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.SquashMergeCommitMessage.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "squash_merge_commit_message",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.MergeCommitTitle.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "merge_commit_title",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.MergeCommitMessage.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "merge_commit_message",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s ReposCreateInOrgReqMergeCommitMessage) Validate() error {
+	switch s {
+	case "PR_BODY":
+		return nil
+	case "PR_TITLE":
+		return nil
+	case "BLANK":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s ReposCreateInOrgReqMergeCommitTitle) Validate() error {
+	switch s {
+	case "PR_TITLE":
+		return nil
+	case "MERGE_MESSAGE":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s ReposCreateInOrgReqSquashMergeCommitMessage) Validate() error {
+	switch s {
+	case "PR_BODY":
+		return nil
+	case "COMMIT_MESSAGES":
+		return nil
+	case "BLANK":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s ReposCreateInOrgReqSquashMergeCommitTitle) Validate() error {
+	switch s {
+	case "PR_TITLE":
+		return nil
+	case "COMMIT_OR_PR_TITLE":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s ReposCreateInOrgReqVisibility) Validate() error {
+	switch s {
+	case "public":
+		return nil
+	case "private":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
 func (s *ReposListCollaboratorsOKHeaders) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer

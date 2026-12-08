@@ -36,6 +36,9 @@ var restUnmatched = []reasoned{
 	{"users/get-context-for-user", "GraphQL's User.hovercard is not implemented; REST only, tested by TestHovercard in internal/github/rest"},
 	{"users/list-emails-for-authenticated-user", "GraphQL serves no user's addresses (its UserEmailMetadata is SAML and SCIM's, Enterprise Cloud); tested by TestEmails in internal/github/rest"},
 	{"users/list-public-emails-for-authenticated-user", "GraphQL serves no user's addresses; tested by TestEmails in internal/github/rest"},
+	{"repos/create-in-org", "a write: TestWritesReadBackAcrossAPIs reads what it makes back through GraphQL; entities compare reads"},
+	{"repos/create-for-authenticated-user", "a write: as repos/create-in-org; Mutation.createRepository is GraphQL's, read back through REST by the same test"},
+	{"repos/delete", "a write: TestWritesReadBackAcrossAPIs checks both APIs hide what it deletes"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.

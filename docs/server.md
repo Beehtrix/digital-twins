@@ -186,7 +186,7 @@ A GraphQL query runs its resolvers one at a time even though gqlgen would run th
 
 ## Writes
 
-A write handler gets the viewer and the reader as a read does, plus the way to append an event (the twin's one append function, never SQLite). What it must do, in order, is in [event log: writes](event-log.md#writes); the decision is in [writes now](writes-now.md). No write is implemented yet.
+A write handler gets the viewer and the reader as a read does, plus `Twin.Writer()`, the way to append an event (the twin's one append function, never SQLite): `server.New` passes it to `rest.New` and `graphql.New`, and a handler calls `Append(viewer, payload)` inside the request's `Exclusive`, so the event is stamped with the clock's now, checked by the domains and applied before the handler reads its answer back. A request that writes has an incomplete read trace, so the agreement suite never skips or memoises it. What a handler must do, in order, and the shared pieces it does it with, are in [event log: writes](event-log.md#writes); the decision is in [writes now](writes-now.md). Implemented: `POST /orgs/{org}/repos`, `POST /user/repos`, `DELETE /repos/{owner}/{repo}` and `createRepository` (card 072, [REST organisation](rest-organisation.md#writes)).
 
 ## Control plane
 

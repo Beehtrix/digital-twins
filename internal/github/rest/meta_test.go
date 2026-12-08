@@ -103,7 +103,7 @@ func TestAPIRootErrors(t *testing.T) {
 	}
 
 	// Rooted at -api-url like every other API URL.
-	h, err := New(f.tw.Clock(), f.tw.Draws(), f.h.authn, f.h.meters, f.tw.Reader(), f.tw.Pulls(), "https://ghe.example/api/v3")
+	h, err := New(f.tw.Clock(), f.tw.Draws(), f.h.authn, f.h.meters, f.tw.Reader(), f.tw.Pulls(), f.tw.Writer(), "https://ghe.example/api/v3")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -35,6 +35,9 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		// Captured (org-reads): alpha's query got one error for each.
 		"RepositoryCollaboratorEdge.permissionSources": {scopeAdminOrg},
 		"PermissionSource.permission":                  {scopeAdminOrg},
+		// believed (card 072): what REST's create accepts
+		// (X-Accepted-OAuth-Scopes: public_repo, repo, captured).
+		"Mutation.createRepository": {"public_repo", "repo"},
 	}
 }
 

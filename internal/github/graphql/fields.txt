@@ -20,6 +20,11 @@ RateLimit.remaining
 RateLimit.resetAt
 RateLimit.used
 
+# Mutations (card 072: the first write)
+Mutation.createRepository
+CreateRepositoryPayload.clientMutationId
+CreateRepositoryPayload.repository
+
 # Organization
 Organization.id
 Organization.databaseId

@@ -36,6 +36,7 @@ type Resolver struct {
 	Unimplemented
 	reader *orgproj.Reader
 	pulls  *prproj.Reader
+	writer Writer
 }
 
 // Query implements exec.ResolverRoot.

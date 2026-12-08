@@ -56,11 +56,11 @@ func New(t *twin.Twin, opts ...Option) (http.Handler, error) {
 	}
 	authn := auth.New(t.Reader(), t.Clock())
 	meters := budget.New(t.Reader(), t.Limits(), t.Clock())
-	gql, err := graphql.New(authn, meters, t.Reader(), t.Pulls())
+	gql, err := graphql.New(authn, meters, t.Reader(), t.Pulls(), t.Writer())
 	if err != nil {
 		return nil, fmt.Errorf("graphql: %w", err)
 	}
-	api, err := rest.New(t.Clock(), t.Draws(), authn, meters, t.Reader(), t.Pulls(), cfg.apiURL)
+	api, err := rest.New(t.Clock(), t.Draws(), authn, meters, t.Reader(), t.Pulls(), t.Writer(), cfg.apiURL)
 	if err != nil {
 		return nil, fmt.Errorf("rest: %w", err)
 	}

@@ -36,6 +36,18 @@ type RepoCreated struct {
 	// DefaultBranch is the default branch's name; empty means DefaultBranchName.
 	DefaultBranch string `json:"default_branch,omitempty"`
 	Description   string `json:"description,omitempty"`
+
+	// What the creator asked for besides (REST's create body, GraphQL's
+	// CreateRepositoryInput, card 072): unset is GitHub's default (issues,
+	// projects and the wiki on, discussions off, not a template). They are
+	// the request, not the outcome: a private repository on GitHub Free
+	// has no wiki whatever was asked (orgproj's applyRepoCreated).
+	Homepage       string `json:"homepage,omitempty"`
+	HasIssues      *bool  `json:"has_issues,omitempty"`
+	HasProjects    *bool  `json:"has_projects,omitempty"`
+	HasWiki        *bool  `json:"has_wiki,omitempty"`
+	HasDiscussions *bool  `json:"has_discussions,omitempty"`
+	IsTemplate     bool   `json:"is_template,omitempty"`
 }
 
 // EventType implements eventlog.Payload.

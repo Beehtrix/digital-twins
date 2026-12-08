@@ -56,7 +56,7 @@ func newFixture(t *testing.T, limits *ratelimit.Limiter) *fixture {
 	if limits != nil {
 		spend = limits.On(tw.Clock())
 	}
-	h, err := New(auth.New(tw.Reader(), tw.Clock()), budget.New(tw.Reader(), spend, tw.Clock()), tw.Reader(), tw.Pulls())
+	h, err := New(auth.New(tw.Reader(), tw.Clock()), budget.New(tw.Reader(), spend, tw.Clock()), tw.Reader(), tw.Pulls(), tw.Writer())
 	if err != nil {
 		t.Fatal(err)
 	}

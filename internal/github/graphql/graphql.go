@@ -51,10 +51,11 @@ const typeNotImplemented = "NOT_IMPLEMENTED"
 // no token is a 403 (see package auth). Every query then spends its cost
 // from the viewer's GraphQL budget in meters (cost.go; nil spends nothing,
 // for tests that never reach a resolver that reads). A resolver reads the
-// viewer with auth.ViewerFrom, and the projection through reader. The
-// handler must run inside twin.Exclusive, like every read.
-func New(authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader) (http.Handler, error) {
-	srv, err := newHandler(&Resolver{reader: reader, pulls: pulls}, implementedFields())
+// viewer with auth.ViewerFrom, the projection through reader, and a
+// mutation appends through writer (mutation.go). The handler must run
+// inside twin.Exclusive, like every read.
+func New(authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader, writer Writer) (http.Handler, error) {
+	srv, err := newHandler(&Resolver{reader: reader, pulls: pulls, writer: writer}, implementedFields())
 	if err != nil {
 		return nil, err
 	}

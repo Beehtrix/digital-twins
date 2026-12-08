@@ -3,6 +3,7 @@ package rest
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -131,3 +132,48 @@ func versionErrorText(requested string, now time.Time, retired bool) string {
 	return fmt.Sprintf("The version you specified in the \"X-GitHub-API-Version\" request header, %q, %s. The following versions are currently supported: %s.",
 		requested, reason, supported)
 }
+
+// deprecatedOps are the operations whose answers under a superseded version
+// say so: Deprecation (the successor's release), Sunset (when the version is
+// retired, supportYears later) and a Link to GitHub's page on versions. Not
+// every operation does, and no rule from the descriptions picks them (the
+// create bodies are the same in both versions): captured on 2022-11-28's
+// POST /orgs/{org}/repos (new-repos, git-rest, issues-graphql), on every
+// status, and absent from every read and every DELETE (docs/raw-captures.md).
+// POST /user/repos is believed to be create-in-org's twin.
+func deprecatedOps() map[string]bool {
+	return map[string]bool{opCreateInOrg: true, opCreateForUser: true}
+}
+
+// The operations deprecatedOps names.
+const (
+	opCreateInOrg   = "repos/create-in-org"
+	opCreateForUser = "repos/create-for-authenticated-user"
+)
+
+// setVersionHeaders says which version answered and, for a deprecated
+// operation, that a later version supersedes it.
+func setVersionHeaders(h http.Header, op string, v Version) {
+	h.Set(versionSelectedHeader, string(v))
+	if deprecatedOps()[op] {
+		setDeprecation(h, v)
+	}
+}
+
+// setDeprecation adds the deprecation headers to an answer under v, if a
+// later version supersedes it.
+func setDeprecation(h http.Header, v Version) {
+	rs := releases()
+	for i, r := range rs[:len(rs)-1] {
+		if r.version != v {
+			continue
+		}
+		next := rs[i+1].released
+		h.Set("Deprecation", next.Format(httpDate))
+		h.Set("Sunset", next.AddDate(supportYears, 0, 0).Format(httpDate))
+		h.Set("Link", `<https://docs.github.com/en/rest/about-the-rest-api/api-versions>; rel="deprecation"; type="text/html"`)
+	}
+}
+
+// httpDate is an HTTP date, as Deprecation and Sunset carry it.
+const httpDate = "Mon, 02 Jan 2006 15:04:05 GMT"

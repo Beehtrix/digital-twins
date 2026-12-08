@@ -20,13 +20,32 @@ const (
 // orgdomain.SetupTime after created_at, and its updated_at and pushed_at are
 // that moment, with no push for an empty one (captured: docs/domain.md
 // "Repository").
+//
+// The features start as asked, GitHub's defaults where nothing was, but a
+// private repository in an organisation on GitHub Free has no wiki: has_wiki
+// is false even when created with the default (captured: new-repos 015,
+// private-sandbox and private-collab; backlog plan-derived-features has the
+// rest of what follows the plan).
 func applyRepoCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoCreated) error {
 	setUp := projection.FormatTime(ev.At.Add(orgdomain.SetupTime))
-	return execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description,
-			default_branch, is_empty, created_at, updated_at, pushed_at)
-		VALUES (?, `+ownerID+`, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), string(p.Visibility), null(p.Description),
-		p.Branch(), b2i(!p.AutoInit), ts(ev), setUp, setUp)
+	return execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description, homepage,
+			default_branch, is_empty, is_template, has_issues, has_projects, has_discussions, has_wiki,
+			created_at, updated_at, pushed_at)
+		VALUES (?, `+ownerID+`, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+			CASE WHEN ? = 'private' AND (SELECT plan_name FROM orgs WHERE actor_id = `+ownerID+`) = 'free' THEN 0 ELSE ? END,
+			?, ?, ?)`,
+		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), string(p.Visibility), null(p.Description), null(p.Homepage),
+		p.Branch(), b2i(!p.AutoInit), b2i(p.IsTemplate), b2i(boolOr(p.HasIssues, true)), b2i(boolOr(p.HasProjects, true)),
+		b2i(boolOr(p.HasDiscussions, false)), string(p.Visibility), key(p.Owner), b2i(boolOr(p.HasWiki, true)),
+		ts(ev), setUp, setUp)
+}
+
+// boolOr is *p, or def when p is nil.
+func boolOr(p *bool, def bool) bool {
+	if p == nil {
+		return def
+	}
+	return *p
 }
 
 func applyRepoSettingsChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoSettingsChanged) error {

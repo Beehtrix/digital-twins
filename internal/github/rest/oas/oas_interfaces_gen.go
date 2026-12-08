@@ -141,6 +141,18 @@ type ReposCheckCollaboratorRes interface {
 	reposCheckCollaboratorRes()
 }
 
+type ReposCreateForAuthenticatedUserRes interface {
+	reposCreateForAuthenticatedUserRes()
+}
+
+type ReposCreateInOrgRes interface {
+	reposCreateInOrgRes()
+}
+
+type ReposDeleteRes interface {
+	reposDeleteRes()
+}
+
 type ReposGetCollaboratorPermissionLevelRes interface {
 	reposGetCollaboratorPermissionLevelRes()
 }

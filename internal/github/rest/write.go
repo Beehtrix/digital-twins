@@ -1,0 +1,181 @@
+package rest
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"mime"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/ogen-go/ogen/ogenerrors"
+	"github.com/ogen-go/ogen/validate"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+)
+
+// A write operation is a command handler (docs/event-log.md#writes, card
+// 072). Every one has the same shape, and these are its pieces:
+//
+//	func (s *service) ReposDelete(ctx, params) (oas.ReposDeleteRes, error) {
+//		x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
+//		// 1. authenticate: x.requireAuth, x.userWriter (no App bots yet)
+//		// 2. permission, against the projection, with GitHub's answers:
+//		//    404 for what the viewer can't see (s.repo), 403 for what it
+//		//    sees but may not change, x.requireScope for the token
+//		// 3. validate the body: x.validationFailed (422 errors[]), or
+//		//    x.notImplemented for what the twin doesn't model
+//		// 4. append one event, the domain's refusals mapped to GitHub's
+//		//    answers: s.command(x, v, payload, refusals{...})
+//		// 5. answer from the projection: read it back as a read would
+//		//    (s.repo, s.fullRepoObj), x.repoAPI for a 201's Location
+//	}
+//
+// The domain's check is the rule (a seed doing the same is refused the same
+// way): what an operation checks before appending is only what GitHub
+// answers differently (a 404 before a 403, a scope, a body), and a rule the
+// domain owns (who may create in an organisation, a name taken) comes back
+// as the append's refusal, which refusals maps to GitHub's status and
+// message. A refusal an operation doesn't map is a twin bug, a 500, never a
+// guess. A refused write appends nothing and leaves the clock where it was.
+
+// refusals map the domain's refusal of a write (eventlog's sentinels) to the
+// operation's GitHub answer. Each returns the operation's error (an
+// exchange.fail and the like); a nil one leaves that refusal unmapped.
+type refusals struct {
+	notAllowed func() error // eventlog.ErrNotAllowed: a rule says no
+	exists     func() error // eventlog.ErrExists: the name or thing is taken
+	invalid    func() error // eventlog.ErrInvalid: a value the domain refuses
+	reference  func() error // eventlog.ErrReference: something named isn't there
+}
+
+// errUnmapped means the domain refused a write in a way its operation has no
+// GitHub answer for: the operation should have checked first, or mapped it.
+var errUnmapped = errors.New("the domain refused a write its operation doesn't map")
+
+// command appends a write's one event, caused by the viewer and stamped with
+// the clock's now, through the one append function (Writer). The domain
+// checks it, and the projection has applied it when command returns, so the
+// operation answers with a read. A refusal is answered through r.
+func (s *service) command(x *exchange, v auth.Viewer, p eventlog.Payload, r refusals) error {
+	_, err := s.writer.Append(string(v), p)
+	if err == nil {
+		return nil
+	}
+	for _, m := range []struct {
+		sentinel error
+		answer   func() error
+	}{
+		{eventlog.ErrNotAllowed, r.notAllowed},
+		{eventlog.ErrExists, r.exists},
+		{eventlog.ErrInvalid, r.invalid},
+		{eventlog.ErrReference, r.reference},
+	} {
+		if errors.Is(err, m.sentinel) && m.answer != nil {
+			return m.answer()
+		}
+	}
+	if errors.Is(err, eventlog.ErrNotAllowed) || errors.Is(err, eventlog.ErrExists) ||
+		errors.Is(err, eventlog.ErrInvalid) || errors.Is(err, eventlog.ErrReference) {
+		return fmt.Errorf("%w: %s: %w", errUnmapped, x.op.id, err)
+	}
+	return fmt.Errorf("write: %w", err)
+}
+
+// userWriter refuses an App's bot: the twin's Apps have no permissions yet
+// (card 081), so an installation token can't write, and GitHub's answer to an
+// integration without the permission is this 403 (believed: no
+// installation token has written in a capture).
+func (s *service) userWriter(x *exchange, v auth.Viewer) error {
+	if isBotViewer(v) {
+		return x.bot()
+	}
+	return nil
+}
+
+func isBotViewer(v auth.Viewer) bool { return strings.HasSuffix(string(v), orgdomain.BotSuffix) }
+
+// requireScope is GitHub's answer when the caller's classic token lacks a
+// scope the write needs: one of scopes (a scope that includes one counts,
+// orgdomain.Grants). answer is the operation's (GitHub differs by
+// operation). An App's token has permissions, not scopes, and isn't asked.
+func (x *exchange) requireScope(answer func() error, scopes ...orgdomain.Scope) error {
+	if !x.cred.OAuth {
+		return nil
+	}
+	if slices.ContainsFunc(scopes, func(s orgdomain.Scope) bool { return orgdomain.Grants(x.cred.Scopes, s) }) {
+		return nil
+	}
+	return answer()
+}
+
+// fieldError is one entry of a write's 422 errors list, in GitHub's key
+// order: resource, code, field, and a message for code "custom" (GitHub's
+// codes: missing, missing_field, invalid, already_exists, unprocessable,
+// custom; https://docs.github.com/rest/using-the-rest-api/troubleshooting-the-rest-api).
+type fieldError struct {
+	Resource string `json:"resource"`
+	Code     string `json:"code"`
+	Field    string `json:"field"`
+	Message  string `json:"message,omitempty"`
+}
+
+// validationFailed is GitHub's 422 for a write's body or the state it meets:
+// message is the operation's ("Validation Failed", or its own, such as
+// "Repository creation failed."), with the operation's documentation_url.
+func (x *exchange) validationFailed(message string, errs ...fieldError) error {
+	x.problem = &problem{status: http.StatusUnprocessableEntity, message: message, docs: x.op.docs, fields: errs}
+	return ErrProblem
+}
+
+// jsonBody makes a write's body JSON for the generated decoder: GitHub reads
+// the body as JSON whatever its Content-Type says (believed: curl's -d sends
+// application/x-www-form-urlencoded, and GitHub's docs' curl examples work),
+// where ogen would refuse anything else.
+func jsonBody(r *http.Request) {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodDelete {
+		return
+	}
+	if ct, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err == nil && ct == "application/json" {
+		return
+	}
+	r.Header.Set("Content-Type", "application/json")
+}
+
+// The answers to a body the generated decoder can't take.
+const (
+	problemsParsingJSON = "Problems parsing JSON" // believed: GitHub's 400 for a body that isn't JSON
+	invalidRequest      = "Invalid request.\n\n"  // believed: GitHub's 422 for a body that fails its schema
+)
+
+// badBody describes, on the exchange, GitHub's answer to a write's body that
+// the generated decoder refused, and reports whether err was that:
+//
+//   - not JSON, or no body where one is needed: 400 "Problems parsing JSON";
+//   - a required field missing: 422 "Invalid request." naming it, as GitHub
+//     words it ("name" wasn't supplied.);
+//   - anything else (a value of the wrong type, one outside an enum): 501,
+//     because GitHub's wording for those wasn't captured.
+//
+// All believed: no capture sent a bad body to a write.
+func (x *exchange) badBody(err error) bool {
+	var dre *ogenerrors.DecodeRequestError
+	if !errors.As(err, &dre) {
+		return false
+	}
+	var body *ogenerrors.DecodeBodyError
+	var invalid *validate.Error
+	switch {
+	case errors.Is(err, validate.ErrBodyRequired),
+		errors.As(err, &body) && !json.Valid(body.Body):
+		x.problem = &problem{status: http.StatusBadRequest, message: problemsParsingJSON, docs: x.op.docs}
+	case errors.As(err, &invalid) && len(invalid.Fields) > 0 && errors.Is(invalid.Fields[0].Error, validate.ErrFieldRequired):
+		x.problem = &problem{status: http.StatusUnprocessableEntity, message: invalidRequest + fmt.Sprintf("%q wasn't supplied.", invalid.Fields[0].Name), docs: x.op.docs}
+	default:
+		x.problem = &problem{status: http.StatusNotImplemented, message: "not implemented: GitHub's answer to this body (" + dre.Err.Error() + ")", docs: x.op.docs}
+	}
+	return true
+}

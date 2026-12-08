@@ -58,6 +58,11 @@ repos/list-invitations
 repos/list-invitations-for-authenticated-user
 apps/list-repos-accessible-to-installation
 
+# Repository writes (card 072): the first writes, command handlers (write.go)
+repos/create-in-org
+repos/create-for-authenticated-user
+repos/delete
+
 # Pull requests (docs/rest-pull-requests.md)
 pulls/list
 pulls/get

@@ -10,6 +10,15 @@ import (
 	"github.com/ogen-go/ogen/uri"
 )
 
+var (
+	rn79AllowedHeaders = map[string]string{
+		"POST": "Content-Type",
+	}
+	rn78AllowedHeaders = map[string]string{
+		"POST": "Content-Type",
+	}
+)
+
 func (s *Server) cutPrefix(path string) (string, bool) {
 	prefix := s.cfg.Prefix
 	if prefix == "" {
@@ -586,11 +595,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										s.handleReposListForOrgRequest([1]string{
 											args[0],
 										}, elemIsEscaped, w, r)
+									case "POST":
+										s.handleReposCreateInOrgRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "GET",
-											allowedHeaders: nil,
-											acceptPost:     "",
+											allowedMethods: "GET,POST",
+											allowedHeaders: rn79AllowedHeaders,
+											acceptPost:     "application/json",
 											acceptPatch:    "",
 										})
 									}
@@ -683,6 +696,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 						if len(elem) == 0 {
 							switch r.Method {
+							case "DELETE":
+								s.handleReposDeleteRequest([2]string{
+									args[0],
+									args[1],
+								}, elemIsEscaped, w, r)
 							case "GET":
 								s.handleReposGetRequest([2]string{
 									args[0],
@@ -690,7 +708,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								}, elemIsEscaped, w, r)
 							default:
 								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
+									allowedMethods: "DELETE,GET",
 									allowedHeaders: nil,
 									acceptPost:     "",
 									acceptPatch:    "",
@@ -1844,11 +1862,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							switch r.Method {
 							case "GET":
 								s.handleReposListForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
+							case "POST":
+								s.handleReposCreateForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
 							default:
 								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
-									acceptPost:     "",
+									allowedMethods: "GET,POST",
+									allowedHeaders: rn78AllowedHeaders,
+									acceptPost:     "application/json",
 									acceptPatch:    "",
 								})
 							}
@@ -2727,6 +2747,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										r.args = args
 										r.count = 1
 										return r, true
+									case "POST":
+										r.name = ReposCreateInOrgOperation
+										r.summary = "Create an organization repository"
+										r.operationID = "repos/create-in-org"
+										r.operationGroup = ""
+										r.pathPattern = "/orgs/{org}/repos"
+										r.args = args
+										r.count = 1
+										return r, true
 									default:
 										return
 									}
@@ -2817,6 +2846,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 						if len(elem) == 0 {
 							switch method {
+							case "DELETE":
+								r.name = ReposDeleteOperation
+								r.summary = "Delete a repository"
+								r.operationID = "repos/delete"
+								r.operationGroup = ""
+								r.pathPattern = "/repos/{owner}/{repo}"
+								r.args = args
+								r.count = 2
+								return r, true
 							case "GET":
 								r.name = ReposGetOperation
 								r.summary = "Get a repository"
@@ -3873,6 +3911,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								r.name = ReposListForAuthenticatedUserOperation
 								r.summary = "List repositories for the authenticated user"
 								r.operationID = "repos/list-for-authenticated-user"
+								r.operationGroup = ""
+								r.pathPattern = "/user/repos"
+								r.args = args
+								r.count = 0
+								return r, true
+							case "POST":
+								r.name = ReposCreateForAuthenticatedUserOperation
+								r.summary = "Create a repository for the authenticated user"
+								r.operationID = "repos/create-for-authenticated-user"
 								r.operationGroup = ""
 								r.pathPattern = "/user/repos"
 								r.args = args

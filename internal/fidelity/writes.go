@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 )
 
 // ErrWriteEffects means the table of what the twin's write operations cause
@@ -25,7 +26,13 @@ var ErrWriteEffects = errors.New("write effects")
 // A card that implements a write operation adds its line, and nothing else in
 // the fidelity code or the lab changes; TestWriteEffects fails if an
 // implemented write has no line, or a line has no implemented write.
-var WriteEffects = map[string][]eventlog.Type{} //nolint:gochecknoglobals // the table a card edits to implement a write; read-only at run time
+var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the table a card edits to implement a write; read-only at run time
+	// Card 072: repository create and delete.
+	"repos/create-in-org":                 {orgdomain.TypeRepoCreated},
+	"repos/create-for-authenticated-user": {orgdomain.TypeRepoCreated},
+	"repos/delete":                        {orgdomain.TypeRepoDeleted},
+	"Mutation.createRepository":           {orgdomain.TypeRepoCreated},
+}
 
 // claimed is the event types some operation in effects appends.
 func claimed(effects map[string][]eventlog.Type) func(eventlog.Type) bool {

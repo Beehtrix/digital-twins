@@ -16,9 +16,8 @@ func throwawayRepoOf(name, description string, vis orgdomain.Visibility, created
 	full := Org + "/" + name
 	return []act{
 		{created, func(w *story.World) {
-			w.Do(Admin, orgdomain.RepoCreated{Owner: Org, Name: name, Visibility: vis, AutoInit: true, Description: description})
 			no := false
-			w.Do(Admin, orgdomain.RepoSettingsChanged{Repo: full, HasWiki: &no})
+			w.Do(Admin, orgdomain.RepoCreated{Owner: Org, Name: name, Visibility: vis, AutoInit: true, Description: description, HasWiki: &no})
 		}},
 		{collaborator, func(w *story.World) {
 			w.Do(Admin, orgdomain.CollaboratorAdded{Repo: full, User: Bravo, Permission: orgdomain.Write})

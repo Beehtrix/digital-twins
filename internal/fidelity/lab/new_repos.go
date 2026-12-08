@@ -21,14 +21,15 @@ const (
 // so issue #1 (04:04:45) is, and with it the labels' effect on it.
 func newRepos() []act {
 	return []act{
-		{dec2(4, 3, 56), func(w *story.World) {
+		// At the 201's Date, where the replay sends the create (card 072);
+		// GitHub's created_at was 3 s earlier.
+		{dec2(4, 3, 59), func(w *story.World) {
 			w.Do(Admin, orgdomain.RepoCreated{Owner: Org, Name: "cap-empty-20261202t040356z", Visibility: orgdomain.Public})
 		}},
-		// Private on GitHub Free: no wiki (has_wiki false), as repo() does.
-		{dec2(4, 4, 7), func(w *story.World) {
+		// Private on GitHub Free: no wiki (has_wiki false), which the
+		// projection derives from the plan.
+		{dec2(4, 4, 9), func(w *story.World) {
 			w.Do(Admin, orgdomain.RepoCreated{Owner: Org, Name: "cap-init-20261202t040356z", Visibility: orgdomain.Private, AutoInit: true})
-			no := false
-			w.Do(Admin, orgdomain.RepoSettingsChanged{Repo: CapInit, HasWiki: &no})
 		}},
 		{dec2(4, 4, 37), func(w *story.World) {
 			contentsPush(w, CapEmpty, Admin, "main", "", "First", "README.md", "hi\n", dec2(4, 4, 36))

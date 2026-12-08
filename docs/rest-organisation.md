@@ -23,7 +23,7 @@ flowchart LR
 
 ## What responds
 
-Every operation in [`operations.txt`](../internal/github/rest/operations.txt) that reads the organisation domain.
+Every operation in [`operations.txt`](../internal/github/rest/operations.txt) that reads the organisation domain, and its [writes](#writes).
 
 | Operation | Who gets what |
 | --- | --- |
@@ -133,6 +133,24 @@ GitHub ignores malformed values (observed), and so does the twin, except where i
 | `GET /orgs/{org}/invitations` | `role=admin\|direct_member`; `billing_manager`, `hiring_manager` and `invitation_source=scim` list nothing (the model has no such invitation), anything else is all |
 | `GET /repos/{o}/{r}/collaborators` | `affiliation=all\|direct\|outside` (anything else all); `permission=pull\|triage\|push\|maintain\|admin` keeps that role and above (observed: `push` lists writers and admins), `moderate` is 501, any other value a 422 "The permission '`x`' is not valid. Supported values are: pull, triage, moderate, push, maintain, admin." |
 | `GET /user/memberships/orgs` | `state=active\|pending`, anything else a 422 "If you pass a state to this endpoint, it must be either 'pending' or 'active'." |
+
+## Writes
+
+The organisation domain's first writes (card 072), in [`service_repo_write.go`](../internal/github/rest/service_repo_write.go). Each is a command handler in the shape every later write copies ([`write.go`](../internal/github/rest/write.go), [event log: writes](event-log.md#writes)): who the viewer is, its permission against the projection, the body checked against the projection, one event through `Twin.Writer()` with the domain's refusals mapped to GitHub's answers (`service.command`), and the answer read back from the projection. A refusal appends nothing and leaves the clock where it was (`twintest.WantNothingAppended`).
+
+| Operation | Event | Answers |
+| --- | --- | --- |
+| `POST /orgs/{org}/repos` | `RepoCreated` | 201 with the full repository as `GET /repos/{o}/{r}` shows it and its URL in `Location`. 401 anonymous; 403 "Resource not accessible by integration" for an App's bot; 404 for an organisation that isn't there or a token without `repo` (or `public_repo`, for a public repository); 403 "You need admin access to the organization before adding a repository to it." for anyone the organisation's creation settings don't allow; 422 "Repository creation failed." with `{"resource":"Repository","code":"custom","field":"name","message":"name already exists on this account"}` for a name taken (case folded) |
+| `POST /user/repos` | `RepoCreated` | The same, in the viewer's own account |
+| `DELETE /repos/{o}/{r}` | `RepoDeleted` | 204, after which every read and list is 404 and the name is free. 404 for one the viewer can't see; 403 "Must have admin rights to Repository." below admin, for an admin whose token lacks `delete_repo`, and when the organisation's setting keeps deletion from members (the domain's refusal) |
+
+The body: `name`, `description`, `homepage`, `private`, `visibility` (`public` or `private`; `internal` is 501), `auto_init`, `has_issues`, `has_projects`, `has_wiki`, `has_discussions` and `is_template`. ogen fills every field the description gives a default, so a field "sent as its default" and "not sent" are the same; the event records only what differs from GitHub's defaults. Anything else off its default (`team_id`, `gitignore_template`, `license_template`, the merge and branch settings) is 501, as is a name GitHub would rewrite rather than refuse (`my repo`), and deleting a repository that has forks (what becomes of them isn't modelled). A body that isn't JSON is 400 "Problems parsing JSON", one without `name` 422 `Invalid request.` naming it, an empty name 422 "Repository creation failed." with a `too short` error. A write reads its body as JSON whatever the `Content-Type` (curl's `-d` sends a form type).
+
+A private repository in an organisation on GitHub Free has no wiki, whatever `has_wiki` says (captured, `new-repos` 015): the projection derives it from the organisation's plan.
+
+The 201s send `ETag`, no `Last-Modified`, and, in `2022-11-28`, the `Deprecation`, `Sunset` and `Link: <…>; rel="deprecation"` headers GitHub sends on that version's creates (captured, `new-repos`); a delete's 204 has none of them (captured).
+
+Captured (`new-repos`, `forks`, `git-rest`, `issues-rest`, `issues-graphql`, all `2022-11-28`): an owner creating in an organisation, its 201 body, `Location` and headers; an admin deleting, its 204 and the 404s after. Believed until [`org-writes.sh`](../scripts/capture/org-writes.sh) runs (it needs the test org): every refusal and its wording, `POST /user/repos`, the bad-body answers, the scopes rule beyond `X-Accepted-OAuth-Scopes`, and every write in `2026-03-10`. Each is labelled `believed:` in the code.
 
 ## REST API versions
 

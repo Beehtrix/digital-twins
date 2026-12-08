@@ -707,6 +707,37 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/collaborators/{username}
 	ReposCheckCollaborator(ctx context.Context, params ReposCheckCollaboratorParams) (ReposCheckCollaboratorRes, error)
+	// ReposCreateForAuthenticatedUser implements repos/create-for-authenticated-user operation.
+	//
+	// Creates a new repository for the authenticated user.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `public_repo` or `repo` scope to
+	// create a public repository, and `repo` scope to create a private repository.
+	//
+	// POST /user/repos
+	ReposCreateForAuthenticatedUser(ctx context.Context, req *ReposCreateForAuthenticatedUserReq) (ReposCreateForAuthenticatedUserRes, error)
+	// ReposCreateInOrg implements repos/create-in-org operation.
+	//
+	// Creates a new repository in the specified organization. The authenticated user must be a member of
+	// the organization.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `public_repo` or `repo` scope to
+	// create a public repository, and `repo` scope to create a private repository.
+	//
+	// POST /orgs/{org}/repos
+	ReposCreateInOrg(ctx context.Context, req *ReposCreateInOrgReq, params ReposCreateInOrgParams) (ReposCreateInOrgRes, error)
+	// ReposDelete implements repos/delete operation.
+	//
+	// Deleting a repository requires admin access.
+	//
+	// If an organization owner has configured the organization to prevent members from deleting
+	// organization-owned repositories, you will get a `403 Forbidden` response.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `delete_repo` scope to use this
+	// endpoint.
+	//
+	// DELETE /repos/{owner}/{repo}
+	ReposDelete(ctx context.Context, params ReposDeleteParams) (ReposDeleteRes, error)
 	// ReposGet implements repos/get operation.
 	//
 	// The `parent` and `source` objects are present when the repository is a fork. `parent` is the

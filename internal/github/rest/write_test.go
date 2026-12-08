@@ -1,0 +1,201 @@
+package rest
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/twin/twintest"
+	"github.com/jay-aye-see-kay/digital-twins/internal/world"
+)
+
+// send makes a write as a viewer (see get), with a JSON body unless body is
+// empty.
+func (f *fixture) send(method, login, path, body string, headers ...string) reply {
+	f.t.Helper()
+	var r *http.Request
+	if body == "" {
+		r = httptest.NewRequestWithContext(f.t.Context(), method, path, nil)
+	} else {
+		r = httptest.NewRequestWithContext(f.t.Context(), method, path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+	}
+	r.Host = "twin.test"
+	if tok := token(login); tok != "" {
+		r.Header.Set("Authorization", "Bearer "+tok)
+	}
+	for i := 0; i+1 < len(headers); i += 2 {
+		r.Header.Set(headers[i], headers[i+1])
+	}
+	w := httptest.NewRecorder()
+	if err := f.tw.Exclusive(func() error { f.h.ServeHTTP(w, r); return nil }); err != nil {
+		f.t.Fatal(err)
+	}
+	return reply{Status: w.Code, Header: w.Header(), Raw: w.Body.String()}
+}
+
+func wantStatus(t *testing.T, r reply, status int, message string) {
+	t.Helper()
+	if r.Status != status {
+		t.Fatalf("status %d, want %d: %s", r.Status, status, r.Raw)
+	}
+	if message != "" {
+		if got := str(t, r.object(t), "message"); got != message {
+			t.Errorf("message %q, want %q", got, message)
+		}
+	}
+}
+
+// TestCreateInOrg: the owner's create appends one RepoCreated, stamped
+// with the clock's now, and answers 201 with the repository as a read
+// shows it and its URL in Location.
+func TestCreateInOrg(t *testing.T) {
+	f := newBase(t)
+	var r reply
+	twintest.WantAppended(t, f.tw, func() {
+		r = f.send(http.MethodPost, world.Owner, "/orgs/acme/repos", `{"name":"web","description":"The website","private":true,"auto_init":true,"has_issues":false}`)
+	}, twintest.Want{Actor: world.Owner, Payload: orgdomain.RepoCreated{
+		Owner: "acme", Name: "web", Visibility: orgdomain.Private, AutoInit: true, Description: "The website", HasIssues: new(false),
+	}})
+	wantStatus(t, r, http.StatusCreated, "")
+	if got := r.Header.Get("Location"); got != "http://twin.test/repos/acme/web" {
+		t.Errorf("Location %q", got)
+	}
+	if r.Header.Get("ETag") == "" || r.Header.Get("Last-Modified") != "" {
+		t.Errorf("ETag %q, Last-Modified %q: want an ETag and no Last-Modified", r.Header.Get("ETag"), r.Header.Get("Last-Modified"))
+	}
+	if r.Header.Get("Deprecation") == "" || r.Header.Get("Sunset") == "" {
+		t.Errorf("a 2022-11-28 create has no Deprecation or Sunset: %v", r.Header)
+	}
+	body := r.object(t)
+	read := f.get(world.Owner, "/repos/acme/web")
+	if read.Raw != r.Raw {
+		t.Errorf("the 201's body isn't the read's:\n201  %s\nread %s", r.Raw, read.Raw)
+	}
+	// acme is on GitHub Free: a private repository has no wiki.
+	if body["private"] != true || body["has_issues"] != false || body["has_wiki"] != false || body["default_branch"] != "main" {
+		t.Errorf("body: %s", r.Raw)
+	}
+	// It is in the organisation's list, for its members too.
+	if !strings.Contains(f.get("dana", "/orgs/acme/repos").Raw, `"full_name":"acme/web"`) {
+		t.Error("the new repository isn't in acme's list")
+	}
+	// The name is taken now, case folded.
+	twintest.WantNothingAppended(t, f.tw, func() {
+		r = f.send(http.MethodPost, world.Owner, "/orgs/acme/repos", `{"name":"WEB"}`)
+	})
+	wantStatus(t, r, http.StatusUnprocessableEntity, msgCreateFailed)
+	if !strings.Contains(r.Raw, `"errors":[{"resource":"Repository","code":"custom","field":"name","message":"name already exists on this account"}]`) {
+		t.Errorf("422 body: %s", r.Raw)
+	}
+}
+
+// TestCreateRefusals: every refusal appends nothing and leaves the clock.
+func TestCreateRefusals(t *testing.T) {
+	f := newBase(t)
+	f.append(`{"actor":"alice","type":"token_issued","payload":{"token":"alice-gist","login":"alice","scopes":["gist"]}}
+{"actor":"owen","type":"token_issued","payload":{"token":"owen-public","login":"owen","scopes":["public_repo"]}}`)
+	cases := []struct {
+		name, login, path, body string
+		status                  int
+		message                 string
+	}{
+		{"anonymous", "", "/orgs/acme/repos", `{"name":"x"}`, http.StatusUnauthorized, "Requires authentication"},
+		{"the App's bot", world.AppBot, "/orgs/acme/repos", `{"name":"x"}`, http.StatusForbidden, "Resource not accessible by integration"},
+		{"a member, when members can't create", "alice", "/orgs/acme/repos", `{"name":"x"}`, http.StatusForbidden, msgNeedOrgAdmin},
+		{"a non-member", "erin", "/orgs/acme/repos", `{"name":"x"}`, http.StatusForbidden, msgNeedOrgAdmin},
+		{"no such organisation", world.Owner, "/orgs/nope/repos", `{"name":"x"}`, http.StatusNotFound, "Not Found"},
+		{"a token without repo", "token:alice-gist", "/user/repos", `{"name":"x"}`, http.StatusNotFound, "Not Found"},
+		{"public_repo, for a private one", "token:owen-public", "/orgs/acme/repos", `{"name":"x","private":true}`, http.StatusNotFound, "Not Found"},
+		{"no name", world.Owner, "/orgs/acme/repos", `{"private":true}`, http.StatusUnprocessableEntity, invalidRequest + `"name" wasn't supplied.`},
+		{"an empty name", world.Owner, "/orgs/acme/repos", `{"name":""}`, http.StatusUnprocessableEntity, msgCreateFailed},
+		{"not JSON", world.Owner, "/orgs/acme/repos", `{"name":`, http.StatusBadRequest, problemsParsingJSON},
+		{"a name GitHub rewrites", world.Owner, "/orgs/acme/repos", `{"name":"my repo"}`, http.StatusNotImplemented, ""},
+		{"a template", world.Owner, "/orgs/acme/repos", `{"name":"x","license_template":"mit"}`, http.StatusNotImplemented, ""},
+		{"a merge setting off its default", world.Owner, "/orgs/acme/repos", `{"name":"x","allow_merge_commit":false}`, http.StatusNotImplemented, ""},
+		{"the owner's name taken in the user's account", "frank", "/user/repos", `{"name":"dotfiles"}`, http.StatusUnprocessableEntity, msgCreateFailed},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var r reply
+			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodPost, c.login, c.path, c.body) })
+			wantStatus(t, r, c.status, c.message)
+		})
+	}
+}
+
+// TestCreateForUser: POST /user/repos creates in the viewer's own account,
+// and a body sent without a JSON Content-Type is still read as JSON.
+func TestCreateForUser(t *testing.T) {
+	f := newBase(t)
+	var r reply
+	twintest.WantAppended(t, f.tw, func() {
+		r = f.send(http.MethodPost, "frank", "/user/repos", `{"name":"blog","has_wiki":false,"has_discussions":true}`, "Content-Type", "application/x-www-form-urlencoded")
+	}, twintest.Want{Actor: "frank", Payload: orgdomain.RepoCreated{
+		Owner: "frank", Name: "blog", Visibility: orgdomain.Public, HasWiki: new(false), HasDiscussions: new(true),
+	}})
+	wantStatus(t, r, http.StatusCreated, "")
+	body := r.object(t)
+	if str(t, body, "full_name") != "frank/blog" || body["has_wiki"] != false || body["has_discussions"] != true || body["private"] != false {
+		t.Errorf("body: %s", r.Raw)
+	}
+	if got := f.get("erin", "/repos/frank/blog"); got.Status != http.StatusOK {
+		t.Errorf("a public repository reads %d to a non-member", got.Status)
+	}
+}
+
+// TestDelete: an admin's delete is one RepoDeleted and a 204; the repository
+// is then gone from every read and list, and deleting it again is a 404.
+func TestDelete(t *testing.T) {
+	f := newBase(t)
+	var r reply
+	twintest.WantAppended(t, f.tw, func() {
+		r = f.send(http.MethodDelete, world.Owner, "/repos/acme/billing", "")
+	}, twintest.Want{Actor: world.Owner, Payload: orgdomain.RepoDeleted{Repo: "acme/billing"}})
+	if r.Status != http.StatusNoContent || r.Raw != "" {
+		t.Fatalf("status %d, body %q", r.Status, r.Raw)
+	}
+	for _, login := range []string{world.Owner, "dave"} {
+		if got := f.get(login, "/repos/acme/billing"); got.Status != http.StatusNotFound {
+			t.Errorf("%s reads the deleted repository: %d", login, got.Status)
+		}
+	}
+	if strings.Contains(f.get(world.Owner, "/orgs/acme/repos").Raw, "acme/billing") {
+		t.Error("the deleted repository is still in acme's list")
+	}
+	twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodDelete, world.Owner, "/repos/acme/billing", "") })
+	wantStatus(t, r, http.StatusNotFound, "Not Found")
+	// Its name is free again.
+	r = f.send(http.MethodPost, world.Owner, "/orgs/acme/repos", `{"name":"billing"}`)
+	wantStatus(t, r, http.StatusCreated, "")
+}
+
+// TestDeleteRefusals: who may not delete, and what each is told.
+func TestDeleteRefusals(t *testing.T) {
+	f := newBase(t)
+	f.append(`{"actor":"alice","type":"repo_forked","payload":{"source":"acme/api","owner":"alice","name":"api"}}`)
+	cases := []struct {
+		name, login, repo string
+		status            int
+		message           string
+	}{
+		{"anonymous", "", "acme/api", http.StatusUnauthorized, "Requires authentication"},
+		{"the App's bot", world.AppBot, "acme/api", http.StatusForbidden, "Resource not accessible by integration"},
+		{"a writer", "alice", "acme/ops", http.StatusForbidden, msgNeedRepoAdmin},
+		{"a maintainer", "mia", "acme/api", http.StatusForbidden, msgNeedRepoAdmin},
+		{"a reader of a public repository", "erin", "acme/api", http.StatusForbidden, msgNeedRepoAdmin},
+		{"one the viewer can't see", "erin", "acme/ops", http.StatusNotFound, "Not Found"},
+		{"one that doesn't exist", world.Owner, "acme/nope", http.StatusNotFound, "Not Found"},
+		{"an admin without delete_repo", "frank", "frank/dotfiles", http.StatusForbidden, msgNeedRepoAdmin},
+		{"a repository with forks", world.Owner, "acme/api", http.StatusNotImplemented, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var r reply
+			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodDelete, c.login, "/repos/"+c.repo, "") })
+			wantStatus(t, r, c.status, c.message)
+		})
+	}
+}

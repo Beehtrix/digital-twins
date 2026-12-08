@@ -15382,6 +15382,337 @@ func (s *OptReactionRollup) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes ReposCreateForAuthenticatedUserReqMergeCommitMessage as json.
+func (o OptReposCreateForAuthenticatedUserReqMergeCommitMessage) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserReqMergeCommitMessage from json.
+func (o *OptReposCreateForAuthenticatedUserReqMergeCommitMessage) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateForAuthenticatedUserReqMergeCommitMessage to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateForAuthenticatedUserReqMergeCommitMessage) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateForAuthenticatedUserReqMergeCommitMessage) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserReqMergeCommitTitle as json.
+func (o OptReposCreateForAuthenticatedUserReqMergeCommitTitle) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserReqMergeCommitTitle from json.
+func (o *OptReposCreateForAuthenticatedUserReqMergeCommitTitle) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateForAuthenticatedUserReqMergeCommitTitle to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateForAuthenticatedUserReqMergeCommitTitle) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateForAuthenticatedUserReqMergeCommitTitle) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage as json.
+func (o OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage from json.
+func (o *OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle as json.
+func (o OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle from json.
+func (o *OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqCustomProperties as json.
+func (o OptReposCreateInOrgReqCustomProperties) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes ReposCreateInOrgReqCustomProperties from json.
+func (o *OptReposCreateInOrgReqCustomProperties) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateInOrgReqCustomProperties to nil")
+	}
+	o.Set = true
+	o.Value = make(ReposCreateInOrgReqCustomProperties)
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateInOrgReqCustomProperties) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateInOrgReqCustomProperties) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqMergeCommitMessage as json.
+func (o OptReposCreateInOrgReqMergeCommitMessage) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes ReposCreateInOrgReqMergeCommitMessage from json.
+func (o *OptReposCreateInOrgReqMergeCommitMessage) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateInOrgReqMergeCommitMessage to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateInOrgReqMergeCommitMessage) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateInOrgReqMergeCommitMessage) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqMergeCommitTitle as json.
+func (o OptReposCreateInOrgReqMergeCommitTitle) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes ReposCreateInOrgReqMergeCommitTitle from json.
+func (o *OptReposCreateInOrgReqMergeCommitTitle) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateInOrgReqMergeCommitTitle to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateInOrgReqMergeCommitTitle) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateInOrgReqMergeCommitTitle) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqSquashMergeCommitMessage as json.
+func (o OptReposCreateInOrgReqSquashMergeCommitMessage) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes ReposCreateInOrgReqSquashMergeCommitMessage from json.
+func (o *OptReposCreateInOrgReqSquashMergeCommitMessage) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateInOrgReqSquashMergeCommitMessage to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateInOrgReqSquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateInOrgReqSquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqSquashMergeCommitTitle as json.
+func (o OptReposCreateInOrgReqSquashMergeCommitTitle) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes ReposCreateInOrgReqSquashMergeCommitTitle from json.
+func (o *OptReposCreateInOrgReqSquashMergeCommitTitle) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateInOrgReqSquashMergeCommitTitle to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateInOrgReqSquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateInOrgReqSquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqVisibility as json.
+func (o OptReposCreateInOrgReqVisibility) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes ReposCreateInOrgReqVisibility from json.
+func (o *OptReposCreateInOrgReqVisibility) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptReposCreateInOrgReqVisibility to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptReposCreateInOrgReqVisibility) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptReposCreateInOrgReqVisibility) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes Repository as json.
 func (o OptRepository) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -25703,6 +26034,1759 @@ func (s *ReactionsListForIssueNotFound) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *ReactionsListForIssueNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserApplicationJSONBadRequest as json.
+func (s *ReposCreateForAuthenticatedUserApplicationJSONBadRequest) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserApplicationJSONBadRequest from json.
+func (s *ReposCreateForAuthenticatedUserApplicationJSONBadRequest) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserApplicationJSONBadRequest to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReposCreateForAuthenticatedUserApplicationJSONBadRequest(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposCreateForAuthenticatedUserApplicationJSONBadRequest) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateForAuthenticatedUserApplicationJSONBadRequest) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserForbidden as json.
+func (s *ReposCreateForAuthenticatedUserForbidden) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserForbidden from json.
+func (s *ReposCreateForAuthenticatedUserForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserForbidden to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReposCreateForAuthenticatedUserForbidden(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposCreateForAuthenticatedUserForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateForAuthenticatedUserForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserNotFound as json.
+func (s *ReposCreateForAuthenticatedUserNotFound) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserNotFound from json.
+func (s *ReposCreateForAuthenticatedUserNotFound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserNotFound to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReposCreateForAuthenticatedUserNotFound(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposCreateForAuthenticatedUserNotFound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateForAuthenticatedUserNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *ReposCreateForAuthenticatedUserReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ReposCreateForAuthenticatedUserReq) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("name")
+		e.Str(s.Name)
+	}
+	{
+		if s.Description.Set {
+			e.FieldStart("description")
+			s.Description.Encode(e)
+		}
+	}
+	{
+		if s.Homepage.Set {
+			e.FieldStart("homepage")
+			s.Homepage.Encode(e)
+		}
+	}
+	{
+		if s.Private.Set {
+			e.FieldStart("private")
+			s.Private.Encode(e)
+		}
+	}
+	{
+		if s.HasIssues.Set {
+			e.FieldStart("has_issues")
+			s.HasIssues.Encode(e)
+		}
+	}
+	{
+		if s.HasProjects.Set {
+			e.FieldStart("has_projects")
+			s.HasProjects.Encode(e)
+		}
+	}
+	{
+		if s.HasWiki.Set {
+			e.FieldStart("has_wiki")
+			s.HasWiki.Encode(e)
+		}
+	}
+	{
+		if s.HasDiscussions.Set {
+			e.FieldStart("has_discussions")
+			s.HasDiscussions.Encode(e)
+		}
+	}
+	{
+		if s.TeamID.Set {
+			e.FieldStart("team_id")
+			s.TeamID.Encode(e)
+		}
+	}
+	{
+		if s.AutoInit.Set {
+			e.FieldStart("auto_init")
+			s.AutoInit.Encode(e)
+		}
+	}
+	{
+		if s.GitignoreTemplate.Set {
+			e.FieldStart("gitignore_template")
+			s.GitignoreTemplate.Encode(e)
+		}
+	}
+	{
+		if s.LicenseTemplate.Set {
+			e.FieldStart("license_template")
+			s.LicenseTemplate.Encode(e)
+		}
+	}
+	{
+		if s.AllowSquashMerge.Set {
+			e.FieldStart("allow_squash_merge")
+			s.AllowSquashMerge.Encode(e)
+		}
+	}
+	{
+		if s.AllowMergeCommit.Set {
+			e.FieldStart("allow_merge_commit")
+			s.AllowMergeCommit.Encode(e)
+		}
+	}
+	{
+		if s.AllowRebaseMerge.Set {
+			e.FieldStart("allow_rebase_merge")
+			s.AllowRebaseMerge.Encode(e)
+		}
+	}
+	{
+		if s.AllowAutoMerge.Set {
+			e.FieldStart("allow_auto_merge")
+			s.AllowAutoMerge.Encode(e)
+		}
+	}
+	{
+		if s.DeleteBranchOnMerge.Set {
+			e.FieldStart("delete_branch_on_merge")
+			s.DeleteBranchOnMerge.Encode(e)
+		}
+	}
+	{
+		if s.SquashMergeCommitTitle.Set {
+			e.FieldStart("squash_merge_commit_title")
+			s.SquashMergeCommitTitle.Encode(e)
+		}
+	}
+	{
+		if s.SquashMergeCommitMessage.Set {
+			e.FieldStart("squash_merge_commit_message")
+			s.SquashMergeCommitMessage.Encode(e)
+		}
+	}
+	{
+		if s.MergeCommitTitle.Set {
+			e.FieldStart("merge_commit_title")
+			s.MergeCommitTitle.Encode(e)
+		}
+	}
+	{
+		if s.MergeCommitMessage.Set {
+			e.FieldStart("merge_commit_message")
+			s.MergeCommitMessage.Encode(e)
+		}
+	}
+	{
+		if s.HasDownloads.Set {
+			e.FieldStart("has_downloads")
+			s.HasDownloads.Encode(e)
+		}
+	}
+	{
+		if s.IsTemplate.Set {
+			e.FieldStart("is_template")
+			s.IsTemplate.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfReposCreateForAuthenticatedUserReq = [23]string{
+	0:  "name",
+	1:  "description",
+	2:  "homepage",
+	3:  "private",
+	4:  "has_issues",
+	5:  "has_projects",
+	6:  "has_wiki",
+	7:  "has_discussions",
+	8:  "team_id",
+	9:  "auto_init",
+	10: "gitignore_template",
+	11: "license_template",
+	12: "allow_squash_merge",
+	13: "allow_merge_commit",
+	14: "allow_rebase_merge",
+	15: "allow_auto_merge",
+	16: "delete_branch_on_merge",
+	17: "squash_merge_commit_title",
+	18: "squash_merge_commit_message",
+	19: "merge_commit_title",
+	20: "merge_commit_message",
+	21: "has_downloads",
+	22: "is_template",
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserReq from json.
+func (s *ReposCreateForAuthenticatedUserReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserReq to nil")
+	}
+	var requiredBitSet [3]uint8
+	s.setDefaults()
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "name":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Name = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"name\"")
+			}
+		case "description":
+			if err := func() error {
+				s.Description.Reset()
+				if err := s.Description.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"description\"")
+			}
+		case "homepage":
+			if err := func() error {
+				s.Homepage.Reset()
+				if err := s.Homepage.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"homepage\"")
+			}
+		case "private":
+			if err := func() error {
+				s.Private.Reset()
+				if err := s.Private.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"private\"")
+			}
+		case "has_issues":
+			if err := func() error {
+				s.HasIssues.Reset()
+				if err := s.HasIssues.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_issues\"")
+			}
+		case "has_projects":
+			if err := func() error {
+				s.HasProjects.Reset()
+				if err := s.HasProjects.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_projects\"")
+			}
+		case "has_wiki":
+			if err := func() error {
+				s.HasWiki.Reset()
+				if err := s.HasWiki.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_wiki\"")
+			}
+		case "has_discussions":
+			if err := func() error {
+				s.HasDiscussions.Reset()
+				if err := s.HasDiscussions.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_discussions\"")
+			}
+		case "team_id":
+			if err := func() error {
+				s.TeamID.Reset()
+				if err := s.TeamID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"team_id\"")
+			}
+		case "auto_init":
+			if err := func() error {
+				s.AutoInit.Reset()
+				if err := s.AutoInit.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"auto_init\"")
+			}
+		case "gitignore_template":
+			if err := func() error {
+				s.GitignoreTemplate.Reset()
+				if err := s.GitignoreTemplate.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"gitignore_template\"")
+			}
+		case "license_template":
+			if err := func() error {
+				s.LicenseTemplate.Reset()
+				if err := s.LicenseTemplate.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"license_template\"")
+			}
+		case "allow_squash_merge":
+			if err := func() error {
+				s.AllowSquashMerge.Reset()
+				if err := s.AllowSquashMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_squash_merge\"")
+			}
+		case "allow_merge_commit":
+			if err := func() error {
+				s.AllowMergeCommit.Reset()
+				if err := s.AllowMergeCommit.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_merge_commit\"")
+			}
+		case "allow_rebase_merge":
+			if err := func() error {
+				s.AllowRebaseMerge.Reset()
+				if err := s.AllowRebaseMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_rebase_merge\"")
+			}
+		case "allow_auto_merge":
+			if err := func() error {
+				s.AllowAutoMerge.Reset()
+				if err := s.AllowAutoMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_auto_merge\"")
+			}
+		case "delete_branch_on_merge":
+			if err := func() error {
+				s.DeleteBranchOnMerge.Reset()
+				if err := s.DeleteBranchOnMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"delete_branch_on_merge\"")
+			}
+		case "squash_merge_commit_title":
+			if err := func() error {
+				s.SquashMergeCommitTitle.Reset()
+				if err := s.SquashMergeCommitTitle.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"squash_merge_commit_title\"")
+			}
+		case "squash_merge_commit_message":
+			if err := func() error {
+				s.SquashMergeCommitMessage.Reset()
+				if err := s.SquashMergeCommitMessage.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"squash_merge_commit_message\"")
+			}
+		case "merge_commit_title":
+			if err := func() error {
+				s.MergeCommitTitle.Reset()
+				if err := s.MergeCommitTitle.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"merge_commit_title\"")
+			}
+		case "merge_commit_message":
+			if err := func() error {
+				s.MergeCommitMessage.Reset()
+				if err := s.MergeCommitMessage.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"merge_commit_message\"")
+			}
+		case "has_downloads":
+			if err := func() error {
+				s.HasDownloads.Reset()
+				if err := s.HasDownloads.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_downloads\"")
+			}
+		case "is_template":
+			if err := func() error {
+				s.IsTemplate.Reset()
+				if err := s.IsTemplate.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"is_template\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ReposCreateForAuthenticatedUserReq")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [3]uint8{
+		0b00000001,
+		0b00000000,
+		0b00000000,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfReposCreateForAuthenticatedUserReq) {
+					name = jsonFieldsNameOfReposCreateForAuthenticatedUserReq[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposCreateForAuthenticatedUserReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateForAuthenticatedUserReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserReqMergeCommitMessage as json.
+func (s ReposCreateForAuthenticatedUserReqMergeCommitMessage) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserReqMergeCommitMessage from json.
+func (s *ReposCreateForAuthenticatedUserReqMergeCommitMessage) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserReqMergeCommitMessage to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReposCreateForAuthenticatedUserReqMergeCommitMessage(v) {
+	case ReposCreateForAuthenticatedUserReqMergeCommitMessagePRBODY:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitMessagePRBODY
+	case ReposCreateForAuthenticatedUserReqMergeCommitMessagePRTITLE:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitMessagePRTITLE
+	case ReposCreateForAuthenticatedUserReqMergeCommitMessageBLANK:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitMessageBLANK
+	default:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitMessage(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateForAuthenticatedUserReqMergeCommitMessage) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateForAuthenticatedUserReqMergeCommitMessage) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserReqMergeCommitTitle as json.
+func (s ReposCreateForAuthenticatedUserReqMergeCommitTitle) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserReqMergeCommitTitle from json.
+func (s *ReposCreateForAuthenticatedUserReqMergeCommitTitle) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserReqMergeCommitTitle to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReposCreateForAuthenticatedUserReqMergeCommitTitle(v) {
+	case ReposCreateForAuthenticatedUserReqMergeCommitTitlePRTITLE:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitTitlePRTITLE
+	case ReposCreateForAuthenticatedUserReqMergeCommitTitleMERGEMESSAGE:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitTitleMERGEMESSAGE
+	default:
+		*s = ReposCreateForAuthenticatedUserReqMergeCommitTitle(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateForAuthenticatedUserReqMergeCommitTitle) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateForAuthenticatedUserReqMergeCommitTitle) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage as json.
+func (s ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage from json.
+func (s *ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage(v) {
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitMessagePRBODY:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitMessagePRBODY
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageCOMMITMESSAGES:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageCOMMITMESSAGES
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageBLANK:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitMessageBLANK
+	default:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateForAuthenticatedUserReqSquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle as json.
+func (s ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle from json.
+func (s *ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle(v) {
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitTitlePRTITLE:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitTitlePRTITLE
+	case ReposCreateForAuthenticatedUserReqSquashMergeCommitTitleCOMMITORPRTITLE:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitTitleCOMMITORPRTITLE
+	default:
+		*s = ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateForAuthenticatedUserReqSquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateForAuthenticatedUserUnauthorized as json.
+func (s *ReposCreateForAuthenticatedUserUnauthorized) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReposCreateForAuthenticatedUserUnauthorized from json.
+func (s *ReposCreateForAuthenticatedUserUnauthorized) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateForAuthenticatedUserUnauthorized to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReposCreateForAuthenticatedUserUnauthorized(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposCreateForAuthenticatedUserUnauthorized) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateForAuthenticatedUserUnauthorized) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *ReposCreateInOrgReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ReposCreateInOrgReq) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("name")
+		e.Str(s.Name)
+	}
+	{
+		if s.Description.Set {
+			e.FieldStart("description")
+			s.Description.Encode(e)
+		}
+	}
+	{
+		if s.Homepage.Set {
+			e.FieldStart("homepage")
+			s.Homepage.Encode(e)
+		}
+	}
+	{
+		if s.Private.Set {
+			e.FieldStart("private")
+			s.Private.Encode(e)
+		}
+	}
+	{
+		if s.Visibility.Set {
+			e.FieldStart("visibility")
+			s.Visibility.Encode(e)
+		}
+	}
+	{
+		if s.HasIssues.Set {
+			e.FieldStart("has_issues")
+			s.HasIssues.Encode(e)
+		}
+	}
+	{
+		if s.HasProjects.Set {
+			e.FieldStart("has_projects")
+			s.HasProjects.Encode(e)
+		}
+	}
+	{
+		if s.HasWiki.Set {
+			e.FieldStart("has_wiki")
+			s.HasWiki.Encode(e)
+		}
+	}
+	{
+		if s.HasDownloads.Set {
+			e.FieldStart("has_downloads")
+			s.HasDownloads.Encode(e)
+		}
+	}
+	{
+		if s.IsTemplate.Set {
+			e.FieldStart("is_template")
+			s.IsTemplate.Encode(e)
+		}
+	}
+	{
+		if s.TeamID.Set {
+			e.FieldStart("team_id")
+			s.TeamID.Encode(e)
+		}
+	}
+	{
+		if s.AutoInit.Set {
+			e.FieldStart("auto_init")
+			s.AutoInit.Encode(e)
+		}
+	}
+	{
+		if s.GitignoreTemplate.Set {
+			e.FieldStart("gitignore_template")
+			s.GitignoreTemplate.Encode(e)
+		}
+	}
+	{
+		if s.LicenseTemplate.Set {
+			e.FieldStart("license_template")
+			s.LicenseTemplate.Encode(e)
+		}
+	}
+	{
+		if s.AllowSquashMerge.Set {
+			e.FieldStart("allow_squash_merge")
+			s.AllowSquashMerge.Encode(e)
+		}
+	}
+	{
+		if s.AllowMergeCommit.Set {
+			e.FieldStart("allow_merge_commit")
+			s.AllowMergeCommit.Encode(e)
+		}
+	}
+	{
+		if s.AllowRebaseMerge.Set {
+			e.FieldStart("allow_rebase_merge")
+			s.AllowRebaseMerge.Encode(e)
+		}
+	}
+	{
+		if s.AllowAutoMerge.Set {
+			e.FieldStart("allow_auto_merge")
+			s.AllowAutoMerge.Encode(e)
+		}
+	}
+	{
+		if s.DeleteBranchOnMerge.Set {
+			e.FieldStart("delete_branch_on_merge")
+			s.DeleteBranchOnMerge.Encode(e)
+		}
+	}
+	{
+		if s.UseSquashPrTitleAsDefault.Set {
+			e.FieldStart("use_squash_pr_title_as_default")
+			s.UseSquashPrTitleAsDefault.Encode(e)
+		}
+	}
+	{
+		if s.SquashMergeCommitTitle.Set {
+			e.FieldStart("squash_merge_commit_title")
+			s.SquashMergeCommitTitle.Encode(e)
+		}
+	}
+	{
+		if s.SquashMergeCommitMessage.Set {
+			e.FieldStart("squash_merge_commit_message")
+			s.SquashMergeCommitMessage.Encode(e)
+		}
+	}
+	{
+		if s.MergeCommitTitle.Set {
+			e.FieldStart("merge_commit_title")
+			s.MergeCommitTitle.Encode(e)
+		}
+	}
+	{
+		if s.MergeCommitMessage.Set {
+			e.FieldStart("merge_commit_message")
+			s.MergeCommitMessage.Encode(e)
+		}
+	}
+	{
+		if s.CustomProperties.Set {
+			e.FieldStart("custom_properties")
+			s.CustomProperties.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfReposCreateInOrgReq = [25]string{
+	0:  "name",
+	1:  "description",
+	2:  "homepage",
+	3:  "private",
+	4:  "visibility",
+	5:  "has_issues",
+	6:  "has_projects",
+	7:  "has_wiki",
+	8:  "has_downloads",
+	9:  "is_template",
+	10: "team_id",
+	11: "auto_init",
+	12: "gitignore_template",
+	13: "license_template",
+	14: "allow_squash_merge",
+	15: "allow_merge_commit",
+	16: "allow_rebase_merge",
+	17: "allow_auto_merge",
+	18: "delete_branch_on_merge",
+	19: "use_squash_pr_title_as_default",
+	20: "squash_merge_commit_title",
+	21: "squash_merge_commit_message",
+	22: "merge_commit_title",
+	23: "merge_commit_message",
+	24: "custom_properties",
+}
+
+// Decode decodes ReposCreateInOrgReq from json.
+func (s *ReposCreateInOrgReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateInOrgReq to nil")
+	}
+	var requiredBitSet [4]uint8
+	s.setDefaults()
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "name":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Name = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"name\"")
+			}
+		case "description":
+			if err := func() error {
+				s.Description.Reset()
+				if err := s.Description.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"description\"")
+			}
+		case "homepage":
+			if err := func() error {
+				s.Homepage.Reset()
+				if err := s.Homepage.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"homepage\"")
+			}
+		case "private":
+			if err := func() error {
+				s.Private.Reset()
+				if err := s.Private.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"private\"")
+			}
+		case "visibility":
+			if err := func() error {
+				s.Visibility.Reset()
+				if err := s.Visibility.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"visibility\"")
+			}
+		case "has_issues":
+			if err := func() error {
+				s.HasIssues.Reset()
+				if err := s.HasIssues.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_issues\"")
+			}
+		case "has_projects":
+			if err := func() error {
+				s.HasProjects.Reset()
+				if err := s.HasProjects.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_projects\"")
+			}
+		case "has_wiki":
+			if err := func() error {
+				s.HasWiki.Reset()
+				if err := s.HasWiki.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_wiki\"")
+			}
+		case "has_downloads":
+			if err := func() error {
+				s.HasDownloads.Reset()
+				if err := s.HasDownloads.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_downloads\"")
+			}
+		case "is_template":
+			if err := func() error {
+				s.IsTemplate.Reset()
+				if err := s.IsTemplate.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"is_template\"")
+			}
+		case "team_id":
+			if err := func() error {
+				s.TeamID.Reset()
+				if err := s.TeamID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"team_id\"")
+			}
+		case "auto_init":
+			if err := func() error {
+				s.AutoInit.Reset()
+				if err := s.AutoInit.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"auto_init\"")
+			}
+		case "gitignore_template":
+			if err := func() error {
+				s.GitignoreTemplate.Reset()
+				if err := s.GitignoreTemplate.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"gitignore_template\"")
+			}
+		case "license_template":
+			if err := func() error {
+				s.LicenseTemplate.Reset()
+				if err := s.LicenseTemplate.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"license_template\"")
+			}
+		case "allow_squash_merge":
+			if err := func() error {
+				s.AllowSquashMerge.Reset()
+				if err := s.AllowSquashMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_squash_merge\"")
+			}
+		case "allow_merge_commit":
+			if err := func() error {
+				s.AllowMergeCommit.Reset()
+				if err := s.AllowMergeCommit.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_merge_commit\"")
+			}
+		case "allow_rebase_merge":
+			if err := func() error {
+				s.AllowRebaseMerge.Reset()
+				if err := s.AllowRebaseMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_rebase_merge\"")
+			}
+		case "allow_auto_merge":
+			if err := func() error {
+				s.AllowAutoMerge.Reset()
+				if err := s.AllowAutoMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allow_auto_merge\"")
+			}
+		case "delete_branch_on_merge":
+			if err := func() error {
+				s.DeleteBranchOnMerge.Reset()
+				if err := s.DeleteBranchOnMerge.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"delete_branch_on_merge\"")
+			}
+		case "use_squash_pr_title_as_default":
+			if err := func() error {
+				s.UseSquashPrTitleAsDefault.Reset()
+				if err := s.UseSquashPrTitleAsDefault.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"use_squash_pr_title_as_default\"")
+			}
+		case "squash_merge_commit_title":
+			if err := func() error {
+				s.SquashMergeCommitTitle.Reset()
+				if err := s.SquashMergeCommitTitle.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"squash_merge_commit_title\"")
+			}
+		case "squash_merge_commit_message":
+			if err := func() error {
+				s.SquashMergeCommitMessage.Reset()
+				if err := s.SquashMergeCommitMessage.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"squash_merge_commit_message\"")
+			}
+		case "merge_commit_title":
+			if err := func() error {
+				s.MergeCommitTitle.Reset()
+				if err := s.MergeCommitTitle.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"merge_commit_title\"")
+			}
+		case "merge_commit_message":
+			if err := func() error {
+				s.MergeCommitMessage.Reset()
+				if err := s.MergeCommitMessage.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"merge_commit_message\"")
+			}
+		case "custom_properties":
+			if err := func() error {
+				s.CustomProperties.Reset()
+				if err := s.CustomProperties.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"custom_properties\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ReposCreateInOrgReq")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [4]uint8{
+		0b00000001,
+		0b00000000,
+		0b00000000,
+		0b00000000,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfReposCreateInOrgReq) {
+					name = jsonFieldsNameOfReposCreateInOrgReq[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposCreateInOrgReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateInOrgReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s ReposCreateInOrgReqCustomProperties) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields implements json.Marshaler.
+func (s ReposCreateInOrgReqCustomProperties) encodeFields(e *jx.Encoder) {
+	for k, elem := range s {
+		e.FieldStart(k)
+
+		if len(elem) != 0 {
+			e.Raw(elem)
+		}
+	}
+}
+
+// Decode decodes ReposCreateInOrgReqCustomProperties from json.
+func (s *ReposCreateInOrgReqCustomProperties) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateInOrgReqCustomProperties to nil")
+	}
+	m := s.init()
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		var elem jx.Raw
+		if err := func() error {
+			v, err := d.RawAppend(nil)
+			elem = jx.Raw(v)
+			if err != nil {
+				return err
+			}
+			return nil
+		}(); err != nil {
+			return errors.Wrapf(err, "decode field %q", k)
+		}
+		m[string(k)] = elem
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ReposCreateInOrgReqCustomProperties")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateInOrgReqCustomProperties) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateInOrgReqCustomProperties) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqMergeCommitMessage as json.
+func (s ReposCreateInOrgReqMergeCommitMessage) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReposCreateInOrgReqMergeCommitMessage from json.
+func (s *ReposCreateInOrgReqMergeCommitMessage) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateInOrgReqMergeCommitMessage to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReposCreateInOrgReqMergeCommitMessage(v) {
+	case ReposCreateInOrgReqMergeCommitMessagePRBODY:
+		*s = ReposCreateInOrgReqMergeCommitMessagePRBODY
+	case ReposCreateInOrgReqMergeCommitMessagePRTITLE:
+		*s = ReposCreateInOrgReqMergeCommitMessagePRTITLE
+	case ReposCreateInOrgReqMergeCommitMessageBLANK:
+		*s = ReposCreateInOrgReqMergeCommitMessageBLANK
+	default:
+		*s = ReposCreateInOrgReqMergeCommitMessage(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateInOrgReqMergeCommitMessage) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateInOrgReqMergeCommitMessage) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqMergeCommitTitle as json.
+func (s ReposCreateInOrgReqMergeCommitTitle) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReposCreateInOrgReqMergeCommitTitle from json.
+func (s *ReposCreateInOrgReqMergeCommitTitle) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateInOrgReqMergeCommitTitle to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReposCreateInOrgReqMergeCommitTitle(v) {
+	case ReposCreateInOrgReqMergeCommitTitlePRTITLE:
+		*s = ReposCreateInOrgReqMergeCommitTitlePRTITLE
+	case ReposCreateInOrgReqMergeCommitTitleMERGEMESSAGE:
+		*s = ReposCreateInOrgReqMergeCommitTitleMERGEMESSAGE
+	default:
+		*s = ReposCreateInOrgReqMergeCommitTitle(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateInOrgReqMergeCommitTitle) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateInOrgReqMergeCommitTitle) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqSquashMergeCommitMessage as json.
+func (s ReposCreateInOrgReqSquashMergeCommitMessage) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReposCreateInOrgReqSquashMergeCommitMessage from json.
+func (s *ReposCreateInOrgReqSquashMergeCommitMessage) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateInOrgReqSquashMergeCommitMessage to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReposCreateInOrgReqSquashMergeCommitMessage(v) {
+	case ReposCreateInOrgReqSquashMergeCommitMessagePRBODY:
+		*s = ReposCreateInOrgReqSquashMergeCommitMessagePRBODY
+	case ReposCreateInOrgReqSquashMergeCommitMessageCOMMITMESSAGES:
+		*s = ReposCreateInOrgReqSquashMergeCommitMessageCOMMITMESSAGES
+	case ReposCreateInOrgReqSquashMergeCommitMessageBLANK:
+		*s = ReposCreateInOrgReqSquashMergeCommitMessageBLANK
+	default:
+		*s = ReposCreateInOrgReqSquashMergeCommitMessage(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateInOrgReqSquashMergeCommitMessage) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateInOrgReqSquashMergeCommitMessage) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqSquashMergeCommitTitle as json.
+func (s ReposCreateInOrgReqSquashMergeCommitTitle) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReposCreateInOrgReqSquashMergeCommitTitle from json.
+func (s *ReposCreateInOrgReqSquashMergeCommitTitle) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateInOrgReqSquashMergeCommitTitle to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReposCreateInOrgReqSquashMergeCommitTitle(v) {
+	case ReposCreateInOrgReqSquashMergeCommitTitlePRTITLE:
+		*s = ReposCreateInOrgReqSquashMergeCommitTitlePRTITLE
+	case ReposCreateInOrgReqSquashMergeCommitTitleCOMMITORPRTITLE:
+		*s = ReposCreateInOrgReqSquashMergeCommitTitleCOMMITORPRTITLE
+	default:
+		*s = ReposCreateInOrgReqSquashMergeCommitTitle(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateInOrgReqSquashMergeCommitTitle) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateInOrgReqSquashMergeCommitTitle) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposCreateInOrgReqVisibility as json.
+func (s ReposCreateInOrgReqVisibility) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReposCreateInOrgReqVisibility from json.
+func (s *ReposCreateInOrgReqVisibility) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposCreateInOrgReqVisibility to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReposCreateInOrgReqVisibility(v) {
+	case ReposCreateInOrgReqVisibilityPublic:
+		*s = ReposCreateInOrgReqVisibilityPublic
+	case ReposCreateInOrgReqVisibilityPrivate:
+		*s = ReposCreateInOrgReqVisibilityPrivate
+	default:
+		*s = ReposCreateInOrgReqVisibility(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReposCreateInOrgReqVisibility) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposCreateInOrgReqVisibility) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposDeleteConflict as json.
+func (s *ReposDeleteConflict) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReposDeleteConflict from json.
+func (s *ReposDeleteConflict) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposDeleteConflict to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReposDeleteConflict(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposDeleteConflict) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposDeleteConflict) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *ReposDeleteForbidden) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ReposDeleteForbidden) encodeFields(e *jx.Encoder) {
+	{
+		if s.Message.Set {
+			e.FieldStart("message")
+			s.Message.Encode(e)
+		}
+	}
+	{
+		if s.DocumentationURL.Set {
+			e.FieldStart("documentation_url")
+			s.DocumentationURL.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfReposDeleteForbidden = [2]string{
+	0: "message",
+	1: "documentation_url",
+}
+
+// Decode decodes ReposDeleteForbidden from json.
+func (s *ReposDeleteForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposDeleteForbidden to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "message":
+			if err := func() error {
+				s.Message.Reset()
+				if err := s.Message.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"message\"")
+			}
+		case "documentation_url":
+			if err := func() error {
+				s.DocumentationURL.Reset()
+				if err := s.DocumentationURL.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"documentation_url\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ReposDeleteForbidden")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposDeleteForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposDeleteForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposDeleteNotFound as json.
+func (s *ReposDeleteNotFound) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReposDeleteNotFound from json.
+func (s *ReposDeleteNotFound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposDeleteNotFound to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReposDeleteNotFound(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposDeleteNotFound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposDeleteNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReposDeleteTemporaryRedirect as json.
+func (s *ReposDeleteTemporaryRedirect) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReposDeleteTemporaryRedirect from json.
+func (s *ReposDeleteTemporaryRedirect) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReposDeleteTemporaryRedirect to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReposDeleteTemporaryRedirect(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReposDeleteTemporaryRedirect) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReposDeleteTemporaryRedirect) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

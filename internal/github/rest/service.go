@@ -29,6 +29,8 @@ import (
 type service struct {
 	reader *orgproj.Reader
 	pulls  *prproj.Reader
+	// writer appends a write operation's event (write.go).
+	writer Writer
 	// clock and random are the twin's, for what depends on neither domain:
 	// the versions served now (GET /versions) and GitHub's random choices
 	// (GET /zen).

@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
 )
 
 // ErrProblem is what an operation returns after describing its error response
@@ -56,9 +58,11 @@ type problem struct {
 	status  int
 	message string
 	docs    string
-	// invalid is a validation failure's errors list, and unresolved a 404's
-	// for a node GitHub's GraphQL couldn't resolve.
+	// invalid is a validation failure's errors list for a query parameter,
+	// fields a write's (write.go), and unresolved a 404's for a node GitHub's
+	// GraphQL couldn't resolve.
 	invalid    []invalidField
+	fields     []fieldError
 	unresolved []unresolvedNode
 	// edge says GitHub's edge answers it, not the API (internal/github/edge).
 	edge bool
@@ -165,4 +169,25 @@ func (x *exchange) requireAuth(v auth.Viewer, docs string) error {
 // ignoring it would hand back a plausible wrong list.
 func (x *exchange) notImplemented(what string) error {
 	return x.fail(http.StatusNotImplemented, "not implemented: "+what)
+}
+
+// write answers with the problem in GitHub's error shape.
+func (p *problem) write(w http.ResponseWriter, x *exchange) {
+	body := errorBody{Message: p.message, DocumentationURL: p.docs, Status: strconv.Itoa(p.status)}
+	switch {
+	case len(p.invalid) > 0:
+		body.Errors = p.invalid
+	case len(p.fields) > 0:
+		body.Errors = p.fields
+	case len(p.unresolved) > 0:
+		body.Errors = p.unresolved
+	}
+	if p.status == http.StatusNotImplemented {
+		// The twin's own: say which operation, as the route table's does.
+		body.Operation = x.op.id
+	}
+	if p.edge {
+		edge.Mark(w.Header(), edge.Edge)
+	}
+	writeJSON(w, p.status, body)
 }

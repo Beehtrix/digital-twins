@@ -21,6 +21,7 @@ import (
 
 	ht "github.com/ogen-go/ogen/http"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
@@ -52,6 +53,14 @@ type Random interface {
 	IntN(n int) int
 }
 
+// Writer is the one append function as a write operation reaches it
+// (twin.Writer): one event caused by the actor, stamped with the clock's now,
+// checked by the domains and applied to the projection before it returns, or
+// the domain's refusal. write.go is how an operation uses it.
+type Writer interface {
+	Append(actor string, p eventlog.Payload) (eventlog.Event, error)
+}
+
 // Handler is the REST API as an http.Handler.
 type Handler struct {
 	clock  Clock
@@ -72,15 +81,16 @@ type Handler struct {
 // a known route; an operation reads it with auth.ViewerFrom. meters are the
 // rate-limit budgets every such request spends. Every read goes
 // through reader and pulls (the organisation and pull request domains), which
-// decide what each viewer may see. apiURL, if not empty, is the origin API
-// URLs are rooted at instead of the request's.
-func New(clock Clock, random Random, authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader, apiURL string) (*Handler, error) {
+// decide what each viewer may see, and every write through writer. apiURL,
+// if not empty, is the origin API URLs are rooted at instead of the
+// request's.
+func New(clock Clock, random Random, authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader, writer Writer, apiURL string) (*Handler, error) {
 	acc, err := parseAcceptedScopes(acceptedScopesTxt, operationsTxt)
 	if err != nil {
 		return nil, err
 	}
 	h := &Handler{clock: clock, random: random, authn: authn, meters: meters, routes: newRouter(operations), reader: reader, pulls: pulls, accepted: acc, apiURL: apiURL}
-	api, err := oas.NewServer(&service{reader: reader, pulls: pulls, clock: clock, random: random},
+	api, err := oas.NewServer(&service{reader: reader, pulls: pulls, writer: writer, clock: clock, random: random},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
 		oas.WithMethodNotAllowed(func(w http.ResponseWriter, r *http.Request, _ string) { h.routingBug(w, r) }),
@@ -204,7 +214,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 		return
 	}
 	x.version = anonymousVersion(op, version, m)
-	w.Header().Set(versionSelectedHeader, string(x.version))
+	setVersionHeaders(w.Header(), op.id, x.version)
 
 	if !op.generated {
 		writeNotImplemented(w, op)
@@ -238,6 +248,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 	}
 	ctx := context.WithValue(auth.WithCredential(r.Context(), x.cred), exchangeKey{}, x)
 	req := r.WithContext(ctx)
+	jsonBody(req)
 	if path != r.URL.EscapedPath() {
 		// Served as the named route the by-ID URL stands for.
 		u := *r.URL
@@ -276,23 +287,10 @@ func (h *Handler) apiError(ctx context.Context, w http.ResponseWriter, _ *http.R
 		writeNotImplemented(w, x.op)
 	case errors.Is(err, errTextBody) && x.text != nil:
 		x.text.write(w)
+	case x.badBody(err):
+		x.problem.write(w, x)
 	case errors.Is(err, ErrProblem) && x.problem != nil:
-		p := x.problem
-		body := errorBody{Message: p.message, DocumentationURL: p.docs, Status: strconv.Itoa(p.status)}
-		switch {
-		case len(p.invalid) > 0:
-			body.Errors = p.invalid
-		case len(p.unresolved) > 0:
-			body.Errors = p.unresolved
-		}
-		if p.status == http.StatusNotImplemented {
-			// The twin's own: say which operation, as the route table's does.
-			body.Operation = x.op.id
-		}
-		if p.edge {
-			edge.Mark(w.Header(), edge.Edge)
-		}
-		writeJSON(w, p.status, body)
+		x.problem.write(w, x)
 	default:
 		writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: x.op.id, Status: "500"})
 	}
