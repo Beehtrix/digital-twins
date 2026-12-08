@@ -86,7 +86,8 @@ Done 2026-12-09, offline from `captures/` (`issues-rest`' and `issues-graphql`'s
       of which writes   23142 compared: 9297 matched (40.2%)
 ```
 
-  Total: 78.4% (4592 steps, 530900 values, 114848 diverged), 0 unexplained across all milestones.
+Total: 78.4% (4592 steps, 530900 values, 114848 diverged), 0 unexplained across all milestones.
+
 - **Agreement: selection, sampling and skips changed.**
   - The new entities "organization issue types" and "repository issue types" go in shard `teams` (`org_entities_issue_type.go`).
   - A new outcome `notImplemented` comes from GraphQL's `NOT_IMPLEMENTED`.
