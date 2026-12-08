@@ -497,8 +497,12 @@ func orgCases() []bumpCase {
 		{name: "SSH key removed", typ: "ssh_key_removed", event: func(b *bumpRun) string {
 			return fmt.Sprintf(`{"actor":"zed","type":"ssh_key_removed","payload":{"login":"zed","id":%d}}`, b.find("/users/zed/keys", func(map[string]any) bool { return true }))
 		}, want: nothing},
-		{name: "social account added", typ: "social_account_added", event: fixed(`{"actor":"zed","type":"social_account_added","payload":{"login":"zed","url":"https://x.com/zed"}}`), want: subjects("user zed")},
-		{name: "social account removed", typ: "social_account_removed", event: fixed(`{"actor":"zed","type":"social_account_removed","payload":{"login":"zed","url":"https://x.com/zed"}}`), want: subjects("user zed")},
+		{name: "social account added", typ: "social_account_added", event: fixed(`{"actor":"zed","type":"social_account_added","payload":{"login":"zed","urls":["https://x.com/zed"]}}`), want: subjects("user zed")},
+		{name: "social account removed", typ: "social_account_removed", event: fixed(`{"actor":"zed","type":"social_account_removed","payload":{"login":"zed","urls":["https://x.com/zed"]}}`), want: subjects("user zed")},
+		// Card 080: an address's visibility and a status bump nothing
+		// (believed).
+		{name: "email visibility set", typ: "user_email_visibility_set", event: fixed(`{"actor":"alice","type":"user_email_visibility_set","payload":{"login":"alice","visibility":"private"}}`), watch: []string{"user alice"}, want: nothing},
+		{name: "user status changed", typ: "user_status_changed", event: fixed(`{"actor":"zed","type":"user_status_changed","payload":{"login":"zed","emoji":":books:","message":"Reading"}}`), want: nothing},
 		{name: "token issued", typ: "token_issued", event: fixed(`{"actor":"zed","type":"token_issued","payload":{"token":"fake-token-zed","login":"zed","scopes":["repo"]}}`), want: nothing},
 		{name: "token revoked", typ: "token_revoked", event: fixed(`{"actor":"twin","type":"token_revoked","payload":{"token":"fake-token-zed"}}`), want: nothing},
 		// Last, as later cases would need the repository.

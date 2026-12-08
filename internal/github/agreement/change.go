@@ -107,8 +107,8 @@ func underChangeSteps() []step {
 {"actor":"zed","type":"user_followed","payload":{"login":"zed","target":"alice"}}
 {"actor":"alice","type":"user_followed","payload":{"login":"alice","target":"zed"}}
 {"actor":"zed","type":"ssh_key_added","payload":{"login":"zed","use":"authentication","title":"Zed's","key":"` + zedKey + `"}}
-{"actor":"frank","type":"social_account_removed","payload":{"login":"frank","url":"https://bsky.app/profile/frank.bsky.social"}}
-{"actor":"zed","type":"social_account_added","payload":{"login":"zed","url":"https://www.youtube.com/@zed"}}`, nil},
+{"actor":"frank","type":"social_account_removed","payload":{"login":"frank","urls":["https://bsky.app/profile/frank.bsky.social"]}}
+{"actor":"zed","type":"social_account_added","payload":{"login":"zed","urls":["https://www.youtube.com/@zed"]}}`, nil},
 	}
 	steps := make([]step, 0, len(changes))
 	for _, c := range changes {

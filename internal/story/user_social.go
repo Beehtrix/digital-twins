@@ -45,13 +45,13 @@ func (u *User) RemoveSSHKey(id int64) *User {
 // SocialAccount has the user add a social account to their profile.
 func (u *User) SocialAccount(url string) *User {
 	u.w.settle()
-	u.w.emit(u.login, orgdomain.SocialAccountAdded{Login: u.login, URL: url})
+	u.w.emit(u.login, orgdomain.SocialAccountAdded{Login: u.login, URLs: []string{url}})
 	return u
 }
 
 // RemoveSocialAccount has the user take a social account off their profile.
 func (u *User) RemoveSocialAccount(url string) *User {
 	u.w.settle()
-	u.w.emit(u.login, orgdomain.SocialAccountRemoved{Login: u.login, URL: url})
+	u.w.emit(u.login, orgdomain.SocialAccountRemoved{Login: u.login, URLs: []string{url}})
 	return u
 }

@@ -243,13 +243,13 @@
 {"seq":243,"at":"2025-06-03T09:30:39Z","actor":"frank","type":"ssh_key_added","payload":{"login":"frank","use":"authentication","title":"Old laptop","key":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHr4c8775h63S26ILKeS2LfRK4aD4U3n3fVnOPjOU0Xf frank@old"}}
 {"seq":244,"at":"2025-06-03T09:30:40Z","actor":"frank","type":"ssh_key_added","payload":{"login":"frank","use":"authentication","title":"Fork","key":"ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFTca5QVlSBK5Lv6kUvrlEG4oRDrCCtbPmNBiuUi6+0m3Hl/yhKh2f+/jAfRGicjHh0yLxSeoVvjaws0xotwin0= frank@fork"}}
 {"seq":245,"at":"2025-06-03T09:30:41Z","actor":"frank","type":"ssh_key_removed","payload":{"login":"frank","id":243}}
-{"seq":246,"at":"2025-06-03T09:30:42Z","actor":"alice","type":"social_account_added","payload":{"login":"alice","url":"https://x.com/alice_author"}}
-{"seq":247,"at":"2025-06-03T09:30:43Z","actor":"alice","type":"social_account_added","payload":{"login":"alice","url":"https://www.linkedin.com/in/alice-author"}}
-{"seq":248,"at":"2025-06-03T09:30:44Z","actor":"alice","type":"social_account_added","payload":{"login":"alice","url":"https://hachyderm.io/@alice"}}
-{"seq":249,"at":"2025-06-03T09:30:45Z","actor":"bob","type":"social_account_added","payload":{"login":"bob","url":"https://bob.example/blog"}}
-{"seq":250,"at":"2025-06-03T09:30:46Z","actor":"frank","type":"social_account_added","payload":{"login":"frank","url":"https://twitter.com/frankfork"}}
-{"seq":251,"at":"2025-06-03T09:30:47Z","actor":"frank","type":"social_account_added","payload":{"login":"frank","url":"https://bsky.app/profile/frank.bsky.social"}}
-{"seq":252,"at":"2025-06-03T09:30:48Z","actor":"frank","type":"social_account_removed","payload":{"login":"frank","url":"https://twitter.com/frankfork"}}
+{"seq":246,"at":"2025-06-03T09:30:42Z","actor":"alice","type":"social_account_added","payload":{"login":"alice","urls":["https://x.com/alice_author"]}}
+{"seq":247,"at":"2025-06-03T09:30:43Z","actor":"alice","type":"social_account_added","payload":{"login":"alice","urls":["https://www.linkedin.com/in/alice-author"]}}
+{"seq":248,"at":"2025-06-03T09:30:44Z","actor":"alice","type":"social_account_added","payload":{"login":"alice","urls":["https://hachyderm.io/@alice"]}}
+{"seq":249,"at":"2025-06-03T09:30:45Z","actor":"bob","type":"social_account_added","payload":{"login":"bob","urls":["https://bob.example/blog"]}}
+{"seq":250,"at":"2025-06-03T09:30:46Z","actor":"frank","type":"social_account_added","payload":{"login":"frank","urls":["https://twitter.com/frankfork"]}}
+{"seq":251,"at":"2025-06-03T09:30:47Z","actor":"frank","type":"social_account_added","payload":{"login":"frank","urls":["https://bsky.app/profile/frank.bsky.social"]}}
+{"seq":252,"at":"2025-06-03T09:30:48Z","actor":"frank","type":"social_account_removed","payload":{"login":"frank","urls":["https://twitter.com/frankfork"]}}
 {"seq":253,"at":"2025-06-03T10:30:49Z","actor":"alice","type":"repo_starred","payload":{"repo":"acme/api"}}
 {"seq":254,"at":"2025-06-03T10:30:50Z","actor":"bob","type":"repo_starred","payload":{"repo":"acme/api"}}
 {"seq":255,"at":"2025-06-03T10:30:51Z","actor":"erin","type":"repo_starred","payload":{"repo":"acme/api"}}

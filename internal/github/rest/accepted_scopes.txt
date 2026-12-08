@@ -211,3 +211,15 @@ activity/set-repo-subscription                 | notifications, repo            
 activity/delete-repo-subscription              | notifications, repo                      | -
 users/follow                                   | user, user:follow                        | -
 users/unfollow                                 | user, user:follow                        | -
+# Profile writes (card 080), believed from GitHub's docs (no capture writes
+# a profile): the profile, email visibility and social accounts need user;
+# adding a key write:public_key or write:ssh_signing_key, deleting one the
+# admin scope; each listed with the scopes that include it.
+users/update-authenticated                     | user                                     | -
+users/set-primary-email-visibility-for-authenticated-user | user                          | -
+users/create-public-ssh-key-for-authenticated-user | admin:public_key, write:public_key   | -
+users/delete-public-ssh-key-for-authenticated-user | admin:public_key                     | -
+users/create-ssh-signing-key-for-authenticated-user | admin:ssh_signing_key, write:ssh_signing_key | -
+users/delete-ssh-signing-key-for-authenticated-user | admin:ssh_signing_key               | -
+users/add-social-account-for-authenticated-user | user                                    | -
+users/delete-social-account-for-authenticated-user | user                                 | -

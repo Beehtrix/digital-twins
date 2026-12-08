@@ -76,6 +76,9 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.unfollowUser":         followScopes,
 		"Mutation.followOrganization":   followScopes,
 		"Mutation.unfollowOrganization": followScopes,
+		// believed (card 080): GitHub's docs on user status ask for the
+		// user scope, as REST's profile writes.
+		"Mutation.changeUserStatus": {"user"},
 	}
 }
 

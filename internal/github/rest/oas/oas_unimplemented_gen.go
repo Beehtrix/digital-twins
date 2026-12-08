@@ -2118,6 +2118,17 @@ func (UnimplementedHandler) TeamsUpdateInOrg(ctx context.Context, req OptTeamsUp
 	return r, ht.ErrNotImplemented
 }
 
+// UsersAddSocialAccountForAuthenticatedUser implements users/add-social-account-for-authenticated-user operation.
+//
+// Add one or more social accounts to the authenticated user's profile.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user` scope to use this endpoint.
+//
+// POST /user/social_accounts
+func (UnimplementedHandler) UsersAddSocialAccountForAuthenticatedUser(ctx context.Context, req *UsersAddSocialAccountForAuthenticatedUserReq) (r UsersAddSocialAccountForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UsersBlock implements users/block operation.
 //
 // Blocks the given user and returns a 204. If the authenticated user cannot block the given user a 422
@@ -2154,6 +2165,65 @@ func (UnimplementedHandler) UsersCheckFollowingForUser(ctx context.Context, para
 //
 // GET /user/following/{username}
 func (UnimplementedHandler) UsersCheckPersonIsFollowedByAuthenticated(ctx context.Context, params UsersCheckPersonIsFollowedByAuthenticatedParams) (r UsersCheckPersonIsFollowedByAuthenticatedRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersCreatePublicSSHKeyForAuthenticatedUser implements users/create-public-ssh-key-for-authenticated-user operation.
+//
+// Adds a public SSH key to the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `write:public_key` scope to use this
+// endpoint.
+//
+// POST /user/keys
+func (UnimplementedHandler) UsersCreatePublicSSHKeyForAuthenticatedUser(ctx context.Context, req *UsersCreatePublicSSHKeyForAuthenticatedUserReq) (r UsersCreatePublicSSHKeyForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersCreateSSHSigningKeyForAuthenticatedUser implements users/create-ssh-signing-key-for-authenticated-user operation.
+//
+// Creates an SSH signing key for the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `write:ssh_signing_key` scope to use
+// this endpoint.
+//
+// POST /user/ssh_signing_keys
+func (UnimplementedHandler) UsersCreateSSHSigningKeyForAuthenticatedUser(ctx context.Context, req *UsersCreateSSHSigningKeyForAuthenticatedUserReq) (r UsersCreateSSHSigningKeyForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersDeletePublicSSHKeyForAuthenticatedUser implements users/delete-public-ssh-key-for-authenticated-user operation.
+//
+// Removes a public SSH key from the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `admin:public_key` scope to use this
+// endpoint.
+//
+// DELETE /user/keys/{key_id}
+func (UnimplementedHandler) UsersDeletePublicSSHKeyForAuthenticatedUser(ctx context.Context, params UsersDeletePublicSSHKeyForAuthenticatedUserParams) (r UsersDeletePublicSSHKeyForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersDeleteSSHSigningKeyForAuthenticatedUser implements users/delete-ssh-signing-key-for-authenticated-user operation.
+//
+// Deletes an SSH signing key from the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `admin:ssh_signing_key` scope to use
+// this endpoint.
+//
+// DELETE /user/ssh_signing_keys/{ssh_signing_key_id}
+func (UnimplementedHandler) UsersDeleteSSHSigningKeyForAuthenticatedUser(ctx context.Context, params UsersDeleteSSHSigningKeyForAuthenticatedUserParams) (r UsersDeleteSSHSigningKeyForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersDeleteSocialAccountForAuthenticatedUser implements users/delete-social-account-for-authenticated-user operation.
+//
+// Deletes one or more social accounts from the authenticated user's profile.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user` scope to use this endpoint.
+//
+// DELETE /user/social_accounts
+func (UnimplementedHandler) UsersDeleteSocialAccountForAuthenticatedUser(ctx context.Context, req *UsersDeleteSocialAccountForAuthenticatedUserReq) (r UsersDeleteSocialAccountForAuthenticatedUserRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -2473,6 +2543,15 @@ func (UnimplementedHandler) UsersListSocialAccountsForUser(ctx context.Context, 
 	return r, ht.ErrNotImplemented
 }
 
+// UsersSetPrimaryEmailVisibilityForAuthenticatedUser implements users/set-primary-email-visibility-for-authenticated-user operation.
+//
+// Sets the visibility for your primary email addresses.
+//
+// PATCH /user/email/visibility
+func (UnimplementedHandler) UsersSetPrimaryEmailVisibilityForAuthenticatedUser(ctx context.Context, req *UsersSetPrimaryEmailVisibilityForAuthenticatedUserReq) (r UsersSetPrimaryEmailVisibilityForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UsersUnblock implements users/unblock operation.
 //
 // Unblocks the given user and returns a 204.
@@ -2489,5 +2568,16 @@ func (UnimplementedHandler) UsersUnblock(ctx context.Context, params UsersUnbloc
 //
 // DELETE /user/following/{username}
 func (UnimplementedHandler) UsersUnfollow(ctx context.Context, params UsersUnfollowParams) (r UsersUnfollowRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersUpdateAuthenticated implements users/update-authenticated operation.
+//
+// Note: If your email is set to private and you send an `email` parameter as part of this request to
+// update your profile, your privacy settings are still enforced: the email address will not be
+// displayed on your public profile or via the API.
+//
+// PATCH /user
+func (UnimplementedHandler) UsersUpdateAuthenticated(ctx context.Context, req OptUsersUpdateAuthenticatedReq) (r UsersUpdateAuthenticatedRes, _ error) {
 	return r, ht.ErrNotImplemented
 }

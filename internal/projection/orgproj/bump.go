@@ -60,6 +60,7 @@ func bumpRules() map[eventlog.Type]rule {
 	rules := orgBumpRules()
 	maps.Copy(rules, teamBumpRules())
 	maps.Copy(rules, socialBumpRules())
+	maps.Copy(rules, profileBumpRules())
 	maps.Copy(rules, starBumpRules())
 	return rules
 }

@@ -109,6 +109,18 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	// Card 074: topics.
 	"repos/replace-all-topics": {orgdomain.TypeRepoTopicsReplaced},
 	"Mutation.updateTopics":    {orgdomain.TypeRepoTopicsReplaced},
+
+	// Card 080: the viewer's profile, email visibility, keys, social
+	// accounts and status.
+	"users/update-authenticated":                                {orgdomain.TypeUserProfileChanged},
+	"users/set-primary-email-visibility-for-authenticated-user": {orgdomain.TypeUserEmailVisibilitySet},
+	"users/create-public-ssh-key-for-authenticated-user":        {orgdomain.TypeSSHKeyAdded},
+	"users/delete-public-ssh-key-for-authenticated-user":        {orgdomain.TypeSSHKeyRemoved},
+	"users/create-ssh-signing-key-for-authenticated-user":       {orgdomain.TypeSSHKeyAdded},
+	"users/delete-ssh-signing-key-for-authenticated-user":       {orgdomain.TypeSSHKeyRemoved},
+	"users/add-social-account-for-authenticated-user":           {orgdomain.TypeSocialAccountAdded},
+	"users/delete-social-account-for-authenticated-user":        {orgdomain.TypeSocialAccountRemoved},
+	"Mutation.changeUserStatus":                                 {orgdomain.TypeUserStatusChanged},
 }
 
 // claimed is the event types some operation in effects appends.

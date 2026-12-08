@@ -22714,6 +22714,138 @@ func decodeUsersCheckPersonIsFollowedByAuthenticatedParams(args [1]string, argsE
 	return params, nil
 }
 
+// UsersDeletePublicSSHKeyForAuthenticatedUserParams is parameters of users/delete-public-ssh-key-for-authenticated-user operation.
+type UsersDeletePublicSSHKeyForAuthenticatedUserParams struct {
+	// The unique identifier of the key.
+	KeyID int
+}
+
+func unpackUsersDeletePublicSSHKeyForAuthenticatedUserParams(packed middleware.Parameters) (params UsersDeletePublicSSHKeyForAuthenticatedUserParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "key_id",
+			In:   "path",
+		}
+		params.KeyID = packed[key].(int)
+	}
+	return params
+}
+
+func decodeUsersDeletePublicSSHKeyForAuthenticatedUserParams(args [1]string, argsEscaped bool, r *http.Request) (params UsersDeletePublicSSHKeyForAuthenticatedUserParams, _ error) {
+	// Decode path: key_id.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "key_id",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToInt(val)
+				if err != nil {
+					return err
+				}
+
+				params.KeyID = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "key_id",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// UsersDeleteSSHSigningKeyForAuthenticatedUserParams is parameters of users/delete-ssh-signing-key-for-authenticated-user operation.
+type UsersDeleteSSHSigningKeyForAuthenticatedUserParams struct {
+	// The unique identifier of the SSH signing key.
+	SSHSigningKeyID int
+}
+
+func unpackUsersDeleteSSHSigningKeyForAuthenticatedUserParams(packed middleware.Parameters) (params UsersDeleteSSHSigningKeyForAuthenticatedUserParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "ssh_signing_key_id",
+			In:   "path",
+		}
+		params.SSHSigningKeyID = packed[key].(int)
+	}
+	return params
+}
+
+func decodeUsersDeleteSSHSigningKeyForAuthenticatedUserParams(args [1]string, argsEscaped bool, r *http.Request) (params UsersDeleteSSHSigningKeyForAuthenticatedUserParams, _ error) {
+	// Decode path: ssh_signing_key_id.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "ssh_signing_key_id",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToInt(val)
+				if err != nil {
+					return err
+				}
+
+				params.SSHSigningKeyID = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "ssh_signing_key_id",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // UsersFollowParams is parameters of users/follow operation.
 type UsersFollowParams struct {
 	// The handle for the GitHub user account.

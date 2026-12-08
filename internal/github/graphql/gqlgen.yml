@@ -46,6 +46,7 @@ models:
       team: { resolver: true }
       teams: { resolver: true }
       viewerIsFollowing: { resolver: true }
+      memberStatuses: { resolver: true }
   # Teams (card 070): the connections, and the rows a team points at.
   Team:
     fields:
@@ -81,6 +82,11 @@ models:
       socialAccounts: { resolver: true }
       starredRepositories: { resolver: true }
       watching: { resolver: true }
+      status: { resolver: true }
+  # A user's status (card 080): its organisation is read as the viewer sees it.
+  UserStatus:
+    fields:
+      organization: { resolver: true }
   Bot:
     fields:
       avatarUrl: { resolver: true }

@@ -233,16 +233,15 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 			found = m
 		}
 	case ids.Bot:
-		var a orgproj.Account
-		if a, err = r.reader.AccountByID(ctx, n, orgproj.KindBot); err == nil {
-			found = botModel(a)
-		}
+		found, err = r.botNode(ctx, n)
 	case ids.PublicKey: // card 068
 		found, err = r.publicKeyNode(ctx, n)
 	case ids.Topic:
 		found, err = r.topicNode(ctx, n)
 	case ids.App: // card 081
 		found, err = r.appNode(ctx, n)
+	case ids.UserStatus: // card 080
+		found, err = r.statusNode(ctx, v, n)
 	default: // a type the twin doesn't have
 		err = orgproj.ErrNotFound
 	}
@@ -795,4 +794,13 @@ func repoConnection(page projection.Paged[orgproj.Repo], viewer orgproj.Viewer) 
 	return &model.RepositoryConnection{
 		Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total, TotalDiskUsage: page.Sum,
 	}, nil
+}
+
+// botNode is node(id:) of an App's bot.
+func (r *Resolver) botNode(ctx context.Context, n int64) (model.Node, error) {
+	a, err := r.reader.AccountByID(ctx, n, orgproj.KindBot)
+	if err != nil {
+		return nil, fmt.Errorf("twin: %w", err)
+	}
+	return botModel(a), nil
 }

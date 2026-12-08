@@ -177,7 +177,7 @@ func (r *Reader) SocialAccounts(ctx context.Context, login string, page projecti
 	}
 	spec := projection.Spec[SocialAccount]{
 		Select: `s.url`, From: `FROM social_accounts s JOIN actors a ON a.id = s.user_id`,
-		Where: []string{ownerIs}, Args: []any{key(login)}, ID: "s.seq", Page: page,
+		Where: []string{ownerIs}, Args: []any{key(login)}, ID: "s.ord", Page: page,
 		Scan: func(scan func(dest ...any) error) (SocialAccount, error) {
 			var s SocialAccount
 			if err := scan(&s.URL); err != nil {

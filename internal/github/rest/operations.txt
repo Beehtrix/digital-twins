@@ -199,3 +199,13 @@ activity/set-repo-subscription
 activity/delete-repo-subscription
 users/follow
 users/unfollow
+# Profile writes (card 080): the viewer's profile, email visibility, SSH and
+# signing keys, and social accounts
+users/update-authenticated
+users/set-primary-email-visibility-for-authenticated-user
+users/create-public-ssh-key-for-authenticated-user
+users/delete-public-ssh-key-for-authenticated-user
+users/create-ssh-signing-key-for-authenticated-user
+users/delete-ssh-signing-key-for-authenticated-user
+users/add-social-account-for-authenticated-user
+users/delete-social-account-for-authenticated-user

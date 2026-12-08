@@ -115,7 +115,7 @@ func chapters() []struct {
 		name string
 		acts []act
 	}{
-		{Setup, setup()}, {"pr-bumps", prBumps()}, {"review-decision", reviewDecision()}, {"bump-timing", bumpTiming()},
+		{Setup, append(setup(), mojomboProfile()...)}, {"pr-bumps", prBumps()}, {"review-decision", reviewDecision()}, {"bump-timing", bumpTiming()},
 		{"ties", ties()}, {"edges", edges()}, {"diffs", diffs()}, {"diff-lines", diffLines()},
 		// 2026-12-02, one file each (card 029). validation and pr-orders only
 		// read, so they have no chapter.

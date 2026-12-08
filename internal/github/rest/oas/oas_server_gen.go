@@ -1720,6 +1720,14 @@ type Handler interface {
 	//
 	// PATCH /orgs/{org}/teams/{team_slug}
 	TeamsUpdateInOrg(ctx context.Context, req OptTeamsUpdateInOrgReq, params TeamsUpdateInOrgParams) (TeamsUpdateInOrgRes, error)
+	// UsersAddSocialAccountForAuthenticatedUser implements users/add-social-account-for-authenticated-user operation.
+	//
+	// Add one or more social accounts to the authenticated user's profile.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `user` scope to use this endpoint.
+	//
+	// POST /user/social_accounts
+	UsersAddSocialAccountForAuthenticatedUser(ctx context.Context, req *UsersAddSocialAccountForAuthenticatedUserReq) (UsersAddSocialAccountForAuthenticatedUserRes, error)
 	// UsersBlock implements users/block operation.
 	//
 	// Blocks the given user and returns a 204. If the authenticated user cannot block the given user a 422
@@ -1747,6 +1755,50 @@ type Handler interface {
 	//
 	// GET /user/following/{username}
 	UsersCheckPersonIsFollowedByAuthenticated(ctx context.Context, params UsersCheckPersonIsFollowedByAuthenticatedParams) (UsersCheckPersonIsFollowedByAuthenticatedRes, error)
+	// UsersCreatePublicSSHKeyForAuthenticatedUser implements users/create-public-ssh-key-for-authenticated-user operation.
+	//
+	// Adds a public SSH key to the authenticated user's GitHub account.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `write:public_key` scope to use this
+	// endpoint.
+	//
+	// POST /user/keys
+	UsersCreatePublicSSHKeyForAuthenticatedUser(ctx context.Context, req *UsersCreatePublicSSHKeyForAuthenticatedUserReq) (UsersCreatePublicSSHKeyForAuthenticatedUserRes, error)
+	// UsersCreateSSHSigningKeyForAuthenticatedUser implements users/create-ssh-signing-key-for-authenticated-user operation.
+	//
+	// Creates an SSH signing key for the authenticated user's GitHub account.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `write:ssh_signing_key` scope to use
+	// this endpoint.
+	//
+	// POST /user/ssh_signing_keys
+	UsersCreateSSHSigningKeyForAuthenticatedUser(ctx context.Context, req *UsersCreateSSHSigningKeyForAuthenticatedUserReq) (UsersCreateSSHSigningKeyForAuthenticatedUserRes, error)
+	// UsersDeletePublicSSHKeyForAuthenticatedUser implements users/delete-public-ssh-key-for-authenticated-user operation.
+	//
+	// Removes a public SSH key from the authenticated user's GitHub account.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `admin:public_key` scope to use this
+	// endpoint.
+	//
+	// DELETE /user/keys/{key_id}
+	UsersDeletePublicSSHKeyForAuthenticatedUser(ctx context.Context, params UsersDeletePublicSSHKeyForAuthenticatedUserParams) (UsersDeletePublicSSHKeyForAuthenticatedUserRes, error)
+	// UsersDeleteSSHSigningKeyForAuthenticatedUser implements users/delete-ssh-signing-key-for-authenticated-user operation.
+	//
+	// Deletes an SSH signing key from the authenticated user's GitHub account.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `admin:ssh_signing_key` scope to use
+	// this endpoint.
+	//
+	// DELETE /user/ssh_signing_keys/{ssh_signing_key_id}
+	UsersDeleteSSHSigningKeyForAuthenticatedUser(ctx context.Context, params UsersDeleteSSHSigningKeyForAuthenticatedUserParams) (UsersDeleteSSHSigningKeyForAuthenticatedUserRes, error)
+	// UsersDeleteSocialAccountForAuthenticatedUser implements users/delete-social-account-for-authenticated-user operation.
+	//
+	// Deletes one or more social accounts from the authenticated user's profile.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `user` scope to use this endpoint.
+	//
+	// DELETE /user/social_accounts
+	UsersDeleteSocialAccountForAuthenticatedUser(ctx context.Context, req *UsersDeleteSocialAccountForAuthenticatedUserReq) (UsersDeleteSocialAccountForAuthenticatedUserRes, error)
 	// UsersFollow implements users/follow operation.
 	//
 	// Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more
@@ -2000,6 +2052,12 @@ type Handler interface {
 	//
 	// GET /users/{username}/social_accounts
 	UsersListSocialAccountsForUser(ctx context.Context, params UsersListSocialAccountsForUserParams) (*UsersListSocialAccountsForUserOKHeaders, error)
+	// UsersSetPrimaryEmailVisibilityForAuthenticatedUser implements users/set-primary-email-visibility-for-authenticated-user operation.
+	//
+	// Sets the visibility for your primary email addresses.
+	//
+	// PATCH /user/email/visibility
+	UsersSetPrimaryEmailVisibilityForAuthenticatedUser(ctx context.Context, req *UsersSetPrimaryEmailVisibilityForAuthenticatedUserReq) (UsersSetPrimaryEmailVisibilityForAuthenticatedUserRes, error)
 	// UsersUnblock implements users/unblock operation.
 	//
 	// Unblocks the given user and returns a 204.
@@ -2013,6 +2071,14 @@ type Handler interface {
 	//
 	// DELETE /user/following/{username}
 	UsersUnfollow(ctx context.Context, params UsersUnfollowParams) (UsersUnfollowRes, error)
+	// UsersUpdateAuthenticated implements users/update-authenticated operation.
+	//
+	// Note: If your email is set to private and you send an `email` parameter as part of this request to
+	// update your profile, your privacy settings are still enforced: the email address will not be
+	// displayed on your public profile or via the API.
+	//
+	// PATCH /user
+	UsersUpdateAuthenticated(ctx context.Context, req OptUsersUpdateAuthenticatedReq) (UsersUpdateAuthenticatedRes, error)
 }
 
 // Server implements http server based on OpenAPI v3 specification and

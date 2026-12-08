@@ -105,8 +105,8 @@ func TestSSHKeysAndSocialAccounts(t *testing.T) {
 		t.Errorf("a removed key is gone: %+v", got)
 	}
 
-	w.do("bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://x.com/bob"})
-	w.do("bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://bob.example"})
+	w.do("bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"https://x.com/bob"}})
+	w.do("bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"https://bob.example"}})
 	got, err := rd.SocialAccounts(ctx, "bob", all)
 	want := []orgproj.SocialAccount{{URL: "https://x.com/bob", Provider: orgdomain.SocialTwitter}, {URL: "https://bob.example", Provider: orgdomain.SocialGeneric}}
 	if err != nil || !slices.Equal(got.Items, want) {

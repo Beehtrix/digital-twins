@@ -12762,6 +12762,92 @@ func (s *Server) handleTeamsUpdateInOrgRequest(args [2]string, argsEscaped bool,
 	}
 }
 
+// handleUsersAddSocialAccountForAuthenticatedUserRequest handles users/add-social-account-for-authenticated-user operation.
+//
+// Add one or more social accounts to the authenticated user's profile.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user` scope to use this endpoint.
+//
+// POST /user/social_accounts
+func (s *Server) handleUsersAddSocialAccountForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersAddSocialAccountForAuthenticatedUserOperation,
+			ID:   "users/add-social-account-for-authenticated-user",
+		}
+	)
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeUsersAddSocialAccountForAuthenticatedUserRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response UsersAddSocialAccountForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersAddSocialAccountForAuthenticatedUserOperation,
+			OperationSummary: "Add social accounts for the authenticated user",
+			OperationID:      "users/add-social-account-for-authenticated-user",
+			Body:             request,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = *UsersAddSocialAccountForAuthenticatedUserReq
+			Params   = struct{}
+			Response = UsersAddSocialAccountForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersAddSocialAccountForAuthenticatedUser(ctx, request)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersAddSocialAccountForAuthenticatedUser(ctx, request)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersAddSocialAccountForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleUsersBlockRequest handles users/block operation.
 //
 // Blocks the given user and returns a 204. If the authenticated user cannot block the given user a 422
@@ -13097,6 +13183,440 @@ func (s *Server) handleUsersCheckPersonIsFollowedByAuthenticatedRequest(args [1]
 	}
 
 	if err := encodeUsersCheckPersonIsFollowedByAuthenticatedResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersCreatePublicSSHKeyForAuthenticatedUserRequest handles users/create-public-ssh-key-for-authenticated-user operation.
+//
+// Adds a public SSH key to the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `write:public_key` scope to use this
+// endpoint.
+//
+// POST /user/keys
+func (s *Server) handleUsersCreatePublicSSHKeyForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersCreatePublicSSHKeyForAuthenticatedUserOperation,
+			ID:   "users/create-public-ssh-key-for-authenticated-user",
+		}
+	)
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeUsersCreatePublicSSHKeyForAuthenticatedUserRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response UsersCreatePublicSSHKeyForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersCreatePublicSSHKeyForAuthenticatedUserOperation,
+			OperationSummary: "Create a public SSH key for the authenticated user",
+			OperationID:      "users/create-public-ssh-key-for-authenticated-user",
+			Body:             request,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = *UsersCreatePublicSSHKeyForAuthenticatedUserReq
+			Params   = struct{}
+			Response = UsersCreatePublicSSHKeyForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersCreatePublicSSHKeyForAuthenticatedUser(ctx, request)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersCreatePublicSSHKeyForAuthenticatedUser(ctx, request)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersCreatePublicSSHKeyForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersCreateSSHSigningKeyForAuthenticatedUserRequest handles users/create-ssh-signing-key-for-authenticated-user operation.
+//
+// Creates an SSH signing key for the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `write:ssh_signing_key` scope to use
+// this endpoint.
+//
+// POST /user/ssh_signing_keys
+func (s *Server) handleUsersCreateSSHSigningKeyForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersCreateSSHSigningKeyForAuthenticatedUserOperation,
+			ID:   "users/create-ssh-signing-key-for-authenticated-user",
+		}
+	)
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeUsersCreateSSHSigningKeyForAuthenticatedUserRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response UsersCreateSSHSigningKeyForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersCreateSSHSigningKeyForAuthenticatedUserOperation,
+			OperationSummary: "Create a SSH signing key for the authenticated user",
+			OperationID:      "users/create-ssh-signing-key-for-authenticated-user",
+			Body:             request,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = *UsersCreateSSHSigningKeyForAuthenticatedUserReq
+			Params   = struct{}
+			Response = UsersCreateSSHSigningKeyForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersCreateSSHSigningKeyForAuthenticatedUser(ctx, request)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersCreateSSHSigningKeyForAuthenticatedUser(ctx, request)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersCreateSSHSigningKeyForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersDeletePublicSSHKeyForAuthenticatedUserRequest handles users/delete-public-ssh-key-for-authenticated-user operation.
+//
+// Removes a public SSH key from the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `admin:public_key` scope to use this
+// endpoint.
+//
+// DELETE /user/keys/{key_id}
+func (s *Server) handleUsersDeletePublicSSHKeyForAuthenticatedUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersDeletePublicSSHKeyForAuthenticatedUserOperation,
+			ID:   "users/delete-public-ssh-key-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersDeletePublicSSHKeyForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersDeletePublicSSHKeyForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersDeletePublicSSHKeyForAuthenticatedUserOperation,
+			OperationSummary: "Delete a public SSH key for the authenticated user",
+			OperationID:      "users/delete-public-ssh-key-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "key_id",
+					In:   "path",
+				}: params.KeyID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersDeletePublicSSHKeyForAuthenticatedUserParams
+			Response = UsersDeletePublicSSHKeyForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersDeletePublicSSHKeyForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersDeletePublicSSHKeyForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersDeletePublicSSHKeyForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersDeletePublicSSHKeyForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersDeleteSSHSigningKeyForAuthenticatedUserRequest handles users/delete-ssh-signing-key-for-authenticated-user operation.
+//
+// Deletes an SSH signing key from the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `admin:ssh_signing_key` scope to use
+// this endpoint.
+//
+// DELETE /user/ssh_signing_keys/{ssh_signing_key_id}
+func (s *Server) handleUsersDeleteSSHSigningKeyForAuthenticatedUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersDeleteSSHSigningKeyForAuthenticatedUserOperation,
+			ID:   "users/delete-ssh-signing-key-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersDeleteSSHSigningKeyForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersDeleteSSHSigningKeyForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersDeleteSSHSigningKeyForAuthenticatedUserOperation,
+			OperationSummary: "Delete an SSH signing key for the authenticated user",
+			OperationID:      "users/delete-ssh-signing-key-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "ssh_signing_key_id",
+					In:   "path",
+				}: params.SSHSigningKeyID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersDeleteSSHSigningKeyForAuthenticatedUserParams
+			Response = UsersDeleteSSHSigningKeyForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersDeleteSSHSigningKeyForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersDeleteSSHSigningKeyForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersDeleteSSHSigningKeyForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersDeleteSSHSigningKeyForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersDeleteSocialAccountForAuthenticatedUserRequest handles users/delete-social-account-for-authenticated-user operation.
+//
+// Deletes one or more social accounts from the authenticated user's profile.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user` scope to use this endpoint.
+//
+// DELETE /user/social_accounts
+func (s *Server) handleUsersDeleteSocialAccountForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersDeleteSocialAccountForAuthenticatedUserOperation,
+			ID:   "users/delete-social-account-for-authenticated-user",
+		}
+	)
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeUsersDeleteSocialAccountForAuthenticatedUserRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response UsersDeleteSocialAccountForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersDeleteSocialAccountForAuthenticatedUserOperation,
+			OperationSummary: "Delete social accounts for the authenticated user",
+			OperationID:      "users/delete-social-account-for-authenticated-user",
+			Body:             request,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = *UsersDeleteSocialAccountForAuthenticatedUserReq
+			Params   = struct{}
+			Response = UsersDeleteSocialAccountForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersDeleteSocialAccountForAuthenticatedUser(ctx, request)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersDeleteSocialAccountForAuthenticatedUser(ctx, request)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersDeleteSocialAccountForAuthenticatedUserResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -15061,6 +15581,90 @@ func (s *Server) handleUsersListSocialAccountsForUserRequest(args [1]string, arg
 	}
 }
 
+// handleUsersSetPrimaryEmailVisibilityForAuthenticatedUserRequest handles users/set-primary-email-visibility-for-authenticated-user operation.
+//
+// Sets the visibility for your primary email addresses.
+//
+// PATCH /user/email/visibility
+func (s *Server) handleUsersSetPrimaryEmailVisibilityForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersSetPrimaryEmailVisibilityForAuthenticatedUserOperation,
+			ID:   "users/set-primary-email-visibility-for-authenticated-user",
+		}
+	)
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeUsersSetPrimaryEmailVisibilityForAuthenticatedUserRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response UsersSetPrimaryEmailVisibilityForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersSetPrimaryEmailVisibilityForAuthenticatedUserOperation,
+			OperationSummary: "Set primary email visibility for the authenticated user",
+			OperationID:      "users/set-primary-email-visibility-for-authenticated-user",
+			Body:             request,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = *UsersSetPrimaryEmailVisibilityForAuthenticatedUserReq
+			Params   = struct{}
+			Response = UsersSetPrimaryEmailVisibilityForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersSetPrimaryEmailVisibilityForAuthenticatedUser(ctx, request)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersSetPrimaryEmailVisibilityForAuthenticatedUser(ctx, request)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersSetPrimaryEmailVisibilityForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleUsersUnblockRequest handles users/unblock operation.
 //
 // Unblocks the given user and returns a 204.
@@ -15222,6 +15826,92 @@ func (s *Server) handleUsersUnfollowRequest(args [1]string, argsEscaped bool, w 
 	}
 
 	if err := encodeUsersUnfollowResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersUpdateAuthenticatedRequest handles users/update-authenticated operation.
+//
+// Note: If your email is set to private and you send an `email` parameter as part of this request to
+// update your profile, your privacy settings are still enforced: the email address will not be
+// displayed on your public profile or via the API.
+//
+// PATCH /user
+func (s *Server) handleUsersUpdateAuthenticatedRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersUpdateAuthenticatedOperation,
+			ID:   "users/update-authenticated",
+		}
+	)
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeUsersUpdateAuthenticatedRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response UsersUpdateAuthenticatedRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersUpdateAuthenticatedOperation,
+			OperationSummary: "Update the authenticated user",
+			OperationID:      "users/update-authenticated",
+			Body:             request,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = OptUsersUpdateAuthenticatedReq
+			Params   = struct{}
+			Response = UsersUpdateAuthenticatedRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersUpdateAuthenticated(ctx, request)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersUpdateAuthenticated(ctx, request)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersUpdateAuthenticatedResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

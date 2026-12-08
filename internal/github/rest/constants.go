@@ -67,6 +67,9 @@ func orgSafe() []string {
 		// failure and teams read the projection, not a constant.
 		"org_invitation_cancelled", "member_converted_to_outside_collaborator", "outside_collaborator_removed",
 		"invitation_limits_set",
+		// Card 080: the primary address's visibility is GET /user/emails',
+		// and a status is GraphQL's alone.
+		"user_email_visibility_set", "user_status_changed",
 	}
 }
 

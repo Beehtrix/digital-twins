@@ -56,10 +56,26 @@ var (
 	rn127AllowedHeaders = map[string]string{
 		"PUT": "Content-Type",
 	}
+	rn16AllowedHeaders = map[string]string{
+		"PATCH": "Content-Type",
+	}
+	rn183AllowedHeaders = map[string]string{
+		"PATCH": "Content-Type",
+	}
+	rn161AllowedHeaders = map[string]string{
+		"POST": "Content-Type",
+	}
 	rn75AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
 	rn122AllowedHeaders = map[string]string{
+		"POST": "Content-Type",
+	}
+	rn154AllowedHeaders = map[string]string{
+		"DELETE": "Content-Type",
+		"POST":   "Content-Type",
+	}
+	rn162AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
 )
@@ -2978,12 +2994,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					switch r.Method {
 					case "GET":
 						s.handleUsersGetAuthenticatedRequest([0]string{}, elemIsEscaped, w, r)
+					case "PATCH":
+						s.handleUsersUpdateAuthenticatedRequest([0]string{}, elemIsEscaped, w, r)
 					default:
 						s.notAllowed(w, r, notAllowedParams{
-							allowedMethods: "GET",
-							allowedHeaders: nil,
+							allowedMethods: "GET,PATCH",
+							allowedHeaders: rn16AllowedHeaders,
 							acceptPost:     "",
-							acceptPatch:    "",
+							acceptPatch:    "application/json",
 						})
 					}
 
@@ -3073,29 +3091,68 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						}
 
 						elem = origElem
-					case 'e': // Prefix: "emails"
+					case 'e': // Prefix: "email"
 						origElem := elem
-						if l := len("emails"); len(elem) >= l && elem[0:l] == "emails" {
+						if l := len("email"); len(elem) >= l && elem[0:l] == "email" {
 							elem = elem[l:]
 						} else {
 							break
 						}
 
 						if len(elem) == 0 {
-							// Leaf node.
-							switch r.Method {
-							case "GET":
-								s.handleUsersListEmailsForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
-							default:
-								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
-									acceptPost:     "",
-									acceptPatch:    "",
-								})
+							break
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/visibility"
+
+							if l := len("/visibility"); len(elem) >= l && elem[0:l] == "/visibility" {
+								elem = elem[l:]
+							} else {
+								break
 							}
 
-							return
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "PATCH":
+									s.handleUsersSetPrimaryEmailVisibilityForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "PATCH",
+										allowedHeaders: rn183AllowedHeaders,
+										acceptPost:     "",
+										acceptPatch:    "application/json",
+									})
+								}
+
+								return
+							}
+
+						case 's': // Prefix: "s"
+
+							if l := len("s"); len(elem) >= l && elem[0:l] == "s" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "GET":
+									s.handleUsersListEmailsForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "GET",
+										allowedHeaders: nil,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+
 						}
 
 						elem = origElem
@@ -3221,11 +3278,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							switch r.Method {
 							case "GET":
 								s.handleUsersListPublicSSHKeysForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
+							case "POST":
+								s.handleUsersCreatePublicSSHKeyForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
 							default:
 								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
-									acceptPost:     "",
+									allowedMethods: "GET,POST",
+									allowedHeaders: rn161AllowedHeaders,
+									acceptPost:     "application/json",
 									acceptPatch:    "",
 								})
 							}
@@ -3253,13 +3312,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							if len(elem) == 0 {
 								// Leaf node.
 								switch r.Method {
+								case "DELETE":
+									s.handleUsersDeletePublicSSHKeyForAuthenticatedUserRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
 								case "GET":
 									s.handleUsersGetPublicSSHKeyForAuthenticatedUserRequest([1]string{
 										args[0],
 									}, elemIsEscaped, w, r)
 								default:
 									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
+										allowedMethods: "DELETE,GET",
 										allowedHeaders: nil,
 										acceptPost:     "",
 										acceptPatch:    "",
@@ -3509,13 +3572,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							if len(elem) == 0 {
 								// Leaf node.
 								switch r.Method {
+								case "DELETE":
+									s.handleUsersDeleteSocialAccountForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
 								case "GET":
 									s.handleUsersListSocialAccountsForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
+								case "POST":
+									s.handleUsersAddSocialAccountForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
 								default:
 									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
+										allowedMethods: "DELETE,GET,POST",
+										allowedHeaders: rn154AllowedHeaders,
+										acceptPost:     "application/json",
 										acceptPatch:    "",
 									})
 								}
@@ -3535,11 +3602,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								switch r.Method {
 								case "GET":
 									s.handleUsersListSSHSigningKeysForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
+								case "POST":
+									s.handleUsersCreateSSHSigningKeyForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
 								default:
 									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
+										allowedMethods: "GET,POST",
+										allowedHeaders: rn162AllowedHeaders,
+										acceptPost:     "application/json",
 										acceptPatch:    "",
 									})
 								}
@@ -3567,13 +3636,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								if len(elem) == 0 {
 									// Leaf node.
 									switch r.Method {
+									case "DELETE":
+										s.handleUsersDeleteSSHSigningKeyForAuthenticatedUserRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
 									case "GET":
 										s.handleUsersGetSSHSigningKeyForAuthenticatedUserRequest([1]string{
 											args[0],
 										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "GET",
+											allowedMethods: "DELETE,GET",
 											allowedHeaders: nil,
 											acceptPost:     "",
 											acceptPatch:    "",
@@ -7114,6 +7187,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						r.args = args
 						r.count = 0
 						return r, true
+					case "PATCH":
+						r.name = UsersUpdateAuthenticatedOperation
+						r.summary = "Update the authenticated user"
+						r.operationID = "users/update-authenticated"
+						r.operationGroup = ""
+						r.pathPattern = "/user"
+						r.args = args
+						r.count = 0
+						return r, true
 					default:
 						return
 					}
@@ -7210,29 +7292,68 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						}
 
 						elem = origElem
-					case 'e': // Prefix: "emails"
+					case 'e': // Prefix: "email"
 						origElem := elem
-						if l := len("emails"); len(elem) >= l && elem[0:l] == "emails" {
+						if l := len("email"); len(elem) >= l && elem[0:l] == "email" {
 							elem = elem[l:]
 						} else {
 							break
 						}
 
 						if len(elem) == 0 {
-							// Leaf node.
-							switch method {
-							case "GET":
-								r.name = UsersListEmailsForAuthenticatedUserOperation
-								r.summary = "List email addresses for the authenticated user"
-								r.operationID = "users/list-emails-for-authenticated-user"
-								r.operationGroup = ""
-								r.pathPattern = "/user/emails"
-								r.args = args
-								r.count = 0
-								return r, true
-							default:
-								return
+							break
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/visibility"
+
+							if l := len("/visibility"); len(elem) >= l && elem[0:l] == "/visibility" {
+								elem = elem[l:]
+							} else {
+								break
 							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "PATCH":
+									r.name = UsersSetPrimaryEmailVisibilityForAuthenticatedUserOperation
+									r.summary = "Set primary email visibility for the authenticated user"
+									r.operationID = "users/set-primary-email-visibility-for-authenticated-user"
+									r.operationGroup = ""
+									r.pathPattern = "/user/email/visibility"
+									r.args = args
+									r.count = 0
+									return r, true
+								default:
+									return
+								}
+							}
+
+						case 's': // Prefix: "s"
+
+							if l := len("s"); len(elem) >= l && elem[0:l] == "s" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "GET":
+									r.name = UsersListEmailsForAuthenticatedUserOperation
+									r.summary = "List email addresses for the authenticated user"
+									r.operationID = "users/list-emails-for-authenticated-user"
+									r.operationGroup = ""
+									r.pathPattern = "/user/emails"
+									r.args = args
+									r.count = 0
+									return r, true
+								default:
+									return
+								}
+							}
+
 						}
 
 						elem = origElem
@@ -7373,6 +7494,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								r.args = args
 								r.count = 0
 								return r, true
+							case "POST":
+								r.name = UsersCreatePublicSSHKeyForAuthenticatedUserOperation
+								r.summary = "Create a public SSH key for the authenticated user"
+								r.operationID = "users/create-public-ssh-key-for-authenticated-user"
+								r.operationGroup = ""
+								r.pathPattern = "/user/keys"
+								r.args = args
+								r.count = 0
+								return r, true
 							default:
 								return
 							}
@@ -7398,6 +7528,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							if len(elem) == 0 {
 								// Leaf node.
 								switch method {
+								case "DELETE":
+									r.name = UsersDeletePublicSSHKeyForAuthenticatedUserOperation
+									r.summary = "Delete a public SSH key for the authenticated user"
+									r.operationID = "users/delete-public-ssh-key-for-authenticated-user"
+									r.operationGroup = ""
+									r.pathPattern = "/user/keys/{key_id}"
+									r.args = args
+									r.count = 1
+									return r, true
 								case "GET":
 									r.name = UsersGetPublicSSHKeyForAuthenticatedUserOperation
 									r.summary = "Get a public SSH key for the authenticated user"
@@ -7665,10 +7804,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							if len(elem) == 0 {
 								// Leaf node.
 								switch method {
+								case "DELETE":
+									r.name = UsersDeleteSocialAccountForAuthenticatedUserOperation
+									r.summary = "Delete social accounts for the authenticated user"
+									r.operationID = "users/delete-social-account-for-authenticated-user"
+									r.operationGroup = ""
+									r.pathPattern = "/user/social_accounts"
+									r.args = args
+									r.count = 0
+									return r, true
 								case "GET":
 									r.name = UsersListSocialAccountsForAuthenticatedUserOperation
 									r.summary = "List social accounts for the authenticated user"
 									r.operationID = "users/list-social-accounts-for-authenticated-user"
+									r.operationGroup = ""
+									r.pathPattern = "/user/social_accounts"
+									r.args = args
+									r.count = 0
+									return r, true
+								case "POST":
+									r.name = UsersAddSocialAccountForAuthenticatedUserOperation
+									r.summary = "Add social accounts for the authenticated user"
+									r.operationID = "users/add-social-account-for-authenticated-user"
 									r.operationGroup = ""
 									r.pathPattern = "/user/social_accounts"
 									r.args = args
@@ -7693,6 +7850,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									r.name = UsersListSSHSigningKeysForAuthenticatedUserOperation
 									r.summary = "List SSH signing keys for the authenticated user"
 									r.operationID = "users/list-ssh-signing-keys-for-authenticated-user"
+									r.operationGroup = ""
+									r.pathPattern = "/user/ssh_signing_keys"
+									r.args = args
+									r.count = 0
+									return r, true
+								case "POST":
+									r.name = UsersCreateSSHSigningKeyForAuthenticatedUserOperation
+									r.summary = "Create a SSH signing key for the authenticated user"
+									r.operationID = "users/create-ssh-signing-key-for-authenticated-user"
 									r.operationGroup = ""
 									r.pathPattern = "/user/ssh_signing_keys"
 									r.args = args
@@ -7723,6 +7889,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								if len(elem) == 0 {
 									// Leaf node.
 									switch method {
+									case "DELETE":
+										r.name = UsersDeleteSSHSigningKeyForAuthenticatedUserOperation
+										r.summary = "Delete an SSH signing key for the authenticated user"
+										r.operationID = "users/delete-ssh-signing-key-for-authenticated-user"
+										r.operationGroup = ""
+										r.pathPattern = "/user/ssh_signing_keys/{ssh_signing_key_id}"
+										r.args = args
+										r.count = 1
+										return r, true
 									case "GET":
 										r.name = UsersGetSSHSigningKeyForAuthenticatedUserOperation
 										r.summary = "Get an SSH signing key for the authenticated user"

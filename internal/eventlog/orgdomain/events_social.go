@@ -215,37 +215,56 @@ func (p SSHKeyRemoved) apply(d *Domain, _ eventlog.Event) {
 	delete(s.keys, p.ID)
 }
 
-// SocialAccountAdded is a user adding a link to a social account to their
-// profile. The provider is derived from the URL (SocialProviderOf), never
-// told. A profile holds at most MaxSocialAccounts.
+// SocialAccountAdded is a user adding links to social accounts to their
+// profile: one or more, as REST's POST /user/social_accounts takes a list
+// (card 080; one cause, so one event). The provider of each is derived from
+// its URL (SocialProviderOf), never told. A profile holds at most
+// MaxSocialAccounts.
 type SocialAccountAdded struct {
-	Login string `json:"login"`
-	URL   string `json:"url"`
+	Login string   `json:"login"`
+	URLs  []string `json:"urls"`
 }
 
 // EventType implements eventlog.Payload.
 func (SocialAccountAdded) EventType() eventlog.Type { return TypeSocialAccountAdded }
 
-func checkSocial(d *Domain, ev eventlog.Event, login, raw string) error {
+// checkSocial checks the parts of adding and removing social accounts they
+// share: the actor's own profile, at least one URL, each an http or https
+// URL, none twice.
+func checkSocial(d *Domain, ev eventlog.Event, login string, urls []string) error {
 	if _, err := d.user(login); err != nil {
 		return err
 	}
 	if fold(ev.Actor) != fold(login) {
 		return fmt.Errorf("%w: only %q can change their social accounts, not %q", eventlog.ErrNotAllowed, login, ev.Actor)
 	}
-	_, err := parseSocialURL(raw)
-	return err
+	if len(urls) == 0 {
+		return fmt.Errorf("%w: no social account", eventlog.ErrInvalid)
+	}
+	for i, raw := range urls {
+		if _, err := parseSocialURL(raw); err != nil {
+			return err
+		}
+		if slices.ContainsFunc(urls[:i], func(u string) bool { return fold(u) == fold(raw) }) {
+			// Believed: GitHub's answer to a list naming one account twice
+			// wasn't seen.
+			return fmt.Errorf("%w: %q is listed twice", eventlog.ErrInvalid, raw)
+		}
+	}
+	return nil
 }
 
 func (p SocialAccountAdded) check(d *Domain, ev eventlog.Event) error {
-	if err := checkSocial(d, ev, p.Login, p.URL); err != nil {
+	if err := checkSocial(d, ev, p.Login, p.URLs); err != nil {
 		return err
 	}
 	have := d.socialIndex().accounts[fold(p.Login)]
-	switch {
-	case slices.Contains(have, fold(p.URL)):
-		return fmt.Errorf("%w: %q already links %q", eventlog.ErrExists, p.Login, p.URL)
-	case len(have) >= MaxSocialAccounts:
+	for _, u := range p.URLs {
+		if slices.Contains(have, fold(u)) {
+			return fmt.Errorf("%w: %q already links %q", eventlog.ErrExists, p.Login, u)
+		}
+	}
+	if len(have)+len(p.URLs) > MaxSocialAccounts {
 		return fmt.Errorf("%w: a profile has at most %d social accounts", eventlog.ErrInvalid, MaxSocialAccounts)
 	}
 	return nil
@@ -253,30 +272,37 @@ func (p SocialAccountAdded) check(d *Domain, ev eventlog.Event) error {
 
 func (p SocialAccountAdded) apply(d *Domain, _ eventlog.Event) {
 	s := d.socialIndex()
-	s.accounts[fold(p.Login)] = append(s.accounts[fold(p.Login)], fold(p.URL))
+	for _, u := range p.URLs {
+		s.accounts[fold(p.Login)] = append(s.accounts[fold(p.Login)], fold(u))
+	}
 }
 
-// SocialAccountRemoved is a user taking a social account off their profile,
-// by its URL (as GitHub's DELETE /user/social_accounts takes it).
+// SocialAccountRemoved is a user taking social accounts off their profile,
+// by their URLs (as GitHub's DELETE /user/social_accounts takes them),
+// matched without regard to case.
 type SocialAccountRemoved struct {
-	Login string `json:"login"`
-	URL   string `json:"url"`
+	Login string   `json:"login"`
+	URLs  []string `json:"urls"`
 }
 
 // EventType implements eventlog.Payload.
 func (SocialAccountRemoved) EventType() eventlog.Type { return TypeSocialAccountRemoved }
 
 func (p SocialAccountRemoved) check(d *Domain, ev eventlog.Event) error {
-	if err := checkSocial(d, ev, p.Login, p.URL); err != nil {
+	if err := checkSocial(d, ev, p.Login, p.URLs); err != nil {
 		return err
 	}
-	if !slices.Contains(d.socialIndex().accounts[fold(p.Login)], fold(p.URL)) {
-		return fmt.Errorf("%w: %q has no social account %q", eventlog.ErrReference, p.Login, p.URL)
+	for _, u := range p.URLs {
+		if !slices.Contains(d.socialIndex().accounts[fold(p.Login)], fold(u)) {
+			return fmt.Errorf("%w: %q has no social account %q", eventlog.ErrReference, p.Login, u)
+		}
 	}
 	return nil
 }
 
 func (p SocialAccountRemoved) apply(d *Domain, _ eventlog.Event) {
 	s := d.socialIndex()
-	s.accounts[fold(p.Login)] = slices.DeleteFunc(s.accounts[fold(p.Login)], func(u string) bool { return u == fold(p.URL) })
+	s.accounts[fold(p.Login)] = slices.DeleteFunc(s.accounts[fold(p.Login)], func(have string) bool {
+		return slices.ContainsFunc(p.URLs, func(u string) bool { return fold(u) == have })
+	})
 }

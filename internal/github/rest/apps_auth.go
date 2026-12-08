@@ -238,6 +238,14 @@ repos/accept-invitation-for-authenticated-user  refused
 repos/decline-invitation-for-authenticated-user refused
 users/block                                     refused
 users/unblock                                   refused
+users/update-authenticated                      refused
+users/set-primary-email-visibility-for-authenticated-user refused
+users/create-public-ssh-key-for-authenticated-user refused
+users/delete-public-ssh-key-for-authenticated-user refused
+users/create-ssh-signing-key-for-authenticated-user refused
+users/delete-ssh-signing-key-for-authenticated-user refused
+users/add-social-account-for-authenticated-user refused
+users/delete-social-account-for-authenticated-user refused
 orgs/update-membership-for-authenticated-user   refused
 orgs/set-public-membership-for-authenticated-user refused
 orgs/remove-public-membership-for-authenticated-user refused

@@ -11749,7 +11749,8 @@ func (s *Key) SetLastUsed(val OptNilDateTime) {
 	s.LastUsed = val
 }
 
-func (*Key) usersGetPublicSSHKeyForAuthenticatedUserRes() {}
+func (*Key) usersCreatePublicSSHKeyForAuthenticatedUserRes() {}
+func (*Key) usersGetPublicSSHKeyForAuthenticatedUserRes()    {}
 
 // Key Simple.
 // Ref: #/components/schemas/key-simple
@@ -13871,47 +13872,55 @@ func (o NilString) Or(d string) string {
 // Ref: #/components/responses/not_modified
 type NotModified struct{}
 
-func (*NotModified) activityCheckRepoIsStarredByAuthenticatedUserRes() {}
-func (*NotModified) activityListReposStarredByAuthenticatedUserRes()   {}
-func (*NotModified) activityListWatchedReposForAuthenticatedUserRes()  {}
-func (*NotModified) activityStarRepoForAuthenticatedUserRes()          {}
-func (*NotModified) activityUnstarRepoForAuthenticatedUserRes()        {}
-func (*NotModified) appsListReposAccessibleToInstallationRes()         {}
-func (*NotModified) issuesGetRes()                                     {}
-func (*NotModified) metaGetRes()                                       {}
-func (*NotModified) orgsListForAuthenticatedUserRes()                  {}
-func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()       {}
-func (*NotModified) orgsListRes()                                      {}
-func (*NotModified) pullsGetRes()                                      {}
-func (*NotModified) pullsGetReviewCommentRes()                         {}
-func (*NotModified) pullsListRes()                                     {}
-func (*NotModified) rateLimitGetRes()                                  {}
-func (*NotModified) reposAcceptInvitationForAuthenticatedUserRes()     {}
-func (*NotModified) reposCreateForAuthenticatedUserRes()               {}
-func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes()    {}
-func (*NotModified) reposListForAuthenticatedUserRes()                 {}
-func (*NotModified) reposListInvitationsForAuthenticatedUserRes()      {}
-func (*NotModified) searchReposRes()                                   {}
-func (*NotModified) searchUsersRes()                                   {}
-func (*NotModified) teamsListForAuthenticatedUserRes()                 {}
-func (*NotModified) usersBlockRes()                                    {}
-func (*NotModified) usersCheckBlockedRes()                             {}
-func (*NotModified) usersCheckPersonIsFollowedByAuthenticatedRes()     {}
-func (*NotModified) usersFollowRes()                                   {}
-func (*NotModified) usersGetAuthenticatedRes()                         {}
-func (*NotModified) usersGetPublicSSHKeyForAuthenticatedUserRes()      {}
-func (*NotModified) usersGetSSHSigningKeyForAuthenticatedUserRes()     {}
-func (*NotModified) usersListBlockedByAuthenticatedUserRes()           {}
-func (*NotModified) usersListEmailsForAuthenticatedUserRes()           {}
-func (*NotModified) usersListFollowedByAuthenticatedUserRes()          {}
-func (*NotModified) usersListFollowersForAuthenticatedUserRes()        {}
-func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes()     {}
-func (*NotModified) usersListPublicSSHKeysForAuthenticatedUserRes()    {}
-func (*NotModified) usersListRes()                                     {}
-func (*NotModified) usersListSSHSigningKeysForAuthenticatedUserRes()   {}
-func (*NotModified) usersListSocialAccountsForAuthenticatedUserRes()   {}
-func (*NotModified) usersUnblockRes()                                  {}
-func (*NotModified) usersUnfollowRes()                                 {}
+func (*NotModified) activityCheckRepoIsStarredByAuthenticatedUserRes()      {}
+func (*NotModified) activityListReposStarredByAuthenticatedUserRes()        {}
+func (*NotModified) activityListWatchedReposForAuthenticatedUserRes()       {}
+func (*NotModified) activityStarRepoForAuthenticatedUserRes()               {}
+func (*NotModified) activityUnstarRepoForAuthenticatedUserRes()             {}
+func (*NotModified) appsListReposAccessibleToInstallationRes()              {}
+func (*NotModified) issuesGetRes()                                          {}
+func (*NotModified) metaGetRes()                                            {}
+func (*NotModified) orgsListForAuthenticatedUserRes()                       {}
+func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()            {}
+func (*NotModified) orgsListRes()                                           {}
+func (*NotModified) pullsGetRes()                                           {}
+func (*NotModified) pullsGetReviewCommentRes()                              {}
+func (*NotModified) pullsListRes()                                          {}
+func (*NotModified) rateLimitGetRes()                                       {}
+func (*NotModified) reposAcceptInvitationForAuthenticatedUserRes()          {}
+func (*NotModified) reposCreateForAuthenticatedUserRes()                    {}
+func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes()         {}
+func (*NotModified) reposListForAuthenticatedUserRes()                      {}
+func (*NotModified) reposListInvitationsForAuthenticatedUserRes()           {}
+func (*NotModified) searchReposRes()                                        {}
+func (*NotModified) searchUsersRes()                                        {}
+func (*NotModified) teamsListForAuthenticatedUserRes()                      {}
+func (*NotModified) usersAddSocialAccountForAuthenticatedUserRes()          {}
+func (*NotModified) usersBlockRes()                                         {}
+func (*NotModified) usersCheckBlockedRes()                                  {}
+func (*NotModified) usersCheckPersonIsFollowedByAuthenticatedRes()          {}
+func (*NotModified) usersCreatePublicSSHKeyForAuthenticatedUserRes()        {}
+func (*NotModified) usersCreateSSHSigningKeyForAuthenticatedUserRes()       {}
+func (*NotModified) usersDeletePublicSSHKeyForAuthenticatedUserRes()        {}
+func (*NotModified) usersDeleteSSHSigningKeyForAuthenticatedUserRes()       {}
+func (*NotModified) usersDeleteSocialAccountForAuthenticatedUserRes()       {}
+func (*NotModified) usersFollowRes()                                        {}
+func (*NotModified) usersGetAuthenticatedRes()                              {}
+func (*NotModified) usersGetPublicSSHKeyForAuthenticatedUserRes()           {}
+func (*NotModified) usersGetSSHSigningKeyForAuthenticatedUserRes()          {}
+func (*NotModified) usersListBlockedByAuthenticatedUserRes()                {}
+func (*NotModified) usersListEmailsForAuthenticatedUserRes()                {}
+func (*NotModified) usersListFollowedByAuthenticatedUserRes()               {}
+func (*NotModified) usersListFollowersForAuthenticatedUserRes()             {}
+func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes()          {}
+func (*NotModified) usersListPublicSSHKeysForAuthenticatedUserRes()         {}
+func (*NotModified) usersListRes()                                          {}
+func (*NotModified) usersListSSHSigningKeysForAuthenticatedUserRes()        {}
+func (*NotModified) usersListSocialAccountsForAuthenticatedUserRes()        {}
+func (*NotModified) usersSetPrimaryEmailVisibilityForAuthenticatedUserRes() {}
+func (*NotModified) usersUnblockRes()                                       {}
+func (*NotModified) usersUnfollowRes()                                      {}
+func (*NotModified) usersUpdateAuthenticatedRes()                           {}
 
 // Collaborator.
 // Ref: #/components/schemas/nullable-collaborator
@@ -25336,6 +25345,52 @@ func (o OptTeamsUpdateInOrgReqPrivacy) Or(d TeamsUpdateInOrgReqPrivacy) TeamsUpd
 	return d
 }
 
+// NewOptUsersUpdateAuthenticatedReq returns new OptUsersUpdateAuthenticatedReq with value set to v.
+func NewOptUsersUpdateAuthenticatedReq(v UsersUpdateAuthenticatedReq) OptUsersUpdateAuthenticatedReq {
+	return OptUsersUpdateAuthenticatedReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptUsersUpdateAuthenticatedReq is optional UsersUpdateAuthenticatedReq.
+type OptUsersUpdateAuthenticatedReq struct {
+	Value UsersUpdateAuthenticatedReq
+	Set   bool
+}
+
+// IsSet returns true if OptUsersUpdateAuthenticatedReq was set.
+func (o OptUsersUpdateAuthenticatedReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptUsersUpdateAuthenticatedReq) Reset() {
+	var v UsersUpdateAuthenticatedReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptUsersUpdateAuthenticatedReq) SetTo(v UsersUpdateAuthenticatedReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptUsersUpdateAuthenticatedReq) Get() (v UsersUpdateAuthenticatedReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptUsersUpdateAuthenticatedReq) Or(d UsersUpdateAuthenticatedReq) UsersUpdateAuthenticatedReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptValidationErrorErrorsItemValue returns new OptValidationErrorErrorsItemValue with value set to v.
 func NewOptValidationErrorErrorsItemValue(v ValidationErrorErrorsItemValue) OptValidationErrorErrorsItemValue {
 	return OptValidationErrorErrorsItemValue{
@@ -28779,6 +28834,8 @@ func (s *PrivateUser) SetCreatedAt(val time.Time) {
 func (s *PrivateUser) SetUpdatedAt(val time.Time) {
 	s.UpdatedAt = val
 }
+
+func (*PrivateUser) usersUpdateAuthenticatedRes() {}
 
 // Public User.
 // Ref: #/components/schemas/public-user
@@ -38471,7 +38528,8 @@ func (s *SSHSigningKey) SetCreatedAt(val time.Time) {
 	s.CreatedAt = val
 }
 
-func (*SSHSigningKey) usersGetSSHSigningKeyForAuthenticatedUserRes() {}
+func (*SSHSigningKey) usersCreateSSHSigningKeyForAuthenticatedUserRes() {}
+func (*SSHSigningKey) usersGetSSHSigningKeyForAuthenticatedUserRes()    {}
 
 // Scim Error.
 // Ref: #/components/schemas/scim-error
@@ -41833,6 +41891,41 @@ func (s *UserSearchResultItem) SetUserViewType(val OptString) {
 	s.UserViewType = val
 }
 
+type UsersAddSocialAccountForAuthenticatedUserCreatedApplicationJSON []SocialAccount
+
+func (*UsersAddSocialAccountForAuthenticatedUserCreatedApplicationJSON) usersAddSocialAccountForAuthenticatedUserRes() {
+}
+
+type UsersAddSocialAccountForAuthenticatedUserForbidden BasicError
+
+func (*UsersAddSocialAccountForAuthenticatedUserForbidden) usersAddSocialAccountForAuthenticatedUserRes() {
+}
+
+type UsersAddSocialAccountForAuthenticatedUserNotFound BasicError
+
+func (*UsersAddSocialAccountForAuthenticatedUserNotFound) usersAddSocialAccountForAuthenticatedUserRes() {
+}
+
+type UsersAddSocialAccountForAuthenticatedUserReq struct {
+	// Full URLs for the social media profiles to add.
+	AccountUrls []string `json:"account_urls"`
+}
+
+// GetAccountUrls returns the value of AccountUrls.
+func (s *UsersAddSocialAccountForAuthenticatedUserReq) GetAccountUrls() []string {
+	return s.AccountUrls
+}
+
+// SetAccountUrls sets the value of AccountUrls.
+func (s *UsersAddSocialAccountForAuthenticatedUserReq) SetAccountUrls(val []string) {
+	s.AccountUrls = val
+}
+
+type UsersAddSocialAccountForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersAddSocialAccountForAuthenticatedUserUnauthorized) usersAddSocialAccountForAuthenticatedUserRes() {
+}
+
 type UsersBlockForbidden BasicError
 
 func (*UsersBlockForbidden) usersBlockRes() {}
@@ -41896,6 +41989,171 @@ func (*UsersCheckPersonIsFollowedByAuthenticatedNotFound) usersCheckPersonIsFoll
 type UsersCheckPersonIsFollowedByAuthenticatedUnauthorized BasicError
 
 func (*UsersCheckPersonIsFollowedByAuthenticatedUnauthorized) usersCheckPersonIsFollowedByAuthenticatedRes() {
+}
+
+type UsersCreatePublicSSHKeyForAuthenticatedUserForbidden BasicError
+
+func (*UsersCreatePublicSSHKeyForAuthenticatedUserForbidden) usersCreatePublicSSHKeyForAuthenticatedUserRes() {
+}
+
+type UsersCreatePublicSSHKeyForAuthenticatedUserNotFound BasicError
+
+func (*UsersCreatePublicSSHKeyForAuthenticatedUserNotFound) usersCreatePublicSSHKeyForAuthenticatedUserRes() {
+}
+
+type UsersCreatePublicSSHKeyForAuthenticatedUserReq struct {
+	// A descriptive name for the new key.
+	Title OptString `json:"title"`
+	// The public SSH key to add to your GitHub account.
+	Key string `json:"key"`
+}
+
+// GetTitle returns the value of Title.
+func (s *UsersCreatePublicSSHKeyForAuthenticatedUserReq) GetTitle() OptString {
+	return s.Title
+}
+
+// GetKey returns the value of Key.
+func (s *UsersCreatePublicSSHKeyForAuthenticatedUserReq) GetKey() string {
+	return s.Key
+}
+
+// SetTitle sets the value of Title.
+func (s *UsersCreatePublicSSHKeyForAuthenticatedUserReq) SetTitle(val OptString) {
+	s.Title = val
+}
+
+// SetKey sets the value of Key.
+func (s *UsersCreatePublicSSHKeyForAuthenticatedUserReq) SetKey(val string) {
+	s.Key = val
+}
+
+type UsersCreatePublicSSHKeyForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersCreatePublicSSHKeyForAuthenticatedUserUnauthorized) usersCreatePublicSSHKeyForAuthenticatedUserRes() {
+}
+
+type UsersCreateSSHSigningKeyForAuthenticatedUserForbidden BasicError
+
+func (*UsersCreateSSHSigningKeyForAuthenticatedUserForbidden) usersCreateSSHSigningKeyForAuthenticatedUserRes() {
+}
+
+type UsersCreateSSHSigningKeyForAuthenticatedUserNotFound BasicError
+
+func (*UsersCreateSSHSigningKeyForAuthenticatedUserNotFound) usersCreateSSHSigningKeyForAuthenticatedUserRes() {
+}
+
+type UsersCreateSSHSigningKeyForAuthenticatedUserReq struct {
+	// A descriptive name for the new key.
+	Title OptString `json:"title"`
+	// The public SSH key to add to your GitHub account. For more information, see
+	// "[Checking for existing SSH keys].".
+	//
+	// [Checking for existing SSH keys]: https://docs.github.com/authentication/connecting-to-github-with-ssh/checking-for-existing-ssh-keys
+	Key string `json:"key"`
+}
+
+// GetTitle returns the value of Title.
+func (s *UsersCreateSSHSigningKeyForAuthenticatedUserReq) GetTitle() OptString {
+	return s.Title
+}
+
+// GetKey returns the value of Key.
+func (s *UsersCreateSSHSigningKeyForAuthenticatedUserReq) GetKey() string {
+	return s.Key
+}
+
+// SetTitle sets the value of Title.
+func (s *UsersCreateSSHSigningKeyForAuthenticatedUserReq) SetTitle(val OptString) {
+	s.Title = val
+}
+
+// SetKey sets the value of Key.
+func (s *UsersCreateSSHSigningKeyForAuthenticatedUserReq) SetKey(val string) {
+	s.Key = val
+}
+
+type UsersCreateSSHSigningKeyForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersCreateSSHSigningKeyForAuthenticatedUserUnauthorized) usersCreateSSHSigningKeyForAuthenticatedUserRes() {
+}
+
+type UsersDeletePublicSSHKeyForAuthenticatedUserForbidden BasicError
+
+func (*UsersDeletePublicSSHKeyForAuthenticatedUserForbidden) usersDeletePublicSSHKeyForAuthenticatedUserRes() {
+}
+
+// UsersDeletePublicSSHKeyForAuthenticatedUserNoContent is response for UsersDeletePublicSSHKeyForAuthenticatedUser operation.
+type UsersDeletePublicSSHKeyForAuthenticatedUserNoContent struct{}
+
+func (*UsersDeletePublicSSHKeyForAuthenticatedUserNoContent) usersDeletePublicSSHKeyForAuthenticatedUserRes() {
+}
+
+type UsersDeletePublicSSHKeyForAuthenticatedUserNotFound BasicError
+
+func (*UsersDeletePublicSSHKeyForAuthenticatedUserNotFound) usersDeletePublicSSHKeyForAuthenticatedUserRes() {
+}
+
+type UsersDeletePublicSSHKeyForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersDeletePublicSSHKeyForAuthenticatedUserUnauthorized) usersDeletePublicSSHKeyForAuthenticatedUserRes() {
+}
+
+type UsersDeleteSSHSigningKeyForAuthenticatedUserForbidden BasicError
+
+func (*UsersDeleteSSHSigningKeyForAuthenticatedUserForbidden) usersDeleteSSHSigningKeyForAuthenticatedUserRes() {
+}
+
+// UsersDeleteSSHSigningKeyForAuthenticatedUserNoContent is response for UsersDeleteSSHSigningKeyForAuthenticatedUser operation.
+type UsersDeleteSSHSigningKeyForAuthenticatedUserNoContent struct{}
+
+func (*UsersDeleteSSHSigningKeyForAuthenticatedUserNoContent) usersDeleteSSHSigningKeyForAuthenticatedUserRes() {
+}
+
+type UsersDeleteSSHSigningKeyForAuthenticatedUserNotFound BasicError
+
+func (*UsersDeleteSSHSigningKeyForAuthenticatedUserNotFound) usersDeleteSSHSigningKeyForAuthenticatedUserRes() {
+}
+
+type UsersDeleteSSHSigningKeyForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersDeleteSSHSigningKeyForAuthenticatedUserUnauthorized) usersDeleteSSHSigningKeyForAuthenticatedUserRes() {
+}
+
+type UsersDeleteSocialAccountForAuthenticatedUserForbidden BasicError
+
+func (*UsersDeleteSocialAccountForAuthenticatedUserForbidden) usersDeleteSocialAccountForAuthenticatedUserRes() {
+}
+
+// UsersDeleteSocialAccountForAuthenticatedUserNoContent is response for UsersDeleteSocialAccountForAuthenticatedUser operation.
+type UsersDeleteSocialAccountForAuthenticatedUserNoContent struct{}
+
+func (*UsersDeleteSocialAccountForAuthenticatedUserNoContent) usersDeleteSocialAccountForAuthenticatedUserRes() {
+}
+
+type UsersDeleteSocialAccountForAuthenticatedUserNotFound BasicError
+
+func (*UsersDeleteSocialAccountForAuthenticatedUserNotFound) usersDeleteSocialAccountForAuthenticatedUserRes() {
+}
+
+type UsersDeleteSocialAccountForAuthenticatedUserReq struct {
+	// Full URLs for the social media profiles to delete.
+	AccountUrls []string `json:"account_urls"`
+}
+
+// GetAccountUrls returns the value of AccountUrls.
+func (s *UsersDeleteSocialAccountForAuthenticatedUserReq) GetAccountUrls() []string {
+	return s.AccountUrls
+}
+
+// SetAccountUrls sets the value of AccountUrls.
+func (s *UsersDeleteSocialAccountForAuthenticatedUserReq) SetAccountUrls(val []string) {
+	s.AccountUrls = val
+}
+
+type UsersDeleteSocialAccountForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersDeleteSocialAccountForAuthenticatedUserUnauthorized) usersDeleteSocialAccountForAuthenticatedUserRes() {
 }
 
 type UsersFollowForbidden BasicError
@@ -42622,6 +42880,83 @@ func (s *UsersListSocialAccountsForUserOKHeaders) SetResponse(val []SocialAccoun
 	s.Response = val
 }
 
+type UsersSetPrimaryEmailVisibilityForAuthenticatedUserForbidden BasicError
+
+func (*UsersSetPrimaryEmailVisibilityForAuthenticatedUserForbidden) usersSetPrimaryEmailVisibilityForAuthenticatedUserRes() {
+}
+
+type UsersSetPrimaryEmailVisibilityForAuthenticatedUserNotFound BasicError
+
+func (*UsersSetPrimaryEmailVisibilityForAuthenticatedUserNotFound) usersSetPrimaryEmailVisibilityForAuthenticatedUserRes() {
+}
+
+type UsersSetPrimaryEmailVisibilityForAuthenticatedUserOKApplicationJSON []Email
+
+func (*UsersSetPrimaryEmailVisibilityForAuthenticatedUserOKApplicationJSON) usersSetPrimaryEmailVisibilityForAuthenticatedUserRes() {
+}
+
+type UsersSetPrimaryEmailVisibilityForAuthenticatedUserReq struct {
+	// Denotes whether an email is publicly visible.
+	Visibility UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility `json:"visibility"`
+}
+
+// GetVisibility returns the value of Visibility.
+func (s *UsersSetPrimaryEmailVisibilityForAuthenticatedUserReq) GetVisibility() UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility {
+	return s.Visibility
+}
+
+// SetVisibility sets the value of Visibility.
+func (s *UsersSetPrimaryEmailVisibilityForAuthenticatedUserReq) SetVisibility(val UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility) {
+	s.Visibility = val
+}
+
+// Denotes whether an email is publicly visible.
+type UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility string
+
+const (
+	UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPublic  UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility = "public"
+	UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPrivate UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility = "private"
+)
+
+// AllValues returns all UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility values.
+func (UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility) AllValues() []UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility {
+	return []UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility{
+		UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPublic,
+		UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPrivate,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility) MarshalText() ([]byte, error) {
+	switch s {
+	case UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPublic:
+		return []byte(s), nil
+	case UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPrivate:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility) UnmarshalText(data []byte) error {
+	switch UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibility(data) {
+	case UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPublic:
+		*s = UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPublic
+		return nil
+	case UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPrivate:
+		*s = UsersSetPrimaryEmailVisibilityForAuthenticatedUserReqVisibilityPrivate
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type UsersSetPrimaryEmailVisibilityForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersSetPrimaryEmailVisibilityForAuthenticatedUserUnauthorized) usersSetPrimaryEmailVisibilityForAuthenticatedUserRes() {
+}
+
 type UsersUnblockForbidden BasicError
 
 func (*UsersUnblockForbidden) usersUnblockRes() {}
@@ -42655,6 +42990,117 @@ func (*UsersUnfollowNotFound) usersUnfollowRes() {}
 type UsersUnfollowUnauthorized BasicError
 
 func (*UsersUnfollowUnauthorized) usersUnfollowRes() {}
+
+type UsersUpdateAuthenticatedForbidden BasicError
+
+func (*UsersUpdateAuthenticatedForbidden) usersUpdateAuthenticatedRes() {}
+
+type UsersUpdateAuthenticatedNotFound BasicError
+
+func (*UsersUpdateAuthenticatedNotFound) usersUpdateAuthenticatedRes() {}
+
+type UsersUpdateAuthenticatedReq struct {
+	// The new name of the user.
+	Name OptString `json:"name"`
+	// The publicly visible email address of the user.
+	Email OptString `json:"email"`
+	// The new blog URL of the user.
+	Blog OptString `json:"blog"`
+	// The new Twitter username of the user.
+	TwitterUsername OptNilString `json:"twitter_username"`
+	// The new company of the user.
+	Company OptString `json:"company"`
+	// The new location of the user.
+	Location OptString `json:"location"`
+	// The new hiring availability of the user.
+	Hireable OptBool `json:"hireable"`
+	// The new short biography of the user.
+	Bio OptString `json:"bio"`
+}
+
+// GetName returns the value of Name.
+func (s *UsersUpdateAuthenticatedReq) GetName() OptString {
+	return s.Name
+}
+
+// GetEmail returns the value of Email.
+func (s *UsersUpdateAuthenticatedReq) GetEmail() OptString {
+	return s.Email
+}
+
+// GetBlog returns the value of Blog.
+func (s *UsersUpdateAuthenticatedReq) GetBlog() OptString {
+	return s.Blog
+}
+
+// GetTwitterUsername returns the value of TwitterUsername.
+func (s *UsersUpdateAuthenticatedReq) GetTwitterUsername() OptNilString {
+	return s.TwitterUsername
+}
+
+// GetCompany returns the value of Company.
+func (s *UsersUpdateAuthenticatedReq) GetCompany() OptString {
+	return s.Company
+}
+
+// GetLocation returns the value of Location.
+func (s *UsersUpdateAuthenticatedReq) GetLocation() OptString {
+	return s.Location
+}
+
+// GetHireable returns the value of Hireable.
+func (s *UsersUpdateAuthenticatedReq) GetHireable() OptBool {
+	return s.Hireable
+}
+
+// GetBio returns the value of Bio.
+func (s *UsersUpdateAuthenticatedReq) GetBio() OptString {
+	return s.Bio
+}
+
+// SetName sets the value of Name.
+func (s *UsersUpdateAuthenticatedReq) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetEmail sets the value of Email.
+func (s *UsersUpdateAuthenticatedReq) SetEmail(val OptString) {
+	s.Email = val
+}
+
+// SetBlog sets the value of Blog.
+func (s *UsersUpdateAuthenticatedReq) SetBlog(val OptString) {
+	s.Blog = val
+}
+
+// SetTwitterUsername sets the value of TwitterUsername.
+func (s *UsersUpdateAuthenticatedReq) SetTwitterUsername(val OptNilString) {
+	s.TwitterUsername = val
+}
+
+// SetCompany sets the value of Company.
+func (s *UsersUpdateAuthenticatedReq) SetCompany(val OptString) {
+	s.Company = val
+}
+
+// SetLocation sets the value of Location.
+func (s *UsersUpdateAuthenticatedReq) SetLocation(val OptString) {
+	s.Location = val
+}
+
+// SetHireable sets the value of Hireable.
+func (s *UsersUpdateAuthenticatedReq) SetHireable(val OptBool) {
+	s.Hireable = val
+}
+
+// SetBio sets the value of Bio.
+func (s *UsersUpdateAuthenticatedReq) SetBio(val OptString) {
+	s.Bio = val
+}
+
+type UsersUpdateAuthenticatedUnauthorized BasicError
+
+func (*UsersUpdateAuthenticatedUnauthorized) usersUpdateAuthenticatedRes() {}
 
 // Validation Error.
 // Ref: #/components/schemas/validation-error
@@ -42694,37 +43140,43 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 	s.Errors = val
 }
 
-func (*ValidationError) activityGetStargazerHistoryForRepoRes()       {}
-func (*ValidationError) activityListStargazersForRepoRes()            {}
-func (*ValidationError) appsCreateInstallationAccessTokenRes()        {}
-func (*ValidationError) issuesListCommentsForRepoRes()                {}
-func (*ValidationError) issuesListForRepoRes()                        {}
-func (*ValidationError) orgsBlockUserRes()                            {}
-func (*ValidationError) orgsCancelInvitationRes()                     {}
-func (*ValidationError) orgsCreateInvitationRes()                     {}
-func (*ValidationError) orgsGetOrgRoleRes()                           {}
-func (*ValidationError) orgsListMembersRes()                          {}
-func (*ValidationError) orgsListMembershipsForAuthenticatedUserRes()  {}
-func (*ValidationError) orgsListOrgRolesRes()                         {}
-func (*ValidationError) orgsSetMembershipForUserRes()                 {}
-func (*ValidationError) orgsUpdateMembershipForAuthenticatedUserRes() {}
-func (*ValidationError) orgsUpdateRes()                               {}
-func (*ValidationError) pullsGetRes()                                 {}
-func (*ValidationError) pullsListFilesRes()                           {}
-func (*ValidationError) pullsListRes()                                {}
-func (*ValidationError) reposAddCollaboratorRes()                     {}
-func (*ValidationError) reposCreateForAuthenticatedUserRes()          {}
-func (*ValidationError) reposCreateInOrgRes()                         {}
-func (*ValidationError) reposListForAuthenticatedUserRes()            {}
-func (*ValidationError) reposRemoveCollaboratorRes()                  {}
-func (*ValidationError) reposUpdateRes()                              {}
-func (*ValidationError) searchReposRes()                              {}
-func (*ValidationError) searchUsersRes()                              {}
-func (*ValidationError) teamsCreateRes()                              {}
-func (*ValidationError) teamsUpdateInOrgRes()                         {}
-func (*ValidationError) usersBlockRes()                               {}
-func (*ValidationError) usersFollowRes()                              {}
-func (*ValidationError) usersGetContextForUserRes()                   {}
+func (*ValidationError) activityGetStargazerHistoryForRepoRes()                 {}
+func (*ValidationError) activityListStargazersForRepoRes()                      {}
+func (*ValidationError) appsCreateInstallationAccessTokenRes()                  {}
+func (*ValidationError) issuesListCommentsForRepoRes()                          {}
+func (*ValidationError) issuesListForRepoRes()                                  {}
+func (*ValidationError) orgsBlockUserRes()                                      {}
+func (*ValidationError) orgsCancelInvitationRes()                               {}
+func (*ValidationError) orgsCreateInvitationRes()                               {}
+func (*ValidationError) orgsGetOrgRoleRes()                                     {}
+func (*ValidationError) orgsListMembersRes()                                    {}
+func (*ValidationError) orgsListMembershipsForAuthenticatedUserRes()            {}
+func (*ValidationError) orgsListOrgRolesRes()                                   {}
+func (*ValidationError) orgsSetMembershipForUserRes()                           {}
+func (*ValidationError) orgsUpdateMembershipForAuthenticatedUserRes()           {}
+func (*ValidationError) orgsUpdateRes()                                         {}
+func (*ValidationError) pullsGetRes()                                           {}
+func (*ValidationError) pullsListFilesRes()                                     {}
+func (*ValidationError) pullsListRes()                                          {}
+func (*ValidationError) reposAddCollaboratorRes()                               {}
+func (*ValidationError) reposCreateForAuthenticatedUserRes()                    {}
+func (*ValidationError) reposCreateInOrgRes()                                   {}
+func (*ValidationError) reposListForAuthenticatedUserRes()                      {}
+func (*ValidationError) reposRemoveCollaboratorRes()                            {}
+func (*ValidationError) reposUpdateRes()                                        {}
+func (*ValidationError) searchReposRes()                                        {}
+func (*ValidationError) searchUsersRes()                                        {}
+func (*ValidationError) teamsCreateRes()                                        {}
+func (*ValidationError) teamsUpdateInOrgRes()                                   {}
+func (*ValidationError) usersAddSocialAccountForAuthenticatedUserRes()          {}
+func (*ValidationError) usersBlockRes()                                         {}
+func (*ValidationError) usersCreatePublicSSHKeyForAuthenticatedUserRes()        {}
+func (*ValidationError) usersCreateSSHSigningKeyForAuthenticatedUserRes()       {}
+func (*ValidationError) usersDeleteSocialAccountForAuthenticatedUserRes()       {}
+func (*ValidationError) usersFollowRes()                                        {}
+func (*ValidationError) usersGetContextForUserRes()                             {}
+func (*ValidationError) usersSetPrimaryEmailVisibilityForAuthenticatedUserRes() {}
+func (*ValidationError) usersUpdateAuthenticatedRes()                           {}
 
 type ValidationErrorErrorsItem struct {
 	Resource OptString                         `json:"resource"`

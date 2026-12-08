@@ -28,13 +28,18 @@ func socialTables() []string {
 		created_at TEXT NOT NULL
 	) STRICT`,
 
-		// A user's social accounts, in the order they were added (seq). The
-		// provider is derived from the URL (orgdomain.SocialProviderOf).
+		// A user's social accounts, in the order they were added: seq is
+		// the event that added it, and ord its place on the profile, unique
+		// as a cursor needs (card 080: one event may add several, so it is
+		// seq times orgdomain.MaxSocialAccounts plus its place in the
+		// event's list). The provider is derived from the URL
+		// (orgdomain.SocialProviderOf).
 		`CREATE TABLE social_accounts (
 		user_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		url TEXT NOT NULL,
 		url_key TEXT NOT NULL,
 		seq INTEGER NOT NULL,
+		ord INTEGER NOT NULL,
 		PRIMARY KEY (user_id, url_key)
 	) STRICT, WITHOUT ROWID`,
 	}

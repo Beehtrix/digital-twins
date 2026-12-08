@@ -98,6 +98,12 @@ func (Unimplemented) User() exec.UserResolver { return UnimplementedUser{} }
 // UnimplementedUser answers "not implemented" for every field of User.
 type UnimplementedUser struct{}
 
+// UserStatus returns exec.UserStatusResolver implementation.
+func (Unimplemented) UserStatus() exec.UserStatusResolver { return UnimplementedUserStatus{} }
+
+// UnimplementedUserStatus answers "not implemented" for every field of UserStatus.
+type UnimplementedUserStatus struct{}
+
 func (UnimplementedBot) AvatarURL(ctx context.Context, obj *model.Bot, size *int) (string, error) {
 	var zero string
 	return zero, notImplemented(ctx)
@@ -1282,6 +1288,10 @@ func (UnimplementedOrganization) IPAllowListForInstalledAppsEnabledSetting(ctx c
 	var zero model.IPAllowListForInstalledAppsEnabledSettingValue
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedOrganization) MemberStatuses(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, orderBy *model.UserStatusOrder) (*model.UserStatusConnection, error) {
+	var zero *model.UserStatusConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedOrganization) MembersCanForkPrivateRepositories(ctx context.Context, obj *model.Organization) (bool, error) {
 	var zero bool
 	return zero, notImplemented(ctx)
@@ -1718,6 +1728,10 @@ func (UnimplementedUser) StarredRepositories(ctx context.Context, obj *model.Use
 	var zero *model.StarredRepositoryConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) Status(ctx context.Context, obj *model.User) (*model.UserStatus, error) {
+	var zero *model.UserStatus
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) TwitterUsername(ctx context.Context, obj *model.User) (*string, error) {
 	var zero *string
 	return zero, notImplemented(ctx)
@@ -1736,5 +1750,9 @@ func (UnimplementedUser) Watching(ctx context.Context, obj *model.User, affiliat
 }
 func (UnimplementedUser) WebsiteURL(ctx context.Context, obj *model.User) (*string, error) {
 	var zero *string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUserStatus) Organization(ctx context.Context, obj *model.UserStatus) (*model.Organization, error) {
+	var zero *model.Organization
 	return zero, notImplemented(ctx)
 }

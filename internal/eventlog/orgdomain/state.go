@@ -21,6 +21,7 @@ type Domain struct {
 	forked        []func(RepoForked)             // OnForked
 	teams         map[string]*team               // by lowercase "org/slug" (events_team.go)
 	social        social                         // follows, SSH keys and social accounts (card 068)
+	primaries     map[string]string              // a user's primary email address, folded (card 080)
 	hasBranch     func(repo, branch string) bool // KnowBranches
 
 	// blocks is each blocker's blocked users, lowercase (card 078).
@@ -240,6 +241,7 @@ func New() *Domain {
 		stars:         map[starKey]bool{},
 		subscriptions: map[starKey]Subscription{},
 		revoked:       map[string]bool{},
+		primaries:     map[string]string{},
 	}
 }
 
@@ -274,6 +276,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		UserBlocked{}, UserUnblocked{},
 		UserFollowed{}, UserUnfollowed{}, SSHKeyAdded{}, SSHKeyRemoved{}, SocialAccountAdded{}, SocialAccountRemoved{},
 		RepoStarred{}, RepoUnstarred{}, RepoSubscriptionSet{},
+		UserEmailVisibilitySet{}, UserStatusChanged{}, // card 080
 	}
 }
 

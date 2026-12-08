@@ -74,6 +74,11 @@ func trim(src *object, later []*object, routes []route, ids []string, fields []f
 // more). Without it an optional property is unset unless sent, and a create
 // handler applies GitHub's default itself, by name. A response schema's
 // defaults are already gone (tidyProperty).
+//
+// It drops `pattern` too: ogen would refuse a value that doesn't match it
+// before the handler saw it, where GitHub answers its own 422 (card 080: an
+// SSH key that isn't one is "key is invalid", and the description's pattern
+// leaves out key types GitHub takes), so the handler checks the value.
 func stripBodyDefaults(spec *object) error {
 	components, err := spec.child("components")
 	if err != nil {
@@ -210,6 +215,7 @@ func (st *defaultStripper) schema(s *object) {
 	}
 	st.seen[s] = true
 	s.del("default")
+	s.del("pattern")
 	if ref := s.str("$ref"); ref != "" {
 		st.queue = append(st.queue, ref)
 	}

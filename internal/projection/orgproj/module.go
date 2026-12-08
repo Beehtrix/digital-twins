@@ -38,6 +38,7 @@ var _ projection.Module = (*Module)(nil)
 func New() *Module {
 	h := handlers()
 	maps.Copy(h, teamHandlers())
+	maps.Copy(h, profileHandlers())
 	return &Module{handlers: h, bumps: bumpRules()}
 }
 

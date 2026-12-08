@@ -41,6 +41,7 @@ type ResolverRoot interface {
 	Repository() RepositoryResolver
 	Team() TeamResolver
 	User() UserResolver
+	UserStatus() UserStatusResolver
 }
 
 type DirectiveRoot struct {
@@ -10207,6 +10208,7 @@ type OrganizationResolver interface {
 
 	IPAllowListForInstalledAppsEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListForInstalledAppsEnabledSettingValue, error)
 
+	MemberStatuses(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, orderBy *model.UserStatusOrder) (*model.UserStatusConnection, error)
 	MembersCanForkPrivateRepositories(ctx context.Context, obj *model.Organization) (bool, error)
 	MembersWithRole(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int) (*model.OrganizationMemberConnection, error)
 
@@ -10378,6 +10380,7 @@ type UserResolver interface {
 	SocialAccounts(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.SocialAccountConnection, error)
 
 	StarredRepositories(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.StarOrder, ownedByViewer *bool) (*model.StarredRepositoryConnection, error)
+	Status(ctx context.Context, obj *model.User) (*model.UserStatus, error)
 
 	TwitterUsername(ctx context.Context, obj *model.User) (*string, error)
 
@@ -10387,6 +10390,9 @@ type UserResolver interface {
 
 	Watching(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error)
 	WebsiteURL(ctx context.Context, obj *model.User) (*string, error)
+}
+type UserStatusResolver interface {
+	Organization(ctx context.Context, obj *model.UserStatus) (*model.Organization, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -267077,7 +267083,8 @@ func (ec *executionContext) _Organization_memberStatuses(ctx context.Context, fi
 			return ec.fieldContext_Organization_memberStatuses(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.MemberStatuses, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Organization().MemberStatuses(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.UserStatusOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserStatusConnection) graphql.Marshaler {
@@ -267091,8 +267098,8 @@ func (ec *executionContext) fieldContext_Organization_memberStatuses(ctx context
 	fc = &graphql.FieldContext{
 		Object:     "Organization",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserStatusConnection(ctx, field)
 		},
@@ -354674,7 +354681,7 @@ func (ec *executionContext) _User_status(ctx context.Context, field graphql.Coll
 			return ec.fieldContext_User_status(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Status, nil
+			return ec.Resolvers.User().Status(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserStatus) graphql.Marshaler {
@@ -354688,8 +354695,8 @@ func (ec *executionContext) fieldContext_User_status(_ context.Context, field gr
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserStatus(ctx, field)
 		},
@@ -357036,7 +357043,7 @@ func (ec *executionContext) _UserStatus_organization(ctx context.Context, field 
 			return ec.fieldContext_UserStatus_organization(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Organization, nil
+			return ec.Resolvers.UserStatus().Organization(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Organization) graphql.Marshaler {
@@ -357050,8 +357057,8 @@ func (ec *executionContext) fieldContext_UserStatus_organization(_ context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "UserStatus",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Organization(ctx, field)
 		},
@@ -438251,10 +438258,11 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "memberStatuses":
-			out.Values[i] = ec._Organization_memberStatuses(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_memberStatuses(ctx, field, obj)
+				})
 		case "membersCanForkPrivateRepositories":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -468826,10 +468834,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 					return ec._User_starredRepositories(ctx, field, obj)
 				})
 		case "status":
-			out.Values[i] = ec._User_status(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_status(ctx, field, obj)
+				})
 		case "suggestedListNames":
 			out.Values[i] = ec._User_suggestedListNames(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -469719,52 +469728,53 @@ func (ec *executionContext) _UserStatus(ctx context.Context, sel ast.SelectionSe
 		case "createdAt":
 			out.Values[i] = ec._UserStatus_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "emoji":
 			out.Values[i] = ec._UserStatus_emoji(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "emojiHTML":
 			out.Values[i] = ec._UserStatus_emojiHTML(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "expiresAt":
 			out.Values[i] = ec._UserStatus_expiresAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._UserStatus_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "indicatesLimitedAvailability":
 			out.Values[i] = ec._UserStatus_indicatesLimitedAvailability(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "message":
 			out.Values[i] = ec._UserStatus_message(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "organization":
-			out.Values[i] = ec._UserStatus_organization(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._UserStatus_organization(ctx, field, obj)
+				})
 		case "updatedAt":
 			out.Values[i] = ec._UserStatus_updatedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "user":
 			out.Values[i] = ec._UserStatus_user(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))

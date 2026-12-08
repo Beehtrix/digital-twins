@@ -98,8 +98,8 @@ func story() []step {
 		{"bob", orgdomain.UserUnfollowed{Login: "bob", Target: "acme"}},
 		{"bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHAuthentication, Title: "laptop", Key: testKey}},
 		{"bob", orgdomain.SSHKeyRemoved{Login: "bob", ID: 15}},
-		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://x.com/bob"}},
-		{"bob", orgdomain.SocialAccountRemoved{Login: "bob", URL: "https://x.com/bob"}},
+		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"https://x.com/bob"}}},
+		{"bob", orgdomain.SocialAccountRemoved{Login: "bob", URLs: []string{"https://x.com/bob"}}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
 		{"bob", orgdomain.UserTwoFactorSet{Login: "bob", Method: orgdomain.TwoFactorSMS}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Company: new("Acme"), Blog: new("https://bob.example"), Hireable: new(true), Pronouns: new("he/him")}},
@@ -151,7 +151,7 @@ func story() []step {
 		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Ignored}},
 		{"alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
-	}, append(membershipSteps(), tokenSteps()...)...)
+	}, slices.Concat(membershipSteps(), tokenSteps(), profileSteps())...)
 }
 
 // membershipSteps are story's invitation and membership writes (card 076):

@@ -365,6 +365,10 @@ type TeamsUpdateInOrgRes interface {
 	teamsUpdateInOrgRes()
 }
 
+type UsersAddSocialAccountForAuthenticatedUserRes interface {
+	usersAddSocialAccountForAuthenticatedUserRes()
+}
+
 type UsersBlockRes interface {
 	usersBlockRes()
 }
@@ -379,6 +383,26 @@ type UsersCheckFollowingForUserRes interface {
 
 type UsersCheckPersonIsFollowedByAuthenticatedRes interface {
 	usersCheckPersonIsFollowedByAuthenticatedRes()
+}
+
+type UsersCreatePublicSSHKeyForAuthenticatedUserRes interface {
+	usersCreatePublicSSHKeyForAuthenticatedUserRes()
+}
+
+type UsersCreateSSHSigningKeyForAuthenticatedUserRes interface {
+	usersCreateSSHSigningKeyForAuthenticatedUserRes()
+}
+
+type UsersDeletePublicSSHKeyForAuthenticatedUserRes interface {
+	usersDeletePublicSSHKeyForAuthenticatedUserRes()
+}
+
+type UsersDeleteSSHSigningKeyForAuthenticatedUserRes interface {
+	usersDeleteSSHSigningKeyForAuthenticatedUserRes()
+}
+
+type UsersDeleteSocialAccountForAuthenticatedUserRes interface {
+	usersDeleteSocialAccountForAuthenticatedUserRes()
 }
 
 type UsersFollowRes interface {
@@ -445,10 +469,18 @@ type UsersListSocialAccountsForAuthenticatedUserRes interface {
 	usersListSocialAccountsForAuthenticatedUserRes()
 }
 
+type UsersSetPrimaryEmailVisibilityForAuthenticatedUserRes interface {
+	usersSetPrimaryEmailVisibilityForAuthenticatedUserRes()
+}
+
 type UsersUnblockRes interface {
 	usersUnblockRes()
 }
 
 type UsersUnfollowRes interface {
 	usersUnfollowRes()
+}
+
+type UsersUpdateAuthenticatedRes interface {
+	usersUpdateAuthenticatedRes()
 }

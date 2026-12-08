@@ -43,6 +43,7 @@ undo() {
   gh_as alpha api -X DELETE "/user/following/ghtwin-bravo" >/dev/null 2>&1
   gh_as bravo api -X DELETE "/user/blocks/ghtwin-charlie" >/dev/null 2>&1
   [ -z "${BLOCK_TARGET:-}" ] || gh_as admin api -X DELETE "/orgs/$O/blocks/$BLOCK_TARGET" >/dev/null 2>&1
+  [ -z "${ALPHA_PROFILE:-}" ] || restore_profile # card 080
   # charlie must end as a pending direct member (and never an active one)
   if gh_as admin api "/orgs/$O/members" --jq '.[].login' 2>/dev/null | grep -qx ghtwin-charlie; then
     gh_as admin api -X DELETE "/orgs/$O/memberships/ghtwin-charlie" >/dev/null 2>&1
@@ -347,12 +348,65 @@ block_pass() { # <n>
   rest bravo GET "/user/blocks/ghtwin-charlie"
 }
 
+# Profile writes (card 080), as alpha, who ends each pass as she began: her
+# profile (saved before the first pass and restored after each, and by the
+# EXIT trap), the visibility of her primary address, no new key, social
+# account or status. Keys need alpha's token to have admin:public_key and
+# admin:ssh_signing_key (gh auth refresh -s
+# admin:public_key,admin:ssh_signing_key,user); without them every key write
+# is a 404. charlie's reads of alpha's status are FLAGGED: charlie is a
+# pending invitee, not a member, so an organisation-limited status must be
+# hidden from him; check the recording says so before using it as evidence.
+# NOT YET RUN (card 080 was written on a machine without the test org).
+ALPHA_PROFILE=$(gh_as alpha api /user --jq '{name, blog, company, location, bio, hireable, twitter_username}')
+ALPHA_VISIBILITY=$(gh_as alpha api /user/emails --jq '.[] | select(.primary) | .visibility // "private"')
+KEYDIR=$(mktemp -d)
+ssh-keygen -q -t ed25519 -N '' -C ghtwin-capture -f "$KEYDIR/k"
+CAPTURE_KEY=$(cut -d' ' -f1,2 "$KEYDIR/k.pub")
+rm -rf "$KEYDIR"
+restore_profile() {
+  gh_as alpha api -X PATCH /user --input - <<<"$ALPHA_PROFILE" >/dev/null 2>&1
+  gh_as alpha api -X PATCH /user/email/visibility -f visibility="$ALPHA_VISIBILITY" >/dev/null 2>&1
+  gh_as alpha api -X DELETE /user/social_accounts --input - <<<'{"account_urls":["https://bsky.app/profile/ghtwin-alpha.test"]}' >/dev/null 2>&1
+  gh_as alpha api graphql -f query='mutation { changeUserStatus(input: {}) { status { message } } }' >/dev/null 2>&1
+}
+profile_pass() { # <n>
+  note "REST $API_VERSION: profile writes: alpha's profile changed and restored, her primary address's visibility flipped and restored, a key and a signing key added and deleted, a social account linked and unlinked"
+  pause; rest alpha PATCH /user '{"bio":"Capture, edited.","blog":"https://example.com/alpha","hireable":true,"twitter_username":null}'; expect 200
+  rest alpha GET /user
+  rest bravo GET /users/ghtwin-alpha
+  pause; rest alpha PATCH /user '{"email":"nobody-ghtwin@example.com"}'; expect 422
+  pause; rest alpha PATCH /user '{"hireable":"yes"}'; expect 422
+  arest PATCH /user '{"bio":"No."}'
+  pause; rest alpha PATCH /user/email/visibility '{"visibility":"public"}'; expect 200
+  pause; rest alpha PATCH /user/email/visibility '{"visibility":"private"}'; expect 200
+  pause; rest alpha PATCH /user/email/visibility '{"visibility":"bogus"}'; expect 422
+  pause; rest alpha POST /user/keys "{\"title\":\"Capture $N\",\"key\":\"$CAPTURE_KEY\"}"; expect 201 404
+  local key; key=$(last -r '.id // empty')
+  pause; rest alpha POST /user/keys "{\"title\":\"Again\",\"key\":\"$CAPTURE_KEY\"}"; expect 422 404
+  pause; rest alpha POST /user/keys '{"title":"Bad","key":"hello"}'; expect 422 404
+  pause; rest alpha POST /user/keys "{\"key\":\"$CAPTURE_KEY\"}"; expect 201 422 404
+  rest bravo GET /users/ghtwin-alpha/keys
+  [ -z "$key" ] || { pause; rest alpha DELETE "/user/keys/$key"; expect 204; }
+  pause; rest bravo DELETE "/user/keys/${key:-1}"; expect 404
+  pause; rest alpha POST /user/ssh_signing_keys "{\"title\":\"Capture $N\",\"key\":\"$CAPTURE_KEY\"}"; expect 201 404
+  key=$(last -r '.id // empty')
+  [ -z "$key" ] || { pause; rest alpha DELETE "/user/ssh_signing_keys/$key"; expect 204; }
+  pause; rest alpha POST /user/social_accounts '{"account_urls":["https://bsky.app/profile/ghtwin-alpha.test"]}'; expect 201
+  rest bravo GET /users/ghtwin-alpha/social_accounts
+  pause; rest alpha POST /user/social_accounts '{"account_urls":["https://bsky.app/profile/ghtwin-alpha.test"]}'; expect 422
+  pause; rest alpha DELETE /user/social_accounts '{"account_urls":["https://bsky.app/profile/ghtwin-alpha.test"]}'; expect 204
+  pause; rest alpha DELETE /user/social_accounts '{"account_urls":["https://bsky.app/profile/ghtwin-alpha.test"]}'; expect 204 404 422
+  restore_profile
+}
+
 for N in 1 2; do
   if [ "$N" = 1 ]; then API_VERSION=2022-11-28; else API_VERSION=2026-03-10; fi
   member_pass "$N"
   repo_pass "$N"
   team_pass "$N"
   block_pass "$N"
+  profile_pass "$N"
 done
 API_VERSION=2022-11-28
 
@@ -402,3 +456,14 @@ pause; gql admin "mutation Out(\$i: RemoveOutsideCollaboratorInput!) { removeOut
 note "delete the repository (REST: GraphQL's deleteRepository is out of scope), then read it"
 pause; rest admin DELETE "/repos/$O/$G"; expect 204
 gql admin "query Repo { $RQ }"
+
+# card 080: changeUserStatus as alpha, limited to the org (charlie's read is
+# FLAGGED, see profile_pass), then cleared.
+note "GraphQL: changeUserStatus: alpha sets a status limited to the org, read by bravo and charlie, a long message refused, then cleared"
+SQ="user(login: \"ghtwin-alpha\") { status { id emoji emojiHTML message indicatesLimitedAvailability expiresAt createdAt updatedAt organization { login } } }"
+pause; gql alpha "mutation Status(\$i: ChangeUserStatusInput!) { changeUserStatus(input: \$i) { clientMutationId status { id emoji message indicatesLimitedAvailability expiresAt organization { login } user { login } } } }" "$(jq -nc --arg o "$ORG_ID" '{i: {emoji: ":books:", message: "Capturing", limitedAvailability: true, expiresAt: "2030-01-01T00:00:00Z", organizationId: $o, clientMutationId: "cap"}}')"
+for p in alpha bravo charlie; do gql $p "query Status { $SQ }"; done
+gql admin "query Statuses { organization(login: \"$O\") { memberStatuses(first: 10) { totalCount nodes { message user { login } } } } }"
+pause; gql alpha "mutation Status(\$i: ChangeUserStatusInput!) { changeUserStatus(input: \$i) { status { id } } }" "$(jq -nc '{i: {message: ("x" * 81)}}')"
+pause; gql alpha "mutation Status(\$i: ChangeUserStatusInput!) { changeUserStatus(input: \$i) { status { id } } }" '{"i":{}}'
+gql bravo "query Status { $SQ }"

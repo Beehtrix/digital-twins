@@ -82,10 +82,10 @@ func socialRejections() []rejection {
 		{"a signing key has no read_only", "bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHSigning, Title: "t", Key: testKey, ReadOnly: true}, eventlog.ErrInvalid},
 		{"a key is a key", "bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHAuthentication, Title: "t", Key: notAnEd}, eventlog.ErrInvalid},
 		{"remove a key you have", "bob", orgdomain.SSHKeyRemoved{Login: "bob", ID: 1}, eventlog.ErrReference},
-		{"only you link your accounts", "alice", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://x.com/bob"}, eventlog.ErrNotAllowed},
-		{"a social account is a web URL", "bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "x.com/bob"}, eventlog.ErrInvalid},
-		{"a social account is http or https", "bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "ftp://x.com/bob"}, eventlog.ErrInvalid},
-		{"remove an account you link", "bob", orgdomain.SocialAccountRemoved{Login: "bob", URL: "https://x.com/bob"}, eventlog.ErrReference},
+		{"only you link your accounts", "alice", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"https://x.com/bob"}}, eventlog.ErrNotAllowed},
+		{"a social account is a web URL", "bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"x.com/bob"}}, eventlog.ErrInvalid},
+		{"a social account is http or https", "bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"ftp://x.com/bob"}}, eventlog.ErrInvalid},
+		{"remove an account you link", "bob", orgdomain.SocialAccountRemoved{Login: "bob", URLs: []string{"https://x.com/bob"}}, eventlog.ErrReference},
 	}
 }
 
@@ -120,16 +120,16 @@ func TestSocialRules(t *testing.T) {
 	w.do("bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHAuthentication, Title: "laptop again", Key: testKey})
 
 	for _, u := range []string{"https://x.com/bob", "https://github.blog", "https://mastodon.social/@bob", "https://bsky.app/profile/bob"} {
-		w.do("bob", orgdomain.SocialAccountAdded{Login: "bob", URL: u})
+		w.do("bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{u}})
 	}
-	if err := w.try("bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://X.com/bob"}); !errors.Is(err, eventlog.ErrExists) {
+	if err := w.try("bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"https://X.com/bob"}}); !errors.Is(err, eventlog.ErrExists) {
 		t.Errorf("the same account twice: %v", err)
 	}
-	if err := w.try("bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://reddit.com/u/bob"}); !errors.Is(err, eventlog.ErrInvalid) {
+	if err := w.try("bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"https://reddit.com/u/bob"}}); !errors.Is(err, eventlog.ErrInvalid) {
 		t.Errorf("a fifth account: %v", err)
 	}
-	w.do("bob", orgdomain.SocialAccountRemoved{Login: "bob", URL: "https://github.blog"})
-	w.do("bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://reddit.com/u/bob"})
+	w.do("bob", orgdomain.SocialAccountRemoved{Login: "bob", URLs: []string{"https://github.blog"}})
+	w.do("bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"https://reddit.com/u/bob"}})
 }
 
 // TestBlockEndsFollows: a block ends the blocked user's follow of the

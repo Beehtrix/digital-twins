@@ -155,7 +155,7 @@ func story() []step {
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
 		{orgdomain.HarnessActor, orgdomain.TokenRevoked{Token: "bob-token"}},
-	})
+	}, profileSteps())
 }
 
 // membershipSteps are story's invitation and membership writes (card 076):
@@ -189,9 +189,9 @@ func socialSteps() []step {
 		{"bob", orgdomain.SSHKeyRemoved{Login: "bob", ID: 15}},
 		{"bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHAuthentication, Title: "desk", Key: testKey, ReadOnly: true}},
 		{"bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHSigning, Title: "signing", Key: testKey}},
-		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://x.com/bob"}},
-		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://bob.example"}},
-		{"bob", orgdomain.SocialAccountRemoved{Login: "bob", URL: "https://x.com/bob"}},
+		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"https://x.com/bob"}}},
+		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URLs: []string{"https://bob.example"}}},
+		{"bob", orgdomain.SocialAccountRemoved{Login: "bob", URLs: []string{"https://x.com/bob"}}},
 		{"alice", orgdomain.UserFollowed{Login: "alice", Target: "bob"}},
 	}
 }

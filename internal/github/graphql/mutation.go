@@ -143,6 +143,8 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"unfollowUser":         {auth.BotRefused, nil},
 	"followOrganization":   {auth.BotRefused, nil},
 	"unfollowOrganization": {auth.BotRefused, nil},
+	// Card 080: a user's own status; a bot has none.
+	"changeUserStatus": {auth.BotRefused, nil},
 }
 
 var (

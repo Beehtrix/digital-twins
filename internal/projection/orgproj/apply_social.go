@@ -42,10 +42,22 @@ func applySSHKeyRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p org
 }
 
 func applySocialAccountAdded(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.SocialAccountAdded) error {
-	return execOne(ctx, tx, `INSERT INTO social_accounts (user_id, url, url_key, seq) VALUES (`+userByLogin+`, ?, ?, ?)`,
-		key(p.Login), p.URL, key(p.URL), ev.Seq)
+	// One event may add several (card 080), in the order given (ord).
+	for i, u := range p.URLs {
+		ord := ev.Seq*orgdomain.MaxSocialAccounts + int64(i)
+		if err := execOne(ctx, tx, `INSERT INTO social_accounts (user_id, url, url_key, seq, ord) VALUES (`+userByLogin+`, ?, ?, ?, ?)`,
+			key(p.Login), u, key(u), ev.Seq, ord); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func applySocialAccountRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.SocialAccountRemoved) error {
-	return execOne(ctx, tx, `DELETE FROM social_accounts WHERE user_id = `+userByLogin+` AND url_key = ?`, key(p.Login), key(p.URL))
+	for _, u := range p.URLs {
+		if err := execOne(ctx, tx, `DELETE FROM social_accounts WHERE user_id = `+userByLogin+` AND url_key = ?`, key(p.Login), key(u)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

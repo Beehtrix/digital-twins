@@ -114,25 +114,32 @@ func (s *service) writeGate(x *exchange, v auth.Viewer) error {
 // checks it, and the projection has applied it when command returns, so the
 // operation answers with a read. A refusal is answered through r.
 func (s *service) command(x *exchange, v auth.Viewer, p eventlog.Payload, r refusals) error {
+	_, err := s.commandEvent(x, v, p, r)
+	return err
+}
+
+// commandEvent is command, with the event appended: for a write whose
+// answer reads back what the event made by its ID (a key's is the event's).
+func (s *service) commandEvent(x *exchange, v auth.Viewer, p eventlog.Payload, r refusals) (eventlog.Event, error) {
 	if !x.writeGated {
-		return fmt.Errorf("%w: %s", errUngated, x.op.id)
+		return eventlog.Event{}, fmt.Errorf("%w: %s", errUngated, x.op.id)
 	}
 	c := x.cred // the event names the token's installation (Writer)
 	if c.Viewer != v {
 		c = auth.Credential{Viewer: v}
 	}
-	_, err := s.writer.Append(c, p)
+	ev, err := s.writer.Append(c, p)
 	if err == nil {
-		return nil
+		return ev, nil
 	}
 	k := orgdomain.RefusalOf(err)
 	if k == orgdomain.NotRefused {
-		return fmt.Errorf("write: %w", err)
+		return eventlog.Event{}, fmt.Errorf("write: %w", err)
 	}
 	if answer := r.answer(k); answer != nil {
-		return answer()
+		return eventlog.Event{}, answer()
 	}
-	return fmt.Errorf("%w: %s: %w", errUnmapped, x.op.id, err)
+	return eventlog.Event{}, fmt.Errorf("%w: %s: %w", errUnmapped, x.op.id, err)
 }
 
 // requireScope is GitHub's answer when the caller's classic token lacks a
@@ -173,7 +180,9 @@ func (x *exchange) validationFailed(message string, errs ...fieldError) error {
 // application/x-www-form-urlencoded, and GitHub's docs' curl examples work),
 // where ogen would refuse anything else.
 func jsonBody(r *http.Request) {
-	if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodDelete {
+	// A DELETE may have a body too (DELETE /user/social_accounts, card
+	// 080); one whose operation takes none ignores the type.
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
 		return
 	}
 	if ct, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err == nil && ct == "application/json" {

@@ -44,7 +44,8 @@ func fieldPermissions(coord string) auth.Permissions {
 		return needPulls
 	case "Repository.labels":
 		return needIssuesOrPulls
-	case "Organization.membersWithRole", "Organization.pendingMembers", "Organization.teams", "Organization.team":
+	case "Organization.membersWithRole", "Organization.pendingMembers", "Organization.teams", "Organization.team",
+		"Organization.memberStatuses": // card 080: its members' statuses, as membersWithRole
 		return needMembers
 	}
 	return nil

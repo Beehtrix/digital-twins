@@ -79,16 +79,16 @@ func strangers() []string { return []string{"kijido", "chassidysteerbat"} }
 // /users, GET /user/{account_id} and GET /organizations read all of GitHub,
 // so the lab tells the accounts they page through (card 067) as public,
 // fixed records, and no more: GitHub's first three users, mojombo's profile
-// as GET /user/1 showed it, and the two strangers between the personas. It
-// tells none of their histories, so mojombo's 66 public repositories, 62
-// gists and 25155 followers are declared, not told. GitHub's first
-// organisations are told as the harness's, with no members, in 2008 (their
-// created_at isn't in the recording; GitHub's organisations began in 2010,
-// but only their order matters here, after its first users and before the
-// lab's own organisation).
+// as GET /user/1 showed it (told in the setup: mojomboProfile), and the two
+// strangers between the personas. It tells none of their histories, so
+// mojombo's 66 public repositories, 62 gists and 25155 followers are
+// declared, not told. GitHub's first organisations are told as the
+// harness's, with no members, in 2008 (their created_at isn't in the
+// recording; GitHub's organisations began in 2010, but only their order
+// matters here, after its first users and before the lab's own
+// organisation).
 func orgUsers() []act {
-	s := func(v string) *string { return &v }
-	created, updated := mojomboTimes()
+	created, _ := mojomboTimes()
 	first := firstUsers()
 	return []act{
 		{created, func(w *story.World) {
@@ -102,12 +102,6 @@ func orgUsers() []act {
 				w.Do(orgdomain.HarnessActor, orgdomain.OrgCreated{Login: o.login, Description: o.description})
 			}
 		}},
-		{updated, func(w *story.World) {
-			w.Do(first[0], orgdomain.UserProfileChanged{
-				Login: first[0], Company: s("@chatterbugapp, @redwoodjs, @preston-werner-ventures "),
-				Blog: s("http://tom.preston-werner.com"), Location: s("San Francisco"), TwitterUsername: s("mojombo"),
-			})
-		}},
 		// Alpha signed up at 12:05:57 (the setup); this chapter comes after
 		// the setup, so within the second these follow.
 		{on(28, 12, 5, 57), func(w *story.World) {
@@ -116,4 +110,20 @@ func orgUsers() []act {
 			}
 		}},
 	}
+}
+
+// mojomboProfile is mojombo's profile as GET /user/1 showed it, set at his
+// updated_at. It is told in the setup, not orgUsers' chapter: since card 080
+// the twin makes user_profile_changed itself (PATCH /user), so an org-users
+// act of it alone would be left out of that replay (lab.Plan.Without), and
+// no recorded write makes it: GitHub's own history, like the setup.
+func mojomboProfile() []act {
+	s := func(v string) *string { return &v }
+	_, updated := mojomboTimes()
+	return []act{{updated, func(w *story.World) {
+		w.Do(firstUsers()[0], orgdomain.UserProfileChanged{
+			Login: firstUsers()[0], Company: s("@chatterbugapp, @redwoodjs, @preston-werner-ventures "),
+			Blog: s("http://tom.preston-werner.com"), Location: s("San Francisco"), TwitterUsername: s("mojombo"),
+		})
+	}}}
 }

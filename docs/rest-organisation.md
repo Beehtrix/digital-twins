@@ -317,6 +317,21 @@ Card 079, in [`service_social_write.go`](../internal/github/rest/service_social_
 
 All six: 401 anonymous, 403 "Resource not accessible by integration" for an App's bot or installation token (`botWrites`: a user's own), and 404 for a repository the viewer can't read, a user that isn't one, or a token without the scope. A star, a watch or a follow a block refuses (`ErrBlocked`: the repository's owner, or the user, has blocked the viewer) is 403 "Forbidden"; unstarring and dropping a subscription stay allowed. `X-Accepted-OAuth-Scopes` is believed to be the reads': `public_repo, repo` on the star writes (the starred check's, captured), `notifications, repo` on the subscription writes (the subscription read's, captured), and `user, user:follow` on the follows (GitHub's docs name `user:follow`). A star bumps the repository's `updated_at` (card 069's rule, believed); a subscription and a follow bump nothing. `TestSocialWritesReadBackAcrossAPIs` (agreement) sends all six and GraphQL's seven and compares the star, watch and follow entities after each.
 
+## Profile writes
+
+Card 080's eight writes, in [`service_profile_write.go`](../internal/github/rest/service_profile_write.go): the viewer's own profile, keys and social accounts, through the write gate (`selfWriter`: an App's bot is refused, an anonymous viewer 401, a token without the scope 404). All believed from GitHub's docs: nothing recorded them, until `org-writes.sh`'s profile block runs (written, not yet run: card 080 was written on a machine without the test org).
+
+| Operation | Event | Answers |
+| --- | --- | --- |
+| `PATCH /user` (`user`) | `UserProfileChanged` with only the fields that differ | 200 with the viewer as `GET /user` shows it (`private-user`). `twitter_username: null` clears it. A public `email` must be one of the viewer's verified addresses, else 422 "Validation Failed" (`custom`, `email`). Nothing that differs appends nothing |
+| `PATCH /user/email/visibility` (`user`) | `UserEmailVisibilitySet` on the primary address | 200 with the viewer's addresses, as `GET /user/emails`. The same visibility appends nothing; no primary address is a 422 |
+| `POST /user/keys` (`write:public_key` or `admin:public_key`), `POST /user/ssh_signing_keys` (`write:ssh_signing_key` or `admin:ssh_signing_key`) | `SSHKeyAdded` | 201 with the key as `GET /user/keys/{id}` shows it, its URL in `Location`. 422 "Validation Failed" for a key that isn't OpenSSH public key format, or one in use for the same purpose on any account ("key is already in use"), `resource` `PublicKey` or `SshSigningKey`. No `title` is 501 (GitHub fills one in a way not known). The spec's `pattern` on `key` is stripped at gen time, so the handler's 422 answers a malformed key, not ogen's 400 |
+| `DELETE /user/keys/{key_id}` (`admin:public_key`), `DELETE /user/ssh_signing_keys/{id}` (`admin:ssh_signing_key`) | `SSHKeyRemoved` | 204. Another's key, a key of the other kind, or none is a 404 |
+| `POST /user/social_accounts` (`user`) | `SocialAccountAdded`, every URL in one event | 201 with the accounts added, as the lists show them. 422 for a URL linked already, a list naming one twice, or more than four in all |
+| `DELETE /user/social_accounts` (`user`, a JSON body) | `SocialAccountRemoved`, every URL in one event | 204. 422 for a URL that isn't linked (believed: the docs name no answer) |
+
+Each write's own `updated_at` bumps are as before (card 068: keys none, social accounts the user's; the profile the user's); the email visibility bumps nothing (believed). `TestProfileWritesReadBackAcrossAPIs` (agreement) sends all eight and compares the user, viewer, public key and social account entities after each.
+
 ## Search
 
 Card 071: `GET /search/users` and `GET /search/repositories` (`service_search.go`), both versions, read with `internal/github/search`'s syntax from the projection (`orgproj.SearchableRepos` and `SearchableAccounts`: every repository the viewer can read and every user and organisation, filtered in Go). GraphQL's `Query.search` is outside milestone 1. `org-users` captured five searches per persona in both versions (`ghtwin in:login`, `ghtwin-alpha`, `org:ghtwin-lab`, `org:ghtwin-lab sandbox` and no `q`), and two anonymously.

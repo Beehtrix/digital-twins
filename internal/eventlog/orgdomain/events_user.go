@@ -70,4 +70,14 @@ func (p UserEmailSet) check(d *Domain, ev eventlog.Event) error {
 	return nil
 }
 
-func (UserEmailSet) apply(*Domain, eventlog.Event) {}
+// apply keeps the user's primary address (card 080: its visibility is set
+// by UserEmailVisibilitySet): a new primary replaces it, and telling it
+// again as not primary leaves the user with none.
+func (p UserEmailSet) apply(d *Domain, _ eventlog.Event) {
+	switch {
+	case p.Primary:
+		d.primaries[fold(p.Login)] = fold(p.Email)
+	case d.primaries[fold(p.Login)] == fold(p.Email):
+		delete(d.primaries, fold(p.Login))
+	}
+}
