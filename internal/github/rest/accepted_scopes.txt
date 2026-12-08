@@ -174,3 +174,17 @@ apps/get-by-slug                               |                                
 # sets it). No 404 was captured.
 search/users                                   |                                          | -
 search/repos                                   |                                          | -
+# Membership and invitation writes (card 076): believed, none recorded
+# (org-writes.sh records them). An owner's writes accept the organisation's
+# write scopes; accepting is believed to accept what reading the viewer's own
+# membership does.
+orgs/create-invitation                         | admin:org, write:org                     | -
+orgs/cancel-invitation                         | admin:org, write:org                     | -
+orgs/set-membership-for-user                   | admin:org, write:org                     | -
+orgs/remove-membership-for-user                | admin:org, write:org                     | -
+orgs/remove-member                             | admin:org, write:org                     | -
+orgs/remove-outside-collaborator               | admin:org, write:org                     | -
+orgs/convert-member-to-outside-collaborator    | admin:org, write:org                     | -
+orgs/update-membership-for-authenticated-user  | admin:org, read:org, repo, user, write:org | -
+orgs/set-public-membership-for-authenticated-user | admin:org, write:org                  | -
+orgs/remove-public-membership-for-authenticated-user | admin:org, write:org               | -

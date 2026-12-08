@@ -37,6 +37,7 @@ func applyUserBlocked(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgd
 		{`DELETE FROM repo_invitations WHERE inviter_id = ` + userID + ` AND repo_id IN (` + ownRepos + `)`, []any{key(p.User), key(p.Blocker)}},
 		// An organisation's pending invitation to join; a user has no
 		// members, so this matches nothing for a user's block.
+		{`DELETE FROM org_invitations WHERE org_id = ` + blocker + ` AND invitee_id = ` + userID, []any{key(p.Blocker), key(p.User)}},
 		{`DELETE FROM memberships WHERE org_id = ` + blocker + ` AND user_id = ` + userID + ` AND state = 'pending'`, []any{key(p.Blocker), key(p.User)}},
 		// The blocked user's follow of the blocker (card 068,
 		// orgdomain.UserBlocked).

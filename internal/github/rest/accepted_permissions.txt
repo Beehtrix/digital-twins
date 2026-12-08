@@ -148,3 +148,15 @@ repos/decline-invitation-for-authenticated-user | allows_permissionless_access=t
 # the repositories it can read, as on every list.
 search/users                                   | allows_permissionless_access=true
 search/repos                                   | allows_permissionless_access=true
+# Membership and invitation writes (card 076): an organisation's members
+# permission; a user's own membership (accepting, its visibility) needs none.
+orgs/create-invitation                         | members=write
+orgs/cancel-invitation                         | members=write
+orgs/set-membership-for-user                   | members=write
+orgs/remove-membership-for-user                | members=write
+orgs/remove-member                             | members=write
+orgs/remove-outside-collaborator               | members=write
+orgs/convert-member-to-outside-collaborator    | members=write
+orgs/update-membership-for-authenticated-user  | allows_permissionless_access=true
+orgs/set-public-membership-for-authenticated-user | allows_permissionless_access=true
+orgs/remove-public-membership-for-authenticated-user | allows_permissionless_access=true

@@ -53,6 +53,9 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.updateOrganizationAllowPrivateRepositoryForkingSetting": {scopeAdminOrg},
 		// believed (card 074): what REST's replace-all-topics accepts.
 		"Mutation.updateTopics": repoScopes,
+		// believed (card 076): REST's membership writes' write:org, which
+		// admin:org includes.
+		"Mutation.removeOutsideCollaborator": {"write:org"},
 	}
 }
 

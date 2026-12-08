@@ -175,7 +175,8 @@ func Base() *story.World {
 // tellAccounts tells what came after the pulls, in the order the cards added
 // it, each after the last so the IDs before stay put: two-factor states,
 // profiles, teams (card 070), follows, keys and social accounts (card 068),
-// stars and watches (card 069), and topics (card 074).
+// stars and watches (card 069), topics (card 074), and the invitation
+// lifetime (card 076).
 func tellAccounts(w *story.World, acme *story.Org) {
 	tellTwoFactor(w)
 	tellProfiles(w)
@@ -183,6 +184,18 @@ func tellAccounts(w *story.World, acme *story.Org) {
 	tellSocial(w)
 	tellStars(w)
 	tellTopics(w)
+	tellInvitationLifetime(w)
+}
+
+// tellInvitationLifetime has the harness keep invitations from expiring
+// (card 076). Carol's invitation is from April 2025, and GitHub's expire
+// after seven days, so at the clocks the tests and the lab run at she would
+// have failed; the base world wants her pending. A test that wants expiry
+// sets a lifetime through /_twin/limits. Told last so the IDs before stay
+// put.
+func tellInvitationLifetime(w *story.World) {
+	never := 0
+	w.Do(orgdomain.HarnessActor, orgdomain.InvitationLimitsSet{Lifetime: &never})
 }
 
 // tellTopics gives frank's repositories topics (card 074), so the APIs have

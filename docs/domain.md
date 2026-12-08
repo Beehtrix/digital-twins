@@ -255,11 +255,17 @@ Membership is concealed (private) by default, so `orgs/ghtwin-lab/public_members
 
 | Event | Actor | Effect |
 | --- | --- | --- |
-| Member invited (with role) | Owner | Creates a `pending` membership and an invitation |
-| Invitation accepted | The invitee | Becomes `active`. The twin seeds this directly |
-| Role set | Owner | `admin` or `member` |
+| Member invited (with role, teams) | Owner | Creates a `pending` membership and an invitation, to a user or to an email address (which no API accepts). The teams are where the invitee goes on accepting. A live invitation can't be made twice; an expired one may be made again, renewing it |
+| Invitation accepted | The invitee | Becomes `active` and joins the invitation's teams that still exist. Refused once the invitation has expired |
+| Invitation cancelled | Owner | Removes the invitation and the pending membership (card 076) |
+| Role set | Owner | `admin` or `member`. The last owner can't step down |
 | Membership publicised or concealed | The member (believed: only their own) | Changes `public_members` |
-| Member removed | Owner, or the member leaving | Removes the membership. Whether their direct grants survive, as outside-collaborator grants, is open |
+| Member removed | Owner, or the member leaving | Removes the membership, a pending one's invitation, and their team memberships. Their direct grants survive, so they are an outside collaborator (card 076, believed: GitHub's description says they lose "access to the organization's repositories" through the organisation) |
+| Member converted to an outside collaborator | Owner | What their teams gave them on each of the organisation's repositories becomes a direct grant (unless a direct one is higher); then removed as above (card 076) |
+| Outside collaborator removed | Owner | Takes every grant and pending repository invitation the user has on the organisation's repositories, and their stars of the private ones. Refused for an active member (card 076) |
+| Invitation limits set | The harness | The invitation rate limit and lifetime ([rate limits](rate-limits.md#organisation-invitations)) |
+
+An invitation expires `OrgInvitationLifetime` (7 days) after it was made, a rule on the clock with the lifetime in force read when asked: it then leaves the pending list for `failed_invitations`, and its invitee has no membership. Removing or converting a user who has forks of the organisation's private repositories isn't modelled (GitHub deletes the forks). `billing_manager` and reinstating a former member aren't modelled.
 
 **Derived state.** Whether a user is an org member, an owner, or neither; the set of public members; `hasTwoFactorEnabled`, from the user's two-factor method (visible to owners only, null otherwise, per the schema description).
 
@@ -298,7 +304,7 @@ An organisation or a user blocking a user (card 078, `orgdomain.UserBlocked` and
 - Follows: done in card 068 (above). Card 079's follow write answers the refusal.
 - Stars and watches: done in card 069 (above). Card 079's star and watch writes answer the refusal.
 - Milestone 2 (issues and comments) and milestone 4 (pull requests): a blocked user can't open issues or pull requests, comment, react or be assigned in the blocker's repositories (an organisation's, or a user's own), and their assignments there are removed with the block. GraphQL's `UserBlockedEvent` (an issue timeline item) belongs to milestone 2.
-- Organisation invitations with teams (card 076): `member_invited` already refuses a blocked invitee with `ErrBlocked`; the REST handler maps it to a 422, as `repos/add-collaborator` does (card 075), and a team maintainer adding a non-member (which invites them) is refused the same way. Team grants (card 070) need no rule of their own: a team's members are active members, whom an organisation can't block.
+- Organisation invitations with teams: `member_invited` refuses a blocked invitee with `ErrBlocked`; `orgs/create-invitation` maps it to a 422, as `repos/add-collaborator` does (card 076), and a team maintainer adding a non-member (which invites them, card 077) is to be refused the same way. A block deletes the blocked user's invitation with its teams. Team grants (card 070) need no rule of their own: a team's members are active members, whom an organisation can't block.
 - Not modelled: interaction limits, a block's duration (REST's `block-user` takes none), and the hiding of a blocked user's existing comments.
 
 ### Repository permissions
@@ -402,7 +408,7 @@ Card 070. A team belongs to one organisation and groups its members; it may have
 | Child teams | `Team.childTeams(immediateOnly)`, `ancestors`, `parentTeam` | `GET .../teams` |
 | The viewer's teams | `organization.teams(userLogins: [viewer])` per organisation | `GET /user/teams` |
 | A repository's teams | each team's `repositories` | `GET /repos/{owner}/{repo}/teams` |
-| Pending invitations | not served | `GET .../invitations`, `GET /orgs/{org}/invitations/{id}/teams`: empty until card 076 |
+| Pending invitations | not served | `GET .../invitations` (the organisation's pending invitations that add their invitee to the team), `GET /orgs/{org}/invitations/{id}/teams` (card 076) |
 
 ### Visibility matrix
 

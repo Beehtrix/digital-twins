@@ -88,8 +88,8 @@ func (s *service) OrgsListForUser(ctx context.Context, params oas.OrgsListForUse
 
 // OrgsListFailedInvitations is GET /orgs/{org}/failed_invitations: owner
 // only, 403 to anyone else signed in (captured 2026-12-03, org-users: two
-// members and a pending invitee). Nothing in the model makes an invitation
-// fail yet (card 076), so an owner gets [].
+// members and a pending invitee). An invitation fails when it expires
+// (orgdomain.OrgInvitationLifetime, card 076; believed).
 func (s *service) OrgsListFailedInvitations(ctx context.Context, params oas.OrgsListFailedInvitationsParams) (oas.OrgsListFailedInvitationsRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	if err := x.requireAuth(v, genericDocs); err != nil {
@@ -99,13 +99,22 @@ func (s *service) OrgsListFailedInvitations(ctx context.Context, params oas.Orgs
 	if err != nil {
 		return nil, err
 	}
-	if _, err := x.paginate(params.PerPage.Value, params.Page.Value); err != nil {
+	p, err := x.paginate(params.PerPage.Value, params.Page.Value)
+	if err != nil {
 		return nil, err
 	}
-	if !o.ViewerIsOwner {
+	page, err := s.reader.FailedInvitations(ctx, v, params.Org, p.args())
+	switch {
+	case errors.Is(err, orgproj.ErrForbidden):
 		return nil, x.fail(http.StatusForbidden, "You must be an admin to view organization failed invitations.")
+	case err != nil:
+		return nil, fmt.Errorf("failed invitations: %w", err)
 	}
-	return &oas.OrgsListFailedInvitationsOKHeaders{Response: []oas.OrganizationInvitation{}}, nil
+	items, err := x.invitations(o, page.Items)
+	if err != nil {
+		return nil, err
+	}
+	return &oas.OrgsListFailedInvitationsOKHeaders{Link: optLink(x.link(orgPath(o, "/failed_invitations"), p, page.Total)), Response: items}, nil
 }
 
 // OrgsListOrgRoles is GET /orgs/{org}/organization-roles: the predefined

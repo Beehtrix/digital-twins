@@ -89,6 +89,10 @@ type OrgsBlockUserRes interface {
 	orgsBlockUserRes()
 }
 
+type OrgsCancelInvitationRes interface {
+	orgsCancelInvitationRes()
+}
+
 type OrgsCheckBlockedUserRes interface {
 	orgsCheckBlockedUserRes()
 }
@@ -99,6 +103,14 @@ type OrgsCheckMembershipForUserRes interface {
 
 type OrgsCheckPublicMembershipForUserRes interface {
 	orgsCheckPublicMembershipForUserRes()
+}
+
+type OrgsConvertMemberToOutsideCollaboratorRes interface {
+	orgsConvertMemberToOutsideCollaboratorRes()
+}
+
+type OrgsCreateInvitationRes interface {
+	orgsCreateInvitationRes()
 }
 
 type OrgsGetMembershipForAuthenticatedUserRes interface {
@@ -147,6 +159,30 @@ type OrgsListPendingInvitationsRes interface {
 
 type OrgsListRes interface {
 	orgsListRes()
+}
+
+type OrgsRemoveMemberRes interface {
+	orgsRemoveMemberRes()
+}
+
+type OrgsRemoveMembershipForUserRes interface {
+	orgsRemoveMembershipForUserRes()
+}
+
+type OrgsRemoveOutsideCollaboratorRes interface {
+	orgsRemoveOutsideCollaboratorRes()
+}
+
+type OrgsSetMembershipForUserRes interface {
+	orgsSetMembershipForUserRes()
+}
+
+type OrgsSetPublicMembershipForAuthenticatedUserRes interface {
+	orgsSetPublicMembershipForAuthenticatedUserRes()
+}
+
+type OrgsUpdateMembershipForAuthenticatedUserRes interface {
+	orgsUpdateMembershipForAuthenticatedUserRes()
 }
 
 type OrgsUpdateRes interface {

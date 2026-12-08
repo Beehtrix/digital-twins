@@ -57,7 +57,7 @@ The 114 unimplemented REST operations are split exactly across 064 to 081, and t
 | [073](../ready/073-settings-writes.md) | Repository and organisation settings writes, 6 mutations | 066, 072 | yes, to record |
 | [074](../done/074-topics.md) | Topics | 072 | yes, to record the write |
 | [075](../ready/075-collaborator-writes.md) | Collaborator and repository invitation writes | 072 | for 2 operations and `2026-03-10` |
-| [076](../ready/076-membership-writes.md) | Membership and invitation writes, the invitation rate limit | 065, 075 | yes (the 50/24 h limit) |
+| [076](../done/076-membership-writes.md) | Membership and invitation writes, the invitation rate limit | 065, 075 | yes (the 50/24 h limit) |
 | [077](../ready/077-teams-writes.md) | Team writes, 2 mutations | 070, 072 | yes, to record |
 | [078](../ready/078-blocks.md) | Blocks, reads and writes | 072 | yes, for the writes |
 | [079](../ready/079-social-writes.md) | Star, watch and follow writes, 7 mutations | 068, 069, 072 | yes, to record |

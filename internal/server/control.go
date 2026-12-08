@@ -31,6 +31,8 @@ import (
 //	DELETE /_twin/faults  clear the rules (a faults_cleared event)
 //	GET  /_twin/consistency  the consistency settings in force
 //	POST /_twin/consistency  change them (a consistency_set event)
+//	GET  /_twin/limits    GitHub's limits the harness sets (card 076)
+//	POST /_twin/limits    change them (an invitation_limits_set event)
 //
 // Every write is the same as a seed line or, later, an API write: it goes
 // through twin.Append or the log's clock methods.
@@ -46,6 +48,7 @@ func (c *control) routes() map[string]map[string]http.HandlerFunc {
 		"/_twin/dropped":     {http.MethodGet: c.dropped},
 		"/_twin/faults":      {http.MethodGet: c.faults, http.MethodPost: c.scriptFault, http.MethodDelete: c.clearFaults},
 		"/_twin/consistency": {http.MethodGet: c.consistency, http.MethodPost: c.setConsistency},
+		"/_twin/limits":      {http.MethodGet: c.limits, http.MethodPost: c.setLimits},
 	}
 }
 

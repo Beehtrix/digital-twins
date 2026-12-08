@@ -71,7 +71,10 @@ Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields 
 | `ssh_keys` | SSH authentication and signing keys | ID is the adding event's; `use`, `title`, `key` (type and blob, no comment), `read_only`, `created_at`. The fingerprint is derived (card 068) |
 | `social_accounts` | A user's social accounts | `seq` keeps the order added, `url_key` the lowercase lookup; the provider is derived from the URL (card 068) |
 | `orgs` | Organisation settings, plan, counts | Counts and `filled_seats` are derived |
-| `memberships` | Members and pending invitations | `role`, `state`, `public`. Sort by user ID. A pending invitation also has its ID (the event's sequence), time and inviter, for REST's invitations list |
+| `memberships` | Members and pending invitees | `role`, `state`, `public`. Sort by user ID. A pending one's invitation is its `org_invitations` row; one whose invitation has expired is no membership to any read (`liveMembership`) |
+| `org_invitations`, `org_invitation_teams` | An organisation's invitations, to a user or an email address, and the teams each adds its invitee to (card 076, `schema_invitation.go`) | The ID is the event's sequence, `created_at` its time, the inviter its actor. Accepting or cancelling deletes the row; expiry is computed at the read clock from the lifetime in force (`invitationLive`), so a failed invitation stays until cancelled or made again |
+| `cancelled_org_invitations` | The IDs of cancelled organisation invitations | So a second cancel is the captured 204, not a 404 |
+| `invitation_changes`, `invitation_settings` | When each invitation or role change stops counting against the rate limit (24 hours on), and the harness's rate limit and lifetime (card 076) | Counted at read time against the read clock (`InvitationBudget`) |
 | `repos` | Repositories | Indexed for the listing sorts, each ending in the ID tie-break |
 | `collaborations` | Direct grants | An outside collaborator is one whose user has no active membership |
 | `repo_invitations` | Pending repository invitations (card 036) | Accepting moves the row into `collaborations`; `expired` is computed at the read clock |

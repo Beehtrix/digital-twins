@@ -285,7 +285,7 @@ var (
 )
 
 func bumpCases() []bumpCase {
-	return slices.Concat(pullCases(), commentCases(), pendingCases(), repoCases(), orgCases(), teamCases())
+	return slices.Concat(pullCases(), commentCases(), pendingCases(), repoCases(), orgCases(), membershipBumpCases(), teamCases())
 }
 
 // pullCases are what is done to a pull request itself, and pushes.
@@ -503,5 +503,29 @@ func orgCases() []bumpCase {
 		{name: "token revoked", typ: "token_revoked", event: fixed(`{"actor":"twin","type":"token_revoked","payload":{"token":"fake-token-zed"}}`), want: nothing},
 		// Last, as later cases would need the repository.
 		{name: "repository deleted", typ: "repo_deleted", event: fixed(`{"actor":"owen","type":"repo_deleted","payload":{"repo":"acme/web"}}`), want: nothing},
+	}
+}
+
+// membershipBumpCases are card 076's: zed (whom orgCases removed) invited
+// and the invitation cancelled, then a member converted to an outside
+// collaborator and removed as one, and the harness's limits. None moves an
+// updatedAt (believed, as the other membership causes).
+func membershipBumpCases() []bumpCase {
+	return []bumpCase{
+		// An invitation cancelled, a member converted to an
+		// outside collaborator and removed as one, and the harness's limits
+		// move no updatedAt (believed, as the other membership causes).
+		{name: "organisation invitation cancelled", typ: "org_invitation_cancelled",
+			setup: `{"actor":"owen","type":"member_invited","payload":{"org":"acme","invitee":"zed","role":"member"}}`,
+			event: fixed(`{"actor":"owen","type":"org_invitation_cancelled","payload":{"org":"acme","invitee":"zed"}}`), want: nothing},
+		{name: "member converted to outside collaborator", typ: "member_converted_to_outside_collaborator",
+			setup: `{"actor":"owen","type":"member_invited","payload":{"org":"acme","invitee":"zed","role":"member"}}
+{"actor":"zed","type":"invitation_accepted","payload":{"org":"acme","invitee":"zed"}}
+{"actor":"owen","type":"collaborator_added","payload":{"repo":"acme/api","user":"zed","permission":"write"}}`,
+			event: fixed(`{"actor":"owen","type":"member_converted_to_outside_collaborator","payload":{"org":"acme","member":"zed"}}`), want: nothing},
+		{name: "outside collaborator removed", typ: "outside_collaborator_removed",
+			event: fixed(`{"actor":"owen","type":"outside_collaborator_removed","payload":{"org":"acme","user":"zed"}}`), want: nothing},
+		{name: "invitation limits set", typ: "invitation_limits_set",
+			event: fixed(`{"actor":"twin","type":"invitation_limits_set","payload":{"rate_limit":50}}`), want: nothing},
 	}
 }

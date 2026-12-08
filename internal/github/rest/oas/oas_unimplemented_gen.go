@@ -514,6 +514,20 @@ func (UnimplementedHandler) OrgsBlockUser(ctx context.Context, params OrgsBlockU
 	return r, ht.ErrNotImplemented
 }
 
+// OrgsCancelInvitation implements orgs/cancel-invitation operation.
+//
+// Cancel an organization invitation. In order to cancel an organization invitation, the authenticated
+// user must be an organization owner.
+//
+// This endpoint triggers [notifications].
+//
+// DELETE /orgs/{org}/invitations/{invitation_id}
+//
+// [notifications]: https://docs.github.com/github/managing-subscriptions-and-notifications-on-github/about-notifications
+func (UnimplementedHandler) OrgsCancelInvitation(ctx context.Context, params OrgsCancelInvitationParams) (r OrgsCancelInvitationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // OrgsCheckBlockedUser implements orgs/check-blocked-user operation.
 //
 // Returns a 204 if the given user is blocked by the given organization. Returns a 404 if the
@@ -539,6 +553,41 @@ func (UnimplementedHandler) OrgsCheckMembershipForUser(ctx context.Context, para
 //
 // GET /orgs/{org}/public_members/{username}
 func (UnimplementedHandler) OrgsCheckPublicMembershipForUser(ctx context.Context, params OrgsCheckPublicMembershipForUserParams) (r OrgsCheckPublicMembershipForUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsConvertMemberToOutsideCollaborator implements orgs/convert-member-to-outside-collaborator operation.
+//
+// When an organization member is converted to an outside collaborator, they'll only have access to the
+// repositories that their current team membership allows. The user will no longer be a member of the
+// organization. For more information, see
+// "[Converting an organization member to an outside collaborator]". Converting an organization member
+// to an outside collaborator may be restricted by enterprise administrators. For more information, see
+// "[Enforcing repository management policies in your enterprise].".
+//
+// PUT /orgs/{org}/outside_collaborators/{username}
+//
+// [Converting an organization member to an outside collaborator]: https://docs.github.com/articles/converting-an-organization-member-to-an-outside-collaborator/
+// [Enforcing repository management policies in your enterprise]: https://docs.github.com/admin/policies/enforcing-policies-for-your-enterprise/enforcing-repository-management-policies-in-your-enterprise#enforcing-a-policy-for-inviting-outside-collaborators-to-repositories
+func (UnimplementedHandler) OrgsConvertMemberToOutsideCollaborator(ctx context.Context, req OptOrgsConvertMemberToOutsideCollaboratorReq, params OrgsConvertMemberToOutsideCollaboratorParams) (r OrgsConvertMemberToOutsideCollaboratorRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsCreateInvitation implements orgs/create-invitation operation.
+//
+// Invite people to an organization by using their GitHub user ID or their email address. In order to
+// create invitations in an organization, the authenticated user must be an organization owner.
+//
+// This endpoint triggers [notifications]. Creating content too quickly using this endpoint may result
+// in secondary rate limiting. For more information, see "[Rate limits for the API]" and
+// "[Best practices for using the REST API].".
+//
+// POST /orgs/{org}/invitations
+//
+// [notifications]: https://docs.github.com/github/managing-subscriptions-and-notifications-on-github/about-notifications
+// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+func (UnimplementedHandler) OrgsCreateInvitation(ctx context.Context, req OptOrgsCreateInvitationReq, params OrgsCreateInvitationParams) (r OrgsCreateInvitationRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -774,6 +823,98 @@ func (UnimplementedHandler) OrgsListPublicMembers(ctx context.Context, params Or
 	return r, ht.ErrNotImplemented
 }
 
+// OrgsRemoveMember implements orgs/remove-member operation.
+//
+// Removing a user from this list will remove them from all teams and they will no longer have any
+// access to the organization's repositories.
+//
+//	[!NOTE] If a user has both direct membership in the organization as well as indirect membership via
+//	an enterprise team, only their direct membership will be removed. Their indirect membership via an
+//	enterprise team remains until the user is removed from the enterprise team.
+//
+// DELETE /orgs/{org}/members/{username}
+func (UnimplementedHandler) OrgsRemoveMember(ctx context.Context, params OrgsRemoveMemberParams) (r OrgsRemoveMemberRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsRemoveMembershipForUser implements orgs/remove-membership-for-user operation.
+//
+// In order to remove a user's membership with an organization, the authenticated user must be an
+// organization owner.
+//
+// If the specified user is an active member of the organization, this will remove them from the
+// organization. If the specified user has been invited to the organization, this will cancel their
+// invitation. The specified user will receive an email notification in both cases.
+//
+//	[!NOTE] If a user has both direct membership in the organization as well as indirect membership via
+//	an enterprise team, only their direct membership will be removed. Their indirect membership via an
+//	enterprise team remains until the user is removed from the enterprise team.
+//
+// DELETE /orgs/{org}/memberships/{username}
+func (UnimplementedHandler) OrgsRemoveMembershipForUser(ctx context.Context, params OrgsRemoveMembershipForUserParams) (r OrgsRemoveMembershipForUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsRemoveOutsideCollaborator implements orgs/remove-outside-collaborator operation.
+//
+// Removing a user from this list will remove them from all the organization's repositories.
+//
+// DELETE /orgs/{org}/outside_collaborators/{username}
+func (UnimplementedHandler) OrgsRemoveOutsideCollaborator(ctx context.Context, params OrgsRemoveOutsideCollaboratorParams) (r OrgsRemoveOutsideCollaboratorRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsRemovePublicMembershipForAuthenticatedUser implements orgs/remove-public-membership-for-authenticated-user operation.
+//
+// Removes the public membership for the authenticated user from the specified organization, unless
+// public visibility is enforced by default.
+//
+// DELETE /orgs/{org}/public_members/{username}
+func (UnimplementedHandler) OrgsRemovePublicMembershipForAuthenticatedUser(ctx context.Context, params OrgsRemovePublicMembershipForAuthenticatedUserParams) error {
+	return ht.ErrNotImplemented
+}
+
+// OrgsSetMembershipForUser implements orgs/set-membership-for-user operation.
+//
+// Only authenticated organization owners can add a member to the organization or update the member's
+// role.
+//
+//   - If the authenticated user is adding a member to the organization, the invited user will receive
+//     an email inviting them to the organization. The user's [membership status] will be `pending`
+//     until they accept the invitation.
+//   - Authenticated users can update a user's membership by passing the `role` parameter. If the
+//     authenticated user changes a member's role to `admin`, the affected user will receive an email
+//     notifying them that they've been made an organization owner. If the authenticated user changes an
+//     owner's role to `member`, no email will be sent.
+//
+// # Rate limits
+//
+// To prevent abuse, organization owners are limited to creating 50 organization invitations for an
+// organization within a 24 hour period. If the organization is more than one month old or on a paid
+// plan, the limit is 500 invitations per 24 hour period.
+//
+// PUT /orgs/{org}/memberships/{username}
+//
+// [membership status]: https://docs.github.com/rest/orgs/members#get-organization-membership-for-a-user
+func (UnimplementedHandler) OrgsSetMembershipForUser(ctx context.Context, req OptOrgsSetMembershipForUserReq, params OrgsSetMembershipForUserParams) (r OrgsSetMembershipForUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsSetPublicMembershipForAuthenticatedUser implements orgs/set-public-membership-for-authenticated-user operation.
+//
+// The user can publicize their own membership. (A user cannot publicize the membership for another
+// user.)
+//
+// Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more
+// information, see "[HTTP method].".
+//
+// PUT /orgs/{org}/public_members/{username}
+//
+// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+func (UnimplementedHandler) OrgsSetPublicMembershipForAuthenticatedUser(ctx context.Context, params OrgsSetPublicMembershipForAuthenticatedUserParams) (r OrgsSetPublicMembershipForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // OrgsUnblockUser implements orgs/unblock-user operation.
 //
 // Unblocks the given user on behalf of the specified organization.
@@ -809,6 +950,16 @@ func (UnimplementedHandler) OrgsUnblockUser(ctx context.Context, params OrgsUnbl
 // [code security configurations]: https://docs.github.com/rest/code-security/configurations#set-a-code-security-configuration-as-a-default-for-an-organization
 // [changelog]: https://github.blog/changelog/2024-07-09-sunsetting-security-settings-defaults-parameters-in-the-organizations-rest-api/
 func (UnimplementedHandler) OrgsUpdate(ctx context.Context, req OptOrgsUpdateReq, params OrgsUpdateParams) (r OrgsUpdateRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsUpdateMembershipForAuthenticatedUser implements orgs/update-membership-for-authenticated-user operation.
+//
+// Converts the authenticated user to an active member of the organization, if that user has a pending
+// invitation from the organization.
+//
+// PATCH /user/memberships/orgs/{org}
+func (UnimplementedHandler) OrgsUpdateMembershipForAuthenticatedUser(ctx context.Context, req *OrgsUpdateMembershipForAuthenticatedUserReq, params OrgsUpdateMembershipForAuthenticatedUserParams) (r OrgsUpdateMembershipForAuthenticatedUserRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

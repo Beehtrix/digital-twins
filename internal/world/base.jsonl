@@ -267,3 +267,4 @@
 {"seq":267,"at":"2025-06-03T10:31:03Z","actor":"frank","type":"repo_subscription_set","payload":{"repo":"frank/dotfiles","state":"subscribed"}}
 {"seq":268,"at":"2025-06-03T10:31:04Z","actor":"frank","type":"repo_topics_replaced","payload":{"repo":"frank/dotfiles","names":["dotfiles","shell"]}}
 {"seq":269,"at":"2025-06-03T10:31:05Z","actor":"frank","type":"repo_topics_replaced","payload":{"repo":"frank/notes","names":["notes"]}}
+{"seq":270,"at":"2025-06-03T10:31:06Z","actor":"twin","type":"invitation_limits_set","payload":{"lifetime":0}}

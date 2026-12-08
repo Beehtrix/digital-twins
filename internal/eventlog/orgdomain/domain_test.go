@@ -148,7 +148,28 @@ func story() []step {
 		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Ignored}},
 		{"alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
-	}, tokenSteps()...)
+	}, append(membershipSteps(), tokenSteps()...)...)
+}
+
+// membershipSteps are story's invitation and membership writes (card 076):
+// dave invited with a team and accepting, carol invited and cancelled, an
+// email invitation cancelled, dave converted to an outside collaborator (his
+// team's grant becoming direct) and then removed as one, and the harness's
+// invitation limit.
+func membershipSteps() []step {
+	return []step{
+		{"alice", orgdomain.TeamCreated{Org: "acme", Name: "Ops", Privacy: orgdomain.TeamClosed}},
+		{"alice", orgdomain.TeamRepoAdded{Org: "acme", Team: "ops", Repo: "acme/api", Permission: orgdomain.Maintain}},
+		{"alice", orgdomain.MemberInvited{Org: "acme", Invitee: "dave", Role: orgdomain.RoleMember, Teams: []string{"ops"}}},
+		{"dave", orgdomain.InvitationAccepted{Org: "acme", Invitee: "dave"}},
+		{"alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleAdmin}},
+		{"alice", orgdomain.OrgInvitationCancelled{Org: "acme", Invitee: "carol"}},
+		{"alice", orgdomain.MemberInvited{Org: "acme", Email: "erin@example.com", Role: orgdomain.RoleMember}},
+		{"alice", orgdomain.OrgInvitationCancelled{Org: "acme", Email: "erin@example.com"}},
+		{"alice", orgdomain.MemberConvertedToOutsideCollaborator{Org: "acme", Member: "dave"}},
+		{"alice", orgdomain.OutsideCollaboratorRemoved{Org: "acme", User: "dave"}},
+		{orgdomain.HarnessActor, orgdomain.InvitationLimitsSet{RateLimit: new(10), Lifetime: new(0)}},
+	}
 }
 
 // tokenSteps issue tokens, a user's, the harness's and a bot's, and revoke

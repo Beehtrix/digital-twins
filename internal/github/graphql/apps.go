@@ -18,8 +18,12 @@ import (
 // docs/graphql-organisation.md "Apps"). Believed, all of it: no capture has
 // an installation token.
 
-// levelRead is a permission's read level.
-const levelRead = "read"
+// Installation permission names and levels.
+const (
+	levelRead   = "read"
+	levelWrite  = "write"
+	permMembers = "members"
+)
 
 // fieldPermissions are the installation permissions a field needs, any one
 // set of which will do, as REST's accepted_permissions.txt has them for the
@@ -32,7 +36,7 @@ func fieldPermissions(coord string) auth.Permissions {
 	case "Repository.labels":
 		return auth.Permissions{{"issues": levelRead}, {"pull_requests": levelRead}}
 	case "Organization.membersWithRole", "Organization.pendingMembers", "Organization.teams", "Organization.team":
-		return auth.Permissions{{"members": levelRead}}
+		return auth.Permissions{{permMembers: levelRead}}
 	}
 	return nil
 }

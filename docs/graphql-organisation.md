@@ -75,7 +75,7 @@ Card 068's fields, all believed (no GraphQL capture asked for them; the agreemen
 
 `UserEmailMetadata` isn't served: only SAML and SCIM identities (`ExternalIdentity`, Enterprise Cloud) reach it.
 
-The organisation invitation types (`OrganizationInvitation`, `RepositoryInvitation`) aren't reachable from anything the twin serves: the schema reaches them only from `Team.invitations` (not served: card 076), enterprises, the audit log and SAML identities.
+The organisation invitation types (`OrganizationInvitation`, `RepositoryInvitation`) aren't reachable from anything the twin serves: the schema reaches them only from `Team.invitations` (not served: [backlog](../tasks/backlog/membership-write-extras.md)), enterprises, the audit log and SAML identities.
 
 ### Teams
 
@@ -150,6 +150,10 @@ The settings mutations (card 073), in [`mutation_settings.go`](../internal/githu
 Card 074, in [`resolver_topics.go`](../internal/github/graphql/resolver_topics.go). `Repository.repositoryTopics` is the repository's topics in the order given, paged by position (believed: as a pull request's labels; the list is at most 20). A `RepositoryTopic` has an `id` (`RT_`, in the repository, like the pull request domain's nodes), `url` and `resourcePath` (`/topics/<name>`, believed) and its `topic`; a `Topic` has an `id` (`TO_`) and a `name`, and `relatedTopics`, `repositories` and `stargazers` aren't served. Both resolve through `node(id:)`, a `RepositoryTopic` only for a viewer who can see its repository. `Query.topic(name:)` is GitHub's topic by name, lowercased, to any viewer, or null for a name no repository was ever given (believed). The twin's topics are only its world's, so GitHub's `topic(name: "github")`, a topic of repositories outside the lab, is declared in the replay (`causeOutsideTopics`, nothing to fix). `viewerCanUpdateTopics` is maintain on a repository that isn't archived, for a viewer past the write gate.
 
 `updateTopics` appends the same `RepoTopicsReplaced` as REST's PUT (the repository through `writableRepo`, the mutation-side lookup `adminRepo` uses, at maintain). Believed until `org-writes.sh`'s GraphQL block runs: names that aren't topics append nothing and come back in `invalidTopicNames`, with the repository as it is and no error; more than 20 is `UNPROCESSABLE` "A repository cannot have more than 20 topics."; below maintain `FORBIDDEN` "`login` does not have the correct permissions to execute `UpdateTopics`"; an archived repository `FORBIDDEN` with REST's message; a `repositoryId` the viewer can't see `NOT_FOUND`. It needs `repo` or `public_repo` (`fieldScopes`). `TestTopicsWritesReadBackAcrossAPIs` (agreement) sends both writes and compares the repository after each.
+
+### Membership
+
+`removeOutsideCollaborator` (card 076), in [`mutation_membership.go`](../internal/github/graphql/mutation_membership.go), appends the `OutsideCollaboratorRemoved` REST's `DELETE /orgs/{org}/outside_collaborators/{username}` does and answers `removedUser`. Believed until `org-writes.sh`'s GraphQL block runs: an organisation or user ID that finds nothing is `NOT_FOUND` as `node(id:)` words it; a viewer who isn't an owner `FORBIDDEN` "`login` does not have the correct permissions to execute `RemoveOutsideCollaborator`"; an active member `UNPROCESSABLE` with REST's message; a user with nothing to remove the payload with nothing appended. It needs `admin:org` or `write:org` (`fieldScopes`); an App's bot is "not implemented". GraphQL has no other membership mutation in the schema. `TestMembershipWritesReadBackAcrossAPIs` (agreement) sends it and REST's ten membership writes and compares the membership entities after each.
 
 ## Not implemented
 

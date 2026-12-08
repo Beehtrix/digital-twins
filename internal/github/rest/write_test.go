@@ -141,7 +141,6 @@ func TestEveryWritePassesTheWriteGate(t *testing.T) {
 	// name gets its own here.
 	params := strings.NewReplacer("{org}", "acme", "{owner}", "acme", "{repo}", "api", "{username}", "dave",
 		"{invitation_id}", "1", "{installation_id}", "1")
-	bodies := map[string]string{"repos/replace-all-topics": `{"names":["x"]}`}
 	n := 0
 	for i, op := range operations {
 		if !op.generated || op.method == http.MethodGet || op.method == http.MethodHead {
@@ -152,10 +151,7 @@ func TestEveryWritePassesTheWriteGate(t *testing.T) {
 			t.Errorf("%s: no line in botWrites", op.id)
 		}
 		t.Run(op.id, func(t *testing.T) {
-			body, ok := bodies[op.id]
-			if !ok && op.method != http.MethodDelete {
-				body = `{"name":"x"}`
-			}
+			body := gateBody(op)
 			tok := fmt.Sprintf("gate-%d", i)
 			f.append(`{"actor":"twin","type":"token_issued","payload":{"token":"` + tok + `","login":"` + world.AppBot + `"}}`)
 			var r reply
@@ -177,6 +173,21 @@ func TestEveryWritePassesTheWriteGate(t *testing.T) {
 		t.Fatal("no write operation is served")
 	}
 	f.writeAsEverything(t, params)
+}
+
+// gateBody is a body for op that passes the generated decoder, which runs
+// before the gate: a write whose body requires more than a name gets its
+// own.
+func gateBody(op operation) string {
+	switch {
+	case op.id == "repos/replace-all-topics":
+		return `{"names":["x"]}`
+	case op.id == "orgs/update-membership-for-authenticated-user":
+		return `{"state":"active"}`
+	case op.method == http.MethodDelete:
+		return ""
+	}
+	return `{"name":"x"}`
 }
 
 // writeAsEverything sends every write the twin doesn't let a bot make, as
@@ -206,7 +217,7 @@ func (f *fixture) writeAsEverything(t *testing.T, params *strings.Replacer) {
 		}
 		t.Run("writer/"+op.id, func(t *testing.T) {
 			var r reply
-			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(op.method, "token:everything-token", params.Replace(op.path), `{"name":"x"}`) })
+			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(op.method, "token:everything-token", params.Replace(op.path), gateBody(op)) })
 			if w == auth.BotUnmodelled {
 				wantStatus(t, r, http.StatusNotImplemented, "")
 			} else {

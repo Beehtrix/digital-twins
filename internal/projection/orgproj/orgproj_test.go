@@ -124,10 +124,7 @@ func story() []step {
 		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/web", User: "dave", Permission: orgdomain.Maintain}},
 		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
 		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
-		{"alice", orgdomain.AppInstalled{
-			App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"web"},
-			Permissions: map[string]string{"contents": "write"},
-		}},
+		{"alice", orgdomain.AppInstalled{App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"web"}, Permissions: map[string]string{"contents": "write"}}},
 	}, teamSteps(), []step{
 		// A user-owned repository going private takes it away from everyone but
 		// its owner and collaborators, and its public fork is unaffected.
@@ -152,12 +149,34 @@ func story() []step {
 		{"dave", orgdomain.CollaboratorAdded{Repo: "dave/tools", User: "carol", Permission: orgdomain.Write}},
 		{"dave", orgdomain.UserBlocked{Blocker: "dave", User: "carol"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
+	}, membershipSteps(), []step{
 		// Tokens: a user's own, one the harness issues for a user, and a bot's.
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
 		{orgdomain.HarnessActor, orgdomain.TokenRevoked{Token: "bob-token"}},
 	})
+}
+
+// membershipSteps are story's invitation and membership writes (card 076):
+// dave invited with a team and accepting, carol invited and cancelled, an
+// email invitation cancelled, dave converted to an outside collaborator (his
+// team's grant becoming direct) and then removed as one, and the harness's
+// invitation limit.
+func membershipSteps() []step {
+	return []step{
+		{"alice", orgdomain.TeamCreated{Org: "acme", Name: "Ops", Privacy: orgdomain.TeamClosed}},
+		{"alice", orgdomain.TeamRepoAdded{Org: "acme", Team: "ops", Repo: "acme/api", Permission: orgdomain.Maintain}},
+		{"alice", orgdomain.MemberInvited{Org: "acme", Invitee: "dave", Role: orgdomain.RoleMember, Teams: []string{"ops"}}},
+		{"dave", orgdomain.InvitationAccepted{Org: "acme", Invitee: "dave"}},
+		{"alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleAdmin}},
+		{"alice", orgdomain.OrgInvitationCancelled{Org: "acme", Invitee: "carol"}},
+		{"alice", orgdomain.MemberInvited{Org: "acme", Email: "erin@example.com", Role: orgdomain.RoleMember}},
+		{"alice", orgdomain.OrgInvitationCancelled{Org: "acme", Email: "erin@example.com"}},
+		{"alice", orgdomain.MemberConvertedToOutsideCollaborator{Org: "acme", Member: "dave"}},
+		{"alice", orgdomain.OutsideCollaboratorRemoved{Org: "acme", User: "dave"}},
+		{orgdomain.HarnessActor, orgdomain.InvitationLimitsSet{RateLimit: new(10), Lifetime: new(0)}},
+	}
 }
 
 // socialSteps are story's follows, keys and social accounts (card 068).

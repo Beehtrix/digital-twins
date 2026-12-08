@@ -7307,43 +7307,49 @@ func (s *BasicError) SetStatus(val OptString) {
 	s.Status = val
 }
 
-func (*BasicError) activityGetRepoSubscriptionRes()              {}
-func (*BasicError) activityGetStargazerCountForRepoRes()         {}
-func (*BasicError) appsGetInstallationRes()                      {}
-func (*BasicError) issuesGetCommentRes()                         {}
-func (*BasicError) issuesGetLabelRes()                           {}
-func (*BasicError) issuesListCommentsForRepoRes()                {}
-func (*BasicError) issuesListLabelsForRepoRes()                  {}
-func (*BasicError) metaGetAllVersionsRes()                       {}
-func (*BasicError) orgsCheckBlockedUserRes()                     {}
-func (*BasicError) orgsGetOrgRoleRes()                           {}
-func (*BasicError) orgsGetRes()                                  {}
-func (*BasicError) orgsListFailedInvitationsRes()                {}
-func (*BasicError) orgsListInvitationTeamsRes()                  {}
-func (*BasicError) orgsListOrgRolesRes()                         {}
-func (*BasicError) orgsListPendingInvitationsRes()               {}
-func (*BasicError) orgsUpdateRes()                               {}
-func (*BasicError) pullsGetReviewCommentRes()                    {}
-func (*BasicError) pullsGetReviewRes()                           {}
-func (*BasicError) pullsListCommentsForReviewRes()               {}
-func (*BasicError) pullsListFilesRes()                           {}
-func (*BasicError) rateLimitGetRes()                             {}
-func (*BasicError) reactionsListForIssueCommentRes()             {}
-func (*BasicError) reactionsListForPullRequestReviewCommentRes() {}
-func (*BasicError) reposAddCollaboratorRes()                     {}
-func (*BasicError) reposCreateInOrgRes()                         {}
-func (*BasicError) reposGetAllTopicsRes()                        {}
-func (*BasicError) reposGetCollaboratorPermissionLevelRes()      {}
-func (*BasicError) reposListCollaboratorsRes()                   {}
-func (*BasicError) reposListForksRes()                           {}
-func (*BasicError) reposListTeamsRes()                           {}
-func (*BasicError) reposRemoveCollaboratorRes()                  {}
-func (*BasicError) reposReplaceAllTopicsRes()                    {}
-func (*BasicError) teamsGetByNameRes()                           {}
-func (*BasicError) teamsListRes()                                {}
-func (*BasicError) usersGetByIDRes()                             {}
-func (*BasicError) usersGetByUsernameRes()                       {}
-func (*BasicError) usersGetContextForUserRes()                   {}
+func (*BasicError) activityGetRepoSubscriptionRes()                 {}
+func (*BasicError) activityGetStargazerCountForRepoRes()            {}
+func (*BasicError) appsGetInstallationRes()                         {}
+func (*BasicError) issuesGetCommentRes()                            {}
+func (*BasicError) issuesGetLabelRes()                              {}
+func (*BasicError) issuesListCommentsForRepoRes()                   {}
+func (*BasicError) issuesListLabelsForRepoRes()                     {}
+func (*BasicError) metaGetAllVersionsRes()                          {}
+func (*BasicError) orgsCancelInvitationRes()                        {}
+func (*BasicError) orgsCheckBlockedUserRes()                        {}
+func (*BasicError) orgsConvertMemberToOutsideCollaboratorRes()      {}
+func (*BasicError) orgsCreateInvitationRes()                        {}
+func (*BasicError) orgsGetOrgRoleRes()                              {}
+func (*BasicError) orgsGetRes()                                     {}
+func (*BasicError) orgsListFailedInvitationsRes()                   {}
+func (*BasicError) orgsListInvitationTeamsRes()                     {}
+func (*BasicError) orgsListOrgRolesRes()                            {}
+func (*BasicError) orgsListPendingInvitationsRes()                  {}
+func (*BasicError) orgsRemoveMemberRes()                            {}
+func (*BasicError) orgsSetMembershipForUserRes()                    {}
+func (*BasicError) orgsSetPublicMembershipForAuthenticatedUserRes() {}
+func (*BasicError) orgsUpdateRes()                                  {}
+func (*BasicError) pullsGetReviewCommentRes()                       {}
+func (*BasicError) pullsGetReviewRes()                              {}
+func (*BasicError) pullsListCommentsForReviewRes()                  {}
+func (*BasicError) pullsListFilesRes()                              {}
+func (*BasicError) rateLimitGetRes()                                {}
+func (*BasicError) reactionsListForIssueCommentRes()                {}
+func (*BasicError) reactionsListForPullRequestReviewCommentRes()    {}
+func (*BasicError) reposAddCollaboratorRes()                        {}
+func (*BasicError) reposCreateInOrgRes()                            {}
+func (*BasicError) reposGetAllTopicsRes()                           {}
+func (*BasicError) reposGetCollaboratorPermissionLevelRes()         {}
+func (*BasicError) reposListCollaboratorsRes()                      {}
+func (*BasicError) reposListForksRes()                              {}
+func (*BasicError) reposListTeamsRes()                              {}
+func (*BasicError) reposRemoveCollaboratorRes()                     {}
+func (*BasicError) reposReplaceAllTopicsRes()                       {}
+func (*BasicError) teamsGetByNameRes()                              {}
+func (*BasicError) teamsListRes()                                   {}
+func (*BasicError) usersGetByIDRes()                                {}
+func (*BasicError) usersGetByUsernameRes()                          {}
+func (*BasicError) usersGetContextForUserRes()                      {}
 
 // Collaborator.
 // Ref: #/components/schemas/collaborator
@@ -21939,6 +21945,236 @@ func (o OptOrganizationFullPlan) Or(d OrganizationFullPlan) OrganizationFullPlan
 	return d
 }
 
+// NewOptOrgsConvertMemberToOutsideCollaboratorReq returns new OptOrgsConvertMemberToOutsideCollaboratorReq with value set to v.
+func NewOptOrgsConvertMemberToOutsideCollaboratorReq(v OrgsConvertMemberToOutsideCollaboratorReq) OptOrgsConvertMemberToOutsideCollaboratorReq {
+	return OptOrgsConvertMemberToOutsideCollaboratorReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptOrgsConvertMemberToOutsideCollaboratorReq is optional OrgsConvertMemberToOutsideCollaboratorReq.
+type OptOrgsConvertMemberToOutsideCollaboratorReq struct {
+	Value OrgsConvertMemberToOutsideCollaboratorReq
+	Set   bool
+}
+
+// IsSet returns true if OptOrgsConvertMemberToOutsideCollaboratorReq was set.
+func (o OptOrgsConvertMemberToOutsideCollaboratorReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptOrgsConvertMemberToOutsideCollaboratorReq) Reset() {
+	var v OrgsConvertMemberToOutsideCollaboratorReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptOrgsConvertMemberToOutsideCollaboratorReq) SetTo(v OrgsConvertMemberToOutsideCollaboratorReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptOrgsConvertMemberToOutsideCollaboratorReq) Get() (v OrgsConvertMemberToOutsideCollaboratorReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptOrgsConvertMemberToOutsideCollaboratorReq) Or(d OrgsConvertMemberToOutsideCollaboratorReq) OrgsConvertMemberToOutsideCollaboratorReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptOrgsCreateInvitationReq returns new OptOrgsCreateInvitationReq with value set to v.
+func NewOptOrgsCreateInvitationReq(v OrgsCreateInvitationReq) OptOrgsCreateInvitationReq {
+	return OptOrgsCreateInvitationReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptOrgsCreateInvitationReq is optional OrgsCreateInvitationReq.
+type OptOrgsCreateInvitationReq struct {
+	Value OrgsCreateInvitationReq
+	Set   bool
+}
+
+// IsSet returns true if OptOrgsCreateInvitationReq was set.
+func (o OptOrgsCreateInvitationReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptOrgsCreateInvitationReq) Reset() {
+	var v OrgsCreateInvitationReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptOrgsCreateInvitationReq) SetTo(v OrgsCreateInvitationReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptOrgsCreateInvitationReq) Get() (v OrgsCreateInvitationReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptOrgsCreateInvitationReq) Or(d OrgsCreateInvitationReq) OrgsCreateInvitationReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptOrgsCreateInvitationReqRole returns new OptOrgsCreateInvitationReqRole with value set to v.
+func NewOptOrgsCreateInvitationReqRole(v OrgsCreateInvitationReqRole) OptOrgsCreateInvitationReqRole {
+	return OptOrgsCreateInvitationReqRole{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptOrgsCreateInvitationReqRole is optional OrgsCreateInvitationReqRole.
+type OptOrgsCreateInvitationReqRole struct {
+	Value OrgsCreateInvitationReqRole
+	Set   bool
+}
+
+// IsSet returns true if OptOrgsCreateInvitationReqRole was set.
+func (o OptOrgsCreateInvitationReqRole) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptOrgsCreateInvitationReqRole) Reset() {
+	var v OrgsCreateInvitationReqRole
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptOrgsCreateInvitationReqRole) SetTo(v OrgsCreateInvitationReqRole) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptOrgsCreateInvitationReqRole) Get() (v OrgsCreateInvitationReqRole, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptOrgsCreateInvitationReqRole) Or(d OrgsCreateInvitationReqRole) OrgsCreateInvitationReqRole {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptOrgsSetMembershipForUserReq returns new OptOrgsSetMembershipForUserReq with value set to v.
+func NewOptOrgsSetMembershipForUserReq(v OrgsSetMembershipForUserReq) OptOrgsSetMembershipForUserReq {
+	return OptOrgsSetMembershipForUserReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptOrgsSetMembershipForUserReq is optional OrgsSetMembershipForUserReq.
+type OptOrgsSetMembershipForUserReq struct {
+	Value OrgsSetMembershipForUserReq
+	Set   bool
+}
+
+// IsSet returns true if OptOrgsSetMembershipForUserReq was set.
+func (o OptOrgsSetMembershipForUserReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptOrgsSetMembershipForUserReq) Reset() {
+	var v OrgsSetMembershipForUserReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptOrgsSetMembershipForUserReq) SetTo(v OrgsSetMembershipForUserReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptOrgsSetMembershipForUserReq) Get() (v OrgsSetMembershipForUserReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptOrgsSetMembershipForUserReq) Or(d OrgsSetMembershipForUserReq) OrgsSetMembershipForUserReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptOrgsSetMembershipForUserReqRole returns new OptOrgsSetMembershipForUserReqRole with value set to v.
+func NewOptOrgsSetMembershipForUserReqRole(v OrgsSetMembershipForUserReqRole) OptOrgsSetMembershipForUserReqRole {
+	return OptOrgsSetMembershipForUserReqRole{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptOrgsSetMembershipForUserReqRole is optional OrgsSetMembershipForUserReqRole.
+type OptOrgsSetMembershipForUserReqRole struct {
+	Value OrgsSetMembershipForUserReqRole
+	Set   bool
+}
+
+// IsSet returns true if OptOrgsSetMembershipForUserReqRole was set.
+func (o OptOrgsSetMembershipForUserReqRole) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptOrgsSetMembershipForUserReqRole) Reset() {
+	var v OrgsSetMembershipForUserReqRole
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptOrgsSetMembershipForUserReqRole) SetTo(v OrgsSetMembershipForUserReqRole) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptOrgsSetMembershipForUserReqRole) Get() (v OrgsSetMembershipForUserReqRole, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptOrgsSetMembershipForUserReqRole) Or(d OrgsSetMembershipForUserReqRole) OrgsSetMembershipForUserReqRole {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptOrgsUpdateReq returns new OptOrgsUpdateReq with value set to v.
 func NewOptOrgsUpdateReq(v OrgsUpdateReq) OptOrgsUpdateReq {
 	return OptOrgsUpdateReq{
@@ -24716,6 +24952,7 @@ func (s *OrgMembership) SetUser(val NilNullableSimpleUser) {
 
 func (*OrgMembership) orgsGetMembershipForAuthenticatedUserRes() {}
 func (*OrgMembership) orgsGetMembershipForUserRes()              {}
+func (*OrgMembership) orgsSetMembershipForUserRes()              {}
 
 // The user's membership type in the organization.
 type OrgMembershipRole string
@@ -25836,6 +26073,8 @@ func (s *OrganizationInvitation) SetInvitationSource(val OptString) {
 	s.InvitationSource = val
 }
 
+func (*OrganizationInvitation) orgsCreateInvitationRes() {}
+
 // Organization roles.
 // Ref: #/components/schemas/organization-role
 type OrganizationRole struct {
@@ -26211,6 +26450,11 @@ type OrgsBlockUserNoContent struct{}
 
 func (*OrgsBlockUserNoContent) orgsBlockUserRes() {}
 
+// OrgsCancelInvitationNoContent is response for OrgsCancelInvitation operation.
+type OrgsCancelInvitationNoContent struct{}
+
+func (*OrgsCancelInvitationNoContent) orgsCancelInvitationRes() {}
+
 // OrgsCheckBlockedUserNoContent is response for OrgsCheckBlockedUser operation.
 type OrgsCheckBlockedUserNoContent struct{}
 
@@ -26252,6 +26496,164 @@ func (*OrgsCheckPublicMembershipForUserNoContent) orgsCheckPublicMembershipForUs
 type OrgsCheckPublicMembershipForUserNotFound struct{}
 
 func (*OrgsCheckPublicMembershipForUserNotFound) orgsCheckPublicMembershipForUserRes() {}
+
+type OrgsConvertMemberToOutsideCollaboratorAccepted struct{}
+
+func (*OrgsConvertMemberToOutsideCollaboratorAccepted) orgsConvertMemberToOutsideCollaboratorRes() {}
+
+// OrgsConvertMemberToOutsideCollaboratorForbidden is response for OrgsConvertMemberToOutsideCollaborator operation.
+type OrgsConvertMemberToOutsideCollaboratorForbidden struct{}
+
+func (*OrgsConvertMemberToOutsideCollaboratorForbidden) orgsConvertMemberToOutsideCollaboratorRes() {}
+
+// OrgsConvertMemberToOutsideCollaboratorNoContent is response for OrgsConvertMemberToOutsideCollaborator operation.
+type OrgsConvertMemberToOutsideCollaboratorNoContent struct{}
+
+func (*OrgsConvertMemberToOutsideCollaboratorNoContent) orgsConvertMemberToOutsideCollaboratorRes() {}
+
+type OrgsConvertMemberToOutsideCollaboratorReq struct {
+	// When set to `true`, the request will be performed asynchronously. Returns a 202 status code when the
+	// job is successfully queued.
+	Async OptBool `json:"async"`
+}
+
+// GetAsync returns the value of Async.
+func (s *OrgsConvertMemberToOutsideCollaboratorReq) GetAsync() OptBool {
+	return s.Async
+}
+
+// SetAsync sets the value of Async.
+func (s *OrgsConvertMemberToOutsideCollaboratorReq) SetAsync(val OptBool) {
+	s.Async = val
+}
+
+type OrgsCreateInvitationReq struct {
+	// Required unless you provide `email`. GitHub user ID for the person you are inviting.
+	InviteeID OptInt `json:"invitee_id"`
+	// Required unless you provide `invitee_id`. Email address of the person you are inviting, which can be
+	// an existing GitHub user.
+	Email OptString `json:"email"`
+	// The role for the new member.
+	//
+	//  - `admin` - Organization owners with full administrative rights to the organization and complete
+	//    access to all repositories and teams.
+	//  - `direct_member` - Non-owner organization members with ability to see other members and join teams
+	//    by invitation.
+	//  - `billing_manager` - Non-owner organization members with ability to manage the billing settings of
+	//    your organization.
+	//  - `reinstate` - The previous role assigned to the invitee before they were removed from your
+	//    organization. Can be one of the roles listed above. Only works if the invitee was previously part
+	//    of your organization.
+	Role OptOrgsCreateInvitationReqRole `json:"role"`
+	// Specify IDs for the teams you want to invite new members to.
+	TeamIds []int `json:"team_ids"`
+}
+
+// GetInviteeID returns the value of InviteeID.
+func (s *OrgsCreateInvitationReq) GetInviteeID() OptInt {
+	return s.InviteeID
+}
+
+// GetEmail returns the value of Email.
+func (s *OrgsCreateInvitationReq) GetEmail() OptString {
+	return s.Email
+}
+
+// GetRole returns the value of Role.
+func (s *OrgsCreateInvitationReq) GetRole() OptOrgsCreateInvitationReqRole {
+	return s.Role
+}
+
+// GetTeamIds returns the value of TeamIds.
+func (s *OrgsCreateInvitationReq) GetTeamIds() []int {
+	return s.TeamIds
+}
+
+// SetInviteeID sets the value of InviteeID.
+func (s *OrgsCreateInvitationReq) SetInviteeID(val OptInt) {
+	s.InviteeID = val
+}
+
+// SetEmail sets the value of Email.
+func (s *OrgsCreateInvitationReq) SetEmail(val OptString) {
+	s.Email = val
+}
+
+// SetRole sets the value of Role.
+func (s *OrgsCreateInvitationReq) SetRole(val OptOrgsCreateInvitationReqRole) {
+	s.Role = val
+}
+
+// SetTeamIds sets the value of TeamIds.
+func (s *OrgsCreateInvitationReq) SetTeamIds(val []int) {
+	s.TeamIds = val
+}
+
+// The role for the new member.
+//
+//   - `admin` - Organization owners with full administrative rights to the organization and complete
+//     access to all repositories and teams.
+//   - `direct_member` - Non-owner organization members with ability to see other members and join teams
+//     by invitation.
+//   - `billing_manager` - Non-owner organization members with ability to manage the billing settings of
+//     your organization.
+//   - `reinstate` - The previous role assigned to the invitee before they were removed from your
+//     organization. Can be one of the roles listed above. Only works if the invitee was previously part
+//     of your organization.
+type OrgsCreateInvitationReqRole string
+
+const (
+	OrgsCreateInvitationReqRoleAdmin          OrgsCreateInvitationReqRole = "admin"
+	OrgsCreateInvitationReqRoleDirectMember   OrgsCreateInvitationReqRole = "direct_member"
+	OrgsCreateInvitationReqRoleBillingManager OrgsCreateInvitationReqRole = "billing_manager"
+	OrgsCreateInvitationReqRoleReinstate      OrgsCreateInvitationReqRole = "reinstate"
+)
+
+// AllValues returns all OrgsCreateInvitationReqRole values.
+func (OrgsCreateInvitationReqRole) AllValues() []OrgsCreateInvitationReqRole {
+	return []OrgsCreateInvitationReqRole{
+		OrgsCreateInvitationReqRoleAdmin,
+		OrgsCreateInvitationReqRoleDirectMember,
+		OrgsCreateInvitationReqRoleBillingManager,
+		OrgsCreateInvitationReqRoleReinstate,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s OrgsCreateInvitationReqRole) MarshalText() ([]byte, error) {
+	switch s {
+	case OrgsCreateInvitationReqRoleAdmin:
+		return []byte(s), nil
+	case OrgsCreateInvitationReqRoleDirectMember:
+		return []byte(s), nil
+	case OrgsCreateInvitationReqRoleBillingManager:
+		return []byte(s), nil
+	case OrgsCreateInvitationReqRoleReinstate:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *OrgsCreateInvitationReqRole) UnmarshalText(data []byte) error {
+	switch OrgsCreateInvitationReqRole(data) {
+	case OrgsCreateInvitationReqRoleAdmin:
+		*s = OrgsCreateInvitationReqRoleAdmin
+		return nil
+	case OrgsCreateInvitationReqRoleDirectMember:
+		*s = OrgsCreateInvitationReqRoleDirectMember
+		return nil
+	case OrgsCreateInvitationReqRoleBillingManager:
+		*s = OrgsCreateInvitationReqRoleBillingManager
+		return nil
+	case OrgsCreateInvitationReqRoleReinstate:
+		*s = OrgsCreateInvitationReqRoleReinstate
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 type OrgsGetMembershipForAuthenticatedUserForbidden BasicError
 
@@ -26642,8 +27044,199 @@ func (s *OrgsListPublicMembersOKHeaders) SetResponse(val []SimpleUser) {
 	s.Response = val
 }
 
+// OrgsRemoveMemberNoContent is response for OrgsRemoveMember operation.
+type OrgsRemoveMemberNoContent struct{}
+
+func (*OrgsRemoveMemberNoContent) orgsRemoveMemberRes() {}
+
+type OrgsRemoveMembershipForUserForbidden BasicError
+
+func (*OrgsRemoveMembershipForUserForbidden) orgsRemoveMembershipForUserRes() {}
+
+// OrgsRemoveMembershipForUserNoContent is response for OrgsRemoveMembershipForUser operation.
+type OrgsRemoveMembershipForUserNoContent struct{}
+
+func (*OrgsRemoveMembershipForUserNoContent) orgsRemoveMembershipForUserRes() {}
+
+type OrgsRemoveMembershipForUserNotFound BasicError
+
+func (*OrgsRemoveMembershipForUserNotFound) orgsRemoveMembershipForUserRes() {}
+
+// OrgsRemoveOutsideCollaboratorNoContent is response for OrgsRemoveOutsideCollaborator operation.
+type OrgsRemoveOutsideCollaboratorNoContent struct{}
+
+func (*OrgsRemoveOutsideCollaboratorNoContent) orgsRemoveOutsideCollaboratorRes() {}
+
+type OrgsRemoveOutsideCollaboratorUnprocessableEntity struct {
+	Message          OptString `json:"message"`
+	DocumentationURL OptString `json:"documentation_url"`
+}
+
+// GetMessage returns the value of Message.
+func (s *OrgsRemoveOutsideCollaboratorUnprocessableEntity) GetMessage() OptString {
+	return s.Message
+}
+
+// GetDocumentationURL returns the value of DocumentationURL.
+func (s *OrgsRemoveOutsideCollaboratorUnprocessableEntity) GetDocumentationURL() OptString {
+	return s.DocumentationURL
+}
+
+// SetMessage sets the value of Message.
+func (s *OrgsRemoveOutsideCollaboratorUnprocessableEntity) SetMessage(val OptString) {
+	s.Message = val
+}
+
+// SetDocumentationURL sets the value of DocumentationURL.
+func (s *OrgsRemoveOutsideCollaboratorUnprocessableEntity) SetDocumentationURL(val OptString) {
+	s.DocumentationURL = val
+}
+
+func (*OrgsRemoveOutsideCollaboratorUnprocessableEntity) orgsRemoveOutsideCollaboratorRes() {}
+
+// OrgsRemovePublicMembershipForAuthenticatedUserNoContent is response for OrgsRemovePublicMembershipForAuthenticatedUser operation.
+type OrgsRemovePublicMembershipForAuthenticatedUserNoContent struct{}
+
+type OrgsSetMembershipForUserReq struct {
+	// The role to give the user in the organization. Can be one of:
+	//
+	//  - `admin` - The user will become an owner of the organization.
+	//  - `member` - The user will become a non-owner member of the organization.
+	Role OptOrgsSetMembershipForUserReqRole `json:"role"`
+}
+
+// GetRole returns the value of Role.
+func (s *OrgsSetMembershipForUserReq) GetRole() OptOrgsSetMembershipForUserReqRole {
+	return s.Role
+}
+
+// SetRole sets the value of Role.
+func (s *OrgsSetMembershipForUserReq) SetRole(val OptOrgsSetMembershipForUserReqRole) {
+	s.Role = val
+}
+
+// The role to give the user in the organization. Can be one of:
+//
+//   - `admin` - The user will become an owner of the organization.
+//   - `member` - The user will become a non-owner member of the organization.
+type OrgsSetMembershipForUserReqRole string
+
+const (
+	OrgsSetMembershipForUserReqRoleAdmin  OrgsSetMembershipForUserReqRole = "admin"
+	OrgsSetMembershipForUserReqRoleMember OrgsSetMembershipForUserReqRole = "member"
+)
+
+// AllValues returns all OrgsSetMembershipForUserReqRole values.
+func (OrgsSetMembershipForUserReqRole) AllValues() []OrgsSetMembershipForUserReqRole {
+	return []OrgsSetMembershipForUserReqRole{
+		OrgsSetMembershipForUserReqRoleAdmin,
+		OrgsSetMembershipForUserReqRoleMember,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s OrgsSetMembershipForUserReqRole) MarshalText() ([]byte, error) {
+	switch s {
+	case OrgsSetMembershipForUserReqRoleAdmin:
+		return []byte(s), nil
+	case OrgsSetMembershipForUserReqRoleMember:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *OrgsSetMembershipForUserReqRole) UnmarshalText(data []byte) error {
+	switch OrgsSetMembershipForUserReqRole(data) {
+	case OrgsSetMembershipForUserReqRoleAdmin:
+		*s = OrgsSetMembershipForUserReqRoleAdmin
+		return nil
+	case OrgsSetMembershipForUserReqRoleMember:
+		*s = OrgsSetMembershipForUserReqRoleMember
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// OrgsSetPublicMembershipForAuthenticatedUserNoContent is response for OrgsSetPublicMembershipForAuthenticatedUser operation.
+type OrgsSetPublicMembershipForAuthenticatedUserNoContent struct{}
+
+func (*OrgsSetPublicMembershipForAuthenticatedUserNoContent) orgsSetPublicMembershipForAuthenticatedUserRes() {
+}
+
 // OrgsUnblockUserNoContent is response for OrgsUnblockUser operation.
 type OrgsUnblockUserNoContent struct{}
+
+type OrgsUpdateMembershipForAuthenticatedUserAccepted OrgMembership
+
+func (*OrgsUpdateMembershipForAuthenticatedUserAccepted) orgsUpdateMembershipForAuthenticatedUserRes() {
+}
+
+type OrgsUpdateMembershipForAuthenticatedUserForbidden BasicError
+
+func (*OrgsUpdateMembershipForAuthenticatedUserForbidden) orgsUpdateMembershipForAuthenticatedUserRes() {
+}
+
+type OrgsUpdateMembershipForAuthenticatedUserNotFound BasicError
+
+func (*OrgsUpdateMembershipForAuthenticatedUserNotFound) orgsUpdateMembershipForAuthenticatedUserRes() {
+}
+
+type OrgsUpdateMembershipForAuthenticatedUserOK OrgMembership
+
+func (*OrgsUpdateMembershipForAuthenticatedUserOK) orgsUpdateMembershipForAuthenticatedUserRes() {}
+
+type OrgsUpdateMembershipForAuthenticatedUserReq struct {
+	// The state that the membership should be in. Only `"active"` will be accepted.
+	State OrgsUpdateMembershipForAuthenticatedUserReqState `json:"state"`
+}
+
+// GetState returns the value of State.
+func (s *OrgsUpdateMembershipForAuthenticatedUserReq) GetState() OrgsUpdateMembershipForAuthenticatedUserReqState {
+	return s.State
+}
+
+// SetState sets the value of State.
+func (s *OrgsUpdateMembershipForAuthenticatedUserReq) SetState(val OrgsUpdateMembershipForAuthenticatedUserReqState) {
+	s.State = val
+}
+
+// The state that the membership should be in. Only `"active"` will be accepted.
+type OrgsUpdateMembershipForAuthenticatedUserReqState string
+
+const (
+	OrgsUpdateMembershipForAuthenticatedUserReqStateActive OrgsUpdateMembershipForAuthenticatedUserReqState = "active"
+)
+
+// AllValues returns all OrgsUpdateMembershipForAuthenticatedUserReqState values.
+func (OrgsUpdateMembershipForAuthenticatedUserReqState) AllValues() []OrgsUpdateMembershipForAuthenticatedUserReqState {
+	return []OrgsUpdateMembershipForAuthenticatedUserReqState{
+		OrgsUpdateMembershipForAuthenticatedUserReqStateActive,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s OrgsUpdateMembershipForAuthenticatedUserReqState) MarshalText() ([]byte, error) {
+	switch s {
+	case OrgsUpdateMembershipForAuthenticatedUserReqStateActive:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *OrgsUpdateMembershipForAuthenticatedUserReqState) UnmarshalText(data []byte) error {
+	switch OrgsUpdateMembershipForAuthenticatedUserReqState(data) {
+	case OrgsUpdateMembershipForAuthenticatedUserReqStateActive:
+		*s = OrgsUpdateMembershipForAuthenticatedUserReqStateActive
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 type OrgsUpdateReq struct {
 	// Billing email address. This address is not publicized.
@@ -40867,30 +41460,34 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 	s.Errors = val
 }
 
-func (*ValidationError) activityGetStargazerHistoryForRepoRes()      {}
-func (*ValidationError) activityListStargazersForRepoRes()           {}
-func (*ValidationError) appsCreateInstallationAccessTokenRes()       {}
-func (*ValidationError) issuesListCommentsForRepoRes()               {}
-func (*ValidationError) issuesListForRepoRes()                       {}
-func (*ValidationError) orgsBlockUserRes()                           {}
-func (*ValidationError) orgsGetOrgRoleRes()                          {}
-func (*ValidationError) orgsListMembersRes()                         {}
-func (*ValidationError) orgsListMembershipsForAuthenticatedUserRes() {}
-func (*ValidationError) orgsListOrgRolesRes()                        {}
-func (*ValidationError) orgsUpdateRes()                              {}
-func (*ValidationError) pullsGetRes()                                {}
-func (*ValidationError) pullsListFilesRes()                          {}
-func (*ValidationError) pullsListRes()                               {}
-func (*ValidationError) reposAddCollaboratorRes()                    {}
-func (*ValidationError) reposCreateForAuthenticatedUserRes()         {}
-func (*ValidationError) reposCreateInOrgRes()                        {}
-func (*ValidationError) reposListForAuthenticatedUserRes()           {}
-func (*ValidationError) reposRemoveCollaboratorRes()                 {}
-func (*ValidationError) reposUpdateRes()                             {}
-func (*ValidationError) searchReposRes()                             {}
-func (*ValidationError) searchUsersRes()                             {}
-func (*ValidationError) usersBlockRes()                              {}
-func (*ValidationError) usersGetContextForUserRes()                  {}
+func (*ValidationError) activityGetStargazerHistoryForRepoRes()       {}
+func (*ValidationError) activityListStargazersForRepoRes()            {}
+func (*ValidationError) appsCreateInstallationAccessTokenRes()        {}
+func (*ValidationError) issuesListCommentsForRepoRes()                {}
+func (*ValidationError) issuesListForRepoRes()                        {}
+func (*ValidationError) orgsBlockUserRes()                            {}
+func (*ValidationError) orgsCancelInvitationRes()                     {}
+func (*ValidationError) orgsCreateInvitationRes()                     {}
+func (*ValidationError) orgsGetOrgRoleRes()                           {}
+func (*ValidationError) orgsListMembersRes()                          {}
+func (*ValidationError) orgsListMembershipsForAuthenticatedUserRes()  {}
+func (*ValidationError) orgsListOrgRolesRes()                         {}
+func (*ValidationError) orgsSetMembershipForUserRes()                 {}
+func (*ValidationError) orgsUpdateMembershipForAuthenticatedUserRes() {}
+func (*ValidationError) orgsUpdateRes()                               {}
+func (*ValidationError) pullsGetRes()                                 {}
+func (*ValidationError) pullsListFilesRes()                           {}
+func (*ValidationError) pullsListRes()                                {}
+func (*ValidationError) reposAddCollaboratorRes()                     {}
+func (*ValidationError) reposCreateForAuthenticatedUserRes()          {}
+func (*ValidationError) reposCreateInOrgRes()                         {}
+func (*ValidationError) reposListForAuthenticatedUserRes()            {}
+func (*ValidationError) reposRemoveCollaboratorRes()                  {}
+func (*ValidationError) reposUpdateRes()                              {}
+func (*ValidationError) searchReposRes()                              {}
+func (*ValidationError) searchUsersRes()                              {}
+func (*ValidationError) usersBlockRes()                               {}
+func (*ValidationError) usersGetContextForUserRes()                   {}
 
 type ValidationErrorErrorsItem struct {
 	Resource OptString                         `json:"resource"`

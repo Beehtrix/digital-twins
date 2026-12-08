@@ -168,3 +168,15 @@ apps/get-user-installation
 apps/create-installation-access-token
 apps/revoke-installation-access-token
 orgs/list-app-installations
+
+# Organisation membership and invitation writes (card 076)
+orgs/create-invitation
+orgs/cancel-invitation
+orgs/set-membership-for-user
+orgs/remove-membership-for-user
+orgs/remove-member
+orgs/update-membership-for-authenticated-user
+orgs/set-public-membership-for-authenticated-user
+orgs/remove-public-membership-for-authenticated-user
+orgs/remove-outside-collaborator
+orgs/convert-member-to-outside-collaborator

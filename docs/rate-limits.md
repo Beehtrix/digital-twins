@@ -69,6 +69,12 @@ Every successful REST `GET` (`internal/github/rest/conditional.go`):
 
 **Declared, not modelled:** GitHub marks an ETag weak (`W/`) when it streams the body without a `Content-Length`, which depends on its servers, not the resource. A weak tag sent back as `W/"x"` then gets a 304. The twin's tags are always strong. GitHub's `Last-Modified` on a pull request sometimes stays at an earlier `updated_at` after a bump the body already shows. The anonymous `GET /rate_limit` comes from GitHub's edge (`Server: fasthttp`) with other headers.
 
+## Organisation invitations
+
+GitHub limits how many invitations an organisation makes a day: 50 in 24 hours for an organisation under a month old or on the free plan, more for older ones (GitHub's docs on inviting users). Card 076 models one number, `orgdomain.DefaultInvitationLimit` (50), which the harness may change with `POST /_twin/limits` `{"invitation_rate_limit": N}` (an `invitation_limits_set` event; `GET /_twin/limits` shows it). An invitation and a role change count, through either `POST /orgs/{org}/invitations` or `PUT /orgs/{org}/memberships/{username}` (believed: the captured 403 comes from the role change); cancelling doesn't. Each counts for 24 hours on the simulated clock. Once the organisation has made N in the last 24 hours, the create is 422 "Over invitation rate limit" and set-membership 403 "You have exceeded the organization invitation rate limit of N per 24 hours" (both captured, card 049). The limit is a handler's check, not the domain's: an invitation in a seed or through `/_twin/events` counts and is never refused.
+
+The same event sets the invitation lifetime, `invitation_lifetime` in seconds: GitHub's invitations expire after 7 days (`orgdomain.OrgInvitationLifetime`), and 0 means they never do. It is read when asked, so a change applies to the invitations already made. The base world sets 0 ([base world](base-world.md)), as its invitation is from 2025.
+
 ## Replay
 
 The normaliser keys ETags by their tag (`{{etag:3:weak}}`). A recorded `If-None-Match` sends the twin's latest tag for GitHub's (`{{etag:3}}`), and an `If-Modified-Since` that was a `Last-Modified` sends the twin's moment for it, so the 304s are replayed, not assumed. ETags aren't bound as strictly as IDs, since GitHub's change with fields the twin doesn't serve. Bodies are compared before headers, so a lagging `Last-Modified` diverges alone. See [fidelity](fidelity.md).

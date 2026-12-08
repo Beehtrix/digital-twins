@@ -131,11 +131,13 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"createRepository":                                       {auth.BotUnmodelled, adminWrite},
 	"updateOrganizationWebCommitSignoffSetting":              {auth.BotUnmodelled, orgAdminWrite},
 	"updateOrganizationAllowPrivateRepositoryForkingSetting": {auth.BotUnmodelled, orgAdminWrite},
+	"removeOutsideCollaborator":                              {auth.BotUnmodelled, membersWrite},
 }
 
 var (
-	adminWrite    = auth.Permissions{{"administration": "write"}}              //nolint:gochecknoglobals // a constant set
-	orgAdminWrite = auth.Permissions{{"organization_administration": "write"}} //nolint:gochecknoglobals // a constant set
+	adminWrite    = auth.Permissions{{"administration": levelWrite}}              //nolint:gochecknoglobals // a constant set
+	orgAdminWrite = auth.Permissions{{"organization_administration": levelWrite}} //nolint:gochecknoglobals // a constant set
+	membersWrite  = auth.Permissions{{permMembers: levelWrite}}                   //nolint:gochecknoglobals // a constant set
 )
 
 // command appends a mutation's one event, caused by the viewer and stamped

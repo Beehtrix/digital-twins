@@ -212,7 +212,8 @@ const listsReposOps = `repos/list-for-org repos/list-for-user repos/list-forks t
 //     collaborators and invitations) are the bot's to make with
 //     administration=write: the domain checks its role (orgdomain.BotLevel,
 //     admin with administration=write) as for anyone.
-//   - An organisation's (its settings, its blocks, a new repository in it)
+//   - An organisation's (its settings, its blocks, a new repository in it,
+//     its invitations and members: card 076)
 //     need rules for a bot the domain doesn't have: an owner's check, the
 //     creator's grant. Not implemented, with the permission.
 //   - A user's own (/user/... and an invitee's answer) refuse any
@@ -233,11 +234,21 @@ repos/create-in-org                             unmodelled
 orgs/update                                     unmodelled
 orgs/block-user                                 unmodelled
 orgs/unblock-user                               unmodelled
+orgs/create-invitation                          unmodelled
+orgs/cancel-invitation                          unmodelled
+orgs/set-membership-for-user                    unmodelled
+orgs/remove-membership-for-user                 unmodelled
+orgs/remove-member                              unmodelled
+orgs/remove-outside-collaborator                unmodelled
+orgs/convert-member-to-outside-collaborator     unmodelled
 repos/create-for-authenticated-user             refused
 repos/accept-invitation-for-authenticated-user  refused
 repos/decline-invitation-for-authenticated-user refused
 users/block                                     refused
 users/unblock                                   refused
+orgs/update-membership-for-authenticated-user   refused
+orgs/set-public-membership-for-authenticated-user refused
+orgs/remove-public-membership-for-authenticated-user refused
 apps/create-installation-access-token           own
 apps/revoke-installation-access-token           own
 `

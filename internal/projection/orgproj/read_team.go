@@ -510,33 +510,3 @@ func (r *Reader) RepoTeams(ctx context.Context, v Viewer, fullName string, page 
 	}
 	return out, nil
 }
-
-// InvitationTeams lists the teams a pending invitation to the organisation
-// adds its invitee to: none, as no invitation carries teams until card 076.
-// Only an owner may ask (captured: org-users 113, a non-owner's 403), so
-// anyone else is ErrForbidden; an unknown organisation, or an invitation that
-// isn't pending in it, is ErrNotFound (believed: not captured).
-func (r *Reader) InvitationTeams(ctx context.Context, v Viewer, org string, invitation int64) (projection.Paged[Team], error) {
-	o, err := r.Org(ctx, v, org)
-	if err != nil {
-		return projection.Paged[Team]{}, err
-	}
-	if !o.ViewerIsOwner {
-		return projection.Paged[Team]{}, fmt.Errorf("%w: invitation teams of %q", ErrForbidden, org)
-	}
-	db, err := r.p.Read(ctx)
-	if err != nil {
-		return projection.Paged[Team]{}, fmt.Errorf("read invitation: %w", err)
-	}
-	n, err := queryAll(ctx, db, func(rows *sql.Rows) (int, error) {
-		var n int
-		return n, scanErr(rows.Scan(&n))
-	}, `SELECT COUNT(*) FROM memberships WHERE org_id = ? AND state = 'pending' AND invitation_id = ?`, o.ID, invitation)
-	if err != nil {
-		return projection.Paged[Team]{}, err
-	}
-	if n[0] == 0 {
-		return projection.Paged[Team]{}, fmt.Errorf("%w: invitation %d of %q", ErrNotFound, invitation, org)
-	}
-	return projection.Paged[Team]{}, nil
-}

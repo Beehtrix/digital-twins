@@ -155,7 +155,7 @@ func (r *Reader) PendingMembers(ctx context.Context, v Viewer, org string, page 
 	}
 	spec := projection.Spec[Account]{
 		Select: accountColumns, From: fromMemberUsers,
-		Where: []string{`m.org_id = ` + orgByLogin, `m.state = 'pending'`}, Args: []any{key(org)},
+		Where: []string{`m.org_id = ` + orgByLogin, `m.state = 'pending'`, liveMembership}, Args: []any{key(org)},
 		ID: "m.user_id", Page: page,
 		Scan: func(scan func(dest ...any) error) (Account, error) { return scanAccount(scan) },
 	}

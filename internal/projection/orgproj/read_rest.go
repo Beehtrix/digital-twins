@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
@@ -43,17 +42,6 @@ const (
 	MemberNo
 	MemberUnseen
 )
-
-// Invitation is a pending invitation to an organisation.
-type Invitation struct {
-	// ID is the sequence of the event that invited the user.
-	ID      int64
-	Invitee Account
-	Inviter Account
-	Role    orgdomain.Role
-	// CreatedAt is when they were invited.
-	CreatedAt time.Time
-}
 
 // canSeeConcealed is true for an active member (an owner is one), and for a
 // bot whose installation has the members permission: the viewers who see
@@ -136,14 +124,14 @@ func (r *Reader) memberships(ctx context.Context, cond string, args ...any) ([]M
 		err := scanErr(rows.Scan(&role, &m.State, &public))
 		m.Role, m.Public = orgdomain.Role(role), public != 0
 		return m, err
-	}, `SELECT m.role, m.state, m.public FROM memberships m WHERE `+cond, args...)
+	}, `SELECT m.role, m.state, m.public FROM memberships m WHERE `+liveMembership+` AND `+cond, args...)
 }
 
 // UserMemberships lists a user's own memberships, active and pending, ordered
 // by the organisation's ID (believed: GitHub's order was not observed with
 // more than one). state keeps one state; empty keeps both.
 func (r *Reader) UserMemberships(ctx context.Context, user Account, state string, page projection.PageArgs) (projection.Paged[Membership], error) {
-	conds := []string{`m.user_id = ?`}
+	conds := []string{`m.user_id = ?`, liveMembership}
 	args := []any{user.ID}
 	if state != "" {
 		conds, args = append(conds, `m.state = ?`), append(args, state)
@@ -227,68 +215,6 @@ func (r *Reader) IsPublicMember(ctx context.Context, org, user string) (bool, er
 		return false, err
 	}
 	return n[0] != 0, nil
-}
-
-// Invitations lists an organisation's pending invitations, oldest first (by
-// invitation ID), keeping those for a role if one is given. Only an owner may
-// ask (observed 2026-11-29: ErrForbidden for a member and for a non-member);
-// an unknown organisation is ErrNotFound.
-func (r *Reader) Invitations(ctx context.Context, v Viewer, org string, role orgdomain.Role, page projection.PageArgs) (projection.Paged[Invitation], error) {
-	o, err := r.Org(ctx, v, org)
-	if err != nil {
-		return projection.Paged[Invitation]{}, err
-	}
-	if !o.ViewerIsOwner {
-		return projection.Paged[Invitation]{}, fmt.Errorf("%w: invitations of %q", ErrForbidden, org)
-	}
-	conds := []string{`m.org_id = ?`, `m.state = 'pending'`}
-	args := []any{o.ID}
-	if role != "" {
-		conds, args = append(conds, `m.role = ?`), append(args, string(role))
-	}
-	type row struct {
-		inv     Invitation
-		inviter int64
-	}
-	spec := projection.Spec[row]{
-		Select: accountColumns + `, m.role, m.invitation_id, m.invited_at, m.invited_by`,
-		From:   fromMemberUsers,
-		Where:  conds, Args: args, ID: "m.invitation_id", Page: page,
-		Scan: func(scan func(dest ...any) error) (row, error) {
-			var (
-				rw      row
-				roleStr string
-				at      string
-				inviter int64
-			)
-			a, err := scanAccount(scan, &roleStr, &rw.inv.ID, &at, &inviter)
-			if err != nil {
-				return row{}, err
-			}
-			rw.inv.Invitee, rw.inv.Role, rw.inviter = a, orgdomain.Role(roleStr), inviter
-			if rw.inv.CreatedAt, err = projection.ParseTime(at); err != nil {
-				return row{}, fmt.Errorf("%w: invitation %d invited_at: %w", projection.ErrDatabase, rw.inv.ID, err)
-			}
-			return rw, nil
-		},
-	}
-	db, err := r.p.Read(ctx)
-	if err != nil {
-		return projection.Paged[Invitation]{}, fmt.Errorf("read invitations: %w", err)
-	}
-	raw, err := projection.Paginate(ctx, db, spec)
-	if err != nil {
-		return projection.Paged[Invitation]{}, fmt.Errorf("list invitations: %w", err)
-	}
-	out := projection.Paged[Invitation]{Cursors: raw.Cursors, Total: raw.Total, PageInfo: raw.PageInfo}
-	for _, rw := range raw.Items {
-		inv := rw.inv
-		if inv.Inviter, err = r.AccountByID(ctx, rw.inviter, KindUser); err != nil {
-			return projection.Paged[Invitation]{}, err
-		}
-		out.Items = append(out.Items, inv)
-	}
-	return out, nil
 }
 
 // OutsideCollaborators lists the users with a direct grant on a repository of

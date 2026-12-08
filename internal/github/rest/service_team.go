@@ -212,8 +212,10 @@ func (s *service) TeamsGetMembershipForUserInOrg(ctx context.Context, params oas
 }
 
 // TeamsListPendingInvitationsInOrg is GET
-// /orgs/{org}/teams/{team_slug}/invitations: none, as no invitation carries
-// teams until card 076.
+// /orgs/{org}/teams/{team_slug}/invitations: the pending invitations to the
+// organisation that add their invitee to the team (card 076), oldest first,
+// to whoever sees the team (believed: GitHub's description doesn't say who
+// may list them).
 func (s *service) TeamsListPendingInvitationsInOrg(ctx context.Context, params oas.TeamsListPendingInvitationsInOrgParams) (oas.TeamsListPendingInvitationsInOrgRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	t, err := s.team(ctx, x, v, params.Org, params.TeamSlug)
@@ -224,8 +226,20 @@ func (s *service) TeamsListPendingInvitationsInOrg(ctx context.Context, params o
 	if err != nil {
 		return nil, err
 	}
+	page, err := s.reader.TeamInvitations(ctx, t, p.args())
+	if err != nil {
+		return nil, fmt.Errorf("team invitations: %w", err)
+	}
+	o, err := s.org(ctx, x, v, params.Org)
+	if err != nil {
+		return nil, err
+	}
+	items, err := x.invitations(o, page.Items)
+	if err != nil {
+		return nil, err
+	}
 	return &oas.TeamsListPendingInvitationsInOrgOKHeaders{
-		Link: optLink(x.link(teamPath(t, "/invitations"), p, 0)), Response: []oas.OrganizationInvitation{},
+		Link: optLink(x.link(teamPath(t, "/invitations"), p, page.Total)), Response: items,
 	}, nil
 }
 
@@ -372,7 +386,8 @@ func (s *service) ReposListTeams(ctx context.Context, params oas.ReposListTeamsP
 }
 
 // OrgsListInvitationTeams is GET /orgs/{org}/invitations/{invitation_id}/teams,
-// for owners: none (captured: org-users 017, an empty list).
+// for owners: the invitation's teams (captured: org-users 017, an empty
+// list; with teams, card 076, believed).
 func (s *service) OrgsListInvitationTeams(ctx context.Context, params oas.OrgsListInvitationTeamsParams) (oas.OrgsListInvitationTeamsRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	if err := x.requireAuth(v, genericDocs); err != nil {
@@ -386,7 +401,7 @@ func (s *service) OrgsListInvitationTeams(ctx context.Context, params oas.OrgsLi
 	if err != nil {
 		return nil, err
 	}
-	page, err := s.reader.InvitationTeams(ctx, v, params.Org, int64(params.InvitationID))
+	page, err := s.reader.InvitationTeams(ctx, v, params.Org, int64(params.InvitationID), p.args())
 	switch {
 	case errors.Is(err, orgproj.ErrForbidden):
 		return nil, x.fail(http.StatusForbidden, invitationTeamsNeedOwner)

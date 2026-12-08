@@ -64,6 +64,21 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"Mutation.updateOrganizationWebCommitSignoffSetting":              {orgdomain.TypeOrgSettingChanged},
 	"Mutation.updateOrganizationAllowPrivateRepositoryForkingSetting": {orgdomain.TypeOrgSettingChanged},
 
+	// Card 076: organisation membership and invitations. set-membership
+	// invites a non-member or changes a member's role; remove-membership
+	// removes a member or cancels an invitee's invitation.
+	"orgs/create-invitation":                               {orgdomain.TypeMemberInvited},
+	"orgs/cancel-invitation":                               {orgdomain.TypeOrgInvitationCancelled},
+	"orgs/set-membership-for-user":                         {orgdomain.TypeMemberInvited, orgdomain.TypeMemberRoleChanged},
+	"orgs/remove-membership-for-user":                      {orgdomain.TypeMemberRemoved},
+	"orgs/remove-member":                                   {orgdomain.TypeMemberRemoved},
+	"orgs/update-membership-for-authenticated-user":        {orgdomain.TypeInvitationAccepted},
+	"orgs/set-public-membership-for-authenticated-user":    {orgdomain.TypeMembershipPublicised},
+	"orgs/remove-public-membership-for-authenticated-user": {orgdomain.TypeMembershipConcealed},
+	"orgs/remove-outside-collaborator":                     {orgdomain.TypeOutsideCollaboratorRemoved},
+	"orgs/convert-member-to-outside-collaborator":          {orgdomain.TypeMemberConvertedToOutsideCollaborator},
+	"Mutation.removeOutsideCollaborator":                   {orgdomain.TypeOutsideCollaboratorRemoved},
+
 	// Card 074: topics.
 	"repos/replace-all-topics": {orgdomain.TypeRepoTopicsReplaced},
 	"Mutation.updateTopics":    {orgdomain.TypeRepoTopicsReplaced},

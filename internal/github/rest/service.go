@@ -435,11 +435,14 @@ func (s *service) OrgsGetMembershipForAuthenticatedUser(ctx context.Context, par
 	return &out, nil
 }
 
-// invitation is organization-invitation. The fields the model can only hold
-// one value of are constants: email is null (an invitation names a user),
-// failed_at and failed_reason null (no invitation fails), team_count 0 (no
-// teams), invitation_source "member" (no SCIM). created_at has milliseconds
-// and a local offset (localTimestamp).
+// invitation is organization-invitation. login is null for an invitation
+// to an email address and email null for one to a user (believed: GitHub's
+// example has both; card 076); failed_at and failed_reason are null while
+// it is pending, and its expiry and "Invitation expired" once it has failed
+// (believed: the description names the fields, and no capture saw one fail);
+// team_count counts its teams; invitation_source is "member" (no SCIM).
+// created_at and failed_at have milliseconds and a local offset
+// (localTimestamp).
 func (x *exchange) invitation(o orgproj.Org, in orgproj.Invitation) (*obj, error) {
 	role := "direct_member"
 	if in.Role == orgdomain.RoleAdmin {
@@ -449,13 +452,42 @@ func (x *exchange) invitation(o orgproj.Org, in orgproj.Invitation) (*obj, error
 	if err != nil {
 		return nil, err
 	}
+	var login, email, failedAt, failedReason any
+	if in.Invitee.ID != 0 {
+		login = in.Invitee.Login
+	} else {
+		email = in.Email
+	}
+	if !in.FailedAt.IsZero() {
+		if failedAt, err = localTimestamp(in.FailedAt); err != nil {
+			return nil, err
+		}
+		failedReason = msgInvitationExpired
+	}
 	return newObj().
-		set("id", in.ID).set("login", in.Invitee.Login).set("email", nil).set("role", role).
-		set("created_at", created).set("failed_at", nil).set("failed_reason", nil).
-		set("inviter", x.simpleUser(in.Inviter.Actor)).set("team_count", 0).
+		set("id", in.ID).set("login", login).set("email", email).set("role", role).
+		set("created_at", created).set("failed_at", failedAt).set("failed_reason", failedReason).
+		set("inviter", x.simpleUser(in.Inviter.Actor)).set("team_count", in.Teams).
 		set("node_id", ids.InvitationNode(o.ID, in.ID)).
 		set("invitation_teams_url", fmt.Sprintf("%s/organizations/%d/invitations/%d/teams", x.api, o.ID, in.ID)).
 		set("invitation_source", "member"), nil
+}
+
+// msgInvitationExpired is a failed invitation's failed_reason (believed:
+// GitHub's wording isn't captured).
+const msgInvitationExpired = "Invitation expired"
+
+// invitations builds a list of organization-invitation.
+func (x *exchange) invitations(o orgproj.Org, items []orgproj.Invitation) ([]oas.OrganizationInvitation, error) {
+	objs := make([]*obj, 0, len(items))
+	for _, in := range items {
+		obj, err := x.invitation(o, in)
+		if err != nil {
+			return nil, err
+		}
+		objs = append(objs, obj)
+	}
+	return decodeAll[oas.OrganizationInvitation](objs)
 }
 
 // OrgsListPendingInvitations is GET /orgs/{org}/invitations, for owners.
@@ -493,19 +525,10 @@ func (s *service) OrgsListPendingInvitations(ctx context.Context, params oas.Org
 	case err != nil:
 		return nil, fmt.Errorf("invitations: %w", err)
 	}
-	var objs []*obj
-	if !none {
-		for _, in := range page.Items {
-			obj, err := x.invitation(o, in)
-			if err != nil {
-				return nil, err
-			}
-			objs = append(objs, obj)
-		}
-	} else {
-		page.Total = 0
+	if none {
+		page.Items, page.Total = nil, 0
 	}
-	items, err := decodeAll[oas.OrganizationInvitation](objs)
+	items, err := x.invitations(o, page.Items)
 	if err != nil {
 		return nil, err
 	}

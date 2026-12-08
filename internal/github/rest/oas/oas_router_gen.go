@@ -17,22 +17,34 @@ var (
 	rn34AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
-	rn121AllowedHeaders = map[string]string{
+	rn72AllowedHeaders = map[string]string{
+		"POST": "Content-Type",
+	}
+	rn78AllowedHeaders = map[string]string{
+		"PUT": "Content-Type",
+	}
+	rn71AllowedHeaders = map[string]string{
+		"PUT": "Content-Type",
+	}
+	rn123AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
 	rn9AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
-	rn119AllowedHeaders = map[string]string{
+	rn121AllowedHeaders = map[string]string{
 		"PUT": "Content-Type",
 	}
-	rn124AllowedHeaders = map[string]string{
+	rn126AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
-	rn125AllowedHeaders = map[string]string{
+	rn127AllowedHeaders = map[string]string{
 		"PUT": "Content-Type",
 	}
-	rn120AllowedHeaders = map[string]string{
+	rn75AllowedHeaders = map[string]string{
+		"PATCH": "Content-Type",
+	}
+	rn122AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
 )
@@ -649,11 +661,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 											s.handleOrgsListPendingInvitationsRequest([1]string{
 												args[0],
 											}, elemIsEscaped, w, r)
+										case "POST":
+											s.handleOrgsCreateInvitationRequest([1]string{
+												args[0],
+											}, elemIsEscaped, w, r)
 										default:
 											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
-												allowedHeaders: nil,
-												acceptPost:     "",
+												allowedMethods: "GET,POST",
+												allowedHeaders: rn72AllowedHeaders,
+												acceptPost:     "application/json",
 												acceptPatch:    "",
 											})
 										}
@@ -679,7 +695,22 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										elem = elem[idx:]
 
 										if len(elem) == 0 {
-											break
+											switch r.Method {
+											case "DELETE":
+												s.handleOrgsCancelInvitationRequest([2]string{
+													args[0],
+													args[1],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "DELETE",
+													allowedHeaders: nil,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
 										}
 										switch elem[0] {
 										case '/': // Prefix: "/teams"
@@ -762,6 +793,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									if len(elem) == 0 {
 										// Leaf node.
 										switch r.Method {
+										case "DELETE":
+											s.handleOrgsRemoveMemberRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
 										case "GET":
 											s.handleOrgsCheckMembershipForUserRequest([2]string{
 												args[0],
@@ -769,7 +805,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 											}, elemIsEscaped, w, r)
 										default:
 											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
+												allowedMethods: "DELETE,GET",
 												allowedHeaders: nil,
 												acceptPost:     "",
 												acceptPatch:    "",
@@ -799,15 +835,25 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									if len(elem) == 0 {
 										// Leaf node.
 										switch r.Method {
+										case "DELETE":
+											s.handleOrgsRemoveMembershipForUserRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
 										case "GET":
 											s.handleOrgsGetMembershipForUserRequest([2]string{
 												args[0],
 												args[1],
 											}, elemIsEscaped, w, r)
+										case "PUT":
+											s.handleOrgsSetMembershipForUserRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
 										default:
 											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
-												allowedHeaders: nil,
+												allowedMethods: "DELETE,GET,PUT",
+												allowedHeaders: rn78AllowedHeaders,
 												acceptPost:     "",
 												acceptPatch:    "",
 											})
@@ -904,7 +950,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									}
 
 									if len(elem) == 0 {
-										// Leaf node.
 										switch r.Method {
 										case "GET":
 											s.handleOrgsListOutsideCollaboratorsRequest([1]string{
@@ -920,6 +965,50 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										}
 
 										return
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
+
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										// Param: "username"
+										// Leaf parameter, slashes are prohibited
+										idx := strings.IndexByte(elem, '/')
+										if idx >= 0 {
+											break
+										}
+										args[1] = elem
+										elem = ""
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch r.Method {
+											case "DELETE":
+												s.handleOrgsRemoveOutsideCollaboratorRequest([2]string{
+													args[0],
+													args[1],
+												}, elemIsEscaped, w, r)
+											case "PUT":
+												s.handleOrgsConvertMemberToOutsideCollaboratorRequest([2]string{
+													args[0],
+													args[1],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "DELETE,PUT",
+													allowedHeaders: rn71AllowedHeaders,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
+										}
+
 									}
 
 								}
@@ -970,14 +1059,24 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									if len(elem) == 0 {
 										// Leaf node.
 										switch r.Method {
+										case "DELETE":
+											s.handleOrgsRemovePublicMembershipForAuthenticatedUserRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
 										case "GET":
 											s.handleOrgsCheckPublicMembershipForUserRequest([2]string{
 												args[0],
 												args[1],
 											}, elemIsEscaped, w, r)
+										case "PUT":
+											s.handleOrgsSetPublicMembershipForAuthenticatedUserRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
 										default:
 											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
+												allowedMethods: "DELETE,GET,PUT",
 												allowedHeaders: nil,
 												acceptPost:     "",
 												acceptPatch:    "",
@@ -1011,7 +1110,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									default:
 										s.notAllowed(w, r, notAllowedParams{
 											allowedMethods: "GET,POST",
-											allowedHeaders: rn121AllowedHeaders,
+											allowedHeaders: rn123AllowedHeaders,
 											acceptPost:     "application/json",
 											acceptPatch:    "",
 										})
@@ -1505,7 +1604,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										default:
 											s.notAllowed(w, r, notAllowedParams{
 												allowedMethods: "DELETE,GET,PUT",
-												allowedHeaders: rn119AllowedHeaders,
+												allowedHeaders: rn121AllowedHeaders,
 												acceptPost:     "",
 												acceptPatch:    "",
 											})
@@ -1689,7 +1788,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 												default:
 													s.notAllowed(w, r, notAllowedParams{
 														allowedMethods: "DELETE,PATCH",
-														allowedHeaders: rn124AllowedHeaders,
+														allowedHeaders: rn126AllowedHeaders,
 														acceptPost:     "",
 														acceptPatch:    "application/json",
 													})
@@ -2719,7 +2818,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										default:
 											s.notAllowed(w, r, notAllowedParams{
 												allowedMethods: "GET,PUT",
-												allowedHeaders: rn125AllowedHeaders,
+												allowedHeaders: rn127AllowedHeaders,
 												acceptPost:     "",
 												acceptPatch:    "",
 											})
@@ -3148,12 +3247,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									s.handleOrgsGetMembershipForAuthenticatedUserRequest([1]string{
 										args[0],
 									}, elemIsEscaped, w, r)
+								case "PATCH":
+									s.handleOrgsUpdateMembershipForAuthenticatedUserRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
 								default:
 									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
+										allowedMethods: "GET,PATCH",
+										allowedHeaders: rn75AllowedHeaders,
 										acceptPost:     "",
-										acceptPatch:    "",
+										acceptPatch:    "application/json",
 									})
 								}
 
@@ -3232,7 +3335,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							default:
 								s.notAllowed(w, r, notAllowedParams{
 									allowedMethods: "GET,POST",
-									allowedHeaders: rn120AllowedHeaders,
+									allowedHeaders: rn122AllowedHeaders,
 									acceptPost:     "application/json",
 									acceptPatch:    "",
 								})
@@ -4730,6 +4833,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 											r.args = args
 											r.count = 1
 											return r, true
+										case "POST":
+											r.name = OrgsCreateInvitationOperation
+											r.summary = "Create an organization invitation"
+											r.operationID = "orgs/create-invitation"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/invitations"
+											r.args = args
+											r.count = 1
+											return r, true
 										default:
 											return
 										}
@@ -4753,7 +4865,19 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										elem = elem[idx:]
 
 										if len(elem) == 0 {
-											break
+											switch method {
+											case "DELETE":
+												r.name = OrgsCancelInvitationOperation
+												r.summary = "Cancel an organization invitation"
+												r.operationID = "orgs/cancel-invitation"
+												r.operationGroup = ""
+												r.pathPattern = "/orgs/{org}/invitations/{invitation_id}"
+												r.args = args
+												r.count = 2
+												return r, true
+											default:
+												return
+											}
 										}
 										switch elem[0] {
 										case '/': // Prefix: "/teams"
@@ -4831,6 +4955,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									if len(elem) == 0 {
 										// Leaf node.
 										switch method {
+										case "DELETE":
+											r.name = OrgsRemoveMemberOperation
+											r.summary = "Remove an organization member"
+											r.operationID = "orgs/remove-member"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/members/{username}"
+											r.args = args
+											r.count = 2
+											return r, true
 										case "GET":
 											r.name = OrgsCheckMembershipForUserOperation
 											r.summary = "Check organization membership for a user"
@@ -4865,10 +4998,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									if len(elem) == 0 {
 										// Leaf node.
 										switch method {
+										case "DELETE":
+											r.name = OrgsRemoveMembershipForUserOperation
+											r.summary = "Remove organization membership for a user"
+											r.operationID = "orgs/remove-membership-for-user"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/memberships/{username}"
+											r.args = args
+											r.count = 2
+											return r, true
 										case "GET":
 											r.name = OrgsGetMembershipForUserOperation
 											r.summary = "Get organization membership for a user"
 											r.operationID = "orgs/get-membership-for-user"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/memberships/{username}"
+											r.args = args
+											r.count = 2
+											return r, true
+										case "PUT":
+											r.name = OrgsSetMembershipForUserOperation
+											r.summary = "Set organization membership for a user"
+											r.operationID = "orgs/set-membership-for-user"
 											r.operationGroup = ""
 											r.pathPattern = "/orgs/{org}/memberships/{username}"
 											r.args = args
@@ -4962,7 +5113,6 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									}
 
 									if len(elem) == 0 {
-										// Leaf node.
 										switch method {
 										case "GET":
 											r.name = OrgsListOutsideCollaboratorsOperation
@@ -4976,6 +5126,51 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										default:
 											return
 										}
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
+
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										// Param: "username"
+										// Leaf parameter, slashes are prohibited
+										idx := strings.IndexByte(elem, '/')
+										if idx >= 0 {
+											break
+										}
+										args[1] = elem
+										elem = ""
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch method {
+											case "DELETE":
+												r.name = OrgsRemoveOutsideCollaboratorOperation
+												r.summary = "Remove outside collaborator from an organization"
+												r.operationID = "orgs/remove-outside-collaborator"
+												r.operationGroup = ""
+												r.pathPattern = "/orgs/{org}/outside_collaborators/{username}"
+												r.args = args
+												r.count = 2
+												return r, true
+											case "PUT":
+												r.name = OrgsConvertMemberToOutsideCollaboratorOperation
+												r.summary = "Convert an organization member to outside collaborator"
+												r.operationID = "orgs/convert-member-to-outside-collaborator"
+												r.operationGroup = ""
+												r.pathPattern = "/orgs/{org}/outside_collaborators/{username}"
+												r.args = args
+												r.count = 2
+												return r, true
+											default:
+												return
+											}
+										}
+
 									}
 
 								}
@@ -5024,10 +5219,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									if len(elem) == 0 {
 										// Leaf node.
 										switch method {
+										case "DELETE":
+											r.name = OrgsRemovePublicMembershipForAuthenticatedUserOperation
+											r.summary = "Remove public organization membership for the authenticated user"
+											r.operationID = "orgs/remove-public-membership-for-authenticated-user"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/public_members/{username}"
+											r.args = args
+											r.count = 2
+											return r, true
 										case "GET":
 											r.name = OrgsCheckPublicMembershipForUserOperation
 											r.summary = "Check public organization membership for a user"
 											r.operationID = "orgs/check-public-membership-for-user"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/public_members/{username}"
+											r.args = args
+											r.count = 2
+											return r, true
+										case "PUT":
+											r.name = OrgsSetPublicMembershipForAuthenticatedUserOperation
+											r.summary = "Set public organization membership for the authenticated user"
+											r.operationID = "orgs/set-public-membership-for-authenticated-user"
 											r.operationGroup = ""
 											r.pathPattern = "/orgs/{org}/public_members/{username}"
 											r.args = args
@@ -7068,6 +7281,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									r.name = OrgsGetMembershipForAuthenticatedUserOperation
 									r.summary = "Get an organization membership for the authenticated user"
 									r.operationID = "orgs/get-membership-for-authenticated-user"
+									r.operationGroup = ""
+									r.pathPattern = "/user/memberships/orgs/{org}"
+									r.args = args
+									r.count = 1
+									return r, true
+								case "PATCH":
+									r.name = OrgsUpdateMembershipForAuthenticatedUserOperation
+									r.summary = "Update an organization membership for the authenticated user"
+									r.operationID = "orgs/update-membership-for-authenticated-user"
 									r.operationGroup = ""
 									r.pathPattern = "/user/memberships/orgs/{org}"
 									r.args = args

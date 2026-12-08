@@ -28,6 +28,10 @@ type Domain struct {
 	stars         map[starKey]bool         // events_star.go
 	subscriptions map[starKey]Subscription // events_star.go
 	revoked       map[string]bool          // tokens revoked (card 081)
+
+	// inviteLifetime is the invitation lifetime the harness set, nil for
+	// GitHub's (InvitationLimitsSet, card 076).
+	inviteLifetime *time.Duration
 }
 
 type user struct {
@@ -39,12 +43,18 @@ type member struct {
 	role    Role
 	pending bool
 	public  bool
+	// invitation is a pending member's invitation (card 076), nil once
+	// active.
+	invitation *orgInvitation
 }
 
 type org struct {
 	login   string
 	id      int64
 	members map[string]*member
+	// emailInvites are the invitations to email addresses, by lowercase
+	// address (card 076).
+	emailInvites map[string]*orgInvitation
 
 	Settings
 }
@@ -249,6 +259,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		OrgCreated{}, OrgProfileChanged{}, OrgSettingChanged{}, OrgPlanSet{},
 		MemberInvited{}, InvitationAccepted{}, MemberRoleChanged{},
 		MembershipPublicised{}, MembershipConcealed{}, MemberRemoved{},
+		OrgInvitationCancelled{}, MemberConvertedToOutsideCollaborator{}, OutsideCollaboratorRemoved{}, InvitationLimitsSet{},
 		RepoCreated{}, RepoSettingsChanged{}, RepoVisibilityChanged{},
 		RepoArchived{}, RepoUnarchived{}, RepoForked{}, RepoDeleted{},
 		RepoTopicsReplaced{},

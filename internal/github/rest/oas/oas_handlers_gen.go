@@ -3153,6 +3153,99 @@ func (s *Server) handleOrgsBlockUserRequest(args [2]string, argsEscaped bool, w 
 	}
 }
 
+// handleOrgsCancelInvitationRequest handles orgs/cancel-invitation operation.
+//
+// Cancel an organization invitation. In order to cancel an organization invitation, the authenticated
+// user must be an organization owner.
+//
+// This endpoint triggers [notifications].
+//
+// DELETE /orgs/{org}/invitations/{invitation_id}
+//
+// [notifications]: https://docs.github.com/github/managing-subscriptions-and-notifications-on-github/about-notifications
+func (s *Server) handleOrgsCancelInvitationRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsCancelInvitationOperation,
+			ID:   "orgs/cancel-invitation",
+		}
+	)
+	params, err := decodeOrgsCancelInvitationParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsCancelInvitationRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsCancelInvitationOperation,
+			OperationSummary: "Cancel an organization invitation",
+			OperationID:      "orgs/cancel-invitation",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "invitation_id",
+					In:   "path",
+				}: params.InvitationID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsCancelInvitationParams
+			Response = OrgsCancelInvitationRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsCancelInvitationParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsCancelInvitation(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsCancelInvitation(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsCancelInvitationResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleOrgsCheckBlockedUserRequest handles orgs/check-blocked-user operation.
 //
 // Returns a 204 if the given user is blocked by the given organization. Returns a 404 if the
@@ -3410,6 +3503,225 @@ func (s *Server) handleOrgsCheckPublicMembershipForUserRequest(args [2]string, a
 	}
 
 	if err := encodeOrgsCheckPublicMembershipForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsConvertMemberToOutsideCollaboratorRequest handles orgs/convert-member-to-outside-collaborator operation.
+//
+// When an organization member is converted to an outside collaborator, they'll only have access to the
+// repositories that their current team membership allows. The user will no longer be a member of the
+// organization. For more information, see
+// "[Converting an organization member to an outside collaborator]". Converting an organization member
+// to an outside collaborator may be restricted by enterprise administrators. For more information, see
+// "[Enforcing repository management policies in your enterprise].".
+//
+// PUT /orgs/{org}/outside_collaborators/{username}
+//
+// [Converting an organization member to an outside collaborator]: https://docs.github.com/articles/converting-an-organization-member-to-an-outside-collaborator/
+// [Enforcing repository management policies in your enterprise]: https://docs.github.com/admin/policies/enforcing-policies-for-your-enterprise/enforcing-repository-management-policies-in-your-enterprise#enforcing-a-policy-for-inviting-outside-collaborators-to-repositories
+func (s *Server) handleOrgsConvertMemberToOutsideCollaboratorRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsConvertMemberToOutsideCollaboratorOperation,
+			ID:   "orgs/convert-member-to-outside-collaborator",
+		}
+	)
+	params, err := decodeOrgsConvertMemberToOutsideCollaboratorParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeOrgsConvertMemberToOutsideCollaboratorRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response OrgsConvertMemberToOutsideCollaboratorRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsConvertMemberToOutsideCollaboratorOperation,
+			OperationSummary: "Convert an organization member to outside collaborator",
+			OperationID:      "orgs/convert-member-to-outside-collaborator",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptOrgsConvertMemberToOutsideCollaboratorReq
+			Params   = OrgsConvertMemberToOutsideCollaboratorParams
+			Response = OrgsConvertMemberToOutsideCollaboratorRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsConvertMemberToOutsideCollaboratorParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsConvertMemberToOutsideCollaborator(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsConvertMemberToOutsideCollaborator(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsConvertMemberToOutsideCollaboratorResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsCreateInvitationRequest handles orgs/create-invitation operation.
+//
+// Invite people to an organization by using their GitHub user ID or their email address. In order to
+// create invitations in an organization, the authenticated user must be an organization owner.
+//
+// This endpoint triggers [notifications]. Creating content too quickly using this endpoint may result
+// in secondary rate limiting. For more information, see "[Rate limits for the API]" and
+// "[Best practices for using the REST API].".
+//
+// POST /orgs/{org}/invitations
+//
+// [notifications]: https://docs.github.com/github/managing-subscriptions-and-notifications-on-github/about-notifications
+// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+func (s *Server) handleOrgsCreateInvitationRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsCreateInvitationOperation,
+			ID:   "orgs/create-invitation",
+		}
+	)
+	params, err := decodeOrgsCreateInvitationParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeOrgsCreateInvitationRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response OrgsCreateInvitationRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsCreateInvitationOperation,
+			OperationSummary: "Create an organization invitation",
+			OperationID:      "orgs/create-invitation",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptOrgsCreateInvitationReq
+			Params   = OrgsCreateInvitationParams
+			Response = OrgsCreateInvitationRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsCreateInvitationParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsCreateInvitation(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsCreateInvitation(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsCreateInvitationResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -5045,6 +5357,587 @@ func (s *Server) handleOrgsListPublicMembersRequest(args [1]string, argsEscaped 
 	}
 }
 
+// handleOrgsRemoveMemberRequest handles orgs/remove-member operation.
+//
+// Removing a user from this list will remove them from all teams and they will no longer have any
+// access to the organization's repositories.
+//
+//	[!NOTE] If a user has both direct membership in the organization as well as indirect membership via
+//	an enterprise team, only their direct membership will be removed. Their indirect membership via an
+//	enterprise team remains until the user is removed from the enterprise team.
+//
+// DELETE /orgs/{org}/members/{username}
+func (s *Server) handleOrgsRemoveMemberRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsRemoveMemberOperation,
+			ID:   "orgs/remove-member",
+		}
+	)
+	params, err := decodeOrgsRemoveMemberParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsRemoveMemberRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsRemoveMemberOperation,
+			OperationSummary: "Remove an organization member",
+			OperationID:      "orgs/remove-member",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsRemoveMemberParams
+			Response = OrgsRemoveMemberRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsRemoveMemberParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsRemoveMember(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsRemoveMember(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsRemoveMemberResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsRemoveMembershipForUserRequest handles orgs/remove-membership-for-user operation.
+//
+// In order to remove a user's membership with an organization, the authenticated user must be an
+// organization owner.
+//
+// If the specified user is an active member of the organization, this will remove them from the
+// organization. If the specified user has been invited to the organization, this will cancel their
+// invitation. The specified user will receive an email notification in both cases.
+//
+//	[!NOTE] If a user has both direct membership in the organization as well as indirect membership via
+//	an enterprise team, only their direct membership will be removed. Their indirect membership via an
+//	enterprise team remains until the user is removed from the enterprise team.
+//
+// DELETE /orgs/{org}/memberships/{username}
+func (s *Server) handleOrgsRemoveMembershipForUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsRemoveMembershipForUserOperation,
+			ID:   "orgs/remove-membership-for-user",
+		}
+	)
+	params, err := decodeOrgsRemoveMembershipForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsRemoveMembershipForUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsRemoveMembershipForUserOperation,
+			OperationSummary: "Remove organization membership for a user",
+			OperationID:      "orgs/remove-membership-for-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsRemoveMembershipForUserParams
+			Response = OrgsRemoveMembershipForUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsRemoveMembershipForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsRemoveMembershipForUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsRemoveMembershipForUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsRemoveMembershipForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsRemoveOutsideCollaboratorRequest handles orgs/remove-outside-collaborator operation.
+//
+// Removing a user from this list will remove them from all the organization's repositories.
+//
+// DELETE /orgs/{org}/outside_collaborators/{username}
+func (s *Server) handleOrgsRemoveOutsideCollaboratorRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsRemoveOutsideCollaboratorOperation,
+			ID:   "orgs/remove-outside-collaborator",
+		}
+	)
+	params, err := decodeOrgsRemoveOutsideCollaboratorParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsRemoveOutsideCollaboratorRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsRemoveOutsideCollaboratorOperation,
+			OperationSummary: "Remove outside collaborator from an organization",
+			OperationID:      "orgs/remove-outside-collaborator",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsRemoveOutsideCollaboratorParams
+			Response = OrgsRemoveOutsideCollaboratorRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsRemoveOutsideCollaboratorParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsRemoveOutsideCollaborator(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsRemoveOutsideCollaborator(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsRemoveOutsideCollaboratorResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsRemovePublicMembershipForAuthenticatedUserRequest handles orgs/remove-public-membership-for-authenticated-user operation.
+//
+// Removes the public membership for the authenticated user from the specified organization, unless
+// public visibility is enforced by default.
+//
+// DELETE /orgs/{org}/public_members/{username}
+func (s *Server) handleOrgsRemovePublicMembershipForAuthenticatedUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsRemovePublicMembershipForAuthenticatedUserOperation,
+			ID:   "orgs/remove-public-membership-for-authenticated-user",
+		}
+	)
+	params, err := decodeOrgsRemovePublicMembershipForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *OrgsRemovePublicMembershipForAuthenticatedUserNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsRemovePublicMembershipForAuthenticatedUserOperation,
+			OperationSummary: "Remove public organization membership for the authenticated user",
+			OperationID:      "orgs/remove-public-membership-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsRemovePublicMembershipForAuthenticatedUserParams
+			Response = *OrgsRemovePublicMembershipForAuthenticatedUserNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsRemovePublicMembershipForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.OrgsRemovePublicMembershipForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.OrgsRemovePublicMembershipForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsRemovePublicMembershipForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsSetMembershipForUserRequest handles orgs/set-membership-for-user operation.
+//
+// Only authenticated organization owners can add a member to the organization or update the member's
+// role.
+//
+//   - If the authenticated user is adding a member to the organization, the invited user will receive
+//     an email inviting them to the organization. The user's [membership status] will be `pending`
+//     until they accept the invitation.
+//   - Authenticated users can update a user's membership by passing the `role` parameter. If the
+//     authenticated user changes a member's role to `admin`, the affected user will receive an email
+//     notifying them that they've been made an organization owner. If the authenticated user changes an
+//     owner's role to `member`, no email will be sent.
+//
+// # Rate limits
+//
+// To prevent abuse, organization owners are limited to creating 50 organization invitations for an
+// organization within a 24 hour period. If the organization is more than one month old or on a paid
+// plan, the limit is 500 invitations per 24 hour period.
+//
+// PUT /orgs/{org}/memberships/{username}
+//
+// [membership status]: https://docs.github.com/rest/orgs/members#get-organization-membership-for-a-user
+func (s *Server) handleOrgsSetMembershipForUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsSetMembershipForUserOperation,
+			ID:   "orgs/set-membership-for-user",
+		}
+	)
+	params, err := decodeOrgsSetMembershipForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeOrgsSetMembershipForUserRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response OrgsSetMembershipForUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsSetMembershipForUserOperation,
+			OperationSummary: "Set organization membership for a user",
+			OperationID:      "orgs/set-membership-for-user",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptOrgsSetMembershipForUserReq
+			Params   = OrgsSetMembershipForUserParams
+			Response = OrgsSetMembershipForUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsSetMembershipForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsSetMembershipForUser(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsSetMembershipForUser(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsSetMembershipForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsSetPublicMembershipForAuthenticatedUserRequest handles orgs/set-public-membership-for-authenticated-user operation.
+//
+// The user can publicize their own membership. (A user cannot publicize the membership for another
+// user.)
+//
+// Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more
+// information, see "[HTTP method].".
+//
+// PUT /orgs/{org}/public_members/{username}
+//
+// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+func (s *Server) handleOrgsSetPublicMembershipForAuthenticatedUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsSetPublicMembershipForAuthenticatedUserOperation,
+			ID:   "orgs/set-public-membership-for-authenticated-user",
+		}
+	)
+	params, err := decodeOrgsSetPublicMembershipForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsSetPublicMembershipForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsSetPublicMembershipForAuthenticatedUserOperation,
+			OperationSummary: "Set public organization membership for the authenticated user",
+			OperationID:      "orgs/set-public-membership-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsSetPublicMembershipForAuthenticatedUserParams
+			Response = OrgsSetPublicMembershipForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsSetPublicMembershipForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsSetPublicMembershipForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsSetPublicMembershipForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsSetPublicMembershipForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleOrgsUnblockUserRequest handles orgs/unblock-user operation.
 //
 // Unblocks the given user on behalf of the specified organization.
@@ -5244,6 +6137,106 @@ func (s *Server) handleOrgsUpdateRequest(args [1]string, argsEscaped bool, w htt
 	}
 
 	if err := encodeOrgsUpdateResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsUpdateMembershipForAuthenticatedUserRequest handles orgs/update-membership-for-authenticated-user operation.
+//
+// Converts the authenticated user to an active member of the organization, if that user has a pending
+// invitation from the organization.
+//
+// PATCH /user/memberships/orgs/{org}
+func (s *Server) handleOrgsUpdateMembershipForAuthenticatedUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsUpdateMembershipForAuthenticatedUserOperation,
+			ID:   "orgs/update-membership-for-authenticated-user",
+		}
+	)
+	params, err := decodeOrgsUpdateMembershipForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeOrgsUpdateMembershipForAuthenticatedUserRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response OrgsUpdateMembershipForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsUpdateMembershipForAuthenticatedUserOperation,
+			OperationSummary: "Update an organization membership for the authenticated user",
+			OperationID:      "orgs/update-membership-for-authenticated-user",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *OrgsUpdateMembershipForAuthenticatedUserReq
+			Params   = OrgsUpdateMembershipForAuthenticatedUserParams
+			Response = OrgsUpdateMembershipForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsUpdateMembershipForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsUpdateMembershipForAuthenticatedUser(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsUpdateMembershipForAuthenticatedUser(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsUpdateMembershipForAuthenticatedUserResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

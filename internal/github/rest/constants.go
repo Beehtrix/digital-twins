@@ -63,6 +63,10 @@ func orgSafe() []string {
 		// Card 069: stars and subscriptions change the star and subscriber
 		// counts, which read the projection, and no constant.
 		"repo_starred", "repo_unstarred", "repo_subscription_set",
+		// Card 076: invitations and membership; an invitation's email,
+		// failure and teams read the projection, not a constant.
+		"org_invitation_cancelled", "member_converted_to_outside_collaborator", "outside_collaborator_removed",
+		"invitation_limits_set",
 	}
 }
 

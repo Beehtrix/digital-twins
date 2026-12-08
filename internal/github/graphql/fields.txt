@@ -293,6 +293,10 @@ Mutation.updateTopics
 UpdateTopicsPayload.clientMutationId
 UpdateTopicsPayload.invalidTopicNames
 UpdateTopicsPayload.repository
+# Card 076: an owner removing an outside collaborator
+Mutation.removeOutsideCollaborator
+RemoveOutsideCollaboratorPayload.clientMutationId
+RemoveOutsideCollaboratorPayload.removedUser
 
 # Ref (a repository's default branch, by name only)
 Ref.name
