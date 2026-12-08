@@ -37,8 +37,6 @@ const (
 	whereAnyHdr   = "header *"
 	whereETag     = "header etag"
 	whereClientID = "header x-oauth-client-id"
-
-	whereValidityChecks = "body.secret_scanning_validity_checks_enabled"
 )
 
 func (d Declared) matches(v Divergence) bool {

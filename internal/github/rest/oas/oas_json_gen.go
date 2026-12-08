@@ -7420,6 +7420,12 @@ func (s *IssueLabelsItem) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.ArchivedAt.Set {
+			e.FieldStart("archived_at")
+			s.ArchivedAt.Encode(e, json.EncodeDateTime)
+		}
+	}
+	{
 		if s.ArchivedBy.Set {
 			e.FieldStart("archived_by")
 			s.ArchivedBy.Encode(e)
@@ -7427,7 +7433,7 @@ func (s *IssueLabelsItem) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfIssueLabelsItem = [8]string{
+var jsonFieldsNameOfIssueLabelsItem = [9]string{
 	0: "id",
 	1: "node_id",
 	2: "url",
@@ -7435,7 +7441,8 @@ var jsonFieldsNameOfIssueLabelsItem = [8]string{
 	4: "description",
 	5: "color",
 	6: "default",
-	7: "archived_by",
+	7: "archived_at",
+	8: "archived_by",
 }
 
 // Decode decodes IssueLabelsItem from json.
@@ -7515,6 +7522,16 @@ func (s *IssueLabelsItem) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"default\"")
+			}
+		case "archived_at":
+			if err := func() error {
+				s.ArchivedAt.Reset()
+				if err := s.ArchivedAt.Decode(d, json.DecodeDateTime); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"archived_at\"")
 			}
 		case "archived_by":
 			if err := func() error {
@@ -8198,9 +8215,17 @@ func (s *Label) encodeFields(e *jx.Encoder) {
 		e.FieldStart("default")
 		e.Bool(s.Default)
 	}
+	{
+		e.FieldStart("archived_at")
+		s.ArchivedAt.Encode(e, json.EncodeDateTime)
+	}
+	{
+		e.FieldStart("archived_by")
+		s.ArchivedBy.Encode(e)
+	}
 }
 
-var jsonFieldsNameOfLabel = [7]string{
+var jsonFieldsNameOfLabel = [9]string{
 	0: "id",
 	1: "node_id",
 	2: "url",
@@ -8208,6 +8233,8 @@ var jsonFieldsNameOfLabel = [7]string{
 	4: "description",
 	5: "color",
 	6: "default",
+	7: "archived_at",
+	8: "archived_by",
 }
 
 // Decode decodes Label from json.
@@ -8215,7 +8242,7 @@ func (s *Label) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode Label to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -8301,6 +8328,26 @@ func (s *Label) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"default\"")
 			}
+		case "archived_at":
+			requiredBitSet[0] |= 1 << 7
+			if err := func() error {
+				if err := s.ArchivedAt.Decode(d, json.DecodeDateTime); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"archived_at\"")
+			}
+		case "archived_by":
+			requiredBitSet[1] |= 1 << 0
+			if err := func() error {
+				if err := s.ArchivedBy.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"archived_by\"")
+			}
 		default:
 			return d.Skip()
 		}
@@ -8310,8 +8357,9 @@ func (s *Label) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b01111111,
+	for i, mask := range [2]uint8{
+		0b11111111,
+		0b00000001,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -14188,6 +14236,12 @@ func (s *OrganizationFull) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.SecretScanningValidityChecksEnabled.Set {
+			e.FieldStart("secret_scanning_validity_checks_enabled")
+			s.SecretScanningValidityChecksEnabled.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("created_at")
 		json.EncodeDateTime(e, s.CreatedAt)
 	}
@@ -14201,7 +14255,7 @@ func (s *OrganizationFull) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfOrganizationFull = [36]string{
+var jsonFieldsNameOfOrganizationFull = [37]string{
 	0:  "login",
 	1:  "id",
 	2:  "node_id",
@@ -14235,9 +14289,10 @@ var jsonFieldsNameOfOrganizationFull = [36]string{
 	30: "two_factor_requirement_enabled",
 	31: "members_can_change_repo_visibility",
 	32: "members_can_fork_private_repositories",
-	33: "created_at",
-	34: "updated_at",
-	35: "archived_at",
+	33: "secret_scanning_validity_checks_enabled",
+	34: "created_at",
+	35: "updated_at",
+	36: "archived_at",
 }
 
 // Decode decodes OrganizationFull from json.
@@ -14613,8 +14668,18 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"members_can_fork_private_repositories\"")
 			}
+		case "secret_scanning_validity_checks_enabled":
+			if err := func() error {
+				s.SecretScanningValidityChecksEnabled.Reset()
+				if err := s.SecretScanningValidityChecksEnabled.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"secret_scanning_validity_checks_enabled\"")
+			}
 		case "created_at":
-			requiredBitSet[4] |= 1 << 1
+			requiredBitSet[4] |= 1 << 2
 			if err := func() error {
 				v, err := json.DecodeDateTime(d)
 				s.CreatedAt = v
@@ -14626,7 +14691,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"created_at\"")
 			}
 		case "updated_at":
-			requiredBitSet[4] |= 1 << 2
+			requiredBitSet[4] |= 1 << 3
 			if err := func() error {
 				v, err := json.DecodeDateTime(d)
 				s.UpdatedAt = v
@@ -14638,7 +14703,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"updated_at\"")
 			}
 		case "archived_at":
-			requiredBitSet[4] |= 1 << 3
+			requiredBitSet[4] |= 1 << 4
 			if err := func() error {
 				if err := s.ArchivedAt.Decode(d, json.DecodeDateTime); err != nil {
 					return err
@@ -14661,7 +14726,7 @@ func (s *OrganizationFull) Decode(d *jx.Decoder) error {
 		0b00001111,
 		0b11111000,
 		0b00000001,
-		0b00001110,
+		0b00011100,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -18283,12 +18348,16 @@ func (s *PullRequestLabelsItem) encodeFields(e *jx.Encoder) {
 		e.Bool(s.Default)
 	}
 	{
+		e.FieldStart("archived_at")
+		s.ArchivedAt.Encode(e, json.EncodeDateTime)
+	}
+	{
 		e.FieldStart("archived_by")
 		s.ArchivedBy.Encode(e)
 	}
 }
 
-var jsonFieldsNameOfPullRequestLabelsItem = [8]string{
+var jsonFieldsNameOfPullRequestLabelsItem = [9]string{
 	0: "id",
 	1: "node_id",
 	2: "url",
@@ -18296,7 +18365,8 @@ var jsonFieldsNameOfPullRequestLabelsItem = [8]string{
 	4: "description",
 	5: "color",
 	6: "default",
-	7: "archived_by",
+	7: "archived_at",
+	8: "archived_by",
 }
 
 // Decode decodes PullRequestLabelsItem from json.
@@ -18304,7 +18374,7 @@ func (s *PullRequestLabelsItem) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode PullRequestLabelsItem to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -18390,8 +18460,18 @@ func (s *PullRequestLabelsItem) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"default\"")
 			}
-		case "archived_by":
+		case "archived_at":
 			requiredBitSet[0] |= 1 << 7
+			if err := func() error {
+				if err := s.ArchivedAt.Decode(d, json.DecodeDateTime); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"archived_at\"")
+			}
+		case "archived_by":
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				if err := s.ArchivedBy.Decode(d); err != nil {
 					return err
@@ -18409,8 +18489,9 @@ func (s *PullRequestLabelsItem) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
+	for i, mask := range [2]uint8{
 		0b11111111,
+		0b00000001,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -21797,12 +21878,16 @@ func (s *PullRequestSimpleLabelsItem) encodeFields(e *jx.Encoder) {
 		e.Bool(s.Default)
 	}
 	{
+		e.FieldStart("archived_at")
+		s.ArchivedAt.Encode(e, json.EncodeDateTime)
+	}
+	{
 		e.FieldStart("archived_by")
 		s.ArchivedBy.Encode(e)
 	}
 }
 
-var jsonFieldsNameOfPullRequestSimpleLabelsItem = [8]string{
+var jsonFieldsNameOfPullRequestSimpleLabelsItem = [9]string{
 	0: "id",
 	1: "node_id",
 	2: "url",
@@ -21810,7 +21895,8 @@ var jsonFieldsNameOfPullRequestSimpleLabelsItem = [8]string{
 	4: "description",
 	5: "color",
 	6: "default",
-	7: "archived_by",
+	7: "archived_at",
+	8: "archived_by",
 }
 
 // Decode decodes PullRequestSimpleLabelsItem from json.
@@ -21818,7 +21904,7 @@ func (s *PullRequestSimpleLabelsItem) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode PullRequestSimpleLabelsItem to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -21904,8 +21990,18 @@ func (s *PullRequestSimpleLabelsItem) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"default\"")
 			}
-		case "archived_by":
+		case "archived_at":
 			requiredBitSet[0] |= 1 << 7
+			if err := func() error {
+				if err := s.ArchivedAt.Decode(d, json.DecodeDateTime); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"archived_at\"")
+			}
+		case "archived_by":
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				if err := s.ArchivedBy.Decode(d); err != nil {
 					return err
@@ -21923,8 +22019,9 @@ func (s *PullRequestSimpleLabelsItem) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
+	for i, mask := range [2]uint8{
 		0b11111111,
+		0b00000001,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

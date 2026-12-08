@@ -1,0 +1,20 @@
+# Properties GitHub sends that its pinned REST description doesn't have
+# (docs/rest-codegen.md#overlay). The generator (gen) adds each one to every
+# version's description before anything else reads it, so fields.txt lists it
+# like any other, and gen fails once GitHub's description has it itself.
+#
+# One per line: `set property [after=name] {schema}`, where set is a schema or
+# a dotted path to an inline object, as in fields.txt, and each entry cites
+# the captures that show it.
+
+# An owner's GET /orgs/{org}, false, in both versions; members and others
+# don't get it (captures/20261203T131638Z-org-users 003 and 604,
+# 20261202T041114Z-org-reads 002 and 074).
+organization-full secret_scanning_validity_checks_enabled after=secret_scanning_push_protection_custom_link {"type": "boolean", "description": "Whether secret scanning automatic validity checks are enabled (overlay: not in GitHub's description)."}
+
+# A label inside an issue or a pull request has archived_at (null) before
+# archived_by, as the label component does (captures/20261129T034738Z-pr-bumps
+# 037 and 038, 20261203T151350Z-issues-rest 238).
+issue.labels archived_at after=default {"type": "string", "format": "date-time", "nullable": true, "description": "When the label was archived, or null (overlay: not in GitHub's description)."}
+pull-request.labels archived_at after=default {"type": "string", "format": "date-time", "nullable": true, "description": "When the label was archived, or null (overlay: not in GitHub's description)."}
+pull-request-simple.labels archived_at after=default {"type": "string", "format": "date-time", "nullable": true, "description": "When the label was archived, or null (overlay: not in GitHub's description)."}

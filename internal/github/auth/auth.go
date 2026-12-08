@@ -33,6 +33,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/faults"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
@@ -181,8 +182,10 @@ const restDocs = "https://docs.github.com/rest"
 func writeFailure(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrBadCredentials):
+		edge.Mark(w.Header(), edge.Edge)
 		writeBody(w, http.StatusUnauthorized, "Bad credentials", restDocs, "401")
 	case errors.Is(err, ErrRequiresAuthentication):
+		edge.Mark(w.Header(), edge.Edge)
 		writeBody(w, http.StatusUnauthorized, "Requires authentication", restDocs, "401")
 	default:
 		writeBody(w, http.StatusInternalServerError, "twin error: "+err.Error(), "", "500")

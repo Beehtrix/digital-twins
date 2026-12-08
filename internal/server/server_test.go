@@ -395,6 +395,29 @@ func TestGitHubHeaders(t *testing.T) {
 	if got := gql.Get("X-Github-Request-Id"); got != "0000:000000:0000000:0000000:00000002" {
 		t.Errorf("second request ID = %q", got)
 	}
+	// Answers from GitHub's front ends carry theirs (card 063, captured):
+	// the edge's on an unknown route, Varnish's on anonymous GraphQL,
+	// fasthttp's on anonymous GET /rate_limit; none has the version GitHub
+	// selected, and the twin's own mark never leaves it.
+	for _, c := range []struct {
+		name   string
+		h      http.Header
+		server string
+		expose string
+		vary   bool
+	}{
+		{"unknown route", get(http.MethodGet, "/nope"), "github.com", "X-GitHub-Request-Id, X-GitHub-Edge-Region, Deprecation, Sunset", true},
+		{"anonymous GraphQL", gql, "Varnish", "X-GitHub-Media-Type, Deprecation, Sunset", false},
+		{"anonymous rate_limit", get(http.MethodGet, "/rate_limit"), "fasthttp", "X-Poll-Interval, X-GitHub-Media-Type, Deprecation, Sunset", false},
+	} {
+		if c.h.Get("Server") != c.server || !strings.HasSuffix(c.h.Get("Access-Control-Expose-Headers"), c.expose) ||
+			(c.h.Get("Vary") != "") != c.vary || c.h.Get("X-Github-Api-Version-Selected") != "" || c.h.Get("X-Twin-Front") != "" {
+			t.Errorf("%s: headers %v", c.name, c.h)
+		}
+	}
+	if rest.Get("X-Github-Api-Version-Selected") == "" {
+		t.Error("the API's own 404 has no X-GitHub-Api-Version-Selected")
+	}
 }
 
 // Captured 2026-12-01 (the scopes capture): a 204 doesn't vary on who asks,

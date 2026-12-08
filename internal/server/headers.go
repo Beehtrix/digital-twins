@@ -3,6 +3,8 @@ package server
 import (
 	"fmt"
 	"net/http"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
 )
 
 // exposeHeaders is GitHub's Access-Control-Expose-Headers, the same on every
@@ -12,6 +14,51 @@ const exposeHeaders = "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLi
 	"X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, " +
 	"X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, " +
 	"X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+
+// front is what one of GitHub's front ends sends in place of the API's
+// constants (internal/github/edge), each as recorded (captures/: the edge's
+// 401s and unknown routes in reads, root, org-users, media-types, issues-rest
+// and git-rest; Varnish's anonymous GraphQL 403 in reads and org-users;
+// fasthttp's anonymous GET /rate_limit in reads, limits and root).
+type front struct {
+	server, xss, csp, expose string
+	hsts, vary               bool
+}
+
+// cspNone is the Content-Security-Policy of the API and of most fronts.
+const cspNone = "default-src 'none'"
+
+// frontOf is the constants of the front that answered: the one a handler
+// marked, or the API's own (api).
+func frontOf(f edge.Front) (front, bool) {
+	switch f {
+	case edge.Edge:
+		return front{
+			server: "github.com", xss: "0", csp: cspNone, hsts: true, vary: true,
+			expose: "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, " +
+				"X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, " +
+				"X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, " +
+				"X-GitHub-SSO, X-GitHub-Request-Id, X-GitHub-Edge-Region, Deprecation, Sunset",
+		}, true
+	case edge.Varnish:
+		return front{
+			server: "Varnish", xss: "1; mode=block", csp: cspNone + "; style-src 'unsafe-inline'", hsts: true,
+			expose: "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, " +
+				"X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Used, X-RateLimit-Resource, " +
+				"X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, Deprecation, Sunset",
+		}, true
+	case edge.Fasthttp:
+		return front{
+			server: "fasthttp", xss: "1; mode=block", csp: cspNone,
+			expose: "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, " +
+				"X-RateLimit-Remaining, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, " +
+				"X-Poll-Interval, X-GitHub-Media-Type, Deprecation, Sunset",
+		}, true
+	default:
+		// The API's own front: the constants on every response it answers.
+		return front{server: "github.com", xss: "0", csp: cspNone, expose: exposeHeaders, hsts: true, vary: true}, false
+	}
+}
 
 // Vary, as GitHub sends it: a successful REST read varies on who asks; the
 // rest (writes, errors, GraphQL) only on the encoding (observed, captures/).
@@ -32,21 +79,34 @@ const (
 // budget and the representation (docs/rate-limits.md), and OAuth scope
 // headers, which would need modelling rather than a constant (a declared
 // divergence in internal/fidelity).
+//
+// A response a handler marked as answered by another of GitHub's front ends
+// (internal/github/edge) gets that front's constants instead, and no
+// X-GitHub-Api-Version-Selected: the API never saw the request.
 func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, n int64) {
 	set := func(name, value string) {
 		if h.Get(name) == "" {
 			h.Set(name, value)
 		}
 	}
-	set("Server", "github.com")
-	set("Strict-Transport-Security", "max-age=31536000; includeSubdomains; preload")
+	f, marked := frontOf(edge.Take(h))
+	if marked {
+		h.Del("X-Github-Api-Version-Selected")
+		if !f.vary {
+			h.Del("Vary")
+		}
+	}
+	set("Server", f.server)
+	if f.hsts {
+		set("Strict-Transport-Security", "max-age=31536000; includeSubdomains; preload")
+	}
 	set("X-Frame-Options", "deny")
 	set("X-Content-Type-Options", "nosniff")
-	set("X-XSS-Protection", "0")
+	set("X-XSS-Protection", f.xss)
 	set("Referrer-Policy", "origin-when-cross-origin, strict-origin-when-cross-origin")
-	set("Content-Security-Policy", "default-src 'none'")
+	set("Content-Security-Policy", f.csp)
 	set("Access-Control-Allow-Origin", "*")
-	h.Set("Access-Control-Expose-Headers", exposeHeaders)
+	h.Set("Access-Control-Expose-Headers", f.expose)
 	media := "github.v3; format=json"
 	// A 400 from the GraphQL endpoint (a body that isn't a query: captured in
 	// validation) is still v4; its 401 and the rest come from the edge or the
@@ -73,7 +133,9 @@ func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, n i
 	if !graphQL && r.Method == http.MethodGet && status == http.StatusOK {
 		vary = varyRead
 	}
-	set("Vary", vary)
+	if f.vary {
+		set("Vary", vary)
+	}
 	// GitHub's request IDs are five hex groups; the twin's count requests,
 	// so they're unique and the same on every replay.
 	set("X-GitHub-Request-Id", requestID(n))

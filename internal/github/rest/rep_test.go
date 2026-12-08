@@ -121,7 +121,8 @@ func TestDecodeIntoFailsOnWhatTheTypeChanges(t *testing.T) {
 	t.Parallel()
 	label := func() *obj {
 		return newObj().set("id", int64(7)).set("node_id", "LA_x").set("url", "http://twin.test/repos/a/b/labels/bug").
-			set("name", "bug").set("description", nil).set("color", "d73a4a").set("default", true)
+			set("name", "bug").set("description", nil).set("color", "d73a4a").set("default", true).
+			set("archived_at", nil).set("archived_by", nil)
 	}
 	var out oas.Label
 	if err := decodeInto(label(), &out); err != nil {

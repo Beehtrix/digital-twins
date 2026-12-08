@@ -11,13 +11,14 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
 
-// labelObj is a label, as a repository's label list and a pull request's
-// labels send it.
+// labelObj is a label, as a repository's label list and an issue's or a pull
+// request's labels send it (archived_at inside an issue or a pull request is
+// an overlay field: overlay.txt).
 func (x *exchange) labelObj(l prproj.Label) *obj {
 	return newObj().set("id", l.ID).set("node_id", l.NodeID()).
 		set("url", x.repoAPI(l.Repo)+"/labels/"+url.PathEscape(l.Name)).
 		set("name", l.Name).set("description", optString(l.Description)).set("color", l.Color).
-		set("default", l.Default)
+		set("default", l.Default).set("archived_at", labelArchivedAt(l)).set("archived_by", labelArchivedBy(l))
 }
 
 // IssuesListLabelsForRepo is GET /repos/{owner}/{repo}/labels: the

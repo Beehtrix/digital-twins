@@ -4139,6 +4139,12 @@
                 "default": {
                   "type": "boolean"
                 },
+                "archived_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "description": "When the label was archived, or null (overlay: not in GitHub's description)."
+                },
                 "archived_by": {
                   "description": "The user who archived the label, or `null` if it has not been archived.",
                   "nullable": true,
@@ -4459,6 +4465,22 @@
             "description": "Whether this label comes by default in a new repository.",
             "type": "boolean",
             "example": true
+          },
+          "archived_at": {
+            "description": "Timestamp indicating when the label was archived, or `null` if it has not been archived.",
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2023-01-01T12:00:00Z"
+          },
+          "archived_by": {
+            "description": "The user who archived the label, or `null` if it has not been archived.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/simple-user"
+              }
+            ]
           }
         },
         "required": [
@@ -4468,7 +4490,9 @@
           "name",
           "description",
           "color",
-          "default"
+          "default",
+          "archived_at",
+          "archived_by"
         ]
       },
       "link": {
@@ -5491,6 +5515,10 @@
             "example": false,
             "nullable": true
           },
+          "secret_scanning_validity_checks_enabled": {
+            "type": "boolean",
+            "description": "Whether secret scanning automatic validity checks are enabled (overlay: not in GitHub's description)."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -6121,6 +6149,12 @@
                 "default": {
                   "type": "boolean"
                 },
+                "archived_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "description": "When the label was archived, or null (overlay: not in GitHub's description)."
+                },
                 "archived_by": {
                   "description": "The user who archived the label, or `null` if it has not been archived.",
                   "nullable": true,
@@ -6139,6 +6173,7 @@
                 "description",
                 "color",
                 "default",
+                "archived_at",
                 "archived_by"
               ]
             }
@@ -6904,6 +6939,12 @@
                 "default": {
                   "type": "boolean"
                 },
+                "archived_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "description": "When the label was archived, or null (overlay: not in GitHub's description)."
+                },
                 "archived_by": {
                   "description": "The user who archived the label, or `null` if it has not been archived.",
                   "nullable": true,
@@ -6922,6 +6963,7 @@
                 "description",
                 "color",
                 "default",
+                "archived_at",
                 "archived_by"
               ]
             }

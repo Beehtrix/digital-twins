@@ -1,8 +1,10 @@
 package rest
 
 import (
+	"fmt"
 	"strings"
 	"time"
+	_ "time/tzdata" // localZone's offsets on any host, so the binary stays hermetic
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
@@ -17,6 +19,28 @@ import (
 // operation (rep.go), so it can't hold a field fields.txt doesn't serve.
 
 func timestamp(t time.Time) string { return projection.FormatTime(t) }
+
+// localZone is the time zone of the few timestamps GitHub renders in local
+// time rather than UTC: an organisation invitation's created_at (and an App
+// installation's created_at and updated_at, not served). Every one captured
+// is in +11:00 with milliseconds, "2026-11-28T23:54:52.000+11:00"
+// (org-users 001, 015, 616; scopes 063), Melbourne's summer offset, where the
+// lab's owner set up the org and its App. Believed: the zone is the viewer's
+// or the inviter's profile time zone (both were the owner in every capture);
+// the twin models no profile time zones, so it uses Melbourne for everyone.
+// time/tzdata is embedded, so the offset follows the date (+10:00 in winter)
+// on any host.
+const localZone = "Australia/Melbourne"
+
+// localTimestamp is t in localZone with milliseconds, as GitHub renders an
+// organisation invitation's created_at.
+func localTimestamp(t time.Time) (string, error) {
+	loc, err := time.LoadLocation(localZone)
+	if err != nil {
+		return "", fmt.Errorf("local timestamp: %w", err)
+	}
+	return t.In(loc).Format("2006-01-02T15:04:05.000-07:00"), nil
+}
 
 func avatar(id int64) string { return urls.Avatar(id, nil) }
 
@@ -128,7 +152,9 @@ func (x *exchange) orgSimple(a orgproj.Account) *obj {
 //   - a member also gets the plan, the private repository counts and the
 //     members_can_* flags, and the two owner-only settings
 //     (default_repository_permission, two_factor_requirement_enabled) as null;
-//   - an owner gets the settings' values.
+//   - an owner gets the settings' values, and
+//     secret_scanning_validity_checks_enabled, which no one else gets (an
+//     overlay field: overlay.txt).
 //
 // An organisation with no name has no name key at all (observed). Fields not
 // modelled (billing_email, disk_usage, the *_enabled_for_new_repositories
@@ -155,7 +181,8 @@ func (x *exchange) orgFull(o orgproj.Org) *obj {
 	r.set("default_repository_permission", nil).set("two_factor_requirement_enabled", nil)
 	if s := o.Settings; s != nil {
 		r.set("default_repository_permission", string(s.BasePermission)).
-			set("two_factor_requirement_enabled", s.TwoFactorRequired)
+			set("two_factor_requirement_enabled", s.TwoFactorRequired).
+			set("secret_scanning_validity_checks_enabled", validityChecks(o))
 	}
 	return r.set("members_can_create_repositories", m.MembersCanCreateRepos).
 		set("members_can_change_repo_visibility", m.MembersCanChangeRepoVisibility).

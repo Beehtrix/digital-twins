@@ -71,9 +71,10 @@ func run() error {
 	routesOut := flag.String("routes", "routes_gen.go", "route table to write")
 	fieldsFile := flag.String("fields", "fields.txt", "schemas and the fields the twin serves")
 	omittedOut := flag.String("omitted", "omitted_gen.go", "table of the fields the twin omits, to write")
+	overlayFile := flag.String("overlay", "overlay.txt", "properties GitHub sends that its description lacks")
 	flag.Parse()
 
-	docs, err := loadAll(*specs)
+	docs, err := loadOverlaid(*specs, *overlayFile)
 	if err != nil {
 		return err
 	}
@@ -116,6 +117,23 @@ func run() error {
 		return err //nolint:wrapcheck // genfile names the file
 	}
 	return nil
+}
+
+// loadOverlaid reads every version's pinned description and adds the
+// overlay's properties to each.
+func loadOverlaid(specs, overlay string) ([]*object, error) {
+	docs, err := loadAll(specs)
+	if err != nil {
+		return nil, err
+	}
+	adds, err := readOverlay(overlay)
+	if err != nil {
+		return nil, err
+	}
+	if err := applyOverlay(docs, adds); err != nil {
+		return nil, err
+	}
+	return docs, nil
 }
 
 // loadAll reads the pinned description of every version, in versions() order.

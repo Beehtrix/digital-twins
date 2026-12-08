@@ -36,6 +36,10 @@ func TestNormalise(t *testing.T) {
 		exchange(2, "GET", githubAPI+"/repos/o/r/pulls/comments/555?sha="+sha, "Sun, 29 Nov 2026 04:01:41 GMT",
 			`{"id":556,"created_at":"2026-11-29T04:01:41Z"}`),
 		exchange(3, "POST", githubAPI+"/repos/o/r/issues/7/comments", "Sun, 29 Nov 2026 04:01:42 GMT", `{}`),
+		// per_page, page and a timestamp since are the request's own numbers,
+		// never IDs, even when they equal one; a numeric since is an ID.
+		exchange(4, "GET", githubAPI+"/users?since=555&per_page=555&page=556", "Sun, 29 Nov 2026 04:01:43 GMT", `[]`),
+		exchange(5, "GET", githubAPI+"/repos/o/r/pulls/comments?since=2026-11-29T04:01:39Z&per_page=556", "Sun, 29 Nov 2026 04:01:44 GMT", `[]`),
 	}}
 	rec, err := Normalise(c, "captures/x")
 	if err != nil {
@@ -51,6 +55,12 @@ func TestNormalise(t *testing.T) {
 	}
 	if p := rec.Steps[1].Request.Path; p != "/repos/o/r/pulls/comments/{{id:1}}?sha={{sha:1}}" {
 		t.Errorf("request path %q", p)
+	}
+	if p := rec.Steps[3].Request.Path; p != "/users?since={{id:1}}&per_page=555&page=556" {
+		t.Errorf("page parameters %q", p)
+	}
+	if p := rec.Steps[4].Request.Path; p != "/repos/o/r/pulls/comments?since=2026-11-29T04:01:39Z&per_page=556" {
+		t.Errorf("a timestamp since %q", p)
 	}
 	if rec.Steps[0].Cause != "reads a PR" || rec.Steps[0].Kind != KindRead || rec.Steps[2].Kind != KindWrite {
 		t.Errorf("cause or kinds: %+v", rec.Steps)

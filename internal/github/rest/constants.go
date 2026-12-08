@@ -133,7 +133,14 @@ func requestedTeams(prproj.Pull) []any { return []any{} }
 // autoMerge is null: nothing enables auto-merge.
 func autoMerge(prproj.Pull) any { return nil }
 
-// labelArchivedBy is null: nothing archives a label.
+// validityChecks is false: the twin has no secret scanning, and an
+// organisation without GitHub Advanced Security can't turn the checks on
+// (observed false for the lab's owner, org-users 003 and 604).
+func validityChecks(orgproj.Org) bool { return false }
+
+// labelArchivedAt and labelArchivedBy are null: nothing archives a label.
+func labelArchivedAt(prproj.Label) any { return nil }
+
 func labelArchivedBy(prproj.Label) any { return nil }
 
 // copilotReview is false: no review or comment is Copilot's, so the

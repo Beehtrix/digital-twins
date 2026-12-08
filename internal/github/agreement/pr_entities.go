@@ -486,6 +486,7 @@ func prChildEntities() []entity {
 	labels.ops = []string{"pulls/get"}
 	labels.restOnly = []reasoned{
 		{"id", "GraphQL's Label has no databaseId"}, {"url", "the API URL"},
+		{"archived_at", "documented constant: nothing archives a label"},
 		{"archived_by", "documented constant: nothing archives a label"},
 	}
 
@@ -542,7 +543,11 @@ func prChildEntities() []entity {
 // label read by its name, against GraphQL's Repository.labels (by creation,
 // which is ID order: GitHub's defaults first).
 func repoLabelEntities() []entity {
-	onlyREST := []reasoned{{"id", "GraphQL's Label has no databaseId"}, {"url", "the API URL"}}
+	onlyREST := []reasoned{
+		{"id", "GraphQL's Label has no databaseId"}, {"url", "the API URL"},
+		{"archived_at", "documented constant: nothing archives a label"},
+		{"archived_by", "documented constant: nothing archives a label"},
+	}
 	graphql := func(c *client, v world.Viewer, s string, _ variant) result {
 		return gqlMany(c, v, connection{root: gqlRepoRoot(s), field: "labels"}, labelCols)
 	}

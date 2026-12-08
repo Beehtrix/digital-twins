@@ -20,7 +20,8 @@
 #
 # A schema that a served 2xx response reaches must be listed (gen fails
 # otherwise). Properties are listed in no particular order: the schema keeps
-# GitHub's field order, and so does the response.
+# GitHub's field order, and so does the response. A property GitHub sends but
+# its description lacks is added to the description first, by overlay.txt.
 
 simple-user: login id node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin user_view_type
 nullable-simple-user: login id node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin user_view_type
@@ -37,7 +38,7 @@ organization-simple: login id node_id url repos_url events_url hooks_url issues_
 collaborator.permissions: pull triage push maintain admin
 nullable-collaborator.permissions: pull triage push maintain admin
 organization-full.plan: name space private_repos filled_seats seats
-organization-full: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description name company blog location email twitter_username is_verified public_repos public_gists followers following html_url created_at updated_at archived_at type total_private_repos owned_private_repos plan default_repository_permission members_can_create_repositories two_factor_requirement_enabled members_can_change_repo_visibility members_can_fork_private_repositories
+organization-full: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description name company blog location email twitter_username is_verified public_repos public_gists followers following html_url created_at updated_at archived_at type total_private_repos owned_private_repos plan default_repository_permission members_can_create_repositories two_factor_requirement_enabled members_can_change_repo_visibility members_can_fork_private_repositories secret_scanning_validity_checks_enabled
 org-membership: url state role direct_membership enterprise_teams_providing_indirect_membership organization_url organization user
 organization-invitation: id login email role created_at failed_at failed_reason inviter team_count node_id invitation_teams_url invitation_source
 repository-collaborator-permission: permission role_name user
@@ -54,12 +55,12 @@ full-repository.permissions: admin maintain push triage pull
 # request's `stack` and `rebaseable` (no rule found in the captures), the body_html/body_text media types, a
 # commit's `stats` and `files`.
 pull-request: url id node_id html_url diff_url patch_url issue_url commits_url review_comments_url review_comment_url comments_url statuses_url number state locked title user body labels milestone active_lock_reason created_at updated_at closed_at merged_at merge_commit_sha assignee assignees requested_reviewers requested_teams head base _links author_association auto_merge draft merged mergeable mergeable_state merged_by comments review_comments maintainer_can_modify commits additions deletions changed_files
-pull-request.labels: id node_id url name description color default archived_by
+pull-request.labels: id node_id url name description color default archived_at archived_by
 pull-request.head: label ref repo? sha user
 pull-request.base: label ref repo sha user
 pull-request._links: comments commits statuses html issue review_comments review_comment self
 pull-request-simple: url id node_id html_url diff_url patch_url issue_url commits_url review_comments_url review_comment_url comments_url statuses_url number state locked title user body labels milestone active_lock_reason created_at updated_at closed_at merged_at merge_commit_sha assignee assignees requested_reviewers requested_teams head base _links author_association auto_merge draft
-pull-request-simple.labels: id node_id url name description? color default archived_by
+pull-request-simple.labels: id node_id url name description? color default archived_at archived_by
 pull-request-simple.head: label ref repo? sha user
 pull-request-simple.base: label ref repo sha user
 pull-request-simple._links: comments commits statuses html issue review_comments review_comment self
@@ -86,9 +87,9 @@ issue-comment: id node_id url body html_url user created_at updated_at issue_url
 # `pinned_comment`, `issue_dependencies_summary`, `status` (GitHub sends none
 # of them for a pull request, observed) and body_html/body_text.
 issue: id node_id url repository_url labels_url comments_url events_url html_url number state state_reason title body user labels assignee assignees milestone locked active_lock_reason comments pull_request closed_at created_at updated_at draft closed_by timeline_url type performed_via_github_app author_association reactions issue_field_values
-issue.labels: id node_id url name description color default archived_by
+issue.labels: id node_id url name description color default archived_at archived_by
 issue.pull_request: merged_at diff_url html_url patch_url url
-label: id node_id url name description color default
+label: id node_id url name description color default archived_at archived_by
 # Never produced: no App acts through the API yet, the twin has no issue
 # types, issue fields or minimised comments, so each of these
 # is null or empty (constants.go). Listed, cut to a few fields, so the

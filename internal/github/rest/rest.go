@@ -23,6 +23,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
@@ -100,6 +101,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	op, ok := h.routes.match(method, path)
 	if !ok {
+		// Answered by GitHub's edge, with its headers (captured: reads 028).
+		edge.Mark(w.Header(), edge.Edge)
 		writeJSON(w, http.StatusNotFound, errorBody{Message: "Not Found", DocumentationURL: restDocs, Status: "404"})
 		return
 	}
@@ -274,6 +277,9 @@ func (h *Handler) apiError(ctx context.Context, w http.ResponseWriter, _ *http.R
 		if p.status == http.StatusNotImplemented {
 			// The twin's own: say which operation, as the route table's does.
 			body.Operation = x.op.id
+		}
+		if p.edge {
+			edge.Mark(w.Header(), edge.Edge)
 		}
 		writeJSON(w, p.status, body)
 	default:

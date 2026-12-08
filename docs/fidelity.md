@@ -46,7 +46,7 @@ Values GitHub chose become placeholders `{{class:key:tag}}`, numbered by first a
 | `etag` | An `ETag`, keyed by its tag without `W/`, tagged weak or strong; in a recorded `If-None-Match`, the tag the twin last gave for it ([rate limits](rate-limits.md#replay)) |
 | `ip` | The capture library's `<client ip>` redaction (any address matches) |
 
-Requests get the same placeholders, so a request that sends back a GitHub ID, SHA, cursor, ETag or `Last-Modified` sends the twin's. `content-length` and `x-github-edge-region` are dropped. A capture that already contains `{{` fails loudly.
+Requests get the same placeholders, so a request that sends back a GitHub ID, SHA, cursor, ETag or `Last-Modified` sends the twin's. A `per_page` or `page` value, and a `since` that is a timestamp, are kept as written, in the path and in `Link` headers alike: they are the request's numbers, not IDs, and binding a small one to an ID would rewrite it wherever that ID shows (recording version 5). A numeric `since` is still an ID (`/users?since=`, `/organizations?since=`). `content-length` and `x-github-edge-region` are dropped. A capture that already contains `{{` fails loudly.
 
 ## Replaying
 
@@ -106,12 +106,9 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | GitHub repeats `X-OAuth-Client-Id` on pull request reads, inconsistently | [server](server.md#token-scopes) (nothing to fix: no rule fits) |
 | `ghtwin-charlie` is flagged: lower limits on the minor rate-limit resources, its invitation hidden from `pendingMembers` | [test org](test-org.md) (nothing to fix: no new accounts can be made) |
 | A commit with an old date gets a legacy node ID | [graphql-legacy-node-ids](../tasks/backlog/graphql-legacy-node-ids.md) |
-| An invitation's `created_at` has milliseconds and a local offset | [REST organisation](rest-organisation.md) |
 | GitHub's rate-limit counts include traffic outside the capture, in two sharded counters | [rate limits](rate-limits.md#windows-observed) (nothing to fix: the twin counts its own requests) |
 | Weak ETags on streamed bodies; `Last-Modified` lagging `updated_at`; Go drops `Content-Type` from a 304 | [rate limits](rate-limits.md#conditional-requests-observed) |
-| Edge errors' headers (401, unknown route, Varnish, fasthttp) | card [063](../tasks/ready/063-milestone-one-replay-causes.md) |
 | Nested repository fields `fields.txt` leaves out | [REST organisation](rest-organisation.md) |
-| GitHub sends `archived_at` on labels and `secret_scanning_validity_checks_enabled` on an owner's organisation; the spec lacks them | card [063](../tasks/ready/063-milestone-one-replay-causes.md) |
 | Review body edits | [review-body-edits](../tasks/ready/027-graphql-pull-extras.md) |
 | Milestone deletion; milestoning bumps the milestone | [milestone-deletion-bumps](../tasks/backlog/milestone-deletion-bumps.md) |
 | Asynchronous writes beyond the modelled delays: a force push's `pushed_at` read late, writes straddling a second; the lagging sort key | [consistency](consistency.md#evidence-and-what-isnt-modelled) |
@@ -119,9 +116,9 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
 | Issues that aren't pull requests (`new-repos` reads issue #1) | [issues-domain](../tasks/backlog/issues-domain.md) |
 | No teams, so a team can't be a requested reviewer (`graphql-shape`) | [teams-domain](../tasks/backlog/teams-domain.md) |
-| Milestone 1 not implemented yet (card 049: a pending invitee reading its own membership, a non-member's collaborator check, anonymous `permissions`); a capture's small numbers that collide with IDs; GraphQL error columns on later lines | `declarations_049_milestone1.go`; cards [063](../tasks/ready/063-milestone-one-replay-causes.md) (small numbers, error columns) and [065](../tasks/ready/065-organisation-reads.md) (the rest) |
+| Milestone 1 not implemented yet (card 049: a pending invitee reading its own membership, a non-member's collaborator check, anonymous `permissions`); a path's `1` that is GitHub's user 1, which the lab doesn't tell; GraphQL error columns on later lines | `declarations_049_milestone1.go`; cards [067](../tasks/ready/067-users.md) (user 1), [065](../tasks/ready/065-organisation-reads.md) (the rest) and [GraphQL organisation](graphql-organisation.md#what-is-observed-what-is-believed) (error columns: no rule fits) |
 
-The 2026-12-02 captures' causes are in one file per card that will model them, `declarations_0NN_*.go`, so those cards can work in parallel and each delete its own file (and its line in `Declarations()`) when it is done. Causes they share with the earlier captures (weak ETags, the `mergeable` window, spec gaps) are in `declarations_dec02.go`; `causeTestMerge` moved to its card's file, with the earlier declarations that use them left where they were.
+The 2026-12-02 captures' causes are in one file per card that will model them, `declarations_0NN_*.go`, so those cards can work in parallel and each delete its own file (and its line in `Declarations()`) when it is done. Causes they share with the earlier captures (weak ETags, the `mergeable` window) are in `declarations_dec02.go`; `causeTestMerge` moved to its card's file, with the earlier declarations that use them left where they were.
 
 | Card | Causes (declarations) |
 | --- | --- |

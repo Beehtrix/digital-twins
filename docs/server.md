@@ -163,7 +163,15 @@ Observed 2026-11-29 against `api.github.com` with `curl` and the `ghtwin-alpha` 
 | `POST /graphql` with no credential | 403, `{"message": "API rate limit exceeded for <ip>. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.)", "documentation_url": "https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting"}` with no `status` key, and `X-RateLimit-Limit: 0`, `Remaining: 0`, `Used: 0`, `Resource: graphql`, `Reset` an hour away | the same, with the caller's address from the connection |
 | Valid token | 200 with `X-RateLimit-Limit: 5000` and `X-OAuth-Scopes` | the budget's headers ([rate limits](rate-limits.md)) and the [scope headers](#token-scopes) |
 
-domain.md and its open question 26 said an anonymous GraphQL call is a 401; what was observed is the 403 above. A 5xx from the twin itself (the projection failing while it looks a token up) is a 500 in the twin's own shape.
+domain.md and its open question 26 said an anonymous GraphQL call is a 401; what was observed is the 403 above.
+
+**Edge answers.** Some of these answers come from in front of GitHub's API, with that front's headers rather than the API's (captured in `reads`, `limits`, `root`, `media-types`, `org-users` and `issues-graphql`; card 063). A handler marks its response with the front (`internal/github/edge`), and `internal/server/headers.go` sends the front's headers instead of the API's:
+
+| Front | Answers | Its headers |
+| --- | --- | --- |
+| GitHub's edge | every `Bad credentials` 401, `Requires authentication` 401s but anonymous `GET /user/repos`'s (which the API answers), and the 404 for a path GitHub doesn't have | no `X-GitHub-Api-Version-Selected`; `Access-Control-Expose-Headers` with `X-GitHub-Edge-Region` after `X-GitHub-Request-Id` and no `Warning` |
+| Varnish | anonymous `POST /graphql`'s 403 | `Server: Varnish`, `X-XSS-Protection: 1; mode=block`, a looser `Content-Security-Policy`, its own expose list, no `Vary` |
+| fasthttp | anonymous `GET /rate_limit` | `Server: fasthttp`, `X-XSS-Protection: 1; mode=block`, no `Strict-Transport-Security`, its own expose list, no `Vary` | A 5xx from the twin itself (the projection failing while it looks a token up) is a 500 in the twin's own shape. |
 
 ### Handlers
 

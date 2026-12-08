@@ -57,6 +57,10 @@ Key order is kept from GitHub's description, so the generated types list fields 
 
 `gen` fails if a listed property isn't in the schema, or if a schema that a 2xx response of a served operation reaches has properties but isn't listed. Card 019 added two forms: a dotted name (`pull-request.head`, `commit.commit.tree`, stepping into an array's items) cuts an inline object inside a schema the same way, and `gen` fails on a kept inline object that isn't listed; and a property ending in `?` is made nullable, for a field GitHub sends as `null` where its description says it can't be (a review comment's `line` once outdated, observed). A `$ref` to a component becomes an `allOf` of that one component with `nullable` (card 037: a pull request's `head.repo` once its fork is deleted, captured), so the component stays non-null everywhere else and ogen gives the property a `Nil<Type>`. An object schema without properties (`empty-object`) needs no listing. Adding a field is adding its name to `fields.txt` and setting it in the handler; a test pins each representation's keys.
 
+### Overlay
+
+A few properties GitHub sends aren't in its pinned description: `archived_at` on the labels inside an issue or a pull request (the label component has it), and `secret_scanning_validity_checks_enabled` on an owner's organisation. [`overlay.txt`](../internal/github/rest/overlay.txt) adds each to every version's description as `gen` loads it, before anything else reads it, with its schema and the property it follows, and cites the captures that show it. `fields.txt` then lists it like any other. `gen` fails if GitHub's description already has the property, so an entry can't outlive the gap (card 063).
+
 ## Routing
 
 GitHub's behaviour, observed 2026-11-29, that the twin copies:
@@ -100,6 +104,7 @@ Matching is by path segment: a literal beats a parameter, and a parameter matche
 | --- | --- |
 | `specs/github/api.github.com.*.json` | GitHub's descriptions, one per API version, fetched by `refresh.sh` |
 | `internal/github/rest/operations.txt`, `fields.txt` | what is served |
+| `internal/github/rest/overlay.txt` | properties GitHub sends that its description lacks |
 | `internal/github/rest/gen/*.go`, `internal/genfile/*.go` | the trim, the route table and the omitted fields |
 | `internal/github/rest/generate.go` | the `go:generate` lines and their flags |
 | `internal/github/rest/ogen.yml` | ogen's configuration |

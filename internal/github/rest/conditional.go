@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 )
 
@@ -84,6 +85,11 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 	if x.op.id == rateLimitOp {
 		h.Set("Cache-Control", cacheNone)
 		h.Set("Vary", varyEncoding)
+		if m.Anonymous() {
+			// fasthttp answers it, not the API (captured: reads 049,
+			// limits 035, root 002).
+			edge.Mark(h, edge.Fasthttp)
+		}
 		return false
 	}
 	cache, vary := cachePrivate, varyViewer

@@ -196,7 +196,7 @@ func (s *service) labels(ctx context.Context, x *exchange, v auth.Viewer, p prpr
 	}
 	out := make([]*obj, len(page.Items))
 	for i, l := range page.Items {
-		out[i] = x.labelObj(l).set("archived_by", labelArchivedBy(l))
+		out[i] = x.labelObj(l)
 	}
 	return out, nil
 }

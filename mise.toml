@@ -57,6 +57,7 @@ sources = [
   "internal/github/rest/gen/*.go",
   "internal/github/rest/operations.txt",
   "internal/github/rest/fields.txt",
+  "internal/github/rest/overlay.txt",
   "internal/github/rest/ogen.yml",
   "internal/github/rest/openapi.json",
   "internal/github/rest/routes_gen.go",

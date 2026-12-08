@@ -18,7 +18,6 @@ func mediaTypesDeclarations() []Declared {
 		clientID  = "GitHub keeps X-OAuth-Client-Id (twice) on a 304 of a diff; the twin never sends it on a 304 (docs/server.md)"
 		weak      = "GitHub marks the ETag of a pull request list weak when it streams the body, which depends on its servers (docs/rate-limits.md)"
 		budgets   = "the lab's personas spend GitHub's budgets outside the capture (docs/rate-limits.md)"
-		edge      = "GitHub answers bad credentials from its edge, with another Access-Control-Expose-Headers list (card 063)"
 	)
 	return []Declared{
 		{Cause: causeCommitOffset, Reason: offset, Scenario: scMediaTypes, Steps: []int{9, 13, 17, 21}, Where: "body", Kind: DivValue},
@@ -27,6 +26,5 @@ func mediaTypesDeclarations() []Declared {
 		{Cause: causeClientID, Reason: clientID, Scenario: scMediaTypes, Steps: []int{33, 34}, Where: whereClientID, Kind: DivMissing},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scMediaTypes, Steps: []int{62}, Where: whereETag, Kind: DivFormat},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scMediaTypes, Steps: []int{63}, Where: whereBudgets, Kind: DivValue},
-		{Cause: causeEdge, Reason: edge, Scenario: scMediaTypes, Steps: []int{43}, Where: "header access-control-expose-headers", Kind: DivValue},
 	}
 }

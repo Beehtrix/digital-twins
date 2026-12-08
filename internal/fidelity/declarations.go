@@ -14,19 +14,16 @@ const (
 	causeLastMod     = "GitHub's Last-Modified lags updated_at"
 	cause304Type     = "Go's net/http drops Content-Type from a 304"
 	causeNested      = "fields.txt leaves out nested repository fields"
-	causeSpecGap     = "GitHub sends fields its REST description doesn't have"
 	causeAsync       = "GitHub's asynchronous writes and bumps"
 	causeMergeable   = "GitHub's mergeable window after a push varies"
 	causeSortLag     = "GitHub's sort key lags updatedAt for a few seconds"
 	causeLatestOrder = "GitHub's latestReviews order sometimes follows no rule"
-	causeEdge        = "some errors come from GitHub's edge, with its headers"
 	causeTieOrder    = "GitHub's same-second order on repository-wide comment lists follows no rule"
 	causeCountTie    = "GitHub's order among issues with the same comment count follows no rule"
 	causeMilestones  = "milestone deletion is not modelled"
 	causeGitData     = "the Git Data API is not implemented"
 	causeFlagged     = "charlie's account is flagged by GitHub"
 	causeLegacyNode  = "GitHub gives a commit with an old date a legacy node ID"
-	causeInviteTime  = "GitHub's invitation created_at has milliseconds and a local offset"
 )
 
 // Declarations is every accepted divergence, grouped by root cause. Each one
@@ -91,12 +88,6 @@ func headerDeclarations() []Declared {
 		{Cause: causeWeakETag, Reason: weak, Scenario: scLimits, Steps: []int{24}, Where: "status|body|header content-type|header link|header x-github-media-type|header x-oauth-scopes|header x-accepted-oauth-scopes"},
 		{Cause: causeLastMod, Reason: lastMod, Scenario: scPRBumps, Steps: []int{22, 30, 38, 46, 86, 94, 134, 167, 184, 360, 405}, Where: "header last-modified", Kind: DivOrder},
 		{Cause: cause304Type, Reason: ct304, Scenario: scLimits, Steps: []int{33}, Where: "header content-type", Kind: DivMissing},
-		// Bad credentials (401), an unknown route (404), anonymous GraphQL
-		// (403, from Varnish) and anonymous GET /rate_limit (fasthttp).
-		{Cause: causeEdge, Reason: "GitHub answers these before its API does, with another Access-Control-Expose-Headers list and, from Varnish or fasthttp, other security headers; the twin sends the API's constant headers on every response (card 063)",
-			Scenario: scReads, Steps: []int{6, 7, 8, 9, 10, 11, 28, 49, 65}, Where: whereAnyHdr},
-		{Cause: causeEdge, Reason: "GitHub answers an anonymous GET /rate_limit from fasthttp, with its own headers (card 063)",
-			Scenario: scLimits, Steps: []int{35}, Where: whereAnyHdr},
 	}
 }
 
@@ -111,13 +102,11 @@ func repoDeclarations() []Declared {
 
 func pullDeclarations() []Declared {
 	const (
-		specGap = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (card 063)"
-		async   = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023; a push reaching its pull requests 2 s late: card 032): a force push's pushed_at, read a second later, hadn't moved, and some writes straddle a second; the twin applies each cause in its tick"
+		async = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023; a push reaching its pull requests 2 s late: card 032): a force push's pushed_at, read a second later, hadn't moved, and some writes straddle a second; the twin applies each cause in its tick"
 	)
 	var d []Declared
 	d = append(d, lagDeclarations(async)...)
 	return append(d,
-		Declared{Cause: causeSpecGap, Reason: specGap, Where: "body*labels[*].archived_at", Kind: DivMissing},
 		// Read 3 s after the bump: GraphQL DESC put #5 last and REST asc put
 		// it first, by its creation time (docs/domain-pull-requests.md).
 		Declared{Cause: causeSortLag, Reason: "a list ordered by updated is ordered by a stale value for a few seconds after a bump; the twin orders by the true updatedAt by default, and the lag belongs to a toggle (backlog: delayed-updatedat-bumps)",
@@ -197,10 +186,8 @@ func scopesDeclarations() []Declared {
 	const (
 		budgets = "the lab's personas spend GitHub's budgets outside the capture, so used, remaining and reset differ (docs/rate-limits.md)"
 		weak    = "GitHub marks an ETag weak when it streams the body, which depends on its servers, not the resource (docs/rate-limits.md)"
-		specGap = "an owner's GET /orgs/{org} has secret_scanning_validity_checks_enabled, which the pinned REST description doesn't, so the generated server can't send it (card 063)"
 		flagged = "GitHub flagged ghtwin-charlie at sign-up (docs/test-org.md): its rate limits are lower than a normal account's on every resource but core and graphql, and its pending invitation, which REST's invitations list shows, is missing from GraphQL's pendingMembers for everyone; the twin has no flagged accounts, and charlie can't be replaced (no new accounts)"
 		legacy  = "GitHub gave the lab's commit dated 2020-01-02 a legacy MDY6 node ID and its 2026 commits next-generation C_ IDs, in the same repository; the cutoff date isn't known, so the twin gives every commit the new format (backlog: graphql-legacy-node-ids)"
-		invite  = "GitHub sends an invitation's created_at with milliseconds and a +11:00 offset, unlike every other timestamp; which offset (the inviter's, a server's) isn't known (docs/rest-organisation.md)"
 	)
 	// The resources whose limit is lower for charlie; core and graphql
 	// aren't.
@@ -221,8 +208,6 @@ func scopesDeclarations() []Declared {
 		{Cause: causeFlagged, Reason: flagged, Scenario: scScopes, Steps: []int{163}, Where: "body.data.repositoryOwner.pendingMembers.totalCount", Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scScopes, Steps: []int{48, 94, 140}, Where: "body.rate.*|body.resources.*.used|body.resources.*.remaining|body.resources.*.reset", Kind: DivValue},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scScopes, Steps: []int{26, 118, 142, 143, 145}, Where: whereETag, Kind: DivFormat},
-		{Cause: causeSpecGap, Reason: specGap, Scenario: scScopes, Steps: []int{53}, Where: whereValidityChecks, Kind: DivMissing},
 		{Cause: causeLegacyNode, Reason: legacy, Scenario: scScopes, Steps: []int{31, 77, 123}, Where: "body[*].node_id", Kind: DivValue},
-		{Cause: causeInviteTime, Reason: invite, Scenario: scScopes, Steps: []int{63}, Where: "body[*].created_at", Kind: DivFormat},
 	}
 }

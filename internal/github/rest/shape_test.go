@@ -130,7 +130,8 @@ func TestRepresentationFields(t *testing.T) {
 	check("organization-full, anonymous", f.get(anon, "/orgs/acme").object(t), orgPublic)
 	check("organization-full, non-member", f.get(erin, "/orgs/acme").object(t), orgPublic)
 	check("organization-full, member", f.get(alice, "/orgs/acme").object(t), orgMember)
-	check("organization-full, owner", f.get(owen, "/orgs/acme").object(t), orgMember)
+	// Only an owner gets the validity checks flag (captured: org-users).
+	check("organization-full, owner", f.get(owen, "/orgs/acme").object(t), append(slices.Clone(orgMember), "secret_scanning_validity_checks_enabled"))
 	check("minimal-repository", f.get(owen, "/orgs/acme/repos").list(t)[0], withPerms)
 	check("minimal-repository, anonymous", f.get(anon, "/orgs/acme/repos").list(t)[0], repo)
 	check("repository", f.get(alice, "/user/repos").list(t)[0], withPerms)
@@ -159,7 +160,8 @@ func diff(a, b []string) []string {
 }
 
 // pinnedSchemas reads the properties of the components a version's pinned
-// description (specs/github) defines.
+// description (specs/github) defines, and the ones overlay.txt adds to a
+// component (a property GitHub sends that its description lacks).
 func pinnedSchemas(t *testing.T, version string) map[string]map[string]bool {
 	t.Helper()
 	data, err := os.ReadFile("../../../specs/github/api.github.com." + version + ".json") //nolint:gosec // G304: a fixed path under specs/github, the version is a constant of this test
@@ -183,6 +185,15 @@ func pinnedSchemas(t *testing.T, version string) map[string]map[string]bool {
 			props[p] = true
 		}
 		out[name] = props
+	}
+	overlay, err := os.ReadFile("overlay.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.Lines(string(overlay)) {
+		if w := strings.Fields(line); len(w) >= 2 && !strings.HasPrefix(w[0], "#") && out[w[0]] != nil {
+			out[w[0]][w[1]] = true
+		}
 	}
 	return out
 }

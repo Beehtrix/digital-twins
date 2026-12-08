@@ -11,12 +11,8 @@ package fidelity
 const causeM2 = "milestone 2 not implemented yet (card 050's captures; the implementing cards fix these)"
 
 func milestone2Declarations() []Declared {
-	const (
-		anonBudget = "the capture's anonymous requests share GitHub's 60 an hour per address with the rest of the machine, so GitHub answered 403 'API rate limit exceeded' where an anonymous GraphQL call is refused (docs/rate-limits.md)"
-		plain      = "the twin has no plain issues, comments, labels or milestones of a repository created in the capture (backlog: issues-domain); the throwaway repository's reads and writes differ from GitHub's"
-	)
+	const plain = "the twin has no plain issues, comments, labels or milestones of a repository created in the capture (backlog: issues-domain); the throwaway repository's reads and writes differ from GitHub's"
 	return []Declared{
-		{Cause: causeBudgets, Reason: anonBudget, Scenario: scIssuesGraphQL, Steps: []int{141, 154}},
 		{Cause: causeM2, Reason: plain, Scenario: scIssuesGraphQL},
 		{Cause: causeM2, Reason: plain, Scenario: scIssuesREST},
 	}

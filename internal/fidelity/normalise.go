@@ -231,18 +231,29 @@ func (n *normaliser) embed(s string) (string, error) {
 	s = shaInRE.ReplaceAllStringFunc(s, func(m string) string {
 		return placeholder{class: clsSHA, key: number(n.shas, m)}.String()
 	})
-	return replaceRuns(s, digitsRE, func(m string) (string, bool) {
+	// Page sizes and page numbers are never IDs, though GitHub's first users
+	// have IDs 1 to 3 (per_page=1 would bind to mojombo), and a timestamp's
+	// digits aren't either. since stays an ID otherwise: on /users and
+	// /organizations it is one.
+	keep := pageParamRE.FindAllStringIndex(s, -1)
+	for _, m := range sinceRE.FindAllStringIndex(s, -1) {
+		if isTimestamp(s[m[0]+len("?since=") : m[1]]) {
+			keep = append(keep, m)
+		}
+	}
+	return replaceRuns(s, digitsRE, keep, func(m string) (string, bool) {
 		k, ok := n.ids[m]
 		return placeholder{class: clsID, key: k}.String(), ok
 	}), nil
 }
 
-// replaceRuns replaces each match that sits between placeholders' braces and
-// for which f says so, leaving placeholders already written alone.
-func replaceRuns(s string, re *regexp.Regexp, f func(string) (string, bool)) string {
+// replaceRuns replaces each match that sits outside placeholders' braces and
+// the spans keep names, and for which f says so, leaving placeholders already
+// written alone.
+func replaceRuns(s string, re *regexp.Regexp, keep [][]int, f func(string) (string, bool)) string {
 	var b strings.Builder
 	last := 0
-	marks := placeholderRE.FindAllStringIndex(s, -1)
+	marks := append(placeholderRE.FindAllStringIndex(s, -1), keep...)
 	for _, m := range re.FindAllStringIndex(s, -1) {
 		if inside(marks, m) {
 			continue

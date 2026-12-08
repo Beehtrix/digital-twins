@@ -57,7 +57,12 @@ type problem struct {
 	// for a node GitHub's GraphQL couldn't resolve.
 	invalid    []invalidField
 	unresolved []unresolvedNode
+	// edge says GitHub's edge answers it, not the API (internal/github/edge).
+	edge bool
 }
+
+// listOwnReposOp is GET /user/repos.
+const listOwnReposOp = "repos/list-for-authenticated-user"
 
 // unresolvedNode is the GraphQL error GitHub puts in a REST 404 when the
 // operation is served by a node lookup that finds nothing the viewer can see
@@ -145,7 +150,11 @@ func (x *exchange) requireAuth(v auth.Viewer, docs string) error {
 	if v != "" {
 		return nil
 	}
-	return x.failDocs(http.StatusUnauthorized, "Requires authentication", docs)
+	err := x.failDocs(http.StatusUnauthorized, "Requires authentication", docs)
+	// GitHub's edge answers most operations' anonymous 401, but the API
+	// answers GET /user/repos's itself (captured: org-users 579 to 593).
+	x.problem.edge = x.op.id != listOwnReposOp
+	return err
 }
 
 // notImplemented is the twin's answer for a parameter or value it can't

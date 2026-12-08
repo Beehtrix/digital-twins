@@ -33,7 +33,7 @@ Modelled or derived from identity, except the constants in [`constants.go`](../i
 | --- | --- | --- |
 | `requested_teams`, `teams` | `[]` | no teams |
 | `auto_merge` | `null` | nothing enables auto-merge |
-| label `archived_by` | `null` | no archived labels (`default` is the label's: GitHub's ten are default, card 033) |
+| label `archived_at`, `archived_by` | `null` | no archived labels; `archived_at` inside an issue or pull request isn't in GitHub's description, so [`overlay.txt`](../internal/github/rest/overlay.txt) adds it (captured: `pr-bumps`, `issues-rest`) (`default` is the label's: GitHub's ten are default, card 033) |
 | `is_copilot_code_review`, `copilot_code_review_*` | `false`, `null`, `[]` | no Copilot reviews (observed on a human's) |
 | commit `comment_count` | `0` | no commit comments |
 | commit `verification` | unsigned: `verified: false`, `reason: "unsigned"`, the rest `null` | nothing signs (observed for an unsigned commit) |
@@ -138,4 +138,4 @@ Issue comments carry `performed_via_github_app` (`null`: no App comments through
 
 ## Deferred
 
-In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): `rebaseable`, `stack`, and label `archived_at` (sent by GitHub, absent from its description). Plain issues are the issues domain, not modelled.
+In [`tasks/backlog/rest-pull-request-extras.md`](../tasks/backlog/rest-pull-request-extras.md): `rebaseable`, and `stack`. Plain issues are the issues domain, not modelled.

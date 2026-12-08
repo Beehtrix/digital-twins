@@ -3887,6 +3887,8 @@ type IssueLabelsItem struct {
 	Description OptNilString `json:"description"`
 	Color       OptNilString `json:"color"`
 	Default     OptBool      `json:"default"`
+	// When the label was archived, or null (overlay: not in GitHub's description).
+	ArchivedAt OptNilDateTime `json:"archived_at"`
 	// The user who archived the label, or `null` if it has not been archived.
 	ArchivedBy OptNilSimpleUser `json:"archived_by"`
 }
@@ -3924,6 +3926,11 @@ func (s *IssueLabelsItem) GetColor() OptNilString {
 // GetDefault returns the value of Default.
 func (s *IssueLabelsItem) GetDefault() OptBool {
 	return s.Default
+}
+
+// GetArchivedAt returns the value of ArchivedAt.
+func (s *IssueLabelsItem) GetArchivedAt() OptNilDateTime {
+	return s.ArchivedAt
 }
 
 // GetArchivedBy returns the value of ArchivedBy.
@@ -3964,6 +3971,11 @@ func (s *IssueLabelsItem) SetColor(val OptNilString) {
 // SetDefault sets the value of Default.
 func (s *IssueLabelsItem) SetDefault(val OptBool) {
 	s.Default = val
+}
+
+// SetArchivedAt sets the value of ArchivedAt.
+func (s *IssueLabelsItem) SetArchivedAt(val OptNilDateTime) {
+	s.ArchivedAt = val
 }
 
 // SetArchivedBy sets the value of ArchivedBy.
@@ -4295,6 +4307,10 @@ type Label struct {
 	Color string `json:"color"`
 	// Whether this label comes by default in a new repository.
 	Default bool `json:"default"`
+	// Timestamp indicating when the label was archived, or `null` if it has not been archived.
+	ArchivedAt NilDateTime `json:"archived_at"`
+	// The user who archived the label, or `null` if it has not been archived.
+	ArchivedBy NilSimpleUser `json:"archived_by"`
 }
 
 // GetID returns the value of ID.
@@ -4332,6 +4348,16 @@ func (s *Label) GetDefault() bool {
 	return s.Default
 }
 
+// GetArchivedAt returns the value of ArchivedAt.
+func (s *Label) GetArchivedAt() NilDateTime {
+	return s.ArchivedAt
+}
+
+// GetArchivedBy returns the value of ArchivedBy.
+func (s *Label) GetArchivedBy() NilSimpleUser {
+	return s.ArchivedBy
+}
+
 // SetID sets the value of ID.
 func (s *Label) SetID(val int64) {
 	s.ID = val
@@ -4365,6 +4391,16 @@ func (s *Label) SetColor(val string) {
 // SetDefault sets the value of Default.
 func (s *Label) SetDefault(val bool) {
 	s.Default = val
+}
+
+// SetArchivedAt sets the value of ArchivedAt.
+func (s *Label) SetArchivedAt(val NilDateTime) {
+	s.ArchivedAt = val
+}
+
+// SetArchivedBy sets the value of ArchivedBy.
+func (s *Label) SetArchivedBy(val NilSimpleUser) {
+	s.ArchivedBy = val
 }
 
 func (*Label) issuesGetLabelRes() {}
@@ -8899,9 +8935,12 @@ type OrganizationFull struct {
 	TwoFactorRequirementEnabled       OptNilBool              `json:"two_factor_requirement_enabled"`
 	MembersCanChangeRepoVisibility    OptBool                 `json:"members_can_change_repo_visibility"`
 	MembersCanForkPrivateRepositories OptNilBool              `json:"members_can_fork_private_repositories"`
-	CreatedAt                         time.Time               `json:"created_at"`
-	UpdatedAt                         time.Time               `json:"updated_at"`
-	ArchivedAt                        NilDateTime             `json:"archived_at"`
+	// Whether secret scanning automatic validity checks are enabled (overlay: not in GitHub's
+	// description).
+	SecretScanningValidityChecksEnabled OptBool     `json:"secret_scanning_validity_checks_enabled"`
+	CreatedAt                           time.Time   `json:"created_at"`
+	UpdatedAt                           time.Time   `json:"updated_at"`
+	ArchivedAt                          NilDateTime `json:"archived_at"`
 }
 
 // GetLogin returns the value of Login.
@@ -9067,6 +9106,11 @@ func (s *OrganizationFull) GetMembersCanChangeRepoVisibility() OptBool {
 // GetMembersCanForkPrivateRepositories returns the value of MembersCanForkPrivateRepositories.
 func (s *OrganizationFull) GetMembersCanForkPrivateRepositories() OptNilBool {
 	return s.MembersCanForkPrivateRepositories
+}
+
+// GetSecretScanningValidityChecksEnabled returns the value of SecretScanningValidityChecksEnabled.
+func (s *OrganizationFull) GetSecretScanningValidityChecksEnabled() OptBool {
+	return s.SecretScanningValidityChecksEnabled
 }
 
 // GetCreatedAt returns the value of CreatedAt.
@@ -9247,6 +9291,11 @@ func (s *OrganizationFull) SetMembersCanChangeRepoVisibility(val OptBool) {
 // SetMembersCanForkPrivateRepositories sets the value of MembersCanForkPrivateRepositories.
 func (s *OrganizationFull) SetMembersCanForkPrivateRepositories(val OptNilBool) {
 	s.MembersCanForkPrivateRepositories = val
+}
+
+// SetSecretScanningValidityChecksEnabled sets the value of SecretScanningValidityChecksEnabled.
+func (s *OrganizationFull) SetSecretScanningValidityChecksEnabled(val OptBool) {
+	s.SecretScanningValidityChecksEnabled = val
 }
 
 // SetCreatedAt sets the value of CreatedAt.
@@ -11247,6 +11296,8 @@ type PullRequestLabelsItem struct {
 	Description NilString `json:"description"`
 	Color       string    `json:"color"`
 	Default     bool      `json:"default"`
+	// When the label was archived, or null (overlay: not in GitHub's description).
+	ArchivedAt NilDateTime `json:"archived_at"`
 	// The user who archived the label, or `null` if it has not been archived.
 	ArchivedBy NilSimpleUser `json:"archived_by"`
 }
@@ -11284,6 +11335,11 @@ func (s *PullRequestLabelsItem) GetColor() string {
 // GetDefault returns the value of Default.
 func (s *PullRequestLabelsItem) GetDefault() bool {
 	return s.Default
+}
+
+// GetArchivedAt returns the value of ArchivedAt.
+func (s *PullRequestLabelsItem) GetArchivedAt() NilDateTime {
+	return s.ArchivedAt
 }
 
 // GetArchivedBy returns the value of ArchivedBy.
@@ -11324,6 +11380,11 @@ func (s *PullRequestLabelsItem) SetColor(val string) {
 // SetDefault sets the value of Default.
 func (s *PullRequestLabelsItem) SetDefault(val bool) {
 	s.Default = val
+}
+
+// SetArchivedAt sets the value of ArchivedAt.
+func (s *PullRequestLabelsItem) SetArchivedAt(val NilDateTime) {
+	s.ArchivedAt = val
 }
 
 // SetArchivedBy sets the value of ArchivedBy.
@@ -12924,6 +12985,8 @@ type PullRequestSimpleLabelsItem struct {
 	Description NilString `json:"description"`
 	Color       string    `json:"color"`
 	Default     bool      `json:"default"`
+	// When the label was archived, or null (overlay: not in GitHub's description).
+	ArchivedAt NilDateTime `json:"archived_at"`
 	// The user who archived the label, or `null` if it has not been archived.
 	ArchivedBy NilSimpleUser `json:"archived_by"`
 }
@@ -12961,6 +13024,11 @@ func (s *PullRequestSimpleLabelsItem) GetColor() string {
 // GetDefault returns the value of Default.
 func (s *PullRequestSimpleLabelsItem) GetDefault() bool {
 	return s.Default
+}
+
+// GetArchivedAt returns the value of ArchivedAt.
+func (s *PullRequestSimpleLabelsItem) GetArchivedAt() NilDateTime {
+	return s.ArchivedAt
 }
 
 // GetArchivedBy returns the value of ArchivedBy.
@@ -13001,6 +13069,11 @@ func (s *PullRequestSimpleLabelsItem) SetColor(val string) {
 // SetDefault sets the value of Default.
 func (s *PullRequestSimpleLabelsItem) SetDefault(val bool) {
 	s.Default = val
+}
+
+// SetArchivedAt sets the value of ArchivedAt.
+func (s *PullRequestSimpleLabelsItem) SetArchivedAt(val NilDateTime) {
+	s.ArchivedAt = val
 }
 
 // SetArchivedBy sets the value of ArchivedBy.

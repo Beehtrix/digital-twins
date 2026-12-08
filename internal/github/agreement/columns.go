@@ -145,6 +145,7 @@ var orgOnlyREST = []reasoned{
 	{"members_can_change_repo_visibility", "REST-only"},
 	{"two_factor_requirement_enabled", "compared by the organization settings entity"},
 	{"members_can_fork_private_repositories", "compared by the organization settings entity"},
+	{"secret_scanning_validity_checks_enabled", "documented constant: no secret scanning"},
 }
 
 // orgSimpleCols are an organisation as REST's organization-simple lists it.

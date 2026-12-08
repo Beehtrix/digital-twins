@@ -439,21 +439,24 @@ func (s *service) OrgsGetMembershipForAuthenticatedUser(ctx context.Context, par
 // invitation is organization-invitation. The fields the model can only hold
 // one value of are constants: email is null (an invitation names a user),
 // failed_at and failed_reason null (no invitation fails), team_count 0 (no
-// teams), invitation_source "member" (no SCIM). created_at is whole seconds
-// in UTC: GitHub's own comes with milliseconds and a local offset
-// (observed 2026-11-29), which the twin doesn't reproduce.
-func (x *exchange) invitation(o orgproj.Org, in orgproj.Invitation) *obj {
+// teams), invitation_source "member" (no SCIM). created_at has milliseconds
+// and a local offset (localTimestamp).
+func (x *exchange) invitation(o orgproj.Org, in orgproj.Invitation) (*obj, error) {
 	role := "direct_member"
 	if in.Role == orgdomain.RoleAdmin {
 		role = wordAdmin
 	}
+	created, err := localTimestamp(in.CreatedAt)
+	if err != nil {
+		return nil, err
+	}
 	return newObj().
 		set("id", in.ID).set("login", in.Invitee.Login).set("email", nil).set("role", role).
-		set("created_at", timestamp(in.CreatedAt)).set("failed_at", nil).set("failed_reason", nil).
+		set("created_at", created).set("failed_at", nil).set("failed_reason", nil).
 		set("inviter", x.simpleUser(in.Inviter.Actor)).set("team_count", 0).
 		set("node_id", ids.InvitationNode(o.ID, in.ID)).
 		set("invitation_teams_url", fmt.Sprintf("%s/organizations/%d/invitations/%d/teams", x.api, o.ID, in.ID)).
-		set("invitation_source", "member")
+		set("invitation_source", "member"), nil
 }
 
 // OrgsListPendingInvitations is GET /orgs/{org}/invitations, for owners.
@@ -494,7 +497,11 @@ func (s *service) OrgsListPendingInvitations(ctx context.Context, params oas.Org
 	var objs []*obj
 	if !none {
 		for _, in := range page.Items {
-			objs = append(objs, x.invitation(o, in))
+			obj, err := x.invitation(o, in)
+			if err != nil {
+				return nil, err
+			}
+			objs = append(objs, obj)
 		}
 	} else {
 		page.Total = 0

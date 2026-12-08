@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/faultdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ratelimit"
 )
 
@@ -162,7 +163,10 @@ func writeSecondary(w http.ResponseWriter, rule faultdomain.Rule, req Request) {
 // captured on the test org (captures/20261129T034940Z-reads/006 and 065):
 // 403, a message naming the caller's address, no "status" key, and
 // X-RateLimit-Limit, Remaining and Used all 0 with resource graphql.
+//
+// Varnish answers it, with its own headers (internal/github/edge).
 func WriteAnonymousGraphQL(w http.ResponseWriter, ip string, reset time.Time) {
+	edge.Mark(w.Header(), edge.Varnish)
 	ratelimit.SetHeaders(w.Header(), ratelimit.Exhausted(0, ratelimit.GraphQL, reset))
 	writeBody(w, http.StatusForbidden, body{Message: anonymousMessage(ip), DocumentationURL: docsRateLimitAnonymous})
 }
