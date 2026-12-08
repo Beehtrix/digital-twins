@@ -1762,10 +1762,12 @@ func (*BasicError) pullsListFilesRes()                           {}
 func (*BasicError) rateLimitGetRes()                             {}
 func (*BasicError) reactionsListForIssueCommentRes()             {}
 func (*BasicError) reactionsListForPullRequestReviewCommentRes() {}
+func (*BasicError) reposAddCollaboratorRes()                     {}
 func (*BasicError) reposCreateInOrgRes()                         {}
 func (*BasicError) reposGetCollaboratorPermissionLevelRes()      {}
 func (*BasicError) reposListCollaboratorsRes()                   {}
 func (*BasicError) reposListForksRes()                           {}
+func (*BasicError) reposRemoveCollaboratorRes()                  {}
 func (*BasicError) usersGetByIDRes()                             {}
 func (*BasicError) usersGetByUsernameRes()                       {}
 func (*BasicError) usersGetContextForUserRes()                   {}
@@ -7355,23 +7357,25 @@ func (o NilString) Or(d string) string {
 // Ref: #/components/responses/not_modified
 type NotModified struct{}
 
-func (*NotModified) appsListReposAccessibleToInstallationRes()     {}
-func (*NotModified) issuesGetRes()                                 {}
-func (*NotModified) metaGetRes()                                   {}
-func (*NotModified) orgsListForAuthenticatedUserRes()              {}
-func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()   {}
-func (*NotModified) orgsListRes()                                  {}
-func (*NotModified) pullsGetRes()                                  {}
-func (*NotModified) pullsGetReviewCommentRes()                     {}
-func (*NotModified) pullsListRes()                                 {}
-func (*NotModified) rateLimitGetRes()                              {}
-func (*NotModified) reposCreateForAuthenticatedUserRes()           {}
-func (*NotModified) reposListForAuthenticatedUserRes()             {}
-func (*NotModified) reposListInvitationsForAuthenticatedUserRes()  {}
-func (*NotModified) usersGetAuthenticatedRes()                     {}
-func (*NotModified) usersListEmailsForAuthenticatedUserRes()       {}
-func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes() {}
-func (*NotModified) usersListRes()                                 {}
+func (*NotModified) appsListReposAccessibleToInstallationRes()      {}
+func (*NotModified) issuesGetRes()                                  {}
+func (*NotModified) metaGetRes()                                    {}
+func (*NotModified) orgsListForAuthenticatedUserRes()               {}
+func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()    {}
+func (*NotModified) orgsListRes()                                   {}
+func (*NotModified) pullsGetRes()                                   {}
+func (*NotModified) pullsGetReviewCommentRes()                      {}
+func (*NotModified) pullsListRes()                                  {}
+func (*NotModified) rateLimitGetRes()                               {}
+func (*NotModified) reposAcceptInvitationForAuthenticatedUserRes()  {}
+func (*NotModified) reposCreateForAuthenticatedUserRes()            {}
+func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes() {}
+func (*NotModified) reposListForAuthenticatedUserRes()              {}
+func (*NotModified) reposListInvitationsForAuthenticatedUserRes()   {}
+func (*NotModified) usersGetAuthenticatedRes()                      {}
+func (*NotModified) usersListEmailsForAuthenticatedUserRes()        {}
+func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes()  {}
+func (*NotModified) usersListRes()                                  {}
 
 // Collaborator.
 // Ref: #/components/schemas/nullable-collaborator
@@ -10806,6 +10810,52 @@ func (o OptReactionRollup) Or(d ReactionRollup) ReactionRollup {
 	return d
 }
 
+// NewOptReposAddCollaboratorReq returns new OptReposAddCollaboratorReq with value set to v.
+func NewOptReposAddCollaboratorReq(v ReposAddCollaboratorReq) OptReposAddCollaboratorReq {
+	return OptReposAddCollaboratorReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposAddCollaboratorReq is optional ReposAddCollaboratorReq.
+type OptReposAddCollaboratorReq struct {
+	Value ReposAddCollaboratorReq
+	Set   bool
+}
+
+// IsSet returns true if OptReposAddCollaboratorReq was set.
+func (o OptReposAddCollaboratorReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposAddCollaboratorReq) Reset() {
+	var v ReposAddCollaboratorReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposAddCollaboratorReq) SetTo(v ReposAddCollaboratorReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposAddCollaboratorReq) Get() (v ReposAddCollaboratorReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposAddCollaboratorReq) Or(d ReposAddCollaboratorReq) ReposAddCollaboratorReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptReposCreateForAuthenticatedUserReqMergeCommitMessage returns new OptReposCreateForAuthenticatedUserReqMergeCommitMessage with value set to v.
 func NewOptReposCreateForAuthenticatedUserReqMergeCommitMessage(v ReposCreateForAuthenticatedUserReqMergeCommitMessage) OptReposCreateForAuthenticatedUserReqMergeCommitMessage {
 	return OptReposCreateForAuthenticatedUserReqMergeCommitMessage{
@@ -11260,6 +11310,98 @@ func (o OptReposCreateInOrgReqVisibility) Get() (v ReposCreateInOrgReqVisibility
 
 // Or returns value if set, or given parameter if does not.
 func (o OptReposCreateInOrgReqVisibility) Or(d ReposCreateInOrgReqVisibility) ReposCreateInOrgReqVisibility {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateInvitationReq returns new OptReposUpdateInvitationReq with value set to v.
+func NewOptReposUpdateInvitationReq(v ReposUpdateInvitationReq) OptReposUpdateInvitationReq {
+	return OptReposUpdateInvitationReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateInvitationReq is optional ReposUpdateInvitationReq.
+type OptReposUpdateInvitationReq struct {
+	Value ReposUpdateInvitationReq
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateInvitationReq was set.
+func (o OptReposUpdateInvitationReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateInvitationReq) Reset() {
+	var v ReposUpdateInvitationReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateInvitationReq) SetTo(v ReposUpdateInvitationReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateInvitationReq) Get() (v ReposUpdateInvitationReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateInvitationReq) Or(d ReposUpdateInvitationReq) ReposUpdateInvitationReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateInvitationReqPermissions returns new OptReposUpdateInvitationReqPermissions with value set to v.
+func NewOptReposUpdateInvitationReqPermissions(v ReposUpdateInvitationReqPermissions) OptReposUpdateInvitationReqPermissions {
+	return OptReposUpdateInvitationReqPermissions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateInvitationReqPermissions is optional ReposUpdateInvitationReqPermissions.
+type OptReposUpdateInvitationReqPermissions struct {
+	Value ReposUpdateInvitationReqPermissions
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateInvitationReqPermissions was set.
+func (o OptReposUpdateInvitationReqPermissions) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateInvitationReqPermissions) Reset() {
+	var v ReposUpdateInvitationReqPermissions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateInvitationReqPermissions) SetTo(v ReposUpdateInvitationReqPermissions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateInvitationReqPermissions) Get() (v ReposUpdateInvitationReqPermissions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateInvitationReqPermissions) Or(d ReposUpdateInvitationReqPermissions) ReposUpdateInvitationReqPermissions {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -18096,6 +18238,49 @@ func (s *ReactionsListForPullRequestReviewCommentOKHeaders) SetResponse(val []Re
 func (*ReactionsListForPullRequestReviewCommentOKHeaders) reactionsListForPullRequestReviewCommentRes() {
 }
 
+type ReposAcceptInvitationForAuthenticatedUserConflict BasicError
+
+func (*ReposAcceptInvitationForAuthenticatedUserConflict) reposAcceptInvitationForAuthenticatedUserRes() {
+}
+
+type ReposAcceptInvitationForAuthenticatedUserForbidden BasicError
+
+func (*ReposAcceptInvitationForAuthenticatedUserForbidden) reposAcceptInvitationForAuthenticatedUserRes() {
+}
+
+// ReposAcceptInvitationForAuthenticatedUserNoContent is response for ReposAcceptInvitationForAuthenticatedUser operation.
+type ReposAcceptInvitationForAuthenticatedUserNoContent struct{}
+
+func (*ReposAcceptInvitationForAuthenticatedUserNoContent) reposAcceptInvitationForAuthenticatedUserRes() {
+}
+
+type ReposAcceptInvitationForAuthenticatedUserNotFound BasicError
+
+func (*ReposAcceptInvitationForAuthenticatedUserNotFound) reposAcceptInvitationForAuthenticatedUserRes() {
+}
+
+// ReposAddCollaboratorNoContent is response for ReposAddCollaborator operation.
+type ReposAddCollaboratorNoContent struct{}
+
+func (*ReposAddCollaboratorNoContent) reposAddCollaboratorRes() {}
+
+type ReposAddCollaboratorReq struct {
+	// The permission to grant the collaborator. Only valid on organization-owned repositories. We accept
+	// the following permissions to be set: `pull`, `triage`, `moderate`, `push`, `maintain`, `admin` and
+	// you can also specify a custom repository role name, if the owning organization has defined any.
+	Permission OptString `json:"permission"`
+}
+
+// GetPermission returns the value of Permission.
+func (s *ReposAddCollaboratorReq) GetPermission() OptString {
+	return s.Permission
+}
+
+// SetPermission sets the value of Permission.
+func (s *ReposAddCollaboratorReq) SetPermission(val OptString) {
+	s.Permission = val
+}
+
 // ReposCheckCollaboratorNoContent is response for ReposCheckCollaborator operation.
 type ReposCheckCollaboratorNoContent struct{}
 
@@ -19222,6 +19407,27 @@ func (s *ReposCreateInOrgReqVisibility) UnmarshalText(data []byte) error {
 	}
 }
 
+type ReposDeclineInvitationForAuthenticatedUserConflict BasicError
+
+func (*ReposDeclineInvitationForAuthenticatedUserConflict) reposDeclineInvitationForAuthenticatedUserRes() {
+}
+
+type ReposDeclineInvitationForAuthenticatedUserForbidden BasicError
+
+func (*ReposDeclineInvitationForAuthenticatedUserForbidden) reposDeclineInvitationForAuthenticatedUserRes() {
+}
+
+// ReposDeclineInvitationForAuthenticatedUserNoContent is response for ReposDeclineInvitationForAuthenticatedUser operation.
+type ReposDeclineInvitationForAuthenticatedUserNoContent struct{}
+
+func (*ReposDeclineInvitationForAuthenticatedUserNoContent) reposDeclineInvitationForAuthenticatedUserRes() {
+}
+
+type ReposDeclineInvitationForAuthenticatedUserNotFound BasicError
+
+func (*ReposDeclineInvitationForAuthenticatedUserNotFound) reposDeclineInvitationForAuthenticatedUserRes() {
+}
+
 type ReposDeleteConflict BasicError
 
 func (*ReposDeleteConflict) reposDeleteRes() {}
@@ -19252,6 +19458,9 @@ func (s *ReposDeleteForbidden) SetDocumentationURL(val OptString) {
 }
 
 func (*ReposDeleteForbidden) reposDeleteRes() {}
+
+// ReposDeleteInvitationNoContent is response for ReposDeleteInvitation operation.
+type ReposDeleteInvitationNoContent struct{}
 
 // ReposDeleteNoContent is response for ReposDelete operation.
 type ReposDeleteNoContent struct{}
@@ -19490,6 +19699,98 @@ func (s *ReposListInvitationsOKHeaders) SetLink(val OptString) {
 // SetResponse sets the value of Response.
 func (s *ReposListInvitationsOKHeaders) SetResponse(val []RepositoryInvitation) {
 	s.Response = val
+}
+
+// ReposRemoveCollaboratorNoContent is response for ReposRemoveCollaborator operation.
+type ReposRemoveCollaboratorNoContent struct{}
+
+func (*ReposRemoveCollaboratorNoContent) reposRemoveCollaboratorRes() {}
+
+type ReposUpdateInvitationReq struct {
+	// The permissions that the associated user will have on the repository. Valid values are `read`,
+	// `write`, `maintain`, `triage`, `moderate`, and `admin`.
+	Permissions OptReposUpdateInvitationReqPermissions `json:"permissions"`
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *ReposUpdateInvitationReq) GetPermissions() OptReposUpdateInvitationReqPermissions {
+	return s.Permissions
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *ReposUpdateInvitationReq) SetPermissions(val OptReposUpdateInvitationReqPermissions) {
+	s.Permissions = val
+}
+
+// The permissions that the associated user will have on the repository. Valid values are `read`,
+// `write`, `maintain`, `triage`, `moderate`, and `admin`.
+type ReposUpdateInvitationReqPermissions string
+
+const (
+	ReposUpdateInvitationReqPermissionsRead     ReposUpdateInvitationReqPermissions = "read"
+	ReposUpdateInvitationReqPermissionsWrite    ReposUpdateInvitationReqPermissions = "write"
+	ReposUpdateInvitationReqPermissionsMaintain ReposUpdateInvitationReqPermissions = "maintain"
+	ReposUpdateInvitationReqPermissionsTriage   ReposUpdateInvitationReqPermissions = "triage"
+	ReposUpdateInvitationReqPermissionsModerate ReposUpdateInvitationReqPermissions = "moderate"
+	ReposUpdateInvitationReqPermissionsAdmin    ReposUpdateInvitationReqPermissions = "admin"
+)
+
+// AllValues returns all ReposUpdateInvitationReqPermissions values.
+func (ReposUpdateInvitationReqPermissions) AllValues() []ReposUpdateInvitationReqPermissions {
+	return []ReposUpdateInvitationReqPermissions{
+		ReposUpdateInvitationReqPermissionsRead,
+		ReposUpdateInvitationReqPermissionsWrite,
+		ReposUpdateInvitationReqPermissionsMaintain,
+		ReposUpdateInvitationReqPermissionsTriage,
+		ReposUpdateInvitationReqPermissionsModerate,
+		ReposUpdateInvitationReqPermissionsAdmin,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposUpdateInvitationReqPermissions) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposUpdateInvitationReqPermissionsRead:
+		return []byte(s), nil
+	case ReposUpdateInvitationReqPermissionsWrite:
+		return []byte(s), nil
+	case ReposUpdateInvitationReqPermissionsMaintain:
+		return []byte(s), nil
+	case ReposUpdateInvitationReqPermissionsTriage:
+		return []byte(s), nil
+	case ReposUpdateInvitationReqPermissionsModerate:
+		return []byte(s), nil
+	case ReposUpdateInvitationReqPermissionsAdmin:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposUpdateInvitationReqPermissions) UnmarshalText(data []byte) error {
+	switch ReposUpdateInvitationReqPermissions(data) {
+	case ReposUpdateInvitationReqPermissionsRead:
+		*s = ReposUpdateInvitationReqPermissionsRead
+		return nil
+	case ReposUpdateInvitationReqPermissionsWrite:
+		*s = ReposUpdateInvitationReqPermissionsWrite
+		return nil
+	case ReposUpdateInvitationReqPermissionsMaintain:
+		*s = ReposUpdateInvitationReqPermissionsMaintain
+		return nil
+	case ReposUpdateInvitationReqPermissionsTriage:
+		*s = ReposUpdateInvitationReqPermissionsTriage
+		return nil
+	case ReposUpdateInvitationReqPermissionsModerate:
+		*s = ReposUpdateInvitationReqPermissionsModerate
+		return nil
+	case ReposUpdateInvitationReqPermissionsAdmin:
+		*s = ReposUpdateInvitationReqPermissionsAdmin
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // A repository on GitHub.
@@ -20578,6 +20879,8 @@ func (s *RepositoryInvitation) SetHTMLURL(val string) {
 func (s *RepositoryInvitation) SetNodeID(val string) {
 	s.NodeID = val
 }
+
+func (*RepositoryInvitation) reposAddCollaboratorRes() {}
 
 // The permission associated with the invitation.
 type RepositoryInvitationPermissions string
@@ -22882,9 +23185,11 @@ func (*ValidationError) orgsListOrgRolesRes()                        {}
 func (*ValidationError) pullsGetRes()                                {}
 func (*ValidationError) pullsListFilesRes()                          {}
 func (*ValidationError) pullsListRes()                               {}
+func (*ValidationError) reposAddCollaboratorRes()                    {}
 func (*ValidationError) reposCreateForAuthenticatedUserRes()         {}
 func (*ValidationError) reposCreateInOrgRes()                        {}
 func (*ValidationError) reposListForAuthenticatedUserRes()           {}
+func (*ValidationError) reposRemoveCollaboratorRes()                 {}
 func (*ValidationError) usersGetContextForUserRes()                  {}
 
 type ValidationErrorErrorsItem struct {

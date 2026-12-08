@@ -2128,6 +2128,107 @@ func encodeReactionsListForPullRequestReviewCommentResponse(response ReactionsLi
 	}
 }
 
+func encodeReposAcceptInvitationForAuthenticatedUserResponse(response ReposAcceptInvitationForAuthenticatedUserRes, w http.ResponseWriter) error {
+	switch response := response.(type) {
+	case *ReposAcceptInvitationForAuthenticatedUserNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *NotModified:
+		w.WriteHeader(304)
+
+		return nil
+
+	case *ReposAcceptInvitationForAuthenticatedUserForbidden:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(403)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ReposAcceptInvitationForAuthenticatedUserNotFound:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(404)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ReposAcceptInvitationForAuthenticatedUserConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeReposAddCollaboratorResponse(response ReposAddCollaboratorRes, w http.ResponseWriter) error {
+	switch response := response.(type) {
+	case *RepositoryInvitation:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(201)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ReposAddCollaboratorNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *BasicError:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(403)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ValidationError:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeReposCheckCollaboratorResponse(response ReposCheckCollaboratorRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
 	case *ReposCheckCollaboratorNoContent:
@@ -2324,6 +2425,59 @@ func encodeReposCreateInOrgResponse(response ReposCreateInOrgRes, w http.Respons
 	}
 }
 
+func encodeReposDeclineInvitationForAuthenticatedUserResponse(response ReposDeclineInvitationForAuthenticatedUserRes, w http.ResponseWriter) error {
+	switch response := response.(type) {
+	case *ReposDeclineInvitationForAuthenticatedUserNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *NotModified:
+		w.WriteHeader(304)
+
+		return nil
+
+	case *ReposDeclineInvitationForAuthenticatedUserForbidden:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(403)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ReposDeclineInvitationForAuthenticatedUserNotFound:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(404)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ReposDeclineInvitationForAuthenticatedUserConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeReposDeleteResponse(response ReposDeleteRes, w http.ResponseWriter) error {
 	switch response := response.(type) {
 	case *ReposDeleteNoContent:
@@ -2382,6 +2536,12 @@ func encodeReposDeleteResponse(response ReposDeleteRes, w http.ResponseWriter) e
 	default:
 		return errors.Errorf("unexpected response type: %T", response)
 	}
+}
+
+func encodeReposDeleteInvitationResponse(response *ReposDeleteInvitationNoContent, w http.ResponseWriter) error {
+	w.WriteHeader(204)
+
+	return nil
 }
 
 func encodeReposGetResponse(response ReposGetRes, w http.ResponseWriter) error {
@@ -2869,6 +3029,55 @@ func encodeReposListInvitationsForAuthenticatedUserResponse(response ReposListIn
 	default:
 		return errors.Errorf("unexpected response type: %T", response)
 	}
+}
+
+func encodeReposRemoveCollaboratorResponse(response ReposRemoveCollaboratorRes, w http.ResponseWriter) error {
+	switch response := response.(type) {
+	case *ReposRemoveCollaboratorNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *BasicError:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(403)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ValidationError:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeReposUpdateInvitationResponse(response *RepositoryInvitation, w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(200)
+
+	e := new(jx.Encoder)
+	response.Encode(e)
+	if _, err := e.WriteTo(w); err != nil {
+		return errors.Wrap(err, "write")
+	}
+
+	return nil
 }
 
 func encodeUsersGetAuthenticatedResponse(response UsersGetAuthenticatedRes, w http.ResponseWriter) error {

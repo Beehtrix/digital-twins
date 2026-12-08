@@ -96,6 +96,8 @@ func bumpRules() map[eventlog.Type]rule {
 		orgdomain.TypeCollaboratorInvited:            {Bumps: bumpsNothing, Status: projection.Captured, Source: "org-reads"},
 		orgdomain.TypeCollaboratorInvitationAccepted: {Bumps: bumpsNothing, Status: projection.Captured, Source: "org-reads"},
 		orgdomain.TypeCollaboratorInvitationRemoved:  none("open: domain.md question 8"),
+		orgdomain.TypeCollaboratorInvitationChanged:  none("open: domain.md question 8"),
+		orgdomain.TypeCollaboratorInvitationDeclined: none("open: domain.md question 8"),
 
 		orgdomain.TypeAppRegistered: none("creation sets it"),
 		orgdomain.TypeAppInstalled:  none("creation sets it"),

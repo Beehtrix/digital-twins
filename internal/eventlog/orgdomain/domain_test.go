@@ -117,7 +117,10 @@ func story() []step {
 		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/api", User: "dave", Permission: orgdomain.Read}},
 		{"dave", orgdomain.CollaboratorInvitationAccepted{Repo: "acme/api", User: "dave"}},
 		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/web", User: "dave", Permission: orgdomain.Write}},
-		{"dave", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/web", User: "dave"}},
+		{"alice", orgdomain.CollaboratorInvitationChanged{Repo: "acme/web", User: "dave", Permission: orgdomain.Maintain}},
+		{"dave", orgdomain.CollaboratorInvitationDeclined{Repo: "acme/web", User: "dave"}},
+		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/web", User: "dave", Permission: orgdomain.Write}},
+		{"alice", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/web", User: "dave"}},
 		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
 		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
 		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
@@ -431,9 +434,13 @@ func TestCollaboratorRules(t *testing.T) {
 		t.Errorf("owner as collaborator: error = %v, want ErrInvalid", err)
 	}
 	w.do("dave", orgdomain.CollaboratorAdded{Repo: "dave/tools", User: "carol", Permission: orgdomain.Write})
-	if err := w.try("carol", orgdomain.CollaboratorRemoved{Repo: "dave/tools", User: "carol"}); !errors.Is(err, eventlog.ErrNotAllowed) {
-		t.Errorf("a collaborator removing themselves: error = %v, want ErrNotAllowed (admin only)", err)
+	// GitHub's description lets a collaborator remove themselves (card 075),
+	// but not another.
+	w.do("dave", orgdomain.CollaboratorAdded{Repo: "dave/tools", User: "bob", Permission: orgdomain.Write})
+	if err := w.try("carol", orgdomain.CollaboratorRemoved{Repo: "dave/tools", User: "bob"}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("a collaborator removing another: error = %v, want ErrNotAllowed", err)
 	}
+	w.do("carol", orgdomain.CollaboratorRemoved{Repo: "dave/tools", User: "carol"})
 }
 
 func TestOrgSettingsGateWhatMembersMayDo(t *testing.T) {
@@ -771,7 +778,51 @@ func TestCollaboratorInvitationRules(t *testing.T) {
 	if _, err := w.log.Append(late); !errors.Is(err, eventlog.ErrNotAllowed) {
 		t.Errorf("accepting an expired invitation: error = %v, want ErrNotAllowed", err)
 	}
-	w.do("dave", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/web", User: "dave"})
+	w.do("dave", orgdomain.CollaboratorInvitationDeclined{Repo: "acme/web", User: "dave"})
+}
+
+// TestCollaboratorInvitationChanges (card 075): an admin changes or cancels
+// an invitation, only the invitee declines it, and removing a collaborator
+// cancels the invitations they sent.
+func TestCollaboratorInvitationChanges(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	w.do("alice", orgdomain.CollaboratorInvited{Repo: "acme/api", User: "carol", Permission: orgdomain.Read})
+	for _, c := range []struct {
+		name  string
+		actor string
+		p     eventlog.Payload
+		want  error
+	}{
+		{"the invitee cancelling", "carol", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/api", User: "carol"}, eventlog.ErrNotAllowed},
+		{"an admin declining", "alice", orgdomain.CollaboratorInvitationDeclined{Repo: "acme/api", User: "carol"}, eventlog.ErrNotAllowed},
+		{"the invitee changing it", "carol", orgdomain.CollaboratorInvitationChanged{Repo: "acme/api", User: "carol", Permission: orgdomain.Admin}, eventlog.ErrNotAllowed},
+		{"a permission that isn't one", "alice", orgdomain.CollaboratorInvitationChanged{Repo: "acme/api", User: "carol", Permission: orgdomain.None}, eventlog.ErrInvalid},
+		{"changing one that isn't there", "alice", orgdomain.CollaboratorInvitationChanged{Repo: "acme/api", User: "dave", Permission: orgdomain.Write}, eventlog.ErrReference},
+		{"declining one that isn't there", "dave", orgdomain.CollaboratorInvitationDeclined{Repo: "acme/api", User: "dave"}, eventlog.ErrReference},
+	} {
+		if err := w.try(c.actor, c.p); !errors.Is(err, c.want) {
+			t.Errorf("%s: error = %v, want %v", c.name, err, c.want)
+		}
+	}
+	w.do("alice", orgdomain.CollaboratorInvitationChanged{Repo: "acme/api", User: "carol", Permission: orgdomain.Maintain})
+	w.do("carol", orgdomain.CollaboratorInvitationAccepted{Repo: "acme/api", User: "carol"})
+	if p, _ := w.org.Permission("carol", "acme/api"); p != orgdomain.Maintain {
+		t.Errorf("after the change and accepting, permission = %q, want maintain", p)
+	}
+
+	// A collaborator may remove themselves, and the invitations they sent go
+	// with them.
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/web", User: "dave", Permission: orgdomain.Admin})
+	w.do("dave", orgdomain.CollaboratorInvited{Repo: "acme/web", User: "carol", Permission: orgdomain.Read})
+	if err := w.try("carol", orgdomain.CollaboratorRemoved{Repo: "acme/web", User: "dave"}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("a stranger removing a collaborator: error = %v, want ErrNotAllowed", err)
+	}
+	w.do("dave", orgdomain.CollaboratorRemoved{Repo: "acme/web", User: "dave"})
+	if err := w.try("carol", orgdomain.CollaboratorInvitationAccepted{Repo: "acme/web", User: "carol"}); !errors.Is(err, eventlog.ErrReference) {
+		t.Errorf("accepting an invitation its inviter's removal cancelled: error = %v, want ErrReference", err)
+	}
 }
 
 func TestRepoDeleted(t *testing.T) {

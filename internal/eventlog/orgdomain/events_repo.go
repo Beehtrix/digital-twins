@@ -459,7 +459,13 @@ func (p CollaboratorPermissionChanged) apply(d *Domain, _ eventlog.Event) {
 	d.repos[fold(p.Repo)].collaborators[fold(p.User)] = p.Permission
 }
 
-// CollaboratorRemoved is a repository admin removing a direct grant.
+// CollaboratorRemoved is a repository admin removing a direct grant, or the
+// collaborator removing themselves (GitHub's description of DELETE
+// /repos/{o}/{r}/collaborators/{u}: "an administrator of the repository or
+// target themselves"). It also cancels the pending invitations to the
+// repository that the collaborator sent (the same description; believed, not
+// captured). What else the description lists (issue assignments, stars,
+// forks, packages) the twin doesn't model yet.
 type CollaboratorRemoved struct {
 	Repo string `json:"repo"`
 	User string `json:"user"`
@@ -469,9 +475,15 @@ type CollaboratorRemoved struct {
 func (CollaboratorRemoved) EventType() eventlog.Type { return TypeCollaboratorRemoved }
 
 func (p CollaboratorRemoved) check(d *Domain, ev eventlog.Event) error {
-	r, err := d.requireRepoAdmin(p.Repo, ev)
+	if err := d.requireActor(ev); err != nil {
+		return err
+	}
+	r, err := d.repo(p.Repo)
 	if err != nil {
 		return err
+	}
+	if fold(ev.Actor) != fold(p.User) && !d.effective(ev.Actor, r).AtLeast(Admin) {
+		return fmt.Errorf("%w: %q is not an admin of %s/%s", eventlog.ErrNotAllowed, ev.Actor, r.owner, r.name)
 	}
 	if _, ok := r.collaborators[fold(p.User)]; !ok {
 		return fmt.Errorf("%w: %q is not a collaborator on %s", eventlog.ErrReference, p.User, r.fullName())
@@ -480,7 +492,13 @@ func (p CollaboratorRemoved) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p CollaboratorRemoved) apply(d *Domain, _ eventlog.Event) {
-	delete(d.repos[fold(p.Repo)].collaborators, fold(p.User))
+	r := d.repos[fold(p.Repo)]
+	delete(r.collaborators, fold(p.User))
+	for invitee, in := range r.invitations {
+		if in.inviter == fold(p.User) {
+			delete(r.invitations, invitee)
+		}
+	}
 }
 
 // checkCollaboration is the shared rule for granting or changing a grant.

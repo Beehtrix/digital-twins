@@ -32,6 +32,17 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"repos/create-for-authenticated-user": {orgdomain.TypeRepoCreated},
 	"repos/delete":                        {orgdomain.TypeRepoDeleted},
 	"Mutation.createRepository":           {orgdomain.TypeRepoCreated},
+	// Card 075: collaborators and repository invitations. Adding a
+	// collaborator invites, grants or changes a grant, by where the user
+	// stands.
+	"repos/add-collaborator": {
+		orgdomain.TypeCollaboratorInvited, orgdomain.TypeCollaboratorAdded, orgdomain.TypeCollaboratorPermissionChanged,
+	},
+	"repos/remove-collaborator":                       {orgdomain.TypeCollaboratorRemoved},
+	"repos/update-invitation":                         {orgdomain.TypeCollaboratorInvitationChanged},
+	"repos/delete-invitation":                         {orgdomain.TypeCollaboratorInvitationRemoved},
+	"repos/accept-invitation-for-authenticated-user":  {orgdomain.TypeCollaboratorInvitationAccepted},
+	"repos/decline-invitation-for-authenticated-user": {orgdomain.TypeCollaboratorInvitationDeclined},
 }
 
 // claimed is the event types some operation in effects appends.

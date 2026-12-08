@@ -137,6 +137,14 @@ type ReactionsListForPullRequestReviewCommentRes interface {
 	reactionsListForPullRequestReviewCommentRes()
 }
 
+type ReposAcceptInvitationForAuthenticatedUserRes interface {
+	reposAcceptInvitationForAuthenticatedUserRes()
+}
+
+type ReposAddCollaboratorRes interface {
+	reposAddCollaboratorRes()
+}
+
 type ReposCheckCollaboratorRes interface {
 	reposCheckCollaboratorRes()
 }
@@ -147,6 +155,10 @@ type ReposCreateForAuthenticatedUserRes interface {
 
 type ReposCreateInOrgRes interface {
 	reposCreateInOrgRes()
+}
+
+type ReposDeclineInvitationForAuthenticatedUserRes interface {
+	reposDeclineInvitationForAuthenticatedUserRes()
 }
 
 type ReposDeleteRes interface {
@@ -175,6 +187,10 @@ type ReposListForksRes interface {
 
 type ReposListInvitationsForAuthenticatedUserRes interface {
 	reposListInvitationsForAuthenticatedUserRes()
+}
+
+type ReposRemoveCollaboratorRes interface {
+	reposRemoveCollaboratorRes()
 }
 
 type UsersGetAuthenticatedRes interface {

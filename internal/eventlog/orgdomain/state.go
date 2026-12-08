@@ -233,6 +233,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		RepoArchived{}, RepoUnarchived{}, RepoForked{}, RepoDeleted{},
 		CollaboratorAdded{}, CollaboratorPermissionChanged{}, CollaboratorRemoved{},
 		CollaboratorInvited{}, CollaboratorInvitationAccepted{}, CollaboratorInvitationRemoved{},
+		CollaboratorInvitationChanged{}, CollaboratorInvitationDeclined{},
 		AppRegistered{}, AppInstalled{}, AppInstallationChanged{}, AppUninstalled{},
 		TokenIssued{},
 	}

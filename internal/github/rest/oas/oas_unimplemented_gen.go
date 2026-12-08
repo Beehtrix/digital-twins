@@ -841,6 +841,73 @@ func (UnimplementedHandler) ReactionsListForPullRequestReviewComment(ctx context
 	return r, ht.ErrNotImplemented
 }
 
+// ReposAcceptInvitationForAuthenticatedUser implements repos/accept-invitation-for-authenticated-user operation.
+//
+// Accept a repository invitation.
+//
+// PATCH /user/repository_invitations/{invitation_id}
+func (UnimplementedHandler) ReposAcceptInvitationForAuthenticatedUser(ctx context.Context, params ReposAcceptInvitationForAuthenticatedUserParams) (r ReposAcceptInvitationForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReposAddCollaborator implements repos/add-collaborator operation.
+//
+// Add a user to a repository with a specified level of access. If the repository is owned by an
+// organization, this API does not add the user to the organization - a user that has repository access
+// without being an organization member is called an "outside collaborator" (if they are not an
+// Enterprise Managed User) or a "repository collaborator" if they are an Enterprise Managed User.
+// These users are exempt from some organization policies - see
+// "[Adding outside collaborators to repositories]" to learn more about these collaborator types.
+//
+// This endpoint triggers [notifications].
+//
+// Adding an outside collaborator may be restricted by enterprise and organization administrators. For
+// more information, see "[Enforcing repository management policies in your enterprise]" and
+// "[Setting permissions for adding outside collaborators]" for organization settings.
+//
+// For more information on permission levels, see "[Repository permission levels for an organization]".
+// There are restrictions on which permissions can be granted to organization members when an
+// organization base role is in place. In this case, the role being given must be equal to or higher
+// than the org base permission. Otherwise, the request will fail with:
+//
+//	Cannot assign {member} permission of {role name}
+//
+// Note that, if you choose not to pass any parameters, you'll need to set `Content-Length` to zero
+// when calling out to this endpoint. For more information, see "[HTTP method]."
+//
+// The invitee will receive a notification that they have been invited to the repository, which they
+// must accept or decline. They may do this via the notifications page, the email they receive, or by
+// using the [API].
+//
+// For Enterprise Managed Users, this endpoint does not send invitations - these users are
+// automatically added to organizations and repositories. Enterprise Managed Users can only be added to
+// organizations and repositories within their enterprise.
+//
+// # Updating an existing collaborator's permission level
+//
+// The endpoint can also be used to change the permissions of an existing collaborator without first
+// removing and re-adding the collaborator. To change the permissions, use the same endpoint and pass a
+// different `permission` parameter. The response will be a `204`, with no other indication that the
+// permission level changed.
+//
+// # Rate limits
+//
+// You are limited to sending 50 invitations to a repository per 24 hour period. Note there is no limit
+// if you are inviting organization members to an organization repository.
+//
+// PUT /repos/{owner}/{repo}/collaborators/{username}
+//
+// [Adding outside collaborators to repositories]: https://docs.github.com/organizations/managing-user-access-to-your-organizations-repositories/managing-outside-collaborators/adding-outside-collaborators-to-repositories-in-your-organization
+// [notifications]: https://docs.github.com/github/managing-subscriptions-and-notifications-on-github/about-notifications
+// [Enforcing repository management policies in your enterprise]: https://docs.github.com/admin/policies/enforcing-policies-for-your-enterprise/enforcing-repository-management-policies-in-your-enterprise#enforcing-a-policy-for-inviting-outside-collaborators-to-repositories
+// [Setting permissions for adding outside collaborators]: https://docs.github.com/organizations/managing-organization-settings/setting-permissions-for-adding-outside-collaborators
+// [Repository permission levels for an organization]: https://docs.github.com/github/setting-up-and-managing-organizations-and-teams/repository-permission-levels-for-an-organization#permission-levels-for-repositories-owned-by-an-organization
+// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+// [API]: https://docs.github.com/rest/collaborators/invitations
+func (UnimplementedHandler) ReposAddCollaborator(ctx context.Context, req OptReposAddCollaboratorReq, params ReposAddCollaboratorParams) (r ReposAddCollaboratorRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ReposCheckCollaborator implements repos/check-collaborator operation.
 //
 // For organization-owned repositories, the list of collaborators includes outside collaborators,
@@ -885,6 +952,15 @@ func (UnimplementedHandler) ReposCreateInOrg(ctx context.Context, req *ReposCrea
 	return r, ht.ErrNotImplemented
 }
 
+// ReposDeclineInvitationForAuthenticatedUser implements repos/decline-invitation-for-authenticated-user operation.
+//
+// Decline a repository invitation.
+//
+// DELETE /user/repository_invitations/{invitation_id}
+func (UnimplementedHandler) ReposDeclineInvitationForAuthenticatedUser(ctx context.Context, params ReposDeclineInvitationForAuthenticatedUserParams) (r ReposDeclineInvitationForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ReposDelete implements repos/delete operation.
 //
 // Deleting a repository requires admin access.
@@ -898,6 +974,15 @@ func (UnimplementedHandler) ReposCreateInOrg(ctx context.Context, req *ReposCrea
 // DELETE /repos/{owner}/{repo}
 func (UnimplementedHandler) ReposDelete(ctx context.Context, params ReposDeleteParams) (r ReposDeleteRes, _ error) {
 	return r, ht.ErrNotImplemented
+}
+
+// ReposDeleteInvitation implements repos/delete-invitation operation.
+//
+// Delete a repository invitation.
+//
+// DELETE /repos/{owner}/{repo}/invitations/{invitation_id}
+func (UnimplementedHandler) ReposDeleteInvitation(ctx context.Context, params ReposDeleteInvitationParams) error {
+	return ht.ErrNotImplemented
 }
 
 // ReposGet implements repos/get operation.
@@ -1030,6 +1115,56 @@ func (UnimplementedHandler) ReposListInvitations(ctx context.Context, params Rep
 //
 // GET /user/repository_invitations
 func (UnimplementedHandler) ReposListInvitationsForAuthenticatedUser(ctx context.Context, params ReposListInvitationsForAuthenticatedUserParams) (r ReposListInvitationsForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReposRemoveCollaborator implements repos/remove-collaborator operation.
+//
+// Removes a collaborator from a repository.
+//
+// To use this endpoint, the authenticated user must either be an administrator of the repository or
+// target themselves for removal.
+//
+// This endpoint also:
+//
+//   - Cancels any outstanding invitations sent by the collaborator
+//   - Unassigns the user from any issues
+//   - Removes access to organization projects if the user is not an organization member and is not a
+//     collaborator on any other organization repositories.
+//   - Unstars the repository
+//   - Updates access permissions to packages
+//
+// Removing a user as a collaborator has the following effects on forks:
+//
+//   - If the user had access to a fork through their membership to this repository, the user will also
+//     be removed from the fork.
+//
+//   - If the user had their own fork of the repository, the fork will be deleted.
+//
+//   - If the user still has read access to the repository, open pull requests by this user from a fork
+//     will be denied.
+//
+//     [!NOTE] A user can still have access to the repository through organization permissions like base
+//     repository permissions.
+//
+// Although the API responds immediately, the additional permission updates might take some extra time
+// to complete in the background.
+//
+// For more information on fork permissions, see "[About permissions and visibility of forks]".
+//
+// DELETE /repos/{owner}/{repo}/collaborators/{username}
+//
+// [About permissions and visibility of forks]: https://docs.github.com/pull-requests/collaborating-with-pull-requests/working-with-forks/about-permissions-and-visibility-of-forks
+func (UnimplementedHandler) ReposRemoveCollaborator(ctx context.Context, params ReposRemoveCollaboratorParams) (r ReposRemoveCollaboratorRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReposUpdateInvitation implements repos/update-invitation operation.
+//
+// Update a repository invitation.
+//
+// PATCH /repos/{owner}/{repo}/invitations/{invitation_id}
+func (UnimplementedHandler) ReposUpdateInvitation(ctx context.Context, req OptReposUpdateInvitationReq, params ReposUpdateInvitationParams) (r *RepositoryInvitation, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

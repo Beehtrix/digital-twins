@@ -118,6 +118,8 @@ func handlers() map[eventlog.Type]handler {
 		orgdomain.TypeCollaboratorInvited:            handle(applyCollaboratorInvited),
 		orgdomain.TypeCollaboratorInvitationAccepted: handle(applyCollaboratorInvitationAccepted),
 		orgdomain.TypeCollaboratorInvitationRemoved:  handle(applyCollaboratorInvitationRemoved),
+		orgdomain.TypeCollaboratorInvitationChanged:  handle(applyCollaboratorInvitationChanged),
+		orgdomain.TypeCollaboratorInvitationDeclined: handle(applyCollaboratorInvitationDeclined),
 		orgdomain.TypeAppRegistered:                  handle(applyAppRegistered),
 		orgdomain.TypeAppInstalled:                   handle(applyAppInstalled),
 		orgdomain.TypeAppInstallationChanged:         handle(applyAppInstallationChanged),

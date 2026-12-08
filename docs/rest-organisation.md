@@ -168,6 +168,25 @@ The 201s send `ETag`, no `Last-Modified`, and, in `2022-11-28`, the `Deprecation
 
 Captured (`new-repos`, `forks`, `git-rest`, `issues-rest`, `issues-graphql`, all `2022-11-28`): an owner creating in an organisation, its 201 body, `Location` and headers; an admin deleting, its 204 and the 404s after. Believed until [`org-writes.sh`](../scripts/capture/org-writes.sh) runs (it needs the test org): every refusal and its wording, `POST /user/repos`, the bad-body answers, the scopes rule beyond `X-Accepted-OAuth-Scopes`, and every write in `2026-03-10`. Each is labelled `believed:` in the code.
 
+### Collaborators and invitations
+
+Card 075, in [`service_collab_write.go`](../internal/github/rest/service_collab_write.go), the same shape. Who may is the domain's rule (an admin of the repository; the invitee for their own invitation; a collaborator removing themselves), so a seed is refused the same way.
+
+| Operation | Event | Answers |
+| --- | --- | --- |
+| `PUT /repos/{o}/{r}/collaborators/{u}` | by where the user stands: `CollaboratorPermissionChanged` (already a collaborator, another permission), none (the same one), `CollaboratorAdded` (an active member of the owning organisation), `CollaboratorInvited` (anyone else) | 204 for a collaborator or a member (captured: the issue and git captures, admin adding bravo); 201 with the invitation as the lists show it but without `expired`, and `Location: …/user/repository_invitations/{id}`, for an invitation (captured: `org-reads` 056); 201 with the existing invitation, nothing appended, for a pending invitee at the same permission. `permission` is `pull`, `triage`, `push` (the default), `maintain` or `admin`; `moderate` and any other name (a custom role) are 501. On a user's repository the permission is ignored and is write (GitHub's description). 404 for a repository the viewer can't see or a user that isn't one; 403 "Must have admin rights to Repository." below admin; 422 "Repository owner cannot be a collaborator" for a user's repository's owner. 501 for inviting a pending invitee again at another permission, or after their invitation expired |
+| `DELETE /repos/{o}/{r}/collaborators/{u}` | `CollaboratorRemoved` | 204 (captured: `org-reads` 079). An admin, or the collaborator themselves (GitHub's description); 403 for anyone else who sees the repository. A user who isn't a collaborator is 204 with nothing appended; one with a pending invitation instead is 501. It also cancels the invitations to the repository the collaborator sent |
+| `PATCH /repos/{o}/{r}/invitations/{id}` | `CollaboratorInvitationChanged` | 200 with the invitation, `expired` included. No `permissions`, or the same one, appends nothing; `moderate` is 501, as is a permission other than write on a user's repository |
+| `DELETE /repos/{o}/{r}/invitations/{id}` | `CollaboratorInvitationRemoved` | 204. 404 for an ID that isn't one of the repository's pending invitations (captured: `org-reads` 080, an accepted one); 403 below admin |
+| `PATCH /user/repository_invitations/{id}` | `CollaboratorInvitationAccepted` | 204, and the invitee is a collaborator at the invited permission (captured: `org-reads` 066, with `Deprecation` and `Sunset` on `2022-11-28`). 404 for an invitation that isn't the viewer's, or has expired |
+| `DELETE /user/repository_invitations/{id}` | `CollaboratorInvitationDeclined` | 204, expired or not; 404 for one that isn't the viewer's |
+
+An invitation expires `InvitationLifetime` (7 days) after it was made: a rule on the clock, not a job. The lists then show `expired: true`, accepting is a 404, and the admin may still change or cancel it and the invitee decline it.
+
+`X-Accepted-OAuth-Scopes` is empty on the collaborator and admin invitation writes (captured) and `public_repo, repo, repo:invite` on the invitee's (captured on accept). The invitee's writes need one of those scopes (a 404 without, believed).
+
+Believed until `org-writes.sh` runs: every refusal and its wording, `update-invitation` and `decline-invitation-for-authenticated-user` as a whole, a second add or remove, the 201 for a pending invitee (from GitHub's answer to a repeated organisation invitation), the 404 for an expired invitation, the cascade of a removed inviter's invitations, and all six in `2026-03-10`. The 204-twice that `docs/raw-captures.md` records for cancelling is the organisation invitation's; a repository invitation already gone is a 404 (captured).
+
 ## REST API versions
 
 One projection, one set of generated types, two versions. The generator reads both pinned descriptions and makes a field that `2026-03-10` removes optional where `2022-11-28` requires it (`has_downloads`), and strips GitHub's schema defaults (ogen would fill `has_downloads: true` into a body that left it out). A handler sets such a field only for the version that has it. `TestFieldsFollowTheVersion` checks that every field served exists in the version's pinned schema, and that the two versions otherwise render the same.

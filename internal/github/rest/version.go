@@ -140,15 +140,19 @@ func versionErrorText(requested string, now time.Time, retired bool) string {
 // create bodies are the same in both versions): captured on 2022-11-28's
 // POST /orgs/{org}/repos (new-repos, git-rest, issues-graphql), on every
 // status, and absent from every read and every DELETE (docs/raw-captures.md).
-// POST /user/repos is believed to be create-in-org's twin.
+// POST /user/repos is believed to be create-in-org's twin. Accepting a
+// repository invitation sends them too (captured: org-reads 066, whose 2026-03-10
+// description adds a 451); declining, whose description didn't change, is
+// believed not to.
 func deprecatedOps() map[string]bool {
-	return map[string]bool{opCreateInOrg: true, opCreateForUser: true}
+	return map[string]bool{opCreateInOrg: true, opCreateForUser: true, opAcceptRepoInvitation: true}
 }
 
 // The operations deprecatedOps names.
 const (
-	opCreateInOrg   = "repos/create-in-org"
-	opCreateForUser = "repos/create-for-authenticated-user"
+	opCreateInOrg          = "repos/create-in-org"
+	opCreateForUser        = "repos/create-for-authenticated-user"
+	opAcceptRepoInvitation = "repos/accept-invitation-for-authenticated-user"
 )
 
 // setVersionHeaders says which version answered and, for a deprecated

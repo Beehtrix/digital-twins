@@ -281,9 +281,11 @@ The spec says there is "presently not a way to differentiate between an organiza
 | Collaborator added (with level) | Repo admin, or org owner | A direct grant. For a member, GitHub's `PUT repos/<repo>/collaborators/<login>` grants at once; the twin also takes it for a non-member, as a seeding shortcut for an accepted invitation |
 | Collaborator invited (`collaborator_invited`, card 036) | Repo admin | For a non-member, `PUT .../collaborators/<login>` is a 201 with a pending invitation, not a grant (captured: `org-reads`). Refused for an active member (that is collaborator added), a collaborator or someone already invited |
 | Invitation accepted (`collaborator_invitation_accepted`) | The invitee | The invitation becomes the direct grant at its level, which makes a non-member an outside collaborator (captured). Refused once it has expired, 7 days after (believed) |
-| Invitation removed (`collaborator_invitation_removed`) | The invitee (declining) or a repo admin | The invitation is gone (believed: not captured) |
+| Invitation changed (`collaborator_invitation_changed`, card 075) | Repo admin | The permission it will grant, by the rules of a grant; its ID, time and expiry stay (believed) |
+| Invitation removed (`collaborator_invitation_removed`) | A repo admin (cancelling) | The invitation is gone, expired or not (believed: not captured) |
+| Invitation declined (`collaborator_invitation_declined`, card 075) | The invitee | The invitation is gone, expired or not, and nothing is granted (believed). Its own event, not a reason on removal: a different cause by a different actor, which later webhooks tell apart |
 | Collaborator level changed | Repo admin | Changes the grant |
-| Collaborator removed | Repo admin | Removes it |
+| Collaborator removed | Repo admin, or the collaborator themselves (GitHub's description) | Removes it, and cancels the invitations to the repository they sent (GitHub's description; believed) |
 | Base permission changed | Owner | Changes every member's baseline |
 | Member added or removed, role changed | Owner | See membership |
 

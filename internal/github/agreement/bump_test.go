@@ -459,6 +459,12 @@ func orgCases() []bumpCase {
 		{name: "collaborator removed", typ: "collaborator_removed", event: fixed(`{"actor":"owen","type":"collaborator_removed","payload":{"repo":"acme/api","user":"frank"}}`), want: nothing},
 		{name: "collaborator invited", typ: "collaborator_invited", event: fixed(`{"actor":"owen","type":"collaborator_invited","payload":{"repo":"acme/api","user":"frank","permission":"read"}}`), want: nothing},
 		{name: "repository invitation removed", typ: "collaborator_invitation_removed", event: fixed(`{"actor":"owen","type":"collaborator_invitation_removed","payload":{"repo":"acme/api","user":"frank"}}`), want: nothing},
+		{name: "repository invitation changed", typ: "collaborator_invitation_changed",
+			setup: `{"actor":"owen","type":"collaborator_invited","payload":{"repo":"acme/web","user":"frank","permission":"write"}}`,
+			event: fixed(`{"actor":"owen","type":"collaborator_invitation_changed","payload":{"repo":"acme/web","user":"frank","permission":"maintain"}}`), want: nothing},
+		// Declines the invitation the case above changed.
+		{name: "repository invitation declined", typ: "collaborator_invitation_declined",
+			event: fixed(`{"actor":"frank","type":"collaborator_invitation_declined","payload":{"repo":"acme/web","user":"frank"}}`), want: nothing},
 		{name: "repository invitation accepted", typ: "collaborator_invitation_accepted",
 			setup: `{"actor":"owen","type":"collaborator_invited","payload":{"repo":"acme/web","user":"frank","permission":"write"}}`,
 			event: fixed(`{"actor":"frank","type":"collaborator_invitation_accepted","payload":{"repo":"acme/web","user":"frank"}}`), want: nothing},

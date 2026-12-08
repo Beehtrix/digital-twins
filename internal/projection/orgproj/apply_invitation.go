@@ -32,6 +32,15 @@ func applyCollaboratorInvitationRemoved(ctx context.Context, tx *sql.Tx, _ event
 	return deleteInvitation(ctx, tx, p.Repo, p.User)
 }
 
+func applyCollaboratorInvitationDeclined(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.CollaboratorInvitationDeclined) error {
+	return deleteInvitation(ctx, tx, p.Repo, p.User)
+}
+
+func applyCollaboratorInvitationChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.CollaboratorInvitationChanged) error {
+	return execOne(ctx, tx, `UPDATE repo_invitations SET permission = ? WHERE repo_id = `+repoID+` AND invitee_id = `+userID,
+		string(p.Permission), key(p.Repo), key(p.User))
+}
+
 func deleteInvitation(ctx context.Context, tx *sql.Tx, repo, user string) error {
 	return execOne(ctx, tx, `DELETE FROM repo_invitations WHERE repo_id = `+repoID+` AND invitee_id = `+userID,
 		key(repo), key(user))

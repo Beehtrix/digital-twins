@@ -3,6 +3,14 @@
 package oas
 
 // setDefaults set default value of fields.
+func (s *ReposAddCollaboratorReq) setDefaults() {
+	{
+		val := string("push")
+		s.Permission.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *ReposCreateForAuthenticatedUserReq) setDefaults() {
 	{
 		val := bool(false)

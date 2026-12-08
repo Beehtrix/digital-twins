@@ -13,6 +13,11 @@ const (
 	TypeCollaboratorInvited            eventlog.Type = "collaborator_invited"
 	TypeCollaboratorInvitationAccepted eventlog.Type = "collaborator_invitation_accepted"
 	TypeCollaboratorInvitationRemoved  eventlog.Type = "collaborator_invitation_removed"
+	// TypeCollaboratorInvitationChanged is an admin changing an invitation's
+	// permission (card 075).
+	TypeCollaboratorInvitationChanged eventlog.Type = "collaborator_invitation_changed"
+	// TypeCollaboratorInvitationDeclined is the invitee declining (card 075).
+	TypeCollaboratorInvitationDeclined eventlog.Type = "collaborator_invitation_declined"
 )
 
 // InvitationLifetime is how long a repository invitation can be accepted:
@@ -25,6 +30,7 @@ const InvitationLifetime = 7 * 24 * time.Hour
 type invitation struct {
 	permission Permission
 	at         time.Time
+	inviter    string // the event's actor, folded: removing them as a collaborator cancels it
 }
 
 // CollaboratorInvited is a repository admin adding a collaborator who isn't a
@@ -70,7 +76,7 @@ func (p CollaboratorInvited) apply(d *Domain, ev eventlog.Event) {
 	if r.invitations == nil {
 		r.invitations = map[string]invitation{}
 	}
-	r.invitations[fold(p.User)] = invitation{permission: p.Permission, at: ev.At}
+	r.invitations[fold(p.User)] = invitation{permission: p.Permission, at: ev.At, inviter: fold(ev.Actor)}
 }
 
 // CollaboratorInvitationAccepted is the invitee accepting a repository
@@ -108,10 +114,9 @@ func (p CollaboratorInvitationAccepted) apply(d *Domain, _ eventlog.Event) {
 }
 
 // CollaboratorInvitationRemoved is a repository admin cancelling a pending
-// invitation, or the invitee declining it, expired or not (believed: GitHub's
-// DELETE /repos/{o}/{r}/invitations/{id} and DELETE
-// /user/repository_invitations/{id}; neither was captured on a pending
-// invitation).
+// invitation, expired or not (DELETE /repos/{o}/{r}/invitations/{id}, card
+// 075; believed: no capture cancelled a pending one). The invitee declining is
+// CollaboratorInvitationDeclined: a different cause, by a different actor.
 type CollaboratorInvitationRemoved struct {
 	Repo string `json:"repo"`
 	User string `json:"user"`
@@ -127,14 +132,75 @@ func (p CollaboratorInvitationRemoved) check(d *Domain, ev eventlog.Event) error
 	if err != nil {
 		return err
 	}
-	if fold(ev.Actor) != fold(p.User) && !d.effective(ev.Actor, r).AtLeast(Admin) {
-		return fmt.Errorf("%w: %q can't remove %q's invitation to %s", eventlog.ErrNotAllowed, ev.Actor, p.User, r.fullName())
+	if !d.effective(ev.Actor, r).AtLeast(Admin) {
+		return fmt.Errorf("%w: %q can't cancel %q's invitation to %s", eventlog.ErrNotAllowed, ev.Actor, p.User, r.fullName())
 	}
 	return nil
 }
 
 func (p CollaboratorInvitationRemoved) apply(d *Domain, _ eventlog.Event) {
 	delete(d.repos[fold(p.Repo)].invitations, fold(p.User))
+}
+
+// CollaboratorInvitationDeclined is the invitee declining a repository
+// invitation, expired or not (DELETE /user/repository_invitations/{id}, card
+// 075; believed: not captured, org-writes.sh has it). The invitation is gone,
+// as when an admin cancels it, and nothing is granted.
+type CollaboratorInvitationDeclined struct {
+	Repo string `json:"repo"`
+	User string `json:"user"`
+}
+
+// EventType implements eventlog.Payload.
+func (CollaboratorInvitationDeclined) EventType() eventlog.Type {
+	return TypeCollaboratorInvitationDeclined
+}
+
+func (p CollaboratorInvitationDeclined) check(d *Domain, ev eventlog.Event) error {
+	r, _, err := d.pendingInvitation(p.Repo, p.User, ev)
+	if err != nil {
+		return err
+	}
+	if fold(ev.Actor) != fold(p.User) {
+		return fmt.Errorf("%w: only %q can decline their invitation to %s, not %q", eventlog.ErrNotAllowed, p.User, r.fullName(), ev.Actor)
+	}
+	return nil
+}
+
+func (p CollaboratorInvitationDeclined) apply(d *Domain, _ eventlog.Event) {
+	delete(d.repos[fold(p.Repo)].invitations, fold(p.User))
+}
+
+// CollaboratorInvitationChanged is a repository admin changing the
+// permission a pending invitation grants, expired or not (PATCH
+// /repos/{o}/{r}/invitations/{id}, card 075; believed: not captured). The
+// invitation keeps its ID, inviter and time, so its expiry doesn't move
+// (believed). The permission follows the rules of a grant
+// (checkCollaboration).
+type CollaboratorInvitationChanged struct {
+	Repo       string     `json:"repo"`
+	User       string     `json:"user"`
+	Permission Permission `json:"permission"`
+}
+
+// EventType implements eventlog.Payload.
+func (CollaboratorInvitationChanged) EventType() eventlog.Type {
+	return TypeCollaboratorInvitationChanged
+}
+
+func (p CollaboratorInvitationChanged) check(d *Domain, ev eventlog.Event) error {
+	if _, _, err := d.pendingInvitation(p.Repo, p.User, ev); err != nil {
+		return err
+	}
+	_, err := d.checkCollaboration(p.Repo, p.User, p.Permission, ev)
+	return err
+}
+
+func (p CollaboratorInvitationChanged) apply(d *Domain, _ eventlog.Event) {
+	r := d.repos[fold(p.Repo)]
+	in := r.invitations[fold(p.User)]
+	in.permission = p.Permission
+	r.invitations[fold(p.User)] = in
 }
 
 // pendingInvitation finds a user's invitation to a repository.

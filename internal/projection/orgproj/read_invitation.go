@@ -2,6 +2,7 @@ package orgproj
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
@@ -45,6 +46,21 @@ func (r *Reader) RepoInvitations(ctx context.Context, v Viewer, fullName string,
 // included (believed: the representation has an expired flag).
 func (r *Reader) ViewerRepoInvitations(ctx context.Context, v Viewer, page projection.PageArgs) (projection.Paged[RepoInvitation], error) {
 	return r.repoInvitations(ctx, v, `i.invitee_id = (SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`, key(string(v)), page)
+}
+
+// RepoInvitationByID is the pending repository invitation with the given ID,
+// whoever the viewer is (the write that names it decides who may), with its
+// repository as the viewer sees it: ErrNotFound if there is none, as after
+// it was accepted, declined or cancelled (card 075).
+func (r *Reader) RepoInvitationByID(ctx context.Context, v Viewer, id int64) (RepoInvitation, error) {
+	page, err := r.repoInvitations(ctx, v, `i.id = ?`, id, projection.PageArgs{Size: 1})
+	if err != nil {
+		return RepoInvitation{}, err
+	}
+	if len(page.Items) == 0 {
+		return RepoInvitation{}, fmt.Errorf("%w: repository invitation %d", ErrNotFound, id)
+	}
+	return page.Items[0], nil
 }
 
 func (r *Reader) repoInvitations(ctx context.Context, v Viewer, cond string, arg any, page projection.PageArgs) (projection.Paged[RepoInvitation], error) {
@@ -102,4 +118,46 @@ func (r *Reader) repoInvitations(ctx context.Context, v Viewer, cond string, arg
 		out.Items = append(out.Items, inv)
 	}
 	return out, nil
+}
+
+// Standing is a user's place on a repository as the collaborator writes need
+// it (card 075): what decides whether adding them grants, changes, invites
+// or does nothing.
+type Standing struct {
+	// Direct is the user's direct grant on the repository, or None.
+	Direct orgdomain.Permission
+	// Invitation is the ID of the user's pending invitation to it, or 0.
+	Invitation int64
+	// Member is whether the user is an active member of the organisation
+	// that owns it (never, for a user's repository).
+	Member bool
+}
+
+// Standing is the user's Standing on the repository with the database ID,
+// whoever asks: the write that needs it has already checked the viewer.
+func (r *Reader) Standing(ctx context.Context, repoID int64, user Account) (Standing, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return Standing{}, fmt.Errorf("read standing: %w", err)
+	}
+	out, err := queryAll(ctx, db, func(rows *sql.Rows) (Standing, error) {
+		var (
+			s      Standing
+			direct string
+		)
+		err := rows.Scan(&direct, &s.Invitation, &s.Member)
+		s.Direct = orgdomain.Permission(direct)
+		return s, scanErr(err)
+	}, `SELECT
+		coalesce((SELECT permission FROM collaborations WHERE repo_id = ?1 AND user_id = ?2), ''),
+		coalesce((SELECT id FROM repo_invitations WHERE repo_id = ?1 AND invitee_id = ?2), 0),
+		EXISTS (SELECT 1 FROM memberships m JOIN repos r ON r.owner_id = m.org_id
+			WHERE r.id = ?1 AND m.user_id = ?2 AND m.state = 'active')`, repoID, user.ID)
+	if err != nil {
+		return Standing{}, err
+	}
+	if out[0].Direct == "" {
+		out[0].Direct = orgdomain.None
+	}
+	return out[0], nil
 }

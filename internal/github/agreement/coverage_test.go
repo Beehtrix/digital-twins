@@ -39,6 +39,12 @@ var restUnmatched = []reasoned{
 	{"repos/create-in-org", "a write: TestWritesReadBackAcrossAPIs reads what it makes back through GraphQL; entities compare reads"},
 	{"repos/create-for-authenticated-user", "a write: as repos/create-in-org; Mutation.createRepository is GraphQL's, read back through REST by the same test"},
 	{"repos/delete", "a write: TestWritesReadBackAcrossAPIs checks both APIs hide what it deletes"},
+	{"repos/add-collaborator", "a write: TestCollaboratorWritesReadBackAcrossAPIs reads the grants it makes back through GraphQL"},
+	{"repos/remove-collaborator", "a write: as repos/add-collaborator"},
+	{"repos/accept-invitation-for-authenticated-user", "a write: as repos/add-collaborator, the grant an accepted invitation makes"},
+	{"repos/update-invitation", "a write to an invitation, which GraphQL doesn't serve (card 065); tested by TestInvitationLifecycle in internal/github/rest"},
+	{"repos/delete-invitation", "a write to an invitation, which GraphQL doesn't serve; tested by TestInvitationLifecycle in internal/github/rest"},
+	{"repos/decline-invitation-for-authenticated-user", "a write to an invitation, which GraphQL doesn't serve; tested by TestInvitationLifecycle in internal/github/rest"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.

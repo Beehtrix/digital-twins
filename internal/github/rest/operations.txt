@@ -63,6 +63,14 @@ repos/create-in-org
 repos/create-for-authenticated-user
 repos/delete
 
+# Collaborator and invitation writes (card 075), command handlers (write.go)
+repos/add-collaborator
+repos/remove-collaborator
+repos/update-invitation
+repos/delete-invitation
+repos/accept-invitation-for-authenticated-user
+repos/decline-invitation-for-authenticated-user
+
 # Pull requests (docs/rest-pull-requests.md)
 pulls/list
 pulls/get

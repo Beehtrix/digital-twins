@@ -42,6 +42,7 @@ func orgSafe() []string {
 		"repo_created", "repo_settings_changed", "repo_visibility_changed", "repo_archived", "repo_unarchived", "repo_forked", "repo_deleted",
 		"collaborator_added", "collaborator_permission_changed", "collaborator_removed",
 		"collaborator_invited", "collaborator_invitation_accepted", "collaborator_invitation_removed",
+		"collaborator_invitation_changed", "collaborator_invitation_declined",
 		"app_registered", "app_installed", "app_installation_changed", "app_uninstalled", "token_issued",
 		"user_two_factor_set", "user_email_set",
 	}

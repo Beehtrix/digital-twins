@@ -4632,6 +4632,246 @@ func (s *Server) handleReactionsListForPullRequestReviewCommentRequest(args [3]s
 	}
 }
 
+// handleReposAcceptInvitationForAuthenticatedUserRequest handles repos/accept-invitation-for-authenticated-user operation.
+//
+// Accept a repository invitation.
+//
+// PATCH /user/repository_invitations/{invitation_id}
+func (s *Server) handleReposAcceptInvitationForAuthenticatedUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposAcceptInvitationForAuthenticatedUserOperation,
+			ID:   "repos/accept-invitation-for-authenticated-user",
+		}
+	)
+	params, err := decodeReposAcceptInvitationForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReposAcceptInvitationForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposAcceptInvitationForAuthenticatedUserOperation,
+			OperationSummary: "Accept a repository invitation",
+			OperationID:      "repos/accept-invitation-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "invitation_id",
+					In:   "path",
+				}: params.InvitationID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposAcceptInvitationForAuthenticatedUserParams
+			Response = ReposAcceptInvitationForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposAcceptInvitationForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposAcceptInvitationForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposAcceptInvitationForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposAcceptInvitationForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReposAddCollaboratorRequest handles repos/add-collaborator operation.
+//
+// Add a user to a repository with a specified level of access. If the repository is owned by an
+// organization, this API does not add the user to the organization - a user that has repository access
+// without being an organization member is called an "outside collaborator" (if they are not an
+// Enterprise Managed User) or a "repository collaborator" if they are an Enterprise Managed User.
+// These users are exempt from some organization policies - see
+// "[Adding outside collaborators to repositories]" to learn more about these collaborator types.
+//
+// This endpoint triggers [notifications].
+//
+// Adding an outside collaborator may be restricted by enterprise and organization administrators. For
+// more information, see "[Enforcing repository management policies in your enterprise]" and
+// "[Setting permissions for adding outside collaborators]" for organization settings.
+//
+// For more information on permission levels, see "[Repository permission levels for an organization]".
+// There are restrictions on which permissions can be granted to organization members when an
+// organization base role is in place. In this case, the role being given must be equal to or higher
+// than the org base permission. Otherwise, the request will fail with:
+//
+//	Cannot assign {member} permission of {role name}
+//
+// Note that, if you choose not to pass any parameters, you'll need to set `Content-Length` to zero
+// when calling out to this endpoint. For more information, see "[HTTP method]."
+//
+// The invitee will receive a notification that they have been invited to the repository, which they
+// must accept or decline. They may do this via the notifications page, the email they receive, or by
+// using the [API].
+//
+// For Enterprise Managed Users, this endpoint does not send invitations - these users are
+// automatically added to organizations and repositories. Enterprise Managed Users can only be added to
+// organizations and repositories within their enterprise.
+//
+// # Updating an existing collaborator's permission level
+//
+// The endpoint can also be used to change the permissions of an existing collaborator without first
+// removing and re-adding the collaborator. To change the permissions, use the same endpoint and pass a
+// different `permission` parameter. The response will be a `204`, with no other indication that the
+// permission level changed.
+//
+// # Rate limits
+//
+// You are limited to sending 50 invitations to a repository per 24 hour period. Note there is no limit
+// if you are inviting organization members to an organization repository.
+//
+// PUT /repos/{owner}/{repo}/collaborators/{username}
+//
+// [Adding outside collaborators to repositories]: https://docs.github.com/organizations/managing-user-access-to-your-organizations-repositories/managing-outside-collaborators/adding-outside-collaborators-to-repositories-in-your-organization
+// [notifications]: https://docs.github.com/github/managing-subscriptions-and-notifications-on-github/about-notifications
+// [Enforcing repository management policies in your enterprise]: https://docs.github.com/admin/policies/enforcing-policies-for-your-enterprise/enforcing-repository-management-policies-in-your-enterprise#enforcing-a-policy-for-inviting-outside-collaborators-to-repositories
+// [Setting permissions for adding outside collaborators]: https://docs.github.com/organizations/managing-organization-settings/setting-permissions-for-adding-outside-collaborators
+// [Repository permission levels for an organization]: https://docs.github.com/github/setting-up-and-managing-organizations-and-teams/repository-permission-levels-for-an-organization#permission-levels-for-repositories-owned-by-an-organization
+// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+// [API]: https://docs.github.com/rest/collaborators/invitations
+func (s *Server) handleReposAddCollaboratorRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposAddCollaboratorOperation,
+			ID:   "repos/add-collaborator",
+		}
+	)
+	params, err := decodeReposAddCollaboratorParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeReposAddCollaboratorRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response ReposAddCollaboratorRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposAddCollaboratorOperation,
+			OperationSummary: "Add a repository collaborator",
+			OperationID:      "repos/add-collaborator",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptReposAddCollaboratorReq
+			Params   = ReposAddCollaboratorParams
+			Response = ReposAddCollaboratorRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposAddCollaboratorParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposAddCollaborator(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposAddCollaborator(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposAddCollaboratorResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleReposCheckCollaboratorRequest handles repos/check-collaborator operation.
 //
 // For organization-owned repositories, the list of collaborators includes outside collaborators,
@@ -4924,6 +5164,90 @@ func (s *Server) handleReposCreateInOrgRequest(args [1]string, argsEscaped bool,
 	}
 }
 
+// handleReposDeclineInvitationForAuthenticatedUserRequest handles repos/decline-invitation-for-authenticated-user operation.
+//
+// Decline a repository invitation.
+//
+// DELETE /user/repository_invitations/{invitation_id}
+func (s *Server) handleReposDeclineInvitationForAuthenticatedUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposDeclineInvitationForAuthenticatedUserOperation,
+			ID:   "repos/decline-invitation-for-authenticated-user",
+		}
+	)
+	params, err := decodeReposDeclineInvitationForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReposDeclineInvitationForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposDeclineInvitationForAuthenticatedUserOperation,
+			OperationSummary: "Decline a repository invitation",
+			OperationID:      "repos/decline-invitation-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "invitation_id",
+					In:   "path",
+				}: params.InvitationID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposDeclineInvitationForAuthenticatedUserParams
+			Response = ReposDeclineInvitationForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposDeclineInvitationForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposDeclineInvitationForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposDeclineInvitationForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposDeclineInvitationForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleReposDeleteRequest handles repos/delete operation.
 //
 // Deleting a repository requires admin access.
@@ -5010,6 +5334,98 @@ func (s *Server) handleReposDeleteRequest(args [2]string, argsEscaped bool, w ht
 	}
 
 	if err := encodeReposDeleteResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReposDeleteInvitationRequest handles repos/delete-invitation operation.
+//
+// Delete a repository invitation.
+//
+// DELETE /repos/{owner}/{repo}/invitations/{invitation_id}
+func (s *Server) handleReposDeleteInvitationRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposDeleteInvitationOperation,
+			ID:   "repos/delete-invitation",
+		}
+	)
+	params, err := decodeReposDeleteInvitationParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *ReposDeleteInvitationNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposDeleteInvitationOperation,
+			OperationSummary: "Delete a repository invitation",
+			OperationID:      "repos/delete-invitation",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "invitation_id",
+					In:   "path",
+				}: params.InvitationID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposDeleteInvitationParams
+			Response = *ReposDeleteInvitationNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposDeleteInvitationParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.ReposDeleteInvitation(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.ReposDeleteInvitation(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposDeleteInvitationResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -5954,6 +6370,237 @@ func (s *Server) handleReposListInvitationsForAuthenticatedUserRequest(args [0]s
 	}
 
 	if err := encodeReposListInvitationsForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReposRemoveCollaboratorRequest handles repos/remove-collaborator operation.
+//
+// Removes a collaborator from a repository.
+//
+// To use this endpoint, the authenticated user must either be an administrator of the repository or
+// target themselves for removal.
+//
+// This endpoint also:
+//
+//   - Cancels any outstanding invitations sent by the collaborator
+//   - Unassigns the user from any issues
+//   - Removes access to organization projects if the user is not an organization member and is not a
+//     collaborator on any other organization repositories.
+//   - Unstars the repository
+//   - Updates access permissions to packages
+//
+// Removing a user as a collaborator has the following effects on forks:
+//
+//   - If the user had access to a fork through their membership to this repository, the user will also
+//     be removed from the fork.
+//
+//   - If the user had their own fork of the repository, the fork will be deleted.
+//
+//   - If the user still has read access to the repository, open pull requests by this user from a fork
+//     will be denied.
+//
+//     [!NOTE] A user can still have access to the repository through organization permissions like base
+//     repository permissions.
+//
+// Although the API responds immediately, the additional permission updates might take some extra time
+// to complete in the background.
+//
+// For more information on fork permissions, see "[About permissions and visibility of forks]".
+//
+// DELETE /repos/{owner}/{repo}/collaborators/{username}
+//
+// [About permissions and visibility of forks]: https://docs.github.com/pull-requests/collaborating-with-pull-requests/working-with-forks/about-permissions-and-visibility-of-forks
+func (s *Server) handleReposRemoveCollaboratorRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposRemoveCollaboratorOperation,
+			ID:   "repos/remove-collaborator",
+		}
+	)
+	params, err := decodeReposRemoveCollaboratorParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReposRemoveCollaboratorRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposRemoveCollaboratorOperation,
+			OperationSummary: "Remove a repository collaborator",
+			OperationID:      "repos/remove-collaborator",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposRemoveCollaboratorParams
+			Response = ReposRemoveCollaboratorRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposRemoveCollaboratorParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposRemoveCollaborator(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposRemoveCollaborator(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposRemoveCollaboratorResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReposUpdateInvitationRequest handles repos/update-invitation operation.
+//
+// Update a repository invitation.
+//
+// PATCH /repos/{owner}/{repo}/invitations/{invitation_id}
+func (s *Server) handleReposUpdateInvitationRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposUpdateInvitationOperation,
+			ID:   "repos/update-invitation",
+		}
+	)
+	params, err := decodeReposUpdateInvitationParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeReposUpdateInvitationRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response *RepositoryInvitation
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposUpdateInvitationOperation,
+			OperationSummary: "Update a repository invitation",
+			OperationID:      "repos/update-invitation",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "invitation_id",
+					In:   "path",
+				}: params.InvitationID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptReposUpdateInvitationReq
+			Params   = ReposUpdateInvitationParams
+			Response = *RepositoryInvitation
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposUpdateInvitationParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposUpdateInvitation(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposUpdateInvitation(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposUpdateInvitationResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

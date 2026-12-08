@@ -79,14 +79,23 @@ func (c *captured) writeTo(w http.ResponseWriter) {
 // bravo's ETags for one pull request differ). It is always strong: GitHub
 // marks it weak when it streams the body without a Content-Length, which
 // depends on its servers, not the resource (a declared divergence).
+// created is a create's 201: cached like a token's read of what it made,
+// with its ETag but no Last-Modified (captured: new-repos 002 and 015), and
+// the Location a handler set when the generated response has none (card 075).
+func (c *captured) created(r *http.Request, x *exchange) {
+	h := c.header
+	h.Set("Cache-Control", cachePrivate)
+	h.Set("Vary", varyViewer)
+	h.Set("ETag", etag(x, r, c.body.Bytes()))
+	if x.location != "" {
+		h.Set("Location", x.location)
+	}
+}
+
 func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 	h := c.header
 	if c.status == http.StatusCreated {
-		// A create's 201 is cached like a token's read of what it made, with
-		// its ETag but no Last-Modified (captured: new-repos 002 and 015).
-		h.Set("Cache-Control", cachePrivate)
-		h.Set("Vary", varyViewer)
-		h.Set("ETag", etag(x, r, c.body.Bytes()))
+		c.created(r, x)
 		return false
 	}
 	if r.Method != http.MethodGet || c.status != http.StatusOK {

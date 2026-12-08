@@ -84,3 +84,15 @@ rate-limit/get                                 |                                
 repos/create-in-org                            | public_repo, repo                        | -
 repos/create-for-authenticated-user            | public_repo, repo                        | -
 repos/delete                                   | delete_repo                              | -
+# The collaborator and invitation writes (card 075), captured in org-reads:
+# add-collaborator's 201 and 204 (and the issue and git captures' 204s) and
+# remove-collaborator's 204 send it empty; delete-invitation was captured only
+# as a 404, empty, and its other answers and update-invitation's are believed
+# the same. The invitee's accept is captured (066); decline is believed to be
+# accept's.
+repos/add-collaborator                         |                                          | -
+repos/remove-collaborator                      |                                          | -
+repos/update-invitation                        |                                          | =
+repos/delete-invitation                        |                                          | =
+repos/accept-invitation-for-authenticated-user | public_repo, repo, repo:invite           | -
+repos/decline-invitation-for-authenticated-user | public_repo, repo, repo:invite          | -
