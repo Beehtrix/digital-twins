@@ -64,8 +64,8 @@ func dismissStale(ctx context.Context, tx *sql.Tx, ev eventlog.Event, repo, bran
 	at := projection.FormatTime(movedAt(ev, lag))
 	return exec(ctx, tx, `UPDATE reviews SET dismissed = 1, dismissed_at = ?, updated_at = ?
 		WHERE state = 'approved' AND dismissed = 0 AND pull_id IN (
-			SELECT p.id FROM pulls p JOIN review_rules rr ON rr.repo_id = p.repo_id AND rr.branch = p.base_branch
-			WHERE p.state = 'open' AND p.head_branch = ? AND rr.dismiss_stale = 1
+			SELECT p.id FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN review_rules rr ON rr.repo_id = p.repo_id AND rr.branch = p.base_branch
+			WHERE i.state = 'open' AND p.head_branch = ? AND rr.dismiss_stale = 1
 				AND p.head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?))`,
 		at, at, branch, key(repo))
 }

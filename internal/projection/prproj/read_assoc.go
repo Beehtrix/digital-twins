@@ -152,7 +152,7 @@ func (rs *repoSets) association(ctx context.Context, e *env, id int64, login str
 	}
 	if rs.openers == nil {
 		var err error
-		if rs.openers, err = e.idSet(ctx, `SELECT DISTINCT author_id FROM pulls WHERE repo_id = ?`, rs.repoID); err != nil {
+		if rs.openers, err = e.idSet(ctx, `SELECT DISTINCT author_id FROM issues WHERE repo_id = ? AND pull_id IS NOT NULL`, rs.repoID); err != nil {
 			return "", err
 		}
 	}

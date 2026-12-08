@@ -107,7 +107,7 @@ func TestStaleApprovals(t *testing.T) {
 
 	tw := newTwin(t)
 	tw.replay(events, func(int, eventlog.Event) {})
-	const where = ` FROM pulls p JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = 'acme/api' AND p.number = 1`
+	const where = ` FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = 'acme/api' AND p.number = 1`
 	if got := tw.strings(`SELECT COALESCE(p.review_decision, '')` + where); got[0] != prproj.DecisionReviewRequired {
 		t.Errorf("#1's reviewDecision = %q, want %s", got[0], prproj.DecisionReviewRequired)
 	}
@@ -150,8 +150,8 @@ func TestForkHeadDeletedInTheFork(t *testing.T) {
 
 	tw := newTwin(t)
 	tw.replay(events, nil)
-	got := strings.Join(tw.strings(`SELECT r.full_name_key || '#' || p.number || ' ' || p.state || ' deleted=' || p.head_deleted || ' frozen=' || (p.frozen_head_sha IS NOT NULL)
-		FROM pulls p JOIN repos r ON r.id = p.repo_id ORDER BY r.full_name_key, p.number`), "; ")
+	got := strings.Join(tw.strings(`SELECT r.full_name_key || '#' || p.number || ' ' || i.state || ' deleted=' || p.head_deleted || ' frozen=' || (p.frozen_head_sha IS NOT NULL)
+		FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN repos r ON r.id = p.repo_id ORDER BY r.full_name_key, p.number`), "; ")
 	if want := "acme/api#1 closed deleted=1 frozen=1; acme/api#2 open deleted=1 frozen=1; dave/api#1 closed deleted=1 frozen=1"; got != want {
 		t.Errorf("after the branch came back:\n got %s\nwant %s", got, want)
 	}
@@ -194,7 +194,7 @@ func (w *twin) checkRepo(step int, ev eventlog.Event, repo string) {
 		w.checkPull(step, ev, repo, n)
 	}
 	// Both agree there are as many pull requests.
-	if got := w.strings(`SELECT count(*) FROM pulls p JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = ?`, repo); got[0] != strconv.Itoa(len(w.pr.PullNumbers(repo))) {
+	if got := w.strings(`SELECT count(*) FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = ?`, repo); got[0] != strconv.Itoa(len(w.pr.PullNumbers(repo))) {
 		w.t.Fatalf("step %d (%s): %s has %s pull requests in the projection, %d in the domain", step, ev.Type(), repo, got[0], len(w.pr.PullNumbers(repo)))
 	}
 }
@@ -205,7 +205,7 @@ func (w *twin) checkPull(step int, ev eventlog.Event, repo string, number int) {
 	if !ok {
 		w.t.Fatalf("step %d: domain has no %s#%d", step, repo, number)
 	}
-	const where = ` FROM pulls p JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = ? AND p.number = ?`
+	const where = ` FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = ? AND p.number = ?`
 	value := func(col string) string {
 		got := w.strings(`SELECT `+col+where, repo, number)
 		if len(got) != 1 {
@@ -218,18 +218,23 @@ func (w *twin) checkPull(step int, ev eventlog.Event, repo string, number int) {
 		return strings.Join(w.strings(`SELECT `+col+` FROM `+from+` JOIN pulls p ON p.id = x.pull_id JOIN repos r ON r.id = p.repo_id
 			WHERE r.full_name_key = ? AND p.number = ? ORDER BY `+order, repo, number), ",")
 	}
+	// issueList is a list of one facet the pull request has as an issue.
+	issueList := func(from, col, order string) string {
+		return strings.Join(w.strings(`SELECT `+col+` FROM `+from+` JOIN issues i ON i.id = x.issue_id JOIN repos r ON r.id = i.repo_id
+			WHERE r.full_name_key = ? AND i.number = ? ORDER BY `+order, repo, number), ",")
+	}
 	flag := func(b bool) string { return strconv.Itoa(map[bool]int{true: 1, false: 0}[b]) }
 	for _, f := range []struct{ what, got, want string }{
-		{"state", value(`p.state`), string(want.State)},
+		{"state", value(`i.state`), string(want.State)},
 		{"draft", value(`p.is_draft`), flag(want.Draft)},
-		{"locked", value(`p.locked`), flag(want.Locked)},
+		{"locked", value(`i.locked`), flag(want.Locked)},
 		{"branches", value(`p.base_branch || '<-' || p.head_branch`), want.Base + "<-" + want.Head},
-		{"author", value(`(SELECT login FROM actors WHERE id = p.author_id)`), want.Author},
+		{"author", value(`(SELECT login FROM actors WHERE id = i.author_id)`), want.Author},
 		{"head", value(`COALESCE(p.head_sha, '')`), want.HeadSHA},
 		{"head deleted", value(`p.head_deleted`), flag(want.HeadDeleted)},
-		{"milestone", value(`COALESCE((SELECT m.number FROM milestones m WHERE m.id = p.milestone_id), 0)`), strconv.Itoa(want.Milestone)},
-		{"labels", list(`pull_labels x JOIN labels l ON l.id = x.label_id`, `l.name_key`, `l.name_key`), strings.Join(want.Labels, ",")},
-		{"assignees", list(`pull_assignees x JOIN actors a ON a.id = x.user_id`, `lower(a.login)`, `lower(a.login)`), strings.Join(want.Assignees, ",")},
+		{"milestone", value(`COALESCE((SELECT m.number FROM milestones m WHERE m.id = i.milestone_id), 0)`), strconv.Itoa(want.Milestone)},
+		{"labels", issueList(`issue_labels x JOIN labels l ON l.id = x.label_id`, `l.name_key`, `l.name_key`), strings.Join(want.Labels, ",")},
+		{"assignees", issueList(`issue_assignees x JOIN actors a ON a.id = x.user_id`, `lower(a.login)`, `lower(a.login)`), strings.Join(want.Assignees, ",")},
 		{"review requests", list(`pull_review_requests x JOIN actors a ON a.id = x.user_id`, `lower(a.login)`, `lower(a.login)`), strings.Join(want.Requested, ",")},
 		{"commits", list(`pull_commits x`, `x.sha`, `x.pos`), strings.Join(want.Commits, ",")},
 		{"files", list(`pull_files x`, `x.path`, `x.path`), strings.Join(want.Files, ",")},
@@ -279,8 +284,8 @@ func checkCounts(t *testing.T, events []eventlog.Event) {
 	w := newTwin(t)
 	w.replay(events, func(i int, ev eventlog.Event) {
 		ctx := context.Background()
-		pulls, err := projection.QueryAll(ctx, w.db(), str, `SELECT id || '|' || comment_count || '|' || review_comment_count || '|' || review_count || '|' ||
-			commit_count || '|' || changed_files || '|' || additions || '|' || deletions FROM pulls ORDER BY id`)
+		pulls, err := projection.QueryAll(ctx, w.db(), str, `SELECT p.id || '|' || i.comment_count || '|' || p.review_comment_count || '|' || p.review_count || '|' ||
+			p.commit_count || '|' || p.changed_files || '|' || p.additions || '|' || p.deletions FROM pulls p JOIN issues i ON i.pull_id = p.id ORDER BY p.id`)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -289,7 +294,7 @@ func checkCounts(t *testing.T, events []eventlog.Event) {
 			count := func(q string) string { return w.strings(q, f[0])[0] }
 			want := []string{
 				f[0],
-				count(`SELECT count(*) FROM issue_comments WHERE pull_id = ?`),
+				count(`SELECT count(*) FROM issue_comments WHERE issue_id = (SELECT id FROM issues WHERE pull_id = ?)`),
 				// A pending review and its comments count for nobody.
 				count(`SELECT count(*) FROM review_comments c JOIN reviews r ON r.id = c.review_id WHERE c.pull_id = ? AND r.state <> 'pending'`),
 				count(`SELECT count(*) FROM reviews WHERE pull_id = ? AND submitted_at IS NOT NULL`),
@@ -303,8 +308,8 @@ func checkCounts(t *testing.T, events []eventlog.Event) {
 			}
 		}
 		// open_issues, the repository column the counts system writes, is the
-		// number of open pull requests.
-		bad := w.strings(`SELECT r.full_name_key FROM repos r WHERE r.open_issues != (SELECT count(*) FROM pulls p WHERE p.repo_id = r.id AND p.state = 'open')`)
+		// number of open issues, plain issues and pull requests together.
+		bad := w.strings(`SELECT r.full_name_key FROM repos r WHERE r.open_issues != (SELECT count(*) FROM issues i WHERE i.repo_id = r.id AND i.state = 'open')`)
 		if len(bad) != 0 {
 			t.Fatalf("event %d (%s): open_issues is wrong for %v", i+1, ev.Type(), bad)
 		}
@@ -333,7 +338,7 @@ func checkUpdatedAt(t *testing.T, events []eventlog.Event) {
 	w := newTwin(t)
 	w.replay(events, func(i int, ev eventlog.Event) {
 		o.apply(ev)
-		got := w.strings(`SELECT r.full_name_key || '#' || p.number || '=' || p.updated_at FROM pulls p JOIN repos r ON r.id = p.repo_id ORDER BY 1`)
+		got := w.strings(`SELECT r.full_name_key || '#' || i.number || '=' || i.updated_at FROM issues i JOIN repos r ON r.id = i.repo_id ORDER BY 1`)
 		want := make([]string, 0, len(o.updated))
 		for k, v := range o.updated {
 			want = append(want, k+"="+v)
@@ -363,11 +368,19 @@ func (o *bumpOracle) pushed(repo, branch, at string) {
 	}
 }
 
+// number takes the repository's next number, the counter plain issues and
+// pull requests share, and is its key.
+func (o *bumpOracle) number(repo string) string {
+	repo = strings.ToLower(repo)
+	o.opened[repo]++
+	return fmt.Sprintf("%s#%d", repo, o.opened[repo])
+}
+
 func (o *bumpOracle) apply(ev eventlog.Event) {
 	at := projection.FormatTime(ev.At)
 	key := func(repo string, n int) string { return fmt.Sprintf("%s#%d", strings.ToLower(repo), n) }
 	pullOf := func() string {
-		repo, n := ev.Payload.(prdomain.PullEvent).Pull() //nolint:forcetypeassert // only called for cases that are pull events
+		repo, n := ev.Payload.(prdomain.IssueEvent).Issue() //nolint:forcetypeassert // only called for cases that are pull events
 		return key(repo, n)
 	}
 	if o.applyLabels(ev, at, pullOf) {
@@ -375,10 +388,15 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 	}
 	switch p := ev.Payload.(type) {
 	case prdomain.PROpened:
-		repo := strings.ToLower(p.Repo)
-		o.opened[repo]++
-		k := key(repo, o.opened[repo])
+		k := o.number(p.Repo)
 		o.updated[k], o.head[k], o.base[k], o.open[k] = at, p.Head, p.Base, true
+	case prdomain.IssueOpened:
+		// Labels given at the opening are the issue's from the start.
+		k := o.number(p.Repo)
+		o.updated[k], o.labels[k] = at, map[string]bool{}
+		for _, l := range p.Labels {
+			o.labels[k][strings.ToLower(l)] = true
+		}
 	case prdomain.PREdited:
 		k := pullOf()
 		if p.Base != nil {
@@ -406,9 +424,9 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 			}
 		}
 	case prdomain.PRReadyForReview, prdomain.PRConvertedToDraft,
-		prdomain.PRMilestoned, prdomain.PRDemilestoned,
-		prdomain.PRAssigned, prdomain.PRUnassigned, prdomain.PRReviewRequested, prdomain.PRReviewRequestRemoved,
-		prdomain.PRLocked, prdomain.PRUnlocked, prdomain.HeadRefDeleted,
+		prdomain.IssueEdited, prdomain.IssueClosed, prdomain.IssueReopened, prdomain.IssueMilestoned, prdomain.IssueDemilestoned,
+		prdomain.IssueAssigned, prdomain.IssueUnassigned, prdomain.PRReviewRequested, prdomain.PRReviewRequestRemoved,
+		prdomain.IssueLocked, prdomain.IssueUnlocked, prdomain.HeadRefDeleted,
 		prdomain.IssueCommentPosted, prdomain.IssueCommentEdited, prdomain.IssueCommentDeleted,
 		prdomain.ReviewSubmitted, prdomain.ReviewDismissed, prdomain.ReviewEdited, prdomain.ReviewCommentDeleted:
 		o.updated[pullOf()] = at
@@ -422,14 +440,14 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 // one: labelling bumps, and so does deleting a label the pull request has.
 func (o *bumpOracle) applyLabels(ev eventlog.Event, at string, pullOf func() string) bool {
 	switch p := ev.Payload.(type) {
-	case prdomain.PRLabeled:
+	case prdomain.IssueLabeled:
 		k := pullOf()
 		if o.labels[k] == nil {
 			o.labels[k] = map[string]bool{}
 		}
 		o.labels[k][strings.ToLower(p.Label)] = true
 		o.updated[k] = at
-	case prdomain.PRUnlabeled:
+	case prdomain.IssueUnlabeled:
 		k := pullOf()
 		delete(o.labels[k], strings.ToLower(p.Label))
 		o.updated[k] = at

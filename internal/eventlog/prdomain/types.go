@@ -59,16 +59,18 @@ const (
 // Subject is what a reaction is on.
 type Subject string
 
-// Subjects. GitHub has no REST route to react to a review, but GraphQL does.
+// Subjects. OnIssue is the issue or pull request itself (card 089: the
+// facet both share). GitHub has no REST route to react to a review, but
+// GraphQL does.
 const (
-	OnPullRequest   Subject = "pull_request"
+	OnIssue         Subject = "issue"
 	OnIssueComment  Subject = "issue_comment"
 	OnReview        Subject = "review"
 	OnReviewComment Subject = "review_comment"
 )
 
 func (s Subject) valid() bool {
-	return s == OnPullRequest || s == OnIssueComment || s == OnReview || s == OnReviewComment
+	return s == OnIssue || s == OnIssueComment || s == OnReview || s == OnReviewComment
 }
 
 // Content is a reaction's emoji, spelled as REST's content.

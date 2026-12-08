@@ -16,15 +16,16 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/msgpack"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
 
-// Pull requests read through REST's issues endpoints (card 026,
-// docs/rest-pull-requests.md#issues). Every issue the twin has is a pull
-// request, so the issue list is the pull requests, each as GitHub's issue
-// with its pull_request object; a number that isn't a pull request is a 404,
-// as a missing issue is. Observed 2026-12-01 (captures/…-issues) on a
-// repository whose issues were all pull requests.
+// REST's issues endpoints (card 026, docs/rest-pull-requests.md#issues, and
+// card 089, docs/domain-issues.md): plain issues and pull requests share the
+// numbers, and the issue list has both, a pull request as GitHub's issue with
+// its pull_request object (observed 2026-12-01, captures/…-issues) and a
+// plain issue as issues-rest recorded it (captured 2026-12-03). A number
+// with neither is a 404.
 
 // The issue list's documentation URLs: GitHub's old one on its validation
 // failures, the current one on the since error (observed).
@@ -43,11 +44,24 @@ const (
 // errIssueCursor is an after or before the twin didn't give.
 var errIssueCursor = errors.New("not an issue list cursor")
 
-// IssuesGet is GET /repos/{owner}/{repo}/issues/{issue_number}: a pull
-// request as an issue, with Last-Modified its updated_at (observed).
+// issue finds an issue, plain or a pull request's, by repository and number,
+// or answers 404 (also for a hidden repository, as for a pull request).
+func (s *service) issue(ctx context.Context, x *exchange, v auth.Viewer, owner, repo string, number int) (prproj.Issue, error) {
+	is, err := s.pulls.Issue(ctx, v, owner+"/"+repo, number)
+	if errors.Is(err, prproj.ErrNotFound) {
+		return prproj.Issue{}, x.notFound()
+	}
+	if err != nil {
+		return prproj.Issue{}, fmt.Errorf("issue: %w", err)
+	}
+	return is, nil
+}
+
+// IssuesGet is GET /repos/{owner}/{repo}/issues/{issue_number}: an issue,
+// with Last-Modified its updated_at (observed).
 func (s *service) IssuesGet(ctx context.Context, params oas.IssuesGetParams) (oas.IssuesGetRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.IssueNumber)
+	p, err := s.issue(ctx, x, v, params.Owner, params.Repo, params.IssueNumber)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +117,7 @@ func (s *service) IssuesListForRepo(ctx context.Context, params oas.IssuesListFo
 	if q.Page, err = issuePage(x, pg, q.Sort); err != nil {
 		return nil, err
 	}
-	page, err := s.pulls.Pulls(ctx, v, r.FullName(), q)
+	page, err := s.pulls.Issues(ctx, v, r.FullName(), q)
 	if err != nil {
 		return nil, fmt.Errorf("issues: %w", err)
 	}
@@ -209,7 +223,7 @@ func issuePage(x *exchange, pg pagination, sort prproj.PullSort) (projection.Pag
 // only when rows lie that way, and no first or last. Each carries the
 // request's query with the cursor set (replacing one sent, or appended), the
 // other cursor dropped, and page moved by one (in place, or appended).
-func (x *exchange) issueLink(path string, pg pagination, sort prproj.PullSort, page projection.Paged[prproj.Pull]) (string, error) {
+func (x *exchange) issueLink(path string, pg pagination, sort prproj.PullSort, page projection.Paged[prproj.Issue]) (string, error) {
 	n := len(page.Cursors)
 	if n == 0 {
 		return "", nil
@@ -244,8 +258,8 @@ func (x *exchange) issueLink(path string, pg pagination, sort prproj.PullSort, p
 // own values, so a consumer that follows the Link reads the page after.
 const issueCursorPrefix = "cursor:v2:"
 
-// toIssueCursor turns a projection cursor (key, pull request ID) into
-// GitHub's issue cursor (key as a number, issue ID).
+// toIssueCursor turns a projection cursor (key, issue ID) into GitHub's
+// issue cursor (key as a number, issue ID).
 func toIssueCursor(s string, sort prproj.PullSort) (string, error) {
 	c, err := projection.DecodeCursor(s)
 	if err != nil {
@@ -267,7 +281,7 @@ func toIssueCursor(s string, sort prproj.PullSort) (string, error) {
 	}
 	buf := append([]byte(issueCursorPrefix), msgpack.Array2)
 	buf = msgpack.AppendUint(buf, k)
-	buf = msgpack.AppendUint(buf, uint64(ids.Child(c.ID, 1))) //nolint:gosec // database IDs are positive sequence numbers
+	buf = msgpack.AppendUint(buf, uint64(c.ID)) //nolint:gosec // database IDs are positive sequence numbers
 	return base64.StdEncoding.EncodeToString(buf), nil
 }
 
@@ -289,7 +303,7 @@ func fromIssueCursor(s string, sort prproj.PullSort) (string, error) {
 	if err != nil || len(rest) != 0 || issueID%ids.ChildrenPerSequence != 1 {
 		return "", fmt.Errorf("%w: %q", errIssueCursor, s)
 	}
-	c := projection.Cursor{HasKey: true, ID: int64(issueID / ids.ChildrenPerSequence)} //nolint:gosec // decoded from a twin ID
+	c := projection.Cursor{HasKey: true, ID: int64(issueID)} //nolint:gosec // decoded from a twin ID
 	if sort == prproj.SortComments {
 		c.Key = fmt.Sprintf("%010d", k)
 	} else {
@@ -298,34 +312,41 @@ func fromIssueCursor(s string, sort prproj.PullSort) (string, error) {
 	return c.Encode(), nil
 }
 
-// issueObj is a pull request as GitHub's issue. Its id is the issue facet's
-// (ids.Child(seq, 1): docs/pull-request-events.md), its node_id the pull
-// request's (observed: a PR_ node ID), and its fields the pull request's,
-// with the issue's own URLs and the pull_request object.
-func (s *service) issueObj(ctx context.Context, x *exchange, v auth.Viewer, p prproj.Pull) (*obj, error) {
-	u := x.pullURLs(p.PullRef)
-	labels, err := s.labels(ctx, x, v, p)
+// issueObj is an issue as GitHub's issue. Its id is the issue's (a pull
+// request's is its issue facet's, ids.Child(seq, 1):
+// docs/pull-request-events.md), its node_id I_ for a plain issue and the pull
+// request's PR_ for a pull request's (observed). A pull request's has the
+// pull_request object and draft; a plain issue's has neither, and has
+// sub_issues_summary, issue_dependencies_summary, status and pinned_comment
+// instead (captured 2026-12-03, issues-rest; GitHub sends none of the four
+// for a pull request).
+func (s *service) issueObj(ctx context.Context, x *exchange, v auth.Viewer, is prproj.Issue) (*obj, error) {
+	api, web := x.issueAPI(is.IssueRef), webOfIssue(is.IssueRef)
+	if is.Pull == nil && is.Author.Kind == orgproj.KindBot {
+		return nil, x.notImplemented("performed_via_github_app on an issue an App's bot opened")
+	}
+	labels, err := s.labels(ctx, x, v, is.ID)
 	if err != nil {
 		return nil, err
 	}
-	users, _, err := s.people(ctx, x, v, p)
+	users, err := s.assignees(ctx, x, v, is.ID)
 	if err != nil {
 		return nil, err
 	}
-	reactions, err := s.reactions(ctx, v, p.ID, prdomain.OnPullRequest, 0, u.issue)
+	reactions, err := s.reactions(ctx, v, is.ID, prdomain.OnIssue, 0, api)
 	if err != nil {
 		return nil, err
 	}
 	var closedBy any
-	if p.ClosedBy != nil {
-		closedBy = x.simpleUser(p.ClosedBy.Actor)
+	if is.ClosedBy != nil {
+		closedBy = x.simpleUser(is.ClosedBy.Actor)
 	}
 	o := newObj().
-		set("id", ids.Child(p.ID, 1)).set("node_id", p.NodeID()).set("url", u.issue).set("repository_url", u.repo).
-		set("labels_url", u.issue+"/labels{/name}").set("comments_url", u.issue+"/comments").
-		set("events_url", u.issue+"/events").set("html_url", webOf(p.PullRef)).set("number", p.Number).
-		set("state", restState(p.State)).set("state_reason", stateReason(p)).set("title", p.Title).
-		set("body", optString(p.Body)).set("user", x.simpleUser(p.Author.Actor)).set("labels", labels)
+		set("id", is.ID).set("node_id", is.NodeID()).set("url", api).set("repository_url", x.repoAPI(is.Repo)).
+		set("labels_url", api+"/labels{/name}").set("comments_url", api+"/comments").
+		set("events_url", api+"/events").set("html_url", web).set("number", is.Number).
+		set("state", restState(is.State)).set("state_reason", stateReason(is)).set("title", is.Title).
+		set("body", optString(is.Body)).set("user", x.simpleUser(is.Author.Actor)).set("labels", labels)
 	if x.version == Version20221128 {
 		var first any
 		if len(users) > 0 {
@@ -334,18 +355,24 @@ func (s *service) issueObj(ctx context.Context, x *exchange, v auth.Viewer, p pr
 		o.set("assignee", first)
 	}
 	var milestone any
-	if p.Milestone != nil {
-		milestone = x.milestone(*p.Milestone)
+	if is.Milestone != nil {
+		milestone = x.milestone(*is.Milestone)
 	}
-	return o.set("assignees", users).set("milestone", milestone).set("locked", p.Locked).
-		set("active_lock_reason", optString(p.LockReason)).set("comments", p.Comments).
-		set("pull_request", newObj().set("url", u.self).set("html_url", webOf(p.PullRef)).
-			set("diff_url", webOf(p.PullRef)+".diff").set("patch_url", webOf(p.PullRef)+".patch").
+	o.set("assignees", users).set("milestone", milestone).set("locked", is.Locked).
+		set("active_lock_reason", optString(is.LockReason)).set("comments", is.Comments).
+		set("closed_at", optTimestamp(is.ClosedAt)).set("created_at", timestamp(is.CreatedAt)).
+		set("updated_at", timestamp(is.UpdatedAt)).set("closed_by", closedBy).
+		set("timeline_url", api+"/timeline").set("type", issueType(is)).
+		set("performed_via_github_app", issuePerformedViaApp(is)).
+		set("author_association", string(is.AuthorAssociation)).set("reactions", reactions).
+		set("issue_field_values", issueFieldValues(is))
+	if p := is.Pull; p != nil {
+		return o.set("pull_request", newObj().set("url", x.pullURLs(p.PullRef).self).set("html_url", web).
+			set("diff_url", web+".diff").set("patch_url", web+".patch").
 			set("merged_at", optTimestamp(p.MergedAt))).
-		set("closed_at", optTimestamp(p.ClosedAt)).set("created_at", timestamp(p.CreatedAt)).
-		set("updated_at", timestamp(p.UpdatedAt)).set("draft", p.IsDraft).set("closed_by", closedBy).
-		set("timeline_url", u.issue+"/timeline").set("type", issueType(p)).
-		set("performed_via_github_app", issuePerformedViaApp(p)).
-		set("author_association", string(p.AuthorAssociation)).set("reactions", reactions).
-		set("issue_field_values", issueFieldValues(p)), nil
+			set("draft", p.IsDraft), nil
+	}
+	return o.set("sub_issues_summary", subIssuesSummary(is)).
+		set("issue_dependencies_summary", issueDependenciesSummary(is)).
+		set("status", issueStatus(is, len(users))).set("pinned_comment", pinnedComment(is)), nil
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/gitmodel"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
@@ -34,13 +35,22 @@ func applyPROpened(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 			return err
 		}
 	}
-	return execOne(ctx, tx, `INSERT INTO pulls (id, repo_id, number, author_id, title, body, state, is_draft, base_branch, head_branch,
-			head_repo_id, head_owner_id, maintainer_can_modify, created_at, updated_at)
-		VALUES (?, ?, (SELECT COALESCE(MAX(number), 0) + 1 FROM pulls WHERE repo_id = ?), ?, ?, ?, 'open', ?, ?, ?,
-			?, (SELECT owner_id FROM repos WHERE id = ?), ?, ?, ?)`,
-		ev.Seq, repoID, repoID, author, p.Title, null(p.Body), b2i(p.Draft), p.Base, p.Head,
-		headRepoID, headRepoID, b2i(p.MaintainerCanModify), ts(ev), ts(ev))
+	number, err := nextNumber(ctx, tx, repoID)
+	if err != nil {
+		return err
+	}
+	if err := execOne(ctx, tx, `INSERT INTO pulls (id, repo_id, number, is_draft, base_branch, head_branch,
+			head_repo_id, head_owner_id, maintainer_can_modify)
+		VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT owner_id FROM repos WHERE id = ?), ?)`,
+		ev.Seq, repoID, number, b2i(p.Draft), p.Base, p.Head, headRepoID, headRepoID, b2i(p.MaintainerCanModify)); err != nil {
+		return err
+	}
+	return insertIssue(ctx, tx, ev, repoID, number, ev.Seq, author, p.Title, p.Body)
 }
+
+// pullOfIssue is the condition that an issues row is pull request id's
+// facet, for an UPDATE of issues.
+const pullOfIssue = `pull_id = ?`
 
 func applyPREdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.PREdited) error {
 	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
@@ -59,10 +69,11 @@ func applyPREdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 		body = null(*p.Body)
 	}
 	// A new base is a new base_sha (believed): pull_git takes the base's tip.
-	return execOne(ctx, tx, `UPDATE pulls SET title = COALESCE(?, title), base_branch = COALESCE(?, base_branch),
-			base_sha = CASE WHEN ? IS NULL THEN base_sha END,
-			body = CASE WHEN ? THEN ? ELSE body END, last_edited_at = CASE WHEN ? THEN ? ELSE last_edited_at END WHERE id = ?`,
-		title, base, base, p.Body != nil, body, p.Body != nil, ts(ev), id)
+	if err := execOne(ctx, tx, `UPDATE pulls SET base_branch = COALESCE(?, base_branch),
+			base_sha = CASE WHEN ? IS NULL THEN base_sha END WHERE id = ?`, base, base, id); err != nil {
+		return err
+	}
+	return editIssue(ctx, tx, ev, pullOfIssue, id, title, p.Body != nil, body)
 }
 
 // freeze pins a pull request to the commits it spans now, which the
@@ -83,7 +94,7 @@ func applyPRClosed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `UPDATE pulls SET state = 'closed', closed_at = ?, closed_by_id = ? WHERE id = ?`, ts(ev), closer, id)
+	return execOne(ctx, tx, `UPDATE issues SET state = 'closed', closed_at = ?, closed_by_id = ? WHERE `+pullOfIssue, ts(ev), closer, id)
 }
 
 // applyPRReopened opens the pull request again, following its branches; a
@@ -106,7 +117,10 @@ func applyPRReopened(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdoma
 			return err
 		}
 	}
-	return execOne(ctx, tx, `UPDATE pulls SET state = 'open', closed_at = NULL, closed_by_id = NULL, frozen_head_sha = NULL, frozen_merge_base_sha = NULL,
+	if err := execOne(ctx, tx, `UPDATE issues SET state = 'open', closed_at = NULL, closed_by_id = NULL WHERE `+pullOfIssue, id); err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE pulls SET frozen_head_sha = NULL, frozen_merge_base_sha = NULL,
 		base_sha = NULL WHERE id = ?`, id) // believed: a reopen takes the base's tip again
 }
 
@@ -128,8 +142,8 @@ func applyPRMerged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 		pr        pull
 		headOwner string
 	)
-	err := tx.QueryRowContext(ctx, `SELECT p.id, p.repo_id, p.author_id, p.number, p.title, p.body, p.base_branch, p.head_branch, a.login, p.head_sha, h.login
-		FROM pulls p JOIN actors a ON a.id = p.author_id JOIN actors h ON h.id = p.head_owner_id JOIN repos r ON r.id = p.repo_id
+	err := tx.QueryRowContext(ctx, `SELECT p.id, p.repo_id, i.author_id, p.number, i.title, i.body, p.base_branch, p.head_branch, a.login, p.head_sha, h.login
+		FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN actors a ON a.id = i.author_id JOIN actors h ON h.id = p.head_owner_id JOIN repos r ON r.id = p.repo_id
 		WHERE r.full_name_key = ? AND p.number = ?`,
 		key(p.Repo), p.Number).Scan(&pr.id, &pr.repoID, &pr.author, &pr.number, &pr.title, &pr.body, &pr.base, &pr.head, &pr.authorLog, &pr.headSHA, &headOwner)
 	if err != nil {
@@ -170,13 +184,22 @@ func applyPRMerged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomai
 	if err := fetchForkHeads(ctx, tx, pr.repoID, pr.base); err != nil {
 		return err
 	}
-	if err := execOne(ctx, tx, `UPDATE pulls SET state = 'merged', closed_at = ?, merged_at = ?, merged_by_id = ?, closed_by_id = ?, merge_commit_sha = ?, merge_method = ? WHERE id = ?`,
-		ts(ev), ts(ev), merger, merger, tip, string(p.Method), pr.id); err != nil {
+	if err := markMerged(ctx, tx, ev, pr.id, merger, tip, p.Method); err != nil {
 		return err
 	}
 	// believed: a merge counts as a push to the base (GitHub's pushed_at moves
 	// when the merge button is used).
 	return recordPush(ctx, tx, pr.repoID, ev)
+}
+
+// markMerged records the merge on the pull request and closes its issue as
+// merged.
+func markMerged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, pullID, merger int64, tip string, method gitmodel.MergeMethod) error {
+	if err := execOne(ctx, tx, `UPDATE pulls SET merged_at = ?, merged_by_id = ?, merge_commit_sha = ?, merge_method = ? WHERE id = ?`,
+		ts(ev), merger, tip, string(method), pullID); err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE issues SET state = 'merged', closed_at = ?, closed_by_id = ? WHERE `+pullOfIssue, ts(ev), merger, pullID)
 }
 
 func applyPRReady(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRReadyForReview) error {
@@ -199,65 +222,15 @@ func labelIDOf(ctx context.Context, tx *sql.Tx, repo, name string) (int64, error
 	return one[int64](ctx, tx, `SELECT l.id FROM labels l JOIN repos r ON r.id = l.repo_id WHERE r.full_name_key = ? AND l.name_key = ?`, key(repo), key(name))
 }
 
-func applyPRLabeled(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.PRLabeled) error {
-	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
-	if err != nil {
-		return err
-	}
-	label, err := labelIDOf(ctx, tx, p.Repo, p.Label)
-	if err != nil {
-		return err
-	}
-	return execOne(ctx, tx, `INSERT INTO pull_labels (pull_id, label_id, seq) VALUES (?, ?, ?)`, id, label, ev.Seq)
-}
-
-func applyPRUnlabeled(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRUnlabeled) error {
-	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
-	if err != nil {
-		return err
-	}
-	label, err := labelIDOf(ctx, tx, p.Repo, p.Label)
-	if err != nil {
-		return err
-	}
-	return execOne(ctx, tx, `DELETE FROM pull_labels WHERE pull_id = ? AND label_id = ?`, id, label)
-}
-
-func applyPRMilestoned(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRMilestoned) error {
-	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
-	if err != nil {
-		return err
-	}
-	return execOne(ctx, tx, `UPDATE pulls SET milestone_id = (SELECT m.id FROM milestones m WHERE m.repo_id = pulls.repo_id AND m.number = ?) WHERE id = ?`, p.Milestone, id)
-}
-
-func applyPRDemilestoned(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRDemilestoned) error {
-	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
-	if err != nil {
-		return err
-	}
-	return execOne(ctx, tx, `UPDATE pulls SET milestone_id = NULL WHERE id = ?`, id)
-}
-
-func applyPRAssigned(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.PRAssigned) error {
-	return attachUser(ctx, tx, ev, "pull_assignees", p.Repo, p.Number, p.User)
-}
-
-func applyPRUnassigned(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRUnassigned) error {
-	return detachUser(ctx, tx, "pull_assignees", p.Repo, p.Number, p.User)
-}
-
 func applyPRReviewRequested(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.PRReviewRequested) error {
-	return attachUser(ctx, tx, ev, "pull_review_requests", p.Repo, p.Number, p.Reviewer)
+	return requestReview(ctx, tx, ev, p.Repo, p.Number, p.Reviewer)
 }
 
 func applyPRReviewRequestRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRReviewRequestRemoved) error {
-	return detachUser(ctx, tx, "pull_review_requests", p.Repo, p.Number, p.Reviewer)
+	return withdrawReviewRequest(ctx, tx, p.Repo, p.Number, p.Reviewer)
 }
 
-// attachUser and detachUser take a table name that is one of two constants
-// below, never an event's text.
-func attachUser(ctx context.Context, tx *sql.Tx, ev eventlog.Event, table, repo string, number int, login string) error {
+func requestReview(ctx context.Context, tx *sql.Tx, ev eventlog.Event, repo string, number int, login string) error {
 	id, err := pullIDOf(ctx, tx, repo, number)
 	if err != nil {
 		return err
@@ -266,10 +239,10 @@ func attachUser(ctx context.Context, tx *sql.Tx, ev eventlog.Event, table, repo 
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `INSERT INTO `+table+` (pull_id, user_id, seq) VALUES (?, ?, ?)`, id, user, ev.Seq)
+	return execOne(ctx, tx, `INSERT INTO pull_review_requests (pull_id, user_id, seq) VALUES (?, ?, ?)`, id, user, ev.Seq)
 }
 
-func detachUser(ctx context.Context, tx *sql.Tx, table, repo string, number int, login string) error {
+func withdrawReviewRequest(ctx context.Context, tx *sql.Tx, repo string, number int, login string) error {
 	id, err := pullIDOf(ctx, tx, repo, number)
 	if err != nil {
 		return err
@@ -278,23 +251,7 @@ func detachUser(ctx context.Context, tx *sql.Tx, table, repo string, number int,
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `DELETE FROM `+table+` WHERE pull_id = ? AND user_id = ?`, id, user)
-}
-
-func applyPRLocked(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRLocked) error {
-	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
-	if err != nil {
-		return err
-	}
-	return execOne(ctx, tx, `UPDATE pulls SET locked = 1, lock_reason = ? WHERE id = ?`, null(string(p.Reason)), id)
-}
-
-func applyPRUnlocked(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.PRUnlocked) error {
-	id, err := pullIDOf(ctx, tx, p.Repo, p.Number)
-	if err != nil {
-		return err
-	}
-	return execOne(ctx, tx, `UPDATE pulls SET locked = 0, lock_reason = NULL WHERE id = ?`, id)
+	return execOne(ctx, tx, `DELETE FROM pull_review_requests WHERE pull_id = ? AND user_id = ?`, id, user)
 }
 
 // applyHeadRefDeleted deletes the branch, and freezes every open pull request
@@ -314,7 +271,7 @@ func applyHeadRefDeleted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p p
 	}
 	// The pull requests from this branch of this repository (the domain
 	// refuses deleting a head in a fork).
-	if err := exec(ctx, tx, `UPDATE pulls SET frozen_head_sha = head_sha WHERE head_repo_id = ? AND head_branch = ? AND head_deleted = 0 AND state = 'open'`, repoID, head); err != nil {
+	if err := exec(ctx, tx, `UPDATE pulls SET frozen_head_sha = head_sha WHERE head_repo_id = ? AND head_branch = ? AND head_deleted = 0 AND `+pullIsOpen, repoID, head); err != nil {
 		return err
 	}
 	if err := exec(ctx, tx, `UPDATE pulls SET head_deleted = 1 WHERE head_repo_id = ? AND head_branch = ? AND head_deleted = 0`, repoID, head); err != nil {

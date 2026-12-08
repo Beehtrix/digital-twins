@@ -130,13 +130,13 @@ func mergeMoves(ctx context.Context, tx *sql.Tx, ev eventlog.Event) ([]movedPull
 		return nil, nil
 	}
 	if branch == "" {
-		return pullsWhere(ctx, tx, move, `state = 'open' AND number = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, number, key(repo))
+		return pullsWhere(ctx, tx, move, pullIsOpen+` AND number = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, number, key(repo))
 	}
 	heads, err := pullsWhere(ctx, tx, moveHead, headPullsWhere, branch, key(repo))
 	if err != nil {
 		return nil, err
 	}
-	bases, err := pullsWhere(ctx, tx, moveBase, `state = 'open' AND base_branch = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, branch, key(repo))
+	bases, err := pullsWhere(ctx, tx, moveBase, pullIsOpen+` AND base_branch = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`, branch, key(repo))
 	if err != nil {
 		return nil, err
 	}
@@ -160,9 +160,9 @@ func testMerge(ctx context.Context, tx *sql.Tx, store *gitmodel.Store, m movedPu
 		authorID                 int64
 		testSHA, shown, hiddenTo sql.NullString
 	)
-	if err := tx.QueryRowContext(ctx, `SELECT p.base_branch, p.head_branch, p.frozen_merge_base_sha, p.author_id, a.login,
+	if err := tx.QueryRowContext(ctx, `SELECT p.base_branch, p.head_branch, p.frozen_merge_base_sha, i.author_id, a.login,
 			p.test_merge_sha, p.shown_merge_sha, p.mergeable_hidden_until
-		FROM pulls p JOIN actors a ON a.id = p.author_id WHERE p.id = ?`, m.id).Scan(
+		FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN actors a ON a.id = i.author_id WHERE p.id = ?`, m.id).Scan(
 		&base, &head, &frozenMB, &authorID, &login, &testSHA, &shown, &hiddenTo); err != nil {
 		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
 	}
@@ -214,4 +214,4 @@ func testMerge(ctx context.Context, tx *sql.Tx, store *gitmodel.Store, m movedPu
 // headPullsWhere is the open pull requests whose head is a branch (its first
 // argument) of a repository (its second, a key): what a push to the branch
 // moves, in the repository itself or, for a fork, in its base.
-const headPullsWhere = `state = 'open' AND head_branch = ? AND head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
+const headPullsWhere = pullIsOpen + ` AND head_branch = ? AND head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`

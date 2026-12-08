@@ -332,7 +332,7 @@ func fetchForkHeads(ctx context.Context, tx *sql.Tx, repoID int64, branch string
 	bases, err := queryAll(ctx, tx, func(r *sql.Rows) (int64, error) {
 		var id int64
 		return id, scanErr(r.Scan(&id))
-	}, `SELECT DISTINCT repo_id FROM pulls WHERE state = 'open' AND head_repo_id = ? AND head_branch = ? AND repo_id <> ? ORDER BY repo_id`,
+	}, `SELECT DISTINCT repo_id FROM pulls WHERE `+pullIsOpen+` AND head_repo_id = ? AND head_branch = ? AND repo_id <> ? ORDER BY repo_id`,
 		repoID, branch, repoID)
 	if err != nil {
 		return err

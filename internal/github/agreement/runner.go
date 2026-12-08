@@ -23,6 +23,9 @@ type cast struct {
 	// pulls are "owner/name#number", with one missing number in a real
 	// repository and one in a missing repository.
 	pulls []string
+	// issues are the plain issues, "owner/name#number" (card 089): GraphQL
+	// serves none yet, so no entity compares them; cards 091 to 093 do.
+	issues []string
 }
 
 // missingPulls are pull requests that don't exist: a number past the last in
@@ -33,7 +36,7 @@ func readCast(e *env) cast {
 	e.t.Helper()
 	c := cast{users: []string{missingUser}, orgs: []string{missingOrg}, repos: []string{missingRepo},
 		teams: []string{missingTeam}, pulls: append([]string{}, missingPulls...)}
-	numbers := map[string]int{} // the next number of each repository: no issues yet, so pull requests count alone
+	numbers := map[string]int{} // the last number of each repository: plain issues and pull requests share it
 	for line := range strings.SplitSeq(e.control("GET", "/_twin/events", "").raw, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
@@ -65,6 +68,9 @@ func readCast(e *env) cast {
 		case "pr_opened":
 			numbers[ev.Payload.Repo]++
 			c.pulls = append(c.pulls, fmt.Sprintf("%s#%d", ev.Payload.Repo, numbers[ev.Payload.Repo]))
+		case "issue_opened":
+			numbers[ev.Payload.Repo]++
+			c.issues = append(c.issues, fmt.Sprintf("%s#%d", ev.Payload.Repo, numbers[ev.Payload.Repo]))
 		}
 	}
 	return c

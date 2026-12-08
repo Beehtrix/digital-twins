@@ -2,6 +2,8 @@
 
 > What the twin models of GitHub's pull requests: pull requests, changed files, issue comments, reviews, review threads and comments, reactions and commits, with their causes, derived state (`updatedAt`, `reviewDecision`, `isOutdated`, `mergeable`, `authorAssociation`), the GraphQL and REST shapes side by side, visibility, and the open questions for fidelity testing (card 016). The second domain; it builds on the [organisation domain](domain.md#organisation-domain).
 
+A pull request is also an issue: plain issues share its number counter, its labels, milestone, assignees, lock, comments and reactions, and REST's issue reads. That model is in [the issues domain](domain-issues.md) (card 089).
+
 ## How to read this
 
 The terms are those of [domain.md](domain.md#how-to-read-this): **known** (a recording settled it), **observed** (seen by hand against real GitHub on the date given, not yet a recording) and **believed** (from the spec and docs, or inferred). Known by [replay](fidelity.md) (card 020): same-second ties break by ID in the sort's direction, on both APIs, across cursors and `Link` pages (`ties`); the order of `updatedAt` bumps cause by cause, apart from the declared asynchronous ones (`pr-bumps`); `reviewDecision` through the sixteen causes of `review-decision`; deleting the last comment of a body-less `COMMENTED` review deletes the review (`pr-bumps`); and the page edges and pagination under change of `edges`. Everything else here is observed or believed. The cards that build on this ([013](../tasks/done/013-updatedat-bump-rules.md) bump rules, [014](../tasks/done/014-review-decision-rules.md) `reviewDecision`, [017](../tasks/done/017-pull-request-events.md) events, [018](../tasks/done/018-graphql-pull-requests.md) GraphQL, [019](../tasks/done/019-rest-pull-requests.md) REST) take their rules from here, and each should say which row it relied on.
@@ -80,11 +82,11 @@ A proposal to merge a head branch into a base branch of one repository, with its
 | `pr_closed`, `pr_reopened` | The author, or write | `closed`, `closedAt`. Reopening clears `closedAt` (believed) |
 | `pr_merged` (method: merge, squash, rebase; the merge commit's SHA) | Write, and the rules in [mergeability](#mergeability) | `merged`, `mergedAt` equal to `closedAt` (observed: `MergedEvent` and `ClosedEvent` in the same second), `mergedBy`, `mergeCommit`. The twin makes the merge in git (card 031). A base that is another open PR's head moves that PR's head, as a push would for its test merge and stale approvals (believed) |
 | `pr_ready_for_review`, `pr_converted_to_draft` | The author, or write | `isDraft` |
-| `pr_labeled`, `pr_unlabeled` (label) | Triage | The labels |
-| `pr_milestoned`, `pr_demilestoned` (milestone) | Triage | The milestone |
-| `pr_assigned`, `pr_unassigned` (user) | Triage; the assignee must be assignable (read on public repos, collaborator on private) | The assignees |
+| `issue_labeled`, `issue_unlabeled` (label) | Triage | The labels. Issue-level since card 089: the number may be a plain issue's ([issues](domain-issues.md)) |
+| `issue_milestoned`, `issue_demilestoned` (milestone) | Triage | The milestone |
+| `issue_assigned`, `issue_unassigned` (user) | Triage; the assignee must be assignable (read on public repos, collaborator on private) | The assignees |
 | `pr_review_requested`, `pr_review_request_removed` (user) | Write | The requested reviewers (users only: no teams in v1) |
-| `pr_locked`, `pr_unlocked` (reason) | Write | `locked`, `activeLockReason`. A locked PR takes comments only from write |
+| `issue_locked`, `issue_unlocked` (reason) | Write | `locked`, `activeLockReason`. A locked PR takes comments only from write |
 | `commits_pushed` (repository, branch, the commits, force or not) | Write on the branch's repository, or write on the base of an open PR from that fork branch that allows maintainers to modify it (believed, from GitHub's docs) | Sets the repo's `pushed_at`; for every open PR with that head, in that repository or from that fork: new commits, `headRefOid`, changed files, outdated threads, stale approvals |
 | `head_ref_deleted` | Write | Not core. It is a timeline event that bumps `updatedAt` (observed). It freezes every open pull request from the branch and marks every one, in any state, as having lost its head: in its repository and, when that is a fork, upstream (believed). Refused for a fork's head (not modelled: the branch is in the fork) |
 
@@ -430,7 +432,7 @@ The rules that matter most: a sync windows on the PR's `updatedAt`, so a missed 
 | `pr_edited` (title, body) | Yes, at once | **Captured**. Base change not captured |
 | `pr_closed`, `pr_reopened`, `pr_merged` | Yes, at once | **Captured** (squash merge); also observed in the sample |
 | `pr_ready_for_review`, `pr_converted_to_draft` | Yes, at once | **Captured** |
-| `pr_labeled`, `pr_unlabeled`, `pr_milestoned`, `pr_demilestoned`, `pr_assigned`, `pr_unassigned`, `pr_review_requested`, `pr_review_request_removed`, `pr_locked`, `pr_unlocked` | Yes, at once | **Captured**, each on its own |
+| `issue_labeled`, `issue_unlabeled`, `issue_milestoned`, `issue_demilestoned`, `issue_assigned`, `issue_unassigned`, `pr_review_requested`, `pr_review_request_removed`, `issue_locked`, `issue_unlocked` | Yes, at once | **Captured**, each on its own |
 | A label on the PR **renamed** in the repository | **No** (14 s) | **Captured** |
 | A label on the PR **deleted** from the repository | Yes, delayed | **Captured** |
 | `commits_pushed` to the head | Yes, when the push reaches the PR, not at the commits' dates: a second or two after the push, readable 2 s after it with the head and commits (`push_visibility_delay`, [consistency](consistency.md#the-push-lag-captured)) | **Captured**: a contents-API commit, and a fast-forward ref update to a commit dated 2021 |

@@ -85,19 +85,21 @@ func TestIssuesListParameters(t *testing.T) {
 		query string
 		want  []int
 	}{
-		{"", []int{11, 7, 4, 3}},                                        // open, newest first
-		{"direction=asc", []int{3, 4, 7, 11}},                           //
-		{"sort=bogus&direction=bogus", []int{11, 7, 4, 3}},              // observed: ignored
-		{"state=closed&direction=asc", []int{1, 2, 5, 6, 8, 9, 10, 12}}, //
+		{"", []int{14, 11, 7, 4, 3}},                                        // open, newest first; #13 and #14 are plain issues
+		{"direction=asc", []int{3, 4, 7, 11, 14}},                           //
+		{"sort=bogus&direction=bogus", []int{14, 11, 7, 4, 3}},              // observed: ignored
+		{"state=closed&direction=asc", []int{1, 2, 5, 6, 8, 9, 10, 12, 13}}, //
 		{"state=all&creator=bob&direction=asc", []int{2, 4, 6, 8, 10, 12}},
 		{"state=all&creator=nobody-here", []int{}}, // observed: an empty list
 		{"state=all&labels=feature&direction=asc", []int{1, 3, 9}},
 		{"state=all&labels=feature,bug", []int{}}, // every label must match
 		{"state=all&assignee=alice&direction=asc", []int{1, 3}},
-		{"assignee=none&direction=asc", []int{4, 7, 11}},
-		{"state=all&milestone=2&direction=asc", []int{3, 9, 10}},
-		{"state=all&milestone=*&direction=asc", []int{1, 2, 3, 9, 10}},
-		{"milestone=none&direction=asc", []int{4, 7, 11}},
+		{"assignee=none&direction=asc", []int{4, 7, 11, 14}},
+		{"state=all&creator=erin&direction=asc", []int{13}},
+		{"state=all&labels=docs&direction=asc", []int{6, 8, 10, 14}},
+		{"state=all&milestone=2&direction=asc", []int{3, 9, 10, 13}},
+		{"state=all&milestone=*&direction=asc", []int{1, 2, 3, 9, 10, 13}},
+		{"milestone=none&direction=asc", []int{4, 7, 11, 14}},
 	} {
 		got := numbers(t, f.get(alice, "/repos/acme/api/issues?"+tc.query))
 		if !slices.Equal(got, tc.want) {
@@ -189,7 +191,7 @@ func TestIssuesCursors(t *testing.T) {
 	}
 	third := f.get(alice, rels["next"].RequestURI())
 	got := slices.Concat(numbers(t, first), numbers(t, second), numbers(t, third))
-	if want := []int{12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}; !slices.Equal(got, want) {
+	if want := []int{14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}; !slices.Equal(got, want) {
 		t.Errorf("the three pages: %v, want %v", got, want)
 	}
 	if third.Header.Get("Link") == "" || linkRels(t, third.Header.Get("Link"))["next"] != nil {

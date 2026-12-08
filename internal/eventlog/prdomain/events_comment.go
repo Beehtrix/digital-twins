@@ -39,11 +39,11 @@ type IssueCommentPosted struct {
 func (IssueCommentPosted) EventType() eventlog.Type { return TypeIssueCommentPosted }
 
 func (p IssueCommentPosted) check(d *Domain, ev eventlog.Event) error {
-	a, pr, err := d.pullAccess(ev, p.Repo, p.Number, orgdomain.Read)
+	a, is, err := d.issueAccess(ev, p.Repo, p.Number, orgdomain.Read)
 	if err != nil {
 		return err
 	}
-	if err := a.canComment(pr, ev); err != nil {
+	if err := a.canComment(is, ev); err != nil {
 		return err
 	}
 	if p.Body == "" {
@@ -53,7 +53,7 @@ func (p IssueCommentPosted) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p IssueCommentPosted) apply(d *Domain, ev eventlog.Event) {
-	d.state(p.Repo).prs[p.Number].issueCmts[ev.Seq] = &issueComment{author: ev.Actor}
+	d.state(p.Repo).issues[p.Number].issueCmts[ev.Seq] = &issueComment{author: ev.Actor}
 }
 
 // IssueCommentEdited is the comment's author, or an admin, changing its body.
@@ -68,11 +68,11 @@ type IssueCommentEdited struct {
 func (IssueCommentEdited) EventType() eventlog.Type { return TypeIssueCommentEdited }
 
 func (p IssueCommentEdited) check(d *Domain, ev eventlog.Event) error {
-	a, pr, err := d.pullAccess(ev, p.Repo, p.Number, orgdomain.Read)
+	a, is, err := d.issueAccess(ev, p.Repo, p.Number, orgdomain.Read)
 	if err != nil {
 		return err
 	}
-	c := pr.issueCmts[p.Comment]
+	c := is.issueCmts[p.Comment]
 	if c == nil {
 		return fmt.Errorf("%w: comment %d on #%d", eventlog.ErrReference, p.Comment, p.Number)
 	}
@@ -99,11 +99,11 @@ type IssueCommentDeleted struct {
 func (IssueCommentDeleted) EventType() eventlog.Type { return TypeIssueCommentDeleted }
 
 func (p IssueCommentDeleted) check(d *Domain, ev eventlog.Event) error {
-	a, pr, err := d.pullAccess(ev, p.Repo, p.Number, orgdomain.Read)
+	a, is, err := d.issueAccess(ev, p.Repo, p.Number, orgdomain.Read)
 	if err != nil {
 		return err
 	}
-	c := pr.issueCmts[p.Comment]
+	c := is.issueCmts[p.Comment]
 	if c == nil {
 		return fmt.Errorf("%w: comment %d on #%d", eventlog.ErrReference, p.Comment, p.Number)
 	}
@@ -114,11 +114,11 @@ func (p IssueCommentDeleted) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p IssueCommentDeleted) apply(d *Domain, _ eventlog.Event) {
-	pr := d.state(p.Repo).prs[p.Number]
-	delete(pr.issueCmts, p.Comment)
-	for k := range pr.reactions { // a comment's reactions go with it
+	is := d.state(p.Repo).issues[p.Number]
+	delete(is.issueCmts, p.Comment)
+	for k := range is.reactions { // a comment's reactions go with it
 		if k.subject == OnIssueComment && k.id == p.Comment {
-			delete(pr.reactions, k)
+			delete(is.reactions, k)
 		}
 	}
 }
@@ -202,7 +202,7 @@ func (p ReviewSubmitted) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if err := a.canComment(pr, ev); err != nil {
+	if err := a.canComment(pr.issue, ev); err != nil {
 		return err
 	}
 	if !p.State.valid() {
@@ -447,7 +447,7 @@ func (d *Domain) threadAccess(ev eventlog.Event, repo string, number int, thread
 	if t == nil || pr.pendingComment(threadID) { // a pending thread is its author's alone (believed)
 		return nil, fmt.Errorf("%w: review thread %d on #%d", eventlog.ErrReference, threadID, number)
 	}
-	if err := a.authorOrWrite(pr, ev, "resolve its threads"); err != nil {
+	if err := a.authorOrWrite(pr.issue, ev, "resolve its threads"); err != nil {
 		return nil, err
 	}
 	return t, nil
@@ -619,11 +619,11 @@ func removeID(ids []int64, id int64) []int64 {
 	return out
 }
 
-// ReactionAdded is someone who can see the repository adding an emoji to a
-// pull request, an issue comment, a review or a review comment. One reaction
-// per actor, subject and content: adding it again is refused here (a REST
-// write would answer 200 and change nothing). For a pull request, ID is
-// unused. The reaction's database ID is the event's sequence.
+// ReactionAdded is someone who can see the repository adding an emoji to an
+// issue or a pull request (subject issue), an issue comment, or a pull
+// request's review or review comment. One reaction per actor, subject and
+// content: adding it again is refused here (a REST write would answer 200 and
+// change nothing). For the issue itself, ID is unused. The reaction's database ID is the event's sequence.
 type ReactionAdded struct {
 	Repo    string  `json:"repo"`
 	Number  int     `json:"number"`
@@ -635,16 +635,19 @@ type ReactionAdded struct {
 // EventType implements eventlog.Payload.
 func (ReactionAdded) EventType() eventlog.Type { return TypeReactionAdded }
 
-func (pr *pull) hasSubject(s Subject, id int64) bool {
+// hasSubject says whether the issue has the thing a reaction is on: itself,
+// one of its comments, or, on a pull request, a review or review comment.
+func (is *issue) hasSubject(s Subject, id int64) bool {
+	pr := is.pull
 	switch s {
-	case OnPullRequest:
+	case OnIssue:
 		return id == 0
 	case OnIssueComment:
-		return pr.issueCmts[id] != nil
+		return is.issueCmts[id] != nil
 	case OnReview: // believed: nothing pending can be reacted to, not even by its author
-		return pr.reviews[id] != nil && !pr.reviews[id].pending
+		return pr != nil && pr.reviews[id] != nil && !pr.reviews[id].pending
 	case OnReviewComment:
-		return pr.reviewCmts[id] != nil && !pr.pendingComment(id)
+		return pr != nil && pr.reviewCmts[id] != nil && !pr.pendingComment(id)
 	}
 	return false
 }
@@ -655,7 +658,7 @@ func (pr *pull) pendingComment(id int64) bool {
 	return c != nil && pr.reviews[c.review] != nil && pr.reviews[c.review].pending
 }
 
-func checkReaction(pr *pull, s Subject, id int64, content Content) error {
+func checkReaction(pr *issue, s Subject, id int64, content Content) error {
 	if !s.valid() {
 		return fmt.Errorf("%w: reaction subject %q", eventlog.ErrInvalid, s)
 	}
@@ -669,7 +672,7 @@ func checkReaction(pr *pull, s Subject, id int64, content Content) error {
 }
 
 func (p ReactionAdded) check(d *Domain, ev eventlog.Event) error {
-	_, pr, err := d.pullAccess(ev, p.Repo, p.Number, orgdomain.Read)
+	_, pr, err := d.issueAccess(ev, p.Repo, p.Number, orgdomain.Read)
 	if err != nil {
 		return err
 	}
@@ -683,7 +686,7 @@ func (p ReactionAdded) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p ReactionAdded) apply(d *Domain, ev eventlog.Event) {
-	d.state(p.Repo).prs[p.Number].reactions[reactionKey{fold(ev.Actor), p.Subject, p.ID, p.Content}] = true
+	d.state(p.Repo).issues[p.Number].reactions[reactionKey{fold(ev.Actor), p.Subject, p.ID, p.Content}] = true
 }
 
 // ReactionRemoved is an actor taking back their own reaction.
@@ -699,7 +702,7 @@ type ReactionRemoved struct {
 func (ReactionRemoved) EventType() eventlog.Type { return TypeReactionRemoved }
 
 func (p ReactionRemoved) check(d *Domain, ev eventlog.Event) error {
-	_, pr, err := d.pullAccess(ev, p.Repo, p.Number, orgdomain.Read)
+	_, pr, err := d.issueAccess(ev, p.Repo, p.Number, orgdomain.Read)
 	if err != nil {
 		return err
 	}
@@ -713,5 +716,5 @@ func (p ReactionRemoved) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p ReactionRemoved) apply(d *Domain, ev eventlog.Event) {
-	delete(d.state(p.Repo).prs[p.Number].reactions, reactionKey{fold(ev.Actor), p.Subject, p.ID, p.Content})
+	delete(d.state(p.Repo).issues[p.Number].reactions, reactionKey{fold(ev.Actor), p.Subject, p.ID, p.Content})
 }

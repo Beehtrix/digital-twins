@@ -8,7 +8,8 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/story"
 )
 
-// tellPulls adds the pull requests to the base world: twenty of them across
+// tellPulls adds the pull requests to the base world, and three plain issues
+// among the last of them (issues.go): twenty pull requests across
 // five repositories, from 2025-04-16 to 2025-06-03, in the order things
 // happen (the log never goes back in time). docs/base-world.md has the cast,
 // so later cards can say "acme/api#5". Each pull request has a purpose; where
@@ -41,8 +42,11 @@ func tellPulls(w *story.World) {
 	p.ops2()
 	p.api11()
 	p.api12()
+	p.apiIssue13()
 	p.late()
+	p.apiIssue14()
 	p.ops3()
+	p.opsIssue4()
 	p.dotfiles()
 	p.notes()
 }
@@ -58,6 +62,7 @@ type pulls struct {
 	// routes once api#9 merges.
 	routes, readme, routes9 string
 	pr1, pr3, pr9           *story.PR
+	issue13                 *story.Issue
 }
 
 func (p *pulls) repo(name, actor string) *story.RepoRef { return p.w.Repo(name).By(actor) }
@@ -454,7 +459,8 @@ func (p *pulls) api12() {
 	pr12.By(Bob).DeleteHeadBranch()
 }
 
-// late touches a month-old merged pull request, and closes what is finished.
+// late touches a month-old merged pull request, and closes what is finished
+// (api#13, a plain issue, among them).
 func (p *pulls) late() {
 	// ---- 2025-05-20 and after: late comments, and what stays open.
 	p.hour(time.May, 20, 9, 0)
@@ -462,6 +468,8 @@ func (p *pulls) late() {
 	p.hour(time.May, 20, 10, 0)
 	p.pr1.By(Erin).Comment("Does this answer on HEAD requests too?") // a month-old merged pull request is touched again
 	p.pr1.By(Bob).React(prdomain.Rocket)
+	p.hour(time.May, 20, 11, 0)
+	p.issue13.By(Bob).Close("") // completed: fixed on main
 	p.hour(time.May, 20, 14, 0)
 	p.billing().Branch("usage-pricing").From("main").Push(story.Commit("Sketch usage-based pricing").File("pricing.go", "package billing\n\n// Price is a placeholder.\nfunc Price(units int) int { return units * 3 }\n"))
 	p.hour(time.May, 20, 14, 10)

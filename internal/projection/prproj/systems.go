@@ -35,7 +35,7 @@ func runPullGit(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 		var x openPull
 		return x, scanErr(r.Scan(&x.id, &x.repoID, &x.base, &x.head, &x.frozenMergeBse))
 	}, `SELECT id, repo_id, base_branch, head_branch, frozen_merge_base_sha FROM pulls
-		WHERE state = 'open' AND `+scope.where+` ORDER BY id`, scope.args...)
+		WHERE `+pullIsOpen+` AND `+scope.where+` ORDER BY id`, scope.args...)
 	if err != nil {
 		return err
 	}
@@ -179,7 +179,7 @@ func runThreads(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 		return x, scanErr(err)
 	}, `SELECT t.id, t.pull_id, p.repo_id, t.path, t.subject_type, t.side, t.line, t.start_line, t.original_commit_sha, p.head_sha,
 			EXISTS (SELECT 1 FROM pull_files f WHERE f.pull_id = p.id AND f.path = t.path)
-		FROM review_threads t JOIN pulls p ON p.id = t.pull_id WHERE p.state = 'open' AND `+scope.where+` ORDER BY t.id`, scope.args...)
+		FROM review_threads t JOIN pulls p ON p.id = t.pull_id WHERE EXISTS (SELECT 1 FROM issues oi WHERE oi.pull_id = p.id AND oi.state = 'open') AND `+scope.where+` ORDER BY t.id`, scope.args...)
 	if err != nil {
 		return err
 	}
@@ -302,20 +302,20 @@ func eventRepo(ev eventlog.Event) (string, bool) {
 	switch p := ev.Payload.(type) {
 	case prdomain.PROpened:
 		return p.Repo, true
-	case prdomain.PullEvent:
-		repo, _ := p.Pull()
+	case prdomain.IssueOpened:
+		return p.Repo, true
+	case prdomain.IssueEvent:
+		repo, _ := p.Issue()
 		return repo, true
 	}
 	return "", false
 }
 
-// runCounts recomputes the comment and review counts of the event's
-// repository's pull requests, and its open_issues (its open pull requests: a
-// column of the organisation module's table that only this system writes).
-// Only the event's repository can have changed, so only it is touched.
-//
-// open_issues is the open pull requests only because the twin has no issues:
-// when issues exist it must count open issues as well, as GitHub's does.
+// runCounts recomputes the comment counts of the event's repository's issues,
+// the review counts of its pull requests, and its open_issues (its open
+// issues and pull requests, as GitHub's: a column of the organisation
+// module's table that only this system writes). Only the event's repository
+// can have changed, so only it is touched.
 func runCounts(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	repo, ok := eventRepo(ev)
 	if !ok {
@@ -325,11 +325,13 @@ func runCounts(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if err := exec(ctx, tx, `UPDATE repos SET open_issues = (SELECT COUNT(*) FROM pulls p WHERE p.repo_id = repos.id AND p.state = 'open') WHERE id = ?`, repoID); err != nil {
+	if err := exec(ctx, tx, `UPDATE repos SET open_issues = (SELECT COUNT(*) FROM issues i WHERE i.repo_id = repos.id AND i.state = 'open') WHERE id = ?`, repoID); err != nil {
+		return err
+	}
+	if err := exec(ctx, tx, `UPDATE issues SET comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.issue_id = issues.id) WHERE repo_id = ?`, repoID); err != nil {
 		return err
 	}
 	return exec(ctx, tx, `UPDATE pulls SET
-		comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id),
 		review_comment_count = (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id AND `+published+`),
 		review_count = (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id AND r.state <> 'pending')
 		WHERE repo_id = ?`, repoID)
@@ -343,10 +345,12 @@ func runCounts(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 const published = `c.published_at IS NOT NULL`
 
 // totalComments is the count GraphQL's totalCommentsCount gives once
-// recounted: issue comments, review comments and reviews with a body.
-const totalComments = `total_comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.pull_id = pulls.id)
-	+ (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = pulls.id AND ` + published + `)
-	+ (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = pulls.id AND r.state <> 'pending' AND COALESCE(r.body, '') <> '')`
+// recounted, set on an issues row: issue comments, and a pull request's
+// review comments and reviews with a body (none for a plain issue, whose
+// pull_id is NULL).
+const totalComments = `total_comment_count = (SELECT COUNT(*) FROM issue_comments c WHERE c.issue_id = issues.id)
+	+ (SELECT COUNT(*) FROM review_comments c WHERE c.pull_id = issues.pull_id AND ` + published + `)
+	+ (SELECT COUNT(*) FROM reviews r WHERE r.pull_id = issues.pull_id AND r.state <> 'pending' AND COALESCE(r.body, '') <> '')`
 
 // runTotalComments is the totalComments system (card 027). GitHub's
 // totalCommentsCount is a stored count that only some events recount
@@ -362,7 +366,7 @@ const totalComments = `total_comment_count = (SELECT COUNT(*) FROM issue_comment
 func runTotalComments(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	switch p := ev.Payload.(type) {
 	case prdomain.CommitsPushed:
-		return exec(ctx, tx, `UPDATE pulls SET `+totalComments+` WHERE `+headPullsWhere, p.Branch, key(p.Repo))
+		return exec(ctx, tx, `UPDATE issues SET `+totalComments+` WHERE pull_id IN (SELECT id FROM pulls WHERE `+headPullsWhere+`)`, p.Branch, key(p.Repo))
 	case prdomain.ReviewSubmitted:
 		n := len(p.Comments)
 		if p.Review != 0 {
@@ -376,16 +380,16 @@ func runTotalComments(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error 
 		}
 		return recountPull(ctx, tx, p.Repo, p.Number)
 	case prdomain.IssueCommentPosted, prdomain.IssueCommentDeleted, prdomain.ReviewCommentDeleted, prdomain.ReviewDismissed:
-		repo, number := p.(prdomain.PullEvent).Pull() //nolint:forcetypeassert // each case is a PullEvent (pull_event.go)
+		repo, number := p.(prdomain.IssueEvent).Issue() //nolint:forcetypeassert // each case is an IssueEvent (issue_event.go)
 		return recountPull(ctx, tx, repo, number)
 	}
 	return nil
 }
 
 func recountPull(ctx context.Context, tx *sql.Tx, repo string, number int) error {
-	id, err := pullIDOf(ctx, tx, repo, number)
+	id, err := issueIDOf(ctx, tx, repo, number)
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `UPDATE pulls SET `+totalComments+` WHERE id = ?`, id)
+	return execOne(ctx, tx, `UPDATE issues SET `+totalComments+` WHERE id = ?`, id)
 }

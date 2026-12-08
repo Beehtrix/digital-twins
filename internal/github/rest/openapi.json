@@ -12722,6 +12722,34 @@
             "example": "open",
             "type": "string"
           },
+          "status": {
+            "description": "The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.",
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "description": "The stable identifier of the planning status.",
+                "type": "integer",
+                "format": "int64",
+                "example": 4
+              },
+              "name": {
+                "description": "The display name of the planning status, which may change in the future.",
+                "type": "string",
+                "example": "In progress"
+              },
+              "category": {
+                "description": "A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.",
+                "type": "string",
+                "example": "started"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category"
+            ]
+          },
           "state_reason": {
             "description": "The reason for the current state",
             "example": "not_planned",
@@ -12888,6 +12916,15 @@
           "reactions": {
             "$ref": "#/components/schemas/reaction-rollup"
           },
+          "sub_issues_summary": {
+            "$ref": "#/components/schemas/sub-issues-summary"
+          },
+          "pinned_comment": {
+            "$ref": "#/components/schemas/nullable-issue-comment"
+          },
+          "issue_dependencies_summary": {
+            "$ref": "#/components/schemas/issue-dependencies-summary"
+          },
           "issue_field_values": {
             "type": "array",
             "items": {
@@ -12982,6 +13019,30 @@
           "url",
           "created_at",
           "updated_at"
+        ]
+      },
+      "issue-dependencies-summary": {
+        "title": "Issue Dependencies Summary",
+        "type": "object",
+        "properties": {
+          "blocked_by": {
+            "type": "integer"
+          },
+          "blocking": {
+            "type": "integer"
+          },
+          "total_blocked_by": {
+            "type": "integer"
+          },
+          "total_blocking": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "blocked_by",
+          "blocking",
+          "total_blocked_by",
+          "total_blocking"
         ]
       },
       "issue-field-value": {
@@ -13879,6 +13940,23 @@
           "node_id",
           "name"
         ]
+      },
+      "nullable-issue-comment": {
+        "title": "Issue Comment",
+        "description": "Comments provide a way for people to collaborate on an issue.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the issue comment",
+            "example": 42,
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "nullable": true
       },
       "nullable-issue-comment-minimized": {
         "title": "Minimized Issue Comment",
@@ -18111,6 +18189,26 @@
           "days",
           "total",
           "week"
+        ]
+      },
+      "sub-issues-summary": {
+        "title": "Sub-issues Summary",
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "percent_completed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "completed",
+          "percent_completed"
         ]
       },
       "team": {

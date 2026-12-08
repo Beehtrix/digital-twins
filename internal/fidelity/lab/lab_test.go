@@ -51,7 +51,9 @@ func TestPlanWithout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	locks := func(typ eventlog.Type) bool { return typ == prdomain.TypePRLocked || typ == prdomain.TypePRUnlocked }
+	locks := func(typ eventlog.Type) bool {
+		return typ == prdomain.TypeIssueLocked || typ == prdomain.TypeIssueUnlocked
+	}
 	if seed, changed := p.Without("pr-bumps", nil); changed || !bytes.Equal(seed, p.Seed()) {
 		t.Error("nothing claimed, yet the seed changed")
 	}
@@ -62,7 +64,7 @@ func TestPlanWithout(t *testing.T) {
 	count := func(b []byte, typ eventlog.Type) int {
 		return bytes.Count(b, []byte(`"type":"`+string(typ)+`"`))
 	}
-	for _, typ := range []eventlog.Type{prdomain.TypePRLocked, prdomain.TypePRUnlocked} {
+	for _, typ := range []eventlog.Type{prdomain.TypeIssueLocked, prdomain.TypeIssueUnlocked} {
 		if got := count(seed, typ); got != 0 {
 			t.Errorf("%d %s events left in pr-bumps' seed", got, typ)
 		}

@@ -39,7 +39,7 @@ type Milestone struct {
 // NodeID is the milestone's node ID.
 func (m Milestone) NodeID() string { return ids.NodeInRepo(ids.Milestone, m.RepoID, m.ID) }
 
-func (e *env) milestone(ctx context.Context, ref PullRef, id int64) (*Milestone, error) {
+func (e *env) milestone(ctx context.Context, ref IssueRef, id int64) (*Milestone, error) {
 	type row struct {
 		m                 Milestone
 		desc, due, closed sql.NullString
@@ -53,14 +53,14 @@ func (e *env) milestone(ctx context.Context, ref PullRef, id int64) (*Milestone,
 		return x, scanErr(rows.Scan(&x.m.ID, &x.m.Number, &x.m.Title, &x.desc, &x.state, &x.due, &x.creatorID, &x.created, &x.updated, &x.closed,
 			&x.m.OpenIssues, &x.m.ClosedIssues))
 	}, `SELECT m.id, m.number, m.title, m.description, m.state, m.due_on, m.creator_id, m.created_at, m.updated_at, m.closed_at,
-		(SELECT COUNT(*) FROM pulls p WHERE p.milestone_id = m.id AND p.state = 'open'),
-		(SELECT COUNT(*) FROM pulls p WHERE p.milestone_id = m.id AND p.state != 'open')
+		(SELECT COUNT(*) FROM issues i WHERE i.milestone_id = m.id AND i.state = 'open'),
+		(SELECT COUNT(*) FROM issues i WHERE i.milestone_id = m.id AND i.state != 'open')
 		FROM milestones m WHERE m.id = ?`, id)
 	if err != nil {
 		return nil, err
 	}
 	if len(rows) == 0 {
-		return nil, fmt.Errorf("%w: pull request %d has milestone %d, which isn't there", ErrInconsistent, ref.ID, id)
+		return nil, fmt.Errorf("%w: issue %d has milestone %d, which isn't there", ErrInconsistent, ref.ID, id)
 	}
 	x := rows[0]
 	m := x.m
@@ -109,19 +109,20 @@ const (
 	LabelsByName    LabelSort = "name"
 )
 
-// Labels lists the labels of a pull request by position, as GraphQL's
-// cursors are (a label added between pages shifts the next page). The
-// default order is the labels' creation, then ID.
-func (r *Reader) Labels(ctx context.Context, v Viewer, pullID int64, sortBy LabelSort, descending bool, page projection.PageArgs) (projection.Paged[Label], error) {
+// Labels lists the labels of an issue (a plain issue or a pull request's,
+// by issue ID) by position, as GraphQL's cursors are (a label added between
+// pages shifts the next page). The default order is the labels' creation,
+// then ID.
+func (r *Reader) Labels(ctx context.Context, v Viewer, issueID int64, sortBy LabelSort, descending bool, page projection.PageArgs) (projection.Paged[Label], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
 		return projection.Paged[Label]{}, err
 	}
-	ref, err := e.requirePull(ctx, pullID)
+	ref, err := e.requireIssue(ctx, issueID)
 	if err != nil {
 		return projection.Paged[Label]{}, err
 	}
-	all, err := e.labels(ctx, ref.RepoID, ref.Repo, `FROM pull_labels pl JOIN labels l ON l.id = pl.label_id WHERE pl.pull_id = ?`, pullID)
+	all, err := e.labels(ctx, ref.RepoID, ref.Repo, `FROM issue_labels il JOIN labels l ON l.id = il.label_id WHERE il.issue_id = ?`, issueID)
 	if err != nil {
 		return projection.Paged[Label]{}, err
 	}
@@ -226,21 +227,22 @@ func paginatePositions[T any](items []T, page projection.PageArgs) (projection.P
 	return p, nil
 }
 
-// Assignees lists the users assigned to a pull request, by position, in the
-// order they were assigned (believed: the observed order of two assignees
-// fits that and a sort by user ID alike).
-func (r *Reader) Assignees(ctx context.Context, v Viewer, pullID int64, page projection.PageArgs) (projection.Paged[orgproj.Account], error) {
+// Assignees lists the users assigned to an issue (by issue ID: a plain
+// issue or a pull request's), by position, in the order they were assigned
+// (believed: the observed order of two assignees fits that and a sort by user
+// ID alike).
+func (r *Reader) Assignees(ctx context.Context, v Viewer, issueID int64, page projection.PageArgs) (projection.Paged[orgproj.Account], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
 		return projection.Paged[orgproj.Account]{}, err
 	}
-	if _, err := e.requirePull(ctx, pullID); err != nil {
+	if _, err := e.requireIssue(ctx, issueID); err != nil {
 		return projection.Paged[orgproj.Account]{}, err
 	}
 	userIDs, err := queryAll(ctx, e.db, func(rows *sql.Rows) (int64, error) {
 		var id int64
 		return id, scanErr(rows.Scan(&id))
-	}, `SELECT user_id FROM pull_assignees WHERE pull_id = ? ORDER BY seq`, pullID)
+	}, `SELECT user_id FROM issue_assignees WHERE issue_id = ? ORDER BY seq, pos`, issueID)
 	if err != nil {
 		return projection.Paged[orgproj.Account]{}, err
 	}
@@ -631,9 +633,9 @@ func (r *Reader) Authors(ctx context.Context, v Viewer, repoID int64, sha string
 	return paginatePositions(append([]GitIdentity{c.Author}, c.CoAuthors...), page)
 }
 
-// IssueComment is a comment in a pull request's conversation.
+// IssueComment is a comment in an issue's or a pull request's conversation.
 type IssueComment struct {
-	PullRef
+	IssueRef
 	ID                   int64
 	Author               orgproj.Account
 	AuthorAssociation    Association
@@ -646,34 +648,57 @@ type IssueComment struct {
 // NodeID is the comment's node ID.
 func (c IssueComment) NodeID() string { return ids.NodeInRepo(ids.IssueComment, c.RepoID, c.ID) }
 
-// IssueComments lists a pull request's comments by ID (observed: cursors are
-// [databaseId]).
-func (r *Reader) IssueComments(ctx context.Context, v Viewer, pullID int64, page projection.PageArgs) (projection.Paged[IssueComment], error) {
+// IssueComments lists an issue's comments (by issue ID: a plain issue or a
+// pull request's) by ID (observed: cursors are [databaseId]).
+func (r *Reader) IssueComments(ctx context.Context, v Viewer, issueID int64, page projection.PageArgs) (projection.Paged[IssueComment], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
 		return projection.Paged[IssueComment]{}, err
 	}
-	ref, err := e.requirePull(ctx, pullID)
+	ref, err := e.requireIssue(ctx, issueID)
 	if err != nil {
 		return projection.Paged[IssueComment]{}, err
 	}
-	return e.issueComments(ctx, ref, `c.pull_id = ?`, []any{pullID}, page)
+	return e.issueComments(ctx, ref, `c.issue_id = ?`, []any{issueID}, page)
 }
 
 // IssueCommentByID returns one comment by database ID, or ErrNotFound.
 func (r *Reader) IssueCommentByID(ctx context.Context, v Viewer, id int64) (IssueComment, error) {
-	return findOne(ctx, r, v, `issue_comments`, id, func(e *env, ref PullRef) (projection.Paged[IssueComment], error) {
-		return e.issueComments(ctx, ref, `c.id = ?`, []any{id}, projection.PageArgs{Size: 1})
-	})
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return IssueComment{}, err
+	}
+	issues, err := queryAll(ctx, e.db, func(rows *sql.Rows) (int64, error) {
+		var n int64
+		return n, scanErr(rows.Scan(&n))
+	}, `SELECT issue_id FROM issue_comments WHERE id = ?`, id)
+	if err != nil {
+		return IssueComment{}, err
+	}
+	if len(issues) == 0 {
+		return IssueComment{}, fmt.Errorf("%w: issue comment %d", ErrNotFound, id)
+	}
+	ref, err := e.requireIssue(ctx, issues[0])
+	if err != nil {
+		return IssueComment{}, err
+	}
+	page, err := e.issueComments(ctx, ref, `c.id = ?`, []any{id}, projection.PageArgs{Size: 1})
+	if err != nil {
+		return IssueComment{}, err
+	}
+	if len(page.Items) != 1 {
+		return IssueComment{}, fmt.Errorf("%w: issue comment %d is on issue %d but wasn't found there", ErrInconsistent, id, ref.ID)
+	}
+	return page.Items[0], nil
 }
 
-func (e *env) issueComments(ctx context.Context, ref PullRef, cond string, args []any, page projection.PageArgs) (projection.Paged[IssueComment], error) {
-	return e.issueCommentsIn(ctx, commentScope{repoID: ref.RepoID, cond: cond, args: args, ref: func(int64) (PullRef, error) { return ref, nil }}, CommentQuery{Page: page})
+func (e *env) issueComments(ctx context.Context, ref IssueRef, cond string, args []any, page projection.PageArgs) (projection.Paged[IssueComment], error) {
+	return e.issueCommentsIn(ctx, commentScope{repoID: ref.RepoID, cond: cond, args: args}, func(int64) (IssueRef, error) { return ref, nil }, CommentQuery{Page: page})
 }
 
 // commentScope is which comments a listing reads, all in one repository:
 // the condition on comment c (and pull request p for review comments) with
-// its arguments, and the pull request of a row.
+// its arguments, and the pull request of a row (review comments only).
 type commentScope struct {
 	repoID int64
 	cond   string
@@ -681,20 +706,22 @@ type commentScope struct {
 	ref    func(pullID int64) (PullRef, error)
 }
 
-func (e *env) issueCommentsIn(ctx context.Context, sc commentScope, q CommentQuery) (projection.Paged[IssueComment], error) {
+// issueCommentsIn lists the issue comments sc selects; ref is the issue of a
+// row, by issue ID.
+func (e *env) issueCommentsIn(ctx context.Context, sc commentScope, ref func(issueID int64) (IssueRef, error), q CommentQuery) (projection.Paged[IssueComment], error) {
 	type row struct {
 		c                IssueComment
-		pull, author     int64
+		issue, author    int64
 		created, updated string
 		edited           sql.NullString
 	}
 	conds, args := q.where(sc)
 	spec := projection.Spec[row]{
-		Select: `c.id, c.pull_id, c.author_id, c.body, c.created_at, c.updated_at, c.last_edited_at`, From: `FROM issue_comments c`, Where: conds, Args: args,
+		Select: `c.id, c.issue_id, c.author_id, c.body, c.created_at, c.updated_at, c.last_edited_at`, From: `FROM issue_comments c`, Where: conds, Args: args,
 		ID: `c.id`, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			var x row
-			return x, scanErr(scan(&x.c.ID, &x.pull, &x.author, &x.c.Body, &x.created, &x.updated, &x.edited))
+			return x, scanErr(scan(&x.c.ID, &x.issue, &x.author, &x.c.Body, &x.created, &x.updated, &x.edited))
 		},
 	}
 	if err := q.key(&spec.Key, &spec.CheckKey, `c.created_at`, `c.updated_at`); err != nil {
@@ -711,7 +738,7 @@ func (e *env) issueCommentsIn(ctx context.Context, sc commentScope, q CommentQue
 	return mapPaged(paged, func(x row) (IssueComment, error) {
 		c := x.c
 		var err error
-		if c.PullRef, err = sc.ref(x.pull); err != nil {
+		if c.IssueRef, err = ref(x.issue); err != nil {
 			return IssueComment{}, err
 		}
 		if c.Author, err = e.account(ctx, x.author); err != nil {
@@ -939,7 +966,7 @@ func (r *Reader) LatestReviews(ctx context.Context, v Viewer, pullID int64, q La
 	}
 	// A pending review is nobody's latest, its author's included (captured
 	// 2026-12-02: bravo's latestReviews was empty beside its pending review).
-	conds := []string{`r.pull_id = ?`, `r.author_id <> (SELECT author_id FROM pulls WHERE id = r.pull_id)`, `r.state <> 'pending'`}
+	conds := []string{`r.pull_id = ?`, `r.author_id <> (SELECT author_id FROM issues WHERE pull_id = r.pull_id)`, `r.state <> 'pending'`}
 	args := []any{pullID}
 	if q.Opinionated {
 		conds = append(conds, `r.id = (SELECT MAX(l.id) FROM reviews l WHERE l.pull_id = r.pull_id AND l.author_id = r.author_id
@@ -1290,13 +1317,14 @@ func setCommentTimes(c *ReviewComment, created, updated string, edited, publishe
 	return err
 }
 
-// Reaction is one actor's emoji on a pull request, comment or review.
+// Reaction is one actor's emoji on an issue or pull request, a comment, or
+// a review.
 type Reaction struct {
-	PullRef
+	IssueRef
 	ID      int64
 	Subject prdomain.Subject
-	// SubjectID is the database ID of the comment or review, 0 for the pull
-	// request itself.
+	// SubjectID is the database ID of the comment or review, 0 for the issue
+	// itself.
 	SubjectID int64
 	User      orgproj.Account
 	Content   prdomain.Content
@@ -1304,10 +1332,12 @@ type Reaction struct {
 }
 
 // NodeID is the reaction's node ID: [subject, repository, subject ID, ID].
+// On a pull request the subject ID is the pull's (observed); on a plain
+// issue, the issue's (believed: no capture reads one).
 func (rc Reaction) NodeID() string {
 	var on ids.ReactionSubject
 	switch rc.Subject {
-	case prdomain.OnPullRequest:
+	case prdomain.OnIssue:
 		on = ids.OnPullRequest
 	case prdomain.OnIssueComment:
 		on = ids.OnIssueComment
@@ -1317,8 +1347,11 @@ func (rc Reaction) NodeID() string {
 		on = ids.OnReviewComment
 	}
 	subject := rc.SubjectID
-	if rc.Subject == prdomain.OnPullRequest {
-		subject = rc.PullRef.ID
+	if rc.Subject == prdomain.OnIssue {
+		subject = rc.IssueRef.ID
+		if rc.PullID != 0 {
+			subject = rc.PullID
+		}
 	}
 	return ids.NodeReaction(on, rc.RepoID, subject, rc.ID)
 }
@@ -1331,18 +1364,19 @@ type ReactionQuery struct {
 	Descending bool
 }
 
-// Reactions lists the reactions on a pull request (subjectID 0) or on a
-// comment or review of it, by ID (observed: cursors are [databaseId]).
-func (r *Reader) Reactions(ctx context.Context, v Viewer, pullID int64, subject prdomain.Subject, subjectID int64, q ReactionQuery) (projection.Paged[Reaction], error) {
+// Reactions lists the reactions on an issue or pull request (by issue ID,
+// subjectID 0) or on a comment or review of it, by ID (observed: cursors are
+// [databaseId]).
+func (r *Reader) Reactions(ctx context.Context, v Viewer, issueID int64, subject prdomain.Subject, subjectID int64, q ReactionQuery) (projection.Paged[Reaction], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
 		return projection.Paged[Reaction]{}, err
 	}
-	ref, err := e.requirePull(ctx, pullID)
+	ref, err := e.requireIssue(ctx, issueID)
 	if err != nil {
 		return projection.Paged[Reaction]{}, err
 	}
-	conds, args := []string{`x.pull_id = ?`, `x.subject = ?`, `x.subject_id = ?`}, []any{pullID, string(subject), subjectID}
+	conds, args := []string{`x.issue_id = ?`, `x.subject = ?`, `x.subject_id = ?`}, []any{issueID, string(subject), subjectID}
 	if q.Content != "" {
 		conds, args = append(conds, `x.content = ?`), append(args, string(q.Content))
 	}
@@ -1355,7 +1389,7 @@ func (r *Reader) Reactions(ctx context.Context, v Viewer, pullID int64, subject 
 		Select: `x.id, x.user_id, x.content, x.created_at`, From: `FROM reactions x`, Where: conds, Args: args,
 		ID: `x.id`, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
-			x := row{rc: Reaction{PullRef: ref, Subject: subject, SubjectID: subjectID}}
+			x := row{rc: Reaction{IssueRef: ref, Subject: subject, SubjectID: subjectID}}
 			var content string
 			err := scan(&x.rc.ID, &x.user, &content, &x.created)
 			x.rc.Content = prdomain.Content(content)
@@ -1395,14 +1429,14 @@ func ReactionContents() []prdomain.Content {
 	}
 }
 
-// ReactionGroups returns all eight groups for a pull request (subjectID 0) or
-// one of its comments or reviews.
-func (r *Reader) ReactionGroups(ctx context.Context, v Viewer, pullID int64, subject prdomain.Subject, subjectID int64) ([]ReactionGroup, error) {
+// ReactionGroups returns all eight groups for an issue or pull request (by
+// issue ID, subjectID 0) or one of its comments or reviews.
+func (r *Reader) ReactionGroups(ctx context.Context, v Viewer, issueID int64, subject prdomain.Subject, subjectID int64) ([]ReactionGroup, error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := e.requirePull(ctx, pullID); err != nil {
+	if _, err := e.requireIssue(ctx, issueID); err != nil {
 		return nil, err
 	}
 	type row struct {
@@ -1413,8 +1447,8 @@ func (r *Reader) ReactionGroups(ctx context.Context, v Viewer, pullID int64, sub
 	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (row, error) {
 		var x row
 		return x, scanErr(rows.Scan(&x.content, &x.n, &x.first))
-	}, `SELECT content, COUNT(*), MIN(created_at) FROM reactions WHERE pull_id = ? AND subject = ? AND subject_id = ? GROUP BY content`,
-		pullID, string(subject), subjectID)
+	}, `SELECT content, COUNT(*), MIN(created_at) FROM reactions WHERE issue_id = ? AND subject = ? AND subject_id = ? GROUP BY content`,
+		issueID, string(subject), subjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -1427,7 +1461,7 @@ func (r *Reader) ReactionGroups(ctx context.Context, v Viewer, pullID int64, sub
 		g := ReactionGroup{Content: c}
 		if x, ok := byContent[string(c)]; ok {
 			g.Count = x.n
-			t, err := parseTime(x.first, "created_at", pullID)
+			t, err := parseTime(x.first, "created_at", issueID)
 			if err != nil {
 				return nil, err
 			}

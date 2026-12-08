@@ -10527,6 +10527,9 @@ type Issue struct {
 	Number int `json:"number"`
 	// State of the issue; either 'open' or 'closed'.
 	State string `json:"state"`
+	// The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject
+	// to change.
+	Status OptNilIssueStatus `json:"status"`
 	// The reason for the current state.
 	StateReason OptNilIssueStateReason `json:"state_reason"`
 	// Title of the issue.
@@ -10537,25 +10540,28 @@ type Issue struct {
 	// Labels to associate with this issue; pass one or more label names to replace the set of labels on
 	// this issue; send an empty array to clear all labels from the issue; note that the labels are
 	// silently dropped for users without push access to the repository.
-	Labels                []IssueLabelsItem         `json:"labels"`
-	Assignee              OptNilNullableSimpleUser  `json:"assignee"`
-	Assignees             []SimpleUser              `json:"assignees"`
-	Milestone             NilNullableMilestone      `json:"milestone"`
-	Locked                bool                      `json:"locked"`
-	ActiveLockReason      OptNilString              `json:"active_lock_reason"`
-	Comments              int                       `json:"comments"`
-	PullRequest           OptIssuePullRequest       `json:"pull_request"`
-	ClosedAt              NilDateTime               `json:"closed_at"`
-	CreatedAt             time.Time                 `json:"created_at"`
-	UpdatedAt             time.Time                 `json:"updated_at"`
-	Draft                 OptBool                   `json:"draft"`
-	ClosedBy              OptNilNullableSimpleUser  `json:"closed_by"`
-	TimelineURL           OptString                 `json:"timeline_url"`
-	Type                  OptNilIssueType           `json:"type"`
-	PerformedViaGithubApp OptNilNullableIntegration `json:"performed_via_github_app"`
-	AuthorAssociation     OptAuthorAssociation      `json:"author_association"`
-	Reactions             OptReactionRollup         `json:"reactions"`
-	IssueFieldValues      []IssueFieldValue         `json:"issue_field_values"`
+	Labels                   []IssueLabelsItem           `json:"labels"`
+	Assignee                 OptNilNullableSimpleUser    `json:"assignee"`
+	Assignees                []SimpleUser                `json:"assignees"`
+	Milestone                NilNullableMilestone        `json:"milestone"`
+	Locked                   bool                        `json:"locked"`
+	ActiveLockReason         OptNilString                `json:"active_lock_reason"`
+	Comments                 int                         `json:"comments"`
+	PullRequest              OptIssuePullRequest         `json:"pull_request"`
+	ClosedAt                 NilDateTime                 `json:"closed_at"`
+	CreatedAt                time.Time                   `json:"created_at"`
+	UpdatedAt                time.Time                   `json:"updated_at"`
+	Draft                    OptBool                     `json:"draft"`
+	ClosedBy                 OptNilNullableSimpleUser    `json:"closed_by"`
+	TimelineURL              OptString                   `json:"timeline_url"`
+	Type                     OptNilIssueType             `json:"type"`
+	PerformedViaGithubApp    OptNilNullableIntegration   `json:"performed_via_github_app"`
+	AuthorAssociation        OptAuthorAssociation        `json:"author_association"`
+	Reactions                OptReactionRollup           `json:"reactions"`
+	SubIssuesSummary         OptSubIssuesSummary         `json:"sub_issues_summary"`
+	PinnedComment            OptNilNullableIssueComment  `json:"pinned_comment"`
+	IssueDependenciesSummary OptIssueDependenciesSummary `json:"issue_dependencies_summary"`
+	IssueFieldValues         []IssueFieldValue           `json:"issue_field_values"`
 }
 
 // GetID returns the value of ID.
@@ -10606,6 +10612,11 @@ func (s *Issue) GetNumber() int {
 // GetState returns the value of State.
 func (s *Issue) GetState() string {
 	return s.State
+}
+
+// GetStatus returns the value of Status.
+func (s *Issue) GetStatus() OptNilIssueStatus {
+	return s.Status
 }
 
 // GetStateReason returns the value of StateReason.
@@ -10718,6 +10729,21 @@ func (s *Issue) GetReactions() OptReactionRollup {
 	return s.Reactions
 }
 
+// GetSubIssuesSummary returns the value of SubIssuesSummary.
+func (s *Issue) GetSubIssuesSummary() OptSubIssuesSummary {
+	return s.SubIssuesSummary
+}
+
+// GetPinnedComment returns the value of PinnedComment.
+func (s *Issue) GetPinnedComment() OptNilNullableIssueComment {
+	return s.PinnedComment
+}
+
+// GetIssueDependenciesSummary returns the value of IssueDependenciesSummary.
+func (s *Issue) GetIssueDependenciesSummary() OptIssueDependenciesSummary {
+	return s.IssueDependenciesSummary
+}
+
 // GetIssueFieldValues returns the value of IssueFieldValues.
 func (s *Issue) GetIssueFieldValues() []IssueFieldValue {
 	return s.IssueFieldValues
@@ -10771,6 +10797,11 @@ func (s *Issue) SetNumber(val int) {
 // SetState sets the value of State.
 func (s *Issue) SetState(val string) {
 	s.State = val
+}
+
+// SetStatus sets the value of Status.
+func (s *Issue) SetStatus(val OptNilIssueStatus) {
+	s.Status = val
 }
 
 // SetStateReason sets the value of StateReason.
@@ -10881,6 +10912,21 @@ func (s *Issue) SetAuthorAssociation(val OptAuthorAssociation) {
 // SetReactions sets the value of Reactions.
 func (s *Issue) SetReactions(val OptReactionRollup) {
 	s.Reactions = val
+}
+
+// SetSubIssuesSummary sets the value of SubIssuesSummary.
+func (s *Issue) SetSubIssuesSummary(val OptSubIssuesSummary) {
+	s.SubIssuesSummary = val
+}
+
+// SetPinnedComment sets the value of PinnedComment.
+func (s *Issue) SetPinnedComment(val OptNilNullableIssueComment) {
+	s.PinnedComment = val
+}
+
+// SetIssueDependenciesSummary sets the value of IssueDependenciesSummary.
+func (s *Issue) SetIssueDependenciesSummary(val OptIssueDependenciesSummary) {
+	s.IssueDependenciesSummary = val
 }
 
 // SetIssueFieldValues sets the value of IssueFieldValues.
@@ -11042,6 +11088,54 @@ func (s *IssueComment) SetMinimized(val OptNilNullableIssueCommentMinimized) {
 }
 
 func (*IssueComment) issuesGetCommentRes() {}
+
+// Ref: #/components/schemas/issue-dependencies-summary
+type IssueDependenciesSummary struct {
+	BlockedBy      int `json:"blocked_by"`
+	Blocking       int `json:"blocking"`
+	TotalBlockedBy int `json:"total_blocked_by"`
+	TotalBlocking  int `json:"total_blocking"`
+}
+
+// GetBlockedBy returns the value of BlockedBy.
+func (s *IssueDependenciesSummary) GetBlockedBy() int {
+	return s.BlockedBy
+}
+
+// GetBlocking returns the value of Blocking.
+func (s *IssueDependenciesSummary) GetBlocking() int {
+	return s.Blocking
+}
+
+// GetTotalBlockedBy returns the value of TotalBlockedBy.
+func (s *IssueDependenciesSummary) GetTotalBlockedBy() int {
+	return s.TotalBlockedBy
+}
+
+// GetTotalBlocking returns the value of TotalBlocking.
+func (s *IssueDependenciesSummary) GetTotalBlocking() int {
+	return s.TotalBlocking
+}
+
+// SetBlockedBy sets the value of BlockedBy.
+func (s *IssueDependenciesSummary) SetBlockedBy(val int) {
+	s.BlockedBy = val
+}
+
+// SetBlocking sets the value of Blocking.
+func (s *IssueDependenciesSummary) SetBlocking(val int) {
+	s.Blocking = val
+}
+
+// SetTotalBlockedBy sets the value of TotalBlockedBy.
+func (s *IssueDependenciesSummary) SetTotalBlockedBy(val int) {
+	s.TotalBlockedBy = val
+}
+
+// SetTotalBlocking sets the value of TotalBlocking.
+func (s *IssueDependenciesSummary) SetTotalBlocking(val int) {
+	s.TotalBlocking = val
+}
 
 // A value assigned to an issue field.
 // Ref: #/components/schemas/issue-field-value
@@ -11466,6 +11560,48 @@ func (s *IssueStateReason) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject
+// to change.
+type IssueStatus struct {
+	// The stable identifier of the planning status.
+	ID int64 `json:"id"`
+	// The display name of the planning status, which may change in the future.
+	Name string `json:"name"`
+	// A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`,
+	// `not_planned` or `duplicate`. Clients should expect new keys to be added.
+	Category string `json:"category"`
+}
+
+// GetID returns the value of ID.
+func (s *IssueStatus) GetID() int64 {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *IssueStatus) GetName() string {
+	return s.Name
+}
+
+// GetCategory returns the value of Category.
+func (s *IssueStatus) GetCategory() string {
+	return s.Category
+}
+
+// SetID sets the value of ID.
+func (s *IssueStatus) SetID(val int64) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *IssueStatus) SetName(val string) {
+	s.Name = val
+}
+
+// SetCategory sets the value of Category.
+func (s *IssueStatus) SetCategory(val string) {
+	s.Category = val
 }
 
 // The type assigned to the issue. This is only present for issues in repositories where issue types
@@ -14616,6 +14752,23 @@ func (s *NullableIntegration) SetNodeID(val string) {
 // SetName sets the value of Name.
 func (s *NullableIntegration) SetName(val string) {
 	s.Name = val
+}
+
+// Comments provide a way for people to collaborate on an issue.
+// Ref: #/components/schemas/nullable-issue-comment
+type NullableIssueComment struct {
+	// Unique identifier of the issue comment.
+	ID int64 `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *NullableIssueComment) GetID() int64 {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *NullableIssueComment) SetID(val int64) {
+	s.ID = val
 }
 
 // Details about why an issue comment was minimized.
@@ -20825,6 +20978,52 @@ func (o OptInt64) Or(d int64) int64 {
 	return d
 }
 
+// NewOptIssueDependenciesSummary returns new OptIssueDependenciesSummary with value set to v.
+func NewOptIssueDependenciesSummary(v IssueDependenciesSummary) OptIssueDependenciesSummary {
+	return OptIssueDependenciesSummary{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssueDependenciesSummary is optional IssueDependenciesSummary.
+type OptIssueDependenciesSummary struct {
+	Value IssueDependenciesSummary
+	Set   bool
+}
+
+// IsSet returns true if OptIssueDependenciesSummary was set.
+func (o OptIssueDependenciesSummary) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssueDependenciesSummary) Reset() {
+	var v IssueDependenciesSummary
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssueDependenciesSummary) SetTo(v IssueDependenciesSummary) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssueDependenciesSummary) Get() (v IssueDependenciesSummary, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssueDependenciesSummary) Or(d IssueDependenciesSummary) IssueDependenciesSummary {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptIssuePullRequest returns new OptIssuePullRequest with value set to v.
 func NewOptIssuePullRequest(v IssuePullRequest) OptIssuePullRequest {
 	return OptIssuePullRequest{
@@ -21281,6 +21480,74 @@ func (o OptNilIssueStateReason) Or(d IssueStateReason) IssueStateReason {
 	return d
 }
 
+// NewOptNilIssueStatus returns new OptNilIssueStatus with value set to v.
+func NewOptNilIssueStatus(v IssueStatus) OptNilIssueStatus {
+	return OptNilIssueStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssueStatus is optional nullable IssueStatus.
+type OptNilIssueStatus struct {
+	Value IssueStatus
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssueStatus was set.
+func (o OptNilIssueStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssueStatus) Reset() {
+	var v IssueStatus
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssueStatus) SetTo(v IssueStatus) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssueStatus) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssueStatus) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssueStatus
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssueStatus) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssueStatus) Get() (v IssueStatus, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssueStatus) Or(d IssueStatus) IssueStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilIssueType returns new OptNilIssueType with value set to v.
 func NewOptNilIssueType(v IssueType) OptNilIssueType {
 	return OptNilIssueType{
@@ -21615,6 +21882,74 @@ func (o OptNilNullableIntegration) Get() (v NullableIntegration, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilNullableIntegration) Or(d NullableIntegration) NullableIntegration {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilNullableIssueComment returns new OptNilNullableIssueComment with value set to v.
+func NewOptNilNullableIssueComment(v NullableIssueComment) OptNilNullableIssueComment {
+	return OptNilNullableIssueComment{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilNullableIssueComment is optional nullable NullableIssueComment.
+type OptNilNullableIssueComment struct {
+	Value NullableIssueComment
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilNullableIssueComment was set.
+func (o OptNilNullableIssueComment) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilNullableIssueComment) Reset() {
+	var v NullableIssueComment
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilNullableIssueComment) SetTo(v NullableIssueComment) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilNullableIssueComment) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilNullableIssueComment) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v NullableIssueComment
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilNullableIssueComment) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilNullableIssueComment) Get() (v NullableIssueComment, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilNullableIssueComment) Or(d NullableIssueComment) NullableIssueComment {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -25199,6 +25534,52 @@ func (o OptString) Get() (v string, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSubIssuesSummary returns new OptSubIssuesSummary with value set to v.
+func NewOptSubIssuesSummary(v SubIssuesSummary) OptSubIssuesSummary {
+	return OptSubIssuesSummary{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSubIssuesSummary is optional SubIssuesSummary.
+type OptSubIssuesSummary struct {
+	Value SubIssuesSummary
+	Set   bool
+}
+
+// IsSet returns true if OptSubIssuesSummary was set.
+func (o OptSubIssuesSummary) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSubIssuesSummary) Reset() {
+	var v SubIssuesSummary
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSubIssuesSummary) SetTo(v SubIssuesSummary) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSubIssuesSummary) Get() (v SubIssuesSummary, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSubIssuesSummary) Or(d SubIssuesSummary) SubIssuesSummary {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -39815,6 +40196,43 @@ func (s *StargazerHistory) SetTotal(val int) {
 // SetWeek sets the value of Week.
 func (s *StargazerHistory) SetWeek(val int) {
 	s.Week = val
+}
+
+// Ref: #/components/schemas/sub-issues-summary
+type SubIssuesSummary struct {
+	Total            int `json:"total"`
+	Completed        int `json:"completed"`
+	PercentCompleted int `json:"percent_completed"`
+}
+
+// GetTotal returns the value of Total.
+func (s *SubIssuesSummary) GetTotal() int {
+	return s.Total
+}
+
+// GetCompleted returns the value of Completed.
+func (s *SubIssuesSummary) GetCompleted() int {
+	return s.Completed
+}
+
+// GetPercentCompleted returns the value of PercentCompleted.
+func (s *SubIssuesSummary) GetPercentCompleted() int {
+	return s.PercentCompleted
+}
+
+// SetTotal sets the value of Total.
+func (s *SubIssuesSummary) SetTotal(val int) {
+	s.Total = val
+}
+
+// SetCompleted sets the value of Completed.
+func (s *SubIssuesSummary) SetCompleted(val int) {
+	s.Completed = val
+}
+
+// SetPercentCompleted sets the value of PercentCompleted.
+func (s *SubIssuesSummary) SetPercentCompleted(val int) {
+	s.PercentCompleted = val
 }
 
 // Groups of organization members that gives permissions on specified repositories.

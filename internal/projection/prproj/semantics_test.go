@@ -55,7 +55,7 @@ func (w *twin) value(query string, args ...any) string {
 	return got[0]
 }
 
-const pullCol = `SELECT %s FROM pulls p JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = 'acme/api' AND p.number = 1`
+const pullCol = `SELECT %s FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN repos r ON r.id = p.repo_id WHERE r.full_name_key = 'acme/api' AND p.number = 1`
 
 // pull reads a column of acme/api#1, the pull request these tests make.
 func (w *twin) pull(col string) string { return w.value(fmt.Sprintf(pullCol, col)) }
@@ -70,15 +70,15 @@ func TestReactionsBumpNothing(t *testing.T) {
 	comment := pr.By("alice").Comment("hi")
 	review := pr.By("alice").Review(prdomain.Commented, "ok", story.Inline("a.txt", 1, "first"))
 	tw := load(t, w)
-	before := tw.pull(`p.updated_at`)
-	if before == tw.pull(`p.created_at`) {
+	before := tw.pull(`i.updated_at`)
+	if before == tw.pull(`i.created_at`) {
 		t.Fatal("comment and review didn't bump the pull request")
 	}
 	// More events, after the first load: reactions on every kind of subject.
 	events, _ := w.Events()
 	last := events[len(events)-1].At
 	for i, p := range []prdomain.ReactionAdded{
-		{Repo: "acme/api", Number: 1, Subject: prdomain.OnPullRequest, Content: prdomain.Heart},
+		{Repo: "acme/api", Number: 1, Subject: prdomain.OnIssue, Content: prdomain.Heart},
 		{Repo: "acme/api", Number: 1, Subject: prdomain.OnIssueComment, ID: comment.ID(), Content: prdomain.Heart},
 		{Repo: "acme/api", Number: 1, Subject: prdomain.OnReview, ID: review.ID(), Content: prdomain.Heart},
 		{Repo: "acme/api", Number: 1, Subject: prdomain.OnReviewComment, ID: review.Comment(0), Content: prdomain.Heart},
@@ -86,7 +86,7 @@ func TestReactionsBumpNothing(t *testing.T) {
 		if _, err := tw.log.Append(eventlog.Draft{Actor: "erin", At: last.Add(time.Duration(i+1) * time.Hour), Payload: p}); err != nil {
 			t.Fatal(err)
 		}
-		if got := tw.pull(`p.updated_at`); got != before {
+		if got := tw.pull(`i.updated_at`); got != before {
 			t.Errorf("a reaction on a %s moved updated_at from %s to %s (observed: no reaction does)", p.Subject, before, got)
 		}
 		if got := tw.value(`SELECT updated_at FROM issue_comments WHERE id = ?`, comment.ID()); got != before && got != tw.value(`SELECT created_at FROM issue_comments WHERE id = ?`, comment.ID()) {
@@ -101,7 +101,7 @@ func TestReactionsBumpNothing(t *testing.T) {
 	if _, err := tw.log.Append(eventlog.Draft{Actor: "erin", At: at, Payload: prdomain.IssueCommentPosted{Repo: "acme/api", Number: 1, Body: "later"}}); err != nil {
 		t.Fatal(err)
 	}
-	if got := tw.pull(`p.updated_at`); got != projection.FormatTime(at) {
+	if got := tw.pull(`i.updated_at`); got != projection.FormatTime(at) {
 		t.Errorf("a comment: updated_at %s, want %s", got, projection.FormatTime(at))
 	}
 }
@@ -180,7 +180,7 @@ func TestMergeMovesTheBaseAndKeepsTheFiles(t *testing.T) {
 		if got := tw.pull(`p.merge_commit_sha`); got != tip {
 			t.Errorf("%s: merge commit %s, main is at %s", method, got, tip)
 		}
-		if got := tw.pull(`p.state || ' ' || (p.merged_at = p.closed_at) || ' ' || p.merge_method || ' ' || (SELECT login FROM actors WHERE id = p.merged_by_id)`); got != fmt.Sprintf("merged 1 %s alice", method) {
+		if got := tw.pull(`i.state || ' ' || (p.merged_at = i.closed_at) || ' ' || p.merge_method || ' ' || (SELECT login FROM actors WHERE id = p.merged_by_id)`); got != fmt.Sprintf("merged 1 %s alice", method) {
 			t.Errorf("%s: %q", method, got)
 		}
 		if got := tw.value(`SELECT content FROM git_blobs b JOIN git_files f ON f.blob_sha = b.sha JOIN git_branches br ON br.tip_sha = f.sha AND br.repo_id = f.repo_id WHERE br.name = 'main' AND f.path = 'a.txt'`); got != "one\ntwo\nthree\n" {
@@ -311,7 +311,7 @@ func TestSameSecondEventsKeepTheirOrder(t *testing.T) {
 	if got := strings.Join(tw.strings(`SELECT body FROM issue_comments ORDER BY created_at, id`), ","); got != "one,two,three" {
 		t.Errorf("order by (time, id) = %s", got)
 	}
-	if got := tw.pull(`p.updated_at = p.created_at`); got != "1" {
+	if got := tw.pull(`i.updated_at = i.created_at`); got != "1" {
 		t.Errorf("updated_at should tie with created_at: %s", got)
 	}
 }
@@ -435,7 +435,7 @@ func TestTotalCommentsRecountOnlyOnSomeEvents(t *testing.T) {
 	}
 	for i, s := range steps {
 		s.do()
-		if got := load(t, w).pull(`p.total_comment_count`); got != s.want {
+		if got := load(t, w).pull(`i.total_comment_count`); got != s.want {
 			t.Errorf("step %d: total_comment_count %s, want %s", i, got, s.want)
 		}
 	}

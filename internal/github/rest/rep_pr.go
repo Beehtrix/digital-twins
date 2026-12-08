@@ -42,6 +42,15 @@ func (x *exchange) pullURLs(ref prproj.PullRef) pullURLs {
 
 func webOf(ref prproj.PullRef) string { return webURL + ref.WebPath()[1:] }
 
+// webOfIssue is an issue's web page: /issues/n, or /pull/n for a pull
+// request's.
+func webOfIssue(ref prproj.IssueRef) string { return webURL + ref.WebPath()[1:] }
+
+// issueAPI is an issue's API URL, a pull request's included.
+func (x *exchange) issueAPI(ref prproj.IssueRef) string {
+	return fmt.Sprintf("%s/issues/%d", x.repoAPI(ref.Repo), ref.Number)
+}
+
 func link(href string) *obj { return newObj().set("href", href) }
 
 // restState is REST's state: merged is closed (with merged true on the full
@@ -64,7 +73,7 @@ const (
 func (s *service) pullObj(ctx context.Context, x *exchange, v auth.Viewer, p prproj.Pull, full bool) (*obj, error) {
 	u := x.pullURLs(p.PullRef)
 	statuses := u.repo + "/statuses/" + p.HeadSHA
-	labels, err := s.labels(ctx, x, v, p)
+	labels, err := s.labels(ctx, x, v, p.IssueID())
 	if err != nil {
 		return nil, err
 	}
@@ -115,19 +124,27 @@ func (s *service) pullObj(ctx context.Context, x *exchange, v auth.Viewer, p prp
 	return x.fullPull(o, p), nil
 }
 
+// assignees are an issue's assignees (a pull request's by its issue ID).
+func (s *service) assignees(ctx context.Context, x *exchange, v auth.Viewer, issueID int64) ([]*obj, error) {
+	assignees, err := s.pulls.Assignees(ctx, v, issueID, childPage())
+	if err != nil {
+		return nil, fmt.Errorf("assignees: %w", err)
+	}
+	users := make([]*obj, len(assignees.Items))
+	for i, a := range assignees.Items {
+		users[i] = x.simpleUser(a.Actor)
+	}
+	return users, nil
+}
+
 // people are a pull request's assignees and requested reviewers.
 func (s *service) people(ctx context.Context, x *exchange, v auth.Viewer, p prproj.Pull) (users, reviewers []*obj, err error) {
-	assignees, err := s.pulls.Assignees(ctx, v, p.ID, childPage())
-	if err != nil {
-		return nil, nil, fmt.Errorf("assignees: %w", err)
+	if users, err = s.assignees(ctx, x, v, p.IssueID()); err != nil {
+		return nil, nil, err
 	}
 	requests, err := s.pulls.ReviewRequests(ctx, v, p.ID, childPage())
 	if err != nil {
 		return nil, nil, fmt.Errorf("review requests: %w", err)
-	}
-	users = make([]*obj, len(assignees.Items))
-	for i, a := range assignees.Items {
-		users[i] = x.simpleUser(a.Actor)
 	}
 	reviewers = make([]*obj, len(requests.Items))
 	for i, r := range requests.Items {
@@ -189,8 +206,8 @@ func (s *service) branchObj(ctx context.Context, x *exchange, r *orgproj.Repo, o
 
 // labels are a pull request's labels in creation order (believed: GitHub's
 // REST order isn't recorded; GraphQL's default is creation).
-func (s *service) labels(ctx context.Context, x *exchange, v auth.Viewer, p prproj.Pull) ([]*obj, error) {
-	page, err := s.pulls.Labels(ctx, v, p.ID, prproj.LabelsByCreated, false, childPage())
+func (s *service) labels(ctx context.Context, x *exchange, v auth.Viewer, issueID int64) ([]*obj, error) {
+	page, err := s.pulls.Labels(ctx, v, issueID, prproj.LabelsByCreated, false, childPage())
 	if err != nil {
 		return nil, fmt.Errorf("labels: %w", err)
 	}
@@ -269,10 +286,11 @@ func (x *exchange) commit(c prproj.Commit) *obj {
 		set("author", account(c.Author)).set("committer", account(c.Committer)).set("parents", parents)
 }
 
-// reactions is the reaction-rollup of a comment: every content's count, and
-// the URL of its reactions.
-func (s *service) reactions(ctx context.Context, v auth.Viewer, pullID int64, subject prdomain.Subject, id int64, api string) (*obj, error) {
-	groups, err := s.pulls.ReactionGroups(ctx, v, pullID, subject, id)
+// reactions is the reaction-rollup of an issue or a comment on one (by the
+// issue's ID, a pull request's issue ID for its own): every content's count,
+// and the URL of its reactions.
+func (s *service) reactions(ctx context.Context, v auth.Viewer, issueID int64, subject prdomain.Subject, id int64, api string) (*obj, error) {
+	groups, err := s.pulls.ReactionGroups(ctx, v, issueID, subject, id)
 	if err != nil {
 		return nil, fmt.Errorf("reaction groups: %w", err)
 	}
@@ -289,7 +307,7 @@ func (s *service) reactions(ctx context.Context, v auth.Viewer, pullID int64, su
 	return o, nil
 }
 
-// issueComment is an issue comment on a pull request. A comment by an App's
+// issueComment is an issue comment, on a plain issue or a pull request. A comment by an App's
 // bot was made through the App, which GitHub names in
 // performed_via_github_app; the twin doesn't serve the App's object yet, so
 // that comment is not implemented rather than a null that says no App.
@@ -298,16 +316,16 @@ func (s *service) issueComment(ctx context.Context, x *exchange, v auth.Viewer, 
 		return nil, x.notImplemented("performed_via_github_app on an App's comment")
 	}
 	api := fmt.Sprintf("%s/issues/comments/%d", x.repoAPI(c.Repo), c.ID)
-	reactions, err := s.reactions(ctx, v, c.PullRef.ID, prdomain.OnIssueComment, c.ID, api)
+	reactions, err := s.reactions(ctx, v, c.IssueRef.ID, prdomain.OnIssueComment, c.ID, api)
 	if err != nil {
 		return nil, err
 	}
 	return newObj().
 		set("id", c.ID).set("node_id", c.NodeID()).set("url", api).set("body", c.Body).
-		set("html_url", fmt.Sprintf("%s#issuecomment-%d", webOf(c.PullRef), c.ID)).
+		set("html_url", fmt.Sprintf("%s#issuecomment-%d", webOfIssue(c.IssueRef), c.ID)).
 		set("user", x.simpleUser(c.Author.Actor)).
 		set("created_at", timestamp(c.CreatedAt)).set("updated_at", timestamp(c.UpdatedAt)).
-		set("issue_url", x.pullURLs(c.PullRef).issue).set("author_association", string(c.AuthorAssociation)).
+		set("issue_url", x.issueAPI(c.IssueRef)).set("author_association", string(c.AuthorAssociation)).
 		set("performed_via_github_app", nil).set("reactions", reactions).
 		set("minimized", commentMinimized(c)), nil
 }
@@ -337,7 +355,7 @@ func (s *service) reviewComment(ctx context.Context, x *exchange, v auth.Viewer,
 	api := fmt.Sprintf("%s/pulls/comments/%d", x.repoAPI(c.Repo), c.ID)
 	html := fmt.Sprintf("%s#discussion_r%d", webOf(c.PullRef), c.ID)
 	self := x.pullURLs(c.PullRef).self
-	reactions, err := s.reactions(ctx, v, c.PullRef.ID, prdomain.OnReviewComment, c.ID, api)
+	reactions, err := s.reactions(ctx, v, c.IssueID(), prdomain.OnReviewComment, c.ID, api)
 	if err != nil {
 		return nil, err
 	}

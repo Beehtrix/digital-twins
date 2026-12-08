@@ -274,14 +274,28 @@ type PR struct {
 }
 
 func (p *PR) create() {
-	p.number = 1
-	for _, ev := range p.w.log.Events() {
-		if o, ok := ev.Payload.(prdomain.PROpened); ok && sameRepo(o.Repo, p.repo) {
-			p.number++
-		}
-	}
+	p.number = p.w.nextNumber(p.repo)
 	p.w.emit(p.actor, p.opened)
 	p.created = true
+}
+
+// nextNumber is the number the repository's next issue or pull request
+// takes: they share one counter.
+func (w *World) nextNumber(repo string) int {
+	n := 1
+	for _, ev := range w.log.Events() {
+		switch o := ev.Payload.(type) {
+		case prdomain.PROpened:
+			if sameRepo(o.Repo, repo) {
+				n++
+			}
+		case prdomain.IssueOpened:
+			if sameRepo(o.Repo, repo) {
+				n++
+			}
+		}
+	}
+	return n
 }
 
 // Number is the pull request's number in its repository. For one just opened
@@ -423,42 +437,42 @@ func (p *PR) ConvertToDraft() *PR {
 // Label adds a label that exists.
 func (p *PR) Label(name string) *PR {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.PRLabeled{Repo: p.repo, Number: p.number, Label: name})
+	p.w.emit(p.actor, prdomain.IssueLabeled{Repo: p.repo, Number: p.number, Label: name})
 	return p
 }
 
 // Unlabel removes a label.
 func (p *PR) Unlabel(name string) *PR {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.PRUnlabeled{Repo: p.repo, Number: p.number, Label: name})
+	p.w.emit(p.actor, prdomain.IssueUnlabeled{Repo: p.repo, Number: p.number, Label: name})
 	return p
 }
 
 // Milestone puts the pull request in a milestone, by number.
 func (p *PR) Milestone(number int) *PR {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.PRMilestoned{Repo: p.repo, Number: p.number, Milestone: number})
+	p.w.emit(p.actor, prdomain.IssueMilestoned{Repo: p.repo, Number: p.number, Milestone: number})
 	return p
 }
 
 // Demilestone takes the pull request out of its milestone.
 func (p *PR) Demilestone() *PR {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.PRDemilestoned{Repo: p.repo, Number: p.number})
+	p.w.emit(p.actor, prdomain.IssueDemilestoned{Repo: p.repo, Number: p.number})
 	return p
 }
 
 // Assign assigns a user.
 func (p *PR) Assign(user string) *PR {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.PRAssigned{Repo: p.repo, Number: p.number, User: user})
+	p.w.emit(p.actor, prdomain.IssueAssigned{Repo: p.repo, Number: p.number, User: user})
 	return p
 }
 
 // Unassign removes an assignee.
 func (p *PR) Unassign(user string) *PR {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.PRUnassigned{Repo: p.repo, Number: p.number, User: user})
+	p.w.emit(p.actor, prdomain.IssueUnassigned{Repo: p.repo, Number: p.number, User: user})
 	return p
 }
 
@@ -479,14 +493,14 @@ func (p *PR) WithdrawReviewRequest(user string) *PR {
 // Lock locks the conversation, with a reason or "".
 func (p *PR) Lock(reason prdomain.LockReason) *PR {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.PRLocked{Repo: p.repo, Number: p.number, Reason: reason})
+	p.w.emit(p.actor, prdomain.IssueLocked{Repo: p.repo, Number: p.number, Reason: reason})
 	return p
 }
 
 // Unlock unlocks the conversation.
 func (p *PR) Unlock() *PR {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.PRUnlocked{Repo: p.repo, Number: p.number})
+	p.w.emit(p.actor, prdomain.IssueUnlocked{Repo: p.repo, Number: p.number})
 	return p
 }
 
@@ -497,10 +511,13 @@ func (p *PR) DeleteHeadBranch() *PR {
 	return p
 }
 
-// IssueComment is a comment in a pull request's conversation.
+// IssueComment is a comment in an issue's or a pull request's conversation.
 type IssueComment struct {
-	pr *PR
-	id int64
+	w      *World
+	repo   string
+	number int
+	actor  string
+	id     int64
 }
 
 // ID is the comment's database ID: the sequence of the event that made it.
@@ -508,34 +525,39 @@ func (c *IssueComment) ID() int64 { return c.id }
 
 // Comment posts a comment in the conversation.
 func (p *PR) Comment(body string) *IssueComment {
-	p.w.settle()
-	ev := p.w.emitEvent(p.actor, prdomain.IssueCommentPosted{Repo: p.repo, Number: p.number, Body: body})
-	return &IssueComment{pr: p, id: ev.Seq}
+	p.w.settle() // a staged pull request gets its number here
+	return comment(p.w, p.actor, p.repo, p.number, body)
+}
+
+func comment(w *World, actor, repo string, number int, body string) *IssueComment {
+	w.settle()
+	ev := w.emitEvent(actor, prdomain.IssueCommentPosted{Repo: repo, Number: number, Body: body})
+	return &IssueComment{w: w, repo: repo, number: number, actor: actor, id: ev.Seq}
 }
 
 // By returns the comment as seen by someone else, who then acts on it.
 func (c *IssueComment) By(actor string) *IssueComment {
 	cp := *c
-	cp.pr = c.pr.By(actor)
+	cp.actor = actor
 	return &cp
 }
 
-// Edit changes the comment's body, as the actor of the pull request handle.
+// Edit changes the comment's body, as the comment handle's actor.
 func (c *IssueComment) Edit(body string) *IssueComment {
-	c.pr.w.settle()
-	c.pr.w.emit(c.pr.actor, prdomain.IssueCommentEdited{Repo: c.pr.repo, Number: c.pr.number, Comment: c.id, Body: body})
+	c.w.settle()
+	c.w.emit(c.actor, prdomain.IssueCommentEdited{Repo: c.repo, Number: c.number, Comment: c.id, Body: body})
 	return c
 }
 
 // Delete removes the comment.
 func (c *IssueComment) Delete() {
-	c.pr.w.settle()
-	c.pr.w.emit(c.pr.actor, prdomain.IssueCommentDeleted{Repo: c.pr.repo, Number: c.pr.number, Comment: c.id})
+	c.w.settle()
+	c.w.emit(c.actor, prdomain.IssueCommentDeleted{Repo: c.repo, Number: c.number, Comment: c.id})
 }
 
 // React adds a reaction to the comment.
 func (c *IssueComment) React(content prdomain.Content) *IssueComment {
-	c.pr.react(prdomain.OnIssueComment, c.id, content)
+	react(c.w, c.actor, c.repo, c.number, prdomain.OnIssueComment, c.id, content)
 	return c
 }
 
@@ -682,7 +704,7 @@ func (p *PR) DeleteReviewComment(comment int64) *PR {
 
 // React adds a reaction to the pull request itself.
 func (p *PR) React(content prdomain.Content) *PR {
-	p.react(prdomain.OnPullRequest, 0, content)
+	p.react(prdomain.OnIssue, 0, content)
 	return p
 }
 
@@ -702,5 +724,10 @@ func (p *PR) Unreact(subject prdomain.Subject, id int64, content prdomain.Conten
 
 func (p *PR) react(subject prdomain.Subject, id int64, content prdomain.Content) {
 	p.w.settle()
-	p.w.emit(p.actor, prdomain.ReactionAdded{Repo: p.repo, Number: p.number, Subject: subject, ID: id, Content: content})
+	react(p.w, p.actor, p.repo, p.number, subject, id, content)
+}
+
+func react(w *World, actor, repo string, number int, subject prdomain.Subject, id int64, content prdomain.Content) {
+	w.settle()
+	w.emit(actor, prdomain.ReactionAdded{Repo: repo, Number: number, Subject: subject, ID: id, Content: content})
 }

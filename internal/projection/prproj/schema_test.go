@@ -32,7 +32,7 @@ func TestEveryForeignKeySaysWhatDeleteDoes(t *testing.T) {
 	allowed := map[string]string{
 		"repos.parent_id": "the domain refuses deleting a repository with forks",
 	}
-	cascading := map[string]bool{"repos": true, "pulls": true, "labels": true}
+	cascading := map[string]bool{"repos": true, "pulls": true, "issues": true, "labels": true}
 	tables := schemaTables(t)
 	keys := 0
 	for _, tb := range tables {

@@ -285,7 +285,8 @@ func prRepoCommentEntities() []entity {
 	repoComments := entity{
 		name: "repository issue comments", ops: []string{"issues/list-comments-for-repo"}, nodeType: "IssueComment",
 		columns: issueCommentCols, restOnly: commentOnlyREST, subjects: repos,
-		variants: commentVariants("direction=desc"),
+		differences: []difference{plainIssuesRESTOnly},
+		variants:    commentVariants("direction=desc"),
 		rest: func(c *client, v world.Viewer, s string, vr variant) result {
 			return restMany(c, v, "/repos/"+s+"/issues/comments?"+vr.rest, issueCommentCols)
 		},

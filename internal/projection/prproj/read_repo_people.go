@@ -35,8 +35,8 @@ func (r *Reader) Participants(ctx context.Context, v Viewer, fullName string) ([
 	return queryAll(ctx, db, func(rows *sql.Rows) (int64, error) {
 		var id int64
 		return id, scanErr(rows.Scan(&id))
-	}, `SELECT author_id FROM pulls WHERE repo_id = ?1
-		UNION SELECT c.author_id FROM issue_comments c JOIN pulls p ON p.id = c.pull_id WHERE p.repo_id = ?1
+	}, `SELECT author_id FROM issues WHERE repo_id = ?1 AND pull_id IS NOT NULL
+		UNION SELECT c.author_id FROM issue_comments c JOIN issues i ON i.id = c.issue_id WHERE i.repo_id = ?1 AND i.pull_id IS NOT NULL
 		UNION SELECT w.author_id FROM reviews w JOIN pulls p ON p.id = w.pull_id WHERE p.repo_id = ?1 AND w.state <> 'pending'
 		UNION SELECT c.author_id FROM review_comments c JOIN pulls p ON p.id = c.pull_id
 			JOIN reviews w ON w.id = c.review_id WHERE p.repo_id = ?1 AND w.state <> 'pending'
@@ -59,7 +59,7 @@ func (r *Reader) LastMergeMethod(ctx context.Context, v Viewer, fullName string)
 	methods, err := queryAll(ctx, db, func(rows *sql.Rows) (string, error) {
 		var m string
 		return m, scanErr(rows.Scan(&m))
-	}, `SELECT merge_method FROM pulls WHERE repo_id = ? AND state = 'merged' AND merge_method IS NOT NULL
+	}, `SELECT merge_method FROM pulls WHERE repo_id = ? AND merged_at IS NOT NULL AND merge_method IS NOT NULL
 		AND merged_by_id = (SELECT id FROM actors WHERE login_key = ?)
 		ORDER BY merged_at DESC, id DESC LIMIT 1`, repo.ID, orgproj.ViewerKey(v))
 	if err != nil || len(methods) == 0 {

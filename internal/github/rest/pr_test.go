@@ -298,12 +298,12 @@ func TestPullFiles(t *testing.T) {
 	// (observed).
 	f.append(`{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"drop-scaffold","from":"main","commits":[{"message":"Drop the README","files":[{"path":"README.md","delete":true}]}]}}
 {"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Drop the README","base":"main","head":"drop-scaffold"}}`)
-	pr13 := f.get(alice, "/repos/acme/api/pulls/13").object(t)
-	files = f.get(alice, "/repos/acme/api/pulls/13/files").list(t)
+	pr15 := f.get(alice, "/repos/acme/api/pulls/15").object(t)
+	files = f.get(alice, "/repos/acme/api/pulls/15/files").list(t)
 	if len(files) != 1 || files[0]["status"] != "removed" {
 		t.Fatalf("files: %v", files)
 	}
-	baseSHA := str(t, sub(t, pr13, "base"), "sha")
+	baseSHA := str(t, sub(t, pr15, "base"), "sha")
 	if files[0]["blob_url"] != "https://github.com/acme/api/blob/"+baseSHA+"/README.md" || len(str(t, files[0], "sha")) != 40 {
 		t.Errorf("removed: %v %v", files[0]["blob_url"], files[0]["sha"])
 	}
@@ -318,7 +318,7 @@ func TestPullFilesRenamedAndBinary(t *testing.T) {
 	f.append(`{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"main","commits":[{"message":"Add notes","files":[{"path":"notes.txt","content":"one\ntwo\nthree\n"}]}]}}
 {"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"move-notes","from":"main","commits":[{"message":"Move the notes","files":[{"path":"notes.txt","delete":true},{"path":"docs/notes.txt","content":"one\ntwo\nthree\n"},{"path":"logo.png","content_base64":"iVBORw0KGgoAAAAA"}]}]}}
 {"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Move the notes","base":"main","head":"move-notes"}}`)
-	files := f.get(alice, "/repos/acme/api/pulls/13/files").list(t)
+	files := f.get(alice, "/repos/acme/api/pulls/15/files").list(t)
 	if len(files) != 2 {
 		t.Fatalf("files: %v", files)
 	}
@@ -329,7 +329,7 @@ func TestPullFilesRenamedAndBinary(t *testing.T) {
 	if _, ok := moved["patch"]; ok {
 		t.Errorf("an unchanged rename has no patch: %v", moved)
 	}
-	if raw := f.get(alice, "/repos/acme/api/pulls/13/files").Raw; !strings.Contains(raw, `"previous_filename":"notes.txt"}`) {
+	if raw := f.get(alice, "/repos/acme/api/pulls/15/files").Raw; !strings.Contains(raw, `"previous_filename":"notes.txt"}`) {
 		t.Errorf("previous_filename is last: %s", raw)
 	}
 	if logo["filename"] != "logo.png" || logo["status"] != "added" || num(t, logo, "additions") != 0 || num(t, logo, "changes") != 0 {

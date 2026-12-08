@@ -552,11 +552,10 @@ func (s *service) issueComments(ctx context.Context, x *exchange, v auth.Viewer,
 }
 
 // IssuesListComments is GET /repos/{owner}/{repo}/issues/{issue_number}/comments,
-// by ID, with since. The twin has no issues, so the number is a pull
-// request's, and any other is a 404.
+// by ID, with since: a plain issue's or a pull request's.
 func (s *service) IssuesListComments(ctx context.Context, params oas.IssuesListCommentsParams) (oas.IssuesListCommentsRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.IssueNumber)
+	p, err := s.issue(ctx, x, v, params.Owner, params.Repo, params.IssueNumber)
 	if err != nil {
 		return nil, err
 	}
@@ -568,8 +567,11 @@ func (s *service) IssuesListComments(ctx context.Context, params oas.IssuesListC
 	if err != nil {
 		return nil, err
 	}
+	if !p.IsPull() && plainIssuesHidden(ctx) {
+		return nil, x.fail(http.StatusForbidden, msgIntegration)
+	}
 	q.Page = pg.args()
-	page, err := s.pulls.PullIssueComments(ctx, v, p.ID, q)
+	page, err := s.pulls.IssueCommentsOf(ctx, v, p.ID, q)
 	if err != nil {
 		return nil, fmt.Errorf("issue comments: %w", err)
 	}
@@ -582,7 +584,7 @@ func (s *service) IssuesListComments(ctx context.Context, params oas.IssuesListC
 }
 
 // IssuesListCommentsForRepo is GET /repos/{owner}/{repo}/issues/comments: the
-// issue comments of every pull request (the twin has no issues), up to the
+// comments of every issue, plain issues and pull requests, up to the
 // deep-page cap (deepPage).
 func (s *service) IssuesListCommentsForRepo(ctx context.Context, params oas.IssuesListCommentsForRepoParams) (oas.IssuesListCommentsForRepoRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
@@ -601,6 +603,7 @@ func (s *service) IssuesListCommentsForRepo(ctx context.Context, params oas.Issu
 	if q.Page, err = x.deepPage(pg); err != nil {
 		return nil, err
 	}
+	q.PullsOnly = plainIssuesHidden(ctx)
 	page, err := s.pulls.RepoIssueComments(ctx, v, r.FullName(), q)
 	if err != nil {
 		return nil, fmt.Errorf("issue comments: %w", err)
@@ -611,6 +614,21 @@ func (s *service) IssuesListCommentsForRepo(ctx context.Context, params oas.Issu
 	}
 	path := fmt.Sprintf("/repositories/%d/issues/comments", r.ID)
 	return &oas.IssuesListCommentsForRepoOKHeaders{Link: optLink(x.link(path, pg, min(page.Total, deepPageLimit))), Response: items}, nil
+}
+
+// msgIntegration is GitHub's 403 for what an installation token's
+// permissions don't cover (believed, as installationGate's).
+const msgIntegration = "Resource not accessible by integration"
+
+// plainIssuesHidden says the caller is an installation token without
+// issues=read. The comment reads accept issues=read or pull_requests=read
+// (accepted_permissions.txt); with pull_requests alone a token reads a pull
+// request's comments but not a plain issue's, which is a 403, and the
+// repository's list leaves them out (believed, from GitHub's docs on the
+// two permissions: no capture has an installation token reading issues).
+func plainIssuesHidden(ctx context.Context) bool {
+	g := auth.CredentialFrom(ctx).Installation
+	return g != nil && g.Permissions["issues"] == ""
 }
 
 // issueCommentIn finds an issue comment of the path's repository: one in
@@ -626,6 +644,9 @@ func (s *service) issueCommentIn(ctx context.Context, x *exchange, v auth.Viewer
 	}
 	if err != nil {
 		return prproj.IssueComment{}, fmt.Errorf("issue comment: %w", err)
+	}
+	if !c.IsPull() && plainIssuesHidden(ctx) {
+		return prproj.IssueComment{}, x.fail(http.StatusForbidden, msgIntegration)
 	}
 	return c, nil
 }
@@ -654,7 +675,7 @@ type reactionsParams struct{ content, perPage, page string }
 // reactionList lists the reactions on one subject, oldest first, with the
 // Link header for path. An unknown content is ignored (observed:
 // content=bogus lists every reaction).
-func (s *service) reactionList(ctx context.Context, x *exchange, v auth.Viewer, pullID int64, subject prdomain.Subject, id int64, params reactionsParams, path string) ([]oas.Reaction, oas.OptString, error) {
+func (s *service) reactionList(ctx context.Context, x *exchange, v auth.Viewer, issueID int64, subject prdomain.Subject, id int64, params reactionsParams, path string) ([]oas.Reaction, oas.OptString, error) {
 	q := prproj.ReactionQuery{}
 	for _, c := range prproj.ReactionContents() {
 		if string(c) == params.content {
@@ -666,7 +687,7 @@ func (s *service) reactionList(ctx context.Context, x *exchange, v auth.Viewer, 
 		return nil, oas.OptString{}, err
 	}
 	q.Page = pg.args()
-	page, err := s.pulls.Reactions(ctx, v, pullID, subject, id, q)
+	page, err := s.pulls.Reactions(ctx, v, issueID, subject, id, q)
 	if err != nil {
 		return nil, oas.OptString{}, fmt.Errorf("reactions: %w", err)
 	}
@@ -679,14 +700,14 @@ func (s *service) reactionList(ctx context.Context, x *exchange, v auth.Viewer, 
 }
 
 // ReactionsListForIssue is GET /repos/{owner}/{repo}/issues/{issue_number}/reactions:
-// the reactions on a pull request.
+// the reactions on a plain issue or a pull request.
 func (s *service) ReactionsListForIssue(ctx context.Context, params oas.ReactionsListForIssueParams) (oas.ReactionsListForIssueRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	p, err := s.pull(ctx, x, v, params.Owner, params.Repo, params.IssueNumber)
+	p, err := s.issue(ctx, x, v, params.Owner, params.Repo, params.IssueNumber)
 	if err != nil {
 		return nil, err
 	}
-	items, link, err := s.reactionList(ctx, x, v, p.ID, prdomain.OnPullRequest, 0,
+	items, link, err := s.reactionList(ctx, x, v, p.ID, prdomain.OnIssue, 0,
 		reactionsParams{params.Content.Value, params.PerPage.Value, params.Page.Value},
 		fmt.Sprintf("/repositories/%d/issues/%d/reactions", p.RepoID, p.Number))
 	if err != nil {
@@ -703,7 +724,7 @@ func (s *service) ReactionsListForIssueComment(ctx context.Context, params oas.R
 	if err != nil {
 		return nil, err
 	}
-	items, link, err := s.reactionList(ctx, x, v, c.PullRef.ID, prdomain.OnIssueComment, c.ID,
+	items, link, err := s.reactionList(ctx, x, v, c.IssueRef.ID, prdomain.OnIssueComment, c.ID,
 		reactionsParams{params.Content.Value, params.PerPage.Value, params.Page.Value},
 		fmt.Sprintf("/repositories/%d/issues/comments/%d/reactions", c.RepoID, c.ID))
 	if err != nil {
@@ -720,7 +741,7 @@ func (s *service) ReactionsListForPullRequestReviewComment(ctx context.Context, 
 	if err != nil {
 		return nil, err
 	}
-	items, link, err := s.reactionList(ctx, x, v, c.PullRef.ID, prdomain.OnReviewComment, c.ID,
+	items, link, err := s.reactionList(ctx, x, v, c.IssueID(), prdomain.OnReviewComment, c.ID,
 		reactionsParams{params.Content.Value, params.PerPage.Value, params.Page.Value},
 		fmt.Sprintf("/repositories/%d/pulls/comments/%d/reactions", c.RepoID, c.ID))
 	if err != nil {

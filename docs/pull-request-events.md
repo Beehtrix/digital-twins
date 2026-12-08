@@ -40,9 +40,9 @@ The actor is always recorded and must exist and be able to see the repository (a
 | `pr_closed`, `pr_reopened` | author or write | a merged one can't be reopened, nor one whose head branch is gone |
 | `pr_merged` (method, `sha`, commit title and message) | write | a known method; open, not a draft; `sha`, if given, the head; no conflict with the base (an admin too); the base's review rule met unless an admin. Refused in GitHub's order with its answers (`prdomain.MergeRefusal`, [Mergeability](domain-pull-requests.md#mergeability)); makes the merge in git |
 | `pr_ready_for_review`, `pr_converted_to_draft` | author or write |  |
-| `pr_labeled`, `pr_unlabeled`, `pr_milestoned`, `pr_demilestoned`, `pr_assigned`, `pr_unassigned` | triage | the label, milestone and assignee must exist and be readable |
+| `issue_labeled`, `issue_unlabeled`, `issue_milestoned`, `issue_demilestoned`, `issue_assigned`, `issue_unassigned` (on a pull request or a plain issue: [issues](domain-issues.md)) | triage | the label, milestone and assignee must exist and be readable |
 | `pr_review_requested`, `pr_review_request_removed` | write | users only; not the author |
-| `pr_locked`, `pr_unlocked` | write | a locked pull request takes comments and reviews only from write |
+| `issue_locked`, `issue_unlocked` | write | a locked pull request takes comments and reviews only from write |
 | `head_ref_deleted` | write | deletes the head branch, freezing the pull requests that had it |
 | `issue_comment_posted`, `_edited`, `_deleted` | read; author or admin; author or write | on a closed or merged pull request too (observed) |
 | `review_submitted` (state, body, comments; or review) | read; not the author for approve and request changes | a closed or merged pull request still takes one (believed). A reply in a thread is a one-comment `commented` review. With `review` it submits that pending review: its author only, no comments of its own, and a body replaces the pending one (card 034) |
@@ -78,7 +78,7 @@ An inline review comment must be in the pull request's diff, on the side it name
 
 ## Projection
 
-Tables are in [`schema.go`](../internal/projection/prproj/schema.go) (conventions as orgproj's): `labels`, `milestones`, `review_rules`, `pulls` (state `open`, `closed` or `merged`), `pull_labels`, `pull_assignees`, `pull_review_requests`, `pull_commits`, `pull_files`, `issue_comments`, `reviews`, `review_threads`, `review_comments`, `reactions`, and the git tables `git_commits`, `git_parents`, `git_files`, `git_blobs`, `git_branches`, `repo_origins`. A thread's `reply_to_id` is its first comment (observed: replies all point at the root). `repos.open_issues`, a column of the organisation's table, is written by this module's `counts` system and is what REST's `open_issues` reads.
+Tables are in [`schema.go`](../internal/projection/prproj/schema.go) (conventions as orgproj's): `labels`, `milestones`, `review_rules`, `issues` (one row per number, a plain issue or a pull request's issue facet: state `open`, `closed` or `merged`, title, body, lock, milestone, timestamps, closer and counts; [issues](domain-issues.md#projection)), `pulls` (what only a pull request has, `pull_id` on its `issues` row), `issue_labels`, `issue_assignees`, `pull_review_requests`, `pull_commits`, `pull_files`, `issue_comments`, `reviews`, `review_threads`, `review_comments`, `reactions`, and the git tables `git_commits`, `git_parents`, `git_files`, `git_blobs`, `git_branches`, `repo_origins`. A thread's `reply_to_id` is its first comment (observed: replies all point at the root). `repos.open_issues`, a column of the organisation's table, is written by this module's `counts` system and is what REST's `open_issues` reads.
 
 Systems, in order, each in the tick of the event that needs it:
 
@@ -89,7 +89,7 @@ Systems, in order, each in the tick of the event that needs it:
 1. `counts`: comment and review counts, and each repository's `open_issues`.
 1. `reviews` (card 014, `decision.go`; every event, the organisation domain's too, since a reviewer's permission decides whether their review counts): a push first dismisses the approvals it makes stale under a rule that says so (state `DISMISSED`, `updated_at` the push's time, no message or actor), and so does a merge into an open pull request's head (believed); then every pull request's `review_decision` is recomputed from the reviews, the base branch's rule and `repo_permissions`, by `prdomain.Decide`, which the merge gate uses too. The domain marks the same approvals dismissed in its index, so dismissing one again is refused.
 1. `updated_at`: the bump table, `bump.go`, one entry per event type from [the doc](domain-pull-requests.md#updatedat), for pull requests and their children ([projection.md](projection.md#updatedat-bump-rules)).
-1. `deleted_labels` (for `label_deleted`): `label_deleted`'s apply only marks the label `deleted`, so the bump can still find its pull requests; this purges it (its `pull_labels` rows go with it, `ON DELETE CASCADE`).
+1. `deleted_labels` (for `label_deleted`): `label_deleted`'s apply only marks the label `deleted`, so the bump can still find its pull requests; this purges it (its `issue_labels` rows go with it, `ON DELETE CASCADE`).
 
 The tests: incremental equals rebuilt after every event (clock still and stepping); the validation index equals the tables for every pull request and every repository's commits after every event; counts and the `updated_at` of pull requests and their children are recomputed by separate code (written from the doc, not from `bump.go`); and the base world passes the same.
 

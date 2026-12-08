@@ -59,9 +59,9 @@ func TestBasePullRequestCast(t *testing.T) {
 
 	w := newTwin(t)
 	w.replay(baseEvents(t), nil)
-	const q = `SELECT r.full_name_key || '#' || p.number || ' ' || a.login || ' ' || p.state || CASE WHEN p.is_draft THEN ' draft' ELSE '' END || ' ' ||
+	const q = `SELECT r.full_name_key || '#' || p.number || ' ' || a.login || ' ' || i.state || CASE WHEN p.is_draft THEN ' draft' ELSE '' END || ' ' ||
 		p.head_branch || '>' || p.base_branch || ' c' || p.commit_count || ' f' || p.changed_files
-		FROM pulls p JOIN repos r ON r.id = p.repo_id JOIN actors a ON a.id = p.author_id ORDER BY r.full_name_key, p.number`
+		FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN repos r ON r.id = p.repo_id JOIN actors a ON a.id = i.author_id ORDER BY r.full_name_key, p.number`
 	want := []string{
 		"acme/api#1 alice merged health-check>main c2 f2",
 		"acme/api#2 bob merged fix-pagination>main c2 f2",
@@ -118,11 +118,11 @@ func TestBaseWorldCoversWhatItPromises(t *testing.T) {
 	atLeast("outdated threads", `SELECT count(*) FROM review_threads WHERE is_outdated`, 2)
 	atLeast("range threads", `SELECT count(*) FROM review_threads WHERE start_line IS NOT NULL`, 1)
 	atLeast("replies", `SELECT count(*) FROM review_comments WHERE reply_to_id IS NOT NULL`, 3)
-	for _, subject := range []string{"pull_request", "issue_comment", "review_comment"} {
+	for _, subject := range []string{"issue", "issue_comment", "review_comment"} {
 		atLeast("reactions on a "+subject, `SELECT count(*) FROM reactions WHERE subject = '`+subject+`'`, 1)
 	}
-	atLeast("labelled pull requests", `SELECT count(DISTINCT pull_id) FROM pull_labels`, 8)
-	atLeast("pull requests in a milestone", `SELECT count(*) FROM pulls WHERE milestone_id IS NOT NULL`, 4)
+	atLeast("labelled pull requests", `SELECT count(DISTINCT l.issue_id) FROM issue_labels l JOIN issues i ON i.id = l.issue_id WHERE i.pull_id IS NOT NULL`, 8)
+	atLeast("pull requests in a milestone", `SELECT count(*) FROM issues WHERE pull_id IS NOT NULL AND milestone_id IS NOT NULL`, 4)
 	atLeast("a closed milestone", `SELECT count(*) FROM milestones WHERE state = 'closed'`, 1)
 	atLeast("commits dated before 2025", `SELECT count(*) FROM git_commits WHERE authored_at < '2025-01-01'`, 1)
 	atLeast("commits by an email that maps to no account", `SELECT count(*) FROM git_commits WHERE author_email NOT LIKE '%@users.noreply.github.com'`, 1)
@@ -135,7 +135,7 @@ func TestBaseWorldCoversWhatItPromises(t *testing.T) {
 		GROUP BY at HAVING count(*) > 2)`, 1)
 	for _, who := range []string{"alice", "bob", "dana", "dave", "erin", "frank", "acme-reader[bot]"} {
 		atLeast("activity by "+who, `SELECT count(*) FROM (
-			SELECT author_id FROM pulls UNION ALL SELECT author_id FROM issue_comments UNION ALL SELECT author_id FROM reviews UNION ALL SELECT user_id FROM reactions)
+			SELECT author_id FROM issues UNION ALL SELECT author_id FROM issue_comments UNION ALL SELECT author_id FROM reviews UNION ALL SELECT user_id FROM reactions)
 			WHERE author_id = (SELECT id FROM actors WHERE login = '`+who+`')`, 1)
 	}
 }

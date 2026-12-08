@@ -126,10 +126,10 @@ func (p LabelChanged) apply(d *Domain, _ eventlog.Event) {
 	delete(rs.labels, fold(p.Label))
 	l.name = *p.Name
 	rs.labels[fold(*p.Name)] = l
-	for _, pr := range rs.prs { // a renamed label stays on the pull requests that carry it
-		if pr.labels[fold(p.Label)] {
-			delete(pr.labels, fold(p.Label))
-			pr.labels[fold(*p.Name)] = true
+	for _, is := range rs.issues { // a renamed label stays on the issues and pull requests that carry it
+		if is.labels[fold(p.Label)] {
+			delete(is.labels, fold(p.Label))
+			is.labels[fold(*p.Name)] = true
 		}
 	}
 }
@@ -159,8 +159,8 @@ func (p LabelDeleted) check(d *Domain, ev eventlog.Event) error {
 func (p LabelDeleted) apply(d *Domain, _ eventlog.Event) {
 	rs := d.state(p.Repo)
 	delete(rs.labels, fold(p.Label))
-	for _, pr := range rs.prs {
-		delete(pr.labels, fold(p.Label))
+	for _, is := range rs.issues {
+		delete(is.labels, fold(p.Label))
 	}
 }
 

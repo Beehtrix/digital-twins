@@ -51,7 +51,7 @@ func TestRepositoryLabels(t *testing.T) {
 
 	// Deleted, it is gone from the list, its own read and every pull
 	// request that carried it.
-	f.append(`{"actor":"alice","type":"pr_labeled","payload":{"repo":"acme/api","number":3,"label":"wip"}}
+	f.append(`{"actor":"alice","type":"issue_labeled","payload":{"repo":"acme/api","number":3,"label":"wip"}}
 {"actor":"alice","type":"label_deleted","payload":{"repo":"acme/api","label":"wip"}}`)
 	if got := f.get(alice, "/repos/acme/api/labels/wip"); got.Status != http.StatusNotFound {
 		t.Errorf("a deleted label: %d %s", got.Status, got.Raw)

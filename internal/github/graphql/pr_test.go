@@ -195,7 +195,7 @@ func TestMergedClosedAndDraftPullRequests(t *testing.T) {
 func TestLockedPullRequest(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
-	f.append(`{"actor":"bob","type":"pr_locked","payload":{"repo":"acme/api","number":3,"reason":"too heated"}}`)
+	f.append(`{"actor":"bob","type":"issue_locked","payload":{"repo":"acme/api","number":3,"reason":"too heated"}}`)
 	f.ask("alice", `{ `+api3+`{ locked activeLockReason } } }`).
 		want(t, `{"repository":{"pullRequest":{"locked":true,"activeLockReason":"TOO_HEATED"}}}`)
 }
@@ -542,13 +542,13 @@ func TestPositionalPagingUnderChange(t *testing.T) {
 		field: `{ ` + api3 + `{ labels(%s) { totalCount nodes { name } pageInfo { hasNextPage endCursor } } } } }`}
 	// Give the pull request a second and third label, created before "feature"
 	// and after it: bug (42) is older than feature, docs (44) newer.
-	f.append(`{"actor":"alice","type":"pr_labeled","payload":{"repo":"acme/api","number":3,"label":"docs"}}`)
+	f.append(`{"actor":"alice","type":"issue_labeled","payload":{"repo":"acme/api","number":3,"label":"docs"}}`)
 	if got := p.next(); !slices.Equal(got, []string{"feature"}) || !p.hasNext || p.cursor != "MQ" {
 		t.Fatalf("page 1: %v next %v cursor %q", got, p.hasNext, p.cursor)
 	}
 	// "bug" was created before "feature": it takes position 1, the rest move
 	// down, and the next page after position 1 is "feature" again.
-	f.append(`{"actor":"alice","type":"pr_labeled","payload":{"repo":"acme/api","number":3,"label":"bug"}}`)
+	f.append(`{"actor":"alice","type":"issue_labeled","payload":{"repo":"acme/api","number":3,"label":"bug"}}`)
 	var rest []string
 	for p.hasNext {
 		rest = append(rest, p.next()...)
@@ -620,10 +620,10 @@ func TestKeyedPagingUnderChange(t *testing.T) {
 	t.Run("reactions", func(t *testing.T) {
 		t.Parallel()
 		f := newBase(t)
-		f.append(`{"actor":"owen","type":"reaction_added","payload":{"repo":"acme/api","number":3,"subject":"pull_request","content":"heart"}}`)
+		f.append(`{"actor":"owen","type":"reaction_added","payload":{"repo":"acme/api","number":3,"subject":"issue","content":"heart"}}`)
 		p := pagerOf(t, f, "reactions", "content")
 		first := p.next()
-		f.append(`{"actor":"dana","type":"reaction_added","payload":{"repo":"acme/api","number":3,"subject":"pull_request","content":"rocket"}}`)
+		f.append(`{"actor":"dana","type":"reaction_added","payload":{"repo":"acme/api","number":3,"subject":"issue","content":"rocket"}}`)
 		got := drain(p, first)
 		if !slices.Equal(got, []string{"EYES", "HEART", "ROCKET"}) || p.total != 3 {
 			t.Errorf("reactions %v total %v", got, p.total)
@@ -1037,7 +1037,7 @@ func TestPullFilesRenamedAndBinary(t *testing.T) {
 	f.append(`{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"main","commits":[{"message":"Add notes","files":[{"path":"notes.txt","content":"one\ntwo\nthree\n"}]}]}}
 {"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"move-notes","from":"main","commits":[{"message":"Move the notes","files":[{"path":"notes.txt","delete":true},{"path":"docs/notes.txt","content":"one\ntwo\nthree\nfour\n"},{"path":"logo.png","content_base64":"iVBORw0KGgoAAAAA"}]}]}}
 {"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Move the notes","base":"main","head":"move-notes"}}`)
-	f.ask("alice", `{ repository(owner: "acme", name: "api") { pullRequest(number: 13) { changedFiles files(first: 10) { totalCount nodes { path changeType additions deletions } } } } }`).
+	f.ask("alice", `{ repository(owner: "acme", name: "api") { pullRequest(number: 15) { changedFiles files(first: 10) { totalCount nodes { path changeType additions deletions } } } } }`).
 		wantData(t, `{"repository":{"pullRequest":{"changedFiles":2,"files":{"totalCount":2,"nodes":[
 			{"path":"docs/notes.txt","changeType":"RENAMED","additions":1,"deletions":0},
 			{"path":"logo.png","changeType":"ADDED","additions":0,"deletions":0}]}}}}`)

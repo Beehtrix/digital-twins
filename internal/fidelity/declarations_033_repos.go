@@ -14,7 +14,7 @@ const (
 func repoLifecycleDeclarations() []Declared {
 	const (
 		labelLag  = "pr-bumps deletes a label on the pull request at 03:48:46; GitHub's delayed bump of its updatedAt was readable a second later (03:48:47, read at 03:48:50), where the lab's updated_at_delay (10 s, the reviews' and dismissals' delay) holds the twin's until 03:48:56 (docs/domain-pull-requests.md updatedAt)"
-		milestone = "GitHub's milestone.updated_at moved to the milestoning (03:48:53) when the pull request was added to it; the twin's pr_milestoned bumps the pull request only, and the milestone keeps its creation time (card 095)"
+		milestone = "GitHub's milestone.updated_at moved to the milestoning (03:48:53) when the pull request was added to it; the twin's issue_milestoned bumps the pull request only, and the milestone keeps its creation time (card 095)"
 	)
 	return []Declared{
 		{Cause: causeLabelBumpLag, Reason: labelLag, Scenario: scPRBumps, Steps: []int{67}, Where: "body.data.repository.pullRequest.updatedAt", Kind: DivOrder},

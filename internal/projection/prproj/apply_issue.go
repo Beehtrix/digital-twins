@@ -1,0 +1,221 @@
+package prproj
+
+import (
+	"context"
+	"database/sql"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+)
+
+// The issue's rows (card 089): a plain issue's life, and the facets an issue
+// and a pull request share, applied to issues and the tables that hang on it
+// whichever the number is.
+
+// pullIsOpen is the condition that pull request row pulls (unaliased) is open:
+// its issue's state.
+const pullIsOpen = `EXISTS (SELECT 1 FROM issues oi WHERE oi.pull_id = pulls.id AND oi.state = 'open')`
+
+// issueIDOf finds an issue (a plain issue or a pull request's) by repository
+// and number.
+func issueIDOf(ctx context.Context, tx *sql.Tx, repo string, number int) (int64, error) {
+	return one[int64](ctx, tx, `SELECT i.id FROM issues i JOIN repos r ON r.id = i.repo_id WHERE r.full_name_key = ? AND i.number = ?`, key(repo), number)
+}
+
+// nextNumber is the number a repository's next issue or pull request takes:
+// one counter for both, as the domain's (believed to be GitHub's: numbers
+// are never reused, and no event deletes an issue yet, card 092).
+func nextNumber(ctx context.Context, tx *sql.Tx, repoID int64) (int, error) {
+	return one[int](ctx, tx, `SELECT COALESCE(MAX(number), 0) + 1 FROM issues WHERE repo_id = ?`, repoID)
+}
+
+// insertIssue makes the issues row of a new number, opened by event ev: its
+// ID is ids.Child of the event's sequence, for a plain issue as for a pull
+// request's facet (pull is the pull's ID, or 0).
+func insertIssue(ctx context.Context, tx *sql.Tx, ev eventlog.Event, repoID int64, number int, pull, author int64, title, body string) error {
+	var pullID any
+	if pull != 0 {
+		pullID = pull
+	}
+	return execOne(ctx, tx, `INSERT INTO issues (id, repo_id, number, pull_id, author_id, title, body, state, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`,
+		ids.Child(ev.Seq, 1), repoID, number, pullID, author, title, null(body), ts(ev), ts(ev))
+}
+
+// editIssue changes an issue's title and body (setBody says the body is
+// changed, to body, nil for none); a body edit sets last_edited_at. where is
+// a condition on issues with one argument, arg.
+func editIssue(ctx context.Context, tx *sql.Tx, ev eventlog.Event, where string, arg, title any, setBody bool, body any) error {
+	return execOne(ctx, tx, `UPDATE issues SET title = COALESCE(?, title),
+			body = CASE WHEN ? THEN ? ELSE body END, last_edited_at = CASE WHEN ? THEN ? ELSE last_edited_at END WHERE `+where,
+		title, setBody, body, setBody, ts(ev), arg)
+}
+
+func applyIssueOpened(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueOpened) error {
+	repoID, err := repoIDOf(ctx, tx, p.Repo)
+	if err != nil {
+		return err
+	}
+	author, err := actorIDOf(ctx, tx, ev.Actor)
+	if err != nil {
+		return err
+	}
+	number, err := nextNumber(ctx, tx, repoID)
+	if err != nil {
+		return err
+	}
+	if err := insertIssue(ctx, tx, ev, repoID, number, 0, author, p.Title, p.Body); err != nil {
+		return err
+	}
+	id := ids.Child(ev.Seq, 1)
+	for _, l := range p.Labels {
+		label, err := labelIDOf(ctx, tx, p.Repo, l)
+		if err != nil {
+			return err
+		}
+		if err := execOne(ctx, tx, `INSERT INTO issue_labels (issue_id, label_id, seq) VALUES (?, ?, ?)`, id, label, ev.Seq); err != nil {
+			return err
+		}
+	}
+	for i, u := range p.Assignees {
+		user, err := actorIDOf(ctx, tx, u)
+		if err != nil {
+			return err
+		}
+		if err := execOne(ctx, tx, `INSERT INTO issue_assignees (issue_id, user_id, seq, pos) VALUES (?, ?, ?, ?)`, id, user, ev.Seq, i); err != nil {
+			return err
+		}
+	}
+	if p.Milestone != 0 {
+		return setMilestone(ctx, tx, id, p.Milestone)
+	}
+	return nil
+}
+
+func applyIssueEdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueEdited) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	var title, body any
+	if p.Title != nil {
+		title = *p.Title
+	}
+	if p.Body != nil {
+		body = null(*p.Body)
+	}
+	return editIssue(ctx, tx, ev, `id = ?`, id, title, p.Body != nil, body)
+}
+
+func applyIssueClosed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueClosed) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	closer, err := actorIDOf(ctx, tx, ev.Actor)
+	if err != nil {
+		return err
+	}
+	var dup any
+	if p.DuplicateOf != 0 {
+		dup = p.DuplicateOf
+	}
+	return execOne(ctx, tx, `UPDATE issues SET state = 'closed', state_reason = ?, duplicate_of = ?, closed_at = ?, closed_by_id = ? WHERE id = ?`,
+		string(p.ReasonOrDefault()), dup, ts(ev), closer, id)
+}
+
+// applyIssueReopened opens the issue again: state_reason reopened, and no
+// closer or close time (captured 2026-12-03, issues-rest 065).
+func applyIssueReopened(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueReopened) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE issues SET state = 'open', state_reason = ?, duplicate_of = NULL, closed_at = NULL, closed_by_id = NULL WHERE id = ?`,
+		string(prdomain.Reopened), id)
+}
+
+func applyIssueLabeled(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueLabeled) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	label, err := labelIDOf(ctx, tx, p.Repo, p.Label)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `INSERT INTO issue_labels (issue_id, label_id, seq) VALUES (?, ?, ?)`, id, label, ev.Seq)
+}
+
+func applyIssueUnlabeled(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueUnlabeled) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	label, err := labelIDOf(ctx, tx, p.Repo, p.Label)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `DELETE FROM issue_labels WHERE issue_id = ? AND label_id = ?`, id, label)
+}
+
+func setMilestone(ctx context.Context, tx *sql.Tx, id int64, number int) error {
+	return execOne(ctx, tx, `UPDATE issues SET milestone_id = (SELECT m.id FROM milestones m WHERE m.repo_id = issues.repo_id AND m.number = ?) WHERE id = ?`, number, id)
+}
+
+func applyIssueMilestoned(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueMilestoned) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	return setMilestone(ctx, tx, id, p.Milestone)
+}
+
+func applyIssueDemilestoned(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueDemilestoned) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE issues SET milestone_id = NULL WHERE id = ?`, id)
+}
+
+func applyIssueAssigned(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueAssigned) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	user, err := actorIDOf(ctx, tx, p.User)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `INSERT INTO issue_assignees (issue_id, user_id, seq) VALUES (?, ?, ?)`, id, user, ev.Seq)
+}
+
+func applyIssueUnassigned(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueUnassigned) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	user, err := actorIDOf(ctx, tx, p.User)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `DELETE FROM issue_assignees WHERE issue_id = ? AND user_id = ?`, id, user)
+}
+
+func applyIssueLocked(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueLocked) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE issues SET locked = 1, lock_reason = ? WHERE id = ?`, null(string(p.Reason)), id)
+}
+
+func applyIssueUnlocked(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueUnlocked) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE issues SET locked = 0, lock_reason = NULL WHERE id = ?`, id)
+}

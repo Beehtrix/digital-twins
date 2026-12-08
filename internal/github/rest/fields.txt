@@ -134,11 +134,13 @@ nullable-git-user: name email date
 verification: verified reason payload signature verified_at
 issue-comment: id node_id url body html_url user created_at updated_at issue_url author_association performed_via_github_app reactions minimized
 # An issue comment's `pin` isn't served: GitHub sends none (observed).
-# A pull request read as an issue (issues/get, issues/list-for-repo). Not
-# served: `repository`, `sub_issues_summary`, `parent_issue_url`,
-# `pinned_comment`, `issue_dependencies_summary`, `status` (GitHub sends none
-# of them for a pull request, observed) and body_html/body_text.
-issue: id node_id url repository_url labels_url comments_url events_url html_url number state state_reason title body user labels assignee assignees milestone locked active_lock_reason comments pull_request closed_at created_at updated_at draft closed_by timeline_url type performed_via_github_app author_association reactions issue_field_values
+# An issue (issues/get, issues/list-for-repo): a pull request read as one, or
+# a plain issue. Not served: `repository`, `parent_issue_url` and
+# body_html/body_text. A pull request's has `pull_request` and `draft` and
+# none of `sub_issues_summary`, `issue_dependencies_summary`, `status` or
+# `pinned_comment` (observed); a plain issue's the reverse (captured
+# 2026-12-03, issues-rest).
+issue: id node_id url repository_url labels_url comments_url events_url html_url number state state_reason title body user labels assignee assignees milestone locked active_lock_reason comments pull_request closed_at created_at updated_at draft closed_by timeline_url type performed_via_github_app author_association reactions issue_field_values sub_issues_summary issue_dependencies_summary status pinned_comment
 issue.labels: id node_id url name description color default archived_at archived_by
 issue.pull_request: merged_at diff_url html_url patch_url url
 label: id node_id url name description color default archived_at archived_by
@@ -149,6 +151,14 @@ label: id node_id url name description color default archived_at archived_by
 nullable-integration: id node_id name
 issue-field-value: issue_field_id node_id data_type value
 nullable-issue-comment-minimized: reason
+# A plain issue's (card 089): no sub-issues or dependencies, so zeros; the
+# organisation's default planning status; and no pinned comment, so
+# pinned_comment is null, its schema listed, cut to its id, so the generated
+# type exists (constants.go).
+sub-issues-summary: total completed percent_completed
+issue-dependencies-summary: blocked_by blocking total_blocked_by total_blocking
+issue.status: id name category
+nullable-issue-comment: id
 reaction-rollup: url total_count +1 -1 laugh confused heart hooray eyes rocket
 pull-request-review: id node_id user body state is_copilot_code_review copilot_code_review_effort html_url pull_request_url _links submitted_at commit_id author_association
 pull-request-review._links: html pull_request

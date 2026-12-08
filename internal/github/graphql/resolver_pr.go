@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
@@ -55,6 +56,17 @@ func prArgs(first, last *int, after, before *string, field string) connArgs {
 // the node ID it carries: the repository and the pull request are in it.
 func pullIDOf(nodeID string) (int64, error) {
 	return entityIDOf(nodeID, ids.PullRequest)
+}
+
+// pullIssueIDOf is the database ID of the issue facet of the pull request a
+// model of it holds: what its labels, assignees, comments and reactions hang
+// off (prproj.PullRef.IssueID).
+func pullIssueIDOf(nodeID string) (int64, error) {
+	id, err := pullIDOf(nodeID)
+	if err != nil {
+		return 0, err
+	}
+	return prproj.PullRef{ID: id}.IssueID(), nil
 }
 
 // entityIDOf is the database ID in the node ID of a model, of the kind.
@@ -217,7 +229,7 @@ func (pr pullRequestResolver) ReviewDecision(ctx context.Context, obj *model.Pul
 }
 
 func (pr pullRequestResolver) Labels(ctx context.Context, obj *model.PullRequest, after, before *string, first, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error) {
-	id, err := pullIDOf(obj.ID)
+	id, err := pullIssueIDOf(obj.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -264,7 +276,7 @@ func (pr pullRequestResolver) Commits(ctx context.Context, obj *model.PullReques
 // same direction (captured 2026-12-02, pr-orders, on 100 comments with
 // same-second ties).
 func (pr pullRequestResolver) Comments(ctx context.Context, obj *model.PullRequest, after, before *string, first, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error) {
-	id, err := pullIDOf(obj.ID)
+	id, err := pullIssueIDOf(obj.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -280,7 +292,7 @@ func (pr pullRequestResolver) Comments(ctx context.Context, obj *model.PullReque
 		func(p projection.PageArgs) (projection.Paged[prproj.IssueComment], error) {
 			if q != nil {
 				q.Page = p
-				return pr.r.pulls.PullIssueComments(ctx, v, id, *q)
+				return pr.r.pulls.IssueCommentsOf(ctx, v, id, *q)
 			}
 			return pr.r.pulls.IssueComments(ctx, v, id, p)
 		},
@@ -349,7 +361,7 @@ func (pr pullRequestResolver) ReviewThreads(ctx context.Context, obj *model.Pull
 }
 
 func (pr pullRequestResolver) Assignees(ctx context.Context, obj *model.PullRequest, after, before *string, first, last *int) (*model.UserConnection, error) {
-	id, err := pullIDOf(obj.ID)
+	id, err := pullIssueIDOf(obj.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -375,24 +387,24 @@ func (pr pullRequestResolver) ReviewRequests(ctx context.Context, obj *model.Pul
 }
 
 func (pr pullRequestResolver) Reactions(ctx context.Context, obj *model.PullRequest, after, before *string, content *model.ReactionContent, first, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
-	id, err := pullIDOf(obj.ID)
+	id, err := pullIssueIDOf(obj.ID)
 	if err != nil {
 		return nil, err
 	}
-	return pr.r.reactions(ctx, id, prdomain.OnPullRequest, 0, after, before, content, first, last, orderBy)
+	return pr.r.reactions(ctx, id, prdomain.OnIssue, 0, after, before, content, first, last, orderBy)
 }
 
 func (pr pullRequestResolver) ReactionGroups(ctx context.Context, obj *model.PullRequest) ([]*model.ReactionGroup, error) {
-	id, err := pullIDOf(obj.ID)
+	id, err := pullIssueIDOf(obj.ID)
 	if err != nil {
 		return nil, err
 	}
-	return pr.r.reactionGroups(ctx, id, prdomain.OnPullRequest, 0)
+	return pr.r.reactionGroups(ctx, id, prdomain.OnIssue, 0)
 }
 
 // ---- reactions, shared by the four things that can be reacted to ----
 
-func (r *Resolver) reactions(ctx context.Context, pullID int64, subject prdomain.Subject, subjectID int64, after, before *string, content *model.ReactionContent, first, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
+func (r *Resolver) reactions(ctx context.Context, issueID int64, subject prdomain.Subject, subjectID int64, after, before *string, content *model.ReactionContent, first, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
 	q := prproj.ReactionQuery{}
 	if content != nil {
 		c, err := reactionContentOf(*content)
@@ -410,7 +422,7 @@ func (r *Resolver) reactions(ctx context.Context, pullID int64, subject prdomain
 	return serveConn(ctx, prArgs(first, last, after, before, "reactions"), false,
 		func(p projection.PageArgs) (projection.Paged[prproj.Reaction], error) {
 			q.Page = p
-			return r.pulls.Reactions(ctx, v, pullID, subject, subjectID, q)
+			return r.pulls.Reactions(ctx, v, issueID, subject, subjectID, q)
 		},
 		connModel[prproj.Reaction, model.Reaction, model.ReactionEdge, model.ReactionConnection]{
 			node: reactionModel,
@@ -421,8 +433,8 @@ func (r *Resolver) reactions(ctx context.Context, pullID int64, subject prdomain
 		})
 }
 
-func (r *Resolver) reactionGroups(ctx context.Context, pullID int64, subject prdomain.Subject, subjectID int64) ([]*model.ReactionGroup, error) {
-	groups, err := r.pulls.ReactionGroups(ctx, viewerOf(ctx), pullID, subject, subjectID)
+func (r *Resolver) reactionGroups(ctx context.Context, issueID int64, subject prdomain.Subject, subjectID int64) ([]*model.ReactionGroup, error) {
+	groups, err := r.pulls.ReactionGroups(ctx, viewerOf(ctx), issueID, subject, subjectID)
 	if err != nil {
 		return nil, fail(err, "Could not resolve to a PullRequest.")
 	}
@@ -480,7 +492,10 @@ func (ic issueCommentResolver) PullRequest(ctx context.Context, obj *model.Issue
 	if err != nil {
 		return nil, err
 	}
-	return ic.r.pullByID(ctx, c.PullRef.ID)
+	if !c.IsPull() {
+		return nil, nil //nolint:nilnil // null: a comment on a plain issue has no pull request
+	}
+	return ic.r.pullByID(ctx, c.PullID)
 }
 
 func (ic issueCommentResolver) Reactions(ctx context.Context, obj *model.IssueComment, after, before *string, content *model.ReactionContent, first, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
@@ -488,7 +503,7 @@ func (ic issueCommentResolver) Reactions(ctx context.Context, obj *model.IssueCo
 	if err != nil {
 		return nil, err
 	}
-	return ic.r.reactions(ctx, c.PullRef.ID, prdomain.OnIssueComment, c.ID, after, before, content, first, last, orderBy)
+	return ic.r.reactions(ctx, c.IssueRef.ID, prdomain.OnIssueComment, c.ID, after, before, content, first, last, orderBy)
 }
 
 func (ic issueCommentResolver) ReactionGroups(ctx context.Context, obj *model.IssueComment) ([]*model.ReactionGroup, error) {
@@ -496,7 +511,7 @@ func (ic issueCommentResolver) ReactionGroups(ctx context.Context, obj *model.Is
 	if err != nil {
 		return nil, err
 	}
-	return ic.r.reactionGroups(ctx, c.PullRef.ID, prdomain.OnIssueComment, c.ID)
+	return ic.r.reactionGroups(ctx, c.IssueRef.ID, prdomain.OnIssueComment, c.ID)
 }
 
 // ---- reviews ----
@@ -553,7 +568,7 @@ func (rr reviewResolver) Reactions(ctx context.Context, obj *model.PullRequestRe
 	if err != nil {
 		return nil, err
 	}
-	return rr.r.reactions(ctx, rv.PullRef.ID, prdomain.OnReview, rv.ID, after, before, content, first, last, orderBy)
+	return rr.r.reactions(ctx, rv.IssueID(), prdomain.OnReview, rv.ID, after, before, content, first, last, orderBy)
 }
 
 func (rr reviewResolver) ReactionGroups(ctx context.Context, obj *model.PullRequestReview) ([]*model.ReactionGroup, error) {
@@ -561,7 +576,7 @@ func (rr reviewResolver) ReactionGroups(ctx context.Context, obj *model.PullRequ
 	if err != nil {
 		return nil, err
 	}
-	return rr.r.reactionGroups(ctx, rv.PullRef.ID, prdomain.OnReview, rv.ID)
+	return rr.r.reactionGroups(ctx, rv.IssueID(), prdomain.OnReview, rv.ID)
 }
 
 // ---- threads ----
@@ -686,7 +701,7 @@ func (cr reviewCommentResolver) Reactions(ctx context.Context, obj *model.PullRe
 	if err != nil {
 		return nil, err
 	}
-	return cr.r.reactions(ctx, c.PullRef.ID, prdomain.OnReviewComment, c.ID, after, before, content, first, last, orderBy)
+	return cr.r.reactions(ctx, c.IssueID(), prdomain.OnReviewComment, c.ID, after, before, content, first, last, orderBy)
 }
 
 func (cr reviewCommentResolver) ReactionGroups(ctx context.Context, obj *model.PullRequestReviewComment) ([]*model.ReactionGroup, error) {
@@ -694,7 +709,7 @@ func (cr reviewCommentResolver) ReactionGroups(ctx context.Context, obj *model.P
 	if err != nil {
 		return nil, err
 	}
-	return cr.r.reactionGroups(ctx, c.PullRef.ID, prdomain.OnReviewComment, c.ID)
+	return cr.r.reactionGroups(ctx, c.IssueID(), prdomain.OnReviewComment, c.ID)
 }
 
 // ---- commits ----
@@ -844,6 +859,12 @@ func (r *Resolver) lookupPullNode(ctx context.Context, kind ids.Kind, n int64) (
 		c, err := r.pulls.IssueCommentByID(ctx, v, n)
 		if err != nil {
 			return nil, 0, fmt.Errorf("issue comment: %w", err)
+		}
+		if g := auth.CredentialFrom(ctx).Installation; !c.IsPull() && g != nil && g.Permissions["issues"] == "" {
+			// A plain issue's comment, to a token whose pull_requests=read
+			// covers only pull requests' (believed, as REST's
+			// plainIssuesHidden; docs/domain-issues.md#visibility).
+			return nil, 0, fmt.Errorf("issue comment: %w", prproj.ErrNotFound)
 		}
 		return issueCommentModel(c), c.RepoID, nil
 	}

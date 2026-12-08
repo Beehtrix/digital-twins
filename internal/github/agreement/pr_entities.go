@@ -147,8 +147,10 @@ var issueOnlyREST = []reasoned{
 	{"type", "documented constant: no issue types"},
 	{"issue_field_values", "documented constant: no issue fields"},
 	{"performed_via_github_app", "documented constant: no App opens pull requests"},
-	{"sub_issues_summary", "REST-only: a pull request has no sub-issues"},
-	{"issue_dependencies_summary", "REST-only: a pull request has no dependencies"},
+	{"sub_issues_summary", "a plain issue's (card 089), left out with it (plainIssuesRESTOnly): a pull request has none"},
+	{"issue_dependencies_summary", "a plain issue's, left out with it: a pull request has none"},
+	{"status", "a plain issue's, left out with it: a pull request has none"},
+	{"pinned_comment", "a plain issue's, left out with it: a pull request has none"},
 	{"timeline_url", "an API URL"},
 }
 
@@ -317,6 +319,29 @@ var reviewRequestCols = []column{
 // issueDifferences are an issue view's: GraphQL's MERGED is REST's closed,
 // and a body null on REST is "" on GraphQL.
 var issueDifferences = []difference{mergedIsClosed, bodyNullIsEmpty}
+
+// plainIssuesRESTOnly drops what REST's repository lists have of plain
+// issues (card 089): the issues themselves (an I_ node ID) and their
+// comments (a web URL under /issues/), which GraphQL's pullRequests, the
+// lists compared with, can't have. Cards 091 to 093 compare plain issues
+// against GraphQL's issues.
+var plainIssuesRESTOnly = difference{
+	reason: "REST's issue and issue comment lists have plain issues' too; GraphQL's pullRequests has only pull requests (plain issues on GraphQL: card 093).",
+	reconcile: func(_ situation, rest, _ *result) bool {
+		kept := rest.rows[:0:0]
+		for _, r := range rest.rows {
+			id, _ := r["node_id"].(string)
+			web, _ := r["html_url"].(string)
+			if strings.HasPrefix(id, "I_") || strings.Contains(web, "/issues/") {
+				continue
+			}
+			kept = append(kept, r)
+		}
+		dropped := len(kept) != len(rest.rows)
+		rest.rows = kept
+		return dropped
+	},
+}
 
 // pullDifferences are the pull request's declared differences.
 var pullDifferences = []difference{mergedIsClosed, bodyNullIsEmpty, crossRepository, testMergeSHA}
@@ -643,8 +668,8 @@ func issueEntities() []entity {
 		{
 			name: "repository issues", ops: []string{"issues/list-for-repo"}, nodeType: "PullRequest",
 			columns: issueCols, restOnly: issueOnlyREST, subjects: repos,
-			// REST's default is open issues, newest first; every issue in
-			// the twin is a pull request.
+			// REST's default is open issues, newest first; its plain
+			// issues are left out (plainIssuesRESTOnly).
 			variants: []variant{
 				{name: "REST's default (open, newest first)", rest: "", gql: "states: [OPEN], orderBy: {field: CREATED_AT, direction: DESC}"},
 				{name: "every state, oldest first", rest: "state=all&direction=asc"},
@@ -658,7 +683,7 @@ func issueEntities() []entity {
 			graphql: func(c *client, v world.Viewer, s string, vr variant) result {
 				return gqlMany(c, v, connection{root: gqlRepoRoot(s), field: "pullRequests", args: vr.gql}, issueCols)
 			},
-			differences: issueDifferences,
+			differences: append([]difference{plainIssuesRESTOnly}, issueDifferences...),
 		},
 	}
 }

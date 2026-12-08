@@ -12,7 +12,7 @@ import (
 )
 
 func applyIssueCommentPosted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueCommentPosted) error {
-	pull, err := pullIDOf(ctx, tx, p.Repo, p.Number)
+	issue, err := issueIDOf(ctx, tx, p.Repo, p.Number)
 	if err != nil {
 		return err
 	}
@@ -20,8 +20,8 @@ func applyIssueCommentPosted(ctx context.Context, tx *sql.Tx, ev eventlog.Event,
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `INSERT INTO issue_comments (id, pull_id, author_id, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		ev.Seq, pull, author, p.Body, ts(ev), ts(ev))
+	return execOne(ctx, tx, `INSERT INTO issue_comments (id, issue_id, author_id, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		ev.Seq, issue, author, p.Body, ts(ev), ts(ev))
 }
 
 // applyIssueCommentEdited changes the body; the comment's updated_at is
@@ -238,7 +238,7 @@ func deleteEmptiedReview(ctx context.Context, tx *sql.Tx, review int64) error {
 }
 
 func applyReactionAdded(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.ReactionAdded) error {
-	pull, err := pullIDOf(ctx, tx, p.Repo, p.Number)
+	issue, err := issueIDOf(ctx, tx, p.Repo, p.Number)
 	if err != nil {
 		return err
 	}
@@ -246,12 +246,12 @@ func applyReactionAdded(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p pr
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `INSERT INTO reactions (id, pull_id, subject, subject_id, user_id, content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		ev.Seq, pull, string(p.Subject), p.ID, user, string(p.Content), ts(ev))
+	return execOne(ctx, tx, `INSERT INTO reactions (id, issue_id, subject, subject_id, user_id, content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		ev.Seq, issue, string(p.Subject), p.ID, user, string(p.Content), ts(ev))
 }
 
 func applyReactionRemoved(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.ReactionRemoved) error {
-	pull, err := pullIDOf(ctx, tx, p.Repo, p.Number)
+	issue, err := issueIDOf(ctx, tx, p.Repo, p.Number)
 	if err != nil {
 		return err
 	}
@@ -259,6 +259,6 @@ func applyReactionRemoved(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p 
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `DELETE FROM reactions WHERE pull_id = ? AND subject = ? AND subject_id = ? AND user_id = ? AND content = ?`,
-		pull, string(p.Subject), p.ID, user, string(p.Content))
+	return execOne(ctx, tx, `DELETE FROM reactions WHERE issue_id = ? AND subject = ? AND subject_id = ? AND user_id = ? AND content = ?`,
+		issue, string(p.Subject), p.ID, user, string(p.Content))
 }

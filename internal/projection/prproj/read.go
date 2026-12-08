@@ -246,25 +246,27 @@ type PullQuery struct {
 
 // pullColumns is the pulls row a read takes, in scanPull's order, from a query
 // on pulls p, repos r and the repository's owner o.
-const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, p.author_id, p.title, p.body, p.state,
-	p.is_draft, p.locked, p.lock_reason, p.base_branch, p.head_branch, ` + shownHeadSHA + `, p.base_sha,
-	p.merge_commit_sha, p.merged_by_id, p.milestone_id, p.created_at, ` + pullUpdatedAt + `, p.closed_at, p.merged_at,
-	` + shownCounts + `, p.comment_count, p.review_count, p.review_comment_count,
-	p.total_comment_count, p.closed_by_id, p.last_edited_at, COALESCE(p.review_decision, ''),
+const pullColumns = `p.id, p.repo_id, o.login || '/' || r.name, p.number, i.author_id, i.title, i.body, i.state,
+	p.is_draft, i.locked, i.lock_reason, p.base_branch, p.head_branch, ` + shownHeadSHA + `, p.base_sha,
+	p.merge_commit_sha, p.merged_by_id, i.milestone_id, i.created_at, ` + pullUpdatedAt + `, i.closed_at, p.merged_at,
+	` + shownCounts + `, i.comment_count, p.review_count, p.review_comment_count,
+	i.total_comment_count, i.closed_by_id, i.last_edited_at, COALESCE(p.review_decision, ''),
 	` + shownConflicting + `,
 	` + shownMergeSHA + `,
 	EXISTS (SELECT 1 FROM review_rules rr WHERE rr.repo_id = p.repo_id AND rr.branch = p.base_branch AND rr.required_approvals > 0),
 	p.head_repo_id, p.head_owner_id, p.head_repo_id IS NOT p.repo_id, p.maintainer_can_modify`
 
-// pullUpdatedAt is a pull request's updatedAt as read at the clock's now: a
-// pending (delayed) bump once the clock has reached it, else the last one
-// (bump.go). Lists ordered by updated sort on it too, so for a delayed bump's
-// window they sort and build cursors on the stale value, as GitHub's do.
-const pullUpdatedAt = `(CASE WHEN p.pending_visible_at <= ` + projection.ReadNow + ` THEN p.pending_updated_at ELSE p.updated_at END)`
+// pullUpdatedAt is an issue's (i) updatedAt, a pull request's included, as
+// read at the clock's now: a pending (delayed) bump once the clock has
+// reached it, else the last one (bump.go). Lists ordered by updated sort on
+// it too, so for a delayed bump's window they sort and build cursors on the
+// stale value, as GitHub's do.
+const pullUpdatedAt = `(CASE WHEN i.pending_visible_at <= ` + projection.ReadNow + ` THEN i.pending_updated_at ELSE i.updated_at END)`
 
-// pullFrom joins a viewer to the pull requests of the repositories they may
-// see. It has one bind argument, orgproj.ViewerKey.
-const pullFrom = `FROM pulls p JOIN repos r ON r.id = p.repo_id JOIN actors o ON o.id = r.owner_id` + orgproj.ViewerJoin
+// pullFrom joins a viewer to the pull requests (p, with their issues i) of
+// the repositories they may see. It has one bind argument,
+// orgproj.AccessKey.
+const pullFrom = `FROM pulls p JOIN issues i ON i.pull_id = p.id JOIN repos r ON r.id = p.repo_id JOIN actors o ON o.id = r.owner_id` + orgproj.ViewerJoin
 
 // pullRow is a pulls row before its relations are read.
 type pullRow struct {
@@ -433,7 +435,7 @@ func (e *env) pull(ctx context.Context, x pullRow) (Pull, error) {
 		return Pull{}, err
 	}
 	if x.milestoneID.Valid {
-		if p.Milestone, err = e.milestone(ctx, p.PullRef, x.milestoneID.Int64); err != nil {
+		if p.Milestone, err = e.milestone(ctx, p.Issue(), x.milestoneID.Int64); err != nil {
 			return Pull{}, err
 		}
 	}
@@ -530,8 +532,12 @@ func (r *Reader) onePull(ctx context.Context, v Viewer, cond, what string, args 
 	if err != nil {
 		return Pull{}, err
 	}
+	return e.onePull(ctx, cond, what, args...)
+}
+
+func (e *env) onePull(ctx context.Context, cond, what string, args ...any) (Pull, error) {
 	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (pullRow, error) { return scanPull(rows.Scan) },
-		`SELECT `+pullColumns+` `+pullFrom+` WHERE `+orgproj.RepoVisible+` AND `+cond, append([]any{orgproj.AccessKey(ctx, v)}, args...)...)
+		`SELECT `+pullColumns+` `+pullFrom+` WHERE `+orgproj.RepoVisible+` AND `+cond, append([]any{orgproj.AccessKey(ctx, e.v)}, args...)...)
 	if err != nil {
 		return Pull{}, err
 	}
@@ -548,7 +554,7 @@ func (q PullQuery) filters() (conds []string, args []any) {
 		for _, s := range q.States {
 			args = append(args, string(s))
 		}
-		conds = append(conds, `p.state IN (`+placeholders(len(q.States))+`)`)
+		conds = append(conds, `i.state IN (`+placeholders(len(q.States))+`)`)
 	}
 	switch {
 	case q.Labels == nil:
@@ -558,7 +564,7 @@ func (q PullQuery) filters() (conds []string, args []any) {
 		for _, l := range q.Labels {
 			args = append(args, strings.ToLower(l))
 		}
-		conds = append(conds, `EXISTS (SELECT 1 FROM pull_labels pl JOIN labels l ON l.id = pl.label_id WHERE pl.pull_id = p.id AND l.name_key IN (`+placeholders(len(q.Labels))+`))`)
+		conds = append(conds, `EXISTS (SELECT 1 FROM issue_labels il JOIN labels l ON l.id = il.label_id WHERE il.issue_id = i.id AND l.name_key IN (`+placeholders(len(q.Labels))+`))`)
 	}
 	if q.Base != "" {
 		conds, args = append(conds, `p.base_branch = ?`), append(args, q.Base)
@@ -573,33 +579,35 @@ func (q PullQuery) filters() (conds []string, args []any) {
 	return append(conds, c...), append(args, a...)
 }
 
-// issueFilters are the conditions only REST's issue list sets (card 026).
+// issueFilters are the conditions only REST's issue list sets (card 026),
+// on an issue i: they serve the pull request listing and the issue listing
+// alike.
 func (q PullQuery) issueFilters() (conds []string, args []any) {
 	for _, l := range q.AllLabels {
-		conds = append(conds, `EXISTS (SELECT 1 FROM pull_labels pl JOIN labels l ON l.id = pl.label_id WHERE pl.pull_id = p.id AND l.name_key = ?)`)
+		conds = append(conds, `EXISTS (SELECT 1 FROM issue_labels il JOIN labels l ON l.id = il.label_id WHERE il.issue_id = i.id AND l.name_key = ?)`)
 		args = append(args, strings.ToLower(l))
 	}
 	if q.Creator != "" {
-		conds, args = append(conds, `p.author_id IN (SELECT id FROM actors WHERE login_key = ?)`), append(args, key(q.Creator))
+		conds, args = append(conds, `i.author_id IN (SELECT id FROM actors WHERE login_key = ?)`), append(args, key(q.Creator))
 	}
 	switch q.Assignee {
 	case "":
 	case FilterNone:
-		conds = append(conds, `NOT EXISTS (SELECT 1 FROM pull_assignees pa WHERE pa.pull_id = p.id)`)
+		conds = append(conds, `NOT EXISTS (SELECT 1 FROM issue_assignees ia WHERE ia.issue_id = i.id)`)
 	case FilterAny:
-		conds = append(conds, `EXISTS (SELECT 1 FROM pull_assignees pa WHERE pa.pull_id = p.id)`)
+		conds = append(conds, `EXISTS (SELECT 1 FROM issue_assignees ia WHERE ia.issue_id = i.id)`)
 	default:
-		conds = append(conds, `EXISTS (SELECT 1 FROM pull_assignees pa JOIN actors a ON a.id = pa.user_id WHERE pa.pull_id = p.id AND a.login_key = ?)`)
+		conds = append(conds, `EXISTS (SELECT 1 FROM issue_assignees ia JOIN actors a ON a.id = ia.user_id WHERE ia.issue_id = i.id AND a.login_key = ?)`)
 		args = append(args, key(q.Assignee))
 	}
 	switch q.Milestone {
 	case "":
 	case FilterNone:
-		conds = append(conds, `p.milestone_id IS NULL`)
+		conds = append(conds, `i.milestone_id IS NULL`)
 	case FilterAny:
-		conds = append(conds, `p.milestone_id IS NOT NULL`)
+		conds = append(conds, `i.milestone_id IS NOT NULL`)
 	default:
-		conds = append(conds, `p.milestone_id IN (SELECT id FROM milestones m WHERE m.repo_id = p.repo_id AND m.number = ?)`)
+		conds = append(conds, `i.milestone_id IN (SELECT id FROM milestones m WHERE m.repo_id = i.repo_id AND m.number = ?)`)
 		args = append(args, q.Milestone)
 	}
 	if q.Since != nil {
@@ -640,14 +648,14 @@ func (r *Reader) Pulls(ctx context.Context, v Viewer, repo string, q PullQuery) 
 	switch q.Sort {
 	case SortID:
 	case SortCreated:
-		spec.Key, spec.CheckKey = "p.created_at", isTimestamp
+		spec.Key, spec.CheckKey = "i.created_at", isTimestamp
 	case SortUpdated:
 		spec.Key, spec.CheckKey = pullUpdatedAt, isTimestamp
 	case SortComments:
 		// Zero-padded, so the count sorts as text as it does as a number.
-		spec.Key, spec.CheckKey = `printf('%010d', p.total_comment_count)`, isCount
+		spec.Key, spec.CheckKey = `printf('%010d', i.total_comment_count)`, isCount
 	case SortIssueComments:
-		spec.Key, spec.CheckKey = `printf('%010d', p.comment_count)`, isCount
+		spec.Key, spec.CheckKey = `printf('%010d', i.comment_count)`, isCount
 	default:
 		return projection.Paged[Pull]{}, fmt.Errorf("%w: %q", orgproj.ErrSort, q.Sort)
 	}

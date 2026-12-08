@@ -40,7 +40,7 @@ func (p ReviewStarted) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if err := a.canComment(pr, ev); err != nil {
+	if err := a.canComment(pr.issue, ev); err != nil {
 		return err
 	}
 	if id, ok := pr.pendingOf(ev.Actor); ok {

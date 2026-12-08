@@ -13,6 +13,12 @@
 // pull requests are made of, held in a gitmodel.Store per repository so a
 // push, a merge base and a merge are the same code the projection runs.
 //
+// Plain issues live here too (card 089, docs/domain-issues.md): an issue is
+// a number of a repository, a plain issue or a pull request's issue facet,
+// and the two share the repository's number counter and the facet events
+// (issue_labeled, issue_locked, comments, reactions). events_issue.go has
+// the issue's own events; a later card adds its in a file of its own.
+//
 // # Identifiers
 //
 // Events refer to repositories by "owner/name", pull requests by their number

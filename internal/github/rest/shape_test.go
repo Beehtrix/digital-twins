@@ -70,17 +70,18 @@ func TestConstantsInBodies(t *testing.T) {
 	}
 }
 
-// open_issues is not a constant: GitHub counts open pull requests in it. In the
-// base world acme/api has four open (#3, #4, #7 and #11), acme/ops two, and so
-// on, each read by someone who can see it.
+// open_issues is not a constant: GitHub counts open issues in it, plain issues
+// and pull requests. In the base world acme/api has five open (pull requests
+// #3, #4, #7 and #11, and plain issue #14), acme/ops two (its plain issue #4
+// is closed), and so on, each read by someone who can see it.
 func TestOpenIssuesCountOpenPullRequests(t *testing.T) {
 	f := newBase(t)
 	for _, c := range []struct {
 		viewer, repo string
 		want         float64
 	}{
-		{"owen", "acme/api", 4}, {"owen", "acme/ops", 2}, {"owen", "acme/billing", 1},
-		{"frank", "frank/dotfiles", 0}, {"frank", "frank/notes", 1}, {anon, "acme/api", 4},
+		{"owen", "acme/api", 5}, {"owen", "acme/ops", 2}, {"owen", "acme/billing", 1},
+		{"frank", "frank/dotfiles", 0}, {"frank", "frank/notes", 1}, {anon, "acme/api", 5},
 	} {
 		r := f.get(c.viewer, "/repos/"+c.repo).object(t)
 		if r["open_issues_count"] != c.want || r["open_issues"] != c.want {

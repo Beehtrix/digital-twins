@@ -47,7 +47,12 @@ const (
 // "Identifiers"): [0, repositoryID, ID] for all but Reaction, PullRequestCommit
 // and Commit, which have their own.
 const (
-	PullRequest       Kind = "PR"
+	PullRequest Kind = "PR"
+	// Issue is a plain issue's: [0, repositoryID, issueID] (captured
+	// 2026-12-02, new-repos: I_kwDOWDolhs8AAAABkYl7zQ is issue 6736673741 of
+	// repository 1480205702). A pull request's issue facet has the pull
+	// request's node ID instead.
+	Issue             Kind = "I"
 	PullRequestReview Kind = "PRR"
 	ReviewComment     Kind = "PRRC"
 	ReviewThread      Kind = "PRRT"

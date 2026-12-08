@@ -117,7 +117,7 @@ func TestReviewDecisionUnderARule(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("after the push: %q, want %q", got, want)
 	}
-	pushedAt := s.tw.pull(`p.updated_at`)
+	pushedAt := s.tw.pull(`i.updated_at`)
 	stale := s.tw.strings(`SELECT updated_at || ' ' || submitted_at FROM reviews WHERE id = ?`, carolApproval.ID())
 	if len(stale) != 1 || stale[0][:len(pushedAt)] != pushedAt || stale[0][len(pushedAt)+1:] == pushedAt {
 		t.Errorf("the stale approval's updated and submitted times %q, want updated at the push (%s) and submitted before", stale, pushedAt)

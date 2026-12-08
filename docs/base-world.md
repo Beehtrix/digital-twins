@@ -91,7 +91,7 @@ seed, err := w.JSONL()
 - **Time is a cursor.** It starts at the time given to `New`, advances one second per event (`Step(0)` for same-second ties), and `At` and `Wait` move it. The log refuses a backwards move. There is no clock, so a story dated in the future is recorded: scheduling happens when a seed is loaded under a clock.
 - **Actors default to the right person**: a user as themselves, an organisation's steps as its owner (`By` changes it), an App's token as the harness. `Do(actor, payload)` appends any event as any actor, which is how causes without a method of their own are written.
 
-The pull request domain adds handles the same way, told with `w.Repo("acme/api")` (see [pull requests](#pull-requests)), and its domain is in `domains.All` (`internal/domains`), the one list the twin and the builder both use.
+The pull request domain adds handles the same way, told with `w.Repo("acme/api")` (see [pull requests](#pull-requests)): `OpenPR` and `PR(n)`, and for issues `OpenIssue(author, title)` (staged like a creation: `Body`, `WithLabels`, `WithAssignees`, `InMilestone`) and `Issue(n).By(actor)`, whose facet methods (`Label`, `Milestone`, `Assign`, `Lock`, `Comment`, `React` and their opposites) work on a plain issue or a pull request alike, with `Edit`, `Close(reason)`, `CloseAsDuplicate` and `Reopen` for a plain issue ([issues](domain-issues.md)), and its domain is in `domains.All` (`internal/domains`), the one list the twin and the builder both use.
 
 ## Pull requests
 
@@ -122,7 +122,19 @@ Every repository has GitHub's ten default labels (`bug` among them); `acme/api` 
 | `frank/dotfiles#1` Add a fish config | frank | merged (squash) 06-02 | A user-owned public repository; erin comments and reacts |
 | `frank/notes#1` Meeting notes (April) | frank | open | A user-owned private repository; alice (a direct grant) approves |
 
-So later cards can say "acme/api#5" (closed, rejected), "acme/api#3" (the busy open one), "acme/api#9" (dismissed review), "acme/billing#1" (an outside collaborator, a private repository, an unresolved thread). `TestBasePullRequestCast` and `TestBaseWorldCoversWhatItPromises` in `internal/projection/prproj` pin the table and the variety above. `acme/api` has four open pull requests, so REST's `open_issues` reads 4.
+So later cards can say "acme/api#5" (closed, rejected), "acme/api#3" (the busy open one), "acme/api#9" (dismissed review), "acme/billing#1" (an outside collaborator, a private repository, an unresolved thread). `TestBasePullRequestCast` and `TestBaseWorldCoversWhatItPromises` in `internal/projection/prproj` pin the table and the variety above.
+
+### Plain issues
+
+Three plain issues (card 089, [`issues.go`](../internal/world/issues.go)), told among the last pull requests. Issues and pull requests share each repository's numbers, so each takes the number after its repository's last pull request, and no pull request's number moved.
+
+| Issue | Author | State | What it is for |
+| --- | --- | --- | --- |
+| `acme/api#13` The health check answers 405 to HEAD | erin | closed (completed) 05-20, by bob | A non-member's issue on a public repository: bob comments, alice labels it `bug`, assigns bob and puts it in `v1.1`, erin reacts |
+| `acme/api#14` Document the rate limits | dana | open | A base-read member's question, labelled `docs` by mia (maintain), unassigned |
+| `acme/ops#4` Renew the staging certificate by hand | tom | closed (not planned) 05-28 | A triager's issue in the private repository, which erin and anonymous never see; alice comments |
+
+`acme/api` has four open pull requests and one open plain issue, so REST's `open_issues` reads 5.
 
 ## Boundary stories
 

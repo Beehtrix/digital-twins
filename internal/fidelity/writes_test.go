@@ -23,8 +23,8 @@ import (
 // locking and unlocking a conversation. Nothing depends on a lock, so the lab
 // can leave it out without breaking another act.
 var lockEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // a test table, never changed
-	"issues/lock":   {prdomain.TypePRLocked},
-	"issues/unlock": {prdomain.TypePRUnlocked},
+	"issues/lock":   {prdomain.TypeIssueLocked},
+	"issues/unlock": {prdomain.TypeIssueUnlocked},
 }
 
 var lockPath = regexp.MustCompile(`^/repos/([^/]+/[^/]+)/issues/(\d+)/lock$`)
@@ -46,9 +46,9 @@ func lockStub(next http.Handler) http.Handler {
 			Reason prdomain.LockReason `json:"lock_reason"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		typ, payload := prdomain.TypePRUnlocked, any(prdomain.PRUnlocked{Repo: m[1], Number: number})
+		typ, payload := prdomain.TypeIssueUnlocked, any(prdomain.IssueUnlocked{Repo: m[1], Number: number})
 		if r.Method == http.MethodPut {
-			typ, payload = prdomain.TypePRLocked, prdomain.PRLocked{Repo: m[1], Number: number, Reason: in.Reason}
+			typ, payload = prdomain.TypeIssueLocked, prdomain.IssueLocked{Repo: m[1], Number: number, Reason: in.Reason}
 		}
 		body, err := json.Marshal(map[string]any{"actor": actor, "type": typ, "payload": payload})
 		if err != nil {

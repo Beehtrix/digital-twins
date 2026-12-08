@@ -13,12 +13,10 @@ const (
 
 // newRepos is captures/20261202T040356Z-new-repos: admin creates a public
 // empty repository and a private auto_init one, pushes a first commit to the
-// empty one, labels an issue in the other and deletes the labels, then
-// deletes both repositories. GitHub gives each its default labels, as the
-// twin does.
-//
-// Left out: the twin has no issues but pull requests (card 089),
-// so issue #1 (04:04:45) is, and with it the labels' effect on it.
+// empty one, opens an issue in the other with two labels and deletes the
+// labels, then deletes both repositories. GitHub gives each its default
+// labels, as the twin does. Issue #1 is a plain issue (card 089), opened at
+// its created_at (04:04:45) with the labels the POST sent, in its order.
 func newRepos() []act {
 	return []act{
 		// At the 201's Date, where the replay sends the create (card 072);
@@ -35,6 +33,9 @@ func newRepos() []act {
 			contentsPush(w, CapEmpty, Admin, "main", "", "First", "README.md", "hi\n", dec2(4, 4, 36))
 		}},
 		{dec2(4, 4, 44), func(w *story.World) { w.Repo(CapInit).By(Admin).Label("capture", "123456", "A capture label") }},
+		{dec2(4, 4, 45), func(w *story.World) {
+			w.Repo(CapInit).By(Admin).OpenIssue(Admin, "Capture: labelled").WithLabels("capture", "bug").Number()
+		}},
 		{dec2(4, 4, 48), func(w *story.World) { w.Repo(CapInit).By(Admin).DeleteLabel("capture") }},
 		{dec2(4, 4, 50), func(w *story.World) { w.Repo(CapInit).By(Admin).DeleteLabel("bug") }},
 		{dec2(4, 4, 53), func(w *story.World) { w.Repo(CapEmpty).By(Admin).Delete() }},

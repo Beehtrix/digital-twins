@@ -24,13 +24,14 @@ func TestRepositoryComments(t *testing.T) {
 	r, _ := reader(t)
 	ctx := t.Context()
 	owen := prproj.Viewer(world.Owner)
-	pulls, err := r.Pulls(ctx, owen, world.RepoAPI, prproj.PullQuery{Page: everything()})
+	// Every issue's comments, plain issues' and pull requests'.
+	issues, err := r.Issues(ctx, owen, world.RepoAPI, prproj.PullQuery{Page: everything()})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var want []int64
-	for _, p := range pulls.Items {
-		cs, err := r.PullIssueComments(ctx, owen, p.ID, prproj.CommentQuery{Page: everything()})
+	for _, is := range issues.Items {
+		cs, err := r.IssueCommentsOf(ctx, owen, is.ID, prproj.CommentQuery{Page: everything()})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -173,12 +174,13 @@ func TestRESTChildFields(t *testing.T) {
 		}
 	}
 
-	// A milestone counts its pull requests by state, merged as closed.
+	// A milestone counts its issues by state, plain issues and pull
+	// requests, merged as closed.
 	m := mustPull(t, r, owen, world.RepoAPI, 3).Milestone
 	if m == nil {
 		t.Fatal("acme/api#3 has a milestone (base world)")
 	}
-	all, err := r.Pulls(ctx, owen, world.RepoAPI, prproj.PullQuery{Page: everything()})
+	all, err := r.Issues(ctx, owen, world.RepoAPI, prproj.PullQuery{Page: everything()})
 	if err != nil {
 		t.Fatal(err)
 	}

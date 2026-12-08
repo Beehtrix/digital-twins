@@ -35,6 +35,10 @@ type CommentQuery struct {
 	// Since keeps comments updated at or after it (observed: inclusive, on
 	// updated_at, compared to the second's fraction), if set.
 	Since *time.Time
+	// PullsOnly keeps the comments of pull requests and leaves out plain
+	// issues': what an installation token without issues=read reads (card
+	// 089).
+	PullsOnly bool
 	// byCreated is GraphQL's [createdAt, id] keyset, for the reads card 018
 	// made; REST's created order is by ID.
 	byCreated bool
@@ -73,30 +77,31 @@ func (q CommentQuery) where(sc commentScope) ([]string, []any) {
 	if q.Since != nil {
 		conds, args = append(conds, `c.updated_at >= ?`), append(args, q.sinceArg())
 	}
+	if q.PullsOnly {
+		conds = append(conds, `EXISTS (SELECT 1 FROM issues pi WHERE pi.id = c.issue_id AND pi.pull_id IS NOT NULL)`)
+	}
 	return conds, args
 }
 
-// PullIssueComments lists a pull request's issue comments as REST's
-// /issues/{n}/comments does: by ID, ascending, with since.
-func (r *Reader) PullIssueComments(ctx context.Context, v Viewer, pullID int64, q CommentQuery) (projection.Paged[IssueComment], error) {
+// IssueCommentsOf lists an issue's comments (by issue ID: a plain issue or a
+// pull request's) as REST's /issues/{n}/comments does: by ID, ascending, with
+// since.
+func (r *Reader) IssueCommentsOf(ctx context.Context, v Viewer, issueID int64, q CommentQuery) (projection.Paged[IssueComment], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
 		return projection.Paged[IssueComment]{}, err
 	}
-	ref, err := e.requirePull(ctx, pullID)
+	ref, err := e.requireIssue(ctx, issueID)
 	if err != nil {
 		return projection.Paged[IssueComment]{}, err
 	}
-	return e.issueCommentsIn(ctx, commentScope{
-		repoID: ref.RepoID, cond: `c.pull_id = ?`, args: []any{pullID},
-		ref: func(int64) (PullRef, error) { return ref, nil },
-	}, q)
+	return e.issueCommentsIn(ctx, commentScope{repoID: ref.RepoID, cond: `c.issue_id = ?`, args: []any{issueID}},
+		func(int64) (IssueRef, error) { return ref, nil }, q)
 }
 
-// RepoIssueComments lists the issue comments of every pull request of the
-// repository "owner/name" (the twin has no issues, so these are all of the
-// repository's issue comments), as REST's /issues/comments does. An unknown or
-// hidden repository is ErrNotFound.
+// RepoIssueComments lists the issue comments of every issue and pull request
+// of the repository "owner/name", as REST's /issues/comments does. An unknown
+// or hidden repository is ErrNotFound.
 func (r *Reader) RepoIssueComments(ctx context.Context, v Viewer, repo string, q CommentQuery) (projection.Paged[IssueComment], error) {
 	e, err := r.env(ctx, v)
 	if err != nil {
@@ -106,9 +111,8 @@ func (r *Reader) RepoIssueComments(ctx context.Context, v Viewer, repo string, q
 	if err != nil {
 		return projection.Paged[IssueComment]{}, err
 	}
-	return e.issueCommentsIn(ctx, commentScope{
-		repoID: repoID, cond: `c.pull_id IN (SELECT id FROM pulls WHERE repo_id = ?)`, args: []any{repoID}, ref: e.cachedRef(ctx),
-	}, q)
+	return e.issueCommentsIn(ctx, commentScope{repoID: repoID, cond: `c.issue_id IN (SELECT id FROM issues WHERE repo_id = ?)`, args: []any{repoID}},
+		e.cachedIssueRef(ctx), q)
 }
 
 // HasMilestone says whether the repository "owner/name" has a milestone of
@@ -184,6 +188,23 @@ func (e *env) visibleRepo(ctx context.Context, repo string) (int64, error) {
 		return 0, fmt.Errorf("%w: repository %q", ErrNotFound, repo)
 	}
 	return rows[0], nil
+}
+
+// cachedIssueRef finds the issue of each row of a listing that spans
+// several, reading each once.
+func (e *env) cachedIssueRef(ctx context.Context) func(int64) (IssueRef, error) {
+	refs := map[int64]IssueRef{}
+	return func(id int64) (IssueRef, error) {
+		if ref, ok := refs[id]; ok {
+			return ref, nil
+		}
+		ref, err := e.requireIssue(ctx, id)
+		if err != nil {
+			return IssueRef{}, err
+		}
+		refs[id] = ref
+		return ref, nil
+	}
 }
 
 // cachedRef finds the pull request of each row of a listing that spans

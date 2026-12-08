@@ -17,16 +17,8 @@ const (
 	TypePRMerged               eventlog.Type = "pr_merged"
 	TypePRReadyForReview       eventlog.Type = "pr_ready_for_review"
 	TypePRConvertedToDraft     eventlog.Type = "pr_converted_to_draft"
-	TypePRLabeled              eventlog.Type = "pr_labeled"
-	TypePRUnlabeled            eventlog.Type = "pr_unlabeled"
-	TypePRMilestoned           eventlog.Type = "pr_milestoned"
-	TypePRDemilestoned         eventlog.Type = "pr_demilestoned"
-	TypePRAssigned             eventlog.Type = "pr_assigned"
-	TypePRUnassigned           eventlog.Type = "pr_unassigned"
 	TypePRReviewRequested      eventlog.Type = "pr_review_requested"
 	TypePRReviewRequestRemoved eventlog.Type = "pr_review_request_removed"
-	TypePRLocked               eventlog.Type = "pr_locked"
-	TypePRUnlocked             eventlog.Type = "pr_unlocked"
 	TypeHeadRefDeleted         eventlog.Type = "head_ref_deleted"
 )
 
@@ -157,17 +149,18 @@ func (rs *repoState) checkNoOpenPull(base, head string, headID int64, except int
 func (p PROpened) apply(d *Domain, ev eventlog.Event) {
 	rs := d.state(p.Repo)
 	pr := &pull{
-		number: rs.nextNumber, author: ev.Actor, state: Open, draft: p.Draft, title: p.Title, body: p.Body, base: p.Base, head: p.Head,
-		labels: map[string]bool{}, assignees: map[string]bool{}, requested: map[string]bool{},
-		issueCmts: map[int64]*issueComment{}, reviews: map[int64]*review{}, reviewCmts: map[int64]*reviewComment{},
-		threads: map[int64]*thread{}, reactions: map[reactionKey]bool{},
+		issue: newIssue(rs.nextNumber, ev.Actor, p.Title, p.Body), draft: p.Draft, base: p.Base, head: p.Head,
+		requested: map[string]bool{}, reviews: map[int64]*review{}, reviewCmts: map[int64]*reviewComment{},
+		threads: map[int64]*thread{},
 	}
+	pr.pull = pr
 	if p.Cross() {
 		info, _ := d.org.Repo(p.HeadRepo)
 		pr.headRepo, pr.headRepoID, pr.maintainerCanModify = info.FullName, info.ID, p.MaintainerCanModify
 		pr.headOwner, _, _ = orgdomain.SplitRepo(info.FullName)
 		d.fetchHead(rs, pr)
 	}
+	rs.issues[rs.nextNumber] = pr.issue
 	rs.prs[rs.nextNumber] = pr
 	rs.nextNumber++
 }
@@ -190,7 +183,7 @@ func (p PREdited) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if err := a.authorOrWrite(pr, ev, "edit it"); err != nil {
+	if err := a.authorOrWrite(pr.issue, ev, "edit it"); err != nil {
 		return err
 	}
 	if p.Title == nil && p.Body == nil && p.Base == nil {
@@ -254,7 +247,7 @@ func (p PRClosed) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if err := a.authorOrWrite(pr, ev, "close it"); err != nil {
+	if err := a.authorOrWrite(pr.issue, ev, "close it"); err != nil {
 		return err
 	}
 	if pr.state != Open {
@@ -287,7 +280,7 @@ func (p PRReopened) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if err := a.authorOrWrite(pr, ev, "reopen it"); err != nil {
+	if err := a.authorOrWrite(pr.issue, ev, "reopen it"); err != nil {
 		return err
 	}
 	switch {

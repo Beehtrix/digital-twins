@@ -46,6 +46,7 @@ func tellStory(step time.Duration) *story.World {
 	closedAndLocked(api)
 	forcePushed(api)
 	mergedOtherWays(api)
+	plainIssues(api)
 
 	// A pull request in the private repository, so the viewers differ.
 	ops := w.Repo("acme/ops").By("bob")
@@ -63,6 +64,22 @@ func tellStory(step time.Duration) *story.World {
 	tryPR.By("alice").RequestChanges("No.", story.Inline("t.txt", 1, "why?"))
 	scratch.Delete()
 	return w
+}
+
+// plainIssues are two issues that are not pull requests, numbered after the
+// pull requests before them: alice's, labelled and assigned as it opens,
+// commented on, edited, closed and reopened; and erin's (who can only read),
+// which she closes as not planned.
+func plainIssues(api *story.RepoRef) {
+	bug := api.OpenIssue("alice", "It crashes").Body("On start.").WithLabels("defect").WithAssignees("bob")
+	bug.Number()
+	bug.By("erin").Comment("Me too.").React(prdomain.ThumbsUp)
+	bug.By("bob").React(prdomain.Eyes)
+	bug.By("alice").Edit(new("It crashes on start"), nil).Label("feature").Close("")
+	bug.By("alice").Reopen()
+	idea := api.OpenIssue("erin", "An idea")
+	idea.Number()
+	idea.By("erin").Close(prdomain.NotPlanned)
 }
 
 // firstPull is PR 1: bob's feature, reviewed, replied to, resolved, outdated by

@@ -81,7 +81,7 @@ func prBumps() []act {
 		// 03:51:02 the same reaction again: GitHub answers 200 with the first.
 		{at29(3, 51, 9), func(w *story.World) { pr(w, Alpha).Unreact(prdomain.OnIssueComment, comment.ID(), reactOnComment) }},
 		{at29(3, 51, 16), func(w *story.World) { pr(w, Bravo).React(unreactPR) }},
-		{at29(3, 51, 22), func(w *story.World) { pr(w, Bravo).Unreact(prdomain.OnPullRequest, 0, unreactPR) }},
+		{at29(3, 51, 22), func(w *story.World) { pr(w, Bravo).Unreact(prdomain.OnIssue, 0, unreactPR) }},
 		{at29(3, 51, 28), func(w *story.World) {
 			review = pr(w, Bravo).ReviewComment("Review body.",
 				story.Inline(bumpsFile, 3, "On line three."), story.Inline(bumpsFile, 5, "On line five."))

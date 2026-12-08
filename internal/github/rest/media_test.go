@@ -189,13 +189,13 @@ func TestPullDiffAndPatchOfABinaryFile(t *testing.T) {
 	f.append(`{"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"main","commits":[{"message":"Add notes","files":[{"path":"notes.txt","content":"one\ntwo\nthree\n"}]}]}}
 {"actor":"alice","type":"commits_pushed","payload":{"repo":"acme/api","branch":"move-notes","from":"main","commits":[{"message":"Move the notes","files":[{"path":"notes.txt","delete":true},{"path":"docs/notes.txt","content":"one\ntwo\nthree\n"},{"path":"logo.png","content_base64":"iVBORw0KGgoAAAAA"}]}]}}
 {"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Move the notes","base":"main","head":"move-notes"}}`)
-	r := f.get(alice, "/repos/acme/api/pulls/13", accept("application/vnd.github.diff")...)
+	r := f.get(alice, "/repos/acme/api/pulls/15", accept("application/vnd.github.diff")...)
 	want := "diff --git a/notes.txt b/docs/notes.txt\nsimilarity index 100%\nrename from notes.txt\nrename to docs/notes.txt\n" +
 		"diff --git a/logo.png b/logo.png\nnew file mode 100644\nindex 0000000..c9576d5\nBinary files /dev/null and b/logo.png differ\n"
 	if r.Status != http.StatusOK || r.Raw != want {
 		t.Errorf("diff: %d\n%s\nwant\n%s", r.Status, r.Raw, want)
 	}
-	p := f.get(alice, "/repos/acme/api/pulls/13", accept("application/vnd.github.patch")...)
+	p := f.get(alice, "/repos/acme/api/pulls/15", accept("application/vnd.github.patch")...)
 	if p.Status != http.StatusNotImplemented || p.object(t)["message"] != "not implemented: the patch of a commit that changes a binary file" {
 		t.Errorf("patch: %d %s", p.Status, p.Raw)
 	}

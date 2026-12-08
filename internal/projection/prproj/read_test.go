@@ -87,18 +87,18 @@ func checkHiddenEverywhere(t *testing.T, r *prproj.Reader, v prproj.Viewer, p pr
 	errOf := func(_ any, err error) error { return err }
 	calls := []call{
 		{"PullByID", func() error { return errOf(r.PullByID(ctx, v, p.ID)) }},
-		{"Labels", func() error { return errOf(r.Labels(ctx, v, p.ID, prproj.LabelsByCreated, false, page)) }},
+		{"Labels", func() error { return errOf(r.Labels(ctx, v, p.IssueID(), prproj.LabelsByCreated, false, page)) }},
 		{"Files", func() error { return errOf(r.Files(ctx, v, p.ID, page)) }},
 		{"Commits", func() error { return errOf(r.Commits(ctx, v, p.ID, page)) }},
-		{"IssueComments", func() error { return errOf(r.IssueComments(ctx, v, p.ID, page)) }},
+		{"IssueComments", func() error { return errOf(r.IssueComments(ctx, v, p.IssueID(), page)) }},
 		{"Reviews", func() error { return errOf(r.Reviews(ctx, v, p.ID, prproj.ReviewQuery{Page: page})) }},
 		{"Threads", func() error { return errOf(r.Threads(ctx, v, p.ID, page)) }},
-		{"Assignees", func() error { return errOf(r.Assignees(ctx, v, p.ID, page)) }},
+		{"Assignees", func() error { return errOf(r.Assignees(ctx, v, p.IssueID(), page)) }},
 		{"ReviewRequests", func() error { return errOf(r.ReviewRequests(ctx, v, p.ID, page)) }},
 		{"Reactions", func() error {
-			return errOf(r.Reactions(ctx, v, p.ID, prdomain.OnPullRequest, 0, prproj.ReactionQuery{Page: page}))
+			return errOf(r.Reactions(ctx, v, p.IssueID(), prdomain.OnIssue, 0, prproj.ReactionQuery{Page: page}))
 		}},
-		{"ReactionGroups", func() error { return errOf(r.ReactionGroups(ctx, v, p.ID, prdomain.OnPullRequest, 0)) }},
+		{"ReactionGroups", func() error { return errOf(r.ReactionGroups(ctx, v, p.IssueID(), prdomain.OnIssue, 0)) }},
 		{"ReviewDecision", func() error { return errOf(r.ReviewDecision(ctx, v, p.ID)) }},
 	}
 	if p.MergeCommit != nil {
@@ -138,7 +138,7 @@ func childrenOf(t *testing.T, r *prproj.Reader, owner prproj.Viewer, p prproj.Pu
 	t.Helper()
 	page := projection.PageArgs{Size: 1}
 	var out childIDs
-	if cs, err := r.IssueComments(t.Context(), owner, p.ID, page); err != nil {
+	if cs, err := r.IssueComments(t.Context(), owner, p.IssueID(), page); err != nil {
 		t.Fatal(err)
 	} else if len(cs.Items) > 0 {
 		out.comment = cs.Items[0].ID
@@ -296,7 +296,7 @@ func checkReadCounts(t *testing.T, r *prproj.Reader, p prproj.Pull) {
 	name := p.Repository.FullName()
 	files := must(r.Files(ctx, v, p.ID, one))(t)
 	commits := must(r.Commits(ctx, v, p.ID, one))(t)
-	comments := must(r.IssueComments(ctx, v, p.ID, one))(t)
+	comments := must(r.IssueComments(ctx, v, p.IssueID(), one))(t)
 	reviews := must(r.Reviews(ctx, v, p.ID, prproj.ReviewQuery{Page: one}))(t)
 	threads := must(r.Threads(ctx, v, p.ID, one))(t)
 	var reviewComments, additions, deletions int
@@ -365,7 +365,7 @@ func TestCommentAuthorAssociation(t *testing.T) {
 	all := projection.PageArgs{Size: 100}
 	eachPull(t, r, func(v prproj.Viewer, p prproj.Pull) {
 		repo := p.Repository.FullName()
-		for _, c := range must(r.IssueComments(t.Context(), v, p.ID, all))(t).Items {
+		for _, c := range must(r.IssueComments(t.Context(), v, p.IssueID(), all))(t).Items {
 			seen[repo+" "+c.Author.Login] = c.AuthorAssociation
 		}
 		for _, c := range must(r.Reviews(t.Context(), v, p.ID, prproj.ReviewQuery{Page: all}))(t).Items {
@@ -561,7 +561,7 @@ func TestReactionGroups(t *testing.T) {
 	ctx := t.Context()
 	alice := prproj.Viewer(world.Alice)
 	p := mustPull(t, r, alice, world.RepoAPI, 3)
-	groups, err := r.ReactionGroups(ctx, alice, p.ID, prdomain.OnPullRequest, 0)
+	groups, err := r.ReactionGroups(ctx, alice, p.IssueID(), prdomain.OnIssue, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -580,7 +580,7 @@ func TestReactionGroups(t *testing.T) {
 	if !slices.Equal(contents, prproj.ReactionContents()) {
 		t.Errorf("group order %v", contents)
 	}
-	list, err := r.Reactions(ctx, alice, p.ID, prdomain.OnPullRequest, 0, prproj.ReactionQuery{Page: projection.PageArgs{Size: 100}})
+	list, err := r.Reactions(ctx, alice, p.IssueID(), prdomain.OnIssue, 0, prproj.ReactionQuery{Page: projection.PageArgs{Size: 100}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -604,7 +604,7 @@ func TestReactionGroups(t *testing.T) {
 	}
 	// A filter by content.
 	for _, g := range groups {
-		one, err := r.Reactions(ctx, alice, p.ID, prdomain.OnPullRequest, 0, prproj.ReactionQuery{Page: projection.PageArgs{Size: 100}, Content: g.Content})
+		one, err := r.Reactions(ctx, alice, p.IssueID(), prdomain.OnIssue, 0, prproj.ReactionQuery{Page: projection.PageArgs{Size: 100}, Content: g.Content})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -713,7 +713,7 @@ func TestAuthorAssociationHidesConcealedMembership(t *testing.T) {
 				break
 			}
 			out["pull "+p.Author.Login] = p.AuthorAssociation
-			for _, c := range must(r.IssueComments(t.Context(), v, p.ID, all))(t).Items {
+			for _, c := range must(r.IssueComments(t.Context(), v, p.IssueID(), all))(t).Items {
 				out[c.Author.Login] = c.AuthorAssociation
 			}
 		}

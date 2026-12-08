@@ -4,18 +4,20 @@ package fidelity
 // earlier scenarios already declared and nothing will fix, and those outside
 // the twin's domains. Each card's own are in declarations_0NN_*.go.
 
-const causeNoIssues = "issues that aren't pull requests are outside the twin's domains"
+const causeNoIssues = "an issue's events and timeline aren't modelled yet (card 099)"
 
 func dec02Declarations() []Declared {
 	const (
 		weak      = "a token's ETag is strong on GitHub but for a non-empty pulls/list, and this issues/get read was weak, streamed without a Content-Length, where 317 others were strong; no rule tells it apart (docs/rate-limits.md#conditional-requests-observed)"
-		issues    = "new-repos opens issue #1 in cap-init to label it; the twin models pull requests, not other issues, so issues/1, its events and timeline are 404 (card 089)"
+		issues    = "new-repos reads issue #1's events and timeline in cap-init; the twin has plain issues (card 089) but not their events or timeline yet, so both are 404 (card 099)"
+		labelLag  = "new-repos deletes the label capture from issue #1 at 04:04:48; GitHub's delayed bump was readable at 04:04:50 as 04:04:49, where the lab's updated_at_delay (10 s) holds the twin's back past the read, as for pr-bumps' pull request (card 033's causeLabelBumpLag; plain issue #1 is told since card 089)"
 		mergeable = "GitHub's mergeable was still null 8 s after the fork's second push (04:13:04); in the lab the push reaches #11 2 s later and mergeable is known a second after that, by the 04:13:12 read (cards 023 and 032: the window varies)"
 	)
 	const etag = "header etag"
 	return []Declared{
 		{Cause: causeWeakETag, Reason: weak, Scenario: scReviewExtras, Steps: []int{74}, Where: etag, Kind: DivFormat},
 		{Cause: causeMergeable, Reason: mergeable, Scenario: scForks, Steps: []int{38}, Where: WhereMergeable, Kind: DivType},
-		{Cause: causeNoIssues, Reason: issues, Scenario: scNewRepos, Steps: []int{68, 70, 73, 74, 75}},
+		{Cause: causeLabelBumpLag, Reason: labelLag, Scenario: scNewRepos, Steps: []int{73}, Where: "body.updated_at|header last-modified", Kind: DivOrder},
+		{Cause: causeNoIssues, Reason: issues, Scenario: scNewRepos, Steps: []int{74, 75}},
 	}
 }

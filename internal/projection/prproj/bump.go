@@ -30,24 +30,24 @@ const (
 	// A bump at once supersedes a pending one that is no later than it (a
 	// delayed bump), so the readable updatedAt never goes back. A push's on
 	// its way (later than it) stays pending.
-	bumpPull = `UPDATE pulls SET updated_at = ?1,
+	bumpPull = `UPDATE issues SET updated_at = ?1,
 		pending_updated_at = CASE WHEN pending_updated_at > ?1 THEN pending_updated_at END,
 		pending_visible_at = CASE WHEN pending_updated_at > ?1 THEN pending_visible_at END
 		WHERE number = ?2 AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
 	// A delayed bump while one is pending is dropped (captured).
-	bumpPullLater = `UPDATE pulls SET pending_updated_at = ?, pending_visible_at = ? WHERE pending_visible_at IS NULL AND number = ?
+	bumpPullLater = `UPDATE issues SET pending_updated_at = ?, pending_visible_at = ? WHERE pending_visible_at IS NULL AND number = ?
 		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
-	bumpHeadPulls = `UPDATE pulls SET updated_at = ?1,
+	bumpHeadPulls = `UPDATE issues SET updated_at = ?1,
 		pending_updated_at = CASE WHEN pending_updated_at > ?1 THEN pending_updated_at END,
 		pending_visible_at = CASE WHEN pending_updated_at > ?1 THEN pending_visible_at END
-		WHERE state = 'open' AND head_branch = ?2 AND head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
+		WHERE state = 'open' AND pull_id IN (SELECT id FROM pulls WHERE head_branch = ?2 AND head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?3))`
 	// A push's bump on its way is pending until it arrives, at that moment,
 	// superseding a delayed bump pending (which is earlier).
-	bumpHeadPullsLagged = `UPDATE pulls SET pending_updated_at = ?1, pending_visible_at = ?1 WHERE state = 'open' AND head_branch = ?2
-		AND head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?3)`
+	bumpHeadPullsLagged = `UPDATE issues SET pending_updated_at = ?1, pending_visible_at = ?1 WHERE state = 'open'
+		AND pull_id IN (SELECT id FROM pulls WHERE head_branch = ?2 AND head_repo_id = (SELECT id FROM repos WHERE full_name_key = ?3))`
 	// settlePending makes the pending bumps the event's time has reached
 	// plain ones, so a delayed bump after one has become readable is kept.
-	settlePending = `UPDATE pulls SET updated_at = pending_updated_at, pending_updated_at = NULL, pending_visible_at = NULL
+	settlePending = `UPDATE issues SET updated_at = pending_updated_at, pending_updated_at = NULL, pending_visible_at = NULL
 		WHERE pending_visible_at <= ?`
 	bumpLabel = `UPDATE labels SET updated_at = ? WHERE name_key = ?
 		AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`
@@ -103,6 +103,7 @@ type rule struct {
 // dismissed review's) is at once either way, as captured.
 func bumpRules() map[eventlog.Type]rule {
 	rules := repoBumpRules()
+	maps.Copy(rules, issueBumpRules())
 	maps.Copy(rules, pullBumpRules())
 	maps.Copy(rules, commentBumpRules())
 	return rules
@@ -125,8 +126,8 @@ func repoBumpRules() map[eventlog.Type]rule {
 			}),
 		},
 		prdomain.TypeLabelDeleted: {
-			Bumps: "the pull requests that carried it", Delayed: true, Status: projection.Captured,
-			Source: "domain-pull-requests.md updatedAt: a label on the PR deleted from the repository",
+			Bumps: "the issues and pull requests that carried it", Delayed: true, Status: projection.Captured,
+			Source: "domain-pull-requests.md updatedAt: a label on the PR deleted from the repository; a plain issue's is captured too (new-repos: #1's updated_at moved to the deletion's 04:04:49)",
 			rows: func(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error) {
 				d, ok := p.(prdomain.LabelDeleted)
 				if !ok {
@@ -137,9 +138,9 @@ func repoBumpRules() map[eventlog.Type]rule {
 				numbers, err := queryAll(ctx, tx, func(r *sql.Rows) (int, error) {
 					var n int
 					return n, scanErr(r.Scan(&n))
-				}, `SELECT p.number FROM pull_labels pl JOIN pulls p ON p.id = pl.pull_id JOIN labels l ON l.id = pl.label_id
+				}, `SELECT i.number FROM issue_labels il JOIN issues i ON i.id = il.issue_id JOIN labels l ON l.id = il.label_id
 					WHERE l.deleted = 1 AND l.name_key = ? AND l.repo_id = (SELECT id FROM repos WHERE full_name_key = ?)
-					ORDER BY p.number`, key(d.Label), key(d.Repo))
+					ORDER BY i.number`, key(d.Label), key(d.Repo))
 				if err != nil {
 					return nil, err
 				}
@@ -165,6 +166,29 @@ func repoBumpRules() map[eventlog.Type]rule {
 			Source: "domain-pull-requests.md updatedAt: commits_pushed and a force push; a push to the base is believed not to bump",
 			rows:   rowsOf(func(p prdomain.CommitsPushed) []bump { return []bump{pushedPullsBump(p.Repo, p.Branch)} }),
 		},
+	}
+}
+
+// issueBumpRules are the rules for a plain issue's own life, and for the
+// facets an issue and a pull request share: each bumps the issue's
+// updated_at, plain issue or pull request alike. The pull request rows are
+// captured (domain-pull-requests.md updatedAt, as pr_* events before card
+// 089); a plain issue's are captured where issues-rest and new-repos show
+// them, believed (the pull request's rule) elsewhere.
+func issueBumpRules() map[eventlog.Type]rule {
+	return map[eventlog.Type]rule{
+		prdomain.TypeIssueOpened:       none(projection.Captured, "domain-issues.md updatedAt: issue_opened sets it to createdAt, labels given included (new-repos 068)"),
+		prdomain.TypeIssueEdited:       issue("domain-issues.md updatedAt: issue_edited (issues-rest 031 to 045)"),
+		prdomain.TypeIssueClosed:       issue("domain-issues.md updatedAt: issue_closed (issues-rest 054)"),
+		prdomain.TypeIssueReopened:     issue("domain-issues.md updatedAt: issue_reopened (issues-rest 065)"),
+		prdomain.TypeIssueLabeled:      pull(false, "issue_labeled"),
+		prdomain.TypeIssueUnlabeled:    pull(false, "issue_unlabeled"),
+		prdomain.TypeIssueMilestoned:   pull(false, "issue_milestoned"),
+		prdomain.TypeIssueDemilestoned: pull(false, "issue_demilestoned"),
+		prdomain.TypeIssueAssigned:     pull(false, "issue_assigned"),
+		prdomain.TypeIssueUnassigned:   pull(false, "issue_unassigned"),
+		prdomain.TypeIssueLocked:       pull(false, "issue_locked"),
+		prdomain.TypeIssueUnlocked:     pull(false, "issue_unlocked"),
 	}
 }
 
@@ -196,16 +220,8 @@ func pullBumpRules() map[eventlog.Type]rule {
 		},
 		prdomain.TypePRReadyForReview:       pull(false, "pr_ready_for_review"),
 		prdomain.TypePRConvertedToDraft:     pull(false, "pr_converted_to_draft"),
-		prdomain.TypePRLabeled:              pull(false, "pr_labeled"),
-		prdomain.TypePRUnlabeled:            pull(false, "pr_unlabeled"),
-		prdomain.TypePRMilestoned:           pull(false, "pr_milestoned"),
-		prdomain.TypePRDemilestoned:         pull(false, "pr_demilestoned"),
-		prdomain.TypePRAssigned:             pull(false, "pr_assigned"),
-		prdomain.TypePRUnassigned:           pull(false, "pr_unassigned"),
 		prdomain.TypePRReviewRequested:      pull(false, "pr_review_requested"),
 		prdomain.TypePRReviewRequestRemoved: pull(false, "pr_review_request_removed"),
-		prdomain.TypePRLocked:               pull(false, "pr_locked"),
-		prdomain.TypePRUnlocked:             pull(false, "pr_unlocked"),
 		prdomain.TypeHeadRefDeleted:         pull(false, "head_ref_deleted"),
 	}
 }
@@ -260,17 +276,25 @@ func none(status projection.Status, why string) rule {
 	return rule{Bumps: "nothing", Status: status, Source: why}
 }
 
-// pull is a captured rule that bumps only the pull request the event is on,
-// from the doc's row named.
+// pull is a captured rule that bumps only the issue or pull request the
+// event is on, from the pull request doc's row named.
 func pull(delayed bool, row string) rule {
+	r := issue("domain-pull-requests.md updatedAt: " + row)
+	r.Bumps, r.Delayed = "the pull request", delayed
+	return r
+}
+
+// issue is a captured rule that bumps only the issue (or pull request) the
+// event is on, at once.
+func issue(source string) rule {
 	return rule{
-		Bumps: "the pull request", Delayed: delayed, Status: projection.Captured, Source: "domain-pull-requests.md updatedAt: " + row,
+		Bumps: "the issue", Status: projection.Captured, Source: source,
 		rows: func(_ context.Context, _ *sql.Tx, p eventlog.Payload) ([]bump, error) {
-			pe, ok := p.(prdomain.PullEvent)
+			pe, ok := p.(prdomain.IssueEvent)
 			if !ok {
-				return nil, fmt.Errorf("%w: %T is not on a pull request", ErrPayload, p)
+				return nil, fmt.Errorf("%w: %T is not on an issue", ErrPayload, p)
 			}
-			repo, number := pe.Pull()
+			repo, number := pe.Issue()
 			return []bump{pullBump(repo, number)}, nil
 		},
 	}

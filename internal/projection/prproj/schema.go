@@ -14,11 +14,64 @@ import "slices"
 // its commit), so repo_deleted deletes it; every other reference says ON
 // DELETE NO ACTION (schema_test.go).
 //
+// Issues and pull requests are one model (card 089, docs/domain-issues.md):
+// issues has a row for every number of a repository, a plain issue or a pull
+// request's issue facet, with what GitHub's issue has (title, body, state,
+// lock, milestone, timestamps, the closer, the comment counts); pulls has
+// what only a pull request has, and issues.pull_id joins them. The facets
+// (issue_labels, issue_assignees, issue_comments, reactions) hang on the
+// issue, so a facet is written once for both.
+//
 // A pull request has two database IDs on GitHub (the pull's and the issue's).
-// pulls.id is the pull's; the issue's is ids.Child(id, 1), computed when a
-// route serves issues.
+// pulls.id is the pull's, the sequence of pr_opened; issues.id is ids.Child
+// of the opening event's sequence, a plain issue's as a pull request's, so
+// issue IDs rise with the numbers they were opened with.
 func schema() []string {
-	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), pullIndexes(), lagTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
+	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), issueTables(), pullIndexes(), lagTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
+}
+
+// issueTables are the issues: one row per number of a repository.
+func issueTables() []string {
+	return []string{
+		// state is open or closed, and merged for a merged pull request;
+		// state_reason and duplicate_of (a number) are a plain issue's
+		// (REST's state_reason; a pull request's reads null). updated_at is
+		// the last bump readable once any pending one is; a delayed bump
+		// (bump.go, consistency's updated_at_delay) waits in
+		// pending_updated_at until the clock reaches pending_visible_at. The
+		// comment counts are derived by the counts and total_comments
+		// systems.
+		`CREATE TABLE issues (
+		id INTEGER PRIMARY KEY,
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
+		number INTEGER NOT NULL,
+		pull_id INTEGER UNIQUE REFERENCES pulls (id) ON DELETE CASCADE,
+		author_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
+		title TEXT NOT NULL,
+		body TEXT,
+		state TEXT NOT NULL CHECK (state IN ('open', 'closed', 'merged')),
+		state_reason TEXT CHECK (state_reason IN ('completed', 'not_planned', 'duplicate', 'reopened')),
+		duplicate_of INTEGER,
+		locked INTEGER NOT NULL DEFAULT 0,
+		lock_reason TEXT,
+		milestone_id INTEGER REFERENCES milestones (id) ON DELETE SET NULL,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
+		pending_updated_at TEXT,
+		pending_visible_at TEXT,
+		closed_at TEXT,
+		-- who last closed or merged it, NULL while open (REST's closed_by)
+		closed_by_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
+		last_edited_at TEXT, -- the last body edit's (a title edit doesn't set it: captured)
+		-- derived
+		comment_count INTEGER NOT NULL DEFAULT 0,
+		-- GraphQL's totalCommentsCount, which REST's sort=comments orders by
+		total_comment_count INTEGER NOT NULL DEFAULT 0,
+		CHECK (state <> 'merged' OR pull_id IS NOT NULL),
+		UNIQUE (repo_id, number)
+	) STRICT`,
+		`CREATE INDEX issues_by_repo_updated ON issues (repo_id, updated_at, id)`,
+	}
 }
 
 // gitTables are the commits the pull requests are made of, written by
@@ -142,12 +195,14 @@ func repoTables() []string {
 
 func pullTables() []string {
 	return []string{
-		// A pull request. id is the pull's database ID. state is open, closed
-		// or merged. Derived by the pull_git system for an open pull request
-		// (head_sha, base_sha, merge_base_sha, the counts after them) and frozen
-		// when it closes: frozen_head_sha and frozen_merge_base_sha pin the
-		// commits it spans once it is closed or its head branch is deleted.
-		// The comment counts are derived by the counts system.
+		// A pull request: what it has beyond its issue (issues, whose pull_id
+		// is this id, has its title, state and the rest). id is the pull's
+		// database ID; repo_id and number are its issue's, which never
+		// change. Derived by the pull_git system for an open pull request
+		// (head_sha, base_sha, merge_base_sha, the counts after them) and
+		// frozen when it closes: frozen_head_sha and frozen_merge_base_sha pin
+		// the commits it spans once it is closed or its head branch is
+		// deleted. The review counts are derived by the counts system.
 		// head_repo_id is the head branch's repository, its own or a fork whose
 		// head commits the base fetches; NULL once the fork is deleted, the pull
 		// request keeping its head and head_owner_id (captured: forks 047).
@@ -155,13 +210,7 @@ func pullTables() []string {
 		id INTEGER PRIMARY KEY,
 		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
 		number INTEGER NOT NULL,
-		author_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
-		title TEXT NOT NULL,
-		body TEXT,
-		state TEXT NOT NULL CHECK (state IN ('open', 'closed', 'merged')),
 		is_draft INTEGER NOT NULL,
-		locked INTEGER NOT NULL DEFAULT 0,
-		lock_reason TEXT,
 		base_branch TEXT NOT NULL,
 		head_branch TEXT NOT NULL,
 		head_repo_id INTEGER REFERENCES repos (id) ON DELETE SET NULL,
@@ -170,20 +219,8 @@ func pullTables() []string {
 		head_deleted INTEGER NOT NULL DEFAULT 0,
 		frozen_head_sha TEXT,
 		frozen_merge_base_sha TEXT,
-		milestone_id INTEGER REFERENCES milestones (id) ON DELETE SET NULL,
-		created_at TEXT NOT NULL,
-		-- updated_at is the last bump readable once any pending one is; a
-		-- delayed bump (bump.go, consistency's updated_at_delay) waits in
-		-- pending_updated_at until the clock reaches pending_visible_at.
-		updated_at TEXT NOT NULL,
-		pending_updated_at TEXT,
-		pending_visible_at TEXT,
-		closed_at TEXT,
 		merged_at TEXT,
 		merged_by_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
-		-- who last closed or merged it, NULL while open (REST's closed_by)
-		closed_by_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
-		last_edited_at TEXT, -- the last body edit's (a title edit doesn't set it: captured)
 		merge_commit_sha TEXT,
 		merge_method TEXT,
 		-- the test merge (mergeable.go): hidden until mergeable_hidden_until,
@@ -200,11 +237,8 @@ func pullTables() []string {
 		deletions INTEGER NOT NULL DEFAULT 0,
 		changed_files INTEGER NOT NULL DEFAULT 0,
 		commit_count INTEGER NOT NULL DEFAULT 0,
-		comment_count INTEGER NOT NULL DEFAULT 0,
 		review_comment_count INTEGER NOT NULL DEFAULT 0,
 		review_count INTEGER NOT NULL DEFAULT 0,
-		-- GraphQL's totalCommentsCount, which REST's sort=comments orders by
-		total_comment_count INTEGER NOT NULL DEFAULT 0,
 		-- the reviews system's (card 014); NULL is GraphQL's null
 		review_decision TEXT CHECK (review_decision IN ('APPROVED', 'CHANGES_REQUESTED', 'REVIEW_REQUIRED')),
 		UNIQUE (repo_id, number)
@@ -214,8 +248,6 @@ func pullTables() []string {
 
 func pullIndexes() []string {
 	return []string{
-		// The listings: by repository in each order, ending in the ID tie-break.
-		`CREATE INDEX pulls_by_repo_updated ON pulls (repo_id, updated_at, id)`,
 		// What a push to a branch moves: the pull requests it is the head of.
 		`CREATE INDEX pulls_by_head ON pulls (head_repo_id, head_branch)`,
 	}
@@ -244,23 +276,25 @@ func testMergeTables() []string {
 	}
 }
 
-// attachmentTables hang labels, people and the derived commits and files on a
-// pull request.
+// attachmentTables hang labels and people on an issue, and review requests
+// and the derived commits and files on a pull request.
 func attachmentTables() []string {
 	return []string{
 		// seq is the event that attached it, which is the order labels,
-		// assignees and review requests keep on a pull request.
-		`CREATE TABLE pull_labels (
-		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
+		// assignees and review requests keep; pos orders the assignees one
+		// event attached (issue_opened's, in the order given).
+		`CREATE TABLE issue_labels (
+		issue_id INTEGER NOT NULL REFERENCES issues (id) ON DELETE CASCADE,
 		label_id INTEGER NOT NULL REFERENCES labels (id) ON DELETE CASCADE,
 		seq INTEGER NOT NULL,
-		PRIMARY KEY (pull_id, label_id)
+		PRIMARY KEY (issue_id, label_id)
 	) STRICT, WITHOUT ROWID`,
-		`CREATE TABLE pull_assignees (
-		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
+		`CREATE TABLE issue_assignees (
+		issue_id INTEGER NOT NULL REFERENCES issues (id) ON DELETE CASCADE,
 		user_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		seq INTEGER NOT NULL,
-		PRIMARY KEY (pull_id, user_id)
+		pos INTEGER NOT NULL DEFAULT 0,
+		PRIMARY KEY (issue_id, user_id)
 	) STRICT, WITHOUT ROWID`,
 		`CREATE TABLE pull_review_requests (
 		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
@@ -294,19 +328,20 @@ func attachmentTables() []string {
 	}
 }
 
-// conversationTables are what is said on a pull request.
+// conversationTables are what is said on an issue, and a pull request's
+// reviews.
 func conversationTables() []string {
 	return []string{
 		`CREATE TABLE issue_comments (
 		id INTEGER PRIMARY KEY,
-		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
+		issue_id INTEGER NOT NULL REFERENCES issues (id) ON DELETE CASCADE,
 		author_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		body TEXT NOT NULL,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
 		last_edited_at TEXT
 	) STRICT`,
-		`CREATE INDEX issue_comments_by_pull ON issue_comments (pull_id, id)`,
+		`CREATE INDEX issue_comments_by_issue ON issue_comments (issue_id, id)`,
 
 		// state is the verdict submitted, or pending until it is (card 034:
 		// only the author sees a pending review); dismissed says a dismissal
@@ -387,22 +422,23 @@ func reviewTables() []string {
 	}
 }
 
-// reactionTables are the emoji on a pull request and its children.
+// reactionTables are the emoji on an issue and its children.
 func reactionTables() []string {
 	return []string{
-		// subject is pull_request, issue_comment, review or review_comment, and
-		// subject_id the ID of the comment or review (0 for the pull request).
-		// Not a foreign key: it points at four tables, and deleting a comment
-		// deletes its reactions in the same apply.
+		// subject is issue (the issue or pull request itself), issue_comment,
+		// or a pull request's review or review_comment, and subject_id the ID
+		// of the comment or review (0 for the issue). Not a foreign key: it
+		// points at four tables, and deleting a comment deletes its reactions
+		// in the same apply.
 		`CREATE TABLE reactions (
 		id INTEGER PRIMARY KEY,
-		pull_id INTEGER NOT NULL REFERENCES pulls (id) ON DELETE CASCADE,
-		subject TEXT NOT NULL CHECK (subject IN ('pull_request', 'issue_comment', 'review', 'review_comment')),
+		issue_id INTEGER NOT NULL REFERENCES issues (id) ON DELETE CASCADE,
+		subject TEXT NOT NULL CHECK (subject IN ('issue', 'issue_comment', 'review', 'review_comment')),
 		subject_id INTEGER NOT NULL,
 		user_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
 		content TEXT NOT NULL,
 		created_at TEXT NOT NULL,
-		UNIQUE (subject, subject_id, user_id, content, pull_id)
+		UNIQUE (subject, subject_id, user_id, content, issue_id)
 	) STRICT`,
 	}
 }

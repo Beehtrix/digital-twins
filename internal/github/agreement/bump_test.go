@@ -42,7 +42,7 @@ type bumpCase struct {
 }
 
 // bumpRun is the state of a run: the env, the clock's now, and the subjects
-// watched. A subject is "acme/api#3", "org acme", "repo acme/api", "team
+// watched. A subject is "acme/api#3", "issue acme/api#17" (a plain issue), "org acme", "repo acme/api", "team
 // acme/engineering" or "user alice"; a watched pull request brings its children (labels,
 // milestone, comments, reviews) as subjects of their own.
 type bumpRun struct {
@@ -157,6 +157,13 @@ func (b *bumpRun) snapshot() map[string]string {
 			out[s+" (GraphQL)"] = str(obj(b.gql(fmt.Sprintf(`{ %s { updatedAt } }`, gqlRepoRoot(name)))["repository"])["updatedAt"])
 		case kind == "team":
 			b.readTeam(out, s, name)
+		case kind == "issue":
+			repo, number, _ := strings.Cut(name, "#")
+			r := b.cl.get(b.owner, "/repos/"+repo+"/issues/"+number)
+			if r.status == http.StatusNotFound {
+				continue // not opened yet
+			}
+			out[s+" (REST)"] = str(obj(r.body)["updated_at"])
 		default:
 			b.t.Fatalf("unknown subject %q", s)
 		}
@@ -295,16 +302,16 @@ func pullCases() []bumpCase {
 		{name: "title edited", typ: "pr_edited", event: fixed(`{"actor":"alice","type":"pr_edited","payload":{` + p3 + `,"title":"Rework configuration loading (v2)"}}`), want: pr3},
 		{name: "converted to draft", typ: "pr_converted_to_draft", event: fixed(`{"actor":"alice","type":"pr_converted_to_draft","payload":{` + p3 + `}}`), want: pr3},
 		{name: "ready for review", typ: "pr_ready_for_review", event: fixed(`{"actor":"alice","type":"pr_ready_for_review","payload":{` + p3 + `}}`), want: pr3},
-		{name: "labelled", typ: "pr_labeled", event: fixed(`{"actor":"alice","type":"pr_labeled","payload":{` + p3 + `,"label":"bug"}}`), want: pr3},
-		{name: "unlabelled", typ: "pr_unlabeled", event: fixed(`{"actor":"alice","type":"pr_unlabeled","payload":{` + p3 + `,"label":"bug"}}`), want: pr3},
-		{name: "demilestoned", typ: "pr_demilestoned", event: fixed(`{"actor":"alice","type":"pr_demilestoned","payload":{` + p3 + `}}`), want: pr3},
-		{name: "milestoned", typ: "pr_milestoned", event: fixed(`{"actor":"alice","type":"pr_milestoned","payload":{` + p3 + `,"milestone":2}}`), want: pr3},
-		{name: "assigned", typ: "pr_assigned", event: fixed(`{"actor":"alice","type":"pr_assigned","payload":{` + p3 + `,"user":"bob"}}`), want: pr3},
-		{name: "unassigned", typ: "pr_unassigned", event: fixed(`{"actor":"alice","type":"pr_unassigned","payload":{` + p3 + `,"user":"bob"}}`), want: pr3},
+		{name: "labelled", typ: "issue_labeled", event: fixed(`{"actor":"alice","type":"issue_labeled","payload":{` + p3 + `,"label":"bug"}}`), want: pr3},
+		{name: "unlabelled", typ: "issue_unlabeled", event: fixed(`{"actor":"alice","type":"issue_unlabeled","payload":{` + p3 + `,"label":"bug"}}`), want: pr3},
+		{name: "demilestoned", typ: "issue_demilestoned", event: fixed(`{"actor":"alice","type":"issue_demilestoned","payload":{` + p3 + `}}`), want: pr3},
+		{name: "milestoned", typ: "issue_milestoned", event: fixed(`{"actor":"alice","type":"issue_milestoned","payload":{` + p3 + `,"milestone":2}}`), want: pr3},
+		{name: "assigned", typ: "issue_assigned", event: fixed(`{"actor":"alice","type":"issue_assigned","payload":{` + p3 + `,"user":"bob"}}`), want: pr3},
+		{name: "unassigned", typ: "issue_unassigned", event: fixed(`{"actor":"alice","type":"issue_unassigned","payload":{` + p3 + `,"user":"bob"}}`), want: pr3},
 		{name: "review requested", typ: "pr_review_requested", event: fixed(`{"actor":"alice","type":"pr_review_requested","payload":{` + p3 + `,"reviewer":"owen"}}`), want: pr3},
 		{name: "review request removed", typ: "pr_review_request_removed", event: fixed(`{"actor":"alice","type":"pr_review_request_removed","payload":{` + p3 + `,"reviewer":"owen"}}`), want: pr3},
-		{name: "locked", typ: "pr_locked", event: fixed(`{"actor":"alice","type":"pr_locked","payload":{` + p3 + `,"reason":"resolved"}}`), want: pr3},
-		{name: "unlocked", typ: "pr_unlocked", event: fixed(`{"actor":"alice","type":"pr_unlocked","payload":{` + p3 + `}}`), want: pr3},
+		{name: "locked", typ: "issue_locked", event: fixed(`{"actor":"alice","type":"issue_locked","payload":{` + p3 + `,"reason":"resolved"}}`), want: pr3},
+		{name: "unlocked", typ: "issue_unlocked", event: fixed(`{"actor":"alice","type":"issue_unlocked","payload":{` + p3 + `}}`), want: pr3},
 
 		// Pushes: the head's pull requests at the push's time, whatever the
 		// commits' dates (captured); not the base's (believed). acme/api's
@@ -321,14 +328,24 @@ func pullCases() []bumpCase {
 
 		// Opening sets updatedAt to createdAt; a merge bumps the pull request
 		// and, as a push to its base, the open pull requests headed there.
-		{name: "opened", typ: "pr_opened", setup: stackPushes, watch: []string{"acme/api#13"},
-			event: fixed(`{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Stack a","base":"main","head":"stack-a"}}`), want: subjects("acme/api#13")},
-		{name: "closed", typ: "pr_closed", event: fixed(`{"actor":"alice","type":"pr_closed","payload":{"repo":"acme/api","number":13}}`), want: subjects("acme/api#13")},
-		{name: "reopened", typ: "pr_reopened", event: fixed(`{"actor":"alice","type":"pr_reopened","payload":{"repo":"acme/api","number":13}}`), want: subjects("acme/api#13")},
-		{name: "merged into another pull request's head", typ: "pr_merged", watch: []string{"acme/api#14"},
+		{name: "opened", typ: "pr_opened", setup: stackPushes, watch: []string{"acme/api#15"},
+			event: fixed(`{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Stack a","base":"main","head":"stack-a"}}`), want: subjects("acme/api#15")},
+		{name: "closed", typ: "pr_closed", event: fixed(`{"actor":"alice","type":"pr_closed","payload":{"repo":"acme/api","number":15}}`), want: subjects("acme/api#15")},
+		{name: "reopened", typ: "pr_reopened", event: fixed(`{"actor":"alice","type":"pr_reopened","payload":{"repo":"acme/api","number":15}}`), want: subjects("acme/api#15")},
+		{name: "merged into another pull request's head", typ: "pr_merged", watch: []string{"acme/api#16"},
 			setup: `{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Stack b","base":"stack-a","head":"stack-b"}}`,
-			event: fixed(`{"actor":"alice","type":"pr_merged","payload":{"repo":"acme/api","number":14,"method":"merge"}}`), want: subjects("acme/api#14", "acme/api#13")},
-		{name: "head branch deleted", typ: "head_ref_deleted", event: fixed(`{"actor":"alice","type":"head_ref_deleted","payload":{"repo":"acme/api","number":14}}`), want: subjects("acme/api#14")},
+			event: fixed(`{"actor":"alice","type":"pr_merged","payload":{"repo":"acme/api","number":16,"method":"merge"}}`), want: subjects("acme/api#16", "acme/api#15")},
+		{name: "head branch deleted", typ: "head_ref_deleted", event: fixed(`{"actor":"alice","type":"head_ref_deleted","payload":{"repo":"acme/api","number":16}}`), want: subjects("acme/api#16")},
+
+		// A plain issue (card 089) takes the next number after the pull
+		// requests'; opening sets updatedAt to createdAt, and an edit, a
+		// close and a reopen bump it (captured, docs/domain-issues.md). Read
+		// over REST alone: GraphQL serves no plain issue yet (card 093).
+		{name: "issue opened", typ: "issue_opened", watch: []string{"issue acme/api#17"},
+			event: fixed(`{"actor":"dana","type":"issue_opened","payload":{"repo":"acme/api","title":"A question"}}`), want: subjects("issue acme/api#17")},
+		{name: "issue edited", typ: "issue_edited", event: fixed(`{"actor":"dana","type":"issue_edited","payload":{"repo":"acme/api","number":17,"body":"Why?"}}`), want: subjects("issue acme/api#17")},
+		{name: "issue closed", typ: "issue_closed", event: fixed(`{"actor":"dana","type":"issue_closed","payload":{"repo":"acme/api","number":17,"reason":"not_planned"}}`), want: subjects("issue acme/api#17")},
+		{name: "issue reopened", typ: "issue_reopened", event: fixed(`{"actor":"alice","type":"issue_reopened","payload":{"repo":"acme/api","number":17}}`), want: subjects("issue acme/api#17")},
 	}
 }
 
@@ -344,8 +361,8 @@ func commentCases() []bumpCase {
 		}, want: func(b *bumpRun) []string {
 			return []string{"acme/api#3", fmt.Sprintf("issue comment %d", b.ids["erin's comment"])}
 		}},
-		{name: "reaction on the pull request", typ: "reaction_added", event: fixed(`{"actor":"erin","type":"reaction_added","payload":{` + p3 + `,"subject":"pull_request","content":"heart"}}`), want: nothing},
-		{name: "reaction on the pull request removed", typ: "reaction_removed", event: fixed(`{"actor":"erin","type":"reaction_removed","payload":{` + p3 + `,"subject":"pull_request","content":"heart"}}`), want: nothing},
+		{name: "reaction on the pull request", typ: "reaction_added", event: fixed(`{"actor":"erin","type":"reaction_added","payload":{` + p3 + `,"subject":"issue","content":"heart"}}`), want: nothing},
+		{name: "reaction on the pull request removed", typ: "reaction_removed", event: fixed(`{"actor":"erin","type":"reaction_removed","payload":{` + p3 + `,"subject":"issue","content":"heart"}}`), want: nothing},
 		{name: "reaction on an issue comment", typ: "reaction_added", event: func(b *bumpRun) string {
 			return fmt.Sprintf(`{"actor":"bob","type":"reaction_added","payload":{`+p3+`,"subject":"issue_comment","id":%d,"content":"+1"}}`, b.ids["erin's comment"])
 		}, want: nothing},
@@ -421,7 +438,7 @@ func repoCases() []bumpCase {
 		// The repository's labels, milestones and rules: their own updatedAt,
 		// never the pull requests' (a rename and a rule change, captured).
 		{name: "label created", typ: "label_created", event: fixed(`{"actor":"alice","type":"label_created","payload":{"repo":"acme/api","name":"urgent"}}`), want: nothing},
-		{name: "label renamed on a pull request", typ: "label_changed", setup: `{"actor":"alice","type":"pr_labeled","payload":{` + p3 + `,"label":"urgent"}}`,
+		{name: "label renamed on a pull request", typ: "label_changed", setup: `{"actor":"alice","type":"issue_labeled","payload":{` + p3 + `,"label":"urgent"}}`,
 			event: fixed(`{"actor":"alice","type":"label_changed","payload":{"repo":"acme/api","label":"urgent","name":"critical"}}`), want: subjects("acme/api label critical")},
 		// Deleting it bumps the pull request that carried it (delayed on
 		// GitHub, captured; at once here, with no delay set).

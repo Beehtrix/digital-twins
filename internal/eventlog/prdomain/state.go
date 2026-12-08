@@ -21,9 +21,14 @@ type Domain struct {
 // repoState is what the domain knows of one repository. It is created the
 // first time a pull request event names the repository.
 type repoState struct {
-	fullName   string
-	repoID     int64 // the repository's ID when this was made (orgdomain.RepoInfo.ID)
+	fullName string
+	repoID   int64 // the repository's ID when this was made (orgdomain.RepoInfo.ID)
+	// nextNumber is the number the next issue or pull request takes: one
+	// counter for both (docs/domain-issues.md).
 	nextNumber int
+	// issues are every number: a plain issue, or a pull request's issue
+	// facet. prs are the pull requests among them, sharing the issue.
+	issues     map[int]*issue
 	prs        map[int]*pull
 	labels     map[string]*label // by lowercase name
 	milestones map[int]*milestone
@@ -43,17 +48,45 @@ type ReviewRule struct {
 	DismissStale      bool
 }
 
-// pull is one pull request in the index.
-type pull struct {
+// issue is one number of a repository: a plain issue, or the issue facet of
+// a pull request (pull set). What GitHub's issue has is here, so a facet
+// event (a label, a milestone, an assignee, the lock, a comment, a reaction)
+// is checked and applied once, whichever it is.
+type issue struct {
 	number int
 	author string
+	// state is open or closed, and merged for a merged pull request.
 	state  State
-	draft  bool
 	locked bool
 	title  string
 	body   string
-	base   string
-	head   string
+
+	labels    map[string]bool // lowercase names
+	milestone int
+	assignees map[string]bool
+	issueCmts map[int64]*issueComment
+	// reactions are on the issue and everything on it (its comments, and a
+	// pull request's reviews and review comments).
+	reactions map[reactionKey]bool
+
+	pull *pull // nil for a plain issue
+}
+
+func newIssue(number int, author, title, body string) *issue {
+	return &issue{
+		number: number, author: author, state: Open, title: title, body: body,
+		labels: map[string]bool{}, assignees: map[string]bool{},
+		issueCmts: map[int64]*issueComment{}, reactions: map[reactionKey]bool{},
+	}
+}
+
+// pull is one pull request in the index: its issue facet, and what only a
+// pull request has.
+type pull struct {
+	*issue
+	draft bool
+	base  string
+	head  string
 	// headRepo is the fork the head branch is in, "owner/name" as it was
 	// spelled then, for a pull request from a fork, and "" for one from its
 	// own repository. headRepoID is the fork's ID: the fork is gone once no
@@ -74,15 +107,10 @@ type pull struct {
 	frozenHead, frozenMergeBase string
 	headDeleted                 bool
 
-	labels     map[string]bool // lowercase names
-	milestone  int
-	assignees  map[string]bool
 	requested  map[string]bool
-	issueCmts  map[int64]*issueComment
 	reviews    map[int64]*review
 	reviewCmts map[int64]*reviewComment
 	threads    map[int64]*thread
-	reactions  map[reactionKey]bool
 }
 
 type issueComment struct{ author string }
@@ -213,9 +241,11 @@ type payload interface {
 func (*Domain) Payloads() []eventlog.Payload {
 	return []eventlog.Payload{
 		LabelCreated{}, LabelChanged{}, LabelDeleted{}, MilestoneCreated{}, MilestoneChanged{}, ReviewRuleSet{}, CommitsPushed{},
+		IssueOpened{}, IssueEdited{}, IssueClosed{}, IssueReopened{},
+		IssueLabeled{}, IssueUnlabeled{}, IssueMilestoned{}, IssueDemilestoned{}, IssueAssigned{}, IssueUnassigned{},
+		IssueLocked{}, IssueUnlocked{},
 		PROpened{}, PREdited{}, PRClosed{}, PRReopened{}, PRMerged{}, PRReadyForReview{}, PRConvertedToDraft{},
-		PRLabeled{}, PRUnlabeled{}, PRMilestoned{}, PRDemilestoned{}, PRAssigned{}, PRUnassigned{},
-		PRReviewRequested{}, PRReviewRequestRemoved{}, PRLocked{}, PRUnlocked{}, HeadRefDeleted{},
+		PRReviewRequested{}, PRReviewRequestRemoved{}, HeadRefDeleted{},
 		IssueCommentPosted{}, IssueCommentEdited{}, IssueCommentDeleted{},
 		ReviewSubmitted{}, ReviewDismissed{}, ReviewEdited{}, ReviewThreadResolved{}, ReviewThreadUnresolved{},
 		ReviewStarted{}, ReviewDeleted{},
@@ -261,7 +291,7 @@ func (d *Domain) state(fullName string) *repoState {
 	rs := d.repos[key]
 	if rs == nil || rs.repoID != info.ID {
 		rs = &repoState{
-			fullName: fullName, repoID: info.ID, nextNumber: 1, prs: map[int]*pull{}, labels: map[string]*label{},
+			fullName: fullName, repoID: info.ID, nextNumber: 1, issues: map[int]*issue{}, prs: map[int]*pull{}, labels: map[string]*label{},
 			milestones: map[int]*milestone{}, rules: map[string]ReviewRule{},
 		}
 		if !info.Fork {
@@ -353,24 +383,66 @@ func (rs *repoState) pull(number int) (*pull, error) {
 	return pr, nil
 }
 
-// isAuthor reports whether login wrote the pull request.
-func (pr *pull) isAuthor(login string) bool { return fold(pr.author) == fold(login) }
+// issueAccess is repoAccess for an event on an issue: a plain issue or a pull
+// request's issue facet.
+func (d *Domain) issueAccess(ev eventlog.Event, repo string, number int, need orgdomain.Permission) (access, *issue, error) {
+	a, err := d.repoAccess(ev, repo, need)
+	if err != nil {
+		return access{}, nil, err
+	}
+	is, err := a.rs.issue(number)
+	return a, is, err
+}
+
+func (rs *repoState) issue(number int) (*issue, error) {
+	is := rs.issues[number]
+	if is == nil {
+		return nil, fmt.Errorf("%w: issue #%d in %s", eventlog.ErrReference, number, rs.fullName)
+	}
+	return is, nil
+}
+
+// plainIssue is an issue that isn't a pull request, for the causes only a
+// plain issue has (a pull request has its own: pr_closed, pr_edited, ...).
+func (rs *repoState) plainIssue(number int) (*issue, error) {
+	is, err := rs.issue(number)
+	if err != nil {
+		return nil, err
+	}
+	if is.pull != nil {
+		return nil, fmt.Errorf("%w: #%d in %s is a pull request", eventlog.ErrInvalid, number, rs.fullName)
+	}
+	return is, nil
+}
+
+// isAuthor reports whether login wrote the issue or pull request.
+func (is *issue) isAuthor(login string) bool { return fold(is.author) == fold(login) }
 
 // authorOrWrite is the common rule for changing a pull request: its author,
 // or someone with write (docs/domain-pull-requests.md, believed).
-func (a access) authorOrWrite(pr *pull, ev eventlog.Event, what string) error {
-	if pr.isAuthor(ev.Actor) || a.perm.AtLeast(orgdomain.Write) {
+func (a access) authorOrWrite(is *issue, ev eventlog.Event, what string) error {
+	if is.isAuthor(ev.Actor) || a.perm.AtLeast(orgdomain.Write) {
 		return nil
 	}
-	return fmt.Errorf("%w: %q is neither the author of #%d nor has write, so can't %s", eventlog.ErrNotAllowed, ev.Actor, pr.number, what)
+	return fmt.Errorf("%w: %q is neither the author of #%d nor has write, so can't %s", eventlog.ErrNotAllowed, ev.Actor, is.number, what)
+}
+
+// authorOrTriage is the rule for changing a plain issue: its author, or
+// someone with triage (believed: GitHub's docs on triage, "close, reopen
+// and assign all issues").
+func (a access) authorOrTriage(is *issue, ev eventlog.Event, what string) error {
+	if is.isAuthor(ev.Actor) || a.perm.AtLeast(orgdomain.Triage) {
+		return nil
+	}
+	return fmt.Errorf("%w: %q is neither the author of #%d nor has triage, so can't %s", eventlog.ErrNotAllowed, ev.Actor, is.number, what)
 }
 
 // canComment reports whether the actor may add to the conversation: a locked
-// pull request takes comments only from write (believed: the doc's rule for
-// comments, applied to reviews and their comments too).
-func (a access) canComment(pr *pull, ev eventlog.Event) error {
-	if pr.locked && !a.perm.AtLeast(orgdomain.Write) {
-		return fmt.Errorf("%w: #%d is locked and %q doesn't have write", eventlog.ErrNotAllowed, pr.number, ev.Actor)
+// issue or pull request takes comments only from write (believed: the doc's
+// rule for comments, applied to reviews and their comments too).
+func (a access) canComment(is *issue, ev eventlog.Event) error {
+	if is.locked && !a.perm.AtLeast(orgdomain.Write) {
+		return fmt.Errorf("%w: #%d is locked and %q doesn't have write", eventlog.ErrNotAllowed, is.number, ev.Actor)
 	}
 	return nil
 }
@@ -466,6 +538,48 @@ func (d *Domain) PullNumbers(repo string) []int {
 	}
 	nums := make([]int, 0, len(rs.prs))
 	for n := range rs.prs {
+		nums = append(nums, n)
+	}
+	slices.Sort(nums)
+	return nums
+}
+
+// IssueInfo is what the index says of an issue (a plain one or a pull
+// request's facet), for tests and tools that compare it with the
+// projection. It is not served.
+type IssueInfo struct {
+	Number    int
+	Author    string
+	State     State
+	Locked    bool
+	IsPull    bool
+	Labels    []string
+	Milestone int
+	Assignees []string
+}
+
+// Issue returns what the index says of issue number in a repository.
+func (d *Domain) Issue(repo string, number int) (IssueInfo, bool) {
+	rs := d.current(repo)
+	if rs == nil || rs.issues[number] == nil {
+		return IssueInfo{}, false
+	}
+	is := rs.issues[number]
+	return IssueInfo{
+		Number: is.number, Author: is.author, State: is.state, Locked: is.locked, IsPull: is.pull != nil,
+		Labels: sortedKeys(is.labels), Milestone: is.milestone, Assignees: sortedKeys(is.assignees),
+	}, true
+}
+
+// IssueNumbers lists a repository's issue numbers, plain issues and pull
+// requests together, ascending.
+func (d *Domain) IssueNumbers(repo string) []int {
+	rs := d.current(repo)
+	if rs == nil {
+		return nil
+	}
+	nums := make([]int, 0, len(rs.issues))
+	for n := range rs.issues {
 		nums = append(nums, n)
 	}
 	slices.Sort(nums)
