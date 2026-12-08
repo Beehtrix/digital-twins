@@ -196,7 +196,7 @@ func mutants() []mutant {
 		},
 		{
 			id: "proj-installation-order", class: classProjREST, file: projReadREST,
-			old: `RepoQuery{Sort: SortID, Filter: RepoFilter{Installed: true}`, new: `RepoQuery{Sort: SortName, Filter: RepoFilter{Installed: true}`,
+			old: `RepoQuery{Sort: SortID, Filter: f, Page: page}`, new: `RepoQuery{Sort: SortName, Filter: f, Page: page}`,
 			bug: "a list in the wrong order",
 		},
 		{
