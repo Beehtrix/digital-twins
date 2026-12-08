@@ -28,8 +28,10 @@ const (
 	avatar = "https://avatars.githubusercontent.com/u/"
 	// appAvatar is where an App's (and so its bot's) avatar is.
 	appAvatar = "https://avatars.githubusercontent.com/in/"
-	Git       = "git://github.com/"
-	SSH       = "git@github.com:"
+	// teamAvatar is where a team's avatar is (believed, card 085).
+	teamAvatar = "https://avatars.githubusercontent.com/t/"
+	Git        = "git://github.com/"
+	SSH        = "git@github.com:"
 )
 
 // Origin is the origin API URLs are rooted at: override if it isn't empty
@@ -54,6 +56,13 @@ func Avatar(id int64, size *int) string {
 		u += "s=" + strconv.Itoa(*size) + "&"
 	}
 	return u + "v=4"
+}
+
+// TeamAvatar is a team's avatar URL at the size, which GraphQL's
+// Team.avatarUrl always gives (its default is 400). Believed: the /t/ path
+// and the query are Avatar's, with the team's ID; no capture has a team's.
+func TeamAvatar(teamID int64, size int) string {
+	return teamAvatar + strconv.FormatInt(teamID, 10) + "?s=" + strconv.Itoa(size) + "&v=4"
 }
 
 // AppAvatar is the avatar URL of an App's bot: the App's, by the App's ID,

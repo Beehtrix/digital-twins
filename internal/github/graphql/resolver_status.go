@@ -8,6 +8,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 )
 
@@ -17,7 +18,8 @@ import (
 // to an organisation is its members' to see (and the user's), one past its
 // expiresAt is no one's, and memberStatuses holds the public statuses and
 // this organisation's of the members the viewer sees, newest first.
-// emojiHTML isn't served: GitHub's emoji rendering isn't modelled.
+// emojiHTML is null without an emoji and not implemented with one (card
+// 085): GitHub's emoji rendering isn't modelled.
 
 // UserStatus implements exec.ResolverRoot.
 func (r *Resolver) UserStatus() exec.UserStatusResolver { return userStatusResolver{r: r} }
@@ -87,10 +89,25 @@ func (o organizationResolver) MemberStatuses(ctx context.Context, obj *model.Org
 	if err != nil {
 		return nil, cursorError(fail(err, "Could not resolve to an Organization with the login of '"+obj.Login+"'."), p)
 	}
+	return statusConnection(page), nil
+}
+
+// statusConnection is a page of statuses.
+func statusConnection(page projection.Paged[orgproj.UserStatus]) *model.UserStatusConnection {
 	nodes, edges := mapPage(page, statusModel, func(cursor string, n *model.UserStatus) *model.UserStatusEdge {
 		return &model.UserStatusEdge{Cursor: cursor, Node: n}
 	})
-	return &model.UserStatusConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
+	return &model.UserStatusConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}
+}
+
+// EmojiHTML is the status's emoji as GitHub renders it, null without one
+// (card 085). GitHub's rendering of an emoji (its g-emoji element, from its
+// emoji table) isn't modelled, so a status with an emoji is not implemented.
+func (userStatusResolver) EmojiHTML(_ context.Context, obj *model.UserStatus) (*string, error) {
+	if obj.Emoji == nil {
+		return nil, nil //nolint:nilnil // no emoji: null, without an error
+	}
+	return nil, notImplementedArg("UserStatus.emojiHTML (a status with an emoji: GitHub's emoji rendering)")
 }
 
 // statusNode is node(id:) of a status the viewer may see.

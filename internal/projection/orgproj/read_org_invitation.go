@@ -317,3 +317,27 @@ func (r *Reader) HasOrgRepoAccess(ctx context.Context, orgID, userID int64) (boo
 	}
 	return n[0] != 0, nil
 }
+
+// OwnersInvitation is the organisation's pending invitation with the ID, for
+// an owner of it, as Invitations lists them (card 085: node(id:) of an
+// OrganizationInvitation). Anyone else gets ErrNotFound, as do a failed,
+// cancelled or accepted invitation and one of another organisation. Keyed
+// off OrgByID, which reads the organisation as the viewer (binding
+// AccessKey), and then the organisation's ID.
+func (r *Reader) OwnersInvitation(ctx context.Context, v Viewer, orgID, id int64) (Org, Invitation, error) {
+	o, err := r.OrgByID(ctx, v, orgID)
+	if err != nil {
+		return Org{}, Invitation{}, err
+	}
+	if !o.ViewerIsOwner {
+		return Org{}, Invitation{}, fmt.Errorf("%w: invitation %d", ErrNotFound, id)
+	}
+	page, err := r.invitations(ctx, []string{invitationOfOrg, `i.id = ?`, invitationPending}, []any{o.ID, id}, projection.PageArgs{Size: 1})
+	if err != nil {
+		return Org{}, Invitation{}, err
+	}
+	if len(page.Items) == 0 {
+		return Org{}, Invitation{}, fmt.Errorf("%w: invitation %d", ErrNotFound, id)
+	}
+	return o, page.Items[0], nil
+}

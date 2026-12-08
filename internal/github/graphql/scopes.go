@@ -38,6 +38,10 @@ var followScopes = []orgdomain.Scope{"user:follow"} //nolint:gochecknoglobals //
 
 var repoScopes = []orgdomain.Scope{"public_repo", scopeRepo} //nolint:gochecknoglobals // a constant list
 
+// teamScopes are what REST's team reads accept (accepted_scopes.txt), and
+// so updateTeamsRepository (card 077) and Team.invitations (card 085).
+var teamScopes = []orgdomain.Scope{scopeAdminOrg, "read:org", scopeRepo, "user", "write:org"} //nolint:gochecknoglobals // a constant list
+
 // emailScopes are the scopes a user's addresses need (captured for
 // User.email).
 var emailScopes = []orgdomain.Scope{"user:email", "read:user"} //nolint:gochecknoglobals // a constant list
@@ -75,7 +79,7 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.removeOutsideCollaborator": {"write:org"},
 		// believed (card 077): what REST's team writes accept, the
 		// repository permission's (captured) and a team edit's.
-		"Mutation.updateTeamsRepository":      {scopeAdminOrg, "read:org", scopeRepo, "user", "write:org"},
+		"Mutation.updateTeamsRepository":      teamScopes,
 		"Mutation.updateTeamReviewAssignment": {scopeAdminOrg, scopeRepo},
 		// believed (card 079): REST's star, subscription and follow
 		// writes' (accepted_scopes.txt).
@@ -89,6 +93,9 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		// believed (card 080): GitHub's docs on user status ask for the
 		// user scope, as REST's profile writes.
 		"Mutation.changeUserStatus": {"user"},
+		// believed (card 085): what REST's
+		// teams/list-pending-invitations-in-org accepts.
+		"Team.invitations": teamScopes,
 	}
 }
 

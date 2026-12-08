@@ -441,6 +441,8 @@ pause; gql alpha "mutation Topics(\$i: UpdateTopicsInput!) { updateTopics(input:
 pause; gql admin "mutation Topics(\$i: UpdateTopicsInput!) { updateTopics(input: \$i) { invalidTopicNames repository { id repositoryTopics(first: 5) { nodes { topic { name } } } } } }" "$(jq -nc --arg r "$GID" '{i: {repositoryId: $r, topicNames: ["ghtwin", "Bad Topic"]}}')"
 gql admin "query Repo { $RQ }"
 gql alpha "query Topic { a: topic(name: \"ghtwin\") { id name } b: topic(name: \"GhTwin\") { name } c: topic(name: \"ghtwin-never-a-topic-7d1\") { name } }"
+# card 085: a lab topic's related topics, stars and repositories
+gql alpha "query TopicFields { topic(name: \"ghtwin\") { relatedTopics { name } stargazerCount viewerHasStarred stargazers(first: 5) { totalCount } repositories(first: 5) { totalCount nodes { nameWithOwner } } } }"
 pause; gql admin "mutation Topics(\$i: UpdateTopicsInput!) { updateTopics(input: \$i) { repository { id } } }" "$(jq -nc --arg r "$GID" '{i: {repositoryId: $r, topicNames: []}}')"
 note "GraphQL: stars, subscription and follows"
 pause; gql alpha "mutation Star(\$i: AddStarInput!) { addStar(input: \$i) { starrable { __typename ... on Repository { stargazerCount viewerHasStarred } } } }" "$(jq -nc --arg r "$GID" '{i: {starrableId: $r}}')"

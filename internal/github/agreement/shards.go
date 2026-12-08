@@ -43,6 +43,7 @@ var shards = []shard{
 	}},
 	{name: "teams", entities: []string{ // card 070, not yet measured
 		"teams", "team", "team members", "team repositories", "child teams", "viewer's teams", "repository teams",
+		"team invitations", // card 085
 	}},
 	{name: "social", entities: []string{ // card 068: follows, keys and social accounts
 		"user followers", "user following", "viewer's followers", "viewer's following", "follow check",

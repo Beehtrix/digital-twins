@@ -839,3 +839,52 @@ User.projectsUrl
 User.projectsResourcePath
 User.repositoriesContributedTo
 User.topRepositories
+
+# Card 085: milestone 1's last fields. An organisation's invitations as a
+# team's (Team.invitations) and through node(id:), a repository's through
+# node(id:) only (enterprises are out); the rest of Team, TeamMemberEdge and
+# Topic; a status's emojiHTML; and three settings payloads' message.
+OrganizationInvitation.createdAt
+OrganizationInvitation.email
+OrganizationInvitation.id
+OrganizationInvitation.invitationSource
+OrganizationInvitation.invitationType
+OrganizationInvitation.invitee
+OrganizationInvitation.inviterActor
+OrganizationInvitation.organization
+OrganizationInvitation.role
+OrganizationInvitationConnection.edges
+OrganizationInvitationConnection.nodes
+OrganizationInvitationConnection.pageInfo
+OrganizationInvitationConnection.totalCount
+OrganizationInvitationEdge.cursor
+OrganizationInvitationEdge.node
+RepositoryInvitation.email
+RepositoryInvitation.id
+RepositoryInvitation.invitee
+RepositoryInvitation.inviter
+RepositoryInvitation.permalink
+RepositoryInvitation.permission
+RepositoryInvitation.repository
+RepositoryInvitationConnection.edges
+RepositoryInvitationConnection.nodes
+RepositoryInvitationConnection.pageInfo
+RepositoryInvitationConnection.totalCount
+RepositoryInvitationEdge.cursor
+RepositoryInvitationEdge.node
+Team.avatarUrl
+Team.invitations
+Team.memberStatuses
+Team.newTeamResourcePath
+Team.newTeamUrl
+TeamMemberEdge.memberAccessResourcePath
+TeamMemberEdge.memberAccessUrl
+Topic.relatedTopics
+Topic.repositories
+Topic.stargazerCount
+Topic.stargazers
+Topic.viewerHasStarred
+UpdateOrganizationAllowPrivateRepositoryForkingSettingPayload.message
+UpdateOrganizationWebCommitSignoffSettingPayload.message
+UpdateRepositoryWebCommitSignoffSettingPayload.message
+UserStatus.emojiHTML

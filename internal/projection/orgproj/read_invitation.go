@@ -3,6 +3,7 @@ package orgproj
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -61,6 +62,37 @@ func (r *Reader) RepoInvitationByID(ctx context.Context, v Viewer, id int64) (Re
 		return RepoInvitation{}, fmt.Errorf("%w: repository invitation %d", ErrNotFound, id)
 	}
 	return page.Items[0], nil
+}
+
+// VisibleRepoInvitation is the repository invitation with the ID, on the
+// repository with repoID, for those REST shows it to (card 085: node(id:) of
+// a RepositoryInvitation): an admin of the repository, as RepoInvitations,
+// and the invitee, as ViewerRepoInvitations. Anyone else, an installation
+// token included unless the repository's admin permission is its, gets
+// ErrNotFound, as does an invitation that was accepted, declined or
+// cancelled. readable is the repository as the viewer sees it (RepoByID,
+// binding AccessKey), nil if they can't read it, as an invitee to a private
+// one can't yet.
+func (r *Reader) VisibleRepoInvitation(ctx context.Context, v Viewer, repoID, id int64) (in RepoInvitation, readable *Repo, err error) {
+	in, err = r.RepoInvitationByID(ctx, v, id)
+	if err != nil {
+		return RepoInvitation{}, nil, err
+	}
+	if in.Repo.ID != repoID {
+		return RepoInvitation{}, nil, fmt.Errorf("%w: repository invitation %d", ErrNotFound, id)
+	}
+	repo, err := r.RepoByID(ctx, v, repoID)
+	switch {
+	case err == nil:
+		readable = &repo
+	case !errors.Is(err, ErrNotFound):
+		return RepoInvitation{}, nil, err
+	}
+	invitee := v != "" && CredentialFrom(ctx).Installation == nil && key(string(v)) == key(in.Invitee.Login)
+	if !invitee && (readable == nil || !readable.Permission.AtLeast(orgdomain.Admin)) {
+		return RepoInvitation{}, nil, fmt.Errorf("%w: repository invitation %d", ErrNotFound, id)
+	}
+	return in, readable, nil
 }
 
 func (r *Reader) repoInvitations(ctx context.Context, v Viewer, cond string, arg any, page projection.PageArgs) (projection.Paged[RepoInvitation], error) {

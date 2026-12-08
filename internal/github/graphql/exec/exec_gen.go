@@ -33,6 +33,7 @@ type ResolverRoot interface {
 	IssueComment() IssueCommentResolver
 	Mutation() MutationResolver
 	Organization() OrganizationResolver
+	OrganizationInvitation() OrganizationInvitationResolver
 	PullRequest() PullRequestResolver
 	PullRequestReview() PullRequestReviewResolver
 	PullRequestReviewComment() PullRequestReviewCommentResolver
@@ -40,6 +41,7 @@ type ResolverRoot interface {
 	Query() QueryResolver
 	Repository() RepositoryResolver
 	Team() TeamResolver
+	Topic() TopicResolver
 	User() UserResolver
 	UserStatus() UserStatusResolver
 }
@@ -10231,6 +10233,9 @@ type OrganizationResolver interface {
 
 	ViewerIsFollowing(ctx context.Context, obj *model.Organization) (bool, error)
 }
+type OrganizationInvitationResolver interface {
+	Organization(ctx context.Context, obj *model.OrganizationInvitation) (*model.Organization, error)
+}
 type PullRequestResolver interface {
 	Assignees(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
 
@@ -10367,15 +10372,23 @@ type RepositoryResolver interface {
 }
 type TeamResolver interface {
 	Ancestors(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int) (*model.TeamConnection, error)
-
+	AvatarURL(ctx context.Context, obj *model.Team, size *int) (*string, error)
 	ChildTeams(ctx context.Context, obj *model.Team, after *string, before *string, first *int, immediateOnly *bool, last *int, orderBy *model.TeamOrder, userLogins []string) (*model.TeamConnection, error)
 
+	Invitations(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int) (*model.OrganizationInvitationConnection, error)
+	MemberStatuses(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, orderBy *model.UserStatusOrder) (*model.UserStatusConnection, error)
 	Members(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, membership *model.TeamMembershipType, orderBy *model.TeamMemberOrder, query *string, role *model.TeamMemberRole) (*model.TeamMemberConnection, error)
 
 	Organization(ctx context.Context, obj *model.Team) (*model.Organization, error)
 	ParentTeam(ctx context.Context, obj *model.Team) (*model.Team, error)
 
 	Repositories(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, orderBy *model.TeamRepositoryOrder, query *string) (*model.TeamRepositoryConnection, error)
+}
+type TopicResolver interface {
+	RelatedTopics(ctx context.Context, obj *model.Topic, first *int) ([]*model.Topic, error)
+	Repositories(ctx context.Context, obj *model.Topic, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, sponsorableOnly *bool, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error)
+
+	Stargazers(ctx context.Context, obj *model.Topic, after *string, before *string, first *int, last *int, orderBy *model.StarOrder) (*model.StargazerConnection, error)
 }
 type UserResolver interface {
 	AnyPinnableItems(ctx context.Context, obj *model.User, typeArg *model.PinnableItemType) (bool, error)
@@ -10428,6 +10441,8 @@ type UserResolver interface {
 	WebsiteURL(ctx context.Context, obj *model.User) (*string, error)
 }
 type UserStatusResolver interface {
+	EmojiHTML(ctx context.Context, obj *model.UserStatus) (*string, error)
+
 	Organization(ctx context.Context, obj *model.UserStatus) (*model.Organization, error)
 }
 
@@ -270616,7 +270631,7 @@ func (ec *executionContext) _OrganizationInvitation_organization(ctx context.Con
 			return ec.fieldContext_OrganizationInvitation_organization(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Organization, nil
+			return ec.Resolvers.OrganizationInvitation().Organization(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Organization) graphql.Marshaler {
@@ -270630,8 +270645,8 @@ func (ec *executionContext) fieldContext_OrganizationInvitation_organization(_ c
 	fc = &graphql.FieldContext{
 		Object:     "OrganizationInvitation",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Organization(ctx, field)
 		},
@@ -339086,7 +339101,8 @@ func (ec *executionContext) _Team_avatarUrl(ctx context.Context, field graphql.C
 			return ec.fieldContext_Team_avatarUrl(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.AvatarURL, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Team().AvatarURL(ctx, obj, fc.Args["size"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -339100,8 +339116,8 @@ func (ec *executionContext) fieldContext_Team_avatarUrl(ctx context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "Team",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type URI does not have child fields")
 		},
@@ -339334,7 +339350,8 @@ func (ec *executionContext) _Team_invitations(ctx context.Context, field graphql
 			return ec.fieldContext_Team_invitations(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Invitations, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Team().Invitations(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.OrganizationInvitationConnection) graphql.Marshaler {
@@ -339348,8 +339365,8 @@ func (ec *executionContext) fieldContext_Team_invitations(ctx context.Context, f
 	fc = &graphql.FieldContext{
 		Object:     "Team",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_OrganizationInvitationConnection(ctx, field)
 		},
@@ -339377,7 +339394,8 @@ func (ec *executionContext) _Team_memberStatuses(ctx context.Context, field grap
 			return ec.fieldContext_Team_memberStatuses(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.MemberStatuses, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Team().MemberStatuses(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.UserStatusOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserStatusConnection) graphql.Marshaler {
@@ -339391,8 +339409,8 @@ func (ec *executionContext) fieldContext_Team_memberStatuses(ctx context.Context
 	fc = &graphql.FieldContext{
 		Object:     "Team",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserStatusConnection(ctx, field)
 		},
@@ -344200,7 +344218,8 @@ func (ec *executionContext) _Topic_relatedTopics(ctx context.Context, field grap
 			return ec.fieldContext_Topic_relatedTopics(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.RelatedTopics, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Topic().RelatedTopics(ctx, obj, fc.Args["first"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.Topic) graphql.Marshaler {
@@ -344214,8 +344233,8 @@ func (ec *executionContext) fieldContext_Topic_relatedTopics(ctx context.Context
 	fc = &graphql.FieldContext{
 		Object:     "Topic",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Topic(ctx, field)
 		},
@@ -344243,7 +344262,8 @@ func (ec *executionContext) _Topic_repositories(ctx context.Context, field graph
 			return ec.fieldContext_Topic_repositories(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Repositories, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Topic().Repositories(ctx, obj, fc.Args["affiliations"].([]*model.RepositoryAffiliation), fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["hasIssuesEnabled"].(*bool), fc.Args["isLocked"].(*bool), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.RepositoryOrder), fc.Args["ownerAffiliations"].([]*model.RepositoryAffiliation), fc.Args["privacy"].(*model.RepositoryPrivacy), fc.Args["sponsorableOnly"].(*bool), fc.Args["visibility"].(*model.RepositoryVisibility))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.RepositoryConnection) graphql.Marshaler {
@@ -344257,8 +344277,8 @@ func (ec *executionContext) fieldContext_Topic_repositories(ctx context.Context,
 	fc = &graphql.FieldContext{
 		Object:     "Topic",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_RepositoryConnection(ctx, field)
 		},
@@ -344309,7 +344329,8 @@ func (ec *executionContext) _Topic_stargazers(ctx context.Context, field graphql
 			return ec.fieldContext_Topic_stargazers(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Stargazers, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Topic().Stargazers(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.StarOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.StargazerConnection) graphql.Marshaler {
@@ -344323,8 +344344,8 @@ func (ec *executionContext) fieldContext_Topic_stargazers(ctx context.Context, f
 	fc = &graphql.FieldContext{
 		Object:     "Topic",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_StargazerConnection(ctx, field)
 		},
@@ -356976,7 +356997,7 @@ func (ec *executionContext) _UserStatus_emojiHTML(ctx context.Context, field gra
 			return ec.fieldContext_UserStatus_emojiHTML(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.EmojiHTML, nil
+			return ec.Resolvers.UserStatus().EmojiHTML(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -356987,7 +357008,7 @@ func (ec *executionContext) _UserStatus_emojiHTML(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_UserStatus_emojiHTML(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("UserStatus", field, false, false, "HTML")
+	return graphql.NewScalarFieldContext("UserStatus", field, true, true, "HTML")
 }
 
 func (ec *executionContext) _UserStatus_expiresAt(ctx context.Context, field graphql.CollectedField, obj *model.UserStatus) (ret graphql.Marshaler) {
@@ -439193,52 +439214,53 @@ func (ec *executionContext) _OrganizationInvitation(ctx context.Context, sel ast
 		case "createdAt":
 			out.Values[i] = ec._OrganizationInvitation_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "email":
 			out.Values[i] = ec._OrganizationInvitation_email(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "id":
 			out.Values[i] = ec._OrganizationInvitation_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "invitationSource":
 			out.Values[i] = ec._OrganizationInvitation_invitationSource(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "invitationType":
 			out.Values[i] = ec._OrganizationInvitation_invitationType(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "invitee":
 			out.Values[i] = ec._OrganizationInvitation_invitee(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "inviter":
 			out.Values[i] = ec._OrganizationInvitation_inviter(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "inviterActor":
 			out.Values[i] = ec._OrganizationInvitation_inviterActor(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "organization":
-			out.Values[i] = ec._OrganizationInvitation_organization(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._OrganizationInvitation_organization(ctx, field, obj)
+				})
 		case "role":
 			out.Values[i] = ec._OrganizationInvitation_role(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -462774,10 +462796,11 @@ func (ec *executionContext) _Team(ctx context.Context, sel ast.SelectionSet, obj
 					return ec._Team_ancestors(ctx, field, obj)
 				})
 		case "avatarUrl":
-			out.Values[i] = ec._Team_avatarUrl(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Team_avatarUrl(ctx, field, obj)
+				})
 		case "childTeams":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -462820,15 +462843,17 @@ func (ec *executionContext) _Team(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "invitations":
-			out.Values[i] = ec._Team_invitations(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Team_invitations(ctx, field, obj)
+				})
 		case "memberStatuses":
-			out.Values[i] = ec._Team_memberStatuses(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Team_memberStatuses(ctx, field, obj)
+				})
 		case "members":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -464163,37 +464188,40 @@ func (ec *executionContext) _Topic(ctx context.Context, sel ast.SelectionSet, ob
 		case "id":
 			out.Values[i] = ec._Topic_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "name":
 			out.Values[i] = ec._Topic_name(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "relatedTopics":
-			out.Values[i] = ec._Topic_relatedTopics(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Topic_relatedTopics(ctx, field, obj)
+				})
 		case "repositories":
-			out.Values[i] = ec._Topic_repositories(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Topic_repositories(ctx, field, obj)
+				})
 		case "stargazerCount":
 			out.Values[i] = ec._Topic_stargazerCount(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "stargazers":
-			out.Values[i] = ec._Topic_stargazers(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Topic_stargazers(ctx, field, obj)
+				})
 		case "viewerHasStarred":
 			out.Values[i] = ec._Topic_viewerHasStarred(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -469807,10 +469835,11 @@ func (ec *executionContext) _UserStatus(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "emojiHTML":
-			out.Values[i] = ec._UserStatus_emojiHTML(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._UserStatus_emojiHTML(ctx, field, obj)
+				})
 		case "expiresAt":
 			out.Values[i] = ec._UserStatus_expiresAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {

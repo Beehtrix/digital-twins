@@ -29,9 +29,10 @@ const (
 
 // The permission sets fields and types need.
 var (
-	needMembers       = auth.Permissions{{permMembers: levelRead}}                            //nolint:gochecknoglobals // a constant set
-	needPulls         = auth.Permissions{{"pull_requests": levelRead}}                        //nolint:gochecknoglobals // a constant set
-	needIssuesOrPulls = auth.Permissions{{"issues": levelRead}, {"pull_requests": levelRead}} //nolint:gochecknoglobals // a constant set
+	needMembers        = auth.Permissions{{permMembers: levelRead}}                            //nolint:gochecknoglobals // a constant set
+	needPulls          = auth.Permissions{{"pull_requests": levelRead}}                        //nolint:gochecknoglobals // a constant set
+	needIssuesOrPulls  = auth.Permissions{{"issues": levelRead}, {"pull_requests": levelRead}} //nolint:gochecknoglobals // a constant set
+	needAdministration = auth.Permissions{{"administration": levelRead}}                       //nolint:gochecknoglobals // a constant set (card 085)
 )
 
 // fieldPermissions are the installation permissions a field needs, any one
@@ -72,6 +73,13 @@ func typePermissions(typeName string) auth.Permissions {
 		return needPulls
 	case strings.HasPrefix(typeName, "Label"), strings.HasPrefix(typeName, "IssueComment"):
 		return needIssuesOrPulls
+	// Card 085: an organisation's invitations members=read, as
+	// orgs/list-pending-invitations and teams/list-pending-invitations-in-org,
+	// and a repository's administration=read, as repos/list-invitations.
+	case strings.HasPrefix(typeName, "OrganizationInvitation"):
+		return needMembers
+	case strings.HasPrefix(typeName, "RepositoryInvitation"):
+		return needAdministration
 	}
 	return nil
 }

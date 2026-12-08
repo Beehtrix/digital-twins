@@ -103,7 +103,12 @@ func (r *Reader) Status(ctx context.Context, v Viewer, login string) (UserStatus
 // ID, newest first unless Ascending.
 type StatusQuery struct {
 	Ascending bool
-	Page      projection.PageArgs
+	// Team, if not zero, keeps the statuses of that team's members, its
+	// child teams' included (card 085's Team.memberStatuses, as
+	// Team.members lists them). The caller has read the team as the viewer
+	// sees it.
+	Team int64
+	Page projection.PageArgs
 }
 
 // MemberStatuses lists the statuses of the organisation's members that v may
@@ -126,6 +131,10 @@ func (r *Reader) MemberStatuses(ctx context.Context, v Viewer, org string, q Sta
 		conds, args = append(conds, `(s.org_id IS NULL OR s.org_id = `+orgByLogin+`)`), append(args, key(org))
 	} else {
 		conds = append(conds, `m.public = 1`, `s.org_id IS NULL`)
+	}
+	if q.Team != 0 {
+		conds = append(conds, `s.user_id IN (SELECT tm.user_id FROM team_members tm WHERE tm.team_id IN `+descendants+`)`)
+		args = append(args, q.Team)
 	}
 	spec := projection.Spec[UserStatus]{
 		Select: statusColumns, From: fromStatuses + ` JOIN memberships m ON m.user_id = s.user_id`,

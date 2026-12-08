@@ -40,8 +40,8 @@ var restUnmatched = []reasoned{
 	{"orgs/get-org-role", "GraphQL serves no organisation roles; Free plan constants (TestOrgRoles in internal/github/rest)"},
 	{"pulls/check-if-merged", "a status only (204 once merged, else 404), checked against the pull request's merged by TestCheckIfMerged in internal/github/rest"},
 	{"repos/check-collaborator", "a status with no body (204 or 404); it reads the collaborators the collaborators entity compares, by login (TestCheckCollaborator)"},
-	{"repos/list-invitations", "GraphQL serves no repository invitations (card 036)"},
-	{"repos/list-invitations-for-authenticated-user", "GraphQL serves no repository invitations (card 036)"},
+	{"repos/list-invitations", "GraphQL lists no repository's invitations (only an enterprise's, out of scope); it finds one by node ID only, for the same admins (TestRepositoryInvitationNode in internal/github/graphql)"},
+	{"repos/list-invitations-for-authenticated-user", "GraphQL lists no viewer's repository invitations; it finds one by node ID only, for the same invitee (TestRepositoryInvitationNode in internal/github/graphql)"},
 	{"rate-limit/get", "compared with Query.rateLimit by TestRateLimitAgrees"},
 	{"users/get-by-id", "GET /users/{username}'s body by ID, which the user entity compares; GraphQL finds a user by node ID (TestNodeIDsResolveToTheSameEntity); tested by TestUsersGetByID in internal/github/rest"},
 	{"users/list", "GraphQL has no list of every account; its items are the simple user fields the user entities compare, and its order and since are tested by TestUsersList in internal/github/rest"},
@@ -52,7 +52,6 @@ var restUnmatched = []reasoned{
 	{"users/list-public-emails-for-authenticated-user", "GraphQL serves no user's addresses; tested by TestEmails in internal/github/rest"},
 	{"teams/get-membership-for-user-in-org", "one user of the list the team members entity compares, with REST's owner-is-maintainer rule; tested by TestTeamMembership in internal/github/rest"},
 	{"teams/check-permissions-for-repo-in-org", "a status with no body (204 or 404), from the team's and its parents' grants; tested by TestTeamRepoPermission in internal/github/rest"},
-	{"teams/list-pending-invitations-in-org", "GraphQL's Team.invitations isn't served; empty until card 076's invitations carry teams (TestTeamInvitations in internal/github/rest)"},
 	{"orgs/list-invitation-teams", "GraphQL serves no invitation's teams; empty until card 076 (TestTeamInvitations in internal/github/rest)"},
 	{"orgs/list-blocked-users", "GraphQL serves no blocks (milestone 1 has no block fields); tested by TestOrgBlocks in internal/github/rest"},
 	{"orgs/check-blocked-user", "a status with no body (204 or 404); GraphQL serves no blocks (TestOrgBlocks)"},
@@ -172,6 +171,23 @@ var gqlUnmatched = []reasoned{
 	{"User.projectsResourcePath", "GraphQL only: a web path built from the login; tested in internal/github/graphql"},
 	{"User.repositoriesContributedTo", "GraphQL only: REST lists no contributions; the believed rule is User.repositories' collaborator affiliation, which the user repositories entity compares; tested in internal/github/graphql"},
 	{"User.topRepositories", "GraphQL only: REST lists no contributions; the believed rule is User.repositories' owner and collaborator affiliations, which the user repositories entity compares; tested in internal/github/graphql"},
+	// Card 085: GraphQL-only fields, and the invitations found by node ID,
+	// on types gqlChecked doesn't check (Team.invitations is the team
+	// invitations entity's), named for the record.
+	{"Team.avatarUrl", "GraphQL only: REST's team has no avatar; tested in internal/github/graphql"},
+	{"Team.memberStatuses", "GraphQL only: REST has no user status; tested in internal/github/graphql"},
+	{"Team.newTeamUrl", "GraphQL only: a web URL built from the login; tested in internal/github/graphql"},
+	{"Team.newTeamResourcePath", "GraphQL only: a web path built from the login; tested in internal/github/graphql"},
+	{"TeamMemberEdge.memberAccessUrl", "GraphQL only: a web URL built from the logins; tested in internal/github/graphql"},
+	{"TeamMemberEdge.memberAccessResourcePath", "GraphQL only: a web path built from the logins; tested in internal/github/graphql"},
+	{"Topic.relatedTopics", "GraphQL only: GitHub's curation, a documented empty list; tested in internal/github/graphql"},
+	{"Topic.repositories", "GraphQL only: REST finds a topic's repositories through search (out of scope); tested in internal/github/graphql"},
+	{"Topic.stargazerCount", "GraphQL only: nobody can star a topic, so 0; tested in internal/github/graphql"},
+	{"Topic.stargazers", "GraphQL only: nobody can star a topic, so none; tested in internal/github/graphql"},
+	{"Topic.viewerHasStarred", "GraphQL only: nobody can star a topic, so false; tested in internal/github/graphql"},
+	{"UserStatus.emojiHTML", "GraphQL only: REST has no user status; tested in internal/github/graphql"},
+	{"RepositoryInvitation.id", "found by node ID only, for whom REST's repos/list-invitations and list-invitations-for-authenticated-user show it; tested in internal/github/graphql"},
+	{"OrganizationInvitation.id", "found by node ID only, for the owners REST's orgs/list-pending-invitations shows it to; the team invitations entity compares the fields; tested in internal/github/graphql"},
 }
 
 // gqlChecked are the types whose served fields must all be accounted for.

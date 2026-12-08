@@ -60,6 +60,10 @@ models:
       childTeams: { resolver: true }
       members: { resolver: true }
       repositories: { resolver: true }
+      # Card 085: the avatar's size, the invitations and the statuses.
+      avatarUrl: { resolver: true }
+      invitations: { resolver: true }
+      memberStatuses: { resolver: true }
   User:
     fields:
       avatarUrl: { resolver: true }
@@ -98,6 +102,8 @@ models:
   UserStatus:
     fields:
       organization: { resolver: true }
+      # Card 085: GitHub's emoji rendering, not implemented but for none.
+      emojiHTML: { resolver: true }
   Bot:
     fields:
       avatarUrl: { resolver: true }
@@ -183,3 +189,13 @@ models:
     fields:
       parents: { resolver: true }
       authors: { resolver: true }
+  # Card 085: a topic's lists, and an organisation invitation's
+  # organisation, read as the viewer sees it.
+  Topic:
+    fields:
+      relatedTopics: { resolver: true }
+      repositories: { resolver: true }
+      stargazers: { resolver: true }
+  OrganizationInvitation:
+    fields:
+      organization: { resolver: true }

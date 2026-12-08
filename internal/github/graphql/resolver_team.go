@@ -9,6 +9,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
@@ -47,6 +48,9 @@ func teamModel(t orgproj.Team) *model.Team {
 		RepositoriesURL:          webURL + strings.TrimPrefix(path, "/") + "/repositories",
 		RepositoriesResourcePath: path + "/repositories",
 		TeamsURL:                 webURL + strings.TrimPrefix(path, "/") + "/teams", TeamsResourcePath: path + "/teams",
+		// Card 085: the organisation's new-team page (believed: the schema
+		// describes it as Organization.newTeamUrl's, "creating a new team").
+		NewTeamURL: webURL + "orgs/" + t.Org.Login + "/new-team", NewTeamResourcePath: "/orgs/" + t.Org.Login + "/new-team",
 		ViewerCanAdminister: t.CanAdminister(),
 		// Card 077's review assignment: the algorithm and the count are
 		// null while it is off (believed: the schema has them nullable, and
@@ -240,6 +244,11 @@ func (tr teamResolver) Members(ctx context.Context, obj *model.Team, after, befo
 			return &model.TeamMemberEdge{Cursor: cursor, Node: n}
 		})
 	for i, m := range page.Items {
+		// Card 085: the member's page among the organisation's people,
+		// which lists their access (believed: the schema's "the
+		// organization's member access page").
+		access := "/orgs/" + t.Org.Login + "/people/" + m.Login
+		edges[i].MemberAccessResourcePath, edges[i].MemberAccessURL = access, webURL+access[1:]
 		edges[i].Role = model.TeamMemberRoleMember
 		if m.Role == orgdomain.TeamMaintainer {
 			edges[i].Role = model.TeamMemberRoleMaintainer
@@ -320,4 +329,40 @@ func (r *Resolver) teamByNode(ctx context.Context, id string) (orgproj.Team, err
 		return orgproj.Team{}, fail(err, "Could not resolve to a node with the global id of '"+id+"'.")
 	}
 	return t, nil
+}
+
+// AvatarURL is the team's avatar: GitHub's default for a team, by its ID,
+// at the requested size, 400 unless given (believed: the schema's default
+// size, and GitHub's avatars host's /t/ path for teams; an avatar uploaded
+// through the web isn't modelled).
+func (teamResolver) AvatarURL(_ context.Context, obj *model.Team, size *int) (*string, error) {
+	s := 400
+	if size != nil {
+		s = *size
+	}
+	return new(urls.TeamAvatar(int64(*obj.DatabaseID), s)), nil
+}
+
+// MemberStatuses are the statuses of the team's members, its child teams'
+// included as Team.members lists them, that the viewer may see, as
+// Organization.memberStatuses holds them (card 080): newest first unless
+// orderBy says otherwise.
+func (tr teamResolver) MemberStatuses(ctx context.Context, obj *model.Team, after, before *string, first, last *int, orderBy *model.UserStatusOrder) (*model.UserStatusConnection, error) {
+	p, err := connArgs{first: first, last: last, after: after, before: before, field: "memberStatuses", named: true}.page(ctx)
+	if err != nil {
+		return nil, err
+	}
+	t, err := tr.load(ctx, obj)
+	if err != nil {
+		return nil, err
+	}
+	q := orgproj.StatusQuery{Team: t.ID, Page: p}
+	if orderBy != nil {
+		q.Ascending = orderBy.Direction == model.OrderDirectionAsc
+	}
+	page, err := tr.r.reader.MemberStatuses(ctx, viewerOf(ctx), t.Org.Login, q)
+	if err != nil {
+		return nil, cursorError(fail(err, "Could not resolve to a Team with the slug of '"+obj.Slug+"'."), p)
+	}
+	return statusConnection(page), nil
 }

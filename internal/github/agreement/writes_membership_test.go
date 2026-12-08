@@ -52,6 +52,7 @@ func (w membershipWriter) agree() {
 	entityAgrees(t, en, outsideCollaborators(), "acme", "owen", "alice")
 	entityAgrees(t, en, membershipRole(), "acme/frank", "owen", "alice")
 	entityAgrees(t, en, teamMembers(), "acme/engineering", "owen", "alice")
+	entityAgrees(t, en, teamInvitations(), "acme/engineering", "owen", "alice", "dana", "erin") // card 085
 	entityAgrees(t, en, viewerMemberships(), "", "frank", "carol", "dave")
 	agreesAs(t, en, viewerMemberships(), "", w.org)
 }
@@ -83,7 +84,7 @@ func TestMembershipWritesReadBackAcrossAPIs(t *testing.T) {
 	r := w.send(membershipWrite{"inviting frank", http.MethodPost, "/orgs/acme/invitations", owen, `{"invitee_id":` + frankID + `}`, http.StatusCreated, false})
 	for _, m := range []membershipWrite{
 		{"cancelling", http.MethodDelete, "/orgs/acme/invitations/" + fmt.Sprint(obj(r.body)["id"]), owen, "", http.StatusNoContent, false},
-		{"inviting frank to a team", http.MethodPost, "/orgs/acme/invitations", owen, `{"invitee_id":` + frankID + `,"team_ids":[` + engID + `]}`, http.StatusCreated, true},
+		{"inviting frank to a team", http.MethodPost, "/orgs/acme/invitations", owen, `{"invitee_id":` + frankID + `,"team_ids":[` + engID + `]}`, http.StatusCreated, false},
 		{"accepting", http.MethodPatch, "/user/memberships/orgs/acme", frank, `{"state":"active"}`, http.StatusOK, false},
 		// His role, his membership's visibility, and his leaving.
 		{"making frank an owner", http.MethodPut, "/orgs/acme/memberships/frank", owen, `{"role":"admin"}`, http.StatusOK, false},

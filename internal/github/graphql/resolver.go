@@ -268,8 +268,8 @@ func (r *Resolver) accountNode(ctx context.Context, v orgproj.Viewer, n int64) (
 	return orgModel(o), nil
 }
 
-// prefixedNode resolves the node IDs that ids.ParseNode doesn't: a team's
-// and a pull request's (and their kin). ok is false for any other ID.
+// prefixedNode resolves the node IDs that ids.ParseNode doesn't: a team's,
+// an invitation's (card 085) and a pull request's (and their kin). ok is false for any other ID.
 func (r *Resolver) prefixedNode(ctx context.Context, id string) (found model.Node, ok bool, err error) {
 	if strings.HasPrefix(id, string(ids.Team)+"_") {
 		found, err = r.teamNode(ctx, id)
@@ -280,6 +280,9 @@ func (r *Resolver) prefixedNode(ctx context.Context, id string) (found model.Nod
 			return nil, true, fail(err, "Could not resolve to a node with the global id of '"+id+"'.")
 		}
 		return found, true, nil
+	}
+	if found, ok, err := r.invitationNode(ctx, id); ok { // card 085
+		return found, true, err
 	}
 	if kind, resolved, ok := pullNodeKind(id); ok {
 		if !resolved {

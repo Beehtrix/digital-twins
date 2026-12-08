@@ -89,3 +89,11 @@ func (r *Reader) topic(ctx context.Context, where string, arg any) (Topic, error
 	}
 	return rows[0], nil
 }
+
+// TopicRepos lists the repositories that have the topic now and that the
+// viewer can see, in q's order (card 085's Topic.repositories). It is keyed
+// off the topic's ID and listRepos, which binds AccessKey, so a token
+// narrowed to some repositories lists only those of the private ones.
+func (r *Reader) TopicRepos(ctx context.Context, v Viewer, topicID int64, q RepoQuery) (projection.Paged[Repo], error) {
+	return r.listRepos(ctx, v, q, []string{`EXISTS (SELECT 1 FROM repo_topics rt WHERE rt.repo_id = r.id AND rt.topic_id = ?)`}, []any{topicID})
+}

@@ -10,4 +10,4 @@ Card 076 implemented the ten organisation membership and invitation writes and `
 - **`filled_seats`** counts pending invitations (captured); whether an expired (failed) invitation still counts isn't known (the twin counts it).
 - **Pending invitations' order.** REST lists invitations by when they were made, GraphQL's `pendingMembers` by user ID (the twin's `membersWithRole` order). Two pending invitees would settle which each API uses; the agreement test cancels carol's first so they never differ there.
 - **An email invitation's acceptance** isn't through the API (the invitee signs up); the twin has no event for it, so an email invitation stays pending until cancelled or expired.
-- **GraphQL `Team.invitations`** (`OrganizationInvitation`): REST's team invitations are served since card 076; serving GraphQL's would let the agreement suite compare them.
+- **Who sees a team's invitations.** REST's `teams/list-pending-invitations-in-org` and GraphQL's `Team.invitations` (card 085) give them to whoever sees the team, as GitHub's description doesn't say; GitHub may keep them to owners and the team's maintainers.

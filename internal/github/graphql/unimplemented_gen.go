@@ -44,6 +44,14 @@ func (Unimplemented) Organization() exec.OrganizationResolver { return Unimpleme
 // UnimplementedOrganization answers "not implemented" for every field of Organization.
 type UnimplementedOrganization struct{}
 
+// OrganizationInvitation returns exec.OrganizationInvitationResolver implementation.
+func (Unimplemented) OrganizationInvitation() exec.OrganizationInvitationResolver {
+	return UnimplementedOrganizationInvitation{}
+}
+
+// UnimplementedOrganizationInvitation answers "not implemented" for every field of OrganizationInvitation.
+type UnimplementedOrganizationInvitation struct{}
+
 // PullRequest returns exec.PullRequestResolver implementation.
 func (Unimplemented) PullRequest() exec.PullRequestResolver { return UnimplementedPullRequest{} }
 
@@ -91,6 +99,12 @@ func (Unimplemented) Team() exec.TeamResolver { return UnimplementedTeam{} }
 
 // UnimplementedTeam answers "not implemented" for every field of Team.
 type UnimplementedTeam struct{}
+
+// Topic returns exec.TopicResolver implementation.
+func (Unimplemented) Topic() exec.TopicResolver { return UnimplementedTopic{} }
+
+// UnimplementedTopic answers "not implemented" for every field of Topic.
+type UnimplementedTopic struct{}
 
 // User returns exec.UserResolver implementation.
 func (Unimplemented) User() exec.UserResolver { return UnimplementedUser{} }
@@ -1344,6 +1358,10 @@ func (UnimplementedOrganization) ViewerIsFollowing(ctx context.Context, obj *mod
 	var zero bool
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedOrganizationInvitation) Organization(ctx context.Context, obj *model.OrganizationInvitation) (*model.Organization, error) {
+	var zero *model.Organization
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedPullRequest) Assignees(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.UserConnection, error) {
 	var zero *model.UserConnection
 	return zero, notImplemented(ctx)
@@ -1700,8 +1718,20 @@ func (UnimplementedTeam) Ancestors(ctx context.Context, obj *model.Team, after *
 	var zero *model.TeamConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedTeam) AvatarURL(ctx context.Context, obj *model.Team, size *int) (*string, error) {
+	var zero *string
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedTeam) ChildTeams(ctx context.Context, obj *model.Team, after *string, before *string, first *int, immediateOnly *bool, last *int, orderBy *model.TeamOrder, userLogins []string) (*model.TeamConnection, error) {
 	var zero *model.TeamConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTeam) Invitations(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int) (*model.OrganizationInvitationConnection, error) {
+	var zero *model.OrganizationInvitationConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTeam) MemberStatuses(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, orderBy *model.UserStatusOrder) (*model.UserStatusConnection, error) {
+	var zero *model.UserStatusConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedTeam) Members(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, membership *model.TeamMembershipType, orderBy *model.TeamMemberOrder, query *string, role *model.TeamMemberRole) (*model.TeamMemberConnection, error) {
@@ -1718,6 +1748,18 @@ func (UnimplementedTeam) ParentTeam(ctx context.Context, obj *model.Team) (*mode
 }
 func (UnimplementedTeam) Repositories(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, orderBy *model.TeamRepositoryOrder, query *string) (*model.TeamRepositoryConnection, error) {
 	var zero *model.TeamRepositoryConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTopic) RelatedTopics(ctx context.Context, obj *model.Topic, first *int) ([]*model.Topic, error) {
+	var zero []*model.Topic
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTopic) Repositories(ctx context.Context, obj *model.Topic, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, sponsorableOnly *bool, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
+	var zero *model.RepositoryConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedTopic) Stargazers(ctx context.Context, obj *model.Topic, after *string, before *string, first *int, last *int, orderBy *model.StarOrder) (*model.StargazerConnection, error) {
+	var zero *model.StargazerConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedUser) AnyPinnableItems(ctx context.Context, obj *model.User, typeArg *model.PinnableItemType) (bool, error) {
@@ -1841,6 +1883,10 @@ func (UnimplementedUser) Watching(ctx context.Context, obj *model.User, affiliat
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedUser) WebsiteURL(ctx context.Context, obj *model.User) (*string, error) {
+	var zero *string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUserStatus) EmojiHTML(ctx context.Context, obj *model.UserStatus) (*string, error) {
 	var zero *string
 	return zero, notImplemented(ctx)
 }

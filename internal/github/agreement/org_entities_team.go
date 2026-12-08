@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
@@ -117,7 +118,7 @@ var nonMembersSeeNoTeams = difference{
 }
 
 func teamEntities() []entity {
-	return []entity{orgTeams(), oneTeam(), teamMembers(), teamRepos(), childTeams(), viewerTeams(), repoTeams()}
+	return []entity{orgTeams(), oneTeam(), teamMembers(), teamRepos(), childTeams(), viewerTeams(), repoTeams(), teamInvitations()}
 }
 
 func orgTeams() entity {
@@ -282,6 +283,55 @@ func repoTeams() entity {
 				}
 			}
 			return out
+		},
+	}
+}
+
+// instantUTC reads REST's local timestamp with milliseconds (an
+// organisation invitation's created_at, "2025-04-07T20:00:00.000+10:00") as
+// GraphQL's DateTime, the same instant in UTC.
+func instantUTC(v any, present bool) (any, bool) {
+	s, ok := v.(string)
+	if !ok {
+		return v, present
+	}
+	t, err := time.Parse("2006-01-02T15:04:05.000-07:00", s)
+	if err != nil {
+		return v, present
+	}
+	return t.UTC().Format(time.RFC3339), present
+}
+
+// teamInvitations (card 085): the pending invitations to the organisation
+// that add their invitee to the team, REST's
+// teams/list-pending-invitations-in-org against GraphQL's Team.invitations.
+func teamInvitations() entity {
+	cols := []column{
+		{name: "node_id", rest: "node_id", gql: "id"},
+		{name: "login", rest: "login", gql: "invitee.login"},
+		{name: "email", rest: "email", gql: "email"},
+		{name: "role", rest: "role", gql: "role", restMap: upper},
+		{name: "created_at", rest: "created_at", gql: "createdAt", restMap: instantUTC},
+		{name: "inviter", rest: "inviter.login", gql: "inviterActor.login"},
+		{name: "invitation_source", rest: "invitation_source", gql: "invitationSource", restMap: upper},
+	}
+	return entity{
+		name: "team invitations", ops: []string{"teams/list-pending-invitations-in-org"}, nodeType: "OrganizationInvitation",
+		gqlCovers: []string{"Team.invitations"}, columns: cols, subjects: teams,
+		restOnly: []reasoned{
+			{"id", "the invitation's database ID, which GraphQL's OrganizationInvitation doesn't have"},
+			{"inviter", "a simple user; its login is compared"},
+			{"team_count", "GraphQL has no count of an invitation's teams"},
+			{"invitation_teams_url", "an API URL"},
+			{"failed_at", "a pending invitation's, always null; GraphQL lists pending ones only"},
+			{"failed_reason", "as failed_at"},
+		},
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			org, slug, _ := strings.Cut(s, "/")
+			return restMany(c, v, "/orgs/"+org+"/teams/"+slug+"/invitations", cols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			return gqlTeamMany(c, v, s, "invitations", "", cols)
 		},
 	}
 }

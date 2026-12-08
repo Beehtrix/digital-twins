@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
@@ -16,10 +17,60 @@ import (
 // viewerCanUpdateTopics and updateTopics. docs/graphql-organisation.md#topics
 // says what each answers and what of it was observed.
 
-// topicModel is a topic: its ID and name. Its related topics, repositories
-// and stars are not implemented (fields.txt).
+// topicModel is a topic: its ID and name, and its stars, which are none
+// (card 085): the twin stars repositories only, and addStar on a topic is
+// not implemented (card 079), so nobody has starred one. Should a topic's
+// star be modelled, TestTopicStarsAreNone fails until these read it.
 func topicModel(t orgproj.Topic) *model.Topic {
-	return &model.Topic{ID: ids.Node(ids.Topic, t.ID), Name: t.Name}
+	return &model.Topic{ID: ids.Node(ids.Topic, t.ID), Name: t.Name, StargazerCount: 0, ViewerHasStarred: false}
+}
+
+// Topic implements exec.ResolverRoot.
+func (r *Resolver) Topic() exec.TopicResolver { return topicResolver{r: r} }
+
+type topicResolver struct {
+	UnimplementedTopic
+	r *Resolver
+}
+
+// RelatedTopics are GitHub's curated topics related to this one, which the
+// twin doesn't model: none, for any first (card 085; believed: GitHub
+// relates its featured topics, from github/explore, and the twin's topics
+// are its world's, as the lab's are names GitHub doesn't curate).
+func (topicResolver) RelatedTopics(context.Context, *model.Topic, *int) ([]*model.Topic, error) {
+	return []*model.Topic{}, nil
+}
+
+// Repositories lists the repositories that have the topic and that the
+// viewer can see, by ID unless orderBy says otherwise (card 085; believed:
+// the schema's "A list of repositories", and card 074's note that they are
+// the repositories given it). The affiliations name no owner here, so only
+// the defaults are served, and isLocked and sponsorableOnly: true name what
+// isn't modelled: those are not implemented.
+func (tr topicResolver) Repositories(ctx context.Context, obj *model.Topic, affiliations []*model.RepositoryAffiliation, after, before *string, first *int, hasIssuesEnabled, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, sponsorableOnly *bool, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
+	const coord = "Topic.repositories"
+	if sponsorableOnly != nil && *sponsorableOnly {
+		return nil, notImplementedArg(coord + "(sponsorableOnly: true)")
+	}
+	_, n, err := ids.ParseNode(obj.ID)
+	if err != nil {
+		return nil, fmt.Errorf("twin: topic %q: %w", obj.ID, err)
+	}
+	args := connArgs{first: first, last: last, after: after, before: before, field: repositoriesField, named: true}
+	return defaultAffiliationsRepos(ctx, coord, args, affiliations, ownerAffiliations, repoArgs{
+		hasIssues: hasIssuesEnabled, isLocked: isLocked, orderBy: orderBy, privacy: privacy, visibility: visibility,
+	}, "Could not resolve to a Topic with the name '"+obj.Name+"'.", func(v orgproj.Viewer, q orgproj.RepoQuery) (projection.Paged[orgproj.Repo], error) {
+		return tr.r.reader.TopicRepos(ctx, v, n, q)
+	})
+}
+
+// Stargazers are the users who starred the topic: none, as topicModel's
+// count says. The arguments are checked as any connection's.
+func (topicResolver) Stargazers(ctx context.Context, _ *model.Topic, after, before *string, first, last *int, _ *model.StarOrder) (*model.StargazerConnection, error) {
+	if _, err := (connArgs{first: first, last: last, after: after, before: before, field: "stargazers", named: true}).page(ctx); err != nil {
+		return nil, err
+	}
+	return &model.StargazerConnection{Edges: []*model.StargazerEdge{}, Nodes: []*model.User{}, PageInfo: &model.PageInfo{}}, nil
 }
 
 // repoTopicModel is a topic on a repository: its URL is the topic's page on

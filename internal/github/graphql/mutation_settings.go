@@ -20,9 +20,18 @@ import (
 // it sees but may not change FORBIDDEN (noPermission), and a change to an
 // archived repository FORBIDDEN with REST's message. Archiving an archived
 // repository (or unarchiving one that isn't) and an update that sets nothing
-// append nothing and answer the repository as it is. A payload's message
-// isn't in fields.txt, so it answers NOT_IMPLEMENTED: GitHub's wording isn't
-// known.
+// append nothing and answer the repository as it is. The three setting
+// payloads' message (card 085) is believed wording: GitHub's isn't recorded
+// (org-writes.sh asks for it).
+
+// The setting payloads' messages, "confirming the result of updating" the
+// setting (the schema's words; believed wording, card 085: GitHub's
+// enterprise setting mutations answer in this form, and none is recorded).
+// The same whichever value was set, and when it was already set.
+const (
+	msgSignoffUpdated = "Web commit signoff setting was successfully updated."
+	msgForkingUpdated = "Allow private repository forking setting was successfully updated."
+)
 
 // msgArchived is GitHub's refusal of a change to an archived repository
 // (believed, as REST's).
@@ -207,7 +216,7 @@ func (m mutationResolver) UpdateRepositoryWebCommitSignoffSetting(ctx context.Co
 	if err != nil {
 		return nil, err
 	}
-	return &model.UpdateRepositoryWebCommitSignoffSettingPayload{ClientMutationID: input.ClientMutationID, Repository: out}, nil
+	return &model.UpdateRepositoryWebCommitSignoffSettingPayload{ClientMutationID: input.ClientMutationID, Repository: out, Message: new(msgSignoffUpdated)}, nil
 }
 
 // UpdateOrganizationWebCommitSignoffSetting sets whether an organisation
@@ -223,7 +232,7 @@ func (m mutationResolver) UpdateOrganizationWebCommitSignoffSetting(ctx context.
 	if err != nil {
 		return nil, err
 	}
-	return &model.UpdateOrganizationWebCommitSignoffSettingPayload{ClientMutationID: input.ClientMutationID, Organization: out}, nil
+	return &model.UpdateOrganizationWebCommitSignoffSettingPayload{ClientMutationID: input.ClientMutationID, Organization: out, Message: new(msgSignoffUpdated)}, nil
 }
 
 // UpdateOrganizationAllowPrivateRepositoryForkingSetting sets whether
@@ -239,5 +248,7 @@ func (m mutationResolver) UpdateOrganizationAllowPrivateRepositoryForkingSetting
 	if err != nil {
 		return nil, err
 	}
-	return &model.UpdateOrganizationAllowPrivateRepositoryForkingSettingPayload{ClientMutationID: input.ClientMutationID, Organization: out}, nil
+	return &model.UpdateOrganizationAllowPrivateRepositoryForkingSettingPayload{
+		ClientMutationID: input.ClientMutationID, Organization: out, Message: new(msgForkingUpdated),
+	}, nil
 }

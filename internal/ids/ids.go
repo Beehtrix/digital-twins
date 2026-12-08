@@ -122,7 +122,7 @@ func Node(kind Kind, databaseID int64) string {
 // URL-safe unpadded base64 of the MessagePack array [0, organisationID,
 // invitationID] (observed 2026-11-29: "OI_kwDOFZhgG84E8dI_" is invitation
 // 82956863 of the test org, 362307611; one invitation, so believed beyond it).
-// It has no parser: nothing resolves an invitation by node ID.
+// ParseRepoNode reads it (card 085: node(id:) of an OrganizationInvitation).
 func InvitationNode(orgID, invitationID int64) string {
 	buf := []byte{msgpack.Array3, 0x00}
 	buf = msgpack.AppendUint(buf, uint64(orgID))        //nolint:gosec // database IDs are positive sequence numbers
