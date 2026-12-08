@@ -1572,6 +1572,62 @@ func (UnimplementedHandler) ReposUpdateInvitation(ctx context.Context, req OptRe
 	return r, ht.ErrNotImplemented
 }
 
+// SearchRepos implements search/repos operation.
+//
+// Find repositories via various criteria. This method returns up to 100 results [per page].
+//
+// When searching for repositories, you can get text match metadata for the name and description fields
+// when you pass the `text-match` media type. For more details about how to receive highlighted search
+// results, see [Text match metadata].
+//
+// For example, if you want to search for popular Tetris repositories written in assembly code, your
+// query might look like this:
+//
+// `q=tetris+language:assembly&sort=stars&order=desc`
+//
+// This query searches for repositories with the word `tetris` in the name, the description, or the
+// README. The results are limited to repositories where the primary language is assembly. The results
+// are sorted by stars in descending order, so that the most popular repositories appear first in the
+// search results.
+//
+// GET /search/repositories
+//
+// [per page]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api
+// [Text match metadata]: https://docs.github.com/rest/search/search#text-match-metadata
+func (UnimplementedHandler) SearchRepos(ctx context.Context, params SearchReposParams) (r SearchReposRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// SearchUsers implements search/users operation.
+//
+// Find users via various criteria. This method returns up to 100 results [per page].
+//
+// When searching for users, you can get text match metadata for the issue login, public email, and
+// name fields when you pass the `text-match` media type. For more details about highlighting search
+// results, see [Text match metadata]. For more details about how to receive highlighted search
+// results, see [Text match metadata].
+//
+// For example, if you're looking for a list of popular users, you might try this query:
+//
+// `q=tom+repos:%3E42+followers:%3E1000`
+//
+// This query searches for users with the name `tom`. The results are restricted to users with more
+// than 42 repositories and over 1,000 followers.
+//
+// This endpoint does not accept authentication and will only include publicly visible users. As an
+// alternative, you can use the GraphQL API. The GraphQL API requires authentication and will return
+// private users, including Enterprise Managed Users (EMUs), that you are authorized to view. For more
+// information, see "[GraphQL Queries].".
+//
+// GET /search/users
+//
+// [per page]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api
+// [Text match metadata]: https://docs.github.com/rest/search/search#text-match-metadata
+// [GraphQL Queries]: https://docs.github.com/graphql/reference/queries#search
+func (UnimplementedHandler) SearchUsers(ctx context.Context, params SearchUsersParams) (r SearchUsersRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // TeamsCheckPermissionsForRepoInOrg implements teams/check-permissions-for-repo-in-org operation.
 //
 // Checks whether a team has `admin`, `push`, `maintain`, `triage`, or `pull` permission for a

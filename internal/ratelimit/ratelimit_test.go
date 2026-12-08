@@ -113,8 +113,11 @@ func TestOverrides(t *testing.T) {
 	if b, _ := l.Budget(a, CodeSearch, t0); b.Limit != 1<<20 {
 		t.Errorf("code_search: %+v", b)
 	}
-	if n, _ := l.Limit(User, Search); n != 30 {
-		t.Errorf("search is untouched: %d", n)
+	if n, _ := l.Limit(User, Search); n != 1<<20 {
+		t.Errorf("search: %d", n)
+	}
+	if n, _ := l.Limit(User, SourceImport); n != 100 {
+		t.Errorf("source_import is untouched: %d", n)
 	}
 }
 

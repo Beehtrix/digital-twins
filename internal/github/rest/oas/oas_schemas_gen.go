@@ -13816,6 +13816,8 @@ func (*NotModified) reposCreateForAuthenticatedUserRes()               {}
 func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes()    {}
 func (*NotModified) reposListForAuthenticatedUserRes()                 {}
 func (*NotModified) reposListInvitationsForAuthenticatedUserRes()      {}
+func (*NotModified) searchReposRes()                                   {}
+func (*NotModified) searchUsersRes()                                   {}
 func (*NotModified) teamsListForAuthenticatedUserRes()                 {}
 func (*NotModified) usersBlockRes()                                    {}
 func (*NotModified) usersCheckBlockedRes()                             {}
@@ -22253,6 +22255,98 @@ func (o OptReactionRollup) Get() (v ReactionRollup, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptReactionRollup) Or(d ReactionRollup) ReactionRollup {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptRepoSearchResultItemPermissions returns new OptRepoSearchResultItemPermissions with value set to v.
+func NewOptRepoSearchResultItemPermissions(v RepoSearchResultItemPermissions) OptRepoSearchResultItemPermissions {
+	return OptRepoSearchResultItemPermissions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptRepoSearchResultItemPermissions is optional RepoSearchResultItemPermissions.
+type OptRepoSearchResultItemPermissions struct {
+	Value RepoSearchResultItemPermissions
+	Set   bool
+}
+
+// IsSet returns true if OptRepoSearchResultItemPermissions was set.
+func (o OptRepoSearchResultItemPermissions) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptRepoSearchResultItemPermissions) Reset() {
+	var v RepoSearchResultItemPermissions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptRepoSearchResultItemPermissions) SetTo(v RepoSearchResultItemPermissions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptRepoSearchResultItemPermissions) Get() (v RepoSearchResultItemPermissions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptRepoSearchResultItemPermissions) Or(d RepoSearchResultItemPermissions) RepoSearchResultItemPermissions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptRepoSearchResultItemPullRequestCreationPolicy returns new OptRepoSearchResultItemPullRequestCreationPolicy with value set to v.
+func NewOptRepoSearchResultItemPullRequestCreationPolicy(v RepoSearchResultItemPullRequestCreationPolicy) OptRepoSearchResultItemPullRequestCreationPolicy {
+	return OptRepoSearchResultItemPullRequestCreationPolicy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptRepoSearchResultItemPullRequestCreationPolicy is optional RepoSearchResultItemPullRequestCreationPolicy.
+type OptRepoSearchResultItemPullRequestCreationPolicy struct {
+	Value RepoSearchResultItemPullRequestCreationPolicy
+	Set   bool
+}
+
+// IsSet returns true if OptRepoSearchResultItemPullRequestCreationPolicy was set.
+func (o OptRepoSearchResultItemPullRequestCreationPolicy) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptRepoSearchResultItemPullRequestCreationPolicy) Reset() {
+	var v RepoSearchResultItemPullRequestCreationPolicy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptRepoSearchResultItemPullRequestCreationPolicy) SetTo(v RepoSearchResultItemPullRequestCreationPolicy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptRepoSearchResultItemPullRequestCreationPolicy) Get() (v RepoSearchResultItemPullRequestCreationPolicy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptRepoSearchResultItemPullRequestCreationPolicy) Or(d RepoSearchResultItemPullRequestCreationPolicy) RepoSearchResultItemPullRequestCreationPolicy {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -31294,6 +31388,1027 @@ func (s *ReactionsListForPullRequestReviewCommentOKHeaders) SetResponse(val []Re
 func (*ReactionsListForPullRequestReviewCommentOKHeaders) reactionsListForPullRequestReviewCommentRes() {
 }
 
+// Repo Search Result Item.
+// Ref: #/components/schemas/repo-search-result-item
+type RepoSearchResultItem struct {
+	ID               int                   `json:"id"`
+	NodeID           string                `json:"node_id"`
+	Name             string                `json:"name"`
+	FullName         string                `json:"full_name"`
+	Owner            NilNullableSimpleUser `json:"owner"`
+	Private          bool                  `json:"private"`
+	HTMLURL          string                `json:"html_url"`
+	Description      NilString             `json:"description"`
+	Fork             bool                  `json:"fork"`
+	URL              string                `json:"url"`
+	CreatedAt        time.Time             `json:"created_at"`
+	UpdatedAt        time.Time             `json:"updated_at"`
+	PushedAt         time.Time             `json:"pushed_at"`
+	Homepage         NilString             `json:"homepage"`
+	Size             int                   `json:"size"`
+	StargazersCount  int                   `json:"stargazers_count"`
+	WatchersCount    int                   `json:"watchers_count"`
+	Language         NilString             `json:"language"`
+	ForksCount       int                   `json:"forks_count"`
+	OpenIssuesCount  int                   `json:"open_issues_count"`
+	DefaultBranch    string                `json:"default_branch"`
+	Score            float64               `json:"score"`
+	ForksURL         string                `json:"forks_url"`
+	KeysURL          string                `json:"keys_url"`
+	CollaboratorsURL string                `json:"collaborators_url"`
+	TeamsURL         string                `json:"teams_url"`
+	HooksURL         string                `json:"hooks_url"`
+	IssueEventsURL   string                `json:"issue_events_url"`
+	EventsURL        string                `json:"events_url"`
+	AssigneesURL     string                `json:"assignees_url"`
+	BranchesURL      string                `json:"branches_url"`
+	TagsURL          string                `json:"tags_url"`
+	BlobsURL         string                `json:"blobs_url"`
+	GitTagsURL       string                `json:"git_tags_url"`
+	GitRefsURL       string                `json:"git_refs_url"`
+	TreesURL         string                `json:"trees_url"`
+	StatusesURL      string                `json:"statuses_url"`
+	LanguagesURL     string                `json:"languages_url"`
+	StargazersURL    string                `json:"stargazers_url"`
+	ContributorsURL  string                `json:"contributors_url"`
+	SubscribersURL   string                `json:"subscribers_url"`
+	SubscriptionURL  string                `json:"subscription_url"`
+	CommitsURL       string                `json:"commits_url"`
+	GitCommitsURL    string                `json:"git_commits_url"`
+	CommentsURL      string                `json:"comments_url"`
+	IssueCommentURL  string                `json:"issue_comment_url"`
+	ContentsURL      string                `json:"contents_url"`
+	CompareURL       string                `json:"compare_url"`
+	MergesURL        string                `json:"merges_url"`
+	ArchiveURL       string                `json:"archive_url"`
+	DownloadsURL     string                `json:"downloads_url"`
+	IssuesURL        string                `json:"issues_url"`
+	PullsURL         string                `json:"pulls_url"`
+	MilestonesURL    string                `json:"milestones_url"`
+	NotificationsURL string                `json:"notifications_url"`
+	LabelsURL        string                `json:"labels_url"`
+	ReleasesURL      string                `json:"releases_url"`
+	DeploymentsURL   string                `json:"deployments_url"`
+	GitURL           string                `json:"git_url"`
+	SSHURL           string                `json:"ssh_url"`
+	CloneURL         string                `json:"clone_url"`
+	SvnURL           string                `json:"svn_url"`
+	Forks            int                   `json:"forks"`
+	OpenIssues       int                   `json:"open_issues"`
+	Watchers         int                   `json:"watchers"`
+	Topics           []string              `json:"topics"`
+	MirrorURL        NilString             `json:"mirror_url"`
+	HasIssues        bool                  `json:"has_issues"`
+	HasProjects      bool                  `json:"has_projects"`
+	HasPages         bool                  `json:"has_pages"`
+	HasWiki          bool                  `json:"has_wiki"`
+	HasDownloads     OptBool               `json:"has_downloads"`
+	HasDiscussions   OptBool               `json:"has_discussions"`
+	HasPullRequests  OptBool               `json:"has_pull_requests"`
+	// The policy controlling who can create pull requests: all or collaborators_only.
+	PullRequestCreationPolicy OptRepoSearchResultItemPullRequestCreationPolicy `json:"pull_request_creation_policy"`
+	Archived                  bool                                             `json:"archived"`
+	// Returns whether or not this repository disabled.
+	Disabled bool `json:"disabled"`
+	// The repository visibility: public, private, or internal.
+	Visibility               OptString                          `json:"visibility"`
+	License                  NilNullableLicenseSimple           `json:"license"`
+	Permissions              OptRepoSearchResultItemPermissions `json:"permissions"`
+	AllowForking             OptBool                            `json:"allow_forking"`
+	IsTemplate               OptBool                            `json:"is_template"`
+	WebCommitSignoffRequired OptBool                            `json:"web_commit_signoff_required"`
+}
+
+// GetID returns the value of ID.
+func (s *RepoSearchResultItem) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *RepoSearchResultItem) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetName returns the value of Name.
+func (s *RepoSearchResultItem) GetName() string {
+	return s.Name
+}
+
+// GetFullName returns the value of FullName.
+func (s *RepoSearchResultItem) GetFullName() string {
+	return s.FullName
+}
+
+// GetOwner returns the value of Owner.
+func (s *RepoSearchResultItem) GetOwner() NilNullableSimpleUser {
+	return s.Owner
+}
+
+// GetPrivate returns the value of Private.
+func (s *RepoSearchResultItem) GetPrivate() bool {
+	return s.Private
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *RepoSearchResultItem) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetDescription returns the value of Description.
+func (s *RepoSearchResultItem) GetDescription() NilString {
+	return s.Description
+}
+
+// GetFork returns the value of Fork.
+func (s *RepoSearchResultItem) GetFork() bool {
+	return s.Fork
+}
+
+// GetURL returns the value of URL.
+func (s *RepoSearchResultItem) GetURL() string {
+	return s.URL
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *RepoSearchResultItem) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *RepoSearchResultItem) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetPushedAt returns the value of PushedAt.
+func (s *RepoSearchResultItem) GetPushedAt() time.Time {
+	return s.PushedAt
+}
+
+// GetHomepage returns the value of Homepage.
+func (s *RepoSearchResultItem) GetHomepage() NilString {
+	return s.Homepage
+}
+
+// GetSize returns the value of Size.
+func (s *RepoSearchResultItem) GetSize() int {
+	return s.Size
+}
+
+// GetStargazersCount returns the value of StargazersCount.
+func (s *RepoSearchResultItem) GetStargazersCount() int {
+	return s.StargazersCount
+}
+
+// GetWatchersCount returns the value of WatchersCount.
+func (s *RepoSearchResultItem) GetWatchersCount() int {
+	return s.WatchersCount
+}
+
+// GetLanguage returns the value of Language.
+func (s *RepoSearchResultItem) GetLanguage() NilString {
+	return s.Language
+}
+
+// GetForksCount returns the value of ForksCount.
+func (s *RepoSearchResultItem) GetForksCount() int {
+	return s.ForksCount
+}
+
+// GetOpenIssuesCount returns the value of OpenIssuesCount.
+func (s *RepoSearchResultItem) GetOpenIssuesCount() int {
+	return s.OpenIssuesCount
+}
+
+// GetDefaultBranch returns the value of DefaultBranch.
+func (s *RepoSearchResultItem) GetDefaultBranch() string {
+	return s.DefaultBranch
+}
+
+// GetScore returns the value of Score.
+func (s *RepoSearchResultItem) GetScore() float64 {
+	return s.Score
+}
+
+// GetForksURL returns the value of ForksURL.
+func (s *RepoSearchResultItem) GetForksURL() string {
+	return s.ForksURL
+}
+
+// GetKeysURL returns the value of KeysURL.
+func (s *RepoSearchResultItem) GetKeysURL() string {
+	return s.KeysURL
+}
+
+// GetCollaboratorsURL returns the value of CollaboratorsURL.
+func (s *RepoSearchResultItem) GetCollaboratorsURL() string {
+	return s.CollaboratorsURL
+}
+
+// GetTeamsURL returns the value of TeamsURL.
+func (s *RepoSearchResultItem) GetTeamsURL() string {
+	return s.TeamsURL
+}
+
+// GetHooksURL returns the value of HooksURL.
+func (s *RepoSearchResultItem) GetHooksURL() string {
+	return s.HooksURL
+}
+
+// GetIssueEventsURL returns the value of IssueEventsURL.
+func (s *RepoSearchResultItem) GetIssueEventsURL() string {
+	return s.IssueEventsURL
+}
+
+// GetEventsURL returns the value of EventsURL.
+func (s *RepoSearchResultItem) GetEventsURL() string {
+	return s.EventsURL
+}
+
+// GetAssigneesURL returns the value of AssigneesURL.
+func (s *RepoSearchResultItem) GetAssigneesURL() string {
+	return s.AssigneesURL
+}
+
+// GetBranchesURL returns the value of BranchesURL.
+func (s *RepoSearchResultItem) GetBranchesURL() string {
+	return s.BranchesURL
+}
+
+// GetTagsURL returns the value of TagsURL.
+func (s *RepoSearchResultItem) GetTagsURL() string {
+	return s.TagsURL
+}
+
+// GetBlobsURL returns the value of BlobsURL.
+func (s *RepoSearchResultItem) GetBlobsURL() string {
+	return s.BlobsURL
+}
+
+// GetGitTagsURL returns the value of GitTagsURL.
+func (s *RepoSearchResultItem) GetGitTagsURL() string {
+	return s.GitTagsURL
+}
+
+// GetGitRefsURL returns the value of GitRefsURL.
+func (s *RepoSearchResultItem) GetGitRefsURL() string {
+	return s.GitRefsURL
+}
+
+// GetTreesURL returns the value of TreesURL.
+func (s *RepoSearchResultItem) GetTreesURL() string {
+	return s.TreesURL
+}
+
+// GetStatusesURL returns the value of StatusesURL.
+func (s *RepoSearchResultItem) GetStatusesURL() string {
+	return s.StatusesURL
+}
+
+// GetLanguagesURL returns the value of LanguagesURL.
+func (s *RepoSearchResultItem) GetLanguagesURL() string {
+	return s.LanguagesURL
+}
+
+// GetStargazersURL returns the value of StargazersURL.
+func (s *RepoSearchResultItem) GetStargazersURL() string {
+	return s.StargazersURL
+}
+
+// GetContributorsURL returns the value of ContributorsURL.
+func (s *RepoSearchResultItem) GetContributorsURL() string {
+	return s.ContributorsURL
+}
+
+// GetSubscribersURL returns the value of SubscribersURL.
+func (s *RepoSearchResultItem) GetSubscribersURL() string {
+	return s.SubscribersURL
+}
+
+// GetSubscriptionURL returns the value of SubscriptionURL.
+func (s *RepoSearchResultItem) GetSubscriptionURL() string {
+	return s.SubscriptionURL
+}
+
+// GetCommitsURL returns the value of CommitsURL.
+func (s *RepoSearchResultItem) GetCommitsURL() string {
+	return s.CommitsURL
+}
+
+// GetGitCommitsURL returns the value of GitCommitsURL.
+func (s *RepoSearchResultItem) GetGitCommitsURL() string {
+	return s.GitCommitsURL
+}
+
+// GetCommentsURL returns the value of CommentsURL.
+func (s *RepoSearchResultItem) GetCommentsURL() string {
+	return s.CommentsURL
+}
+
+// GetIssueCommentURL returns the value of IssueCommentURL.
+func (s *RepoSearchResultItem) GetIssueCommentURL() string {
+	return s.IssueCommentURL
+}
+
+// GetContentsURL returns the value of ContentsURL.
+func (s *RepoSearchResultItem) GetContentsURL() string {
+	return s.ContentsURL
+}
+
+// GetCompareURL returns the value of CompareURL.
+func (s *RepoSearchResultItem) GetCompareURL() string {
+	return s.CompareURL
+}
+
+// GetMergesURL returns the value of MergesURL.
+func (s *RepoSearchResultItem) GetMergesURL() string {
+	return s.MergesURL
+}
+
+// GetArchiveURL returns the value of ArchiveURL.
+func (s *RepoSearchResultItem) GetArchiveURL() string {
+	return s.ArchiveURL
+}
+
+// GetDownloadsURL returns the value of DownloadsURL.
+func (s *RepoSearchResultItem) GetDownloadsURL() string {
+	return s.DownloadsURL
+}
+
+// GetIssuesURL returns the value of IssuesURL.
+func (s *RepoSearchResultItem) GetIssuesURL() string {
+	return s.IssuesURL
+}
+
+// GetPullsURL returns the value of PullsURL.
+func (s *RepoSearchResultItem) GetPullsURL() string {
+	return s.PullsURL
+}
+
+// GetMilestonesURL returns the value of MilestonesURL.
+func (s *RepoSearchResultItem) GetMilestonesURL() string {
+	return s.MilestonesURL
+}
+
+// GetNotificationsURL returns the value of NotificationsURL.
+func (s *RepoSearchResultItem) GetNotificationsURL() string {
+	return s.NotificationsURL
+}
+
+// GetLabelsURL returns the value of LabelsURL.
+func (s *RepoSearchResultItem) GetLabelsURL() string {
+	return s.LabelsURL
+}
+
+// GetReleasesURL returns the value of ReleasesURL.
+func (s *RepoSearchResultItem) GetReleasesURL() string {
+	return s.ReleasesURL
+}
+
+// GetDeploymentsURL returns the value of DeploymentsURL.
+func (s *RepoSearchResultItem) GetDeploymentsURL() string {
+	return s.DeploymentsURL
+}
+
+// GetGitURL returns the value of GitURL.
+func (s *RepoSearchResultItem) GetGitURL() string {
+	return s.GitURL
+}
+
+// GetSSHURL returns the value of SSHURL.
+func (s *RepoSearchResultItem) GetSSHURL() string {
+	return s.SSHURL
+}
+
+// GetCloneURL returns the value of CloneURL.
+func (s *RepoSearchResultItem) GetCloneURL() string {
+	return s.CloneURL
+}
+
+// GetSvnURL returns the value of SvnURL.
+func (s *RepoSearchResultItem) GetSvnURL() string {
+	return s.SvnURL
+}
+
+// GetForks returns the value of Forks.
+func (s *RepoSearchResultItem) GetForks() int {
+	return s.Forks
+}
+
+// GetOpenIssues returns the value of OpenIssues.
+func (s *RepoSearchResultItem) GetOpenIssues() int {
+	return s.OpenIssues
+}
+
+// GetWatchers returns the value of Watchers.
+func (s *RepoSearchResultItem) GetWatchers() int {
+	return s.Watchers
+}
+
+// GetTopics returns the value of Topics.
+func (s *RepoSearchResultItem) GetTopics() []string {
+	return s.Topics
+}
+
+// GetMirrorURL returns the value of MirrorURL.
+func (s *RepoSearchResultItem) GetMirrorURL() NilString {
+	return s.MirrorURL
+}
+
+// GetHasIssues returns the value of HasIssues.
+func (s *RepoSearchResultItem) GetHasIssues() bool {
+	return s.HasIssues
+}
+
+// GetHasProjects returns the value of HasProjects.
+func (s *RepoSearchResultItem) GetHasProjects() bool {
+	return s.HasProjects
+}
+
+// GetHasPages returns the value of HasPages.
+func (s *RepoSearchResultItem) GetHasPages() bool {
+	return s.HasPages
+}
+
+// GetHasWiki returns the value of HasWiki.
+func (s *RepoSearchResultItem) GetHasWiki() bool {
+	return s.HasWiki
+}
+
+// GetHasDownloads returns the value of HasDownloads.
+func (s *RepoSearchResultItem) GetHasDownloads() OptBool {
+	return s.HasDownloads
+}
+
+// GetHasDiscussions returns the value of HasDiscussions.
+func (s *RepoSearchResultItem) GetHasDiscussions() OptBool {
+	return s.HasDiscussions
+}
+
+// GetHasPullRequests returns the value of HasPullRequests.
+func (s *RepoSearchResultItem) GetHasPullRequests() OptBool {
+	return s.HasPullRequests
+}
+
+// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
+func (s *RepoSearchResultItem) GetPullRequestCreationPolicy() OptRepoSearchResultItemPullRequestCreationPolicy {
+	return s.PullRequestCreationPolicy
+}
+
+// GetArchived returns the value of Archived.
+func (s *RepoSearchResultItem) GetArchived() bool {
+	return s.Archived
+}
+
+// GetDisabled returns the value of Disabled.
+func (s *RepoSearchResultItem) GetDisabled() bool {
+	return s.Disabled
+}
+
+// GetVisibility returns the value of Visibility.
+func (s *RepoSearchResultItem) GetVisibility() OptString {
+	return s.Visibility
+}
+
+// GetLicense returns the value of License.
+func (s *RepoSearchResultItem) GetLicense() NilNullableLicenseSimple {
+	return s.License
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *RepoSearchResultItem) GetPermissions() OptRepoSearchResultItemPermissions {
+	return s.Permissions
+}
+
+// GetAllowForking returns the value of AllowForking.
+func (s *RepoSearchResultItem) GetAllowForking() OptBool {
+	return s.AllowForking
+}
+
+// GetIsTemplate returns the value of IsTemplate.
+func (s *RepoSearchResultItem) GetIsTemplate() OptBool {
+	return s.IsTemplate
+}
+
+// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
+func (s *RepoSearchResultItem) GetWebCommitSignoffRequired() OptBool {
+	return s.WebCommitSignoffRequired
+}
+
+// SetID sets the value of ID.
+func (s *RepoSearchResultItem) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *RepoSearchResultItem) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetName sets the value of Name.
+func (s *RepoSearchResultItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetFullName sets the value of FullName.
+func (s *RepoSearchResultItem) SetFullName(val string) {
+	s.FullName = val
+}
+
+// SetOwner sets the value of Owner.
+func (s *RepoSearchResultItem) SetOwner(val NilNullableSimpleUser) {
+	s.Owner = val
+}
+
+// SetPrivate sets the value of Private.
+func (s *RepoSearchResultItem) SetPrivate(val bool) {
+	s.Private = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *RepoSearchResultItem) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetDescription sets the value of Description.
+func (s *RepoSearchResultItem) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetFork sets the value of Fork.
+func (s *RepoSearchResultItem) SetFork(val bool) {
+	s.Fork = val
+}
+
+// SetURL sets the value of URL.
+func (s *RepoSearchResultItem) SetURL(val string) {
+	s.URL = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *RepoSearchResultItem) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *RepoSearchResultItem) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetPushedAt sets the value of PushedAt.
+func (s *RepoSearchResultItem) SetPushedAt(val time.Time) {
+	s.PushedAt = val
+}
+
+// SetHomepage sets the value of Homepage.
+func (s *RepoSearchResultItem) SetHomepage(val NilString) {
+	s.Homepage = val
+}
+
+// SetSize sets the value of Size.
+func (s *RepoSearchResultItem) SetSize(val int) {
+	s.Size = val
+}
+
+// SetStargazersCount sets the value of StargazersCount.
+func (s *RepoSearchResultItem) SetStargazersCount(val int) {
+	s.StargazersCount = val
+}
+
+// SetWatchersCount sets the value of WatchersCount.
+func (s *RepoSearchResultItem) SetWatchersCount(val int) {
+	s.WatchersCount = val
+}
+
+// SetLanguage sets the value of Language.
+func (s *RepoSearchResultItem) SetLanguage(val NilString) {
+	s.Language = val
+}
+
+// SetForksCount sets the value of ForksCount.
+func (s *RepoSearchResultItem) SetForksCount(val int) {
+	s.ForksCount = val
+}
+
+// SetOpenIssuesCount sets the value of OpenIssuesCount.
+func (s *RepoSearchResultItem) SetOpenIssuesCount(val int) {
+	s.OpenIssuesCount = val
+}
+
+// SetDefaultBranch sets the value of DefaultBranch.
+func (s *RepoSearchResultItem) SetDefaultBranch(val string) {
+	s.DefaultBranch = val
+}
+
+// SetScore sets the value of Score.
+func (s *RepoSearchResultItem) SetScore(val float64) {
+	s.Score = val
+}
+
+// SetForksURL sets the value of ForksURL.
+func (s *RepoSearchResultItem) SetForksURL(val string) {
+	s.ForksURL = val
+}
+
+// SetKeysURL sets the value of KeysURL.
+func (s *RepoSearchResultItem) SetKeysURL(val string) {
+	s.KeysURL = val
+}
+
+// SetCollaboratorsURL sets the value of CollaboratorsURL.
+func (s *RepoSearchResultItem) SetCollaboratorsURL(val string) {
+	s.CollaboratorsURL = val
+}
+
+// SetTeamsURL sets the value of TeamsURL.
+func (s *RepoSearchResultItem) SetTeamsURL(val string) {
+	s.TeamsURL = val
+}
+
+// SetHooksURL sets the value of HooksURL.
+func (s *RepoSearchResultItem) SetHooksURL(val string) {
+	s.HooksURL = val
+}
+
+// SetIssueEventsURL sets the value of IssueEventsURL.
+func (s *RepoSearchResultItem) SetIssueEventsURL(val string) {
+	s.IssueEventsURL = val
+}
+
+// SetEventsURL sets the value of EventsURL.
+func (s *RepoSearchResultItem) SetEventsURL(val string) {
+	s.EventsURL = val
+}
+
+// SetAssigneesURL sets the value of AssigneesURL.
+func (s *RepoSearchResultItem) SetAssigneesURL(val string) {
+	s.AssigneesURL = val
+}
+
+// SetBranchesURL sets the value of BranchesURL.
+func (s *RepoSearchResultItem) SetBranchesURL(val string) {
+	s.BranchesURL = val
+}
+
+// SetTagsURL sets the value of TagsURL.
+func (s *RepoSearchResultItem) SetTagsURL(val string) {
+	s.TagsURL = val
+}
+
+// SetBlobsURL sets the value of BlobsURL.
+func (s *RepoSearchResultItem) SetBlobsURL(val string) {
+	s.BlobsURL = val
+}
+
+// SetGitTagsURL sets the value of GitTagsURL.
+func (s *RepoSearchResultItem) SetGitTagsURL(val string) {
+	s.GitTagsURL = val
+}
+
+// SetGitRefsURL sets the value of GitRefsURL.
+func (s *RepoSearchResultItem) SetGitRefsURL(val string) {
+	s.GitRefsURL = val
+}
+
+// SetTreesURL sets the value of TreesURL.
+func (s *RepoSearchResultItem) SetTreesURL(val string) {
+	s.TreesURL = val
+}
+
+// SetStatusesURL sets the value of StatusesURL.
+func (s *RepoSearchResultItem) SetStatusesURL(val string) {
+	s.StatusesURL = val
+}
+
+// SetLanguagesURL sets the value of LanguagesURL.
+func (s *RepoSearchResultItem) SetLanguagesURL(val string) {
+	s.LanguagesURL = val
+}
+
+// SetStargazersURL sets the value of StargazersURL.
+func (s *RepoSearchResultItem) SetStargazersURL(val string) {
+	s.StargazersURL = val
+}
+
+// SetContributorsURL sets the value of ContributorsURL.
+func (s *RepoSearchResultItem) SetContributorsURL(val string) {
+	s.ContributorsURL = val
+}
+
+// SetSubscribersURL sets the value of SubscribersURL.
+func (s *RepoSearchResultItem) SetSubscribersURL(val string) {
+	s.SubscribersURL = val
+}
+
+// SetSubscriptionURL sets the value of SubscriptionURL.
+func (s *RepoSearchResultItem) SetSubscriptionURL(val string) {
+	s.SubscriptionURL = val
+}
+
+// SetCommitsURL sets the value of CommitsURL.
+func (s *RepoSearchResultItem) SetCommitsURL(val string) {
+	s.CommitsURL = val
+}
+
+// SetGitCommitsURL sets the value of GitCommitsURL.
+func (s *RepoSearchResultItem) SetGitCommitsURL(val string) {
+	s.GitCommitsURL = val
+}
+
+// SetCommentsURL sets the value of CommentsURL.
+func (s *RepoSearchResultItem) SetCommentsURL(val string) {
+	s.CommentsURL = val
+}
+
+// SetIssueCommentURL sets the value of IssueCommentURL.
+func (s *RepoSearchResultItem) SetIssueCommentURL(val string) {
+	s.IssueCommentURL = val
+}
+
+// SetContentsURL sets the value of ContentsURL.
+func (s *RepoSearchResultItem) SetContentsURL(val string) {
+	s.ContentsURL = val
+}
+
+// SetCompareURL sets the value of CompareURL.
+func (s *RepoSearchResultItem) SetCompareURL(val string) {
+	s.CompareURL = val
+}
+
+// SetMergesURL sets the value of MergesURL.
+func (s *RepoSearchResultItem) SetMergesURL(val string) {
+	s.MergesURL = val
+}
+
+// SetArchiveURL sets the value of ArchiveURL.
+func (s *RepoSearchResultItem) SetArchiveURL(val string) {
+	s.ArchiveURL = val
+}
+
+// SetDownloadsURL sets the value of DownloadsURL.
+func (s *RepoSearchResultItem) SetDownloadsURL(val string) {
+	s.DownloadsURL = val
+}
+
+// SetIssuesURL sets the value of IssuesURL.
+func (s *RepoSearchResultItem) SetIssuesURL(val string) {
+	s.IssuesURL = val
+}
+
+// SetPullsURL sets the value of PullsURL.
+func (s *RepoSearchResultItem) SetPullsURL(val string) {
+	s.PullsURL = val
+}
+
+// SetMilestonesURL sets the value of MilestonesURL.
+func (s *RepoSearchResultItem) SetMilestonesURL(val string) {
+	s.MilestonesURL = val
+}
+
+// SetNotificationsURL sets the value of NotificationsURL.
+func (s *RepoSearchResultItem) SetNotificationsURL(val string) {
+	s.NotificationsURL = val
+}
+
+// SetLabelsURL sets the value of LabelsURL.
+func (s *RepoSearchResultItem) SetLabelsURL(val string) {
+	s.LabelsURL = val
+}
+
+// SetReleasesURL sets the value of ReleasesURL.
+func (s *RepoSearchResultItem) SetReleasesURL(val string) {
+	s.ReleasesURL = val
+}
+
+// SetDeploymentsURL sets the value of DeploymentsURL.
+func (s *RepoSearchResultItem) SetDeploymentsURL(val string) {
+	s.DeploymentsURL = val
+}
+
+// SetGitURL sets the value of GitURL.
+func (s *RepoSearchResultItem) SetGitURL(val string) {
+	s.GitURL = val
+}
+
+// SetSSHURL sets the value of SSHURL.
+func (s *RepoSearchResultItem) SetSSHURL(val string) {
+	s.SSHURL = val
+}
+
+// SetCloneURL sets the value of CloneURL.
+func (s *RepoSearchResultItem) SetCloneURL(val string) {
+	s.CloneURL = val
+}
+
+// SetSvnURL sets the value of SvnURL.
+func (s *RepoSearchResultItem) SetSvnURL(val string) {
+	s.SvnURL = val
+}
+
+// SetForks sets the value of Forks.
+func (s *RepoSearchResultItem) SetForks(val int) {
+	s.Forks = val
+}
+
+// SetOpenIssues sets the value of OpenIssues.
+func (s *RepoSearchResultItem) SetOpenIssues(val int) {
+	s.OpenIssues = val
+}
+
+// SetWatchers sets the value of Watchers.
+func (s *RepoSearchResultItem) SetWatchers(val int) {
+	s.Watchers = val
+}
+
+// SetTopics sets the value of Topics.
+func (s *RepoSearchResultItem) SetTopics(val []string) {
+	s.Topics = val
+}
+
+// SetMirrorURL sets the value of MirrorURL.
+func (s *RepoSearchResultItem) SetMirrorURL(val NilString) {
+	s.MirrorURL = val
+}
+
+// SetHasIssues sets the value of HasIssues.
+func (s *RepoSearchResultItem) SetHasIssues(val bool) {
+	s.HasIssues = val
+}
+
+// SetHasProjects sets the value of HasProjects.
+func (s *RepoSearchResultItem) SetHasProjects(val bool) {
+	s.HasProjects = val
+}
+
+// SetHasPages sets the value of HasPages.
+func (s *RepoSearchResultItem) SetHasPages(val bool) {
+	s.HasPages = val
+}
+
+// SetHasWiki sets the value of HasWiki.
+func (s *RepoSearchResultItem) SetHasWiki(val bool) {
+	s.HasWiki = val
+}
+
+// SetHasDownloads sets the value of HasDownloads.
+func (s *RepoSearchResultItem) SetHasDownloads(val OptBool) {
+	s.HasDownloads = val
+}
+
+// SetHasDiscussions sets the value of HasDiscussions.
+func (s *RepoSearchResultItem) SetHasDiscussions(val OptBool) {
+	s.HasDiscussions = val
+}
+
+// SetHasPullRequests sets the value of HasPullRequests.
+func (s *RepoSearchResultItem) SetHasPullRequests(val OptBool) {
+	s.HasPullRequests = val
+}
+
+// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
+func (s *RepoSearchResultItem) SetPullRequestCreationPolicy(val OptRepoSearchResultItemPullRequestCreationPolicy) {
+	s.PullRequestCreationPolicy = val
+}
+
+// SetArchived sets the value of Archived.
+func (s *RepoSearchResultItem) SetArchived(val bool) {
+	s.Archived = val
+}
+
+// SetDisabled sets the value of Disabled.
+func (s *RepoSearchResultItem) SetDisabled(val bool) {
+	s.Disabled = val
+}
+
+// SetVisibility sets the value of Visibility.
+func (s *RepoSearchResultItem) SetVisibility(val OptString) {
+	s.Visibility = val
+}
+
+// SetLicense sets the value of License.
+func (s *RepoSearchResultItem) SetLicense(val NilNullableLicenseSimple) {
+	s.License = val
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *RepoSearchResultItem) SetPermissions(val OptRepoSearchResultItemPermissions) {
+	s.Permissions = val
+}
+
+// SetAllowForking sets the value of AllowForking.
+func (s *RepoSearchResultItem) SetAllowForking(val OptBool) {
+	s.AllowForking = val
+}
+
+// SetIsTemplate sets the value of IsTemplate.
+func (s *RepoSearchResultItem) SetIsTemplate(val OptBool) {
+	s.IsTemplate = val
+}
+
+// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
+func (s *RepoSearchResultItem) SetWebCommitSignoffRequired(val OptBool) {
+	s.WebCommitSignoffRequired = val
+}
+
+type RepoSearchResultItemPermissions struct {
+	Admin    bool    `json:"admin"`
+	Maintain OptBool `json:"maintain"`
+	Push     bool    `json:"push"`
+	Triage   OptBool `json:"triage"`
+	Pull     bool    `json:"pull"`
+}
+
+// GetAdmin returns the value of Admin.
+func (s *RepoSearchResultItemPermissions) GetAdmin() bool {
+	return s.Admin
+}
+
+// GetMaintain returns the value of Maintain.
+func (s *RepoSearchResultItemPermissions) GetMaintain() OptBool {
+	return s.Maintain
+}
+
+// GetPush returns the value of Push.
+func (s *RepoSearchResultItemPermissions) GetPush() bool {
+	return s.Push
+}
+
+// GetTriage returns the value of Triage.
+func (s *RepoSearchResultItemPermissions) GetTriage() OptBool {
+	return s.Triage
+}
+
+// GetPull returns the value of Pull.
+func (s *RepoSearchResultItemPermissions) GetPull() bool {
+	return s.Pull
+}
+
+// SetAdmin sets the value of Admin.
+func (s *RepoSearchResultItemPermissions) SetAdmin(val bool) {
+	s.Admin = val
+}
+
+// SetMaintain sets the value of Maintain.
+func (s *RepoSearchResultItemPermissions) SetMaintain(val OptBool) {
+	s.Maintain = val
+}
+
+// SetPush sets the value of Push.
+func (s *RepoSearchResultItemPermissions) SetPush(val bool) {
+	s.Push = val
+}
+
+// SetTriage sets the value of Triage.
+func (s *RepoSearchResultItemPermissions) SetTriage(val OptBool) {
+	s.Triage = val
+}
+
+// SetPull sets the value of Pull.
+func (s *RepoSearchResultItemPermissions) SetPull(val bool) {
+	s.Pull = val
+}
+
+// The policy controlling who can create pull requests: all or collaborators_only.
+type RepoSearchResultItemPullRequestCreationPolicy string
+
+const (
+	RepoSearchResultItemPullRequestCreationPolicyAll               RepoSearchResultItemPullRequestCreationPolicy = "all"
+	RepoSearchResultItemPullRequestCreationPolicyCollaboratorsOnly RepoSearchResultItemPullRequestCreationPolicy = "collaborators_only"
+)
+
+// AllValues returns all RepoSearchResultItemPullRequestCreationPolicy values.
+func (RepoSearchResultItemPullRequestCreationPolicy) AllValues() []RepoSearchResultItemPullRequestCreationPolicy {
+	return []RepoSearchResultItemPullRequestCreationPolicy{
+		RepoSearchResultItemPullRequestCreationPolicyAll,
+		RepoSearchResultItemPullRequestCreationPolicyCollaboratorsOnly,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RepoSearchResultItemPullRequestCreationPolicy) MarshalText() ([]byte, error) {
+	switch s {
+	case RepoSearchResultItemPullRequestCreationPolicyAll:
+		return []byte(s), nil
+	case RepoSearchResultItemPullRequestCreationPolicyCollaboratorsOnly:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RepoSearchResultItemPullRequestCreationPolicy) UnmarshalText(data []byte) error {
+	switch RepoSearchResultItemPullRequestCreationPolicy(data) {
+	case RepoSearchResultItemPullRequestCreationPolicyAll:
+		*s = RepoSearchResultItemPullRequestCreationPolicyAll
+		return nil
+	case RepoSearchResultItemPullRequestCreationPolicyCollaboratorsOnly:
+		*s = RepoSearchResultItemPullRequestCreationPolicyCollaboratorsOnly
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 type ReposAcceptInvitationForAuthenticatedUserConflict BasicError
 
 func (*ReposAcceptInvitationForAuthenticatedUserConflict) reposAcceptInvitationForAuthenticatedUserRes() {
@@ -36262,6 +37377,82 @@ func (s *ScimError) SetSchemas(val []string) {
 func (*ScimError) reposCreateForAuthenticatedUserRes() {}
 func (*ScimError) reposListForksRes()                  {}
 
+type SearchReposOK struct {
+	TotalCount        int                    `json:"total_count"`
+	IncompleteResults bool                   `json:"incomplete_results"`
+	Items             []RepoSearchResultItem `json:"items"`
+}
+
+// GetTotalCount returns the value of TotalCount.
+func (s *SearchReposOK) GetTotalCount() int {
+	return s.TotalCount
+}
+
+// GetIncompleteResults returns the value of IncompleteResults.
+func (s *SearchReposOK) GetIncompleteResults() bool {
+	return s.IncompleteResults
+}
+
+// GetItems returns the value of Items.
+func (s *SearchReposOK) GetItems() []RepoSearchResultItem {
+	return s.Items
+}
+
+// SetTotalCount sets the value of TotalCount.
+func (s *SearchReposOK) SetTotalCount(val int) {
+	s.TotalCount = val
+}
+
+// SetIncompleteResults sets the value of IncompleteResults.
+func (s *SearchReposOK) SetIncompleteResults(val bool) {
+	s.IncompleteResults = val
+}
+
+// SetItems sets the value of Items.
+func (s *SearchReposOK) SetItems(val []RepoSearchResultItem) {
+	s.Items = val
+}
+
+func (*SearchReposOK) searchReposRes() {}
+
+type SearchUsersOK struct {
+	TotalCount        int                    `json:"total_count"`
+	IncompleteResults bool                   `json:"incomplete_results"`
+	Items             []UserSearchResultItem `json:"items"`
+}
+
+// GetTotalCount returns the value of TotalCount.
+func (s *SearchUsersOK) GetTotalCount() int {
+	return s.TotalCount
+}
+
+// GetIncompleteResults returns the value of IncompleteResults.
+func (s *SearchUsersOK) GetIncompleteResults() bool {
+	return s.IncompleteResults
+}
+
+// GetItems returns the value of Items.
+func (s *SearchUsersOK) GetItems() []UserSearchResultItem {
+	return s.Items
+}
+
+// SetTotalCount sets the value of TotalCount.
+func (s *SearchUsersOK) SetTotalCount(val int) {
+	s.TotalCount = val
+}
+
+// SetIncompleteResults sets the value of IncompleteResults.
+func (s *SearchUsersOK) SetIncompleteResults(val bool) {
+	s.IncompleteResults = val
+}
+
+// SetItems sets the value of Items.
+func (s *SearchUsersOK) SetItems(val []UserSearchResultItem) {
+	s.Items = val
+}
+
+func (*SearchUsersOK) searchUsersRes() {}
+
 // Ref: #/components/schemas/security-and-analysis
 type SecurityAndAnalysis struct {
 	// Enable or disable Dependabot security updates for the repository.
@@ -36642,6 +37833,8 @@ func (s *ServiceUnavailable) SetDocumentationURL(val OptString) {
 
 func (*ServiceUnavailable) pullsGetRes()       {}
 func (*ServiceUnavailable) pullsListFilesRes() {}
+func (*ServiceUnavailable) searchReposRes()    {}
+func (*ServiceUnavailable) searchUsersRes()    {}
 
 // A GitHub user.
 // Ref: #/components/schemas/simple-user
@@ -38622,6 +39815,231 @@ func (s *Topic) SetNames(val []string) {
 func (*Topic) reposGetAllTopicsRes()     {}
 func (*Topic) reposReplaceAllTopicsRes() {}
 
+// User Search Result Item.
+// Ref: #/components/schemas/user-search-result-item
+type UserSearchResultItem struct {
+	Login             string    `json:"login"`
+	ID                int64     `json:"id"`
+	NodeID            string    `json:"node_id"`
+	AvatarURL         string    `json:"avatar_url"`
+	GravatarID        NilString `json:"gravatar_id"`
+	URL               string    `json:"url"`
+	HTMLURL           string    `json:"html_url"`
+	FollowersURL      string    `json:"followers_url"`
+	SubscriptionsURL  string    `json:"subscriptions_url"`
+	OrganizationsURL  string    `json:"organizations_url"`
+	ReposURL          string    `json:"repos_url"`
+	ReceivedEventsURL string    `json:"received_events_url"`
+	Type              string    `json:"type"`
+	Score             float64   `json:"score"`
+	FollowingURL      string    `json:"following_url"`
+	GistsURL          string    `json:"gists_url"`
+	StarredURL        string    `json:"starred_url"`
+	EventsURL         string    `json:"events_url"`
+	SiteAdmin         bool      `json:"site_admin"`
+	UserViewType      OptString `json:"user_view_type"`
+}
+
+// GetLogin returns the value of Login.
+func (s *UserSearchResultItem) GetLogin() string {
+	return s.Login
+}
+
+// GetID returns the value of ID.
+func (s *UserSearchResultItem) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *UserSearchResultItem) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetAvatarURL returns the value of AvatarURL.
+func (s *UserSearchResultItem) GetAvatarURL() string {
+	return s.AvatarURL
+}
+
+// GetGravatarID returns the value of GravatarID.
+func (s *UserSearchResultItem) GetGravatarID() NilString {
+	return s.GravatarID
+}
+
+// GetURL returns the value of URL.
+func (s *UserSearchResultItem) GetURL() string {
+	return s.URL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *UserSearchResultItem) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetFollowersURL returns the value of FollowersURL.
+func (s *UserSearchResultItem) GetFollowersURL() string {
+	return s.FollowersURL
+}
+
+// GetSubscriptionsURL returns the value of SubscriptionsURL.
+func (s *UserSearchResultItem) GetSubscriptionsURL() string {
+	return s.SubscriptionsURL
+}
+
+// GetOrganizationsURL returns the value of OrganizationsURL.
+func (s *UserSearchResultItem) GetOrganizationsURL() string {
+	return s.OrganizationsURL
+}
+
+// GetReposURL returns the value of ReposURL.
+func (s *UserSearchResultItem) GetReposURL() string {
+	return s.ReposURL
+}
+
+// GetReceivedEventsURL returns the value of ReceivedEventsURL.
+func (s *UserSearchResultItem) GetReceivedEventsURL() string {
+	return s.ReceivedEventsURL
+}
+
+// GetType returns the value of Type.
+func (s *UserSearchResultItem) GetType() string {
+	return s.Type
+}
+
+// GetScore returns the value of Score.
+func (s *UserSearchResultItem) GetScore() float64 {
+	return s.Score
+}
+
+// GetFollowingURL returns the value of FollowingURL.
+func (s *UserSearchResultItem) GetFollowingURL() string {
+	return s.FollowingURL
+}
+
+// GetGistsURL returns the value of GistsURL.
+func (s *UserSearchResultItem) GetGistsURL() string {
+	return s.GistsURL
+}
+
+// GetStarredURL returns the value of StarredURL.
+func (s *UserSearchResultItem) GetStarredURL() string {
+	return s.StarredURL
+}
+
+// GetEventsURL returns the value of EventsURL.
+func (s *UserSearchResultItem) GetEventsURL() string {
+	return s.EventsURL
+}
+
+// GetSiteAdmin returns the value of SiteAdmin.
+func (s *UserSearchResultItem) GetSiteAdmin() bool {
+	return s.SiteAdmin
+}
+
+// GetUserViewType returns the value of UserViewType.
+func (s *UserSearchResultItem) GetUserViewType() OptString {
+	return s.UserViewType
+}
+
+// SetLogin sets the value of Login.
+func (s *UserSearchResultItem) SetLogin(val string) {
+	s.Login = val
+}
+
+// SetID sets the value of ID.
+func (s *UserSearchResultItem) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *UserSearchResultItem) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetAvatarURL sets the value of AvatarURL.
+func (s *UserSearchResultItem) SetAvatarURL(val string) {
+	s.AvatarURL = val
+}
+
+// SetGravatarID sets the value of GravatarID.
+func (s *UserSearchResultItem) SetGravatarID(val NilString) {
+	s.GravatarID = val
+}
+
+// SetURL sets the value of URL.
+func (s *UserSearchResultItem) SetURL(val string) {
+	s.URL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *UserSearchResultItem) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetFollowersURL sets the value of FollowersURL.
+func (s *UserSearchResultItem) SetFollowersURL(val string) {
+	s.FollowersURL = val
+}
+
+// SetSubscriptionsURL sets the value of SubscriptionsURL.
+func (s *UserSearchResultItem) SetSubscriptionsURL(val string) {
+	s.SubscriptionsURL = val
+}
+
+// SetOrganizationsURL sets the value of OrganizationsURL.
+func (s *UserSearchResultItem) SetOrganizationsURL(val string) {
+	s.OrganizationsURL = val
+}
+
+// SetReposURL sets the value of ReposURL.
+func (s *UserSearchResultItem) SetReposURL(val string) {
+	s.ReposURL = val
+}
+
+// SetReceivedEventsURL sets the value of ReceivedEventsURL.
+func (s *UserSearchResultItem) SetReceivedEventsURL(val string) {
+	s.ReceivedEventsURL = val
+}
+
+// SetType sets the value of Type.
+func (s *UserSearchResultItem) SetType(val string) {
+	s.Type = val
+}
+
+// SetScore sets the value of Score.
+func (s *UserSearchResultItem) SetScore(val float64) {
+	s.Score = val
+}
+
+// SetFollowingURL sets the value of FollowingURL.
+func (s *UserSearchResultItem) SetFollowingURL(val string) {
+	s.FollowingURL = val
+}
+
+// SetGistsURL sets the value of GistsURL.
+func (s *UserSearchResultItem) SetGistsURL(val string) {
+	s.GistsURL = val
+}
+
+// SetStarredURL sets the value of StarredURL.
+func (s *UserSearchResultItem) SetStarredURL(val string) {
+	s.StarredURL = val
+}
+
+// SetEventsURL sets the value of EventsURL.
+func (s *UserSearchResultItem) SetEventsURL(val string) {
+	s.EventsURL = val
+}
+
+// SetSiteAdmin sets the value of SiteAdmin.
+func (s *UserSearchResultItem) SetSiteAdmin(val bool) {
+	s.SiteAdmin = val
+}
+
+// SetUserViewType sets the value of UserViewType.
+func (s *UserSearchResultItem) SetUserViewType(val OptString) {
+	s.UserViewType = val
+}
+
 type UsersBlockForbidden BasicError
 
 func (*UsersBlockForbidden) usersBlockRes() {}
@@ -39469,6 +40887,8 @@ func (*ValidationError) reposCreateInOrgRes()                        {}
 func (*ValidationError) reposListForAuthenticatedUserRes()           {}
 func (*ValidationError) reposRemoveCollaboratorRes()                 {}
 func (*ValidationError) reposUpdateRes()                             {}
+func (*ValidationError) searchReposRes()                             {}
+func (*ValidationError) searchUsersRes()                             {}
 func (*ValidationError) usersBlockRes()                              {}
 func (*ValidationError) usersGetContextForUserRes()                  {}
 

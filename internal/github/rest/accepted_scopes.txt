@@ -169,3 +169,8 @@ repos/replace-all-topics                       | public_repo, repo              
 # OAuth headers (installationOnly).
 orgs/list-app-installations                    | admin:org, read:org, write:org           | =
 apps/get-by-slug                               |                                          | -
+# Search (card 071, org-users, every persona): "" on every 200 and on
+# charlie's flagged 422; a search without q names repo (service_search.go
+# sets it). No 404 was captured.
+search/users                                   |                                          | -
+search/repos                                   |                                          | -

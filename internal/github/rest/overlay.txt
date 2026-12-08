@@ -5,7 +5,10 @@
 #
 # One per line: `set property [after=name] {schema}`, where set is a schema or
 # a dotted path to an inline object, as in fields.txt, and each entry cites
-# the captures that show it.
+# the captures that show it. `set property dropped-in=version` is the
+# reverse: a property that version's description still has but GitHub
+# doesn't send in it, taken out of that version's description so the trim
+# makes it optional (as for a property a later version removes).
 
 # An owner's GET /orgs/{org}, false, in both versions; members and others
 # don't get it (captures/20261203T131638Z-org-users 003 and 604,
@@ -66,3 +69,10 @@ app-permissions repository_advisories {"type": "string", "enum": ["read", "write
 app-permissions repository_license_policy {"type": "string", "enum": ["read", "write"], "description": "The level of permission for repository_license_policy (overlay: not in GitHub's description)."}
 app-permissions secret_scanning_bypass_requests {"type": "string", "enum": ["read", "write"], "description": "The level of permission for secret_scanning_bypass_requests (overlay: not in GitHub's description)."}
 app-permissions secret_scanning_dismissal_requests {"type": "string", "enum": ["read", "write"], "description": "The level of permission for secret_scanning_dismissal_requests (overlay: not in GitHub's description)."}
+
+# A repository found by search has no has_downloads in 2026-03-10, as every
+# other repository representation of that version (where the description
+# removed it), though repo-search-result-item still lists it as required
+# (captures/20261203T131638Z-org-users 781 and 1198; 180 has it in
+# 2022-11-28).
+repo-search-result-item has_downloads dropped-in=2026-03-10

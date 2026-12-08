@@ -66,6 +66,8 @@ func Declarations() []Declared {
 		writeDeclarations(),
 		// card 074: declarations_074_topics.go
 		topicDeclarations(),
+		// card 071: declarations_071_search.go
+		searchDeclarations(),
 	)
 }
 

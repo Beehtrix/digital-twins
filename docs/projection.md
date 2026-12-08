@@ -41,6 +41,10 @@ With no trace set, a statement costs one atomic load more. Every read already go
 
 The `tokens` table (orgproj) holds each bearer token and the user or bot it acts as, from `token_issued` events. `Reader.ViewerForToken` resolves one (a miss is `ErrNotFound`), through `Projection.Read` like every read, so a token dated in the future isn't a credential yet. The server's `auth` package builds the viewer on it ([server](server.md#callers)).
 
+## Search
+
+Search (card 071) has no index: `Reader.SearchableRepos` reads every repository the viewer can see (the same visibility rule as every listing) with its star and fork counts, and `SearchableAccounts` every user and organisation with its follower and public repository counts. `internal/github/search` parses the query and filters, sorts and pages them in Go, which the twin's small worlds afford ([REST organisation: search](rest-organisation.md#search)).
+
 ## Pull requests
 
 The pull request module (`prproj`, [pull request events](pull-request-events.md)) runs beside the organisation module: tables for pull requests, comments, reviews, threads, reactions, labels, milestones and the commits they are made of; one apply function per event type; and the systems `initial_commits`, `pull_git`, `threads`, `counts` and `updated_at`. Reads go through `prproj.Reader` (`read*.go`, card 018), shared by GraphQL and REST: it resolves the viewer, checks the repository through `orgproj.Reader` once per read (a hidden pull request, and anything on it, is `ErrNotFound`, as a missing one), and computes what is derived at read time (`authorAssociation`, a review comment's place in the current diff, which commit email maps to an account). Keyed lists page with `projection.Paginate`, which takes an optional second sort key (`Spec.Key2`, for reviews' `[submittedAt, createdAt, id]`); files, commits, labels, assignees and parents page by position with `projection.PaginatePositions`, as GitHub does ([GraphQL pull requests](graphql-pull-requests.md#connections)).

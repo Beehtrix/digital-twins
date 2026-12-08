@@ -161,8 +161,14 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 		return
 	}
 	free := op.id == rateLimitOp || op.id == octocatOp
+	// A search spends its own budget, not core (captured: org-users,
+	// X-RateLimit-Resource search, 30 a minute and 10 anonymously).
+	resource := ratelimit.Core
+	if searchOp(op.id) {
+		resource = ratelimit.Search
+	}
 	if !free {
-		if refused, err := m.RefuseExhausted(w, ratelimit.Core, 1); refused || err != nil {
+		if refused, err := m.RefuseExhausted(w, resource, 1); refused || err != nil {
 			if err != nil {
 				writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: op.id, Status: "500"})
 			}
@@ -179,7 +185,7 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 	if free {
 		cost = 0
 	}
-	b, err := m.Spend(ratelimit.Core, cost)
+	b, err := m.Spend(resource, cost)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: op.id, Status: "500"})
 		return
@@ -194,6 +200,9 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 	}
 	if !plainOp(op.id) {
 		h.setScopeHeaders(c.header, op.id, status, cred)
+		if x.acceptedScopes != nil && cred.OAuth {
+			c.header.Set("X-Accepted-OAuth-Scopes", *x.acceptedScopes) //nolint:canonicalheader // GitHub's spelling
+		}
 	}
 	h.setPermissionHeader(c.header, op.id, cred)
 	c.writeTo(w)

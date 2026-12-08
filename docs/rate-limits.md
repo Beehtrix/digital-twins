@@ -22,9 +22,9 @@ flowchart LR
 | A user's token | the user | 5000 | 5000 points |
 | The App's bot | the bot (the twin's token names no installation) | 5000 (believed) | 5000 (believed) |
 
-`GET /rate_limit` lists GitHub's resources in GitHub's order: 15 for a user, 5 for an anonymous caller (`code_search`, an alias of `core`, then `core`, `graphql`, `integration_manifest`, `search`). `search`, `source_import`, `code_scanning_autofix`, `dependency_snapshots`, `dependency_sbom` and a user's `code_search` reset each minute, the rest each hour. Only `core` and `graphql` are spent: the twin serves no search. An installation's limits are believed from GitHub's docs: no capture has an App persona yet.
+`GET /rate_limit` lists GitHub's resources in GitHub's order: 15 for a user, 5 for an anonymous caller (`code_search`, an alias of `core`, then `core`, `graphql`, `integration_manifest`, `search`). `search`, `source_import`, `code_scanning_autofix`, `dependency_snapshots`, `dependency_sbom` and a user's `code_search` reset each minute, the rest each hour. `core`, `graphql` and `search` are spent: a search (`GET /search/users`, `GET /search/repositories`, card 071) costs 1 on `search`, not `core` (captured: `X-RateLimit-Resource: search`, 30 a minute for a token and 10 anonymously). An installation's limits are believed from GitHub's docs: no capture has an App persona yet.
 
-`twin.Config.RateLimits` overrides limits (`ratelimit.Raised` raises core and GraphQL for every caller), for a harness that reads more than an hour of twin time allows. The package and agreement tests raise them; the budget tests don't.
+`twin.Config.RateLimits` overrides limits (`ratelimit.Raised` raises core, GraphQL and search for every caller), for a harness that reads more than an hour (or a minute, for search) of twin time allows. The package and agreement tests raise them; the budget tests don't.
 
 ## Windows (observed)
 
@@ -76,6 +76,6 @@ The normaliser keys ETags by their tag (`{{etag:3:weak}}`). A recorded `If-None-
 ## Not modelled
 
 - An installation's budget scaling with repositories and users, and any App capture ([backlog](../tasks/backlog/app-rate-limits.md)).
-- Search, code search and the other resources' spending: the twin serves none of their operations.
+- Code search and the other resources' spending: the twin serves none of their operations.
 - Budget overrides from the command line or `/_twin`: only `twin.Config` sets them so far ([backlog](../tasks/backlog/app-rate-limits.md)).
 - Secondary rate limits from real load: they come only from [scripted faults](faults.md).

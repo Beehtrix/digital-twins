@@ -127,6 +127,11 @@ activity/get-repo-subscription
 activity/list-watched-repos-for-authenticated-user
 activity/list-repos-watched-by-user
 
+# Search (card 071; docs/rest-organisation.md "Search"): users and
+# repositories, from the projection, with the qualifiers the twin models
+search/users
+search/repos
+
 # Pull requests (docs/rest-pull-requests.md)
 pulls/list
 pulls/get

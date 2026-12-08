@@ -100,27 +100,14 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 		c.created(r, x)
 		return false
 	}
+	if searchOp(x.op.id) {
+		searchHeaders(h, m)
+		return false
+	}
 	if r.Method != http.MethodGet || c.status != http.StatusOK {
 		return false
 	}
-	if x.op.id == rateLimitOp {
-		h.Set("Cache-Control", cacheNone)
-		h.Set("Vary", varyEncoding)
-		if m.Anonymous() {
-			// fasthttp answers it, not the API (captured: reads 049,
-			// limits 035, root 002).
-			edge.Mark(h, edge.Fasthttp)
-		}
-		return false
-	}
-	if plainOp(x.op.id) {
-		// Text from outside the API's JSON conventions: no cache headers
-		// and no ETag, a token's or anonymous (captured: org-users, zen and
-		// octocat).
-		h.Set("Vary", varyEncoding)
-		if m.Anonymous() {
-			h.Set("Accept-Ranges", "bytes")
-		}
+	if untagged(h, x, m) {
 		return false
 	}
 	c.pageLink(x)
@@ -151,6 +138,46 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 		h.Del("X-Github-Media-Type")
 	}
 	return true
+}
+
+// untagged sets the headers of a read GitHub doesn't tag or cache, and
+// reports whether it is one: GET /rate_limit, and the plain text of zen and
+// octocat.
+func untagged(h http.Header, x *exchange, m *budget.Meter) bool {
+	if x.op.id == rateLimitOp {
+		h.Set("Cache-Control", cacheNone)
+		h.Set("Vary", varyEncoding)
+		if m.Anonymous() {
+			// fasthttp answers it, not the API (captured: reads 049,
+			// limits 035, root 002).
+			edge.Mark(h, edge.Fasthttp)
+		}
+		return true
+	}
+	if plainOp(x.op.id) {
+		// Text from outside the API's JSON conventions: no cache headers
+		// and no ETag, a token's or anonymous (captured: org-users, zen and
+		// octocat).
+		h.Set("Vary", varyEncoding)
+		if m.Anonymous() {
+			h.Set("Accept-Ranges", "bytes")
+		}
+		return true
+	}
+	return false
+}
+
+// searchHeaders are a search's caching headers, on its 200 and its 422
+// alike: not cached (no-cache, no ETag), with a read's Vary, and anonymous
+// Accept-Ranges (captured: org-users, every persona and anonymously).
+func searchHeaders(h http.Header, m *budget.Meter) {
+	h.Set("Cache-Control", cacheNone)
+	if m.Anonymous() {
+		h.Set("Vary", varyAnonymous)
+		h.Set("Accept-Ranges", "bytes")
+		return
+	}
+	h.Set("Vary", varyViewer)
 }
 
 // etag is a strong ETag for a representation as the viewer sees it.

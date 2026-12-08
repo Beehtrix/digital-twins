@@ -66,6 +66,11 @@ type exchange struct {
 	// needs is what an installation token needs to call the operation
 	// (accepted_permissions.txt), for writeGate.
 	needs auth.Permissions
+
+	// acceptedScopes replaces accepted_scopes.txt's X-Accepted-OAuth-Scopes
+	// for this answer, when GitHub's differs by case (a search without q,
+	// card 071).
+	acceptedScopes *string
 }
 
 type problem struct {

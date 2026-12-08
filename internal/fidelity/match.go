@@ -545,11 +545,18 @@ func twinItemID(v any) (string, bool) {
 }
 
 // shareMoment says whether two recorded items have the same created or
-// updated moment (the same rank), so a sort on it can't tell them apart.
+// updated moment (the same rank), so a sort on it can't tell them apart, or
+// the same search score: best match ranks by score, and GitHub's order
+// among equal scores follows no rule the captures show (card 071).
 func shareMoment(a, b any) bool {
 	ma, mb := item(a), item(b)
 	for _, k := range []string{"created_at", "updated_at", "createdAt", "updatedAt"} {
 		if x, ok := ma[k].(string); ok && x == mb[k] && strings.HasPrefix(x, "{{"+clsTime+":") {
+			return true
+		}
+	}
+	if x, ok := ma["score"].(json.Number); ok {
+		if y, ok := mb["score"].(json.Number); ok && x == y {
 			return true
 		}
 	}

@@ -144,3 +144,7 @@ repos/update-invitation                        | administration=write
 repos/delete-invitation                        | administration=write
 repos/accept-invitation-for-authenticated-user | allows_permissionless_access=true
 repos/decline-invitation-for-authenticated-user | allows_permissionless_access=true
+# Search (card 071): no permission (believed); an installation finds only
+# the repositories it can read, as on every list.
+search/users                                   | allows_permissionless_access=true
+search/repos                                   | allows_permissionless_access=true

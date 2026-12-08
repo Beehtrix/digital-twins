@@ -100,6 +100,8 @@ const (
 	ReposReplaceAllTopicsOperation                         OperationName = "ReposReplaceAllTopics"
 	ReposUpdateOperation                                   OperationName = "ReposUpdate"
 	ReposUpdateInvitationOperation                         OperationName = "ReposUpdateInvitation"
+	SearchReposOperation                                   OperationName = "SearchRepos"
+	SearchUsersOperation                                   OperationName = "SearchUsers"
 	TeamsCheckPermissionsForRepoInOrgOperation             OperationName = "TeamsCheckPermissionsForRepoInOrg"
 	TeamsGetByNameOperation                                OperationName = "TeamsGetByName"
 	TeamsGetMembershipForUserInOrgOperation                OperationName = "TeamsGetMembershipForUserInOrg"

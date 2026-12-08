@@ -269,6 +269,14 @@ type ReposUpdateRes interface {
 	reposUpdateRes()
 }
 
+type SearchReposRes interface {
+	searchReposRes()
+}
+
+type SearchUsersRes interface {
+	searchUsersRes()
+}
+
 type TeamsCheckPermissionsForRepoInOrgRes interface {
 	teamsCheckPermissionsForRepoInOrgRes()
 }

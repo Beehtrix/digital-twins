@@ -9,8 +9,9 @@ import (
 )
 
 var (
-	ErrBadOverlayLine = errors.New("overlay.txt line is not `set property [after=name] {schema}`")
+	ErrBadOverlayLine = errors.New("overlay.txt line is not `set property [after=name] {schema}` or `set property dropped-in=version`")
 	ErrOverlayExists  = errors.New("overlay property is already in GitHub's schema")
+	ErrOverlayGone    = errors.New("overlay drops a property GitHub's schema doesn't have")
 )
 
 // addition is one property overlay.txt adds to a schema of GitHub's
@@ -21,6 +22,11 @@ type addition struct {
 	property string
 	after    string // the property it follows, or "" for the end
 	schema   string // its JSON schema
+	// droppedIn is a version whose description still has the property
+	// though GitHub doesn't send it there (captured): the overlay takes it
+	// out of that version's description instead of adding anything, so the
+	// trim makes it optional, as for a property a later version removes.
+	droppedIn string
 }
 
 // readOverlay reads overlay.txt: one `set property [after=name] {schema}`
@@ -39,6 +45,14 @@ func readOverlay(path string) ([]addition, error) {
 		}
 		head, schema, ok := strings.Cut(line, "{")
 		words := strings.Fields(head)
+		if !ok && len(words) == 3 {
+			v, dropped := strings.CutPrefix(words[2], "dropped-in=")
+			if !dropped || !slices.Contains(versions(), v) {
+				return nil, fmt.Errorf("%w: line %d", ErrBadOverlayLine, n+1)
+			}
+			out = append(out, addition{set: words[0], property: words[1], droppedIn: v})
+			continue
+		}
 		if !ok || len(words) < 2 || len(words) > 3 {
 			return nil, fmt.Errorf("%w: line %d", ErrBadOverlayLine, n+1)
 		}
@@ -59,34 +73,53 @@ func readOverlay(path string) ([]addition, error) {
 // already has the property (the overlay entry is then stale) or if after
 // names no property.
 func applyOverlay(docs []*object, adds []addition) error {
-	for _, doc := range docs {
+	for i, doc := range docs {
 		for _, a := range adds {
-			schema, err := resolveSet(doc, a.set)
-			if err != nil {
-				return fmt.Errorf("overlay %s: %w", a.set, err)
+			if a.droppedIn != "" && a.droppedIn != versions()[i] {
+				continue
 			}
-			props, err := schema.child("properties")
-			if err != nil {
-				return fmt.Errorf("overlay %s: %w", a.set, err)
+			if err := applyAddition(doc, a); err != nil {
+				return err
 			}
-			if _, ok := props.get(a.property); ok {
-				return fmt.Errorf("%w: %s.%s", ErrOverlayExists, a.set, a.property)
-			}
-			v, err := decodeObject(strings.NewReader(a.schema))
-			if err != nil {
-				return fmt.Errorf("overlay %s.%s: %w", a.set, a.property, err)
-			}
-			at := len(props.keys)
-			if a.after != "" {
-				i := slices.Index(props.keys, a.after)
-				if i < 0 {
-					return fmt.Errorf("overlay %s after=%s: %w", a.set, a.after, ErrUnknownField)
-				}
-				at = i + 1
-			}
-			props.vals[a.property] = v
-			props.keys = slices.Insert(props.keys, at, a.property)
 		}
 	}
+	return nil
+}
+
+// applyAddition applies one overlay entry to one version's description:
+// adds the property, or deletes it where it was dropped in that version.
+func applyAddition(doc *object, a addition) error {
+	schema, err := resolveSet(doc, a.set)
+	if err != nil {
+		return fmt.Errorf("overlay %s: %w", a.set, err)
+	}
+	props, err := schema.child("properties")
+	if err != nil {
+		return fmt.Errorf("overlay %s: %w", a.set, err)
+	}
+	if a.droppedIn != "" {
+		if _, ok := props.get(a.property); !ok {
+			return fmt.Errorf("%w: %s.%s in %s", ErrOverlayGone, a.set, a.property, a.droppedIn)
+		}
+		props.del(a.property)
+		return nil
+	}
+	if _, ok := props.get(a.property); ok {
+		return fmt.Errorf("%w: %s.%s", ErrOverlayExists, a.set, a.property)
+	}
+	v, err := decodeObject(strings.NewReader(a.schema))
+	if err != nil {
+		return fmt.Errorf("overlay %s.%s: %w", a.set, a.property, err)
+	}
+	at := len(props.keys)
+	if a.after != "" {
+		i := slices.Index(props.keys, a.after)
+		if i < 0 {
+			return fmt.Errorf("overlay %s after=%s: %w", a.set, a.after, ErrUnknownField)
+		}
+		at = i + 1
+	}
+	props.vals[a.property] = v
+	props.keys = slices.Insert(props.keys, at, a.property)
 	return nil
 }

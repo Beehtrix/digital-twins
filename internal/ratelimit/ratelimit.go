@@ -138,13 +138,14 @@ type Override struct {
 	Limit    int
 }
 
-// Raised is overrides that set every kind of caller's core and GraphQL
-// limits to limit: for a harness that reads far more than GitHub allows in
-// an hour of twin time and isn't testing the budgets.
+// Raised is overrides that set every kind of caller's core, GraphQL and
+// search limits to limit: for a harness that reads far more than GitHub
+// allows in an hour (or, for search, a minute) of twin time and isn't
+// testing the budgets.
 func Raised(limit int) []Override {
-	out := make([]Override, 0, 6)
+	out := make([]Override, 0, 9)
 	for _, k := range []Kind{Anonymous, User, Installation} {
-		for _, r := range []Resource{Core, GraphQL} {
+		for _, r := range []Resource{Core, GraphQL, Search} {
 			out = append(out, Override{Kind: k, Resource: r, Limit: limit})
 		}
 	}
