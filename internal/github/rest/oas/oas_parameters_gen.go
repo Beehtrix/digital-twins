@@ -12017,6 +12017,72 @@ func decodeReposListInvitationsForAuthenticatedUserParams(args [0]string, argsEs
 	return params, nil
 }
 
+// UsersGetByIDParams is parameters of users/get-by-id operation.
+type UsersGetByIDParams struct {
+	// Account_id parameter.
+	AccountID int
+}
+
+func unpackUsersGetByIDParams(packed middleware.Parameters) (params UsersGetByIDParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "account_id",
+			In:   "path",
+		}
+		params.AccountID = packed[key].(int)
+	}
+	return params
+}
+
+func decodeUsersGetByIDParams(args [1]string, argsEscaped bool, r *http.Request) (params UsersGetByIDParams, _ error) {
+	// Decode path: account_id.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "account_id",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToInt(val)
+				if err != nil {
+					return err
+				}
+
+				params.AccountID = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "account_id",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // UsersGetByUsernameParams is parameters of users/get-by-username operation.
 type UsersGetByUsernameParams struct {
 	// The handle for the GitHub user account.
@@ -12077,6 +12143,544 @@ func decodeUsersGetByUsernameParams(args [1]string, argsEscaped bool, r *http.Re
 		return params, &ogenerrors.DecodeParamError{
 			Name: "username",
 			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// UsersGetContextForUserParams is parameters of users/get-context-for-user operation.
+type UsersGetContextForUserParams struct {
+	// The handle for the GitHub user account.
+	Username string
+	// Identifies which additional information you'd like to receive about the person's hovercard. Can be
+	// `organization`, `repository`, `issue`, `pull_request`. Required when using `subject_id`.
+	SubjectType OptString `json:",omitempty,omitzero"`
+	// Uses the ID for the `subject_type` you specified. Required when using `subject_type`.
+	SubjectID OptString `json:",omitempty,omitzero"`
+}
+
+func unpackUsersGetContextForUserParams(packed middleware.Parameters) (params UsersGetContextForUserParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "username",
+			In:   "path",
+		}
+		params.Username = packed[key].(string)
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "subject_type",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.SubjectType = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "subject_id",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.SubjectID = v.(OptString)
+		}
+	}
+	return params
+}
+
+func decodeUsersGetContextForUserParams(args [1]string, argsEscaped bool, r *http.Request) (params UsersGetContextForUserParams, _ error) {
+	q := uri.NewQueryDecoder(r.URL.Query())
+	// Decode path: username.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "username",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.Username = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "username",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	// Decode query: subject_type.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "subject_type",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotSubjectTypeVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotSubjectTypeVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.SubjectType.SetTo(paramsDotSubjectTypeVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "subject_type",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	// Decode query: subject_id.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "subject_id",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotSubjectIDVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotSubjectIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.SubjectID.SetTo(paramsDotSubjectIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "subject_id",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// UsersListParams is parameters of users/list operation.
+type UsersListParams struct {
+	// A user ID. Only return users with an ID greater than this ID.
+	Since OptString `json:",omitempty,omitzero"`
+	// The number of results per page (max 100). For more information, see
+	// "[Using pagination in the REST API].".
+	//
+	// [Using pagination in the REST API]: https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api
+	PerPage OptString `json:",omitempty,omitzero"`
+}
+
+func unpackUsersListParams(packed middleware.Parameters) (params UsersListParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "since",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.Since = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "per_page",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.PerPage = v.(OptString)
+		}
+	}
+	return params
+}
+
+func decodeUsersListParams(args [0]string, argsEscaped bool, r *http.Request) (params UsersListParams, _ error) {
+	q := uri.NewQueryDecoder(r.URL.Query())
+	// Decode query: since.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "since",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotSinceVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotSinceVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.Since.SetTo(paramsDotSinceVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "since",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	// Decode query: per_page.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "per_page",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotPerPageVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotPerPageVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.PerPage.SetTo(paramsDotPerPageVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "per_page",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// UsersListEmailsForAuthenticatedUserParams is parameters of users/list-emails-for-authenticated-user operation.
+type UsersListEmailsForAuthenticatedUserParams struct {
+	// The number of results per page (max 100). For more information, see
+	// "[Using pagination in the REST API].".
+	//
+	// [Using pagination in the REST API]: https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api
+	PerPage OptString `json:",omitempty,omitzero"`
+	// The page number of the results to fetch. For more information, see
+	// "[Using pagination in the REST API].".
+	//
+	// [Using pagination in the REST API]: https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api
+	Page OptString `json:",omitempty,omitzero"`
+}
+
+func unpackUsersListEmailsForAuthenticatedUserParams(packed middleware.Parameters) (params UsersListEmailsForAuthenticatedUserParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "per_page",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.PerPage = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "page",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.Page = v.(OptString)
+		}
+	}
+	return params
+}
+
+func decodeUsersListEmailsForAuthenticatedUserParams(args [0]string, argsEscaped bool, r *http.Request) (params UsersListEmailsForAuthenticatedUserParams, _ error) {
+	q := uri.NewQueryDecoder(r.URL.Query())
+	// Decode query: per_page.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "per_page",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotPerPageVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotPerPageVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.PerPage.SetTo(paramsDotPerPageVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "per_page",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	// Decode query: page.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "page",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotPageVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotPageVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.Page.SetTo(paramsDotPageVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "page",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// UsersListPublicEmailsForAuthenticatedUserParams is parameters of users/list-public-emails-for-authenticated-user operation.
+type UsersListPublicEmailsForAuthenticatedUserParams struct {
+	// The number of results per page (max 100). For more information, see
+	// "[Using pagination in the REST API].".
+	//
+	// [Using pagination in the REST API]: https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api
+	PerPage OptString `json:",omitempty,omitzero"`
+	// The page number of the results to fetch. For more information, see
+	// "[Using pagination in the REST API].".
+	//
+	// [Using pagination in the REST API]: https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api
+	Page OptString `json:",omitempty,omitzero"`
+}
+
+func unpackUsersListPublicEmailsForAuthenticatedUserParams(packed middleware.Parameters) (params UsersListPublicEmailsForAuthenticatedUserParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "per_page",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.PerPage = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "page",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.Page = v.(OptString)
+		}
+	}
+	return params
+}
+
+func decodeUsersListPublicEmailsForAuthenticatedUserParams(args [0]string, argsEscaped bool, r *http.Request) (params UsersListPublicEmailsForAuthenticatedUserParams, _ error) {
+	q := uri.NewQueryDecoder(r.URL.Query())
+	// Decode query: per_page.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "per_page",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotPerPageVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotPerPageVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.PerPage.SetTo(paramsDotPerPageVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "per_page",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	// Decode query: page.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "page",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotPageVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotPageVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.Page.SetTo(paramsDotPageVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "page",
+			In:   "query",
 			Err:  err,
 		}
 	}

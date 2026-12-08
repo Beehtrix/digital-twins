@@ -60,6 +60,10 @@ func userModel(a orgproj.Account) *model.User {
 		ID: a.NodeID(), DatabaseID: intp(a.ID), Login: a.Login, Name: a.Name, Email: email,
 		URL: webURL + a.Login, ResourcePath: "/" + a.Login, IsSiteAdmin: isSiteAdmin(a),
 		CreatedAt: timestamp(a.CreatedAt), UpdatedAt: timestamp(a.UpdatedAt),
+		// A user's bio is their description (orgproj.Account).
+		Bio: a.Description, Location: a.Location, UserViewType: userViewType(a),
+		IsEmployee: isProgramMember(a), IsBountyHunter: isProgramMember(a), IsCampusExpert: isProgramMember(a),
+		IsDeveloperProgramMember: isProgramMember(a), IsGitHubStar: isProgramMember(a),
 	}
 }
 

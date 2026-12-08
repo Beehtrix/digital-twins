@@ -210,3 +210,11 @@
 {"seq":210,"at":"2025-06-03T09:30:06Z","actor":"dave","type":"user_two_factor_set","payload":{"login":"dave","method":"secure"}}
 {"seq":211,"at":"2025-06-03T09:30:07Z","actor":"mia","type":"user_two_factor_set","payload":{"login":"mia","method":"secure"}}
 {"seq":212,"at":"2025-06-03T09:30:08Z","actor":"tom","type":"user_two_factor_set","payload":{"login":"tom","method":"secure"}}
+{"seq":213,"at":"2025-06-03T09:30:09Z","actor":"alice","type":"user_profile_changed","payload":{"login":"alice","email":"alice@acme.test","bio":"Writes the API.","company":"Acme","location":"Wellington","blog":"https://alice.example","twitter_username":"alice_author","hireable":true,"pronouns":"she/her"}}
+{"seq":214,"at":"2025-06-03T09:30:10Z","actor":"alice","type":"user_email_set","payload":{"login":"alice","email":"alice@acme.test","primary":true,"verified":true,"visibility":"public"}}
+{"seq":215,"at":"2025-06-03T09:30:11Z","actor":"alice","type":"user_email_set","payload":{"login":"alice","email":"alice@home.test","verified":true}}
+{"seq":216,"at":"2025-06-03T09:30:12Z","actor":"bob","type":"user_profile_changed","payload":{"login":"bob","bio":"Reviews everything.","company":"Acme","location":"Auckland","hireable":false}}
+{"seq":217,"at":"2025-06-03T09:30:13Z","actor":"bob","type":"user_email_set","payload":{"login":"bob","email":"bob@acme.test","primary":true,"verified":true,"visibility":"private"}}
+{"seq":218,"at":"2025-06-03T09:30:14Z","actor":"frank","type":"user_profile_changed","payload":{"login":"frank","blog":"https://frank.example","twitter_username":"frankfork"}}
+{"seq":219,"at":"2025-06-03T09:30:15Z","actor":"frank","type":"user_email_set","payload":{"login":"frank","email":"frank@fork.test","primary":true,"verified":true,"visibility":"private"}}
+{"seq":220,"at":"2025-06-03T09:30:16Z","actor":"frank","type":"user_email_set","payload":{"login":"frank","email":"frank@old.test"}}

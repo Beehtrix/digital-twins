@@ -20,6 +20,14 @@ meta/get                                       |                                
 meta/get-all-versions                          |                                          | -
 users/get-authenticated                        |                                          | -
 users/get-by-username                          |                                          | repo
+# card 067 (org-users): get-by-id and list send "" on every 200 captured;
+# no 404 was. The hovercard's 422 (a flagged account) sent repo too; its 404
+# wasn't captured. /user/emails' 404 is captured, its 200 believed the same.
+users/get-by-id                                |                                          | -
+users/list                                     |                                          | -
+users/get-context-for-user                     | repo                                     | -
+users/list-emails-for-authenticated-user       | user, user:email                         | =
+users/list-public-emails-for-authenticated-user |                                         | -
 orgs/get                                       | admin:org, read:org, repo, user, write:org | =
 orgs/list-for-authenticated-user               | admin:org, read:org, repo, user, write:org | -
 orgs/list-members                              |                                          | -

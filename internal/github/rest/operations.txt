@@ -19,6 +19,13 @@ rate-limit/get
 # Actors
 users/get-authenticated
 users/get-by-username
+# Users (card 067): by ID, GitHub's whole list, the hovercard, and the viewer's
+# emails
+users/get-by-id
+users/list
+users/get-context-for-user
+users/list-emails-for-authenticated-user
+users/list-public-emails-for-authenticated-user
 
 # Organisations and membership
 orgs/get

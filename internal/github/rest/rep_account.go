@@ -120,12 +120,22 @@ func (x *exchange) collaborator(a orgproj.Account, p orgdomain.Permission) *obj 
 
 // publicUser is the public-user of GET /users/{user}. publicRepos is the
 // number of public repositories the account owns. withNotificationEmail adds
-// the field GET /user has beyond it (observed 2026-11-29: always null).
-func (x *exchange) publicUser(a orgproj.Account, publicRepos int, withNotificationEmail bool) *obj {
+// the field GET /user has beyond it (observed 2026-11-29: always null). The
+// profile's unset fields are null, but blog, which is "" (observed; card 067
+// for the rest).
+func (x *exchange) publicUser(a orgproj.Account, p orgproj.Profile, publicRepos int, withNotificationEmail bool) *obj {
+	blog := any(userBlog)
+	if p.Blog != nil {
+		blog = *p.Blog
+	}
+	var hireable any
+	if p.Hireable != nil {
+		hireable = *p.Hireable
+	}
 	o := x.simpleUser(a.Actor).
-		set("name", optString(a.Name)).set("company", nil).set("blog", userBlog).
+		set("name", optString(a.Name)).set("company", optString(p.Company)).set("blog", blog).
 		set("location", optString(a.Location)).set("email", optString(a.Email)).
-		set("hireable", nil).set("bio", optString(a.Description)).set("twitter_username", nil).
+		set("hireable", hireable).set("bio", optString(a.Description)).set("twitter_username", optString(p.TwitterUsername)).
 		set("public_repos", publicRepos).set("public_gists", accountCount(a.Actor)).
 		set("followers", accountCount(a.Actor)).set("following", accountCount(a.Actor)).
 		set("created_at", timestamp(a.CreatedAt)).set("updated_at", timestamp(a.UpdatedAt))

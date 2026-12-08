@@ -14,6 +14,8 @@ import (
 //
 //	{{id:3}}           the 3rd distinct database ID, inside a string (a URL)
 //	{{id:3:num}}       the same ID, as a whole JSON number
+//	{{id:3:pred}}      one less than the 3rd ID, in a request: an exclusive
+//	                   since that GitHub's list starts after (since=N-1)
 //	{{node:5:PR}}      the 5th distinct node ID; GitHub's type prefix was PR
 //	{{sha:2}}          the 2nd distinct commit or object SHA
 //	{{time:17:iso}}    the 17th distinct moment, in chronological order, as
@@ -47,6 +49,7 @@ const (
 	clsRequestID = "request-id"
 	clsIP        = "ip" // the capture library's "<client ip>" redaction
 	tagNum       = "num"
+	tagPred      = "pred" // one less than the ID, in a request's since
 )
 
 // Timestamp formats a time placeholder records.

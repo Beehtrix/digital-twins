@@ -520,8 +520,29 @@ func TestUserProfiles(t *testing.T) { // GET /users/{user}
 	if !reflect.DeepEqual(a, b) {
 		t.Errorf("a public profile is the same for every viewer: %v vs %v", a, b)
 	}
-	if a["name"] != "Alice Author" || a["email"] != nil || a["type"] != "User" || a["public_repos"] != 0.0 {
+	if a["name"] != "Alice Author" || a["email"] != "alice@acme.test" || a["type"] != "User" || a["public_repos"] != 0.0 {
 		t.Errorf("profile: %v", a)
+	}
+	// The rest of the profile (card 067): alice set every field, dana none,
+	// whose unset fields are null but blog, which is "" (observed).
+	for k, want := range map[string]any{
+		"bio": "Writes the API.", "company": "Acme", "location": "Wellington", "blog": "https://alice.example",
+		"twitter_username": "alice_author", "hireable": true,
+	} {
+		if a[k] != want {
+			t.Errorf("alice's %s = %v, want %v", k, a[k], want)
+		}
+	}
+	d := f.get(anon, "/users/dana").object(t)
+	for k, want := range map[string]any{
+		"bio": nil, "company": nil, "location": nil, "blog": "", "twitter_username": nil, "hireable": nil, "email": nil,
+	} {
+		if got, ok := d[k]; !ok || got != want {
+			t.Errorf("dana's %s = %v (%t), want %v", k, got, ok, want)
+		}
+	}
+	if b := f.get(anon, "/users/bob").object(t); b["hireable"] != false {
+		t.Errorf("bob unticked hireable: %v", b["hireable"])
 	}
 	if o := f.get(erin, "/users/acme").object(t); o["type"] != "Organization" || o["public_repos"] != 1.0 {
 		t.Errorf("organisation as a user: %v", o)

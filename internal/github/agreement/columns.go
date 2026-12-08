@@ -82,24 +82,43 @@ var simpleUserCols = []column{
 }
 
 // userCols are an account's profile: a simple user and the profile fields.
+// REST's blog is "" where GraphQL's websiteUrl is null, and its hireable null
+// where isHireable is false.
 var userCols = append(append([]column{}, simpleUserCols...),
 	column{name: "name", rest: "name", gql: "name"},
 	column{name: "email", rest: "email", gql: "email"},
 	column{name: "created_at", rest: "created_at", gql: "createdAt"},
 	column{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
+	column{name: "bio", rest: "bio", gql: "bio"},
+	column{name: "company", rest: "company", gql: "company"},
+	column{name: "location", rest: "location", gql: "location"},
+	column{name: "blog", rest: "blog", gql: "websiteUrl", restMap: emptyIsNull},
+	column{name: "twitter_username", rest: "twitter_username", gql: "twitterUsername"},
+	column{name: "hireable", rest: "hireable", gql: "isHireable", restMap: nullIsFalse},
+	column{name: "user_view_type", rest: "user_view_type", gql: "userViewType", restMap: upper},
 )
+
+// emptyIsNull reads REST's "" as GraphQL's null.
+func emptyIsNull(v any, present bool) (any, bool) {
+	if v == "" {
+		return nil, present
+	}
+	return v, present
+}
+
+// nullIsFalse reads REST's null flag as GraphQL's false.
+func nullIsFalse(v any, present bool) (any, bool) {
+	if v == nil {
+		return false, present
+	}
+	return v, present
+}
 
 var userOnlyREST = []reasoned{
 	{"url", "the API URL"},
 	{"*_url", "URL templates for routes the twin doesn't serve; GraphQL has no such fields"},
 	{"gravatar_id", "REST-only constant"},
-	{"user_view_type", "REST-only"},
-	{"company", "not a core field in GraphQL"},
-	{"blog", "not a core field in GraphQL"},
-	{"hireable", "not a core field in GraphQL"},
-	{"bio", "not a core field in GraphQL"},
-	{"twitter_username", "not a core field in GraphQL"},
-	{"location", "not a core field of User in GraphQL"},
+	{"user_view_type", "in a simple-user list; the user entities compare it with userViewType"},
 	{"public_repos", "REST counts; GraphQL gives the list, compared by the user repositories entity"},
 	{"public_gists", "documented constant"},
 	{"followers", "documented constant"},

@@ -94,6 +94,7 @@ func handlers() map[eventlog.Type]handler {
 		orgdomain.TypeUserCreated:                    handle(applyUserCreated),
 		orgdomain.TypeUserProfileChanged:             handle(applyUserProfileChanged),
 		orgdomain.TypeUserTwoFactorSet:               handle(applyUserTwoFactorSet),
+		orgdomain.TypeUserEmailSet:                   handle(applyUserEmailSet),
 		orgdomain.TypeOrgCreated:                     handle(applyOrgCreated),
 		orgdomain.TypeOrgProfileChanged:              handle(applyOrgProfileChanged),
 		orgdomain.TypeOrgSettingChanged:              handle(applyOrgSettingChanged),

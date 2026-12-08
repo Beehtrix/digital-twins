@@ -1663,7 +1663,9 @@ func (*BasicError) reactionsListForPullRequestReviewCommentRes() {}
 func (*BasicError) reposGetCollaboratorPermissionLevelRes()      {}
 func (*BasicError) reposListCollaboratorsRes()                   {}
 func (*BasicError) reposListForksRes()                           {}
+func (*BasicError) usersGetByIDRes()                             {}
 func (*BasicError) usersGetByUsernameRes()                       {}
+func (*BasicError) usersGetContextForUserRes()                   {}
 
 // Collaborator.
 // Ref: #/components/schemas/collaborator
@@ -2534,6 +2536,55 @@ func (s *DiffEntryStatus) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// Email.
+// Ref: #/components/schemas/email
+type Email struct {
+	Email      string    `json:"email"`
+	Primary    bool      `json:"primary"`
+	Verified   bool      `json:"verified"`
+	Visibility NilString `json:"visibility"`
+}
+
+// GetEmail returns the value of Email.
+func (s *Email) GetEmail() string {
+	return s.Email
+}
+
+// GetPrimary returns the value of Primary.
+func (s *Email) GetPrimary() bool {
+	return s.Primary
+}
+
+// GetVerified returns the value of Verified.
+func (s *Email) GetVerified() bool {
+	return s.Verified
+}
+
+// GetVisibility returns the value of Visibility.
+func (s *Email) GetVisibility() NilString {
+	return s.Visibility
+}
+
+// SetEmail sets the value of Email.
+func (s *Email) SetEmail(val string) {
+	s.Email = val
+}
+
+// SetPrimary sets the value of Primary.
+func (s *Email) SetPrimary(val bool) {
+	s.Primary = val
+}
+
+// SetVerified sets the value of Verified.
+func (s *Email) SetVerified(val bool) {
+	s.Verified = val
+}
+
+// SetVisibility sets the value of Visibility.
+func (s *Email) SetVisibility(val NilString) {
+	s.Visibility = val
 }
 
 // An object without any properties.
@@ -3518,6 +3569,49 @@ func (s *FullRepositoryPermissions) SetTriage(val OptBool) {
 // SetPull sets the value of Pull.
 func (s *FullRepositoryPermissions) SetPull(val bool) {
 	s.Pull = val
+}
+
+// Hovercard.
+// Ref: #/components/schemas/hovercard
+type Hovercard struct {
+	Contexts []HovercardContextsItem `json:"contexts"`
+}
+
+// GetContexts returns the value of Contexts.
+func (s *Hovercard) GetContexts() []HovercardContextsItem {
+	return s.Contexts
+}
+
+// SetContexts sets the value of Contexts.
+func (s *Hovercard) SetContexts(val []HovercardContextsItem) {
+	s.Contexts = val
+}
+
+func (*Hovercard) usersGetContextForUserRes() {}
+
+type HovercardContextsItem struct {
+	Message string `json:"message"`
+	Octicon string `json:"octicon"`
+}
+
+// GetMessage returns the value of Message.
+func (s *HovercardContextsItem) GetMessage() string {
+	return s.Message
+}
+
+// GetOcticon returns the value of Octicon.
+func (s *HovercardContextsItem) GetOcticon() string {
+	return s.Octicon
+}
+
+// SetMessage sets the value of Message.
+func (s *HovercardContextsItem) SetMessage(val string) {
+	s.Message = val
+}
+
+// SetOcticon sets the value of Octicon.
+func (s *HovercardContextsItem) SetOcticon(val string) {
+	s.Octicon = val
 }
 
 // Issues are a great way to keep track of tasks, enhancements, and bugs for your projects.
@@ -6421,19 +6515,22 @@ func (o NilString) Or(d string) string {
 // Ref: #/components/responses/not_modified
 type NotModified struct{}
 
-func (*NotModified) appsListReposAccessibleToInstallationRes()    {}
-func (*NotModified) issuesGetRes()                                {}
-func (*NotModified) metaGetRes()                                  {}
-func (*NotModified) orgsListForAuthenticatedUserRes()             {}
-func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()  {}
-func (*NotModified) orgsListRes()                                 {}
-func (*NotModified) pullsGetRes()                                 {}
-func (*NotModified) pullsGetReviewCommentRes()                    {}
-func (*NotModified) pullsListRes()                                {}
-func (*NotModified) rateLimitGetRes()                             {}
-func (*NotModified) reposListForAuthenticatedUserRes()            {}
-func (*NotModified) reposListInvitationsForAuthenticatedUserRes() {}
-func (*NotModified) usersGetAuthenticatedRes()                    {}
+func (*NotModified) appsListReposAccessibleToInstallationRes()     {}
+func (*NotModified) issuesGetRes()                                 {}
+func (*NotModified) metaGetRes()                                   {}
+func (*NotModified) orgsListForAuthenticatedUserRes()              {}
+func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()   {}
+func (*NotModified) orgsListRes()                                  {}
+func (*NotModified) pullsGetRes()                                  {}
+func (*NotModified) pullsGetReviewCommentRes()                     {}
+func (*NotModified) pullsListRes()                                 {}
+func (*NotModified) rateLimitGetRes()                              {}
+func (*NotModified) reposListForAuthenticatedUserRes()             {}
+func (*NotModified) reposListInvitationsForAuthenticatedUserRes()  {}
+func (*NotModified) usersGetAuthenticatedRes()                     {}
+func (*NotModified) usersListEmailsForAuthenticatedUserRes()       {}
+func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes() {}
+func (*NotModified) usersListRes()                                 {}
 
 // Collaborator.
 // Ref: #/components/schemas/nullable-collaborator
@@ -18053,6 +18150,73 @@ type UsersGetAuthenticatedUnauthorized BasicError
 
 func (*UsersGetAuthenticatedUnauthorized) usersGetAuthenticatedRes() {}
 
+// UsersGetByIDOK represents sum type.
+type UsersGetByIDOK struct {
+	// Type selects the active sum variant, switch on this field.
+	Type        UsersGetByIDOKType
+	PrivateUser PrivateUser
+	PublicUser  PublicUser
+}
+
+// UsersGetByIDOKType is oneOf type of UsersGetByIDOK.
+type UsersGetByIDOKType string
+
+// Possible values for UsersGetByIDOKType.
+const (
+	PrivateUserUsersGetByIDOK UsersGetByIDOKType = "private"
+	PublicUserUsersGetByIDOK  UsersGetByIDOKType = "public"
+)
+
+// IsPrivateUser reports whether UsersGetByIDOK is PrivateUser.
+func (s UsersGetByIDOK) IsPrivateUser() bool { return s.Type == PrivateUserUsersGetByIDOK }
+
+// IsPublicUser reports whether UsersGetByIDOK is PublicUser.
+func (s UsersGetByIDOK) IsPublicUser() bool { return s.Type == PublicUserUsersGetByIDOK }
+
+// SetPrivateUser sets UsersGetByIDOK to PrivateUser.
+func (s *UsersGetByIDOK) SetPrivateUser(v PrivateUser) {
+	s.Type = PrivateUserUsersGetByIDOK
+	s.PrivateUser = v
+}
+
+// GetPrivateUser returns PrivateUser and true boolean if UsersGetByIDOK is PrivateUser.
+func (s UsersGetByIDOK) GetPrivateUser() (v PrivateUser, ok bool) {
+	if !s.IsPrivateUser() {
+		return v, false
+	}
+	return s.PrivateUser, true
+}
+
+// NewPrivateUserUsersGetByIDOK returns new UsersGetByIDOK from PrivateUser.
+func NewPrivateUserUsersGetByIDOK(v PrivateUser) UsersGetByIDOK {
+	var s UsersGetByIDOK
+	s.SetPrivateUser(v)
+	return s
+}
+
+// SetPublicUser sets UsersGetByIDOK to PublicUser.
+func (s *UsersGetByIDOK) SetPublicUser(v PublicUser) {
+	s.Type = PublicUserUsersGetByIDOK
+	s.PublicUser = v
+}
+
+// GetPublicUser returns PublicUser and true boolean if UsersGetByIDOK is PublicUser.
+func (s UsersGetByIDOK) GetPublicUser() (v PublicUser, ok bool) {
+	if !s.IsPublicUser() {
+		return v, false
+	}
+	return s.PublicUser, true
+}
+
+// NewPublicUserUsersGetByIDOK returns new UsersGetByIDOK from PublicUser.
+func NewPublicUserUsersGetByIDOK(v PublicUser) UsersGetByIDOK {
+	var s UsersGetByIDOK
+	s.SetPublicUser(v)
+	return s
+}
+
+func (*UsersGetByIDOK) usersGetByIDRes() {}
+
 // UsersGetByUsernameOK represents sum type.
 type UsersGetByUsernameOK struct {
 	// Type selects the active sum variant, switch on this field.
@@ -18120,6 +18284,118 @@ func NewPublicUserUsersGetByUsernameOK(v PublicUser) UsersGetByUsernameOK {
 
 func (*UsersGetByUsernameOK) usersGetByUsernameRes() {}
 
+type UsersListEmailsForAuthenticatedUserForbidden BasicError
+
+func (*UsersListEmailsForAuthenticatedUserForbidden) usersListEmailsForAuthenticatedUserRes() {}
+
+type UsersListEmailsForAuthenticatedUserNotFound BasicError
+
+func (*UsersListEmailsForAuthenticatedUserNotFound) usersListEmailsForAuthenticatedUserRes() {}
+
+// UsersListEmailsForAuthenticatedUserOKHeaders wraps []Email with response headers.
+type UsersListEmailsForAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []Email
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListEmailsForAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListEmailsForAuthenticatedUserOKHeaders) GetResponse() []Email {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListEmailsForAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListEmailsForAuthenticatedUserOKHeaders) SetResponse(val []Email) {
+	s.Response = val
+}
+
+func (*UsersListEmailsForAuthenticatedUserOKHeaders) usersListEmailsForAuthenticatedUserRes() {}
+
+type UsersListEmailsForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersListEmailsForAuthenticatedUserUnauthorized) usersListEmailsForAuthenticatedUserRes() {}
+
+// UsersListOKHeaders wraps []SimpleUser with response headers.
+type UsersListOKHeaders struct {
+	Link     OptString
+	Response []SimpleUser
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListOKHeaders) GetResponse() []SimpleUser {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListOKHeaders) SetResponse(val []SimpleUser) {
+	s.Response = val
+}
+
+func (*UsersListOKHeaders) usersListRes() {}
+
+type UsersListPublicEmailsForAuthenticatedUserForbidden BasicError
+
+func (*UsersListPublicEmailsForAuthenticatedUserForbidden) usersListPublicEmailsForAuthenticatedUserRes() {
+}
+
+type UsersListPublicEmailsForAuthenticatedUserNotFound BasicError
+
+func (*UsersListPublicEmailsForAuthenticatedUserNotFound) usersListPublicEmailsForAuthenticatedUserRes() {
+}
+
+// UsersListPublicEmailsForAuthenticatedUserOKHeaders wraps []Email with response headers.
+type UsersListPublicEmailsForAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []Email
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListPublicEmailsForAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListPublicEmailsForAuthenticatedUserOKHeaders) GetResponse() []Email {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListPublicEmailsForAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListPublicEmailsForAuthenticatedUserOKHeaders) SetResponse(val []Email) {
+	s.Response = val
+}
+
+func (*UsersListPublicEmailsForAuthenticatedUserOKHeaders) usersListPublicEmailsForAuthenticatedUserRes() {
+}
+
+type UsersListPublicEmailsForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersListPublicEmailsForAuthenticatedUserUnauthorized) usersListPublicEmailsForAuthenticatedUserRes() {
+}
+
 // Validation Error.
 // Ref: #/components/schemas/validation-error
 type ValidationError struct {
@@ -18168,6 +18444,7 @@ func (*ValidationError) pullsGetRes()                                {}
 func (*ValidationError) pullsListFilesRes()                          {}
 func (*ValidationError) pullsListRes()                               {}
 func (*ValidationError) reposListForAuthenticatedUserRes()           {}
+func (*ValidationError) usersGetContextForUserRes()                  {}
 
 type ValidationErrorErrorsItem struct {
 	Resource OptString                         `json:"resource"`

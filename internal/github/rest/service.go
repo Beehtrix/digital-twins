@@ -93,13 +93,8 @@ func (s *service) UsersGetAuthenticated(ctx context.Context) (oas.UsersGetAuthen
 	if err != nil {
 		return nil, err
 	}
-	n, err := s.reader.PublicRepoCount(ctx, a.Login)
+	u, err := s.publicUserOf(ctx, x, a, true)
 	if err != nil {
-		return nil, fmt.Errorf("public repos: %w", err)
-	}
-	x.lastModified = a.UpdatedAt // captured: its updated_at
-	var u oas.PublicUser
-	if err := decodeInto(x.publicUser(a, n, true), &u); err != nil {
 		return nil, err
 	}
 	out := oas.NewPublicUserUsersGetAuthenticatedOK(u)
@@ -119,13 +114,8 @@ func (s *service) UsersGetByUsername(ctx context.Context, params oas.UsersGetByU
 	if err != nil {
 		return nil, fmt.Errorf("user: %w", err)
 	}
-	n, err := s.reader.PublicRepoCount(ctx, a.Login)
+	u, err := s.publicUserOf(ctx, x, a, false)
 	if err != nil {
-		return nil, fmt.Errorf("public repos: %w", err)
-	}
-	x.lastModified = a.UpdatedAt // captured: its updated_at
-	var u oas.PublicUser
-	if err := decodeInto(x.publicUser(a, n, false), &u); err != nil {
 		return nil, err
 	}
 	out := oas.NewPublicUserUsersGetByUsernameOK(u)

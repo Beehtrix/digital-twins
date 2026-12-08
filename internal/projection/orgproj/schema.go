@@ -27,7 +27,7 @@ import "slices"
 //     such a delete fails the tick. prproj's schema_test.go checks this over
 //     every module's tables.
 func schema() []string {
-	return slices.Concat(accountTables(), repoTables(), appTables())
+	return slices.Concat(accountTables(), userTables(), repoTables(), appTables())
 }
 
 func accountTables() []string {

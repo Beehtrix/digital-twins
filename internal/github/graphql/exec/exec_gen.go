@@ -10318,9 +10318,29 @@ type RepositoryResolver interface {
 type UserResolver interface {
 	AvatarURL(ctx context.Context, obj *model.User, size *int) (string, error)
 
+	BioHTML(ctx context.Context, obj *model.User) (string, error)
+	CanReceiveOrganizationEmailsWhenNotificationsRestricted(ctx context.Context, obj *model.User, login string) (bool, error)
+
+	Company(ctx context.Context, obj *model.User) (*string, error)
+	CompanyHTML(ctx context.Context, obj *model.User) (string, error)
+
+	IsHireable(ctx context.Context, obj *model.User) (bool, error)
+
+	IsViewer(ctx context.Context, obj *model.User) (bool, error)
+
+	Organization(ctx context.Context, obj *model.User, login string) (*model.Organization, error)
+	OrganizationVerifiedDomainEmails(ctx context.Context, obj *model.User, login string) ([]string, error)
 	Organizations(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.OrganizationOrder) (*model.OrganizationConnection, error)
 
+	Pronouns(ctx context.Context, obj *model.User) (*string, error)
+
 	Repositories(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isArchived *bool, isFork *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error)
+
+	Repository(ctx context.Context, obj *model.User, followRenames *bool, name string) (*model.Repository, error)
+
+	TwitterUsername(ctx context.Context, obj *model.User) (*string, error)
+
+	WebsiteURL(ctx context.Context, obj *model.User) (*string, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -351752,7 +351772,7 @@ func (ec *executionContext) _User_bioHTML(ctx context.Context, field graphql.Col
 			return ec.fieldContext_User_bioHTML(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.BioHTML, nil
+			return ec.Resolvers.User().BioHTML(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
@@ -351763,7 +351783,7 @@ func (ec *executionContext) _User_bioHTML(ctx context.Context, field graphql.Col
 	)
 }
 func (ec *executionContext) fieldContext_User_bioHTML(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "HTML")
+	return graphql.NewScalarFieldContext("User", field, true, true, "HTML")
 }
 
 func (ec *executionContext) _User_canReceiveOrganizationEmailsWhenNotificationsRestricted(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -351775,7 +351795,8 @@ func (ec *executionContext) _User_canReceiveOrganizationEmailsWhenNotificationsR
 			return ec.fieldContext_User_canReceiveOrganizationEmailsWhenNotificationsRestricted(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.CanReceiveOrganizationEmailsWhenNotificationsRestricted, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().CanReceiveOrganizationEmailsWhenNotificationsRestricted(ctx, obj, fc.Args["login"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -351789,8 +351810,8 @@ func (ec *executionContext) fieldContext_User_canReceiveOrganizationEmailsWhenNo
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Boolean does not have child fields")
 		},
@@ -351861,7 +351882,7 @@ func (ec *executionContext) _User_company(ctx context.Context, field graphql.Col
 			return ec.fieldContext_User_company(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Company, nil
+			return ec.Resolvers.User().Company(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -351872,7 +351893,7 @@ func (ec *executionContext) _User_company(ctx context.Context, field graphql.Col
 	)
 }
 func (ec *executionContext) fieldContext_User_company(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "String")
+	return graphql.NewScalarFieldContext("User", field, true, true, "String")
 }
 
 func (ec *executionContext) _User_companyHTML(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -351884,7 +351905,7 @@ func (ec *executionContext) _User_companyHTML(ctx context.Context, field graphql
 			return ec.fieldContext_User_companyHTML(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.CompanyHTML, nil
+			return ec.Resolvers.User().CompanyHTML(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
@@ -351895,7 +351916,7 @@ func (ec *executionContext) _User_companyHTML(ctx context.Context, field graphql
 	)
 }
 func (ec *executionContext) fieldContext_User_companyHTML(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "HTML")
+	return graphql.NewScalarFieldContext("User", field, true, true, "HTML")
 }
 
 func (ec *executionContext) _User_contributionsCollection(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -352591,7 +352612,7 @@ func (ec *executionContext) _User_isHireable(ctx context.Context, field graphql.
 			return ec.fieldContext_User_isHireable(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IsHireable, nil
+			return ec.Resolvers.User().IsHireable(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -352602,7 +352623,7 @@ func (ec *executionContext) _User_isHireable(ctx context.Context, field graphql.
 	)
 }
 func (ec *executionContext) fieldContext_User_isHireable(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("User", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _User_isSiteAdmin(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -352703,7 +352724,7 @@ func (ec *executionContext) _User_isViewer(ctx context.Context, field graphql.Co
 			return ec.fieldContext_User_isViewer(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IsViewer, nil
+			return ec.Resolvers.User().IsViewer(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -352714,7 +352735,7 @@ func (ec *executionContext) _User_isViewer(ctx context.Context, field graphql.Co
 	)
 }
 func (ec *executionContext) fieldContext_User_isViewer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("User", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _User_issueComments(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -353108,7 +353129,8 @@ func (ec *executionContext) _User_organization(ctx context.Context, field graphq
 			return ec.fieldContext_User_organization(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Organization, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().Organization(ctx, obj, fc.Args["login"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Organization) graphql.Marshaler {
@@ -353122,8 +353144,8 @@ func (ec *executionContext) fieldContext_User_organization(ctx context.Context, 
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Organization(ctx, field)
 		},
@@ -353151,7 +353173,8 @@ func (ec *executionContext) _User_organizationVerifiedDomainEmails(ctx context.C
 			return ec.fieldContext_User_organizationVerifiedDomainEmails(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.OrganizationVerifiedDomainEmails, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().OrganizationVerifiedDomainEmails(ctx, obj, fc.Args["login"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
@@ -353165,8 +353188,8 @@ func (ec *executionContext) fieldContext_User_organizationVerifiedDomainEmails(c
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
 		},
@@ -353694,7 +353717,7 @@ func (ec *executionContext) _User_pronouns(ctx context.Context, field graphql.Co
 			return ec.fieldContext_User_pronouns(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Pronouns, nil
+			return ec.Resolvers.User().Pronouns(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -353705,7 +353728,7 @@ func (ec *executionContext) _User_pronouns(ctx context.Context, field graphql.Co
 	)
 }
 func (ec *executionContext) fieldContext_User_pronouns(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "String")
+	return graphql.NewScalarFieldContext("User", field, true, true, "String")
 }
 
 func (ec *executionContext) _User_publicKeys(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -353933,7 +353956,8 @@ func (ec *executionContext) _User_repository(ctx context.Context, field graphql.
 			return ec.fieldContext_User_repository(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Repository, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().Repository(ctx, obj, fc.Args["followRenames"].(*bool), fc.Args["name"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Repository) graphql.Marshaler {
@@ -353947,8 +353971,8 @@ func (ec *executionContext) fieldContext_User_repository(ctx context.Context, fi
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Repository(ctx, field)
 		},
@@ -354740,7 +354764,7 @@ func (ec *executionContext) _User_twitterUsername(ctx context.Context, field gra
 			return ec.fieldContext_User_twitterUsername(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.TwitterUsername, nil
+			return ec.Resolvers.User().TwitterUsername(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -354751,7 +354775,7 @@ func (ec *executionContext) _User_twitterUsername(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_User_twitterUsername(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "String")
+	return graphql.NewScalarFieldContext("User", field, true, true, "String")
 }
 
 func (ec *executionContext) _User_updatedAt(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -355105,7 +355129,7 @@ func (ec *executionContext) _User_websiteUrl(ctx context.Context, field graphql.
 			return ec.fieldContext_User_websiteUrl(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.WebsiteURL, nil
+			return ec.Resolvers.User().WebsiteURL(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -355116,7 +355140,7 @@ func (ec *executionContext) _User_websiteUrl(ctx context.Context, field graphql.
 	)
 }
 func (ec *executionContext) fieldContext_User_websiteUrl(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "URI")
+	return graphql.NewScalarFieldContext("User", field, true, true, "URI")
 }
 
 func (ec *executionContext) _UserBlockedEvent_actor(ctx context.Context, field graphql.CollectedField, obj *model.UserBlockedEvent) (ret graphql.Marshaler) {
@@ -468307,30 +468331,34 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bioHTML":
-			out.Values[i] = ec._User_bioHTML(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_bioHTML(ctx, field, obj)
+				})
 		case "canReceiveOrganizationEmailsWhenNotificationsRestricted":
-			out.Values[i] = ec._User_canReceiveOrganizationEmailsWhenNotificationsRestricted(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_canReceiveOrganizationEmailsWhenNotificationsRestricted(ctx, field, obj)
+				})
 		case "commitComments":
 			out.Values[i] = ec._User_commitComments(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "company":
-			out.Values[i] = ec._User_company(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_company(ctx, field, obj)
+				})
 		case "companyHTML":
-			out.Values[i] = ec._User_companyHTML(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_companyHTML(ctx, field, obj)
+				})
 		case "contributionsCollection":
 			out.Values[i] = ec._User_contributionsCollection(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468442,10 +468470,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isHireable":
-			out.Values[i] = ec._User_isHireable(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_isHireable(ctx, field, obj)
+				})
 		case "isSiteAdmin":
 			out.Values[i] = ec._User_isSiteAdmin(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468462,10 +468491,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isViewer":
-			out.Values[i] = ec._User_isViewer(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_isViewer(ctx, field, obj)
+				})
 		case "issueComments":
 			out.Values[i] = ec._User_issueComments(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468522,15 +468552,17 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "organization":
-			out.Values[i] = ec._User_organization(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_organization(ctx, field, obj)
+				})
 		case "organizationVerifiedDomainEmails":
-			out.Values[i] = ec._User_organizationVerifiedDomainEmails(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_organizationVerifiedDomainEmails(ctx, field, obj)
+				})
 		case "organizations":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -468598,10 +468630,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pronouns":
-			out.Values[i] = ec._User_pronouns(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_pronouns(ctx, field, obj)
+				})
 		case "publicKeys":
 			out.Values[i] = ec._User_publicKeys(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468629,10 +468662,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "repository":
-			out.Values[i] = ec._User_repository(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_repository(ctx, field, obj)
+				})
 		case "repositoryDiscussionComments":
 			out.Values[i] = ec._User_repositoryDiscussionComments(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468729,10 +468763,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "twitterUsername":
-			out.Values[i] = ec._User_twitterUsername(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_twitterUsername(ctx, field, obj)
+				})
 		case "updatedAt":
 			out.Values[i] = ec._User_updatedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468804,10 +468839,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "websiteUrl":
-			out.Values[i] = ec._User_websiteUrl(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_websiteUrl(ctx, field, obj)
+				})
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}

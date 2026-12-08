@@ -141,7 +141,7 @@ type payload interface {
 // Payloads implements eventlog.Domain.
 func (*Domain) Payloads() []eventlog.Payload {
 	return []eventlog.Payload{
-		UserCreated{}, UserProfileChanged{}, UserTwoFactorSet{},
+		UserCreated{}, UserProfileChanged{}, UserTwoFactorSet{}, UserEmailSet{},
 		OrgCreated{}, OrgProfileChanged{}, OrgSettingChanged{}, OrgPlanSet{},
 		MemberInvited{}, InvitationAccepted{}, MemberRoleChanged{},
 		MembershipPublicised{}, MembershipConcealed{}, MemberRemoved{},

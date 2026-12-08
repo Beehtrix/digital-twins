@@ -14,13 +14,14 @@ import (
 func Versions() []string { return []string{"2022-11-28", "2026-03-10"} }
 
 // nothingToFix says whether a cause stays when a milestone is done: GitHub's
-// own nondeterminism, or a property of the test org's accounts. Every other
+// own nondeterminism, a property of the test org's accounts, or GitHub's
+// world beyond the test org (its first users' histories). Every other
 // cause is a bug or a gap the twin could close, so a milestone isn't at 100%
 // while one remains (docs/milestones-scope.md).
 func nothingToFix(cause string) bool {
 	switch cause {
 	case causeBudgets, causeClientID, causeWeakETag, cause304Type, causeMergeable,
-		causeLatestOrder, causeTieOrder, causeCountTie, causeFlagged, causeGitHubRandom:
+		causeLatestOrder, causeTieOrder, causeCountTie, causeFlagged, causeGitHubRandom, causeFirstUsers:
 		return true
 	}
 	return false

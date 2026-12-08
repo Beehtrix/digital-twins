@@ -46,7 +46,6 @@ func TestConstantsInBodies(t *testing.T) {
 	u := f.get(anon, "/users/alice").object(t)
 	for k, want := range map[string]any{
 		"gravatar_id": "", "site_admin": false, "user_view_type": "public", "followers": 0.0, "following": 0.0, "public_gists": 0.0,
-		"company": nil, "blog": "", "hireable": nil, "bio": nil, "twitter_username": nil,
 	} {
 		if got, ok := u[k]; !ok || got != want {
 			t.Errorf("user %s = %v (%t), want %v", k, got, ok, want)

@@ -5543,6 +5543,151 @@ func (s *DiffEntryStatus) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *Email) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *Email) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("email")
+		e.Str(s.Email)
+	}
+	{
+		e.FieldStart("primary")
+		e.Bool(s.Primary)
+	}
+	{
+		e.FieldStart("verified")
+		e.Bool(s.Verified)
+	}
+	{
+		e.FieldStart("visibility")
+		s.Visibility.Encode(e)
+	}
+}
+
+var jsonFieldsNameOfEmail = [4]string{
+	0: "email",
+	1: "primary",
+	2: "verified",
+	3: "visibility",
+}
+
+// Decode decodes Email from json.
+func (s *Email) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode Email to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "email":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Email = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"email\"")
+			}
+		case "primary":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Bool()
+				s.Primary = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"primary\"")
+			}
+		case "verified":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Bool()
+				s.Verified = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"verified\"")
+			}
+		case "visibility":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				if err := s.Visibility.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"visibility\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode Email")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00001111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfEmail) {
+					name = jsonFieldsNameOfEmail[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *Email) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *Email) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *EmptyObject) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -7249,6 +7394,225 @@ func (s *FullRepositoryPermissions) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *FullRepositoryPermissions) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *Hovercard) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *Hovercard) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("contexts")
+		e.ArrStart()
+		for _, elem := range s.Contexts {
+			elem.Encode(e)
+		}
+		e.ArrEnd()
+	}
+}
+
+var jsonFieldsNameOfHovercard = [1]string{
+	0: "contexts",
+}
+
+// Decode decodes Hovercard from json.
+func (s *Hovercard) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode Hovercard to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "contexts":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				s.Contexts = make([]HovercardContextsItem, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem HovercardContextsItem
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.Contexts = append(s.Contexts, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"contexts\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode Hovercard")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfHovercard) {
+					name = jsonFieldsNameOfHovercard[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *Hovercard) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *Hovercard) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *HovercardContextsItem) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *HovercardContextsItem) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("message")
+		e.Str(s.Message)
+	}
+	{
+		e.FieldStart("octicon")
+		e.Str(s.Octicon)
+	}
+}
+
+var jsonFieldsNameOfHovercardContextsItem = [2]string{
+	0: "message",
+	1: "octicon",
+}
+
+// Decode decodes HovercardContextsItem from json.
+func (s *HovercardContextsItem) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode HovercardContextsItem to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "message":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Message = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"message\"")
+			}
+		case "octicon":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Octicon = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"octicon\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode HovercardContextsItem")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfHovercardContextsItem) {
+					name = jsonFieldsNameOfHovercardContextsItem[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *HovercardContextsItem) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *HovercardContextsItem) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -30729,6 +31093,372 @@ func (s *UsersGetAuthenticatedUnauthorized) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes UsersGetByIDOK as json.
+func (s UsersGetByIDOK) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+func (s UsersGetByIDOK) encodeFields(e *jx.Encoder) {
+	switch s.Type {
+	case PrivateUserUsersGetByIDOK:
+		e.FieldStart("user_view_type")
+		e.Str("private")
+		{
+			s := s.PrivateUser
+			{
+				e.FieldStart("login")
+				e.Str(s.Login)
+			}
+			{
+				e.FieldStart("id")
+				e.Int64(s.ID)
+			}
+			{
+				e.FieldStart("node_id")
+				e.Str(s.NodeID)
+			}
+			{
+				e.FieldStart("avatar_url")
+				e.Str(s.AvatarURL)
+			}
+			{
+				e.FieldStart("gravatar_id")
+				s.GravatarID.Encode(e)
+			}
+			{
+				e.FieldStart("url")
+				e.Str(s.URL)
+			}
+			{
+				e.FieldStart("html_url")
+				e.Str(s.HTMLURL)
+			}
+			{
+				e.FieldStart("followers_url")
+				e.Str(s.FollowersURL)
+			}
+			{
+				e.FieldStart("following_url")
+				e.Str(s.FollowingURL)
+			}
+			{
+				e.FieldStart("gists_url")
+				e.Str(s.GistsURL)
+			}
+			{
+				e.FieldStart("starred_url")
+				e.Str(s.StarredURL)
+			}
+			{
+				e.FieldStart("subscriptions_url")
+				e.Str(s.SubscriptionsURL)
+			}
+			{
+				e.FieldStart("organizations_url")
+				e.Str(s.OrganizationsURL)
+			}
+			{
+				e.FieldStart("repos_url")
+				e.Str(s.ReposURL)
+			}
+			{
+				e.FieldStart("events_url")
+				e.Str(s.EventsURL)
+			}
+			{
+				e.FieldStart("received_events_url")
+				e.Str(s.ReceivedEventsURL)
+			}
+			{
+				e.FieldStart("type")
+				e.Str(s.Type)
+			}
+			{
+				e.FieldStart("site_admin")
+				e.Bool(s.SiteAdmin)
+			}
+			{
+				e.FieldStart("name")
+				s.Name.Encode(e)
+			}
+			{
+				e.FieldStart("company")
+				s.Company.Encode(e)
+			}
+			{
+				e.FieldStart("blog")
+				s.Blog.Encode(e)
+			}
+			{
+				e.FieldStart("location")
+				s.Location.Encode(e)
+			}
+			{
+				e.FieldStart("email")
+				s.Email.Encode(e)
+			}
+			{
+				if s.NotificationEmail.Set {
+					e.FieldStart("notification_email")
+					s.NotificationEmail.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("hireable")
+				s.Hireable.Encode(e)
+			}
+			{
+				e.FieldStart("bio")
+				s.Bio.Encode(e)
+			}
+			{
+				if s.TwitterUsername.Set {
+					e.FieldStart("twitter_username")
+					s.TwitterUsername.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("public_repos")
+				e.Int(s.PublicRepos)
+			}
+			{
+				e.FieldStart("public_gists")
+				e.Int(s.PublicGists)
+			}
+			{
+				e.FieldStart("followers")
+				e.Int(s.Followers)
+			}
+			{
+				e.FieldStart("following")
+				e.Int(s.Following)
+			}
+			{
+				e.FieldStart("created_at")
+				json.EncodeDateTime(e, s.CreatedAt)
+			}
+			{
+				e.FieldStart("updated_at")
+				json.EncodeDateTime(e, s.UpdatedAt)
+			}
+		}
+	case PublicUserUsersGetByIDOK:
+		e.FieldStart("user_view_type")
+		e.Str("public")
+		{
+			s := s.PublicUser
+			{
+				e.FieldStart("login")
+				e.Str(s.Login)
+			}
+			{
+				e.FieldStart("id")
+				e.Int64(s.ID)
+			}
+			{
+				e.FieldStart("node_id")
+				e.Str(s.NodeID)
+			}
+			{
+				e.FieldStart("avatar_url")
+				e.Str(s.AvatarURL)
+			}
+			{
+				e.FieldStart("gravatar_id")
+				s.GravatarID.Encode(e)
+			}
+			{
+				e.FieldStart("url")
+				e.Str(s.URL)
+			}
+			{
+				e.FieldStart("html_url")
+				e.Str(s.HTMLURL)
+			}
+			{
+				e.FieldStart("followers_url")
+				e.Str(s.FollowersURL)
+			}
+			{
+				e.FieldStart("following_url")
+				e.Str(s.FollowingURL)
+			}
+			{
+				e.FieldStart("gists_url")
+				e.Str(s.GistsURL)
+			}
+			{
+				e.FieldStart("starred_url")
+				e.Str(s.StarredURL)
+			}
+			{
+				e.FieldStart("subscriptions_url")
+				e.Str(s.SubscriptionsURL)
+			}
+			{
+				e.FieldStart("organizations_url")
+				e.Str(s.OrganizationsURL)
+			}
+			{
+				e.FieldStart("repos_url")
+				e.Str(s.ReposURL)
+			}
+			{
+				e.FieldStart("events_url")
+				e.Str(s.EventsURL)
+			}
+			{
+				e.FieldStart("received_events_url")
+				e.Str(s.ReceivedEventsURL)
+			}
+			{
+				e.FieldStart("type")
+				e.Str(s.Type)
+			}
+			{
+				e.FieldStart("site_admin")
+				e.Bool(s.SiteAdmin)
+			}
+			{
+				e.FieldStart("name")
+				s.Name.Encode(e)
+			}
+			{
+				e.FieldStart("company")
+				s.Company.Encode(e)
+			}
+			{
+				e.FieldStart("blog")
+				s.Blog.Encode(e)
+			}
+			{
+				e.FieldStart("location")
+				s.Location.Encode(e)
+			}
+			{
+				e.FieldStart("email")
+				s.Email.Encode(e)
+			}
+			{
+				if s.NotificationEmail.Set {
+					e.FieldStart("notification_email")
+					s.NotificationEmail.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("hireable")
+				s.Hireable.Encode(e)
+			}
+			{
+				e.FieldStart("bio")
+				s.Bio.Encode(e)
+			}
+			{
+				if s.TwitterUsername.Set {
+					e.FieldStart("twitter_username")
+					s.TwitterUsername.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("public_repos")
+				e.Int(s.PublicRepos)
+			}
+			{
+				e.FieldStart("public_gists")
+				e.Int(s.PublicGists)
+			}
+			{
+				e.FieldStart("followers")
+				e.Int(s.Followers)
+			}
+			{
+				e.FieldStart("following")
+				e.Int(s.Following)
+			}
+			{
+				e.FieldStart("created_at")
+				json.EncodeDateTime(e, s.CreatedAt)
+			}
+			{
+				e.FieldStart("updated_at")
+				json.EncodeDateTime(e, s.UpdatedAt)
+			}
+		}
+	}
+}
+
+// Decode decodes UsersGetByIDOK from json.
+func (s *UsersGetByIDOK) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UsersGetByIDOK to nil")
+	}
+	// Sum type discriminator.
+	if typ := d.Next(); typ != jx.Object {
+		return errors.Errorf("unexpected json type %q", typ)
+	}
+
+	var found bool
+	if err := d.Capture(func(d *jx.Decoder) error {
+		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
+			if found {
+				return d.Skip()
+			}
+			switch string(key) {
+			case "user_view_type":
+				typ, err := d.Str()
+				if err != nil {
+					return err
+				}
+				switch typ {
+				case "private":
+					s.Type = PrivateUserUsersGetByIDOK
+					found = true
+				case "public":
+					s.Type = PublicUserUsersGetByIDOK
+					found = true
+				default:
+					return errors.Errorf("unknown type %s", typ)
+				}
+				return nil
+			}
+			return d.Skip()
+		})
+	}); err != nil {
+		return errors.Wrap(err, "capture")
+	}
+	if !found {
+		return errors.New("unable to detect sum type variant")
+	}
+	switch s.Type {
+	case PrivateUserUsersGetByIDOK:
+		if err := s.PrivateUser.Decode(d); err != nil {
+			return err
+		}
+	case PublicUserUsersGetByIDOK:
+		if err := s.PublicUser.Decode(d); err != nil {
+			return err
+		}
+	default:
+		return errors.Errorf("inferred invalid type: %s", s.Type)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s UsersGetByIDOK) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UsersGetByIDOK) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes UsersGetByUsernameOK as json.
 func (s UsersGetByUsernameOK) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -31091,6 +31821,234 @@ func (s UsersGetByUsernameOK) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *UsersGetByUsernameOK) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UsersListEmailsForAuthenticatedUserForbidden as json.
+func (s *UsersListEmailsForAuthenticatedUserForbidden) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes UsersListEmailsForAuthenticatedUserForbidden from json.
+func (s *UsersListEmailsForAuthenticatedUserForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UsersListEmailsForAuthenticatedUserForbidden to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UsersListEmailsForAuthenticatedUserForbidden(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *UsersListEmailsForAuthenticatedUserForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UsersListEmailsForAuthenticatedUserForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UsersListEmailsForAuthenticatedUserNotFound as json.
+func (s *UsersListEmailsForAuthenticatedUserNotFound) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes UsersListEmailsForAuthenticatedUserNotFound from json.
+func (s *UsersListEmailsForAuthenticatedUserNotFound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UsersListEmailsForAuthenticatedUserNotFound to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UsersListEmailsForAuthenticatedUserNotFound(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *UsersListEmailsForAuthenticatedUserNotFound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UsersListEmailsForAuthenticatedUserNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UsersListEmailsForAuthenticatedUserUnauthorized as json.
+func (s *UsersListEmailsForAuthenticatedUserUnauthorized) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes UsersListEmailsForAuthenticatedUserUnauthorized from json.
+func (s *UsersListEmailsForAuthenticatedUserUnauthorized) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UsersListEmailsForAuthenticatedUserUnauthorized to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UsersListEmailsForAuthenticatedUserUnauthorized(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *UsersListEmailsForAuthenticatedUserUnauthorized) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UsersListEmailsForAuthenticatedUserUnauthorized) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UsersListPublicEmailsForAuthenticatedUserForbidden as json.
+func (s *UsersListPublicEmailsForAuthenticatedUserForbidden) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes UsersListPublicEmailsForAuthenticatedUserForbidden from json.
+func (s *UsersListPublicEmailsForAuthenticatedUserForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UsersListPublicEmailsForAuthenticatedUserForbidden to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UsersListPublicEmailsForAuthenticatedUserForbidden(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *UsersListPublicEmailsForAuthenticatedUserForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UsersListPublicEmailsForAuthenticatedUserForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UsersListPublicEmailsForAuthenticatedUserNotFound as json.
+func (s *UsersListPublicEmailsForAuthenticatedUserNotFound) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes UsersListPublicEmailsForAuthenticatedUserNotFound from json.
+func (s *UsersListPublicEmailsForAuthenticatedUserNotFound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UsersListPublicEmailsForAuthenticatedUserNotFound to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UsersListPublicEmailsForAuthenticatedUserNotFound(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *UsersListPublicEmailsForAuthenticatedUserNotFound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UsersListPublicEmailsForAuthenticatedUserNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UsersListPublicEmailsForAuthenticatedUserUnauthorized as json.
+func (s *UsersListPublicEmailsForAuthenticatedUserUnauthorized) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes UsersListPublicEmailsForAuthenticatedUserUnauthorized from json.
+func (s *UsersListPublicEmailsForAuthenticatedUserUnauthorized) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UsersListPublicEmailsForAuthenticatedUserUnauthorized to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UsersListPublicEmailsForAuthenticatedUserUnauthorized(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *UsersListPublicEmailsForAuthenticatedUserUnauthorized) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UsersListPublicEmailsForAuthenticatedUserUnauthorized) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

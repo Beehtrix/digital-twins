@@ -34,6 +34,10 @@ public-user: login id user_view_type node_id avatar_url gravatar_id url html_url
 # extra fields out.
 private-user: login id user_view_type node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin name company blog location email notification_email hireable bio twitter_username public_repos public_gists followers following created_at updated_at
 
+hovercard: contexts
+hovercard.contexts: message octicon
+email: email primary verified visibility
+
 organization-simple: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description
 collaborator.permissions: pull triage push maintain admin
 nullable-collaborator.permissions: pull triage push maintain admin

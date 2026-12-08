@@ -169,6 +169,26 @@ type UsersGetAuthenticatedRes interface {
 	usersGetAuthenticatedRes()
 }
 
+type UsersGetByIDRes interface {
+	usersGetByIDRes()
+}
+
 type UsersGetByUsernameRes interface {
 	usersGetByUsernameRes()
+}
+
+type UsersGetContextForUserRes interface {
+	usersGetContextForUserRes()
+}
+
+type UsersListEmailsForAuthenticatedUserRes interface {
+	usersListEmailsForAuthenticatedUserRes()
+}
+
+type UsersListPublicEmailsForAuthenticatedUserRes interface {
+	usersListPublicEmailsForAuthenticatedUserRes()
+}
+
+type UsersListRes interface {
+	usersListRes()
 }

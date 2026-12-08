@@ -5760,6 +5760,110 @@ func (s *Server) handleUsersGetAuthenticatedRequest(args [0]string, argsEscaped 
 	}
 }
 
+// handleUsersGetByIDRequest handles users/get-by-id operation.
+//
+// Provides publicly available information about someone with a GitHub account. This method takes their
+// durable user `ID` instead of their `login`, which can change over time.
+//
+// If you are requesting information about an [Enterprise Managed User], or a GitHub App bot that is
+// installed in an organization that uses Enterprise Managed Users, your requests must be authenticated
+// as a user or GitHub App that has access to the organization to view that account's information. If
+// you are not authorized, the request will return a `404 Not Found` status.
+//
+// The `email` key in the following response is the publicly visible email address from your GitHub
+// [profile page]. When setting up your profile, you can select a primary email address to be public
+// which provides an email entry for this endpoint. If you do not set a public email address for
+// `email`, then it will have a value of `null`. You only see publicly visible email addresses when
+// authenticated with GitHub. For more information, see [Authentication].
+//
+// The Emails API enables you to list all of your email addresses, and toggle a primary email to be
+// visible publicly. For more information, see [Emails API].
+//
+// GET /user/{account_id}
+//
+// [Enterprise Managed User]: https://docs.github.com/enterprise-cloud@latest/admin/managing-iam/understanding-iam-for-enterprises/about-enterprise-managed-users
+// [profile page]: https://github.com/settings/profile
+// [Authentication]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#authentication
+// [Emails API]: https://docs.github.com/rest/users/emails
+func (s *Server) handleUsersGetByIDRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersGetByIDOperation,
+			ID:   "users/get-by-id",
+		}
+	)
+	params, err := decodeUsersGetByIDParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersGetByIDRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersGetByIDOperation,
+			OperationSummary: "Get a user using their ID",
+			OperationID:      "users/get-by-id",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "account_id",
+					In:   "path",
+				}: params.AccountID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersGetByIDParams
+			Response = UsersGetByIDRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersGetByIDParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersGetByID(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersGetByID(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersGetByIDResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleUsersGetByUsernameRequest handles users/get-by-username operation.
 //
 // Provides publicly available information about someone with a GitHub account.
@@ -5865,6 +5969,393 @@ func (s *Server) handleUsersGetByUsernameRequest(args [1]string, argsEscaped boo
 	}
 
 	if err := encodeUsersGetByUsernameResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersGetContextForUserRequest handles users/get-context-for-user operation.
+//
+// Provides hovercard information. You can find out more about someone in relation to their pull
+// requests, issues, repositories, and organizations.
+//
+// The `subject_type` and `subject_id` parameters provide context for the person's hovercard, which
+// returns more information than without the parameters. For example, if you wanted to find out more
+// about `octocat` who owns the `Spoon-Knife` repository, you would use a `subject_type` value of
+// `repository` and a `subject_id` value of `1300192` (the ID of the `Spoon-Knife` repository).
+//
+// OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint.
+//
+// GET /users/{username}/hovercard
+func (s *Server) handleUsersGetContextForUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersGetContextForUserOperation,
+			ID:   "users/get-context-for-user",
+		}
+	)
+	params, err := decodeUsersGetContextForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersGetContextForUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersGetContextForUserOperation,
+			OperationSummary: "Get contextual information for a user",
+			OperationID:      "users/get-context-for-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+				{
+					Name: "subject_type",
+					In:   "query",
+				}: params.SubjectType,
+				{
+					Name: "subject_id",
+					In:   "query",
+				}: params.SubjectID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersGetContextForUserParams
+			Response = UsersGetContextForUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersGetContextForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersGetContextForUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersGetContextForUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersGetContextForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListRequest handles users/list operation.
+//
+// Lists all users, in the order that they signed up on GitHub. This list includes personal user
+// accounts and organization accounts.
+//
+// Note: Pagination is powered exclusively by the `since` parameter. Use the [Link header] to get the
+// URL for the next page of users.
+//
+// GET /users
+//
+// [Link header]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api#using-link-headers
+func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListOperation,
+			ID:   "users/list",
+		}
+	)
+	params, err := decodeUsersListParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersListRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListOperation,
+			OperationSummary: "List users",
+			OperationID:      "users/list",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "since",
+					In:   "query",
+				}: params.Since,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListParams
+			Response = UsersListRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersList(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersList(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListEmailsForAuthenticatedUserRequest handles users/list-emails-for-authenticated-user operation.
+//
+// Lists all of your email addresses, and specifies which one is visible to the public.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user:email` scope to use this
+// endpoint.
+//
+// For enterprise-managed users, if their email is unverified, this endpoint will return a placeholder
+// email in the format `email+shortcode@domain.com` instead of their actual email. This placeholder
+// email [may cause issues with some third-party apps]. Once the user has
+// [verified their email address], the endpoint will return their real email.
+//
+// GET /user/emails
+//
+// [may cause issues with some third-party apps]: https://github.blog/changelog/2024-08-01-enterprise-managed-user-accounts-now-require-email-verification/
+// [verified their email address]: https://docs.github.com/account-and-profile/how-tos/email-preferences/verifying-your-email-address
+func (s *Server) handleUsersListEmailsForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListEmailsForAuthenticatedUserOperation,
+			ID:   "users/list-emails-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersListEmailsForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersListEmailsForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListEmailsForAuthenticatedUserOperation,
+			OperationSummary: "List email addresses for the authenticated user",
+			OperationID:      "users/list-emails-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListEmailsForAuthenticatedUserParams
+			Response = UsersListEmailsForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListEmailsForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListEmailsForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListEmailsForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListEmailsForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListPublicEmailsForAuthenticatedUserRequest handles users/list-public-emails-for-authenticated-user operation.
+//
+// Lists your publicly visible email address, which you can set with the
+// [Set primary email visibility for the authenticated user] endpoint.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user:email` scope to use this
+// endpoint.
+//
+// GET /user/public_emails
+//
+// [Set primary email visibility for the authenticated user]: https://docs.github.com/rest/users/emails#set-primary-email-visibility-for-the-authenticated-user
+func (s *Server) handleUsersListPublicEmailsForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListPublicEmailsForAuthenticatedUserOperation,
+			ID:   "users/list-public-emails-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersListPublicEmailsForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersListPublicEmailsForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListPublicEmailsForAuthenticatedUserOperation,
+			OperationSummary: "List public email addresses for the authenticated user",
+			OperationID:      "users/list-public-emails-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListPublicEmailsForAuthenticatedUserParams
+			Response = UsersListPublicEmailsForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListPublicEmailsForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListPublicEmailsForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListPublicEmailsForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListPublicEmailsForAuthenticatedUserResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

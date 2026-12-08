@@ -23,7 +23,7 @@ flowchart LR
 
 ## What responds
 
-Every operation in [`operations.txt`](../internal/github/rest/operations.txt): the 20 reads of the organisation domain.
+Every operation in [`operations.txt`](../internal/github/rest/operations.txt) that reads the organisation domain.
 
 | Operation | Who gets what |
 | --- | --- |
@@ -46,6 +46,11 @@ Every operation in [`operations.txt`](../internal/github/rest/operations.txt): t
 | `GET /orgs/{org}/failed_invitations` | Owners only: `[]`, as nothing makes an invitation fail (card 076). 403 "You must be an admin to view organization failed invitations." for anyone else signed in (captured) |
 | `GET /orgs/{org}/organization-roles[/{role_id}]` | Owners only: GitHub's ten predefined roles (`roles.go`, documented constants from the capture, `source: "Predefined"`, `organization: null`); 404 for anyone else and for an ID that isn't one (captured) |
 | `GET /installation/repositories` | An App's installation token: the repositories it is installed on. 403 for a user's token, 401 anonymous |
+| `GET /user/{account_id}` | The account with the ID, a user or an organisation, as `GET /users/{user}` shows it, to anyone (captured: `org-users` 136, 137, 586); 404 as `GET /users/{user}`'s (believed) |
+| `GET /users` | Every account, users and organisations ("This list includes personal user accounts and organization accounts", the description), by ID, after `since` (an ID; anything else 501), to anyone, as simple users. Pages by `since` alone, with `Link` as `GET /organizations`'s: `rel="next"` (since the page's last ID, replaced in place or appended) and always `rel="first"` as `<.../users{?since}>` (captured: `org-users` 134, 135, 601). Bots aren't listed (believed) |
+| `GET /users/{user}/hovercard` | `contexts`, in this order: `Member of @org` (octicon `organization`) for the organisation the viewer may see the user's membership of, as `GET /user/orgs` decides (a fellow member saw a concealed one, the pending invitee didn't); `Joined GitHub this month` (octicon `rocket`) for an account at most 30 days old (captured 5 days after sign-up; the 30 days are believed). `subject_type=organization` with `subject_id` gave the same (captured), believed to name that organisation alone; `subject_type=repository` adds `Owns this repository` (octicon `repo`) for its owner (believed from the docs). 501: `issue` and `pull_request` subjects, one parameter without the other, a subject that isn't one, an organisation's login, and a user in more than one visible organisation (GitHub's sentence for several wasn't captured). 401 anonymous (captured), 404 unknown. GitHub answered 422 for the flagged `ghtwin-charlie` (declared). The rest: [backlog](../tasks/backlog/hovercard-extras.md) |
+| `GET /user/emails` | The viewer's addresses (`user_email_set`): the primary first, then the others as told, then the derived `<id>+<login>@users.noreply.github.com`, verified and without a visibility. Needs `user` or `user:email`: without, a 404 with the operation's `documentation_url` and `X-Accepted-OAuth-Scopes: user, user:email` (captured: every persona, whose tokens lack it). The 200's body is believed from the description: no capture had the scope. 401 anonymous, 403 for an App's bot |
+| `GET /user/public_emails` | The viewer's primary address if its visibility is `public`. No scope needed: every persona got `[]` with an empty `X-Accepted-OAuth-Scopes` (captured), though the description asks for `user:email` |
 
 **`GET /`** (`meta/root`, card 040) is the API root: the same object of 33 URL templates for every caller (anonymous, a user, an App's bot), rooted at the twin's origin like every other API URL (`current_user_authorizations_html_url` is on GitHub's web origin), with `authorizations_url` and `hub_url` in 2022-11-28 only, as the descriptions have it ([`service_meta.go`](../internal/github/rest/service_meta.go)). It carries the usual rate-limit (`core`, cost 1), caching and scope headers, with `X-Accepted-OAuth-Scopes` empty. gh reads `X-OAuth-Scopes` off it for `gh auth status` (gh prints the scopes only for a token starting `ghp_` or `gho_`, so issue one with `token_issued` to see them). **Captured** (`captures/20261203T121724Z-root`, replayed as the `root` scenario of [fidelity](fidelity.md)): the body and its key order are as the description's example; `X-Accepted-OAuth-Scopes` is empty for every caller; the cost is one core request. An anonymous caller gets the 2022-11-28 answer (selected header and both `authorizations_url` and `hub_url`) even when it asks for 2026-03-10 (the twin does this on `/` only; no other route was captured anonymously with that version); a token gets 2026-03-10's body without those two. `HEAD` is the GET's headers (Content-Length and ETag included) with no body, and costs one request; the twin answers it on every GET route (believed away from `/`). Anonymous ETags on `/` are weak, which the twin doesn't copy (declared with the other weak ETags).
 
@@ -65,8 +70,8 @@ The constants, with the limit that makes each true:
 
 | Constant | Value | True because |
 | --- | --- | --- |
-| `gravatar_id`, `blog` (user), `user_view_type`, `site_admin` | `""`, `""`, `"public"`, `false` | observed on every account; no cause sets them |
-| `company`, `hireable`, `twitter_username`, `notification_email`, org `blog` | `null` | a profile has a name, an email, a bio (a user's description: `user_created` and `user_profile_changed` set it), and for an organisation a description and location |
+| `gravatar_id`, `user_view_type`, `site_admin` | `""`, `"public"`, `false` | observed on every account; no cause sets them |
+| `notification_email`, org `blog`, org `company`, org `twitter_username` | `null` | no cause sets them; an organisation's profile is a name, a description, an email and a location |
 | `followers`, `following`, `public_gists`, `is_verified` | `0`, `0`, `0`, `false` | nothing follows, makes a gist or verifies |
 | `stargazers_count`, `watchers_count`, `watchers` | `0` | no stars or watches exist |
 | `open_issues_count`, `open_issues` | not a constant | the repository's open pull requests, which GitHub counts as issues, and the twin has no issues (card 017: `Repo.OpenIssues`, from `repos.open_issues`) |
@@ -74,6 +79,8 @@ The constants, with the limit that makes each true:
 | `has_downloads` | `false`, **2022-11-28 only** | deprecated, false for every new repository (observed); 2026-03-10 removes it |
 | `email`, `failed_at`, `failed_reason`, `team_count`, `invitation_source` (invitations) | `null`, `null`, `null`, `0`, `"member"` | an invitation names a user, never fails, has no teams and no SCIM |
 | `enterprise_teams_providing_indirect_membership` | `[]` | no enterprise teams |
+
+**A user's profile** (card 067) is modelled: `name`, `email` (the public one), `bio` (the account's description) and `location` are columns of `actors`, and `company`, `blog`, `twitter_username`, `hireable` (and GraphQL's pronouns) are the user's row in `profiles`, all set by `user_profile_changed`. Unset, each is `null` but `blog`, which is `""` (observed); `hireable` is `null` until set and then `true` or `false` (believed: the personas never set it). An organisation read through `/users/{org}` has none of them.
 
 `forks_count` and `forks` are the repository's real fork count. `direct_membership` is true for an active membership and false for a pending one (observed).
 
@@ -135,7 +142,7 @@ One projection, one set of generated types, two versions. The generator reads bo
 
 ## Believed, not observed
 
-The App's bot on every route; what GitHub does for a fork's parent or source the viewer can't read, which the twin omits (`parent` and `source` themselves are captured: `forks`, without `permissions`); organisation membership counting for `/user/repos` beyond one member; `since` and `before` on `/user/repos` beyond one member; `2fa_insecure` meaning SMS; an anonymous caller on `/orgs/{org}/organization-roles` (404); a member with read getting the 403 on a public repository's collaborator check; the time zone of an invitation's `created_at` (above); that `total_private_repos` counts every private repository, not only those a member can read; ordering of `/installation/repositories`, `/user/memberships/orgs` and `/user/orgs` beyond one row.
+A user's profile with fields set (every persona's are empty but the bio; `org-users` reads mojombo's, which the lab tells as recorded); the hovercard's 30 days, its `repository` subject, its sentence for several organisations, and whether a user's location or company adds a context; `GET /user/emails`' body and order, and the noreply address in it; `GET /users` leaving bots out; the App's bot on every route; what GitHub does for a fork's parent or source the viewer can't read, which the twin omits (`parent` and `source` themselves are captured: `forks`, without `permissions`); organisation membership counting for `/user/repos` beyond one member; `since` and `before` on `/user/repos` beyond one member; `2fa_insecure` meaning SMS; an anonymous caller on `/orgs/{org}/organization-roles` (404); a member with read getting the 403 on a public repository's collaborator check; the time zone of an invitation's `created_at` (above); that `total_private_repos` counts every private repository, not only those a member can read; ordering of `/installation/repositories`, `/user/memberships/orgs` and `/user/orgs` beyond one row.
 
 ## Decisions
 

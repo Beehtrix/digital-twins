@@ -61,6 +61,7 @@ func bumpRules() map[eventlog.Type]rule {
 		orgdomain.TypeUserProfileChanged: on("the user", "domain.md Actor",
 			func(p orgdomain.UserProfileChanged) bump { return actorBump(p.Login) }),
 		orgdomain.TypeUserTwoFactorSet: none("security settings, not the profile (believed)"),
+		orgdomain.TypeUserEmailSet:     none("the addresses are the account's settings, not its profile (believed)"),
 		orgdomain.TypeOrgCreated:       none("creation sets it"),
 		orgdomain.TypeOrgProfileChanged: on("the organisation", "domain.md Organisation: profile changed",
 			func(p orgdomain.OrgProfileChanged) bump { return actorBump(p.Org) }),

@@ -156,7 +156,31 @@ func Base() *story.World {
 	issueTokens(w, reader)
 	tellPulls(w)
 	tellTwoFactor(w)
+	tellProfiles(w)
 	return w
+}
+
+// tellProfiles gives some users the rest of a profile and email addresses
+// (card 067), so the APIs have values to agree on: alice fills in every
+// field and shows her primary address, bob a few and keeps his private, and
+// frank has a website and an unverified second address. Everyone else keeps
+// the empty profile they signed up with. Told last, like the two-factor
+// settings, so the IDs of everything before stay put.
+func tellProfiles(w *story.World) {
+	yes, no := true, false
+	s := func(v string) *string { return &v }
+	w.Do(Alice, orgdomain.UserProfileChanged{
+		Login: Alice, Email: s("alice@acme.test"), Bio: s("Writes the API."), Company: s("Acme"),
+		Location: s("Wellington"), Blog: s("https://alice.example"), TwitterUsername: s("alice_author"),
+		Hireable: &yes, Pronouns: s("she/her"),
+	})
+	w.Do(Alice, orgdomain.UserEmailSet{Login: Alice, Email: "alice@acme.test", Primary: true, Verified: true, Visibility: orgdomain.EmailPublic})
+	w.Do(Alice, orgdomain.UserEmailSet{Login: Alice, Email: "alice@home.test", Verified: true})
+	w.Do(Bob, orgdomain.UserProfileChanged{Login: Bob, Bio: s("Reviews everything."), Company: s("Acme"), Location: s("Auckland"), Hireable: &no})
+	w.Do(Bob, orgdomain.UserEmailSet{Login: Bob, Email: "bob@acme.test", Primary: true, Verified: true, Visibility: orgdomain.EmailPrivate})
+	w.Do(Frank, orgdomain.UserProfileChanged{Login: Frank, Blog: s("https://frank.example"), TwitterUsername: s("frankfork")})
+	w.Do(Frank, orgdomain.UserEmailSet{Login: Frank, Email: "frank@fork.test", Primary: true, Verified: true, Visibility: orgdomain.EmailPrivate})
+	w.Do(Frank, orgdomain.UserEmailSet{Login: Frank, Email: "frank@old.test"})
 }
 
 // tellTwoFactor sets everyone's two-factor authentication. Acme requires it,

@@ -42,7 +42,8 @@ func TestInsufficientScopesRefusesTheQuery(t *testing.T) {
 	// The token's scopes reach everything else.
 	f.ask(v, `{ viewer { login } }`).want(t, `{"viewer":{"login":"alice"}}`)
 	// The base world's tokens have user, which includes user:email.
-	f.ask("alice", `{ viewer { login email } }`).want(t, `{"viewer":{"login":"alice","email":""}}`)
+	f.ask("bob", `{ viewer { login email } }`).want(t, `{"viewer":{"login":"bob","email":""}}`)
+	f.ask("alice", `{ viewer { login email } }`).want(t, `{"viewer":{"login":"alice","email":"alice@acme.test"}}`)
 }
 
 // Captured: one error for each place a gated field is selected, in document

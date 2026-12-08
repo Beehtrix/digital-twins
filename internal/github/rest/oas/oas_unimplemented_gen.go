@@ -1019,6 +1019,35 @@ func (UnimplementedHandler) UsersGetAuthenticated(ctx context.Context) (r UsersG
 	return r, ht.ErrNotImplemented
 }
 
+// UsersGetByID implements users/get-by-id operation.
+//
+// Provides publicly available information about someone with a GitHub account. This method takes their
+// durable user `ID` instead of their `login`, which can change over time.
+//
+// If you are requesting information about an [Enterprise Managed User], or a GitHub App bot that is
+// installed in an organization that uses Enterprise Managed Users, your requests must be authenticated
+// as a user or GitHub App that has access to the organization to view that account's information. If
+// you are not authorized, the request will return a `404 Not Found` status.
+//
+// The `email` key in the following response is the publicly visible email address from your GitHub
+// [profile page]. When setting up your profile, you can select a primary email address to be public
+// which provides an email entry for this endpoint. If you do not set a public email address for
+// `email`, then it will have a value of `null`. You only see publicly visible email addresses when
+// authenticated with GitHub. For more information, see [Authentication].
+//
+// The Emails API enables you to list all of your email addresses, and toggle a primary email to be
+// visible publicly. For more information, see [Emails API].
+//
+// GET /user/{account_id}
+//
+// [Enterprise Managed User]: https://docs.github.com/enterprise-cloud@latest/admin/managing-iam/understanding-iam-for-enterprises/about-enterprise-managed-users
+// [profile page]: https://github.com/settings/profile
+// [Authentication]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#authentication
+// [Emails API]: https://docs.github.com/rest/users/emails
+func (UnimplementedHandler) UsersGetByID(ctx context.Context, params UsersGetByIDParams) (r UsersGetByIDRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UsersGetByUsername implements users/get-by-username operation.
 //
 // Provides publicly available information about someone with a GitHub account.
@@ -1054,5 +1083,72 @@ func (UnimplementedHandler) UsersGetAuthenticated(ctx context.Context) (r UsersG
 // [Authentication]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#authentication
 // [Emails API]: https://docs.github.com/rest/users/emails
 func (UnimplementedHandler) UsersGetByUsername(ctx context.Context, params UsersGetByUsernameParams) (r UsersGetByUsernameRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersGetContextForUser implements users/get-context-for-user operation.
+//
+// Provides hovercard information. You can find out more about someone in relation to their pull
+// requests, issues, repositories, and organizations.
+//
+// The `subject_type` and `subject_id` parameters provide context for the person's hovercard, which
+// returns more information than without the parameters. For example, if you wanted to find out more
+// about `octocat` who owns the `Spoon-Knife` repository, you would use a `subject_type` value of
+// `repository` and a `subject_id` value of `1300192` (the ID of the `Spoon-Knife` repository).
+//
+// OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint.
+//
+// GET /users/{username}/hovercard
+func (UnimplementedHandler) UsersGetContextForUser(ctx context.Context, params UsersGetContextForUserParams) (r UsersGetContextForUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersList implements users/list operation.
+//
+// Lists all users, in the order that they signed up on GitHub. This list includes personal user
+// accounts and organization accounts.
+//
+// Note: Pagination is powered exclusively by the `since` parameter. Use the [Link header] to get the
+// URL for the next page of users.
+//
+// GET /users
+//
+// [Link header]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api#using-link-headers
+func (UnimplementedHandler) UsersList(ctx context.Context, params UsersListParams) (r UsersListRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListEmailsForAuthenticatedUser implements users/list-emails-for-authenticated-user operation.
+//
+// Lists all of your email addresses, and specifies which one is visible to the public.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user:email` scope to use this
+// endpoint.
+//
+// For enterprise-managed users, if their email is unverified, this endpoint will return a placeholder
+// email in the format `email+shortcode@domain.com` instead of their actual email. This placeholder
+// email [may cause issues with some third-party apps]. Once the user has
+// [verified their email address], the endpoint will return their real email.
+//
+// GET /user/emails
+//
+// [may cause issues with some third-party apps]: https://github.blog/changelog/2024-08-01-enterprise-managed-user-accounts-now-require-email-verification/
+// [verified their email address]: https://docs.github.com/account-and-profile/how-tos/email-preferences/verifying-your-email-address
+func (UnimplementedHandler) UsersListEmailsForAuthenticatedUser(ctx context.Context, params UsersListEmailsForAuthenticatedUserParams) (r UsersListEmailsForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListPublicEmailsForAuthenticatedUser implements users/list-public-emails-for-authenticated-user operation.
+//
+// Lists your publicly visible email address, which you can set with the
+// [Set primary email visibility for the authenticated user] endpoint.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user:email` scope to use this
+// endpoint.
+//
+// GET /user/public_emails
+//
+// [Set primary email visibility for the authenticated user]: https://docs.github.com/rest/users/emails#set-primary-email-visibility-for-the-authenticated-user
+func (UnimplementedHandler) UsersListPublicEmailsForAuthenticatedUser(ctx context.Context, params UsersListPublicEmailsForAuthenticatedUserParams) (r UsersListPublicEmailsForAuthenticatedUserRes, _ error) {
 	return r, ht.ErrNotImplemented
 }

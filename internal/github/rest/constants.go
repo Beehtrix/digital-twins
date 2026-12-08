@@ -26,10 +26,11 @@ import (
 // adds it to the group it is safe for.
 
 // accountSafe are the event types known not to change the account constants.
-// A user's profile is a name and an email, an organisation's adds a description
-// and location, so nothing here sets a company, blog, Twitter name, bio,
-// hireable flag or notification email, follows, makes a gist, verifies an
-// organisation or makes a site administrator.
+// A user's profile (company, blog, Twitter name, bio, hireable flag: card 067)
+// is read from the projection, not a constant; nothing here sets a
+// notification email, follows, makes a gist, verifies an organisation or
+// makes a site administrator, and a user's email addresses (user_email_set)
+// are only GET /user/emails'.
 func accountSafe() []string {
 	return slices.Concat(orgSafe(), prSafe(), faultSafe())
 }
@@ -42,7 +43,7 @@ func orgSafe() []string {
 		"collaborator_added", "collaborator_permission_changed", "collaborator_removed",
 		"collaborator_invited", "collaborator_invitation_accepted", "collaborator_invitation_removed",
 		"app_registered", "app_installed", "app_installation_changed", "app_uninstalled", "token_issued",
-		"user_two_factor_set",
+		"user_two_factor_set", "user_email_set",
 	}
 }
 

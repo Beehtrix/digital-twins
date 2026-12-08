@@ -23,7 +23,7 @@ Every field in [`fields.txt`](../internal/github/graphql/fields.txt), nothing el
 | --- | --- |
 | `Query` | `viewer`, `organization`, `user`, `repositoryOwner`, `repository`, `node`, `nodes` |
 | `Organization` | `id`, `databaseId`, `login`, `name`, `description`, `email`, `location`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `archivedAt`, `viewerIsAMember`, `viewerCanAdminister`, `requiresTwoFactorAuthentication`, `membersCanForkPrivateRepositories`, `repositories`, `repository(name)`, `membersWithRole`, `pendingMembers`, and from card 065 `websiteUrl`, `twitterUsername`, `descriptionHTML`, `isVerified`, `webCommitSignoffRequired`, `viewerCanCreateRepositories`, `viewerCanCreateTeams`, `newTeamUrl`, `teamsUrl`, `projectsUrl` and their `*ResourcePath`, `ipAllowListEnabledSetting`, `ipAllowListForInstalledAppsEnabledSetting`, `notificationDeliveryRestrictionEnabledSetting` |
-| `User` | `id`, `databaseId`, `login`, `name`, `email`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `isSiteAdmin`, `repositories`, `organizations` |
+| `User` | `id`, `databaseId`, `login`, `name`, `email`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt`, `isSiteAdmin`, `repositories`, `organizations`, and from card 067 `bio`, `bioHTML`, `company`, `companyHTML`, `location`, `websiteUrl`, `twitterUsername`, `pronouns`, `isHireable`, `isViewer`, `userViewType`, `isEmployee`, `isBountyHunter`, `isCampusExpert`, `isDeveloperProgramMember`, `isGitHubStar`, `organization(login)`, `repository(name)`, `organizationVerifiedDomainEmails(login)`, `canReceiveOrganizationEmailsWhenNotificationsRestricted(login)` |
 | `Bot` | `id`, `databaseId`, `login`, `url`, `resourcePath`, `avatarUrl(size)`, `createdAt`, `updatedAt` |
 | `Repository` | `id`, `databaseId`, `fullDatabaseId`, `name`, `nameWithOwner`, `owner`, `visibility`, `isPrivate`, `description`, `homepageUrl`, `isFork`, `parent`, `forkCount`, `forks`, `isArchived`, `isDisabled`, `isEmpty`, `isTemplate`, `defaultBranchRef { name }`, the five `has*Enabled`, `createdAt`, `updatedAt`, `pushedAt`, `url`, `resourcePath`, `sshUrl`, `viewerPermission`, `viewerCanAdminister`, `collaborators`, and for gh (card 041) `stargazerCount`, `mergeCommitAllowed`, `rebaseMergeAllowed`, `squashMergeAllowed` |
 | Connections | `edges`, `nodes`, `pageInfo`, `totalCount`, and each edge's `cursor`, `node` (`role` and `hasTwoFactorEnabled` on a member, `permission` and `permissionSources` on a collaborator) |
@@ -44,6 +44,16 @@ Card 065's fields, all believed (no capture asked for them):
 - The IP allow list and notification restriction settings are `DISABLED`, their only value on the Free plan, and owner-only like the other settings (`FORBIDDEN` to anyone else).
 - `repository(name:)` is `Query.repository` for the organisation's login: one the viewer can't read is `NOT_FOUND`.
 - `OrganizationMemberEdge.hasTwoFactorEnabled` is the member's two-factor state (`user_two_factor_set`; SMS counts as on) to an owner, and null to anyone else, as the schema allows ("null if information is not available to viewer"; which viewers is taken from REST's owner-only `2fa_*` filters).
+
+Card 067's User fields, all believed (no GraphQL capture asked for them; REST's `GET /users/{user}` gives the same profile, and the agreement suite compares `bio`, `company`, `location`, `websiteUrl`, `twitterUsername`, `isHireable` and `userViewType` with it):
+
+- The profile is `user_profile_changed`'s: `bio` the account's description, `location` the account's, `company`, `websiteUrl` (REST's `blog`), `twitterUsername`, `pronouns` and `isHireable` the user's row in `profiles`. Unset, each is null and `isHireable` false. A website without an `http` or `https` scheme is `NOT_IMPLEMENTED` (GitHub's normalising isn't known).
+- `bioHTML` and `companyHTML` render as `descriptionHTML` does, with the same `NOT_IMPLEMENTED` for an empty text or one GitHub would link (a company's `@org` mention is the usual case).
+- `isViewer` is whether the user is the viewer (false for an App's bot). `userViewType` is `PUBLIC` and the programme flags (`isEmployee`, `isBountyHunter`, `isCampusExpert`, `isDeveloperProgramMember`, `isGitHubStar`) false: no cause sets them, as REST's `user_view_type`.
+- `organization(login:)` is the organisation if the viewer may see the user in it, as `organizations` decides, else null. `repository(name:)` is `Query.repository` for the user's login.
+- `organizationVerifiedDomainEmails` is `[]` and `canReceiveOrganizationEmailsWhenNotificationsRestricted` false: no organisation on Free verifies a domain. An unknown organisation is `NOT_FOUND`.
+
+`UserEmailMetadata` isn't served: only SAML and SCIM identities (`ExternalIdentity`, Enterprise Cloud) reach it.
 
 The organisation invitation types (`OrganizationInvitation`, `RepositoryInvitation`) aren't reachable from anything the twin serves: the schema reaches them only from `Team.invitations`, enterprises, the audit log and SAML identities, so they wait for teams.
 

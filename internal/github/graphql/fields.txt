@@ -74,6 +74,28 @@ User.updatedAt
 User.isSiteAdmin
 User.repositories
 User.organizations
+# The profile and the viewer's relation to the user (card 067,
+# docs/graphql-organisation.md)
+User.bio
+User.bioHTML
+User.company
+User.companyHTML
+User.location
+User.websiteUrl
+User.twitterUsername
+User.pronouns
+User.isHireable
+User.isViewer
+User.isEmployee
+User.isBountyHunter
+User.isCampusExpert
+User.isDeveloperProgramMember
+User.isGitHubStar
+User.userViewType
+User.organization
+User.repository
+User.organizationVerifiedDomainEmails
+User.canReceiveOrganizationEmailsWhenNotificationsRestricted
 
 # Bot
 Bot.id

@@ -23,11 +23,16 @@ func applyUserProfileChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, 
 	setName, name := optStr(p.Name)
 	setEmail, email := optStr(p.Email)
 	setBio, bio := optStr(p.Bio)
-	return execOne(ctx, tx, `UPDATE actors SET
+	setLoc, loc := optStr(p.Location)
+	if err := execOne(ctx, tx, `UPDATE actors SET
 			name = CASE WHEN ? THEN ? ELSE name END,
 			email = CASE WHEN ? THEN ? ELSE email END,
-			description = CASE WHEN ? THEN ? ELSE description END
-		WHERE login_key = ?`, setName, name, setEmail, email, setBio, bio, key(p.Login))
+			description = CASE WHEN ? THEN ? ELSE description END,
+			location = CASE WHEN ? THEN ? ELSE location END
+		WHERE login_key = ?`, setName, name, setEmail, email, setBio, bio, setLoc, loc, key(p.Login)); err != nil {
+		return err
+	}
+	return applyProfile(ctx, tx, p)
 }
 
 func applyUserTwoFactorSet(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.UserTwoFactorSet) error {

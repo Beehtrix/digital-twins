@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -154,6 +155,13 @@ func (b *binder) lookup(p placeholder) (string, bool) {
 		return "", false
 	}
 	v, ok := b.strict[p.class][p.key]
+	if ok && p.class == clsID && p.tag == tagPred {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return "", false
+		}
+		return strconv.FormatInt(n-1, 10), true
+	}
 	return v, ok
 }
 

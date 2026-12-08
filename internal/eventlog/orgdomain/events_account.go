@@ -49,12 +49,28 @@ func (p UserCreated) apply(d *Domain, ev eventlog.Event) {
 }
 
 // UserProfileChanged is a user editing their own profile. Only the fields
-// that are set change.
+// that are set change; an empty string clears one (card 067: the fields
+// GET /users/{username} and GraphQL's User show).
 type UserProfileChanged struct {
 	Login string  `json:"login"`
 	Name  *string `json:"name,omitempty"`
 	Email *string `json:"email,omitempty"`
 	Bio   *string `json:"bio,omitempty"`
+	// The rest of the profile (card 067). Blog is the website, REST's blog
+	// and GraphQL's websiteUrl. Hireable is "Available for hire", null on
+	// REST until set. Pronouns are GraphQL's alone.
+	Company         *string `json:"company,omitempty"`
+	Location        *string `json:"location,omitempty"`
+	Blog            *string `json:"blog,omitempty"`
+	TwitterUsername *string `json:"twitter_username,omitempty"`
+	Hireable        *bool   `json:"hireable,omitempty"`
+	Pronouns        *string `json:"pronouns,omitempty"`
+}
+
+// changesNothing says whether the event sets no field.
+func (p UserProfileChanged) changesNothing() bool {
+	return p.Name == nil && p.Email == nil && p.Bio == nil && p.Company == nil && p.Location == nil &&
+		p.Blog == nil && p.TwitterUsername == nil && p.Hireable == nil && p.Pronouns == nil
 }
 
 // EventType implements eventlog.Payload.
@@ -67,7 +83,7 @@ func (p UserProfileChanged) check(d *Domain, ev eventlog.Event) error {
 	if fold(ev.Actor) != fold(p.Login) {
 		return fmt.Errorf("%w: only %q can edit their profile, not %q", eventlog.ErrNotAllowed, p.Login, ev.Actor)
 	}
-	if p.Name == nil && p.Email == nil && p.Bio == nil {
+	if p.changesNothing() {
 		return fmt.Errorf("%w: changes nothing", eventlog.ErrInvalid)
 	}
 	return nil

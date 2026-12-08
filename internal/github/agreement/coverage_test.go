@@ -31,6 +31,11 @@ var restUnmatched = []reasoned{
 	{"repos/list-invitations", "GraphQL serves no repository invitations (card 036)"},
 	{"repos/list-invitations-for-authenticated-user", "GraphQL serves no repository invitations (card 036)"},
 	{"rate-limit/get", "compared with Query.rateLimit by TestRateLimitAgrees"},
+	{"users/get-by-id", "GET /users/{username}'s body by ID, which the user entity compares; GraphQL finds a user by node ID (TestNodeIDsResolveToTheSameEntity); tested by TestUsersGetByID in internal/github/rest"},
+	{"users/list", "GraphQL has no list of every account; its items are the simple user fields the user entities compare, and its order and since are tested by TestUsersList in internal/github/rest"},
+	{"users/get-context-for-user", "GraphQL's User.hovercard is not implemented; REST only, tested by TestHovercard in internal/github/rest"},
+	{"users/list-emails-for-authenticated-user", "GraphQL serves no user's addresses (its UserEmailMetadata is SAML and SCIM's, Enterprise Cloud); tested by TestEmails in internal/github/rest"},
+	{"users/list-public-emails-for-authenticated-user", "GraphQL serves no user's addresses; tested by TestEmails in internal/github/rest"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.
@@ -60,6 +65,19 @@ var gqlUnmatched = []reasoned{
 	{"Organization.ipAllowListEnabledSetting", "GraphQL only: an Enterprise Cloud setting, DISABLED on the Free plan; REST's IP allow list routes are out of scope; tested in internal/github/graphql"},
 	{"Organization.ipAllowListForInstalledAppsEnabledSetting", "GraphQL only: an Enterprise Cloud setting, DISABLED on the Free plan; tested in internal/github/graphql"},
 	{"Organization.notificationDeliveryRestrictionEnabledSetting", "GraphQL only: an Enterprise Cloud setting, DISABLED on the Free plan; tested in internal/github/graphql"},
+	{"User.bioHTML", "GraphQL only: REST has the bio, which the user entity compares; the rendering is tested in internal/github/graphql"},
+	{"User.companyHTML", "GraphQL only: REST has the company, which the user entity compares; the rendering is tested in internal/github/graphql"},
+	{"User.pronouns", "GraphQL only: REST's public-user has no pronouns; tested in internal/github/graphql"},
+	{"User.isViewer", "GraphQL only: whether the user is the viewer; tested in internal/github/graphql"},
+	{"User.isEmployee", "GraphQL only: a documented constant, false; tested in internal/github/graphql"},
+	{"User.isBountyHunter", "GraphQL only: a documented constant, false; tested in internal/github/graphql"},
+	{"User.isCampusExpert", "GraphQL only: a documented constant, false; tested in internal/github/graphql"},
+	{"User.isDeveloperProgramMember", "GraphQL only: a documented constant, false; tested in internal/github/graphql"},
+	{"User.isGitHubStar", "GraphQL only: a documented constant, false; tested in internal/github/graphql"},
+	{"User.organization", "one of the user's organisations by login, as User.organizations, which the viewer organisations entity compares; tested in internal/github/graphql"},
+	{"User.repository", "the user's repository by name, as Query.repository, which the repository entity compares; tested in internal/github/graphql"},
+	{"User.organizationVerifiedDomainEmails", "GraphQL only: empty, no organisation on Free verifies a domain; tested in internal/github/graphql"},
+	{"User.canReceiveOrganizationEmailsWhenNotificationsRestricted", "GraphQL only: false, no verified domains; tested in internal/github/graphql"},
 	{"PullRequest.reactionGroups", "REST's counterpart is the reactions rollup of GET /issues/{n}, which the twin doesn't serve yet (backlog: rest-pull-request-extras); the comments' rollups are compared with GraphQL's reactions(content:) counts by the comment entities"},
 }
 

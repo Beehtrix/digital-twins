@@ -1691,8 +1691,34 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						break
 					}
 					switch elem[0] {
-					case 'm': // Prefix: "memberships/orgs"
+					case 'e': // Prefix: "emails"
+						origElem := elem
+						if l := len("emails"); len(elem) >= l && elem[0:l] == "emails" {
+							elem = elem[l:]
+						} else {
+							break
+						}
 
+						if len(elem) == 0 {
+							// Leaf node.
+							switch r.Method {
+							case "GET":
+								s.handleUsersListEmailsForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, notAllowedParams{
+									allowedMethods: "GET",
+									allowedHeaders: nil,
+									acceptPost:     "",
+									acceptPatch:    "",
+								})
+							}
+
+							return
+						}
+
+						elem = origElem
+					case 'm': // Prefix: "memberships/orgs"
+						origElem := elem
 						if l := len("memberships/orgs"); len(elem) >= l && elem[0:l] == "memberships/orgs" {
 							elem = elem[l:]
 						} else {
@@ -1753,8 +1779,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 						}
 
+						elem = origElem
 					case 'o': // Prefix: "orgs"
-
+						origElem := elem
 						if l := len("orgs"); len(elem) >= l && elem[0:l] == "orgs" {
 							elem = elem[l:]
 						} else {
@@ -1778,8 +1805,35 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							return
 						}
 
-					case 'r': // Prefix: "repos"
+						elem = origElem
+					case 'p': // Prefix: "public_emails"
+						origElem := elem
+						if l := len("public_emails"); len(elem) >= l && elem[0:l] == "public_emails" {
+							elem = elem[l:]
+						} else {
+							break
+						}
 
+						if len(elem) == 0 {
+							// Leaf node.
+							switch r.Method {
+							case "GET":
+								s.handleUsersListPublicEmailsForAuthenticatedUserRequest([0]string{}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, notAllowedParams{
+									allowedMethods: "GET",
+									allowedHeaders: nil,
+									acceptPost:     "",
+									acceptPatch:    "",
+								})
+							}
+
+							return
+						}
+
+						elem = origElem
+					case 'r': // Prefix: "repos"
+						origElem := elem
 						if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
 							elem = elem[l:]
 						} else {
@@ -1829,31 +1883,48 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 						}
 
+						elem = origElem
+					}
+					// Param: "account_id"
+					// Leaf parameter, slashes are prohibited
+					idx := strings.IndexByte(elem, '/')
+					if idx >= 0 {
+						break
+					}
+					args[0] = elem
+					elem = ""
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch r.Method {
+						case "GET":
+							s.handleUsersGetByIDRequest([1]string{
+								args[0],
+							}, elemIsEscaped, w, r)
+						default:
+							s.notAllowed(w, r, notAllowedParams{
+								allowedMethods: "GET",
+								allowedHeaders: nil,
+								acceptPost:     "",
+								acceptPatch:    "",
+							})
+						}
+
+						return
 					}
 
-				case 's': // Prefix: "s/"
+				case 's': // Prefix: "s"
 
-					if l := len("s/"); len(elem) >= l && elem[0:l] == "s/" {
+					if l := len("s"); len(elem) >= l && elem[0:l] == "s" {
 						elem = elem[l:]
 					} else {
 						break
 					}
 
-					// Param: "username"
-					// Match until "/"
-					idx := strings.IndexByte(elem, '/')
-					if idx < 0 {
-						idx = len(elem)
-					}
-					args[0] = elem[:idx]
-					elem = elem[idx:]
-
 					if len(elem) == 0 {
 						switch r.Method {
 						case "GET":
-							s.handleUsersGetByUsernameRequest([1]string{
-								args[0],
-							}, elemIsEscaped, w, r)
+							s.handleUsersListRequest([0]string{}, elemIsEscaped, w, r)
 						default:
 							s.notAllowed(w, r, notAllowedParams{
 								allowedMethods: "GET",
@@ -1874,62 +1945,126 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							break
 						}
 
+						// Param: "username"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[0] = elem[:idx]
+						elem = elem[idx:]
+
 						if len(elem) == 0 {
-							break
+							switch r.Method {
+							case "GET":
+								s.handleUsersGetByUsernameRequest([1]string{
+									args[0],
+								}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, notAllowedParams{
+									allowedMethods: "GET",
+									allowedHeaders: nil,
+									acceptPost:     "",
+									acceptPatch:    "",
+								})
+							}
+
+							return
 						}
 						switch elem[0] {
-						case 'o': // Prefix: "orgs"
+						case '/': // Prefix: "/"
 
-							if l := len("orgs"); len(elem) >= l && elem[0:l] == "orgs" {
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleOrgsListForUserRequest([1]string{
-										args[0],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-
-						case 'r': // Prefix: "repos"
-
-							if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
-								elem = elem[l:]
-							} else {
 								break
 							}
+							switch elem[0] {
+							case 'h': // Prefix: "hovercard"
 
-							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleReposListForUserRequest([1]string{
-										args[0],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
+								if l := len("hovercard"); len(elem) >= l && elem[0:l] == "hovercard" {
+									elem = elem[l:]
+								} else {
+									break
 								}
 
-								return
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleUsersGetContextForUserRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
+							case 'o': // Prefix: "orgs"
+
+								if l := len("orgs"); len(elem) >= l && elem[0:l] == "orgs" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleOrgsListForUserRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
+							case 'r': // Prefix: "repos"
+
+								if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleReposListForUserRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
 							}
 
 						}
@@ -3585,8 +3720,34 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						break
 					}
 					switch elem[0] {
-					case 'm': // Prefix: "memberships/orgs"
+					case 'e': // Prefix: "emails"
+						origElem := elem
+						if l := len("emails"); len(elem) >= l && elem[0:l] == "emails" {
+							elem = elem[l:]
+						} else {
+							break
+						}
 
+						if len(elem) == 0 {
+							// Leaf node.
+							switch method {
+							case "GET":
+								r.name = UsersListEmailsForAuthenticatedUserOperation
+								r.summary = "List email addresses for the authenticated user"
+								r.operationID = "users/list-emails-for-authenticated-user"
+								r.operationGroup = ""
+								r.pathPattern = "/user/emails"
+								r.args = args
+								r.count = 0
+								return r, true
+							default:
+								return
+							}
+						}
+
+						elem = origElem
+					case 'm': // Prefix: "memberships/orgs"
+						origElem := elem
 						if l := len("memberships/orgs"); len(elem) >= l && elem[0:l] == "memberships/orgs" {
 							elem = elem[l:]
 						} else {
@@ -3645,8 +3806,9 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 						}
 
+						elem = origElem
 					case 'o': // Prefix: "orgs"
-
+						origElem := elem
 						if l := len("orgs"); len(elem) >= l && elem[0:l] == "orgs" {
 							elem = elem[l:]
 						} else {
@@ -3670,8 +3832,35 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							}
 						}
 
-					case 'r': // Prefix: "repos"
+						elem = origElem
+					case 'p': // Prefix: "public_emails"
+						origElem := elem
+						if l := len("public_emails"); len(elem) >= l && elem[0:l] == "public_emails" {
+							elem = elem[l:]
+						} else {
+							break
+						}
 
+						if len(elem) == 0 {
+							// Leaf node.
+							switch method {
+							case "GET":
+								r.name = UsersListPublicEmailsForAuthenticatedUserOperation
+								r.summary = "List public email addresses for the authenticated user"
+								r.operationID = "users/list-public-emails-for-authenticated-user"
+								r.operationGroup = ""
+								r.pathPattern = "/user/public_emails"
+								r.args = args
+								r.count = 0
+								return r, true
+							default:
+								return
+							}
+						}
+
+						elem = origElem
+					case 'r': // Prefix: "repos"
+						origElem := elem
 						if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
 							elem = elem[l:]
 						} else {
@@ -3721,35 +3910,52 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 						}
 
+						elem = origElem
+					}
+					// Param: "account_id"
+					// Leaf parameter, slashes are prohibited
+					idx := strings.IndexByte(elem, '/')
+					if idx >= 0 {
+						break
+					}
+					args[0] = elem
+					elem = ""
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch method {
+						case "GET":
+							r.name = UsersGetByIDOperation
+							r.summary = "Get a user using their ID"
+							r.operationID = "users/get-by-id"
+							r.operationGroup = ""
+							r.pathPattern = "/user/{account_id}"
+							r.args = args
+							r.count = 1
+							return r, true
+						default:
+							return
+						}
 					}
 
-				case 's': // Prefix: "s/"
+				case 's': // Prefix: "s"
 
-					if l := len("s/"); len(elem) >= l && elem[0:l] == "s/" {
+					if l := len("s"); len(elem) >= l && elem[0:l] == "s" {
 						elem = elem[l:]
 					} else {
 						break
 					}
 
-					// Param: "username"
-					// Match until "/"
-					idx := strings.IndexByte(elem, '/')
-					if idx < 0 {
-						idx = len(elem)
-					}
-					args[0] = elem[:idx]
-					elem = elem[idx:]
-
 					if len(elem) == 0 {
 						switch method {
 						case "GET":
-							r.name = UsersGetByUsernameOperation
-							r.summary = "Get a user"
-							r.operationID = "users/get-by-username"
+							r.name = UsersListOperation
+							r.summary = "List users"
+							r.operationID = "users/list"
 							r.operationGroup = ""
-							r.pathPattern = "/users/{username}"
+							r.pathPattern = "/users"
 							r.args = args
-							r.count = 1
+							r.count = 0
 							return r, true
 						default:
 							return
@@ -3764,58 +3970,118 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							break
 						}
 
+						// Param: "username"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[0] = elem[:idx]
+						elem = elem[idx:]
+
 						if len(elem) == 0 {
-							break
+							switch method {
+							case "GET":
+								r.name = UsersGetByUsernameOperation
+								r.summary = "Get a user"
+								r.operationID = "users/get-by-username"
+								r.operationGroup = ""
+								r.pathPattern = "/users/{username}"
+								r.args = args
+								r.count = 1
+								return r, true
+							default:
+								return
+							}
 						}
 						switch elem[0] {
-						case 'o': // Prefix: "orgs"
+						case '/': // Prefix: "/"
 
-							if l := len("orgs"); len(elem) >= l && elem[0:l] == "orgs" {
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = OrgsListForUserOperation
-									r.summary = "List organizations for a user"
-									r.operationID = "orgs/list-for-user"
-									r.operationGroup = ""
-									r.pathPattern = "/users/{username}/orgs"
-									r.args = args
-									r.count = 1
-									return r, true
-								default:
-									return
-								}
-							}
-
-						case 'r': // Prefix: "repos"
-
-							if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
-								elem = elem[l:]
-							} else {
 								break
 							}
+							switch elem[0] {
+							case 'h': // Prefix: "hovercard"
 
-							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = ReposListForUserOperation
-									r.summary = "List repositories for a user"
-									r.operationID = "repos/list-for-user"
-									r.operationGroup = ""
-									r.pathPattern = "/users/{username}/repos"
-									r.args = args
-									r.count = 1
-									return r, true
-								default:
-									return
+								if l := len("hovercard"); len(elem) >= l && elem[0:l] == "hovercard" {
+									elem = elem[l:]
+								} else {
+									break
 								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = UsersGetContextForUserOperation
+										r.summary = "Get contextual information for a user"
+										r.operationID = "users/get-context-for-user"
+										r.operationGroup = ""
+										r.pathPattern = "/users/{username}/hovercard"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+
+							case 'o': // Prefix: "orgs"
+
+								if l := len("orgs"); len(elem) >= l && elem[0:l] == "orgs" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = OrgsListForUserOperation
+										r.summary = "List organizations for a user"
+										r.operationID = "orgs/list-for-user"
+										r.operationGroup = ""
+										r.pathPattern = "/users/{username}/orgs"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+
+							case 'r': // Prefix: "repos"
+
+								if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = ReposListForUserOperation
+										r.summary = "List repositories for a user"
+										r.operationID = "repos/list-for-user"
+										r.operationGroup = ""
+										r.pathPattern = "/users/{username}/repos"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+
 							}
 
 						}

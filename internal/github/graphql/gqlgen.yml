@@ -48,6 +48,18 @@ models:
       avatarUrl: { resolver: true }
       repositories: { resolver: true }
       organizations: { resolver: true }
+      company: { resolver: true }
+      companyHTML: { resolver: true }
+      bioHTML: { resolver: true }
+      websiteUrl: { resolver: true }
+      twitterUsername: { resolver: true }
+      pronouns: { resolver: true }
+      isHireable: { resolver: true }
+      isViewer: { resolver: true }
+      organization: { resolver: true }
+      repository: { resolver: true }
+      organizationVerifiedDomainEmails: { resolver: true }
+      canReceiveOrganizationEmailsWhenNotificationsRestricted: { resolver: true }
   Bot:
     fields:
       avatarUrl: { resolver: true }

@@ -1576,11 +1576,59 @@ func (UnimplementedUser) AvatarURL(ctx context.Context, obj *model.User, size *i
 	var zero string
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) BioHTML(ctx context.Context, obj *model.User) (string, error) {
+	var zero string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) CanReceiveOrganizationEmailsWhenNotificationsRestricted(ctx context.Context, obj *model.User, login string) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) Company(ctx context.Context, obj *model.User) (*string, error) {
+	var zero *string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) CompanyHTML(ctx context.Context, obj *model.User) (string, error) {
+	var zero string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) IsHireable(ctx context.Context, obj *model.User) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) IsViewer(ctx context.Context, obj *model.User) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) Organization(ctx context.Context, obj *model.User, login string) (*model.Organization, error) {
+	var zero *model.Organization
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) OrganizationVerifiedDomainEmails(ctx context.Context, obj *model.User, login string) ([]string, error) {
+	var zero []string
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) Organizations(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.OrganizationOrder) (*model.OrganizationConnection, error) {
 	var zero *model.OrganizationConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) Pronouns(ctx context.Context, obj *model.User) (*string, error) {
+	var zero *string
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) Repositories(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isArchived *bool, isFork *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
 	var zero *model.RepositoryConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) Repository(ctx context.Context, obj *model.User, followRenames *bool, name string) (*model.Repository, error) {
+	var zero *model.Repository
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) TwitterUsername(ctx context.Context, obj *model.User) (*string, error) {
+	var zero *string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) WebsiteURL(ctx context.Context, obj *model.User) (*string, error) {
+	var zero *string
 	return zero, notImplemented(ctx)
 }

@@ -27,7 +27,7 @@ The seed is generated, never edited by hand. `mise run gen` regenerates it (it r
 
 ## Organisation and repositories
 
-`acme` is a Free plan org (the plan numbers are believed), with the base permission `read`, two-factor authentication required, and members unable to create repositories, as in the test org. Every user has two-factor on (an authenticator app) but Bob, who uses SMS (`filter=2fa_insecure` lists him), and Frank and Erin, who have it off; those states are told last, so they don't move any other event's ID. `owen` created it, then the members joined, and `carol` was invited.
+`acme` is a Free plan org (the plan numbers are believed), with the base permission `read`, two-factor authentication required, and members unable to create repositories, as in the test org. Every user has two-factor on (an authenticator app) but Bob, who uses SMS (`filter=2fa_insecure` lists him), and Frank and Erin, who have it off; those states are told last, so they don't move any other event's ID. After them come the profiles (card 067), also last for the same reason: alice filled in everything (a bio, company Acme, Wellington, a blog, a Twitter username, pronouns, hireable, and a public primary address `alice@acme.test` with a second verified one), bob some of it (a bio, company, Auckland, not hireable, a private primary `bob@acme.test`), and frank a blog, a Twitter username, a private primary and an unverified old address. Everyone else's profile is empty, and every user has the derived noreply address. `owen` created it, then the members joined, and `carol` was invited.
 
 | Repository | Visibility | Permissions | Test org stand-in |
 | --- | --- | --- | --- |
