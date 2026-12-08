@@ -17,7 +17,7 @@ const (
 // deletes both repositories. GitHub gives each its default labels, as the
 // twin does.
 //
-// Left out: the twin has no issues but pull requests (backlog: issues-domain),
+// Left out: the twin has no issues but pull requests (card 089),
 // so issue #1 (04:04:45) is, and with it the labels' effect on it.
 func newRepos() []act {
 	return []act{

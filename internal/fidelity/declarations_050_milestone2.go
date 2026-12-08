@@ -11,7 +11,7 @@ package fidelity
 const causeM2 = "milestone 2 not implemented yet (card 050's captures; the implementing cards fix these)"
 
 func milestone2Declarations() []Declared {
-	const plain = "the twin has no plain issues, comments, labels or milestones of a repository created in the capture (backlog: issues-domain); the throwaway repository's reads and writes differ from GitHub's"
+	const plain = "the twin has no plain issues, comments, labels or milestones of a repository created in the capture (card 089); the throwaway repository's reads and writes differ from GitHub's"
 	return []Declared{
 		{Cause: causeM2, Reason: plain, Scenario: scIssuesGraphQL},
 		{Cause: causeM2, Reason: plain, Scenario: scIssuesREST},

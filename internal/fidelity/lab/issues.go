@@ -15,7 +15,7 @@ func dec3at(minute, second int) time.Time {
 // throwawayRepo is a public repository admin created with a README and no
 // wiki, gave bravo write on, and deleted: the lifecycle the issue captures
 // (card 050) run in. What the issues in it did is not told: the twin has no
-// plain issues (backlog: issues-domain), so reads of them are declared
+// plain issues (card 089), so reads of them are declared
 // (declarations_050_milestone2.go) until milestone 2 is implemented.
 func throwawayRepo(name, description string, created, collaborator, deleted time.Time) []act {
 	full := Org + "/" + name

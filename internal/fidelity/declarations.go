@@ -142,7 +142,7 @@ func pullDeclarations() []Declared {
 		// latestOpinionatedReviews read was newest first.
 		Declared{Cause: causeLatestOrder, Reason: "latestReviews twice put an older review first (review-decision 127 and 135), where its other reads and every latestOpinionatedReviews read were newest first by submission; the twin orders newest first (prproj.LatestReviews)",
 			Scenario: scReviewDecision, Steps: []int{127, 135}, Where: "body.data.repository.pullRequest.latestReviews.nodes*"},
-		Declared{Cause: causeMilestones, Reason: "the twin has no milestone_deleted event, so a milestone GitHub deleted (pr-bumps' cleanup) still exists in the lab world and milestone=1 is a 200, not GitHub's 422 (backlog: milestone-deletion-bumps)",
+		Declared{Cause: causeMilestones, Reason: "the twin has no milestone_deleted event, so a milestone GitHub deleted (pr-bumps' cleanup) still exists in the lab world and milestone=1 is a 200, not GitHub's 422 (card 095)",
 			Scenario: scIssues, Steps: []int{31}, Where: "status|body|header cache-control|header etag|header vary"},
 	)
 }

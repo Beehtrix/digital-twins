@@ -113,11 +113,11 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | GitHub's repository `size` (and an organisation's `disk_usage`) is its storage on disk, which the twin can't derive; the value is declared, its type compared (`repoDeclarations`), on the repository itself (its read, create, fork and update, `parent` and `source`), the repository lists and a pull request's `head.repo` and `base.repo` only: a file's, README's or blob's `size` is bytes, which the twin must match | [REST organisation](rest-organisation.md) (nothing to fix: no content-based rule gives it) |
 | A private repository's `temp_clone_token` is random on GitHub (`causeGitHubRandom`); the twin's is stable per viewer. Declared only where GitHub sent one (`GitHubSent`): a public repository's is `""`, which the twin must match | [REST organisation](rest-organisation.md) |
 | Review body edits | [review-body-edits](../tasks/done/027-graphql-pull-extras.md) |
-| Milestone deletion; milestoning bumps the milestone | [milestone-deletion-bumps](../tasks/backlog/milestone-deletion-bumps.md) |
+| Milestone deletion; milestoning bumps the milestone | card [095](../tasks/ready/095-labels-and-milestones.md) |
 | Asynchronous writes beyond the modelled delays: a force push's `pushed_at` read late, writes straddling a second; the lagging sort key | [consistency](consistency.md#evidence-and-what-isnt-modelled) |
 | GitHub's `mergeable` window after a push varies, and reads inside the second it flips | [consistency](consistency.md#the-push-lag-captured) (nothing to fix: the lab's 1 s fits the most reads) |
 | Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
-| Issues that aren't pull requests (`new-repos` reads issue #1) | [issues-domain](../tasks/backlog/issues-domain.md) |
+| Issues that aren't pull requests (`new-repos` reads issue #1) | card [089](../tasks/ready/089-issues-domain-shape.md) |
 | No teams, so a team can't be a requested reviewer (`graphql-shape`) | [teams-domain](../tasks/backlog/teams-domain.md) |
 | GitHub's first users (`mojombo`'s public repositories, gists, followers and following): the lab tells their profiles, not their histories | `declarations_049_milestone1.go` (nothing to fix: GitHub's world beyond the test org) |
 | GitHub's best-match order among equal search scores follows no rule (`org:ghtwin-lab` gives none of ID, name, created, pushed or size order); the items are compared in GitHub's order | `declarations_071_search.go`; [REST organisation](rest-organisation.md#search) (nothing to fix: no order to copy) |
