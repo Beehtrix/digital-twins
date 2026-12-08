@@ -935,6 +935,297 @@ func (s *Server) handleIssuesListLabelsForRepoRequest(args [2]string, argsEscape
 	}
 }
 
+// handleMetaGetRequest handles meta/get operation.
+//
+// Returns meta information about GitHub, including a list of GitHub's IP addresses. For more
+// information, see "[About GitHub's IP addresses]."
+//
+// The API's response also includes a list of GitHub's domain names, and the public keys used by GitHub
+// to sign commits made through the web UI.
+//
+// The values shown in the documentation's response are example values. You must always query the API
+// directly to get the latest values.
+//
+//	[!NOTE] This endpoint returns both IPv4 and IPv6 addresses. However, not all features support IPv6.
+//	You should refer to the specific documentation for each feature to determine if IPv6 is supported.
+//
+// GET /meta
+//
+// [About GitHub's IP addresses]: https://docs.github.com/articles/about-github-s-ip-addresses/
+func (s *Server) handleMetaGetRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err error
+	)
+
+	var rawBody []byte
+
+	var response MetaGetRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    MetaGetOperation,
+			OperationSummary: "Get GitHub meta information",
+			OperationID:      "meta/get",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = struct{}
+			Response = MetaGetRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.MetaGet(ctx)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.MetaGet(ctx)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeMetaGetResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleMetaGetAllVersionsRequest handles meta/get-all-versions operation.
+//
+// Get all supported GitHub API versions.
+//
+// GET /versions
+func (s *Server) handleMetaGetAllVersionsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err error
+	)
+
+	var rawBody []byte
+
+	var response MetaGetAllVersionsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    MetaGetAllVersionsOperation,
+			OperationSummary: "Get all API versions",
+			OperationID:      "meta/get-all-versions",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = struct{}
+			Response = MetaGetAllVersionsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.MetaGetAllVersions(ctx)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.MetaGetAllVersions(ctx)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeMetaGetAllVersionsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleMetaGetOctocatRequest handles meta/get-octocat operation.
+//
+// Get the octocat as ASCII art.
+//
+// GET /octocat
+func (s *Server) handleMetaGetOctocatRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: MetaGetOctocatOperation,
+			ID:   "meta/get-octocat",
+		}
+	)
+	params, err := decodeMetaGetOctocatParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response MetaGetOctocatOK
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    MetaGetOctocatOperation,
+			OperationSummary: "Get Octocat",
+			OperationID:      "meta/get-octocat",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "s",
+					In:   "query",
+				}: params.S,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = MetaGetOctocatParams
+			Response = MetaGetOctocatOK
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackMetaGetOctocatParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.MetaGetOctocat(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.MetaGetOctocat(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeMetaGetOctocatResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleMetaGetZenRequest handles meta/get-zen operation.
+//
+// Get a random sentence from the Zen of GitHub.
+//
+// GET /zen
+func (s *Server) handleMetaGetZenRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err error
+	)
+
+	var rawBody []byte
+
+	var response MetaGetZenOK
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    MetaGetZenOperation,
+			OperationSummary: "Get the Zen of GitHub",
+			OperationID:      "meta/get-zen",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = struct{}
+			Response = MetaGetZenOK
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.MetaGetZen(ctx)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.MetaGetZen(ctx)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeMetaGetZenResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleMetaRootRequest handles meta/root operation.
 //
 // Get Hypermedia links to resources accessible in GitHub's REST API.
@@ -3416,6 +3707,120 @@ func (s *Server) handlePullsListReviewsRequest(args [3]string, argsEscaped bool,
 	}
 
 	if err := encodePullsListReviewsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleRateLimitGetRequest handles rate-limit/get operation.
+//
+//	[!NOTE] Accessing this endpoint does not count against your REST API rate limit.
+//
+// Rate limit status reflects the applicable limits for the requester and resource category, not the
+// hostname used for the request. Requests authenticated as a user share the user's rate limit across
+// credentials. Requests without authentication use the requesting IP address. API requests routed
+// through either an API hostname or a web hostname can count against the same applicable limit.
+//
+// Some categories of endpoints have custom rate limits that are separate from the rate limit governing
+// the other REST API endpoints. For this reason, the API response categorizes your rate limit. Under
+// `resources`, you'll see objects relating to different categories:
+//
+//   - The `core` object provides your rate limit status for all non-search-related resources in the
+//     REST API.
+//
+//   - The `search` object provides your rate limit status for the REST API for searching (excluding
+//     code searches). For more information, see "[Search]."
+//
+//   - The `code_search` object provides your rate limit status for the REST API for searching code. For
+//     more information, see "[Search code]."
+//
+//   - The `graphql` object provides your rate limit status for the GraphQL API. For more information,
+//     see "[Resource limitations]."
+//
+//   - The `integration_manifest` object provides your rate limit status for the
+//     `POST /app-manifests/{code}/conversions` operation. For more information, see
+//     "[Creating a GitHub App from a manifest]."
+//
+//   - The `dependency_snapshots` object provides your rate limit status for submitting snapshots to the
+//     dependency graph. For more information, see "[Dependency graph]."
+//
+//   - The `dependency_sbom` object provides your rate limit status for requesting SBOMs from the
+//     dependency graph. For more information, see "[Dependency graph]."
+//
+//   - The `actions_runner_registration` object provides your rate limit status for registering
+//     self-hosted runners in GitHub Actions. For more information, see "[Self-hosted runners]."
+//
+//   - The `source_import` object is no longer in use for any API endpoints, and it will be removed in
+//     the next API version. For more information about API versions, see "[API Versions]."
+//
+//     [!NOTE] The `rate` object is closing down. If you're writing new API client code or updating
+//     existing code, you should use the `core` object instead of the `rate` object. The `core` object
+//     contains the same information that is present in the `rate` object.
+//
+// GET /rate_limit
+//
+// [Search]: https://docs.github.com/rest/search/search
+// [Search code]: https://docs.github.com/rest/search/search#search-code
+// [Resource limitations]: https://docs.github.com/graphql/overview/resource-limitations#rate-limit
+// [Creating a GitHub App from a manifest]: https://docs.github.com/apps/creating-github-apps/setting-up-a-github-app/creating-a-github-app-from-a-manifest#3-you-exchange-the-temporary-code-to-retrieve-the-app-configuration
+// [Dependency graph]: https://docs.github.com/rest/dependency-graph
+// [Self-hosted runners]: https://docs.github.com/rest/actions/self-hosted-runners
+// [API Versions]: https://docs.github.com/rest/about-the-rest-api/api-versions
+func (s *Server) handleRateLimitGetRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err error
+	)
+
+	var rawBody []byte
+
+	var response RateLimitGetRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    RateLimitGetOperation,
+			OperationSummary: "Get rate limit status for the authenticated user",
+			OperationID:      "rate-limit/get",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = struct{}
+			Response = RateLimitGetRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.RateLimitGet(ctx)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.RateLimitGet(ctx)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeRateLimitGetResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

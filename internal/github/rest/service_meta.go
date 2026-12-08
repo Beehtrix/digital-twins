@@ -2,7 +2,10 @@ package rest
 
 import (
 	"context"
+	_ "embed"
+	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/urls"
@@ -21,6 +24,127 @@ func (s *service) MetaRoot(ctx context.Context) (*oas.Root, error) {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// metaJSON is GET /meta's body: GitHub-wide constants (its SSH keys and
+// fingerprints, the address ranges of each service, its domains), pinned from
+// captures/20261203T131638Z-org-users/183-admin-GET-meta.json, which every
+// viewer and both versions answered byte for byte the same, anonymous
+// included. It is sent as recorded, in GitHub's key order (no dependabot,
+// which the description has, and no SHA256_DSA fingerprint), so it goes past
+// the generated encoder. The capture library redacts every IPv4 address
+// (docs/raw-captures.md), so each of GitHub's IPv4 ranges is the
+// documentation address 192.0.2.0 (RFC 5737, the description's own example)
+// with the range's prefix length: a capture with /meta exempt from that
+// redaction would pin the real ranges. The IPv6 ranges are GitHub's.
+//
+//go:embed meta.json
+var metaJSON string
+
+// MetaGet is GET /meta.
+func (s *service) MetaGet(ctx context.Context) (oas.MetaGetRes, error) {
+	x := exchangeFrom(ctx)
+	x.text = &textBody{contentType: jsonContentType, body: metaJSON}
+	return nil, errTextBody
+}
+
+// jsonContentType is the API's JSON Content-Type, for a body written past
+// the generated encoder.
+const jsonContentType = "application/json; charset=utf-8"
+
+// MetaGetAllVersions is GET /versions: the versions GitHub supports at the
+// simulated now, newest first (captured: org-users, ["2026-03-10",
+// "2022-11-28"] for every viewer). The clock is asked as selectVersion asks
+// it, so the read trace holds until a version is released or retired.
+func (s *service) MetaGetAllVersions(context.Context) (oas.MetaGetAllVersionsRes, error) {
+	var out oas.MetaGetAllVersionsOKApplicationJSON
+	for _, v := range supportedBefore(s.clock.Before) {
+		t, err := time.Parse(time.DateOnly, string(v))
+		if err != nil {
+			return nil, fmt.Errorf("%w: version %s: %w", ErrRepresentation, v, err)
+		}
+		out = append(out, t)
+	}
+	return &out, nil
+}
+
+// MetaGetZen is GET /zen: one of GitHub's design philosophies, picked at
+// random by GitHub and here by the twin's seeded source (twin.Draws), as
+// text/plain with no trailing newline and GitHub's spelling of the
+// Content-Type (captured: org-users).
+func (s *service) MetaGetZen(ctx context.Context) (oas.MetaGetZenOK, error) {
+	x := exchangeFrom(ctx)
+	x.text = &textBody{contentType: "text/plain;charset=utf-8", body: s.zen()}
+	return oas.MetaGetZenOK{}, errTextBody
+}
+
+// MetaGetOctocat is GET /octocat: the Octocat saying s, or a random zen
+// phrase without it (captured: org-users, without s; that s sets the words
+// is believed, from GitHub's description).
+func (s *service) MetaGetOctocat(ctx context.Context, params oas.MetaGetOctocatParams) (oas.MetaGetOctocatOK, error) {
+	x := exchangeFrom(ctx)
+	words, ok := params.S.Get()
+	if !ok {
+		words = s.zen()
+	}
+	x.text = &textBody{contentType: "application/octocat-stream", body: octocat(words)}
+	return oas.MetaGetOctocatOK{}, errTextBody
+}
+
+// zenPhrases is GitHub's zen phrases: every one recorded across the
+// captures' GET /zen and GET /octocat answers, and nothing else. GitHub has
+// more; a capture that meets a new one adds it here.
+func zenPhrases() []string {
+	return []string{
+		"Accessible for all.",
+		"Anything added dilutes everything else.",
+		"Avoid administrative distraction.",
+		"Half measures are as bad as nothing at all.",
+		"It's not fully shipped until it's fast.",
+		"Keep it logically awesome.",
+		"Mind your words, they are important.",
+		"Non-blocking is better than blocking.",
+		"Practicality beats purity.",
+		"Responsive is better than fast.",
+		"Speak like a human.",
+	}
+}
+
+func (s *service) zen() string {
+	phrases := zenPhrases()
+	return phrases[s.random.IntN(len(phrases))]
+}
+
+// octocatArt is the Octocat as GET /octocat draws it, below its speech
+// bubble's tail (captured: org-users). It is a file so that no linter
+// "fixes" its repeated words.
+//
+//go:embed octocat.txt
+var octocatArt string
+
+// octocat draws the Octocat with words in its speech bubble, which grows to
+// fit them on one line (captured: every recorded phrase; longer or
+// multi-line words are believed to draw the same way).
+func octocat(words string) string {
+	n := len([]rune(words))
+	var b strings.Builder
+	b.WriteString("\n")
+	b.WriteString("               MMM.           .MMM\n")
+	b.WriteString("               MMMMMMMMMMMMMMMMMMM\n")
+	b.WriteString("               MMMMMMMMMMMMMMMMMMM      " + strings.Repeat("_", n+2) + "\n")
+	b.WriteString("              MMMMMMMMMMMMMMMMMMMMM    |" + strings.Repeat(" ", n+2) + "|\n")
+	b.WriteString("             MMMMMMMMMMMMMMMMMMMMMMM   | " + words + " |\n")
+	b.WriteString("            MMMMMMMMMMMMMMMMMMMMMMMM   |_   " + strings.Repeat("_", max(0, n-2)) + "|\n")
+	b.WriteString(octocatArt)
+	return b.String()
+}
+
+// RateLimitGet is GET /rate_limit: the caller's budgets (rateLimitBody),
+// which the request itself doesn't spend.
+func (s *service) RateLimitGet(ctx context.Context) (oas.RateLimitGetRes, error) {
+	x := exchangeFrom(ctx)
+	x.text = &textBody{contentType: jsonContentType, body: rateLimitBody(x.meter, x.version)}
+	return nil, errTextBody
 }
 
 // rootTable is the API root's fields in GitHub's order, from the

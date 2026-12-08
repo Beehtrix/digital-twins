@@ -36,8 +36,8 @@ type accepted struct {
 const installationOnly = "apps/list-repos-accessible-to-installation"
 
 // parseAcceptedScopes reads accepted_scopes.txt, and fails unless it has
-// exactly one line for each implemented operation (operations.txt, and
-// GET /rate_limit, which the twin serves by hand) but the installation's.
+// exactly one line for each implemented operation (operations.txt) but the
+// installation's and the plain ones (plainOp), which send no OAuth headers.
 func parseAcceptedScopes(table, implementedTxt string) (map[string]accepted, error) {
 	out := map[string]accepted{}
 	for line := range strings.Lines(table) {
@@ -63,9 +63,9 @@ func parseAcceptedScopes(table, implementedTxt string) (map[string]accepted, err
 		}
 		out[op] = a
 	}
-	want := []string{rateLimitOp} // served by hand, not generated
+	var want []string
 	for line := range strings.Lines(implementedTxt) {
-		if op := strings.TrimSpace(line); op != "" && !strings.HasPrefix(op, "#") && op != installationOnly {
+		if op := strings.TrimSpace(line); op != "" && !strings.HasPrefix(op, "#") && op != installationOnly && !plainOp(op) {
 			want = append(want, op)
 		}
 	}

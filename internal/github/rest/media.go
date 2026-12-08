@@ -236,18 +236,20 @@ func writeMediaNotImplemented(w http.ResponseWriter, op operation, media string)
 	})
 }
 
-// textBody is a text representation an operation answers with.
+// textBody is a body an operation writes itself, past the generated
+// server's encoder: a pull request's diff or patch, GET /zen's and
+// GET /octocat's text, and the JSON of GET /rate_limit and GET /meta, whose
+// keys and order the generated types can't hold.
 type textBody struct {
-	contentType string
+	contentType string // the whole Content-Type header
 	body        string
 }
 
-// write sends it as GitHub does (observed on cli/cli's pull requests,
-// 2026-12-02, and the test org, card 042): the Accept's own media ranges as
-// Content-Type, in UTF-8; X-GitHub-Media-Type is the mediaWriter's. The
-// caching headers are added after, as for JSON (conditional.go).
+// write sends it with its Content-Type; X-GitHub-Media-Type is the
+// mediaWriter's. The caching headers are added after, as for JSON
+// (conditional.go).
 func (b *textBody) write(w http.ResponseWriter) {
-	w.Header().Set("Content-Type", b.contentType+"; charset=utf-8")
+	w.Header().Set("Content-Type", b.contentType)
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(b.body))
 }

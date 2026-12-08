@@ -300,8 +300,36 @@ func (n *normaliser) step(f CaptureFile, cause string) (Step, error) {
 	if err != nil {
 		return s, err
 	}
+	if s.Request.Path == "/meta" {
+		s.Response.Body = constants(body)
+		return s, nil
+	}
 	s.Response.Body, err = n.value("", body)
 	return s, err
+}
+
+// constants normalises GET /meta's body: GitHub-wide constants (keys, address
+// ranges, host names), whose digits are never IDs, though many spell one
+// ("pipelinesghubeus2", "2a0a:a440::/29" beside user 2). Only the capture
+// library's address redaction is replaced.
+func constants(v any) any {
+	switch v := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for k, e := range v {
+			out[k] = constants(e)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, e := range v {
+			out[i] = constants(e)
+		}
+		return out
+	case string:
+		return strings.ReplaceAll(v, "<client ip>", placeholder{class: clsIP}.String())
+	}
+	return v
 }
 
 // isWrite says whether a request changes GitHub: any method but GET, or a

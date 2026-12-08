@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/budget"
 )
 
 // ErrProblem is what an operation returns after describing its error response
@@ -47,6 +48,8 @@ type exchange struct {
 	media     string
 	mediaType string // the Accept's media ranges, a text representation's Content-Type
 	text      *textBody
+	// meter is the caller's budgets, which GET /rate_limit reports.
+	meter *budget.Meter
 }
 
 type problem struct {

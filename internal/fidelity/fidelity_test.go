@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -315,5 +316,15 @@ func TestSkipSteps(t *testing.T) {
 	}
 	if len(rec.Steps) != 2 || rec.Steps[0].N != 2 || rec.Steps[1].N != 3 {
 		t.Errorf("left %+v", rec.Steps)
+	}
+}
+
+// GET /meta's constants keep their digits: none is an ID, though 2 is one
+// elsewhere in the capture.
+func TestMetaConstantsKeepTheirDigits(t *testing.T) {
+	got := constants(map[string]any{"actions": []any{"<client ip>/28", "2a0a:a440::/29", "pipelinesghubeus2.actions.githubusercontent.com"}})
+	want := map[string]any{"actions": []any{"{{ip}}/28", "2a0a:a440::/29", "pipelinesghubeus2.actions.githubusercontent.com"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }

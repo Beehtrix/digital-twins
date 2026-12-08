@@ -16,11 +16,16 @@ import (
 
 // restUnmatched are served operations no entity compares, and why.
 var restUnmatched = []reasoned{
+	{"meta/get", "a pinned constant (TestMetaIsPinnedFromTheCapture in internal/github/rest); GraphQL's Query.meta is not implemented"},
+	{"meta/get-all-versions", "REST only: API versions from the clock, tested by TestVersions in internal/github/rest"},
+	{"meta/get-octocat", "REST only: plain text with a random phrase, tested by TestOctocat in internal/github/rest"},
+	{"meta/get-zen", "REST only: plain text with a random phrase, tested by TestZen in internal/github/rest"},
 	{"meta/root", "REST only: GET / is URL templates, no entity; GraphQL has no API root (TestAPIRoot in internal/github/rest)"},
 	{"pulls/check-if-merged", "a status only (204 once merged, else 404), checked against the pull request's merged by TestCheckIfMerged in internal/github/rest"},
 	{"repos/check-collaborator", "a status with no body (204 or 404); it reads the collaborators the collaborators entity compares, by login (TestCheckCollaborator)"},
 	{"repos/list-invitations", "GraphQL serves no repository invitations (card 036)"},
 	{"repos/list-invitations-for-authenticated-user", "GraphQL serves no repository invitations (card 036)"},
+	{"rate-limit/get", "compared with Query.rateLimit by TestRateLimitAgrees"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.

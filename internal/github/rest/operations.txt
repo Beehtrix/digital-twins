@@ -5,8 +5,16 @@
 # Add an operation here when a card starts implementing it, then run
 # `mise run gen`. See docs/rest-codegen.md.
 
-# The API root (card 040)
+# The API root (card 040), and the rest of meta (card 064)
 meta/root
+meta/get
+meta/get-octocat
+meta/get-all-versions
+meta/get-zen
+
+# GET /rate_limit (card 064): its body is written by hand (conditional.go),
+# through the generated operation
+rate-limit/get
 
 # Actors
 users/get-authenticated

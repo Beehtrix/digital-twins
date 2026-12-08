@@ -74,14 +74,19 @@ func selectVersion(header string, before func(time.Time) bool) (Version, error) 
 
 // supportedVersions lists the versions GitHub supports at now, most recent
 // first.
-func supportedVersions(now time.Time) []Version {
+func supportedVersions(now time.Time) []Version { return supportedBefore(now.Before) }
+
+// supportedBefore is supportedVersions asked as selectVersion asks: before(t)
+// says whether now is before t, so a read trace records the questions, not
+// the moment.
+func supportedBefore(before func(time.Time) bool) []Version {
 	rs := releases()
 	var out []Version
 	for i, r := range slices.Backward(rs) {
-		if now.Before(r.released) {
+		if before(r.released) {
 			continue
 		}
-		if i+1 < len(rs) && !now.Before(rs[i+1].released.AddDate(supportYears, 0, 0)) {
+		if i+1 < len(rs) && !before(rs[i+1].released.AddDate(supportYears, 0, 0)) {
 			continue
 		}
 		out = append(out, r.version)

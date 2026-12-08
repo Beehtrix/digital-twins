@@ -33,6 +33,14 @@ type IssuesListLabelsForRepoRes interface {
 	issuesListLabelsForRepoRes()
 }
 
+type MetaGetAllVersionsRes interface {
+	metaGetAllVersionsRes()
+}
+
+type MetaGetRes interface {
+	metaGetRes()
+}
+
 type OrgsCheckMembershipForUserRes interface {
 	orgsCheckMembershipForUserRes()
 }
@@ -95,6 +103,10 @@ type PullsListFilesRes interface {
 
 type PullsListRes interface {
 	pullsListRes()
+}
+
+type RateLimitGetRes interface {
+	rateLimitGetRes()
 }
 
 type ReactionsListForIssueCommentRes interface {

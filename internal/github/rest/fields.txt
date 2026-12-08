@@ -119,3 +119,17 @@ pull-request-review-request: users teams
 # (or, for current_user_authorizations_html_url, GitHub's web origin), so all
 # are served. authorizations_url and hub_url are 2022-11-28 only.
 root: current_user_url current_user_authorizations_html_url authorizations_url code_search_url commit_search_url emails_url emojis_url events_url feeds_url followers_url following_url gists_url hub_url issue_search_url issues_url keys_url label_search_url notifications_url organization_url organization_repositories_url organization_teams_url public_gists_url rate_limit_url repository_url repository_search_url current_user_repositories_url starred_url starred_gists_url topic_search_url user_url user_organizations_url user_repositories_url user_search_url
+
+# GET /meta (meta/get): GitHub-wide constants, served as recorded (card 064,
+# meta.json). dependabot is in the description but GitHub doesn't send it.
+api-overview: verifiable_password_authentication ssh_key_fingerprints ssh_keys hooks github_enterprise_importer web shared_ingress api git packages pages importer actions actions_macos codespaces copilot commit_signing_keys domains
+api-overview.ssh_key_fingerprints: SHA256_RSA SHA256_ECDSA SHA256_ED25519
+api-overview.domains: website codespaces copilot packages actions actions_inbound artifact_attestations
+api-overview.domains.actions_inbound: full_domains wildcard_domains
+api-overview.domains.artifact_attestations: trust_domain services
+
+# GET /rate_limit (rate-limit/get): the body is written by hand from the
+# caller's budgets (conditional.go), so these only shape the generated type.
+rate-limit-overview: resources rate
+rate-limit-overview.resources: core graphql search code_search source_import integration_manifest actions_runner_registration scim dependency_snapshots dependency_sbom code_scanning_autofix copilot_usage_records
+rate-limit: limit remaining reset used

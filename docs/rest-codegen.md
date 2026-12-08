@@ -61,6 +61,20 @@ Key order is kept from GitHub's description, so the generated types list fields 
 
 A few properties GitHub sends aren't in its pinned description: `archived_at` on the labels inside an issue or a pull request (the label component has it), and `secret_scanning_validity_checks_enabled` on an owner's organisation. [`overlay.txt`](../internal/github/rest/overlay.txt) adds each to every version's description as `gen` loads it, before anything else reads it, with its schema and the property it follows, and cites the captures that show it. `fields.txt` then lists it like any other. `gen` fails if GitHub's description already has the property, so an entry can't outlive the gap (card 063).
 
+## Bodies written past the encoder
+
+Every implemented operation goes through ogen, which routes it, parses its parameters and calls its handler. A few bodies can't come from ogen's encoder, so the handler puts the body on the exchange and returns `errTextBody`, and the error handler writes it as given (`textBody` in `media.go`) (card 064):
+
+| Operation | Why not the encoder |
+| --- | --- |
+| A pull request's `diff` and `patch` | text in a media type the description doesn't list |
+| `GET /zen` (`meta/get-zen`) | ogen's encoder writes `text/plain; charset=utf-8`; GitHub sends `text/plain;charset=utf-8` |
+| `GET /octocat` (`meta/get-octocat`) | ogen's encoder would serve it, but it shares `/zen`'s path, which keeps the two plain-text operations' headers in one place |
+| `GET /meta` (`meta/get`) | a pinned constant, sent byte for byte in GitHub's key order (`meta.json`); the test checks it fits `api-overview` |
+| `GET /rate_limit` (`rate-limit/get`) | GitHub's body has resources the description lacks, in its own order ([rate limits](rate-limits.md)) |
+
+`GET /zen` and `GET /octocat` are text from outside the API's conventions: no `X-GitHub-Media-Type`, no OAuth headers, no ETag or cache headers (captured: org-users). `GET /octocat` spends nothing and reports a budget with nothing used. The zen phrases are every one recorded across the captures, drawn from the twin's seeded source (`twin.Draws`, which marks the read trace incomplete); GitHub's own pick is a declared nothing-to-fix divergence (`causeGitHubRandom`).
+
 ## Routing
 
 GitHub's behaviour, observed 2026-11-29, that the twin copies:

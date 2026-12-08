@@ -4,6 +4,7 @@ package oas
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/go-faster/errors"
 	"github.com/ogen-go/ogen/validate"
@@ -541,6 +542,14 @@ func (s *IssuesListLabelsForRepoOKHeaders) Validate() error {
 	}
 	if len(failures) > 0 {
 		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s MetaGetAllVersionsOKApplicationJSON) Validate() error {
+	alias := ([]time.Time)(s)
+	if alias == nil {
+		return errors.New("nil is invalid value")
 	}
 	return nil
 }

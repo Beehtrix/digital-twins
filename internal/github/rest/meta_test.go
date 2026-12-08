@@ -1,11 +1,21 @@
 package rest
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/go-faster/jx"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
 
@@ -93,12 +103,188 @@ func TestAPIRootErrors(t *testing.T) {
 	}
 
 	// Rooted at -api-url like every other API URL.
-	h, err := New(f.tw.Clock(), f.h.authn, f.h.meters, f.tw.Reader(), f.tw.Pulls(), "https://ghe.example/api/v3")
+	h, err := New(f.tw.Clock(), f.tw.Draws(), f.h.authn, f.h.meters, f.tw.Reader(), f.tw.Pulls(), "https://ghe.example/api/v3")
 	if err != nil {
 		t.Fatal(err)
 	}
 	g := &fixture{t: t, tw: f.tw, h: h}
 	if r := g.get("alice", "/"); !strings.HasPrefix(r.Raw, `{"current_user_url":"https://ghe.example/api/v3/user",`) {
 		t.Errorf("-api-url: %s", r.Raw)
+	}
+}
+
+// GET /meta is the capture's body for every viewer and version (captured:
+// org-users), and fits GitHub's schema.
+func TestMeta(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	for _, tc := range []struct{ viewer, version string }{
+		{world.Alice, ""}, {"", ""}, {world.AppBot, ""}, {world.Alice, "2026-03-10"}, {"", "2026-03-10"},
+	} {
+		r := f.get(tc.viewer, "/meta", "X-GitHub-Api-Version", tc.version)
+		if r.Status != http.StatusOK || r.Raw != metaJSON {
+			t.Errorf("%q %s: status %d, body %.80s", tc.viewer, tc.version, r.Status, r.Raw)
+		}
+		if got := header(r, "Content-Type"); got != jsonContentType {
+			t.Errorf("%q: Content-Type %s", tc.viewer, got)
+		}
+		if header(r, "ETag") == "<none>" || header(r, "X-Github-Media-Type") != "github.v3; format=json" {
+			t.Errorf("%q: ETag %s, media type %s", tc.viewer, header(r, "ETag"), header(r, "X-Github-Media-Type"))
+		}
+	}
+	if got := header(f.get(world.Alice, "/meta"), "X-Accepted-OAuth-Scopes"); got != "" {
+		t.Errorf("X-Accepted-OAuth-Scopes %q", got)
+	}
+	var o oas.APIOverview
+	if err := o.Decode(jx.DecodeStr(metaJSON)); err != nil {
+		t.Errorf("meta.json doesn't fit api-overview: %v", err)
+	}
+}
+
+// meta.json is the capture's body as GitHub sent it, in its key order, but
+// for the capture library's IPv4 redaction (service_meta.go).
+func TestMetaIsPinnedFromTheCapture(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile("../../../captures/20261203T131638Z-org-users/183-admin-GET-meta.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var exchange struct {
+		Response struct {
+			Body json.RawMessage `json:"body"`
+		} `json:"response"`
+	}
+	if err := json.Unmarshal(raw, &exchange); err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if err := json.Compact(&b, exchange.Response.Body); err != nil {
+		t.Fatal(err)
+	}
+	if want := strings.ReplaceAll(b.String(), "<client ip>", "192.0.2.0"); metaJSON != want {
+		t.Errorf("meta.json differs from the capture: %d bytes, want %d", len(metaJSON), len(want))
+	}
+}
+
+func TestVersions(t *testing.T) {
+	t.Parallel()
+	f := newBase(t)
+	r := f.get(world.Alice, "/versions")
+	if r.Status != http.StatusOK || r.Raw != `["2026-03-10","2022-11-28"]` {
+		t.Errorf("status %d, body %s", r.Status, r.Raw)
+	}
+	if header(r, "ETag") == "<none>" || header(r, "Cache-Control") != cachePrivate {
+		t.Errorf("caching: ETag %s, Cache-Control %s", header(r, "ETag"), header(r, "Cache-Control"))
+	}
+}
+
+// GET /zen and GET /octocat are text with none of the API's JSON headers
+// (captured: org-users).
+func TestPlainTextHeaders(t *testing.T) {
+	t.Parallel()
+	f := newMetered(t)
+	for _, tc := range []struct{ viewer, path, contentType string }{
+		{world.Alice, "/zen", "text/plain;charset=utf-8"},
+		{"", "/zen", "text/plain;charset=utf-8"},
+		{world.Alice, "/octocat", "application/octocat-stream"},
+		{"", "/octocat", "application/octocat-stream"},
+	} {
+		r := f.get(tc.viewer, tc.path, "Accept", "application/vnd.github+json")
+		if r.Status != http.StatusOK || header(r, "Content-Type") != tc.contentType {
+			t.Errorf("%q %s: status %d, Content-Type %s", tc.viewer, tc.path, r.Status, header(r, "Content-Type"))
+		}
+		for _, name := range []string{"X-Github-Media-Type", "X-OAuth-Scopes", "X-Accepted-OAuth-Scopes", "ETag", "Cache-Control", omittedHeader} {
+			if got := header(r, name); got != "<none>" {
+				t.Errorf("%q %s: %s %q", tc.viewer, tc.path, name, got)
+			}
+		}
+		if got := header(r, "Vary"); got != varyEncoding {
+			t.Errorf("%q %s: Vary %q", tc.viewer, tc.path, got)
+		}
+		if got, anon := header(r, "Accept-Ranges"), tc.viewer == ""; (got == "bytes") != anon {
+			t.Errorf("%q %s: Accept-Ranges %q", tc.viewer, tc.path, got)
+		}
+	}
+}
+
+// GET /zen is a recorded phrase from the seeded source, and costs one.
+func TestZen(t *testing.T) {
+	t.Parallel()
+	draw := func() []string {
+		f := newMetered(t)
+		got := make([]string, 0, 20)
+		for i := range 20 {
+			r := f.get(world.Alice, "/zen")
+			if !slices.Contains(zenPhrases(), r.Raw) {
+				t.Errorf("not a recorded phrase: %q", r.Raw)
+			}
+			if used := header(r, "X-Ratelimit-Used"); used != strconv.Itoa(i+1) {
+				t.Errorf("call %d: used %s", i+1, used)
+			}
+			got = append(got, r.Raw)
+		}
+		return got
+	}
+	first, second := draw(), draw()
+	if !slices.Equal(first, second) {
+		t.Errorf("the same seed drew differently:\n%q\n%q", first, second)
+	}
+	if len(slices.Compact(slices.Sorted(slices.Values(first)))) < 2 {
+		t.Errorf("twenty draws, one phrase: %q", first)
+	}
+}
+
+// The Octocat is drawn as GitHub draws it for every phrase recorded.
+func TestOctocatArt(t *testing.T) {
+	t.Parallel()
+	files, err := filepath.Glob("../../../captures/*/*-GET-octocat.json")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no captures: %v", err)
+	}
+	for _, file := range files {
+		raw, err := os.ReadFile(file) //nolint:gosec // a capture the glob found in the repository
+		if err != nil {
+			t.Fatal(err)
+		}
+		var exchange struct {
+			Response struct {
+				Body string `json:"body"`
+			} `json:"response"`
+		}
+		if err := json.Unmarshal(raw, &exchange); err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(exchange.Response.Body, "\n")
+		if len(lines) < 6 {
+			t.Fatalf("%s: %q", file, exchange.Response.Body)
+		}
+		words := strings.TrimSuffix(strings.SplitN(lines[5], "| ", 2)[1], " |")
+		if !slices.Contains(zenPhrases(), words) {
+			t.Errorf("%s: %q isn't in zenPhrases", file, words)
+		}
+		if got := octocat(words); got != exchange.Response.Body {
+			t.Errorf("%s:\n%s\nwant\n%s", file, got, exchange.Response.Body)
+		}
+	}
+}
+
+// GET /octocat says s, spends nothing, and reports a budget with nothing
+// used (captured: org-users).
+func TestOctocat(t *testing.T) {
+	t.Parallel()
+	f := newMetered(t)
+	f.get(world.Alice, "/zen")
+	r := f.get(world.Alice, "/octocat?s=Hello%2C+twin")
+	if r.Status != http.StatusOK || r.Raw != octocat("Hello, twin") || !strings.Contains(r.Raw, "| Hello, twin |") {
+		t.Errorf("status %d, body\n%s", r.Status, r.Raw)
+	}
+	reset := strconv.FormatInt(f.tw.Clock().Now().Add(time.Hour).Unix(), 10)
+	for name, want := range map[string]string{"Limit": "5000", "Used": "0", "Remaining": "5000", "Resource": "core", "Reset": reset} {
+		if got := header(r, "X-Ratelimit-"+name); got != want {
+			t.Errorf("X-RateLimit-%s %s, want %s", name, got, want)
+		}
+	}
+	if used := header(f.get(world.Alice, "/zen"), "X-Ratelimit-Used"); used != "2" {
+		t.Errorf("after GET /octocat, used %s, want 2", used)
 	}
 }

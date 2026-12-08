@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
 )
@@ -58,6 +59,12 @@ func frontOf(f edge.Front) (front, bool) {
 		// The API's own front: the constants on every response it answers.
 		return front{server: "github.com", xss: "0", csp: cspNone, expose: exposeHeaders, hsts: true, vary: true}, false
 	}
+}
+
+// notAPIText reports whether a Content-Type is text from outside the API's
+// media types: text/plain or the Octocat's stream.
+func notAPIText(contentType string) bool {
+	return strings.HasPrefix(contentType, "text/plain") || strings.HasPrefix(contentType, "application/octocat-stream")
 }
 
 // Vary, as GitHub sends it: a successful REST read varies on who asks; the
@@ -120,6 +127,9 @@ func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, n i
 		// A redirect (a non-member's 302 to public_members) is an empty
 		// text/html body with no media type (captured).
 		set("Content-Type", "text/html;charset=utf-8")
+	case notAPIText(h.Get("Content-Type")):
+		// GET /zen's and GET /octocat's text, which the API sends without a
+		// media type (captured: org-users); a diff or patch has its own.
 	case status != http.StatusNotModified || h.Get("Content-Type") != "":
 		// A token's 304 has no body to type; an anonymous one, from
 		// GitHub's cache, keeps the cached response's types (observed).

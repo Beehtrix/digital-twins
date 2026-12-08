@@ -13,6 +13,1114 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
+// Encode implements json.Marshaler.
+func (s *APIOverview) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *APIOverview) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("verifiable_password_authentication")
+		e.Bool(s.VerifiablePasswordAuthentication)
+	}
+	{
+		if s.SSHKeyFingerprints.Set {
+			e.FieldStart("ssh_key_fingerprints")
+			s.SSHKeyFingerprints.Encode(e)
+		}
+	}
+	{
+		if s.SSHKeys != nil {
+			e.FieldStart("ssh_keys")
+			e.ArrStart()
+			for _, elem := range s.SSHKeys {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Hooks != nil {
+			e.FieldStart("hooks")
+			e.ArrStart()
+			for _, elem := range s.Hooks {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.GithubEnterpriseImporter != nil {
+			e.FieldStart("github_enterprise_importer")
+			e.ArrStart()
+			for _, elem := range s.GithubEnterpriseImporter {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Web != nil {
+			e.FieldStart("web")
+			e.ArrStart()
+			for _, elem := range s.Web {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.SharedIngress != nil {
+			e.FieldStart("shared_ingress")
+			e.ArrStart()
+			for _, elem := range s.SharedIngress {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.API != nil {
+			e.FieldStart("api")
+			e.ArrStart()
+			for _, elem := range s.API {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Git != nil {
+			e.FieldStart("git")
+			e.ArrStart()
+			for _, elem := range s.Git {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Packages != nil {
+			e.FieldStart("packages")
+			e.ArrStart()
+			for _, elem := range s.Packages {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Pages != nil {
+			e.FieldStart("pages")
+			e.ArrStart()
+			for _, elem := range s.Pages {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Importer != nil {
+			e.FieldStart("importer")
+			e.ArrStart()
+			for _, elem := range s.Importer {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Actions != nil {
+			e.FieldStart("actions")
+			e.ArrStart()
+			for _, elem := range s.Actions {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.ActionsMacos != nil {
+			e.FieldStart("actions_macos")
+			e.ArrStart()
+			for _, elem := range s.ActionsMacos {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Codespaces != nil {
+			e.FieldStart("codespaces")
+			e.ArrStart()
+			for _, elem := range s.Codespaces {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Copilot != nil {
+			e.FieldStart("copilot")
+			e.ArrStart()
+			for _, elem := range s.Copilot {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.CommitSigningKeys != nil {
+			e.FieldStart("commit_signing_keys")
+			e.ArrStart()
+			for _, elem := range s.CommitSigningKeys {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Domains.Set {
+			e.FieldStart("domains")
+			s.Domains.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfAPIOverview = [18]string{
+	0:  "verifiable_password_authentication",
+	1:  "ssh_key_fingerprints",
+	2:  "ssh_keys",
+	3:  "hooks",
+	4:  "github_enterprise_importer",
+	5:  "web",
+	6:  "shared_ingress",
+	7:  "api",
+	8:  "git",
+	9:  "packages",
+	10: "pages",
+	11: "importer",
+	12: "actions",
+	13: "actions_macos",
+	14: "codespaces",
+	15: "copilot",
+	16: "commit_signing_keys",
+	17: "domains",
+}
+
+// Decode decodes APIOverview from json.
+func (s *APIOverview) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode APIOverview to nil")
+	}
+	var requiredBitSet [3]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "verifiable_password_authentication":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Bool()
+				s.VerifiablePasswordAuthentication = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"verifiable_password_authentication\"")
+			}
+		case "ssh_key_fingerprints":
+			if err := func() error {
+				s.SSHKeyFingerprints.Reset()
+				if err := s.SSHKeyFingerprints.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ssh_key_fingerprints\"")
+			}
+		case "ssh_keys":
+			if err := func() error {
+				s.SSHKeys = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.SSHKeys = append(s.SSHKeys, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ssh_keys\"")
+			}
+		case "hooks":
+			if err := func() error {
+				s.Hooks = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Hooks = append(s.Hooks, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"hooks\"")
+			}
+		case "github_enterprise_importer":
+			if err := func() error {
+				s.GithubEnterpriseImporter = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.GithubEnterpriseImporter = append(s.GithubEnterpriseImporter, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"github_enterprise_importer\"")
+			}
+		case "web":
+			if err := func() error {
+				s.Web = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Web = append(s.Web, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"web\"")
+			}
+		case "shared_ingress":
+			if err := func() error {
+				s.SharedIngress = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.SharedIngress = append(s.SharedIngress, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"shared_ingress\"")
+			}
+		case "api":
+			if err := func() error {
+				s.API = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.API = append(s.API, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"api\"")
+			}
+		case "git":
+			if err := func() error {
+				s.Git = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Git = append(s.Git, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"git\"")
+			}
+		case "packages":
+			if err := func() error {
+				s.Packages = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Packages = append(s.Packages, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"packages\"")
+			}
+		case "pages":
+			if err := func() error {
+				s.Pages = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Pages = append(s.Pages, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"pages\"")
+			}
+		case "importer":
+			if err := func() error {
+				s.Importer = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Importer = append(s.Importer, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"importer\"")
+			}
+		case "actions":
+			if err := func() error {
+				s.Actions = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Actions = append(s.Actions, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"actions\"")
+			}
+		case "actions_macos":
+			if err := func() error {
+				s.ActionsMacos = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.ActionsMacos = append(s.ActionsMacos, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"actions_macos\"")
+			}
+		case "codespaces":
+			if err := func() error {
+				s.Codespaces = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Codespaces = append(s.Codespaces, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"codespaces\"")
+			}
+		case "copilot":
+			if err := func() error {
+				s.Copilot = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Copilot = append(s.Copilot, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"copilot\"")
+			}
+		case "commit_signing_keys":
+			if err := func() error {
+				s.CommitSigningKeys = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.CommitSigningKeys = append(s.CommitSigningKeys, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"commit_signing_keys\"")
+			}
+		case "domains":
+			if err := func() error {
+				s.Domains.Reset()
+				if err := s.Domains.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"domains\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode APIOverview")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [3]uint8{
+		0b00000001,
+		0b00000000,
+		0b00000000,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfAPIOverview) {
+					name = jsonFieldsNameOfAPIOverview[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *APIOverview) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *APIOverview) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *APIOverviewDomains) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *APIOverviewDomains) encodeFields(e *jx.Encoder) {
+	{
+		if s.Website != nil {
+			e.FieldStart("website")
+			e.ArrStart()
+			for _, elem := range s.Website {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Codespaces != nil {
+			e.FieldStart("codespaces")
+			e.ArrStart()
+			for _, elem := range s.Codespaces {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Copilot != nil {
+			e.FieldStart("copilot")
+			e.ArrStart()
+			for _, elem := range s.Copilot {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Packages != nil {
+			e.FieldStart("packages")
+			e.ArrStart()
+			for _, elem := range s.Packages {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Actions != nil {
+			e.FieldStart("actions")
+			e.ArrStart()
+			for _, elem := range s.Actions {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.ActionsInbound.Set {
+			e.FieldStart("actions_inbound")
+			s.ActionsInbound.Encode(e)
+		}
+	}
+	{
+		if s.ArtifactAttestations.Set {
+			e.FieldStart("artifact_attestations")
+			s.ArtifactAttestations.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfAPIOverviewDomains = [7]string{
+	0: "website",
+	1: "codespaces",
+	2: "copilot",
+	3: "packages",
+	4: "actions",
+	5: "actions_inbound",
+	6: "artifact_attestations",
+}
+
+// Decode decodes APIOverviewDomains from json.
+func (s *APIOverviewDomains) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode APIOverviewDomains to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "website":
+			if err := func() error {
+				s.Website = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Website = append(s.Website, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"website\"")
+			}
+		case "codespaces":
+			if err := func() error {
+				s.Codespaces = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Codespaces = append(s.Codespaces, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"codespaces\"")
+			}
+		case "copilot":
+			if err := func() error {
+				s.Copilot = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Copilot = append(s.Copilot, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"copilot\"")
+			}
+		case "packages":
+			if err := func() error {
+				s.Packages = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Packages = append(s.Packages, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"packages\"")
+			}
+		case "actions":
+			if err := func() error {
+				s.Actions = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Actions = append(s.Actions, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"actions\"")
+			}
+		case "actions_inbound":
+			if err := func() error {
+				s.ActionsInbound.Reset()
+				if err := s.ActionsInbound.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"actions_inbound\"")
+			}
+		case "artifact_attestations":
+			if err := func() error {
+				s.ArtifactAttestations.Reset()
+				if err := s.ArtifactAttestations.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"artifact_attestations\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode APIOverviewDomains")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *APIOverviewDomains) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *APIOverviewDomains) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *APIOverviewDomainsActionsInbound) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *APIOverviewDomainsActionsInbound) encodeFields(e *jx.Encoder) {
+	{
+		if s.FullDomains != nil {
+			e.FieldStart("full_domains")
+			e.ArrStart()
+			for _, elem := range s.FullDomains {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.WildcardDomains != nil {
+			e.FieldStart("wildcard_domains")
+			e.ArrStart()
+			for _, elem := range s.WildcardDomains {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+}
+
+var jsonFieldsNameOfAPIOverviewDomainsActionsInbound = [2]string{
+	0: "full_domains",
+	1: "wildcard_domains",
+}
+
+// Decode decodes APIOverviewDomainsActionsInbound from json.
+func (s *APIOverviewDomainsActionsInbound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode APIOverviewDomainsActionsInbound to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "full_domains":
+			if err := func() error {
+				s.FullDomains = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.FullDomains = append(s.FullDomains, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"full_domains\"")
+			}
+		case "wildcard_domains":
+			if err := func() error {
+				s.WildcardDomains = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.WildcardDomains = append(s.WildcardDomains, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"wildcard_domains\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode APIOverviewDomainsActionsInbound")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *APIOverviewDomainsActionsInbound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *APIOverviewDomainsActionsInbound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *APIOverviewDomainsArtifactAttestations) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *APIOverviewDomainsArtifactAttestations) encodeFields(e *jx.Encoder) {
+	{
+		if s.TrustDomain.Set {
+			e.FieldStart("trust_domain")
+			s.TrustDomain.Encode(e)
+		}
+	}
+	{
+		if s.Services != nil {
+			e.FieldStart("services")
+			e.ArrStart()
+			for _, elem := range s.Services {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+}
+
+var jsonFieldsNameOfAPIOverviewDomainsArtifactAttestations = [2]string{
+	0: "trust_domain",
+	1: "services",
+}
+
+// Decode decodes APIOverviewDomainsArtifactAttestations from json.
+func (s *APIOverviewDomainsArtifactAttestations) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode APIOverviewDomainsArtifactAttestations to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "trust_domain":
+			if err := func() error {
+				s.TrustDomain.Reset()
+				if err := s.TrustDomain.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"trust_domain\"")
+			}
+		case "services":
+			if err := func() error {
+				s.Services = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Services = append(s.Services, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"services\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode APIOverviewDomainsArtifactAttestations")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *APIOverviewDomainsArtifactAttestations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *APIOverviewDomainsArtifactAttestations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *APIOverviewSSHKeyFingerprints) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *APIOverviewSSHKeyFingerprints) encodeFields(e *jx.Encoder) {
+	{
+		if s.SHA256RSA.Set {
+			e.FieldStart("SHA256_RSA")
+			s.SHA256RSA.Encode(e)
+		}
+	}
+	{
+		if s.SHA256ECDSA.Set {
+			e.FieldStart("SHA256_ECDSA")
+			s.SHA256ECDSA.Encode(e)
+		}
+	}
+	{
+		if s.SHA256ED25519.Set {
+			e.FieldStart("SHA256_ED25519")
+			s.SHA256ED25519.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfAPIOverviewSSHKeyFingerprints = [3]string{
+	0: "SHA256_RSA",
+	1: "SHA256_ECDSA",
+	2: "SHA256_ED25519",
+}
+
+// Decode decodes APIOverviewSSHKeyFingerprints from json.
+func (s *APIOverviewSSHKeyFingerprints) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode APIOverviewSSHKeyFingerprints to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "SHA256_RSA":
+			if err := func() error {
+				s.SHA256RSA.Reset()
+				if err := s.SHA256RSA.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"SHA256_RSA\"")
+			}
+		case "SHA256_ECDSA":
+			if err := func() error {
+				s.SHA256ECDSA.Reset()
+				if err := s.SHA256ECDSA.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"SHA256_ECDSA\"")
+			}
+		case "SHA256_ED25519":
+			if err := func() error {
+				s.SHA256ED25519.Reset()
+				if err := s.SHA256ED25519.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"SHA256_ED25519\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode APIOverviewSSHKeyFingerprints")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *APIOverviewSSHKeyFingerprints) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *APIOverviewSSHKeyFingerprints) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes AppsListReposAccessibleToInstallationForbidden as json.
 func (s *AppsListReposAccessibleToInstallationForbidden) Encode(e *jx.Encoder) {
 	unwrapped := (*BasicError)(s)
@@ -8501,6 +9609,58 @@ func (s *Link) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes MetaGetAllVersionsOKApplicationJSON as json.
+func (s MetaGetAllVersionsOKApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := []time.Time(s)
+
+	e.ArrStart()
+	for _, elem := range unwrapped {
+		json.EncodeDate(e, elem)
+	}
+	e.ArrEnd()
+}
+
+// Decode decodes MetaGetAllVersionsOKApplicationJSON from json.
+func (s *MetaGetAllVersionsOKApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode MetaGetAllVersionsOKApplicationJSON to nil")
+	}
+	var unwrapped []time.Time
+	if err := func() error {
+		unwrapped = make([]time.Time, 0)
+		if err := d.Arr(func(d *jx.Decoder) error {
+			var elem time.Time
+			v, err := json.DecodeDate(d)
+			elem = v
+			if err != nil {
+				return err
+			}
+			unwrapped = append(unwrapped, elem)
+			return nil
+		}); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = MetaGetAllVersionsOKApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s MetaGetAllVersionsOKApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *MetaGetAllVersionsOKApplicationJSON) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode implements json.Marshaler.
 func (s *MinimalRepository) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -12413,6 +13573,138 @@ func (s *NullableSimpleUser) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes APIOverviewDomains as json.
+func (o OptAPIOverviewDomains) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes APIOverviewDomains from json.
+func (o *OptAPIOverviewDomains) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAPIOverviewDomains to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAPIOverviewDomains) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAPIOverviewDomains) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes APIOverviewDomainsActionsInbound as json.
+func (o OptAPIOverviewDomainsActionsInbound) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes APIOverviewDomainsActionsInbound from json.
+func (o *OptAPIOverviewDomainsActionsInbound) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAPIOverviewDomainsActionsInbound to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAPIOverviewDomainsActionsInbound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAPIOverviewDomainsActionsInbound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes APIOverviewDomainsArtifactAttestations as json.
+func (o OptAPIOverviewDomainsArtifactAttestations) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes APIOverviewDomainsArtifactAttestations from json.
+func (o *OptAPIOverviewDomainsArtifactAttestations) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAPIOverviewDomainsArtifactAttestations to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAPIOverviewDomainsArtifactAttestations) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAPIOverviewDomainsArtifactAttestations) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes APIOverviewSSHKeyFingerprints as json.
+func (o OptAPIOverviewSSHKeyFingerprints) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes APIOverviewSSHKeyFingerprints from json.
+func (o *OptAPIOverviewSSHKeyFingerprints) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptAPIOverviewSSHKeyFingerprints to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptAPIOverviewSSHKeyFingerprints) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptAPIOverviewSSHKeyFingerprints) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes AppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties as json.
 func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -13558,6 +14850,39 @@ func (s OptPullRequestReviewCommentSubjectType) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptPullRequestReviewCommentSubjectType) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RateLimit as json.
+func (o OptRateLimit) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes RateLimit from json.
+func (o *OptRateLimit) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptRateLimit to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptRateLimit) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptRateLimit) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -22416,6 +23741,544 @@ func (s *PullsGetNotFound) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *PullsGetNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *RateLimit) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *RateLimit) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("limit")
+		e.Int(s.Limit)
+	}
+	{
+		e.FieldStart("remaining")
+		e.Int(s.Remaining)
+	}
+	{
+		e.FieldStart("reset")
+		e.Int(s.Reset)
+	}
+	{
+		e.FieldStart("used")
+		e.Int(s.Used)
+	}
+}
+
+var jsonFieldsNameOfRateLimit = [4]string{
+	0: "limit",
+	1: "remaining",
+	2: "reset",
+	3: "used",
+}
+
+// Decode decodes RateLimit from json.
+func (s *RateLimit) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RateLimit to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "limit":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Int()
+				s.Limit = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"limit\"")
+			}
+		case "remaining":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Int()
+				s.Remaining = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"remaining\"")
+			}
+		case "reset":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Int()
+				s.Reset = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"reset\"")
+			}
+		case "used":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				v, err := d.Int()
+				s.Used = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"used\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RateLimit")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00001111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRateLimit) {
+					name = jsonFieldsNameOfRateLimit[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *RateLimit) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RateLimit) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *RateLimitOverview) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *RateLimitOverview) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("resources")
+		s.Resources.Encode(e)
+	}
+	{
+		if s.Rate.Set {
+			e.FieldStart("rate")
+			s.Rate.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfRateLimitOverview = [2]string{
+	0: "resources",
+	1: "rate",
+}
+
+// Decode decodes RateLimitOverview from json.
+func (s *RateLimitOverview) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RateLimitOverview to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "resources":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Resources.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"resources\"")
+			}
+		case "rate":
+			if err := func() error {
+				s.Rate.Reset()
+				if err := s.Rate.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"rate\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RateLimitOverview")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRateLimitOverview) {
+					name = jsonFieldsNameOfRateLimitOverview[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *RateLimitOverview) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RateLimitOverview) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *RateLimitOverviewResources) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *RateLimitOverviewResources) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("core")
+		s.Core.Encode(e)
+	}
+	{
+		if s.Graphql.Set {
+			e.FieldStart("graphql")
+			s.Graphql.Encode(e)
+		}
+	}
+	{
+		e.FieldStart("search")
+		s.Search.Encode(e)
+	}
+	{
+		if s.CodeSearch.Set {
+			e.FieldStart("code_search")
+			s.CodeSearch.Encode(e)
+		}
+	}
+	{
+		if s.SourceImport.Set {
+			e.FieldStart("source_import")
+			s.SourceImport.Encode(e)
+		}
+	}
+	{
+		if s.IntegrationManifest.Set {
+			e.FieldStart("integration_manifest")
+			s.IntegrationManifest.Encode(e)
+		}
+	}
+	{
+		if s.ActionsRunnerRegistration.Set {
+			e.FieldStart("actions_runner_registration")
+			s.ActionsRunnerRegistration.Encode(e)
+		}
+	}
+	{
+		if s.Scim.Set {
+			e.FieldStart("scim")
+			s.Scim.Encode(e)
+		}
+	}
+	{
+		if s.DependencySnapshots.Set {
+			e.FieldStart("dependency_snapshots")
+			s.DependencySnapshots.Encode(e)
+		}
+	}
+	{
+		if s.DependencySbom.Set {
+			e.FieldStart("dependency_sbom")
+			s.DependencySbom.Encode(e)
+		}
+	}
+	{
+		if s.CodeScanningAutofix.Set {
+			e.FieldStart("code_scanning_autofix")
+			s.CodeScanningAutofix.Encode(e)
+		}
+	}
+	{
+		if s.CopilotUsageRecords.Set {
+			e.FieldStart("copilot_usage_records")
+			s.CopilotUsageRecords.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfRateLimitOverviewResources = [12]string{
+	0:  "core",
+	1:  "graphql",
+	2:  "search",
+	3:  "code_search",
+	4:  "source_import",
+	5:  "integration_manifest",
+	6:  "actions_runner_registration",
+	7:  "scim",
+	8:  "dependency_snapshots",
+	9:  "dependency_sbom",
+	10: "code_scanning_autofix",
+	11: "copilot_usage_records",
+}
+
+// Decode decodes RateLimitOverviewResources from json.
+func (s *RateLimitOverviewResources) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RateLimitOverviewResources to nil")
+	}
+	var requiredBitSet [2]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "core":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Core.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"core\"")
+			}
+		case "graphql":
+			if err := func() error {
+				s.Graphql.Reset()
+				if err := s.Graphql.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"graphql\"")
+			}
+		case "search":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				if err := s.Search.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"search\"")
+			}
+		case "code_search":
+			if err := func() error {
+				s.CodeSearch.Reset()
+				if err := s.CodeSearch.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"code_search\"")
+			}
+		case "source_import":
+			if err := func() error {
+				s.SourceImport.Reset()
+				if err := s.SourceImport.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"source_import\"")
+			}
+		case "integration_manifest":
+			if err := func() error {
+				s.IntegrationManifest.Reset()
+				if err := s.IntegrationManifest.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"integration_manifest\"")
+			}
+		case "actions_runner_registration":
+			if err := func() error {
+				s.ActionsRunnerRegistration.Reset()
+				if err := s.ActionsRunnerRegistration.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"actions_runner_registration\"")
+			}
+		case "scim":
+			if err := func() error {
+				s.Scim.Reset()
+				if err := s.Scim.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"scim\"")
+			}
+		case "dependency_snapshots":
+			if err := func() error {
+				s.DependencySnapshots.Reset()
+				if err := s.DependencySnapshots.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dependency_snapshots\"")
+			}
+		case "dependency_sbom":
+			if err := func() error {
+				s.DependencySbom.Reset()
+				if err := s.DependencySbom.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dependency_sbom\"")
+			}
+		case "code_scanning_autofix":
+			if err := func() error {
+				s.CodeScanningAutofix.Reset()
+				if err := s.CodeScanningAutofix.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"code_scanning_autofix\"")
+			}
+		case "copilot_usage_records":
+			if err := func() error {
+				s.CopilotUsageRecords.Reset()
+				if err := s.CopilotUsageRecords.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"copilot_usage_records\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RateLimitOverviewResources")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [2]uint8{
+		0b00000101,
+		0b00000000,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRateLimitOverviewResources) {
+					name = jsonFieldsNameOfRateLimitOverviewResources[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *RateLimitOverviewResources) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RateLimitOverviewResources) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

@@ -71,8 +71,9 @@ type Config struct {
 	// Clock is the simulated clock, required. The twin takes it over: after
 	// New, only the twin may move it.
 	Clock *clock.Clock
-	// Rand is the seeded source, required. Nothing draws from it yet; the
-	// generators for volume do later, from Rand().Fork(name).
+	// Rand is the seeded source, required. The API's random answers (GET
+	// /zen) draw from its fork "api" (Draws); the generators for volume do
+	// later, from Rand().Fork(name).
 	Rand *rng.Source
 	// Seed is JSONL events to load at startup, or nil. A line dated after
 	// the clock's now is scheduled until the clock reaches it.
@@ -87,9 +88,11 @@ type Config struct {
 
 // Twin is the assembled twin. Create one with New.
 type Twin struct {
-	mu     sync.Mutex
-	clock  *clock.Clock
-	rand   *rng.Source
+	mu    sync.Mutex
+	clock *clock.Clock
+	rand  *rng.Source
+	// draws is rand's fork for the API's random answers (Draws).
+	draws  *rng.Source
 	log    *eventlog.Log
 	proj   *projection.Projection
 	reader *orgproj.Reader
@@ -146,7 +149,7 @@ func New(cfg Config) (*Twin, error) {
 	}
 	l.Subscribe(p)
 
-	t := &Twin{clock: cfg.Clock, rand: cfg.Rand, log: l, proj: p, logger: logger, hits: map[int64]*FaultHits{}, limits: ratelimit.New(cfg.RateLimits...)}
+	t := &Twin{clock: cfg.Clock, rand: cfg.Rand, draws: cfg.Rand.Fork("api"), log: l, proj: p, logger: logger, hits: map[int64]*FaultHits{}, limits: ratelimit.New(cfg.RateLimits...)}
 	t.reader = orgproj.NewReader(p)
 	t.pulls = prproj.NewReader(p, t.reader)
 	t.faults = faultproj.NewReader(p)

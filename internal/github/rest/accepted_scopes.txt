@@ -8,13 +8,16 @@
 #
 # The third column is "=" when a 404 sends the same, a value when it sends
 # another, and "-" when no 404 was captured: the twin then sends no header
-# rather than guess. GET /rate_limit (rate-limit/get) and every operation in
-# operations.txt have a line but
+# rather than guess. Every operation in operations.txt has a line but
 # apps/list-repos-accessible-to-installation, which needs an installation
-# token: it has permissions, not scopes (card 081).
+# token: it has permissions, not scopes (card 081), and GET /zen and
+# GET /octocat, which send no OAuth headers at all (captured: org-users).
 # meta/root is believed, not captured (card 040): no scope needed, as for
 # GET /user; scripts/capture/root.sh records it.
 meta/root                                      |                                          | -
+# GET /meta and GET /versions: captured (org-users, card 064).
+meta/get                                       |                                          | -
+meta/get-all-versions                          |                                          | -
 users/get-authenticated                        |                                          | -
 users/get-by-username                          |                                          | repo
 orgs/get                                       | admin:org, read:org, repo, user, write:org | =

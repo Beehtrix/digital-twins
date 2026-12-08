@@ -98,29 +98,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 
-			case 'o': // Prefix: "orgs/"
+			case 'm': // Prefix: "meta"
 
-				if l := len("orgs/"); len(elem) >= l && elem[0:l] == "orgs/" {
+				if l := len("meta"); len(elem) >= l && elem[0:l] == "meta" {
 					elem = elem[l:]
 				} else {
 					break
 				}
 
-				// Param: "org"
-				// Match until "/"
-				idx := strings.IndexByte(elem, '/')
-				if idx < 0 {
-					idx = len(elem)
-				}
-				args[0] = elem[:idx]
-				elem = elem[idx:]
-
 				if len(elem) == 0 {
+					// Leaf node.
 					switch r.Method {
 					case "GET":
-						s.handleOrgsGetRequest([1]string{
-							args[0],
-						}, elemIsEscaped, w, r)
+						s.handleMetaGetRequest([0]string{}, elemIsEscaped, w, r)
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "GET",
@@ -132,315 +122,66 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 					return
 				}
-				switch elem[0] {
-				case '/': // Prefix: "/"
 
-					if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-						elem = elem[l:]
-					} else {
-						break
-					}
+			case 'o': // Prefix: "o"
 
-					if len(elem) == 0 {
-						break
-					}
-					switch elem[0] {
-					case 'i': // Prefix: "invitations"
-
-						if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							// Leaf node.
-							switch r.Method {
-							case "GET":
-								s.handleOrgsListPendingInvitationsRequest([1]string{
-									args[0],
-								}, elemIsEscaped, w, r)
-							default:
-								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
-									acceptPost:     "",
-									acceptPatch:    "",
-								})
-							}
-
-							return
-						}
-
-					case 'm': // Prefix: "members"
-
-						if l := len("members"); len(elem) >= l && elem[0:l] == "members" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							switch r.Method {
-							case "GET":
-								s.handleOrgsListMembersRequest([1]string{
-									args[0],
-								}, elemIsEscaped, w, r)
-							default:
-								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
-									acceptPost:     "",
-									acceptPatch:    "",
-								})
-							}
-
-							return
-						}
-						switch elem[0] {
-						case '/': // Prefix: "/"
-
-							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							// Param: "username"
-							// Leaf parameter, slashes are prohibited
-							idx := strings.IndexByte(elem, '/')
-							if idx >= 0 {
-								break
-							}
-							args[1] = elem
-							elem = ""
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleOrgsCheckMembershipForUserRequest([2]string{
-										args[0],
-										args[1],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-
-						case 'h': // Prefix: "hips/"
-
-							if l := len("hips/"); len(elem) >= l && elem[0:l] == "hips/" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							// Param: "username"
-							// Leaf parameter, slashes are prohibited
-							idx := strings.IndexByte(elem, '/')
-							if idx >= 0 {
-								break
-							}
-							args[1] = elem
-							elem = ""
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleOrgsGetMembershipForUserRequest([2]string{
-										args[0],
-										args[1],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-
-						}
-
-					case 'o': // Prefix: "outside_collaborators"
-
-						if l := len("outside_collaborators"); len(elem) >= l && elem[0:l] == "outside_collaborators" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							// Leaf node.
-							switch r.Method {
-							case "GET":
-								s.handleOrgsListOutsideCollaboratorsRequest([1]string{
-									args[0],
-								}, elemIsEscaped, w, r)
-							default:
-								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
-									acceptPost:     "",
-									acceptPatch:    "",
-								})
-							}
-
-							return
-						}
-
-					case 'p': // Prefix: "public_members"
-
-						if l := len("public_members"); len(elem) >= l && elem[0:l] == "public_members" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							switch r.Method {
-							case "GET":
-								s.handleOrgsListPublicMembersRequest([1]string{
-									args[0],
-								}, elemIsEscaped, w, r)
-							default:
-								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
-									acceptPost:     "",
-									acceptPatch:    "",
-								})
-							}
-
-							return
-						}
-						switch elem[0] {
-						case '/': // Prefix: "/"
-
-							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							// Param: "username"
-							// Leaf parameter, slashes are prohibited
-							idx := strings.IndexByte(elem, '/')
-							if idx >= 0 {
-								break
-							}
-							args[1] = elem
-							elem = ""
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleOrgsCheckPublicMembershipForUserRequest([2]string{
-										args[0],
-										args[1],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-
-						}
-
-					case 'r': // Prefix: "repos"
-
-						if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							// Leaf node.
-							switch r.Method {
-							case "GET":
-								s.handleReposListForOrgRequest([1]string{
-									args[0],
-								}, elemIsEscaped, w, r)
-							default:
-								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
-									acceptPost:     "",
-									acceptPatch:    "",
-								})
-							}
-
-							return
-						}
-
-					}
-
-				}
-
-			case 'r': // Prefix: "repos/"
-
-				if l := len("repos/"); len(elem) >= l && elem[0:l] == "repos/" {
+				if l := len("o"); len(elem) >= l && elem[0:l] == "o" {
 					elem = elem[l:]
 				} else {
 					break
 				}
 
-				// Param: "owner"
-				// Match until "/"
-				idx := strings.IndexByte(elem, '/')
-				if idx < 0 {
-					idx = len(elem)
-				}
-				args[0] = elem[:idx]
-				elem = elem[idx:]
-
 				if len(elem) == 0 {
 					break
 				}
 				switch elem[0] {
-				case '/': // Prefix: "/"
+				case 'c': // Prefix: "ctocat"
 
-					if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+					if l := len("ctocat"); len(elem) >= l && elem[0:l] == "ctocat" {
 						elem = elem[l:]
 					} else {
 						break
 					}
 
-					// Param: "repo"
+					if len(elem) == 0 {
+						// Leaf node.
+						switch r.Method {
+						case "GET":
+							s.handleMetaGetOctocatRequest([0]string{}, elemIsEscaped, w, r)
+						default:
+							s.notAllowed(w, r, notAllowedParams{
+								allowedMethods: "GET",
+								allowedHeaders: nil,
+								acceptPost:     "",
+								acceptPatch:    "",
+							})
+						}
+
+						return
+					}
+
+				case 'r': // Prefix: "rgs/"
+
+					if l := len("rgs/"); len(elem) >= l && elem[0:l] == "rgs/" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					// Param: "org"
 					// Match until "/"
 					idx := strings.IndexByte(elem, '/')
 					if idx < 0 {
 						idx = len(elem)
 					}
-					args[1] = elem[:idx]
+					args[0] = elem[:idx]
 					elem = elem[idx:]
 
 					if len(elem) == 0 {
 						switch r.Method {
 						case "GET":
-							s.handleReposGetRequest([2]string{
+							s.handleOrgsGetRequest([1]string{
 								args[0],
-								args[1],
 							}, elemIsEscaped, w, r)
 						default:
 							s.notAllowed(w, r, notAllowedParams{
@@ -466,9 +207,36 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							break
 						}
 						switch elem[0] {
-						case 'c': // Prefix: "collaborators"
+						case 'i': // Prefix: "invitations"
 
-							if l := len("collaborators"); len(elem) >= l && elem[0:l] == "collaborators" {
+							if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "GET":
+									s.handleOrgsListPendingInvitationsRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "GET",
+										allowedHeaders: nil,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+
+						case 'm': // Prefix: "members"
+
+							if l := len("members"); len(elem) >= l && elem[0:l] == "members" {
 								elem = elem[l:]
 							} else {
 								break
@@ -477,9 +245,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							if len(elem) == 0 {
 								switch r.Method {
 								case "GET":
-									s.handleReposListCollaboratorsRequest([2]string{
+									s.handleOrgsListMembersRequest([1]string{
 										args[0],
-										args[1],
 									}, elemIsEscaped, w, r)
 								default:
 									s.notAllowed(w, r, notAllowedParams{
@@ -502,21 +269,318 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								}
 
 								// Param: "username"
-								// Match until "/"
+								// Leaf parameter, slashes are prohibited
 								idx := strings.IndexByte(elem, '/')
-								if idx < 0 {
-									idx = len(elem)
+								if idx >= 0 {
+									break
 								}
-								args[2] = elem[:idx]
-								elem = elem[idx:]
+								args[1] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleOrgsCheckMembershipForUserRequest([2]string{
+											args[0],
+											args[1],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
+							case 'h': // Prefix: "hips/"
+
+								if l := len("hips/"); len(elem) >= l && elem[0:l] == "hips/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "username"
+								// Leaf parameter, slashes are prohibited
+								idx := strings.IndexByte(elem, '/')
+								if idx >= 0 {
+									break
+								}
+								args[1] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleOrgsGetMembershipForUserRequest([2]string{
+											args[0],
+											args[1],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
+							}
+
+						case 'o': // Prefix: "outside_collaborators"
+
+							if l := len("outside_collaborators"); len(elem) >= l && elem[0:l] == "outside_collaborators" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "GET":
+									s.handleOrgsListOutsideCollaboratorsRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "GET",
+										allowedHeaders: nil,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+
+						case 'p': // Prefix: "public_members"
+
+							if l := len("public_members"); len(elem) >= l && elem[0:l] == "public_members" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								switch r.Method {
+								case "GET":
+									s.handleOrgsListPublicMembersRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "GET",
+										allowedHeaders: nil,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+							switch elem[0] {
+							case '/': // Prefix: "/"
+
+								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "username"
+								// Leaf parameter, slashes are prohibited
+								idx := strings.IndexByte(elem, '/')
+								if idx >= 0 {
+									break
+								}
+								args[1] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleOrgsCheckPublicMembershipForUserRequest([2]string{
+											args[0],
+											args[1],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
+							}
+
+						case 'r': // Prefix: "repos"
+
+							if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "GET":
+									s.handleReposListForOrgRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "GET",
+										allowedHeaders: nil,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+
+						}
+
+					}
+
+				}
+
+			case 'r': // Prefix: "r"
+
+				if l := len("r"); len(elem) >= l && elem[0:l] == "r" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					break
+				}
+				switch elem[0] {
+				case 'a': // Prefix: "ate_limit"
+
+					if l := len("ate_limit"); len(elem) >= l && elem[0:l] == "ate_limit" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch r.Method {
+						case "GET":
+							s.handleRateLimitGetRequest([0]string{}, elemIsEscaped, w, r)
+						default:
+							s.notAllowed(w, r, notAllowedParams{
+								allowedMethods: "GET",
+								allowedHeaders: nil,
+								acceptPost:     "",
+								acceptPatch:    "",
+							})
+						}
+
+						return
+					}
+
+				case 'e': // Prefix: "epos/"
+
+					if l := len("epos/"); len(elem) >= l && elem[0:l] == "epos/" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					// Param: "owner"
+					// Match until "/"
+					idx := strings.IndexByte(elem, '/')
+					if idx < 0 {
+						idx = len(elem)
+					}
+					args[0] = elem[:idx]
+					elem = elem[idx:]
+
+					if len(elem) == 0 {
+						break
+					}
+					switch elem[0] {
+					case '/': // Prefix: "/"
+
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						// Param: "repo"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[1] = elem[:idx]
+						elem = elem[idx:]
+
+						if len(elem) == 0 {
+							switch r.Method {
+							case "GET":
+								s.handleReposGetRequest([2]string{
+									args[0],
+									args[1],
+								}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, notAllowedParams{
+									allowedMethods: "GET",
+									allowedHeaders: nil,
+									acceptPost:     "",
+									acceptPatch:    "",
+								})
+							}
+
+							return
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/"
+
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								break
+							}
+							switch elem[0] {
+							case 'c': // Prefix: "collaborators"
+
+								if l := len("collaborators"); len(elem) >= l && elem[0:l] == "collaborators" {
+									elem = elem[l:]
+								} else {
+									break
+								}
 
 								if len(elem) == 0 {
 									switch r.Method {
 									case "GET":
-										s.handleReposCheckCollaboratorRequest([3]string{
+										s.handleReposListCollaboratorsRequest([2]string{
 											args[0],
 											args[1],
-											args[2],
 										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
@@ -530,9 +594,119 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									return
 								}
 								switch elem[0] {
-								case '/': // Prefix: "/permission"
+								case '/': // Prefix: "/"
 
-									if l := len("/permission"); len(elem) >= l && elem[0:l] == "/permission" {
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "username"
+									// Match until "/"
+									idx := strings.IndexByte(elem, '/')
+									if idx < 0 {
+										idx = len(elem)
+									}
+									args[2] = elem[:idx]
+									elem = elem[idx:]
+
+									if len(elem) == 0 {
+										switch r.Method {
+										case "GET":
+											s.handleReposCheckCollaboratorRequest([3]string{
+												args[0],
+												args[1],
+												args[2],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/permission"
+
+										if l := len("/permission"); len(elem) >= l && elem[0:l] == "/permission" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch r.Method {
+											case "GET":
+												s.handleReposGetCollaboratorPermissionLevelRequest([3]string{
+													args[0],
+													args[1],
+													args[2],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "GET",
+													allowedHeaders: nil,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
+										}
+
+									}
+
+								}
+
+							case 'f': // Prefix: "forks"
+
+								if l := len("forks"); len(elem) >= l && elem[0:l] == "forks" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleReposListForksRequest([2]string{
+											args[0],
+											args[1],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
+							case 'i': // Prefix: "i"
+
+								if l := len("i"); len(elem) >= l && elem[0:l] == "i" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									break
+								}
+								switch elem[0] {
+								case 'n': // Prefix: "nvitations"
+
+									if l := len("nvitations"); len(elem) >= l && elem[0:l] == "nvitations" {
 										elem = elem[l:]
 									} else {
 										break
@@ -542,7 +716,316 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										// Leaf node.
 										switch r.Method {
 										case "GET":
-											s.handleReposGetCollaboratorPermissionLevelRequest([3]string{
+											s.handleReposListInvitationsRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+
+								case 's': // Prefix: "ssues"
+
+									if l := len("ssues"); len(elem) >= l && elem[0:l] == "ssues" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										switch r.Method {
+										case "GET":
+											s.handleIssuesListForRepoRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
+
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											break
+										}
+										switch elem[0] {
+										case 'c': // Prefix: "comments"
+											origElem := elem
+											if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												switch r.Method {
+												case "GET":
+													s.handleIssuesListCommentsForRepoRequest([2]string{
+														args[0],
+														args[1],
+													}, elemIsEscaped, w, r)
+												default:
+													s.notAllowed(w, r, notAllowedParams{
+														allowedMethods: "GET",
+														allowedHeaders: nil,
+														acceptPost:     "",
+														acceptPatch:    "",
+													})
+												}
+
+												return
+											}
+											switch elem[0] {
+											case '/': // Prefix: "/"
+
+												if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												// Param: "comment_id"
+												// Match until "/"
+												idx := strings.IndexByte(elem, '/')
+												if idx < 0 {
+													idx = len(elem)
+												}
+												args[2] = elem[:idx]
+												elem = elem[idx:]
+
+												if len(elem) == 0 {
+													switch r.Method {
+													case "GET":
+														s.handleIssuesGetCommentRequest([3]string{
+															args[0],
+															args[1],
+															args[2],
+														}, elemIsEscaped, w, r)
+													default:
+														s.notAllowed(w, r, notAllowedParams{
+															allowedMethods: "GET",
+															allowedHeaders: nil,
+															acceptPost:     "",
+															acceptPatch:    "",
+														})
+													}
+
+													return
+												}
+												switch elem[0] {
+												case '/': // Prefix: "/reactions"
+
+													if l := len("/reactions"); len(elem) >= l && elem[0:l] == "/reactions" {
+														elem = elem[l:]
+													} else {
+														break
+													}
+
+													if len(elem) == 0 {
+														// Leaf node.
+														switch r.Method {
+														case "GET":
+															s.handleReactionsListForIssueCommentRequest([3]string{
+																args[0],
+																args[1],
+																args[2],
+															}, elemIsEscaped, w, r)
+														default:
+															s.notAllowed(w, r, notAllowedParams{
+																allowedMethods: "GET",
+																allowedHeaders: nil,
+																acceptPost:     "",
+																acceptPatch:    "",
+															})
+														}
+
+														return
+													}
+
+												}
+
+											}
+
+											elem = origElem
+										}
+										// Param: "issue_number"
+										// Match until "/"
+										idx := strings.IndexByte(elem, '/')
+										if idx < 0 {
+											idx = len(elem)
+										}
+										args[2] = elem[:idx]
+										elem = elem[idx:]
+
+										if len(elem) == 0 {
+											switch r.Method {
+											case "GET":
+												s.handleIssuesGetRequest([3]string{
+													args[0],
+													args[1],
+													args[2],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "GET",
+													allowedHeaders: nil,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
+										}
+										switch elem[0] {
+										case '/': // Prefix: "/"
+
+											if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												break
+											}
+											switch elem[0] {
+											case 'c': // Prefix: "comments"
+
+												if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												if len(elem) == 0 {
+													// Leaf node.
+													switch r.Method {
+													case "GET":
+														s.handleIssuesListCommentsRequest([3]string{
+															args[0],
+															args[1],
+															args[2],
+														}, elemIsEscaped, w, r)
+													default:
+														s.notAllowed(w, r, notAllowedParams{
+															allowedMethods: "GET",
+															allowedHeaders: nil,
+															acceptPost:     "",
+															acceptPatch:    "",
+														})
+													}
+
+													return
+												}
+
+											case 'r': // Prefix: "reactions"
+
+												if l := len("reactions"); len(elem) >= l && elem[0:l] == "reactions" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												if len(elem) == 0 {
+													// Leaf node.
+													switch r.Method {
+													case "GET":
+														s.handleReactionsListForIssueRequest([3]string{
+															args[0],
+															args[1],
+															args[2],
+														}, elemIsEscaped, w, r)
+													default:
+														s.notAllowed(w, r, notAllowedParams{
+															allowedMethods: "GET",
+															allowedHeaders: nil,
+															acceptPost:     "",
+															acceptPatch:    "",
+														})
+													}
+
+													return
+												}
+
+											}
+
+										}
+
+									}
+
+								}
+
+							case 'l': // Prefix: "labels"
+
+								if l := len("labels"); len(elem) >= l && elem[0:l] == "labels" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									switch r.Method {
+									case "GET":
+										s.handleIssuesListLabelsForRepoRequest([2]string{
+											args[0],
+											args[1],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: nil,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+								switch elem[0] {
+								case '/': // Prefix: "/"
+
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "name"
+									// Leaf parameter, slashes are prohibited
+									idx := strings.IndexByte(elem, '/')
+									if idx >= 0 {
+										break
+									}
+									args[2] = elem
+									elem = ""
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch r.Method {
+										case "GET":
+											s.handleIssuesGetLabelRequest([3]string{
 												args[0],
 												args[1],
 												args[2],
@@ -561,79 +1044,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 								}
 
-							}
+							case 'p': // Prefix: "pulls"
 
-						case 'f': // Prefix: "forks"
-
-							if l := len("forks"); len(elem) >= l && elem[0:l] == "forks" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleReposListForksRequest([2]string{
-										args[0],
-										args[1],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-
-						case 'i': // Prefix: "i"
-
-							if l := len("i"); len(elem) >= l && elem[0:l] == "i" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								break
-							}
-							switch elem[0] {
-							case 'n': // Prefix: "nvitations"
-
-								if l := len("nvitations"); len(elem) >= l && elem[0:l] == "nvitations" {
-									elem = elem[l:]
-								} else {
-									break
-								}
-
-								if len(elem) == 0 {
-									// Leaf node.
-									switch r.Method {
-									case "GET":
-										s.handleReposListInvitationsRequest([2]string{
-											args[0],
-											args[1],
-										}, elemIsEscaped, w, r)
-									default:
-										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "GET",
-											allowedHeaders: nil,
-											acceptPost:     "",
-											acceptPatch:    "",
-										})
-									}
-
-									return
-								}
-
-							case 's': // Prefix: "ssues"
-
-								if l := len("ssues"); len(elem) >= l && elem[0:l] == "ssues" {
+								if l := len("pulls"); len(elem) >= l && elem[0:l] == "pulls" {
 									elem = elem[l:]
 								} else {
 									break
@@ -642,7 +1055,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								if len(elem) == 0 {
 									switch r.Method {
 									case "GET":
-										s.handleIssuesListForRepoRequest([2]string{
+										s.handlePullsListRequest([2]string{
 											args[0],
 											args[1],
 										}, elemIsEscaped, w, r)
@@ -681,7 +1094,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										if len(elem) == 0 {
 											switch r.Method {
 											case "GET":
-												s.handleIssuesListCommentsForRepoRequest([2]string{
+												s.handlePullsListReviewCommentsForRepoRequest([2]string{
 													args[0],
 													args[1],
 												}, elemIsEscaped, w, r)
@@ -717,7 +1130,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 											if len(elem) == 0 {
 												switch r.Method {
 												case "GET":
-													s.handleIssuesGetCommentRequest([3]string{
+													s.handlePullsGetReviewCommentRequest([3]string{
 														args[0],
 														args[1],
 														args[2],
@@ -746,7 +1159,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 													// Leaf node.
 													switch r.Method {
 													case "GET":
-														s.handleReactionsListForIssueCommentRequest([3]string{
+														s.handleReactionsListForPullRequestReviewCommentRequest([3]string{
 															args[0],
 															args[1],
 															args[2],
@@ -769,7 +1182,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 										elem = origElem
 									}
-									// Param: "issue_number"
+									// Param: "pull_number"
 									// Match until "/"
 									idx := strings.IndexByte(elem, '/')
 									if idx < 0 {
@@ -781,7 +1194,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									if len(elem) == 0 {
 										switch r.Method {
 										case "GET":
-											s.handleIssuesGetRequest([3]string{
+											s.handlePullsGetRequest([3]string{
 												args[0],
 												args[1],
 												args[2],
@@ -810,542 +1223,192 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 											break
 										}
 										switch elem[0] {
-										case 'c': // Prefix: "comments"
+										case 'c': // Prefix: "comm"
 
-											if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+											if l := len("comm"); len(elem) >= l && elem[0:l] == "comm" {
 												elem = elem[l:]
 											} else {
 												break
 											}
 
 											if len(elem) == 0 {
-												// Leaf node.
-												switch r.Method {
-												case "GET":
-													s.handleIssuesListCommentsRequest([3]string{
-														args[0],
-														args[1],
-														args[2],
-													}, elemIsEscaped, w, r)
-												default:
-													s.notAllowed(w, r, notAllowedParams{
-														allowedMethods: "GET",
-														allowedHeaders: nil,
-														acceptPost:     "",
-														acceptPatch:    "",
-													})
-												}
-
-												return
-											}
-
-										case 'r': // Prefix: "reactions"
-
-											if l := len("reactions"); len(elem) >= l && elem[0:l] == "reactions" {
-												elem = elem[l:]
-											} else {
 												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch r.Method {
-												case "GET":
-													s.handleReactionsListForIssueRequest([3]string{
-														args[0],
-														args[1],
-														args[2],
-													}, elemIsEscaped, w, r)
-												default:
-													s.notAllowed(w, r, notAllowedParams{
-														allowedMethods: "GET",
-														allowedHeaders: nil,
-														acceptPost:     "",
-														acceptPatch:    "",
-													})
-												}
-
-												return
-											}
-
-										}
-
-									}
-
-								}
-
-							}
-
-						case 'l': // Prefix: "labels"
-
-							if l := len("labels"); len(elem) >= l && elem[0:l] == "labels" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								switch r.Method {
-								case "GET":
-									s.handleIssuesListLabelsForRepoRequest([2]string{
-										args[0],
-										args[1],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-							switch elem[0] {
-							case '/': // Prefix: "/"
-
-								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-									elem = elem[l:]
-								} else {
-									break
-								}
-
-								// Param: "name"
-								// Leaf parameter, slashes are prohibited
-								idx := strings.IndexByte(elem, '/')
-								if idx >= 0 {
-									break
-								}
-								args[2] = elem
-								elem = ""
-
-								if len(elem) == 0 {
-									// Leaf node.
-									switch r.Method {
-									case "GET":
-										s.handleIssuesGetLabelRequest([3]string{
-											args[0],
-											args[1],
-											args[2],
-										}, elemIsEscaped, w, r)
-									default:
-										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "GET",
-											allowedHeaders: nil,
-											acceptPost:     "",
-											acceptPatch:    "",
-										})
-									}
-
-									return
-								}
-
-							}
-
-						case 'p': // Prefix: "pulls"
-
-							if l := len("pulls"); len(elem) >= l && elem[0:l] == "pulls" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								switch r.Method {
-								case "GET":
-									s.handlePullsListRequest([2]string{
-										args[0],
-										args[1],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "GET",
-										allowedHeaders: nil,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
-							}
-							switch elem[0] {
-							case '/': // Prefix: "/"
-
-								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-									elem = elem[l:]
-								} else {
-									break
-								}
-
-								if len(elem) == 0 {
-									break
-								}
-								switch elem[0] {
-								case 'c': // Prefix: "comments"
-									origElem := elem
-									if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
-										elem = elem[l:]
-									} else {
-										break
-									}
-
-									if len(elem) == 0 {
-										switch r.Method {
-										case "GET":
-											s.handlePullsListReviewCommentsForRepoRequest([2]string{
-												args[0],
-												args[1],
-											}, elemIsEscaped, w, r)
-										default:
-											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
-												allowedHeaders: nil,
-												acceptPost:     "",
-												acceptPatch:    "",
-											})
-										}
-
-										return
-									}
-									switch elem[0] {
-									case '/': // Prefix: "/"
-
-										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										// Param: "comment_id"
-										// Match until "/"
-										idx := strings.IndexByte(elem, '/')
-										if idx < 0 {
-											idx = len(elem)
-										}
-										args[2] = elem[:idx]
-										elem = elem[idx:]
-
-										if len(elem) == 0 {
-											switch r.Method {
-											case "GET":
-												s.handlePullsGetReviewCommentRequest([3]string{
-													args[0],
-													args[1],
-													args[2],
-												}, elemIsEscaped, w, r)
-											default:
-												s.notAllowed(w, r, notAllowedParams{
-													allowedMethods: "GET",
-													allowedHeaders: nil,
-													acceptPost:     "",
-													acceptPatch:    "",
-												})
-											}
-
-											return
-										}
-										switch elem[0] {
-										case '/': // Prefix: "/reactions"
-
-											if l := len("/reactions"); len(elem) >= l && elem[0:l] == "/reactions" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch r.Method {
-												case "GET":
-													s.handleReactionsListForPullRequestReviewCommentRequest([3]string{
-														args[0],
-														args[1],
-														args[2],
-													}, elemIsEscaped, w, r)
-												default:
-													s.notAllowed(w, r, notAllowedParams{
-														allowedMethods: "GET",
-														allowedHeaders: nil,
-														acceptPost:     "",
-														acceptPatch:    "",
-													})
-												}
-
-												return
-											}
-
-										}
-
-									}
-
-									elem = origElem
-								}
-								// Param: "pull_number"
-								// Match until "/"
-								idx := strings.IndexByte(elem, '/')
-								if idx < 0 {
-									idx = len(elem)
-								}
-								args[2] = elem[:idx]
-								elem = elem[idx:]
-
-								if len(elem) == 0 {
-									switch r.Method {
-									case "GET":
-										s.handlePullsGetRequest([3]string{
-											args[0],
-											args[1],
-											args[2],
-										}, elemIsEscaped, w, r)
-									default:
-										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "GET",
-											allowedHeaders: nil,
-											acceptPost:     "",
-											acceptPatch:    "",
-										})
-									}
-
-									return
-								}
-								switch elem[0] {
-								case '/': // Prefix: "/"
-
-									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-										elem = elem[l:]
-									} else {
-										break
-									}
-
-									if len(elem) == 0 {
-										break
-									}
-									switch elem[0] {
-									case 'c': // Prefix: "comm"
-
-										if l := len("comm"); len(elem) >= l && elem[0:l] == "comm" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										if len(elem) == 0 {
-											break
-										}
-										switch elem[0] {
-										case 'e': // Prefix: "ents"
-
-											if l := len("ents"); len(elem) >= l && elem[0:l] == "ents" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch r.Method {
-												case "GET":
-													s.handlePullsListReviewCommentsRequest([3]string{
-														args[0],
-														args[1],
-														args[2],
-													}, elemIsEscaped, w, r)
-												default:
-													s.notAllowed(w, r, notAllowedParams{
-														allowedMethods: "GET",
-														allowedHeaders: nil,
-														acceptPost:     "",
-														acceptPatch:    "",
-													})
-												}
-
-												return
-											}
-
-										case 'i': // Prefix: "its"
-
-											if l := len("its"); len(elem) >= l && elem[0:l] == "its" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch r.Method {
-												case "GET":
-													s.handlePullsListCommitsRequest([3]string{
-														args[0],
-														args[1],
-														args[2],
-													}, elemIsEscaped, w, r)
-												default:
-													s.notAllowed(w, r, notAllowedParams{
-														allowedMethods: "GET",
-														allowedHeaders: nil,
-														acceptPost:     "",
-														acceptPatch:    "",
-													})
-												}
-
-												return
-											}
-
-										}
-
-									case 'f': // Prefix: "files"
-
-										if l := len("files"); len(elem) >= l && elem[0:l] == "files" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										if len(elem) == 0 {
-											// Leaf node.
-											switch r.Method {
-											case "GET":
-												s.handlePullsListFilesRequest([3]string{
-													args[0],
-													args[1],
-													args[2],
-												}, elemIsEscaped, w, r)
-											default:
-												s.notAllowed(w, r, notAllowedParams{
-													allowedMethods: "GET",
-													allowedHeaders: nil,
-													acceptPost:     "",
-													acceptPatch:    "",
-												})
-											}
-
-											return
-										}
-
-									case 'm': // Prefix: "merge"
-
-										if l := len("merge"); len(elem) >= l && elem[0:l] == "merge" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										if len(elem) == 0 {
-											// Leaf node.
-											switch r.Method {
-											case "GET":
-												s.handlePullsCheckIfMergedRequest([3]string{
-													args[0],
-													args[1],
-													args[2],
-												}, elemIsEscaped, w, r)
-											default:
-												s.notAllowed(w, r, notAllowedParams{
-													allowedMethods: "GET",
-													allowedHeaders: nil,
-													acceptPost:     "",
-													acceptPatch:    "",
-												})
-											}
-
-											return
-										}
-
-									case 'r': // Prefix: "re"
-
-										if l := len("re"); len(elem) >= l && elem[0:l] == "re" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										if len(elem) == 0 {
-											break
-										}
-										switch elem[0] {
-										case 'q': // Prefix: "quested_reviewers"
-
-											if l := len("quested_reviewers"); len(elem) >= l && elem[0:l] == "quested_reviewers" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch r.Method {
-												case "GET":
-													s.handlePullsListRequestedReviewersRequest([3]string{
-														args[0],
-														args[1],
-														args[2],
-													}, elemIsEscaped, w, r)
-												default:
-													s.notAllowed(w, r, notAllowedParams{
-														allowedMethods: "GET",
-														allowedHeaders: nil,
-														acceptPost:     "",
-														acceptPatch:    "",
-													})
-												}
-
-												return
-											}
-
-										case 'v': // Prefix: "views"
-
-											if l := len("views"); len(elem) >= l && elem[0:l] == "views" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												switch r.Method {
-												case "GET":
-													s.handlePullsListReviewsRequest([3]string{
-														args[0],
-														args[1],
-														args[2],
-													}, elemIsEscaped, w, r)
-												default:
-													s.notAllowed(w, r, notAllowedParams{
-														allowedMethods: "GET",
-														allowedHeaders: nil,
-														acceptPost:     "",
-														acceptPatch:    "",
-													})
-												}
-
-												return
 											}
 											switch elem[0] {
-											case '/': // Prefix: "/"
+											case 'e': // Prefix: "ents"
 
-												if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+												if l := len("ents"); len(elem) >= l && elem[0:l] == "ents" {
 													elem = elem[l:]
 												} else {
 													break
 												}
 
-												// Param: "review_id"
-												// Match until "/"
-												idx := strings.IndexByte(elem, '/')
-												if idx < 0 {
-													idx = len(elem)
+												if len(elem) == 0 {
+													// Leaf node.
+													switch r.Method {
+													case "GET":
+														s.handlePullsListReviewCommentsRequest([3]string{
+															args[0],
+															args[1],
+															args[2],
+														}, elemIsEscaped, w, r)
+													default:
+														s.notAllowed(w, r, notAllowedParams{
+															allowedMethods: "GET",
+															allowedHeaders: nil,
+															acceptPost:     "",
+															acceptPatch:    "",
+														})
+													}
+
+													return
 												}
-												args[3] = elem[:idx]
-												elem = elem[idx:]
+
+											case 'i': // Prefix: "its"
+
+												if l := len("its"); len(elem) >= l && elem[0:l] == "its" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												if len(elem) == 0 {
+													// Leaf node.
+													switch r.Method {
+													case "GET":
+														s.handlePullsListCommitsRequest([3]string{
+															args[0],
+															args[1],
+															args[2],
+														}, elemIsEscaped, w, r)
+													default:
+														s.notAllowed(w, r, notAllowedParams{
+															allowedMethods: "GET",
+															allowedHeaders: nil,
+															acceptPost:     "",
+															acceptPatch:    "",
+														})
+													}
+
+													return
+												}
+
+											}
+
+										case 'f': // Prefix: "files"
+
+											if l := len("files"); len(elem) >= l && elem[0:l] == "files" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch r.Method {
+												case "GET":
+													s.handlePullsListFilesRequest([3]string{
+														args[0],
+														args[1],
+														args[2],
+													}, elemIsEscaped, w, r)
+												default:
+													s.notAllowed(w, r, notAllowedParams{
+														allowedMethods: "GET",
+														allowedHeaders: nil,
+														acceptPost:     "",
+														acceptPatch:    "",
+													})
+												}
+
+												return
+											}
+
+										case 'm': // Prefix: "merge"
+
+											if l := len("merge"); len(elem) >= l && elem[0:l] == "merge" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch r.Method {
+												case "GET":
+													s.handlePullsCheckIfMergedRequest([3]string{
+														args[0],
+														args[1],
+														args[2],
+													}, elemIsEscaped, w, r)
+												default:
+													s.notAllowed(w, r, notAllowedParams{
+														allowedMethods: "GET",
+														allowedHeaders: nil,
+														acceptPost:     "",
+														acceptPatch:    "",
+													})
+												}
+
+												return
+											}
+
+										case 'r': // Prefix: "re"
+
+											if l := len("re"); len(elem) >= l && elem[0:l] == "re" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												break
+											}
+											switch elem[0] {
+											case 'q': // Prefix: "quested_reviewers"
+
+												if l := len("quested_reviewers"); len(elem) >= l && elem[0:l] == "quested_reviewers" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												if len(elem) == 0 {
+													// Leaf node.
+													switch r.Method {
+													case "GET":
+														s.handlePullsListRequestedReviewersRequest([3]string{
+															args[0],
+															args[1],
+															args[2],
+														}, elemIsEscaped, w, r)
+													default:
+														s.notAllowed(w, r, notAllowedParams{
+															allowedMethods: "GET",
+															allowedHeaders: nil,
+															acceptPost:     "",
+															acceptPatch:    "",
+														})
+													}
+
+													return
+												}
+
+											case 'v': // Prefix: "views"
+
+												if l := len("views"); len(elem) >= l && elem[0:l] == "views" {
+													elem = elem[l:]
+												} else {
+													break
+												}
 
 												if len(elem) == 0 {
 													switch r.Method {
 													case "GET":
-														s.handlePullsGetReviewRequest([4]string{
+														s.handlePullsListReviewsRequest([3]string{
 															args[0],
 															args[1],
 															args[2],
-															args[3],
 														}, elemIsEscaped, w, r)
 													default:
 														s.notAllowed(w, r, notAllowedParams{
@@ -1359,19 +1422,27 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 													return
 												}
 												switch elem[0] {
-												case '/': // Prefix: "/comments"
+												case '/': // Prefix: "/"
 
-													if l := len("/comments"); len(elem) >= l && elem[0:l] == "/comments" {
+													if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 														elem = elem[l:]
 													} else {
 														break
 													}
 
+													// Param: "review_id"
+													// Match until "/"
+													idx := strings.IndexByte(elem, '/')
+													if idx < 0 {
+														idx = len(elem)
+													}
+													args[3] = elem[:idx]
+													elem = elem[idx:]
+
 													if len(elem) == 0 {
-														// Leaf node.
 														switch r.Method {
 														case "GET":
-															s.handlePullsListCommentsForReviewRequest([4]string{
+															s.handlePullsGetReviewRequest([4]string{
 																args[0],
 																args[1],
 																args[2],
@@ -1387,6 +1458,38 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 														}
 
 														return
+													}
+													switch elem[0] {
+													case '/': // Prefix: "/comments"
+
+														if l := len("/comments"); len(elem) >= l && elem[0:l] == "/comments" {
+															elem = elem[l:]
+														} else {
+															break
+														}
+
+														if len(elem) == 0 {
+															// Leaf node.
+															switch r.Method {
+															case "GET":
+																s.handlePullsListCommentsForReviewRequest([4]string{
+																	args[0],
+																	args[1],
+																	args[2],
+																	args[3],
+																}, elemIsEscaped, w, r)
+															default:
+																s.notAllowed(w, r, notAllowedParams{
+																	allowedMethods: "GET",
+																	allowedHeaders: nil,
+																	acceptPost:     "",
+																	acceptPatch:    "",
+																})
+															}
+
+															return
+														}
+
 													}
 
 												}
@@ -1649,6 +1752,56 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 				}
 
+			case 'v': // Prefix: "versions"
+
+				if l := len("versions"); len(elem) >= l && elem[0:l] == "versions" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					// Leaf node.
+					switch r.Method {
+					case "GET":
+						s.handleMetaGetAllVersionsRequest([0]string{}, elemIsEscaped, w, r)
+					default:
+						s.notAllowed(w, r, notAllowedParams{
+							allowedMethods: "GET",
+							allowedHeaders: nil,
+							acceptPost:     "",
+							acceptPatch:    "",
+						})
+					}
+
+					return
+				}
+
+			case 'z': // Prefix: "zen"
+
+				if l := len("zen"); len(elem) >= l && elem[0:l] == "zen" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					// Leaf node.
+					switch r.Method {
+					case "GET":
+						s.handleMetaGetZenRequest([0]string{}, elemIsEscaped, w, r)
+					default:
+						s.notAllowed(w, r, notAllowedParams{
+							allowedMethods: "GET",
+							allowedHeaders: nil,
+							acceptPost:     "",
+							acceptPatch:    "",
+						})
+					}
+
+					return
+				}
+
 			}
 
 		}
@@ -1786,332 +1939,95 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 					}
 				}
 
-			case 'o': // Prefix: "orgs/"
+			case 'm': // Prefix: "meta"
 
-				if l := len("orgs/"); len(elem) >= l && elem[0:l] == "orgs/" {
+				if l := len("meta"); len(elem) >= l && elem[0:l] == "meta" {
 					elem = elem[l:]
 				} else {
 					break
 				}
 
-				// Param: "org"
-				// Match until "/"
-				idx := strings.IndexByte(elem, '/')
-				if idx < 0 {
-					idx = len(elem)
-				}
-				args[0] = elem[:idx]
-				elem = elem[idx:]
-
 				if len(elem) == 0 {
+					// Leaf node.
 					switch method {
 					case "GET":
-						r.name = OrgsGetOperation
-						r.summary = "Get an organization"
-						r.operationID = "orgs/get"
+						r.name = MetaGetOperation
+						r.summary = "Get GitHub meta information"
+						r.operationID = "meta/get"
 						r.operationGroup = ""
-						r.pathPattern = "/orgs/{org}"
+						r.pathPattern = "/meta"
 						r.args = args
-						r.count = 1
+						r.count = 0
 						return r, true
 					default:
 						return
 					}
 				}
-				switch elem[0] {
-				case '/': // Prefix: "/"
 
-					if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-						elem = elem[l:]
-					} else {
-						break
-					}
+			case 'o': // Prefix: "o"
 
-					if len(elem) == 0 {
-						break
-					}
-					switch elem[0] {
-					case 'i': // Prefix: "invitations"
-
-						if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							// Leaf node.
-							switch method {
-							case "GET":
-								r.name = OrgsListPendingInvitationsOperation
-								r.summary = "List pending organization invitations"
-								r.operationID = "orgs/list-pending-invitations"
-								r.operationGroup = ""
-								r.pathPattern = "/orgs/{org}/invitations"
-								r.args = args
-								r.count = 1
-								return r, true
-							default:
-								return
-							}
-						}
-
-					case 'm': // Prefix: "members"
-
-						if l := len("members"); len(elem) >= l && elem[0:l] == "members" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							switch method {
-							case "GET":
-								r.name = OrgsListMembersOperation
-								r.summary = "List organization members"
-								r.operationID = "orgs/list-members"
-								r.operationGroup = ""
-								r.pathPattern = "/orgs/{org}/members"
-								r.args = args
-								r.count = 1
-								return r, true
-							default:
-								return
-							}
-						}
-						switch elem[0] {
-						case '/': // Prefix: "/"
-
-							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							// Param: "username"
-							// Leaf parameter, slashes are prohibited
-							idx := strings.IndexByte(elem, '/')
-							if idx >= 0 {
-								break
-							}
-							args[1] = elem
-							elem = ""
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = OrgsCheckMembershipForUserOperation
-									r.summary = "Check organization membership for a user"
-									r.operationID = "orgs/check-membership-for-user"
-									r.operationGroup = ""
-									r.pathPattern = "/orgs/{org}/members/{username}"
-									r.args = args
-									r.count = 2
-									return r, true
-								default:
-									return
-								}
-							}
-
-						case 'h': // Prefix: "hips/"
-
-							if l := len("hips/"); len(elem) >= l && elem[0:l] == "hips/" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							// Param: "username"
-							// Leaf parameter, slashes are prohibited
-							idx := strings.IndexByte(elem, '/')
-							if idx >= 0 {
-								break
-							}
-							args[1] = elem
-							elem = ""
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = OrgsGetMembershipForUserOperation
-									r.summary = "Get organization membership for a user"
-									r.operationID = "orgs/get-membership-for-user"
-									r.operationGroup = ""
-									r.pathPattern = "/orgs/{org}/memberships/{username}"
-									r.args = args
-									r.count = 2
-									return r, true
-								default:
-									return
-								}
-							}
-
-						}
-
-					case 'o': // Prefix: "outside_collaborators"
-
-						if l := len("outside_collaborators"); len(elem) >= l && elem[0:l] == "outside_collaborators" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							// Leaf node.
-							switch method {
-							case "GET":
-								r.name = OrgsListOutsideCollaboratorsOperation
-								r.summary = "List outside collaborators for an organization"
-								r.operationID = "orgs/list-outside-collaborators"
-								r.operationGroup = ""
-								r.pathPattern = "/orgs/{org}/outside_collaborators"
-								r.args = args
-								r.count = 1
-								return r, true
-							default:
-								return
-							}
-						}
-
-					case 'p': // Prefix: "public_members"
-
-						if l := len("public_members"); len(elem) >= l && elem[0:l] == "public_members" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							switch method {
-							case "GET":
-								r.name = OrgsListPublicMembersOperation
-								r.summary = "List public organization members"
-								r.operationID = "orgs/list-public-members"
-								r.operationGroup = ""
-								r.pathPattern = "/orgs/{org}/public_members"
-								r.args = args
-								r.count = 1
-								return r, true
-							default:
-								return
-							}
-						}
-						switch elem[0] {
-						case '/': // Prefix: "/"
-
-							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							// Param: "username"
-							// Leaf parameter, slashes are prohibited
-							idx := strings.IndexByte(elem, '/')
-							if idx >= 0 {
-								break
-							}
-							args[1] = elem
-							elem = ""
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = OrgsCheckPublicMembershipForUserOperation
-									r.summary = "Check public organization membership for a user"
-									r.operationID = "orgs/check-public-membership-for-user"
-									r.operationGroup = ""
-									r.pathPattern = "/orgs/{org}/public_members/{username}"
-									r.args = args
-									r.count = 2
-									return r, true
-								default:
-									return
-								}
-							}
-
-						}
-
-					case 'r': // Prefix: "repos"
-
-						if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
-							elem = elem[l:]
-						} else {
-							break
-						}
-
-						if len(elem) == 0 {
-							// Leaf node.
-							switch method {
-							case "GET":
-								r.name = ReposListForOrgOperation
-								r.summary = "List organization repositories"
-								r.operationID = "repos/list-for-org"
-								r.operationGroup = ""
-								r.pathPattern = "/orgs/{org}/repos"
-								r.args = args
-								r.count = 1
-								return r, true
-							default:
-								return
-							}
-						}
-
-					}
-
-				}
-
-			case 'r': // Prefix: "repos/"
-
-				if l := len("repos/"); len(elem) >= l && elem[0:l] == "repos/" {
+				if l := len("o"); len(elem) >= l && elem[0:l] == "o" {
 					elem = elem[l:]
 				} else {
 					break
 				}
 
-				// Param: "owner"
-				// Match until "/"
-				idx := strings.IndexByte(elem, '/')
-				if idx < 0 {
-					idx = len(elem)
-				}
-				args[0] = elem[:idx]
-				elem = elem[idx:]
-
 				if len(elem) == 0 {
 					break
 				}
 				switch elem[0] {
-				case '/': // Prefix: "/"
+				case 'c': // Prefix: "ctocat"
 
-					if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+					if l := len("ctocat"); len(elem) >= l && elem[0:l] == "ctocat" {
 						elem = elem[l:]
 					} else {
 						break
 					}
 
-					// Param: "repo"
+					if len(elem) == 0 {
+						// Leaf node.
+						switch method {
+						case "GET":
+							r.name = MetaGetOctocatOperation
+							r.summary = "Get Octocat"
+							r.operationID = "meta/get-octocat"
+							r.operationGroup = ""
+							r.pathPattern = "/octocat"
+							r.args = args
+							r.count = 0
+							return r, true
+						default:
+							return
+						}
+					}
+
+				case 'r': // Prefix: "rgs/"
+
+					if l := len("rgs/"); len(elem) >= l && elem[0:l] == "rgs/" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					// Param: "org"
 					// Match until "/"
 					idx := strings.IndexByte(elem, '/')
 					if idx < 0 {
 						idx = len(elem)
 					}
-					args[1] = elem[:idx]
+					args[0] = elem[:idx]
 					elem = elem[idx:]
 
 					if len(elem) == 0 {
 						switch method {
 						case "GET":
-							r.name = ReposGetOperation
-							r.summary = "Get a repository"
-							r.operationID = "repos/get"
+							r.name = OrgsGetOperation
+							r.summary = "Get an organization"
+							r.operationID = "orgs/get"
 							r.operationGroup = ""
-							r.pathPattern = "/repos/{owner}/{repo}"
+							r.pathPattern = "/orgs/{org}"
 							r.args = args
-							r.count = 2
+							r.count = 1
 							return r, true
 						default:
 							return
@@ -2130,9 +2046,34 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							break
 						}
 						switch elem[0] {
-						case 'c': // Prefix: "collaborators"
+						case 'i': // Prefix: "invitations"
 
-							if l := len("collaborators"); len(elem) >= l && elem[0:l] == "collaborators" {
+							if l := len("invitations"); len(elem) >= l && elem[0:l] == "invitations" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "GET":
+									r.name = OrgsListPendingInvitationsOperation
+									r.summary = "List pending organization invitations"
+									r.operationID = "orgs/list-pending-invitations"
+									r.operationGroup = ""
+									r.pathPattern = "/orgs/{org}/invitations"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
+						case 'm': // Prefix: "members"
+
+							if l := len("members"); len(elem) >= l && elem[0:l] == "members" {
 								elem = elem[l:]
 							} else {
 								break
@@ -2141,13 +2082,13 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							if len(elem) == 0 {
 								switch method {
 								case "GET":
-									r.name = ReposListCollaboratorsOperation
-									r.summary = "List repository collaborators"
-									r.operationID = "repos/list-collaborators"
+									r.name = OrgsListMembersOperation
+									r.summary = "List organization members"
+									r.operationID = "orgs/list-members"
 									r.operationGroup = ""
-									r.pathPattern = "/repos/{owner}/{repo}/collaborators"
+									r.pathPattern = "/orgs/{org}/members"
 									r.args = args
-									r.count = 2
+									r.count = 1
 									return r, true
 								default:
 									return
@@ -2163,33 +2104,412 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								}
 
 								// Param: "username"
-								// Match until "/"
+								// Leaf parameter, slashes are prohibited
 								idx := strings.IndexByte(elem, '/')
-								if idx < 0 {
-									idx = len(elem)
+								if idx >= 0 {
+									break
 								}
-								args[2] = elem[:idx]
-								elem = elem[idx:]
+								args[1] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = OrgsCheckMembershipForUserOperation
+										r.summary = "Check organization membership for a user"
+										r.operationID = "orgs/check-membership-for-user"
+										r.operationGroup = ""
+										r.pathPattern = "/orgs/{org}/members/{username}"
+										r.args = args
+										r.count = 2
+										return r, true
+									default:
+										return
+									}
+								}
+
+							case 'h': // Prefix: "hips/"
+
+								if l := len("hips/"); len(elem) >= l && elem[0:l] == "hips/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "username"
+								// Leaf parameter, slashes are prohibited
+								idx := strings.IndexByte(elem, '/')
+								if idx >= 0 {
+									break
+								}
+								args[1] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = OrgsGetMembershipForUserOperation
+										r.summary = "Get organization membership for a user"
+										r.operationID = "orgs/get-membership-for-user"
+										r.operationGroup = ""
+										r.pathPattern = "/orgs/{org}/memberships/{username}"
+										r.args = args
+										r.count = 2
+										return r, true
+									default:
+										return
+									}
+								}
+
+							}
+
+						case 'o': // Prefix: "outside_collaborators"
+
+							if l := len("outside_collaborators"); len(elem) >= l && elem[0:l] == "outside_collaborators" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "GET":
+									r.name = OrgsListOutsideCollaboratorsOperation
+									r.summary = "List outside collaborators for an organization"
+									r.operationID = "orgs/list-outside-collaborators"
+									r.operationGroup = ""
+									r.pathPattern = "/orgs/{org}/outside_collaborators"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
+						case 'p': // Prefix: "public_members"
+
+							if l := len("public_members"); len(elem) >= l && elem[0:l] == "public_members" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								switch method {
+								case "GET":
+									r.name = OrgsListPublicMembersOperation
+									r.summary = "List public organization members"
+									r.operationID = "orgs/list-public-members"
+									r.operationGroup = ""
+									r.pathPattern = "/orgs/{org}/public_members"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+							switch elem[0] {
+							case '/': // Prefix: "/"
+
+								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "username"
+								// Leaf parameter, slashes are prohibited
+								idx := strings.IndexByte(elem, '/')
+								if idx >= 0 {
+									break
+								}
+								args[1] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = OrgsCheckPublicMembershipForUserOperation
+										r.summary = "Check public organization membership for a user"
+										r.operationID = "orgs/check-public-membership-for-user"
+										r.operationGroup = ""
+										r.pathPattern = "/orgs/{org}/public_members/{username}"
+										r.args = args
+										r.count = 2
+										return r, true
+									default:
+										return
+									}
+								}
+
+							}
+
+						case 'r': // Prefix: "repos"
+
+							if l := len("repos"); len(elem) >= l && elem[0:l] == "repos" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "GET":
+									r.name = ReposListForOrgOperation
+									r.summary = "List organization repositories"
+									r.operationID = "repos/list-for-org"
+									r.operationGroup = ""
+									r.pathPattern = "/orgs/{org}/repos"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
+						}
+
+					}
+
+				}
+
+			case 'r': // Prefix: "r"
+
+				if l := len("r"); len(elem) >= l && elem[0:l] == "r" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					break
+				}
+				switch elem[0] {
+				case 'a': // Prefix: "ate_limit"
+
+					if l := len("ate_limit"); len(elem) >= l && elem[0:l] == "ate_limit" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						// Leaf node.
+						switch method {
+						case "GET":
+							r.name = RateLimitGetOperation
+							r.summary = "Get rate limit status for the authenticated user"
+							r.operationID = "rate-limit/get"
+							r.operationGroup = ""
+							r.pathPattern = "/rate_limit"
+							r.args = args
+							r.count = 0
+							return r, true
+						default:
+							return
+						}
+					}
+
+				case 'e': // Prefix: "epos/"
+
+					if l := len("epos/"); len(elem) >= l && elem[0:l] == "epos/" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					// Param: "owner"
+					// Match until "/"
+					idx := strings.IndexByte(elem, '/')
+					if idx < 0 {
+						idx = len(elem)
+					}
+					args[0] = elem[:idx]
+					elem = elem[idx:]
+
+					if len(elem) == 0 {
+						break
+					}
+					switch elem[0] {
+					case '/': // Prefix: "/"
+
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						// Param: "repo"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[1] = elem[:idx]
+						elem = elem[idx:]
+
+						if len(elem) == 0 {
+							switch method {
+							case "GET":
+								r.name = ReposGetOperation
+								r.summary = "Get a repository"
+								r.operationID = "repos/get"
+								r.operationGroup = ""
+								r.pathPattern = "/repos/{owner}/{repo}"
+								r.args = args
+								r.count = 2
+								return r, true
+							default:
+								return
+							}
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/"
+
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								break
+							}
+							switch elem[0] {
+							case 'c': // Prefix: "collaborators"
+
+								if l := len("collaborators"); len(elem) >= l && elem[0:l] == "collaborators" {
+									elem = elem[l:]
+								} else {
+									break
+								}
 
 								if len(elem) == 0 {
 									switch method {
 									case "GET":
-										r.name = ReposCheckCollaboratorOperation
-										r.summary = "Check if a user is a repository collaborator"
-										r.operationID = "repos/check-collaborator"
+										r.name = ReposListCollaboratorsOperation
+										r.summary = "List repository collaborators"
+										r.operationID = "repos/list-collaborators"
 										r.operationGroup = ""
-										r.pathPattern = "/repos/{owner}/{repo}/collaborators/{username}"
+										r.pathPattern = "/repos/{owner}/{repo}/collaborators"
 										r.args = args
-										r.count = 3
+										r.count = 2
 										return r, true
 									default:
 										return
 									}
 								}
 								switch elem[0] {
-								case '/': // Prefix: "/permission"
+								case '/': // Prefix: "/"
 
-									if l := len("/permission"); len(elem) >= l && elem[0:l] == "/permission" {
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "username"
+									// Match until "/"
+									idx := strings.IndexByte(elem, '/')
+									if idx < 0 {
+										idx = len(elem)
+									}
+									args[2] = elem[:idx]
+									elem = elem[idx:]
+
+									if len(elem) == 0 {
+										switch method {
+										case "GET":
+											r.name = ReposCheckCollaboratorOperation
+											r.summary = "Check if a user is a repository collaborator"
+											r.operationID = "repos/check-collaborator"
+											r.operationGroup = ""
+											r.pathPattern = "/repos/{owner}/{repo}/collaborators/{username}"
+											r.args = args
+											r.count = 3
+											return r, true
+										default:
+											return
+										}
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/permission"
+
+										if l := len("/permission"); len(elem) >= l && elem[0:l] == "/permission" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch method {
+											case "GET":
+												r.name = ReposGetCollaboratorPermissionLevelOperation
+												r.summary = "Get repository permissions for a user"
+												r.operationID = "repos/get-collaborator-permission-level"
+												r.operationGroup = ""
+												r.pathPattern = "/repos/{owner}/{repo}/collaborators/{username}/permission"
+												r.args = args
+												r.count = 3
+												return r, true
+											default:
+												return
+											}
+										}
+
+									}
+
+								}
+
+							case 'f': // Prefix: "forks"
+
+								if l := len("forks"); len(elem) >= l && elem[0:l] == "forks" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = ReposListForksOperation
+										r.summary = "List forks"
+										r.operationID = "repos/list-forks"
+										r.operationGroup = ""
+										r.pathPattern = "/repos/{owner}/{repo}/forks"
+										r.args = args
+										r.count = 2
+										return r, true
+									default:
+										return
+									}
+								}
+
+							case 'i': // Prefix: "i"
+
+								if l := len("i"); len(elem) >= l && elem[0:l] == "i" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									break
+								}
+								switch elem[0] {
+								case 'n': // Prefix: "nvitations"
+
+									if l := len("nvitations"); len(elem) >= l && elem[0:l] == "nvitations" {
 										elem = elem[l:]
 									} else {
 										break
@@ -2199,11 +2519,288 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										// Leaf node.
 										switch method {
 										case "GET":
-											r.name = ReposGetCollaboratorPermissionLevelOperation
-											r.summary = "Get repository permissions for a user"
-											r.operationID = "repos/get-collaborator-permission-level"
+											r.name = ReposListInvitationsOperation
+											r.summary = "List repository invitations"
+											r.operationID = "repos/list-invitations"
 											r.operationGroup = ""
-											r.pathPattern = "/repos/{owner}/{repo}/collaborators/{username}/permission"
+											r.pathPattern = "/repos/{owner}/{repo}/invitations"
+											r.args = args
+											r.count = 2
+											return r, true
+										default:
+											return
+										}
+									}
+
+								case 's': // Prefix: "ssues"
+
+									if l := len("ssues"); len(elem) >= l && elem[0:l] == "ssues" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										switch method {
+										case "GET":
+											r.name = IssuesListForRepoOperation
+											r.summary = "List repository issues"
+											r.operationID = "issues/list-for-repo"
+											r.operationGroup = ""
+											r.pathPattern = "/repos/{owner}/{repo}/issues"
+											r.args = args
+											r.count = 2
+											return r, true
+										default:
+											return
+										}
+									}
+									switch elem[0] {
+									case '/': // Prefix: "/"
+
+										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											break
+										}
+										switch elem[0] {
+										case 'c': // Prefix: "comments"
+											origElem := elem
+											if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												switch method {
+												case "GET":
+													r.name = IssuesListCommentsForRepoOperation
+													r.summary = "List issue comments for a repository"
+													r.operationID = "issues/list-comments-for-repo"
+													r.operationGroup = ""
+													r.pathPattern = "/repos/{owner}/{repo}/issues/comments"
+													r.args = args
+													r.count = 2
+													return r, true
+												default:
+													return
+												}
+											}
+											switch elem[0] {
+											case '/': // Prefix: "/"
+
+												if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												// Param: "comment_id"
+												// Match until "/"
+												idx := strings.IndexByte(elem, '/')
+												if idx < 0 {
+													idx = len(elem)
+												}
+												args[2] = elem[:idx]
+												elem = elem[idx:]
+
+												if len(elem) == 0 {
+													switch method {
+													case "GET":
+														r.name = IssuesGetCommentOperation
+														r.summary = "Get an issue comment"
+														r.operationID = "issues/get-comment"
+														r.operationGroup = ""
+														r.pathPattern = "/repos/{owner}/{repo}/issues/comments/{comment_id}"
+														r.args = args
+														r.count = 3
+														return r, true
+													default:
+														return
+													}
+												}
+												switch elem[0] {
+												case '/': // Prefix: "/reactions"
+
+													if l := len("/reactions"); len(elem) >= l && elem[0:l] == "/reactions" {
+														elem = elem[l:]
+													} else {
+														break
+													}
+
+													if len(elem) == 0 {
+														// Leaf node.
+														switch method {
+														case "GET":
+															r.name = ReactionsListForIssueCommentOperation
+															r.summary = "List reactions for an issue comment"
+															r.operationID = "reactions/list-for-issue-comment"
+															r.operationGroup = ""
+															r.pathPattern = "/repos/{owner}/{repo}/issues/comments/{comment_id}/reactions"
+															r.args = args
+															r.count = 3
+															return r, true
+														default:
+															return
+														}
+													}
+
+												}
+
+											}
+
+											elem = origElem
+										}
+										// Param: "issue_number"
+										// Match until "/"
+										idx := strings.IndexByte(elem, '/')
+										if idx < 0 {
+											idx = len(elem)
+										}
+										args[2] = elem[:idx]
+										elem = elem[idx:]
+
+										if len(elem) == 0 {
+											switch method {
+											case "GET":
+												r.name = IssuesGetOperation
+												r.summary = "Get an issue"
+												r.operationID = "issues/get"
+												r.operationGroup = ""
+												r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}"
+												r.args = args
+												r.count = 3
+												return r, true
+											default:
+												return
+											}
+										}
+										switch elem[0] {
+										case '/': // Prefix: "/"
+
+											if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												break
+											}
+											switch elem[0] {
+											case 'c': // Prefix: "comments"
+
+												if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												if len(elem) == 0 {
+													// Leaf node.
+													switch method {
+													case "GET":
+														r.name = IssuesListCommentsOperation
+														r.summary = "List issue comments"
+														r.operationID = "issues/list-comments"
+														r.operationGroup = ""
+														r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}/comments"
+														r.args = args
+														r.count = 3
+														return r, true
+													default:
+														return
+													}
+												}
+
+											case 'r': // Prefix: "reactions"
+
+												if l := len("reactions"); len(elem) >= l && elem[0:l] == "reactions" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												if len(elem) == 0 {
+													// Leaf node.
+													switch method {
+													case "GET":
+														r.name = ReactionsListForIssueOperation
+														r.summary = "List reactions for an issue"
+														r.operationID = "reactions/list-for-issue"
+														r.operationGroup = ""
+														r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}/reactions"
+														r.args = args
+														r.count = 3
+														return r, true
+													default:
+														return
+													}
+												}
+
+											}
+
+										}
+
+									}
+
+								}
+
+							case 'l': // Prefix: "labels"
+
+								if l := len("labels"); len(elem) >= l && elem[0:l] == "labels" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									switch method {
+									case "GET":
+										r.name = IssuesListLabelsForRepoOperation
+										r.summary = "List labels for a repository"
+										r.operationID = "issues/list-labels-for-repo"
+										r.operationGroup = ""
+										r.pathPattern = "/repos/{owner}/{repo}/labels"
+										r.args = args
+										r.count = 2
+										return r, true
+									default:
+										return
+									}
+								}
+								switch elem[0] {
+								case '/': // Prefix: "/"
+
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									// Param: "name"
+									// Leaf parameter, slashes are prohibited
+									idx := strings.IndexByte(elem, '/')
+									if idx >= 0 {
+										break
+									}
+									args[2] = elem
+									elem = ""
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch method {
+										case "GET":
+											r.name = IssuesGetLabelOperation
+											r.summary = "Get a label"
+											r.operationID = "issues/get-label"
+											r.operationGroup = ""
+											r.pathPattern = "/repos/{owner}/{repo}/labels/{name}"
 											r.args = args
 											r.count = 3
 											return r, true
@@ -2214,73 +2811,9 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 								}
 
-							}
+							case 'p': // Prefix: "pulls"
 
-						case 'f': // Prefix: "forks"
-
-							if l := len("forks"); len(elem) >= l && elem[0:l] == "forks" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = ReposListForksOperation
-									r.summary = "List forks"
-									r.operationID = "repos/list-forks"
-									r.operationGroup = ""
-									r.pathPattern = "/repos/{owner}/{repo}/forks"
-									r.args = args
-									r.count = 2
-									return r, true
-								default:
-									return
-								}
-							}
-
-						case 'i': // Prefix: "i"
-
-							if l := len("i"); len(elem) >= l && elem[0:l] == "i" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								break
-							}
-							switch elem[0] {
-							case 'n': // Prefix: "nvitations"
-
-								if l := len("nvitations"); len(elem) >= l && elem[0:l] == "nvitations" {
-									elem = elem[l:]
-								} else {
-									break
-								}
-
-								if len(elem) == 0 {
-									// Leaf node.
-									switch method {
-									case "GET":
-										r.name = ReposListInvitationsOperation
-										r.summary = "List repository invitations"
-										r.operationID = "repos/list-invitations"
-										r.operationGroup = ""
-										r.pathPattern = "/repos/{owner}/{repo}/invitations"
-										r.args = args
-										r.count = 2
-										return r, true
-									default:
-										return
-									}
-								}
-
-							case 's': // Prefix: "ssues"
-
-								if l := len("ssues"); len(elem) >= l && elem[0:l] == "ssues" {
+								if l := len("pulls"); len(elem) >= l && elem[0:l] == "pulls" {
 									elem = elem[l:]
 								} else {
 									break
@@ -2289,11 +2822,11 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								if len(elem) == 0 {
 									switch method {
 									case "GET":
-										r.name = IssuesListForRepoOperation
-										r.summary = "List repository issues"
-										r.operationID = "issues/list-for-repo"
+										r.name = PullsListOperation
+										r.summary = "List pull requests"
+										r.operationID = "pulls/list"
 										r.operationGroup = ""
-										r.pathPattern = "/repos/{owner}/{repo}/issues"
+										r.pathPattern = "/repos/{owner}/{repo}/pulls"
 										r.args = args
 										r.count = 2
 										return r, true
@@ -2325,11 +2858,11 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										if len(elem) == 0 {
 											switch method {
 											case "GET":
-												r.name = IssuesListCommentsForRepoOperation
-												r.summary = "List issue comments for a repository"
-												r.operationID = "issues/list-comments-for-repo"
+												r.name = PullsListReviewCommentsForRepoOperation
+												r.summary = "List review comments in a repository"
+												r.operationID = "pulls/list-review-comments-for-repo"
 												r.operationGroup = ""
-												r.pathPattern = "/repos/{owner}/{repo}/issues/comments"
+												r.pathPattern = "/repos/{owner}/{repo}/pulls/comments"
 												r.args = args
 												r.count = 2
 												return r, true
@@ -2358,11 +2891,11 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 											if len(elem) == 0 {
 												switch method {
 												case "GET":
-													r.name = IssuesGetCommentOperation
-													r.summary = "Get an issue comment"
-													r.operationID = "issues/get-comment"
+													r.name = PullsGetReviewCommentOperation
+													r.summary = "Get a review comment for a pull request"
+													r.operationID = "pulls/get-review-comment"
 													r.operationGroup = ""
-													r.pathPattern = "/repos/{owner}/{repo}/issues/comments/{comment_id}"
+													r.pathPattern = "/repos/{owner}/{repo}/pulls/comments/{comment_id}"
 													r.args = args
 													r.count = 3
 													return r, true
@@ -2383,11 +2916,11 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 													// Leaf node.
 													switch method {
 													case "GET":
-														r.name = ReactionsListForIssueCommentOperation
-														r.summary = "List reactions for an issue comment"
-														r.operationID = "reactions/list-for-issue-comment"
+														r.name = ReactionsListForPullRequestReviewCommentOperation
+														r.summary = "List reactions for a pull request review comment"
+														r.operationID = "reactions/list-for-pull-request-review-comment"
 														r.operationGroup = ""
-														r.pathPattern = "/repos/{owner}/{repo}/issues/comments/{comment_id}/reactions"
+														r.pathPattern = "/repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions"
 														r.args = args
 														r.count = 3
 														return r, true
@@ -2402,7 +2935,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 										elem = origElem
 									}
-									// Param: "issue_number"
+									// Param: "pull_number"
 									// Match until "/"
 									idx := strings.IndexByte(elem, '/')
 									if idx < 0 {
@@ -2414,11 +2947,11 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									if len(elem) == 0 {
 										switch method {
 										case "GET":
-											r.name = IssuesGetOperation
-											r.summary = "Get an issue"
-											r.operationID = "issues/get"
+											r.name = PullsGetOperation
+											r.summary = "Get a pull request"
+											r.operationID = "pulls/get"
 											r.operationGroup = ""
-											r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}"
+											r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}"
 											r.args = args
 											r.count = 3
 											return r, true
@@ -2439,516 +2972,239 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 											break
 										}
 										switch elem[0] {
-										case 'c': // Prefix: "comments"
+										case 'c': // Prefix: "comm"
 
-											if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+											if l := len("comm"); len(elem) >= l && elem[0:l] == "comm" {
 												elem = elem[l:]
 											} else {
 												break
 											}
 
 											if len(elem) == 0 {
-												// Leaf node.
-												switch method {
-												case "GET":
-													r.name = IssuesListCommentsOperation
-													r.summary = "List issue comments"
-													r.operationID = "issues/list-comments"
-													r.operationGroup = ""
-													r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}/comments"
-													r.args = args
-													r.count = 3
-													return r, true
-												default:
-													return
-												}
-											}
-
-										case 'r': // Prefix: "reactions"
-
-											if l := len("reactions"); len(elem) >= l && elem[0:l] == "reactions" {
-												elem = elem[l:]
-											} else {
 												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch method {
-												case "GET":
-													r.name = ReactionsListForIssueOperation
-													r.summary = "List reactions for an issue"
-													r.operationID = "reactions/list-for-issue"
-													r.operationGroup = ""
-													r.pathPattern = "/repos/{owner}/{repo}/issues/{issue_number}/reactions"
-													r.args = args
-													r.count = 3
-													return r, true
-												default:
-													return
-												}
-											}
-
-										}
-
-									}
-
-								}
-
-							}
-
-						case 'l': // Prefix: "labels"
-
-							if l := len("labels"); len(elem) >= l && elem[0:l] == "labels" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								switch method {
-								case "GET":
-									r.name = IssuesListLabelsForRepoOperation
-									r.summary = "List labels for a repository"
-									r.operationID = "issues/list-labels-for-repo"
-									r.operationGroup = ""
-									r.pathPattern = "/repos/{owner}/{repo}/labels"
-									r.args = args
-									r.count = 2
-									return r, true
-								default:
-									return
-								}
-							}
-							switch elem[0] {
-							case '/': // Prefix: "/"
-
-								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-									elem = elem[l:]
-								} else {
-									break
-								}
-
-								// Param: "name"
-								// Leaf parameter, slashes are prohibited
-								idx := strings.IndexByte(elem, '/')
-								if idx >= 0 {
-									break
-								}
-								args[2] = elem
-								elem = ""
-
-								if len(elem) == 0 {
-									// Leaf node.
-									switch method {
-									case "GET":
-										r.name = IssuesGetLabelOperation
-										r.summary = "Get a label"
-										r.operationID = "issues/get-label"
-										r.operationGroup = ""
-										r.pathPattern = "/repos/{owner}/{repo}/labels/{name}"
-										r.args = args
-										r.count = 3
-										return r, true
-									default:
-										return
-									}
-								}
-
-							}
-
-						case 'p': // Prefix: "pulls"
-
-							if l := len("pulls"); len(elem) >= l && elem[0:l] == "pulls" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							if len(elem) == 0 {
-								switch method {
-								case "GET":
-									r.name = PullsListOperation
-									r.summary = "List pull requests"
-									r.operationID = "pulls/list"
-									r.operationGroup = ""
-									r.pathPattern = "/repos/{owner}/{repo}/pulls"
-									r.args = args
-									r.count = 2
-									return r, true
-								default:
-									return
-								}
-							}
-							switch elem[0] {
-							case '/': // Prefix: "/"
-
-								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-									elem = elem[l:]
-								} else {
-									break
-								}
-
-								if len(elem) == 0 {
-									break
-								}
-								switch elem[0] {
-								case 'c': // Prefix: "comments"
-									origElem := elem
-									if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
-										elem = elem[l:]
-									} else {
-										break
-									}
-
-									if len(elem) == 0 {
-										switch method {
-										case "GET":
-											r.name = PullsListReviewCommentsForRepoOperation
-											r.summary = "List review comments in a repository"
-											r.operationID = "pulls/list-review-comments-for-repo"
-											r.operationGroup = ""
-											r.pathPattern = "/repos/{owner}/{repo}/pulls/comments"
-											r.args = args
-											r.count = 2
-											return r, true
-										default:
-											return
-										}
-									}
-									switch elem[0] {
-									case '/': // Prefix: "/"
-
-										if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										// Param: "comment_id"
-										// Match until "/"
-										idx := strings.IndexByte(elem, '/')
-										if idx < 0 {
-											idx = len(elem)
-										}
-										args[2] = elem[:idx]
-										elem = elem[idx:]
-
-										if len(elem) == 0 {
-											switch method {
-											case "GET":
-												r.name = PullsGetReviewCommentOperation
-												r.summary = "Get a review comment for a pull request"
-												r.operationID = "pulls/get-review-comment"
-												r.operationGroup = ""
-												r.pathPattern = "/repos/{owner}/{repo}/pulls/comments/{comment_id}"
-												r.args = args
-												r.count = 3
-												return r, true
-											default:
-												return
-											}
-										}
-										switch elem[0] {
-										case '/': // Prefix: "/reactions"
-
-											if l := len("/reactions"); len(elem) >= l && elem[0:l] == "/reactions" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch method {
-												case "GET":
-													r.name = ReactionsListForPullRequestReviewCommentOperation
-													r.summary = "List reactions for a pull request review comment"
-													r.operationID = "reactions/list-for-pull-request-review-comment"
-													r.operationGroup = ""
-													r.pathPattern = "/repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions"
-													r.args = args
-													r.count = 3
-													return r, true
-												default:
-													return
-												}
-											}
-
-										}
-
-									}
-
-									elem = origElem
-								}
-								// Param: "pull_number"
-								// Match until "/"
-								idx := strings.IndexByte(elem, '/')
-								if idx < 0 {
-									idx = len(elem)
-								}
-								args[2] = elem[:idx]
-								elem = elem[idx:]
-
-								if len(elem) == 0 {
-									switch method {
-									case "GET":
-										r.name = PullsGetOperation
-										r.summary = "Get a pull request"
-										r.operationID = "pulls/get"
-										r.operationGroup = ""
-										r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}"
-										r.args = args
-										r.count = 3
-										return r, true
-									default:
-										return
-									}
-								}
-								switch elem[0] {
-								case '/': // Prefix: "/"
-
-									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
-										elem = elem[l:]
-									} else {
-										break
-									}
-
-									if len(elem) == 0 {
-										break
-									}
-									switch elem[0] {
-									case 'c': // Prefix: "comm"
-
-										if l := len("comm"); len(elem) >= l && elem[0:l] == "comm" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										if len(elem) == 0 {
-											break
-										}
-										switch elem[0] {
-										case 'e': // Prefix: "ents"
-
-											if l := len("ents"); len(elem) >= l && elem[0:l] == "ents" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch method {
-												case "GET":
-													r.name = PullsListReviewCommentsOperation
-													r.summary = "List review comments on a pull request"
-													r.operationID = "pulls/list-review-comments"
-													r.operationGroup = ""
-													r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/comments"
-													r.args = args
-													r.count = 3
-													return r, true
-												default:
-													return
-												}
-											}
-
-										case 'i': // Prefix: "its"
-
-											if l := len("its"); len(elem) >= l && elem[0:l] == "its" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch method {
-												case "GET":
-													r.name = PullsListCommitsOperation
-													r.summary = "List commits on a pull request"
-													r.operationID = "pulls/list-commits"
-													r.operationGroup = ""
-													r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/commits"
-													r.args = args
-													r.count = 3
-													return r, true
-												default:
-													return
-												}
-											}
-
-										}
-
-									case 'f': // Prefix: "files"
-
-										if l := len("files"); len(elem) >= l && elem[0:l] == "files" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										if len(elem) == 0 {
-											// Leaf node.
-											switch method {
-											case "GET":
-												r.name = PullsListFilesOperation
-												r.summary = "List pull requests files"
-												r.operationID = "pulls/list-files"
-												r.operationGroup = ""
-												r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/files"
-												r.args = args
-												r.count = 3
-												return r, true
-											default:
-												return
-											}
-										}
-
-									case 'm': // Prefix: "merge"
-
-										if l := len("merge"); len(elem) >= l && elem[0:l] == "merge" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										if len(elem) == 0 {
-											// Leaf node.
-											switch method {
-											case "GET":
-												r.name = PullsCheckIfMergedOperation
-												r.summary = "Check if a pull request has been merged"
-												r.operationID = "pulls/check-if-merged"
-												r.operationGroup = ""
-												r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/merge"
-												r.args = args
-												r.count = 3
-												return r, true
-											default:
-												return
-											}
-										}
-
-									case 'r': // Prefix: "re"
-
-										if l := len("re"); len(elem) >= l && elem[0:l] == "re" {
-											elem = elem[l:]
-										} else {
-											break
-										}
-
-										if len(elem) == 0 {
-											break
-										}
-										switch elem[0] {
-										case 'q': // Prefix: "quested_reviewers"
-
-											if l := len("quested_reviewers"); len(elem) >= l && elem[0:l] == "quested_reviewers" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												// Leaf node.
-												switch method {
-												case "GET":
-													r.name = PullsListRequestedReviewersOperation
-													r.summary = "Get all requested reviewers for a pull request"
-													r.operationID = "pulls/list-requested-reviewers"
-													r.operationGroup = ""
-													r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers"
-													r.args = args
-													r.count = 3
-													return r, true
-												default:
-													return
-												}
-											}
-
-										case 'v': // Prefix: "views"
-
-											if l := len("views"); len(elem) >= l && elem[0:l] == "views" {
-												elem = elem[l:]
-											} else {
-												break
-											}
-
-											if len(elem) == 0 {
-												switch method {
-												case "GET":
-													r.name = PullsListReviewsOperation
-													r.summary = "List reviews for a pull request"
-													r.operationID = "pulls/list-reviews"
-													r.operationGroup = ""
-													r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/reviews"
-													r.args = args
-													r.count = 3
-													return r, true
-												default:
-													return
-												}
 											}
 											switch elem[0] {
-											case '/': // Prefix: "/"
+											case 'e': // Prefix: "ents"
 
-												if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+												if l := len("ents"); len(elem) >= l && elem[0:l] == "ents" {
 													elem = elem[l:]
 												} else {
 													break
 												}
 
-												// Param: "review_id"
-												// Match until "/"
-												idx := strings.IndexByte(elem, '/')
-												if idx < 0 {
-													idx = len(elem)
+												if len(elem) == 0 {
+													// Leaf node.
+													switch method {
+													case "GET":
+														r.name = PullsListReviewCommentsOperation
+														r.summary = "List review comments on a pull request"
+														r.operationID = "pulls/list-review-comments"
+														r.operationGroup = ""
+														r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/comments"
+														r.args = args
+														r.count = 3
+														return r, true
+													default:
+														return
+													}
 												}
-												args[3] = elem[:idx]
-												elem = elem[idx:]
+
+											case 'i': // Prefix: "its"
+
+												if l := len("its"); len(elem) >= l && elem[0:l] == "its" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												if len(elem) == 0 {
+													// Leaf node.
+													switch method {
+													case "GET":
+														r.name = PullsListCommitsOperation
+														r.summary = "List commits on a pull request"
+														r.operationID = "pulls/list-commits"
+														r.operationGroup = ""
+														r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/commits"
+														r.args = args
+														r.count = 3
+														return r, true
+													default:
+														return
+													}
+												}
+
+											}
+
+										case 'f': // Prefix: "files"
+
+											if l := len("files"); len(elem) >= l && elem[0:l] == "files" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch method {
+												case "GET":
+													r.name = PullsListFilesOperation
+													r.summary = "List pull requests files"
+													r.operationID = "pulls/list-files"
+													r.operationGroup = ""
+													r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/files"
+													r.args = args
+													r.count = 3
+													return r, true
+												default:
+													return
+												}
+											}
+
+										case 'm': // Prefix: "merge"
+
+											if l := len("merge"); len(elem) >= l && elem[0:l] == "merge" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												// Leaf node.
+												switch method {
+												case "GET":
+													r.name = PullsCheckIfMergedOperation
+													r.summary = "Check if a pull request has been merged"
+													r.operationID = "pulls/check-if-merged"
+													r.operationGroup = ""
+													r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/merge"
+													r.args = args
+													r.count = 3
+													return r, true
+												default:
+													return
+												}
+											}
+
+										case 'r': // Prefix: "re"
+
+											if l := len("re"); len(elem) >= l && elem[0:l] == "re" {
+												elem = elem[l:]
+											} else {
+												break
+											}
+
+											if len(elem) == 0 {
+												break
+											}
+											switch elem[0] {
+											case 'q': // Prefix: "quested_reviewers"
+
+												if l := len("quested_reviewers"); len(elem) >= l && elem[0:l] == "quested_reviewers" {
+													elem = elem[l:]
+												} else {
+													break
+												}
+
+												if len(elem) == 0 {
+													// Leaf node.
+													switch method {
+													case "GET":
+														r.name = PullsListRequestedReviewersOperation
+														r.summary = "Get all requested reviewers for a pull request"
+														r.operationID = "pulls/list-requested-reviewers"
+														r.operationGroup = ""
+														r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers"
+														r.args = args
+														r.count = 3
+														return r, true
+													default:
+														return
+													}
+												}
+
+											case 'v': // Prefix: "views"
+
+												if l := len("views"); len(elem) >= l && elem[0:l] == "views" {
+													elem = elem[l:]
+												} else {
+													break
+												}
 
 												if len(elem) == 0 {
 													switch method {
 													case "GET":
-														r.name = PullsGetReviewOperation
-														r.summary = "Get a review for a pull request"
-														r.operationID = "pulls/get-review"
+														r.name = PullsListReviewsOperation
+														r.summary = "List reviews for a pull request"
+														r.operationID = "pulls/list-reviews"
 														r.operationGroup = ""
-														r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}"
+														r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/reviews"
 														r.args = args
-														r.count = 4
+														r.count = 3
 														return r, true
 													default:
 														return
 													}
 												}
 												switch elem[0] {
-												case '/': // Prefix: "/comments"
+												case '/': // Prefix: "/"
 
-													if l := len("/comments"); len(elem) >= l && elem[0:l] == "/comments" {
+													if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 														elem = elem[l:]
 													} else {
 														break
 													}
 
+													// Param: "review_id"
+													// Match until "/"
+													idx := strings.IndexByte(elem, '/')
+													if idx < 0 {
+														idx = len(elem)
+													}
+													args[3] = elem[:idx]
+													elem = elem[idx:]
+
 													if len(elem) == 0 {
-														// Leaf node.
 														switch method {
 														case "GET":
-															r.name = PullsListCommentsForReviewOperation
-															r.summary = "List comments for a pull request review"
-															r.operationID = "pulls/list-comments-for-review"
+															r.name = PullsGetReviewOperation
+															r.summary = "Get a review for a pull request"
+															r.operationID = "pulls/get-review"
 															r.operationGroup = ""
-															r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments"
+															r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}"
 															r.args = args
 															r.count = 4
 															return r, true
 														default:
 															return
 														}
+													}
+													switch elem[0] {
+													case '/': // Prefix: "/comments"
+
+														if l := len("/comments"); len(elem) >= l && elem[0:l] == "/comments" {
+															elem = elem[l:]
+														} else {
+															break
+														}
+
+														if len(elem) == 0 {
+															// Leaf node.
+															switch method {
+															case "GET":
+																r.name = PullsListCommentsForReviewOperation
+																r.summary = "List comments for a pull request review"
+																r.operationID = "pulls/list-comments-for-review"
+																r.operationGroup = ""
+																r.pathPattern = "/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments"
+																r.args = args
+																r.count = 4
+																return r, true
+															default:
+																return
+															}
+														}
+
 													}
 
 												}
@@ -3203,6 +3459,56 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 					}
 
+				}
+
+			case 'v': // Prefix: "versions"
+
+				if l := len("versions"); len(elem) >= l && elem[0:l] == "versions" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					// Leaf node.
+					switch method {
+					case "GET":
+						r.name = MetaGetAllVersionsOperation
+						r.summary = "Get all API versions"
+						r.operationID = "meta/get-all-versions"
+						r.operationGroup = ""
+						r.pathPattern = "/versions"
+						r.args = args
+						r.count = 0
+						return r, true
+					default:
+						return
+					}
+				}
+
+			case 'z': // Prefix: "zen"
+
+				if l := len("zen"); len(elem) >= l && elem[0:l] == "zen" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					// Leaf node.
+					switch method {
+					case "GET":
+						r.name = MetaGetZenOperation
+						r.summary = "Get the Zen of GitHub"
+						r.operationID = "meta/get-zen"
+						r.operationGroup = ""
+						r.pathPattern = "/zen"
+						r.args = args
+						r.count = 0
+						return r, true
+					default:
+						return
+					}
 				}
 
 			}

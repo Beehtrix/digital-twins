@@ -46,7 +46,7 @@ Values GitHub chose become placeholders `{{class:key:tag}}`, numbered by first a
 | `etag` | An `ETag`, keyed by its tag without `W/`, tagged weak or strong; in a recorded `If-None-Match`, the tag the twin last gave for it ([rate limits](rate-limits.md#replay)) |
 | `ip` | The capture library's `<client ip>` redaction (any address matches) |
 
-Requests get the same placeholders, so a request that sends back a GitHub ID, SHA, cursor, ETag or `Last-Modified` sends the twin's. A `per_page` or `page` value, and a `since` that is a timestamp, are kept as written, in the path and in `Link` headers alike: they are the request's numbers, not IDs, and binding a small one to an ID would rewrite it wherever that ID shows (recording version 5). A numeric `since` is still an ID (`/users?since=`, `/organizations?since=`). `content-length` and `x-github-edge-region` are dropped. A capture that already contains `{{` fails loudly.
+Requests get the same placeholders, so a request that sends back a GitHub ID, SHA, cursor, ETag or `Last-Modified` sends the twin's. A `per_page` or `page` value, and a `since` that is a timestamp, are kept as written, in the path and in `Link` headers alike: they are the request's numbers, not IDs, and binding a small one to an ID would rewrite it wherever that ID shows (recording version 5). A numeric `since` is still an ID (`/users?since=`, `/organizations?since=`). `GET /meta`'s body is GitHub-wide constants (keys, address ranges, host names), so only its `<client ip>` redactions become placeholders: its digits are never IDs, though many spell one, such as `pipelinesghubeus2` (recording version 6). `content-length` and `x-github-edge-region` are dropped. A capture that already contains `{{` fails loudly.
 
 ## Replaying
 
@@ -177,7 +177,7 @@ Each figure counts reads and writes; the report splits them. The total is 87.3% 
 
 ## Milestones
 
-After the scenarios and causes, `mise run fidelity` prints a block per milestone ([milestones-scope](milestones-scope.md#how-a-milestone-is-scored)): the in-scope REST operations implemented (`operations.txt`) and recorded in each API version, the in-scope GraphQL fields and mutations implemented (`fields.txt`), and the values of the scenarios whose `Milestone` is set, split into matched, not implemented, fixable, nothing to fix (`nothingToFix` in `internal/fidelity/milestones.go`) and unexplained. A milestone reads MET only when everything is implemented and recorded and nothing fixable remains. Existing scenarios have `Milestone` 0 and aren't scored under one; their recorded requests still count towards operation coverage.
+After the scenarios and causes, `mise run fidelity` prints a block per milestone ([milestones-scope](milestones-scope.md#how-a-milestone-is-scored)): the in-scope REST operations implemented (`operations.txt`) and recorded in each API version, the in-scope GraphQL fields and mutations implemented (`fields.txt`), and the values of the scenarios whose `Milestone` is set, split into matched, not implemented, fixable, nothing to fix (`nothingToFix` in `internal/fidelity/milestones.go`) and unexplained. A milestone reads MET only when everything is implemented and recorded and nothing fixable remains. `operations.txt` is the one source of truth for what is implemented: `GET /rate_limit` (`rate-limit/get`) is in it and served through ogen like the rest (card 064), so the scorer has no exceptions. Existing scenarios have `Milestone` 0 and aren't scored under one; their recorded requests still count towards operation coverage.
 
 ## Faults
 

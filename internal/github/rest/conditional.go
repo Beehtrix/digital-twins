@@ -28,6 +28,8 @@ const (
 	varyEncoding   = "Accept-Encoding, Accept, X-Requested-With"
 	rateLimitOp    = "rate-limit/get"
 	rootOp         = "meta/root"
+	zenOp          = "meta/get-zen"
+	octocatOp      = "meta/get-octocat"
 	ifNoneMatch    = "If-None-Match"
 	ifModifiedSnce = "If-Modified-Since"
 )
@@ -89,6 +91,16 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 			// fasthttp answers it, not the API (captured: reads 049,
 			// limits 035, root 002).
 			edge.Mark(h, edge.Fasthttp)
+		}
+		return false
+	}
+	if plainOp(x.op.id) {
+		// Text from outside the API's JSON conventions: no cache headers
+		// and no ETag, a token's or anonymous (captured: org-users, zen and
+		// octocat).
+		h.Set("Vary", varyEncoding)
+		if m.Anonymous() {
+			h.Set("Accept-Ranges", "bytes")
 		}
 		return false
 	}
@@ -159,12 +171,12 @@ func notModified(r *http.Request, tag string, modified time.Time) bool {
 	return err == nil && !modified.Truncate(time.Second).After(since)
 }
 
-// writeRateLimit is GET /rate_limit, written by hand: GitHub's body has
+// rateLimitBody is GET /rate_limit's body, written by hand: GitHub's has
 // resources its REST description lacks (audit_log, audit_log_streaming,
 // enterprise_token_inventory) and lists them in its own order, which the
 // generated type can't. 2022-11-28 repeats core as "rate"; 2026-03-10 drops
 // it (GitHub's changelog). Reading it costs nothing (observed).
-func writeRateLimit(w http.ResponseWriter, m *budget.Meter, version Version) {
+func rateLimitBody(m *budget.Meter, version Version) string {
 	var b bytes.Buffer
 	budgetJSON := func(x ratelimit.Budget) {
 		limit, used := `{"limit":`+strconv.Itoa(x.Limit), `"used":`+strconv.Itoa(x.Used)
@@ -196,7 +208,5 @@ func writeRateLimit(w http.ResponseWriter, m *budget.Meter, version Version) {
 		budgetJSON(core)
 	}
 	b.WriteByte('}')
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(b.Bytes())
+	return b.String()
 }

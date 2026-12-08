@@ -14,9 +14,10 @@ package twin
 //   - Clock.Now() as "now is exactly this": every other use of the time;
 //   - a budget that covers a cost, as "the caller has cost left";
 //   - the budget's numbers themselves (GET /rate_limit, GraphQL's
-//     rateLimit), a fault rule matching the request, or a budget that
-//     refuses it make the trace incomplete: those depend on every request
-//     the twin has served, which no state of the log holds.
+//     rateLimit), a fault rule matching the request, a budget that
+//     refuses it, or a random draw (Draws: GET /zen) make the trace
+//     incomplete: those depend on every request the twin has served, which
+//     no state of the log holds.
 //
 // A new Go-side input a handler reads must come through here too, recorded
 // the same way, or the verify tier's cross-check fails on the first step it
@@ -186,4 +187,21 @@ func (l Limits) Reported() {
 	if tr := l.t.recording(); tr != nil {
 		tr.Incomplete("the response shows the rate-limit budget")
 	}
+}
+
+// Draws is the twin's seeded random source as API handlers draw from it:
+// GitHub's own random choices, such as GET /zen's phrase. Each draw is the
+// next from the stream, so it depends on every draw before it, and a request
+// that draws can't be verified. Only draw inside Exclusive.
+type Draws struct{ t *Twin }
+
+// Draws is the API's random source (Draws).
+func (t *Twin) Draws() Draws { return Draws{t: t} }
+
+// IntN returns a number in [0, n), recorded as making the trace incomplete.
+func (d Draws) IntN(n int) int {
+	if tr := d.t.recording(); tr != nil {
+		tr.Incomplete("the response is a random draw")
+	}
+	return d.t.draws.IntN(n)
 }

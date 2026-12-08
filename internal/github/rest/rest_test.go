@@ -25,7 +25,7 @@ func (c fixedClock) Before(t time.Time) bool { return time.Time(c).Before(t) }
 func newHandler(t *testing.T, now time.Time) (*Handler, *fixture) {
 	t.Helper()
 	f := newBase(t)
-	h, err := New(fixedClock(now), auth.New(f.tw.Reader(), fixedClock(now)), budget.New(f.tw.Reader(), ratelimit.New(ratelimit.Raised(1<<30)...).On(fixedClock(now)), fixedClock(now)), f.tw.Reader(), f.tw.Pulls(), "")
+	h, err := New(fixedClock(now), f.tw.Draws(), auth.New(f.tw.Reader(), fixedClock(now)), budget.New(f.tw.Reader(), ratelimit.New(ratelimit.Raised(1<<30)...).On(fixedClock(now)), fixedClock(now)), f.tw.Reader(), f.tw.Pulls(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,14 +51,7 @@ func call(t *testing.T, now time.Time, method, path string, header map[string]st
 // make many requests.
 func serve(t *testing.T, h *Handler, f *fixture, method, path string, header map[string]string) response {
 	t.Helper()
-	req := httptest.NewRequestWithContext(t.Context(), method, path, nil)
-	for k, v := range header {
-		req.Header.Set(k, v)
-	}
-	rec := httptest.NewRecorder()
-	if err := f.tw.Exclusive(func() error { h.ServeHTTP(rec, req); return nil }); err != nil {
-		t.Fatal(err)
-	}
+	rec := serveRaw(t, h, f, method, path, header)
 	if ct := rec.Header().Get("Content-Type"); ct != "application/json; charset=utf-8" {
 		t.Errorf("%s %s: Content-Type %q", method, path, ct)
 	}
@@ -73,6 +66,20 @@ func serve(t *testing.T, h *Handler, f *fixture, method, path string, header map
 		}
 	}
 	return response{status: rec.Code, selected: rec.Header().Get(versionSelectedHeader), body: body}
+}
+
+// serveRaw is serve without reading the body as JSON.
+func serveRaw(t *testing.T, h *Handler, f *fixture, method, path string, header map[string]string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), method, path, nil)
+	for k, v := range header {
+		req.Header.Set(k, v)
+	}
+	rec := httptest.NewRecorder()
+	if err := f.tw.Exclusive(func() error { h.ServeHTTP(rec, req); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	return rec
 }
 
 func TestUnservedOperationIsNotImplemented(t *testing.T) {
@@ -100,14 +107,15 @@ func TestEveryOperationRoutes(t *testing.T) {
 	h, f := newHandler(t, today())
 	for _, op := range operations {
 		path := param.ReplaceAllString(op.path, "1")
-		got := serve(t, h, f, op.method, path, nil)
-		if op.generated || op.id == rateLimitOp { // GET /rate_limit is written by hand
+		if op.generated {
 			generated++
-			if got.status >= 500 {
-				t.Errorf("%s %s (%s): status %d, body %v", op.method, path, op.id, got.status, got.body)
+			// Not every answer is JSON (GET /zen, GET /octocat).
+			if got := serveRaw(t, h, f, op.method, path, nil); got.Code >= 500 {
+				t.Errorf("%s %s (%s): status %d, body %s", op.method, path, op.id, got.Code, got.Body)
 			}
 			continue
 		}
+		got := serve(t, h, f, op.method, path, nil)
 		if got.status != http.StatusNotImplemented || got.body["operation"] != op.id {
 			t.Errorf("%s %s (%s): status %d, operation %q, message %q", op.method, path, op.id, got.status, got.body["operation"], got.body["message"])
 		}

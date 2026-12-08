@@ -47,6 +47,8 @@ func (s *service) pullText(ctx context.Context, x *exchange, v auth.Viewer, p pr
 			return err //nolint:wrapcheck // PullGit.Patch wraps its errors
 		}
 	}
-	x.text = &textBody{contentType: x.mediaType, body: body}
+	// As GitHub sends it (observed on cli/cli's pull requests, 2026-12-02,
+	// and the test org, card 042): the Accept's own media ranges, in UTF-8.
+	x.text = &textBody{contentType: x.mediaType + "; charset=utf-8", body: body}
 	return errTextBody
 }

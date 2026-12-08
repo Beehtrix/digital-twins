@@ -29,7 +29,7 @@ flowchart LR
 ## Windows (observed)
 
 - A window opens at the first spend and resets 3600 s (or 60 s) later. Before it opens, `reset` is now plus the period.
-- Every REST request costs 1 on `core`, including 404s and 400s. `GET /rate_limit` costs nothing. A 304 costs nothing for a token and 1 for an anonymous caller.
+- Every REST request costs 1 on `core`, including 404s and 400s. `GET /rate_limit` costs nothing. So does `GET /octocat`, whose headers report a core budget with nothing used and a window starting now, whatever the caller has spent (captured: org-users; an anonymous caller's is believed the same). A 304 costs nothing for a token and 1 for an anonymous caller.
 - A request the budget can't pay for gets the primary rate limit in [the fault's shape](faults.md#what-each-effect-sends): 403, and for GraphQL a 200 with `RATE_LIMITED` and no data, with the exhausted budget's headers. It spends nothing.
 - 401s and unknown routes carry no rate-limit headers, on GitHub and the twin.
 - GitHub keeps two counters per resource (its resets differ and its counts interleave), and its counts include traffic outside a capture. The twin keeps one and counts only its own requests, so the replay compares the headers' presence, limits and resources, and declares the counts.

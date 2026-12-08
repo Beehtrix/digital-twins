@@ -27,6 +27,7 @@ func milestone1Declarations() []Declared {
 		flagged   = "GitHub flagged ghtwin-charlie (docs/test-org.md): its profile 404s to everyone and its updated_at is later than the lab's; pendingMembers hides its invitation; its rate limits are lower"
 		budgets   = "the lab's personas spend GitHub's budgets outside the capture, so used, remaining and reset differ (docs/rate-limits.md)"
 		weak      = "GitHub marks an ETag weak when it streams the body, which depends on its servers, not the resource (docs/rate-limits.md)"
+		random    = "GET /zen's phrase, and GET /octocat's without s, is GitHub's random choice from its list; the twin draws from the same phrases with its seeded source, so the value can't match but the format is compared (docs/rest-codegen.md)"
 		column    = "GitHub reported pendingMembers on line 5 at column 420 and collaborators on line 3 at 301 and 296: each is the field's 1-based offset from the start of the query, not of its line; but in the same responses requiresTwoFactorAuthentication on line 2 has its true column 3, and org-reads 052 to 054 give fields on line 3 their true columns, so no one rule fits every capture and the twin reports the column on the line (docs/graphql-organisation.md)"
 	)
 	const o = scOrgUsers
@@ -56,7 +57,8 @@ func milestone1Declarations() []Declared {
 		{Cause: causeFlagged, Reason: flagged, Scenario: o, Steps: []int{355, 956}, Where: strings.Join(limits, "|"), Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: o, Steps: []int{187, 243, 299, 355, 788, 844, 900, 956}, Where: whereBudgets},
 		{Cause: causeBudgets, Reason: budgets, Scenario: o, Steps: []int{1212, 1240, 1254}, Where: "body.data.rateLimit.*"},
-		{Cause: causeWeakETag, Reason: weak, Scenario: o, Steps: []int{575, 581, 583, 590, 1176, 1182, 1184, 1191}, Where: whereETag, Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: o, Steps: []int{575, 581, 583, 590, 598, 1176, 1182, 1184, 1191, 1199}, Where: whereETag, Kind: DivFormat},
+		{Cause: causeGitHubRandom, Reason: random, Scenario: o, Steps: []int{184, 186, 240, 242, 296, 298, 352, 354, 599, 785, 787, 841, 843, 897, 899, 953, 955, 1200}, Where: "body", Kind: DivValue},
 		{Cause: causeColumn, Reason: column, Scenario: o, Steps: []int{1219, 1224, 1233, 1238, 1247, 1250}, Where: "body.errors*.column", Kind: DivValue},
 	}
 }

@@ -2434,6 +2434,71 @@ func decodeIssuesListLabelsForRepoParams(args [2]string, argsEscaped bool, r *ht
 	return params, nil
 }
 
+// MetaGetOctocatParams is parameters of meta/get-octocat operation.
+type MetaGetOctocatParams struct {
+	// The words to show in Octocat's speech bubble.
+	S OptString `json:",omitempty,omitzero"`
+}
+
+func unpackMetaGetOctocatParams(packed middleware.Parameters) (params MetaGetOctocatParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "s",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.S = v.(OptString)
+		}
+	}
+	return params
+}
+
+func decodeMetaGetOctocatParams(args [0]string, argsEscaped bool, r *http.Request) (params MetaGetOctocatParams, _ error) {
+	q := uri.NewQueryDecoder(r.URL.Query())
+	// Decode query: s.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "s",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotSVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotSVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.S.SetTo(paramsDotSVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "s",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // OrgsCheckMembershipForUserParams is parameters of orgs/check-membership-for-user operation.
 type OrgsCheckMembershipForUserParams struct {
 	// The organization name. The name is not case sensitive.

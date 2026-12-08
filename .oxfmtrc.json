@@ -4,6 +4,7 @@
     "captures/**",
     "specs/**",
     "internal/github/rest/openapi.json",
+    "internal/github/rest/meta.json",
     "internal/github/graphql/schema.graphql"
   ],
   "proseWrap": "never"

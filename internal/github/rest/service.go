@@ -29,6 +29,11 @@ import (
 type service struct {
 	reader *orgproj.Reader
 	pulls  *prproj.Reader
+	// clock and random are the twin's, for what depends on neither domain:
+	// the versions served now (GET /versions) and GitHub's random choices
+	// (GET /zen).
+	clock  Clock
+	random Random
 }
 
 var _ oas.Handler = (*service)(nil)

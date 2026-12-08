@@ -45,9 +45,17 @@ type Clock interface {
 	Before(t time.Time) bool
 }
 
+// Random is the twin's seeded random source, for GitHub's own random
+// choices (GET /zen's phrase). A twin's records each draw in the request's
+// read trace (twin.Draws).
+type Random interface {
+	IntN(n int) int
+}
+
 // Handler is the REST API as an http.Handler.
 type Handler struct {
 	clock  Clock
+	random Random
 	authn  *auth.Authenticator
 	meters *budget.Meters
 	routes *router
@@ -60,19 +68,19 @@ type Handler struct {
 	apiURL string
 }
 
-// New returns the REST handler. authn resolves the viewer of every request to
+// New returns the REST handler. random gives GitHub's random choices. authn resolves the viewer of every request to
 // a known route; an operation reads it with auth.ViewerFrom. meters are the
 // rate-limit budgets every such request spends. Every read goes
 // through reader and pulls (the organisation and pull request domains), which
 // decide what each viewer may see. apiURL, if not empty, is the origin API
 // URLs are rooted at instead of the request's.
-func New(clock Clock, authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader, apiURL string) (*Handler, error) {
+func New(clock Clock, random Random, authn *auth.Authenticator, meters *budget.Meters, reader *orgproj.Reader, pulls *prproj.Reader, apiURL string) (*Handler, error) {
 	acc, err := parseAcceptedScopes(acceptedScopesTxt, operationsTxt)
 	if err != nil {
 		return nil, err
 	}
-	h := &Handler{clock: clock, authn: authn, meters: meters, routes: newRouter(operations), reader: reader, pulls: pulls, accepted: acc, apiURL: apiURL}
-	api, err := oas.NewServer(&service{reader: reader, pulls: pulls},
+	h := &Handler{clock: clock, random: random, authn: authn, meters: meters, routes: newRouter(operations), reader: reader, pulls: pulls, accepted: acc, apiURL: apiURL}
+	api, err := oas.NewServer(&service{reader: reader, pulls: pulls, clock: clock, random: random},
 		oas.WithErrorHandler(h.apiError),
 		oas.WithNotFound(h.routingBug),
 		oas.WithMethodNotAllowed(func(w http.ResponseWriter, r *http.Request, _ string) { h.routingBug(w, r) }),
@@ -136,7 +144,7 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 		writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: op.id, Status: "500"})
 		return
 	}
-	free := op.id == rateLimitOp
+	free := op.id == rateLimitOp || op.id == octocatOp
 	if !free {
 		if refused, err := m.RefuseExhausted(w, ratelimit.Core, 1); refused || err != nil {
 			if err != nil {
@@ -146,7 +154,7 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 		}
 	}
 	c := newCaptured()
-	x := &exchange{op: op, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery, viewer: viewer, cred: cred}
+	x := &exchange{op: op, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery, viewer: viewer, cred: cred, meter: m}
 	h.serve(c, r, x, path, m)
 	if c.finish(r, x, m) && !m.Anonymous() {
 		free = true
@@ -160,12 +168,17 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 		writeJSON(w, http.StatusInternalServerError, errorBody{Message: "twin error: " + err.Error(), Operation: op.id, Status: "500"})
 		return
 	}
+	if op.id == octocatOp {
+		b = unspent(m)
+	}
 	ratelimit.SetHeaders(c.header, b)
 	status := c.status
 	if status == 0 {
 		status = http.StatusOK
 	}
-	h.setScopeHeaders(c.header, op.id, status, cred)
+	if !plainOp(op.id) {
+		h.setScopeHeaders(c.header, op.id, status, cred)
+	}
 	c.writeTo(w)
 }
 
@@ -193,7 +206,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 	x.version = anonymousVersion(op, version, m)
 	w.Header().Set(versionSelectedHeader, string(x.version))
 
-	if !op.generated && op.id != rateLimitOp {
+	if !op.generated {
 		writeNotImplemented(w, op)
 		return
 	}
@@ -216,10 +229,8 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 	}
 	media := choice.param
 	x.media, x.mediaType = media, choice.contentType
-	w = &mediaWriter{ResponseWriter: w, header: choice.header}
-	if op.id == rateLimitOp {
-		writeRateLimit(w, m, x.version)
-		return
+	if !plainOp(op.id) {
+		w = &mediaWriter{ResponseWriter: w, header: choice.header}
 	}
 	if media == "" {
 		// A text representation has no fields to leave out.
@@ -344,4 +355,23 @@ func anonymousVersion(op operation, v Version, m *budget.Meter) Version {
 		return Version20221128
 	}
 	return v
+}
+
+// plainOp reports whether an operation answers outside the API's JSON
+// conventions: GET /zen's and GET /octocat's text has no X-GitHub-Media-Type,
+// no OAuth headers and no caching headers (captured: org-users, as each
+// persona and anonymous).
+func plainOp(id string) bool { return id == zenOp || id == octocatOp }
+
+// unspent is the core budget as GET /octocat reports it: nothing used, and a
+// window starting now, whatever the caller has spent; the request spends
+// nothing either (captured: org-users, as each persona, between calls that
+// had spent 56 and more). An anonymous caller's is believed to be the same,
+// with its own limit: GitHub wasn't asked.
+func unspent(m *budget.Meter) ratelimit.Budget {
+	return ratelimit.Budget{
+		Resource: ratelimit.Core,
+		Limit:    m.Limit(ratelimit.Core),
+		Reset:    m.Now().Truncate(time.Second).Add(time.Hour),
+	}
 }

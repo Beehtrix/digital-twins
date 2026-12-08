@@ -3,11 +3,386 @@
 package oas
 
 import (
+	"io"
 	"time"
 
 	"github.com/go-faster/errors"
 	"github.com/go-faster/jx"
 )
+
+// Api Overview.
+// Ref: #/components/schemas/api-overview
+type APIOverview struct {
+	VerifiablePasswordAuthentication bool                             `json:"verifiable_password_authentication"`
+	SSHKeyFingerprints               OptAPIOverviewSSHKeyFingerprints `json:"ssh_key_fingerprints"`
+	SSHKeys                          []string                         `json:"ssh_keys"`
+	Hooks                            []string                         `json:"hooks"`
+	GithubEnterpriseImporter         []string                         `json:"github_enterprise_importer"`
+	Web                              []string                         `json:"web"`
+	// Public destination IP ranges in CIDR notation for shared GitHub-managed ingress infrastructure.
+	// These ranges may serve multiple GitHub services and are not outbound source ranges. Use them
+	// alongside the relevant product-specific network requirements. Omitted when no ranges are available.
+	SharedIngress     []string              `json:"shared_ingress"`
+	API               []string              `json:"api"`
+	Git               []string              `json:"git"`
+	Packages          []string              `json:"packages"`
+	Pages             []string              `json:"pages"`
+	Importer          []string              `json:"importer"`
+	Actions           []string              `json:"actions"`
+	ActionsMacos      []string              `json:"actions_macos"`
+	Codespaces        []string              `json:"codespaces"`
+	Copilot           []string              `json:"copilot"`
+	CommitSigningKeys []string              `json:"commit_signing_keys"`
+	Domains           OptAPIOverviewDomains `json:"domains"`
+}
+
+// GetVerifiablePasswordAuthentication returns the value of VerifiablePasswordAuthentication.
+func (s *APIOverview) GetVerifiablePasswordAuthentication() bool {
+	return s.VerifiablePasswordAuthentication
+}
+
+// GetSSHKeyFingerprints returns the value of SSHKeyFingerprints.
+func (s *APIOverview) GetSSHKeyFingerprints() OptAPIOverviewSSHKeyFingerprints {
+	return s.SSHKeyFingerprints
+}
+
+// GetSSHKeys returns the value of SSHKeys.
+func (s *APIOverview) GetSSHKeys() []string {
+	return s.SSHKeys
+}
+
+// GetHooks returns the value of Hooks.
+func (s *APIOverview) GetHooks() []string {
+	return s.Hooks
+}
+
+// GetGithubEnterpriseImporter returns the value of GithubEnterpriseImporter.
+func (s *APIOverview) GetGithubEnterpriseImporter() []string {
+	return s.GithubEnterpriseImporter
+}
+
+// GetWeb returns the value of Web.
+func (s *APIOverview) GetWeb() []string {
+	return s.Web
+}
+
+// GetSharedIngress returns the value of SharedIngress.
+func (s *APIOverview) GetSharedIngress() []string {
+	return s.SharedIngress
+}
+
+// GetAPI returns the value of API.
+func (s *APIOverview) GetAPI() []string {
+	return s.API
+}
+
+// GetGit returns the value of Git.
+func (s *APIOverview) GetGit() []string {
+	return s.Git
+}
+
+// GetPackages returns the value of Packages.
+func (s *APIOverview) GetPackages() []string {
+	return s.Packages
+}
+
+// GetPages returns the value of Pages.
+func (s *APIOverview) GetPages() []string {
+	return s.Pages
+}
+
+// GetImporter returns the value of Importer.
+func (s *APIOverview) GetImporter() []string {
+	return s.Importer
+}
+
+// GetActions returns the value of Actions.
+func (s *APIOverview) GetActions() []string {
+	return s.Actions
+}
+
+// GetActionsMacos returns the value of ActionsMacos.
+func (s *APIOverview) GetActionsMacos() []string {
+	return s.ActionsMacos
+}
+
+// GetCodespaces returns the value of Codespaces.
+func (s *APIOverview) GetCodespaces() []string {
+	return s.Codespaces
+}
+
+// GetCopilot returns the value of Copilot.
+func (s *APIOverview) GetCopilot() []string {
+	return s.Copilot
+}
+
+// GetCommitSigningKeys returns the value of CommitSigningKeys.
+func (s *APIOverview) GetCommitSigningKeys() []string {
+	return s.CommitSigningKeys
+}
+
+// GetDomains returns the value of Domains.
+func (s *APIOverview) GetDomains() OptAPIOverviewDomains {
+	return s.Domains
+}
+
+// SetVerifiablePasswordAuthentication sets the value of VerifiablePasswordAuthentication.
+func (s *APIOverview) SetVerifiablePasswordAuthentication(val bool) {
+	s.VerifiablePasswordAuthentication = val
+}
+
+// SetSSHKeyFingerprints sets the value of SSHKeyFingerprints.
+func (s *APIOverview) SetSSHKeyFingerprints(val OptAPIOverviewSSHKeyFingerprints) {
+	s.SSHKeyFingerprints = val
+}
+
+// SetSSHKeys sets the value of SSHKeys.
+func (s *APIOverview) SetSSHKeys(val []string) {
+	s.SSHKeys = val
+}
+
+// SetHooks sets the value of Hooks.
+func (s *APIOverview) SetHooks(val []string) {
+	s.Hooks = val
+}
+
+// SetGithubEnterpriseImporter sets the value of GithubEnterpriseImporter.
+func (s *APIOverview) SetGithubEnterpriseImporter(val []string) {
+	s.GithubEnterpriseImporter = val
+}
+
+// SetWeb sets the value of Web.
+func (s *APIOverview) SetWeb(val []string) {
+	s.Web = val
+}
+
+// SetSharedIngress sets the value of SharedIngress.
+func (s *APIOverview) SetSharedIngress(val []string) {
+	s.SharedIngress = val
+}
+
+// SetAPI sets the value of API.
+func (s *APIOverview) SetAPI(val []string) {
+	s.API = val
+}
+
+// SetGit sets the value of Git.
+func (s *APIOverview) SetGit(val []string) {
+	s.Git = val
+}
+
+// SetPackages sets the value of Packages.
+func (s *APIOverview) SetPackages(val []string) {
+	s.Packages = val
+}
+
+// SetPages sets the value of Pages.
+func (s *APIOverview) SetPages(val []string) {
+	s.Pages = val
+}
+
+// SetImporter sets the value of Importer.
+func (s *APIOverview) SetImporter(val []string) {
+	s.Importer = val
+}
+
+// SetActions sets the value of Actions.
+func (s *APIOverview) SetActions(val []string) {
+	s.Actions = val
+}
+
+// SetActionsMacos sets the value of ActionsMacos.
+func (s *APIOverview) SetActionsMacos(val []string) {
+	s.ActionsMacos = val
+}
+
+// SetCodespaces sets the value of Codespaces.
+func (s *APIOverview) SetCodespaces(val []string) {
+	s.Codespaces = val
+}
+
+// SetCopilot sets the value of Copilot.
+func (s *APIOverview) SetCopilot(val []string) {
+	s.Copilot = val
+}
+
+// SetCommitSigningKeys sets the value of CommitSigningKeys.
+func (s *APIOverview) SetCommitSigningKeys(val []string) {
+	s.CommitSigningKeys = val
+}
+
+// SetDomains sets the value of Domains.
+func (s *APIOverview) SetDomains(val OptAPIOverviewDomains) {
+	s.Domains = val
+}
+
+func (*APIOverview) metaGetRes() {}
+
+type APIOverviewDomains struct {
+	Website              []string                                  `json:"website"`
+	Codespaces           []string                                  `json:"codespaces"`
+	Copilot              []string                                  `json:"copilot"`
+	Packages             []string                                  `json:"packages"`
+	Actions              []string                                  `json:"actions"`
+	ActionsInbound       OptAPIOverviewDomainsActionsInbound       `json:"actions_inbound"`
+	ArtifactAttestations OptAPIOverviewDomainsArtifactAttestations `json:"artifact_attestations"`
+}
+
+// GetWebsite returns the value of Website.
+func (s *APIOverviewDomains) GetWebsite() []string {
+	return s.Website
+}
+
+// GetCodespaces returns the value of Codespaces.
+func (s *APIOverviewDomains) GetCodespaces() []string {
+	return s.Codespaces
+}
+
+// GetCopilot returns the value of Copilot.
+func (s *APIOverviewDomains) GetCopilot() []string {
+	return s.Copilot
+}
+
+// GetPackages returns the value of Packages.
+func (s *APIOverviewDomains) GetPackages() []string {
+	return s.Packages
+}
+
+// GetActions returns the value of Actions.
+func (s *APIOverviewDomains) GetActions() []string {
+	return s.Actions
+}
+
+// GetActionsInbound returns the value of ActionsInbound.
+func (s *APIOverviewDomains) GetActionsInbound() OptAPIOverviewDomainsActionsInbound {
+	return s.ActionsInbound
+}
+
+// GetArtifactAttestations returns the value of ArtifactAttestations.
+func (s *APIOverviewDomains) GetArtifactAttestations() OptAPIOverviewDomainsArtifactAttestations {
+	return s.ArtifactAttestations
+}
+
+// SetWebsite sets the value of Website.
+func (s *APIOverviewDomains) SetWebsite(val []string) {
+	s.Website = val
+}
+
+// SetCodespaces sets the value of Codespaces.
+func (s *APIOverviewDomains) SetCodespaces(val []string) {
+	s.Codespaces = val
+}
+
+// SetCopilot sets the value of Copilot.
+func (s *APIOverviewDomains) SetCopilot(val []string) {
+	s.Copilot = val
+}
+
+// SetPackages sets the value of Packages.
+func (s *APIOverviewDomains) SetPackages(val []string) {
+	s.Packages = val
+}
+
+// SetActions sets the value of Actions.
+func (s *APIOverviewDomains) SetActions(val []string) {
+	s.Actions = val
+}
+
+// SetActionsInbound sets the value of ActionsInbound.
+func (s *APIOverviewDomains) SetActionsInbound(val OptAPIOverviewDomainsActionsInbound) {
+	s.ActionsInbound = val
+}
+
+// SetArtifactAttestations sets the value of ArtifactAttestations.
+func (s *APIOverviewDomains) SetArtifactAttestations(val OptAPIOverviewDomainsArtifactAttestations) {
+	s.ArtifactAttestations = val
+}
+
+type APIOverviewDomainsActionsInbound struct {
+	FullDomains     []string `json:"full_domains"`
+	WildcardDomains []string `json:"wildcard_domains"`
+}
+
+// GetFullDomains returns the value of FullDomains.
+func (s *APIOverviewDomainsActionsInbound) GetFullDomains() []string {
+	return s.FullDomains
+}
+
+// GetWildcardDomains returns the value of WildcardDomains.
+func (s *APIOverviewDomainsActionsInbound) GetWildcardDomains() []string {
+	return s.WildcardDomains
+}
+
+// SetFullDomains sets the value of FullDomains.
+func (s *APIOverviewDomainsActionsInbound) SetFullDomains(val []string) {
+	s.FullDomains = val
+}
+
+// SetWildcardDomains sets the value of WildcardDomains.
+func (s *APIOverviewDomainsActionsInbound) SetWildcardDomains(val []string) {
+	s.WildcardDomains = val
+}
+
+type APIOverviewDomainsArtifactAttestations struct {
+	TrustDomain OptString `json:"trust_domain"`
+	Services    []string  `json:"services"`
+}
+
+// GetTrustDomain returns the value of TrustDomain.
+func (s *APIOverviewDomainsArtifactAttestations) GetTrustDomain() OptString {
+	return s.TrustDomain
+}
+
+// GetServices returns the value of Services.
+func (s *APIOverviewDomainsArtifactAttestations) GetServices() []string {
+	return s.Services
+}
+
+// SetTrustDomain sets the value of TrustDomain.
+func (s *APIOverviewDomainsArtifactAttestations) SetTrustDomain(val OptString) {
+	s.TrustDomain = val
+}
+
+// SetServices sets the value of Services.
+func (s *APIOverviewDomainsArtifactAttestations) SetServices(val []string) {
+	s.Services = val
+}
+
+type APIOverviewSSHKeyFingerprints struct {
+	SHA256RSA     OptString `json:"SHA256_RSA"`
+	SHA256ECDSA   OptString `json:"SHA256_ECDSA"`
+	SHA256ED25519 OptString `json:"SHA256_ED25519"`
+}
+
+// GetSHA256RSA returns the value of SHA256RSA.
+func (s *APIOverviewSSHKeyFingerprints) GetSHA256RSA() OptString {
+	return s.SHA256RSA
+}
+
+// GetSHA256ECDSA returns the value of SHA256ECDSA.
+func (s *APIOverviewSSHKeyFingerprints) GetSHA256ECDSA() OptString {
+	return s.SHA256ECDSA
+}
+
+// GetSHA256ED25519 returns the value of SHA256ED25519.
+func (s *APIOverviewSSHKeyFingerprints) GetSHA256ED25519() OptString {
+	return s.SHA256ED25519
+}
+
+// SetSHA256RSA sets the value of SHA256RSA.
+func (s *APIOverviewSSHKeyFingerprints) SetSHA256RSA(val OptString) {
+	s.SHA256RSA = val
+}
+
+// SetSHA256ECDSA sets the value of SHA256ECDSA.
+func (s *APIOverviewSSHKeyFingerprints) SetSHA256ECDSA(val OptString) {
+	s.SHA256ECDSA = val
+}
+
+// SetSHA256ED25519 sets the value of SHA256ED25519.
+func (s *APIOverviewSSHKeyFingerprints) SetSHA256ED25519(val OptString) {
+	s.SHA256ED25519 = val
+}
 
 type AppsListReposAccessibleToInstallationForbidden BasicError
 
@@ -1272,12 +1647,14 @@ func (*BasicError) issuesGetCommentRes()                         {}
 func (*BasicError) issuesGetLabelRes()                           {}
 func (*BasicError) issuesListCommentsForRepoRes()                {}
 func (*BasicError) issuesListLabelsForRepoRes()                  {}
+func (*BasicError) metaGetAllVersionsRes()                       {}
 func (*BasicError) orgsGetRes()                                  {}
 func (*BasicError) orgsListPendingInvitationsRes()               {}
 func (*BasicError) pullsGetReviewCommentRes()                    {}
 func (*BasicError) pullsGetReviewRes()                           {}
 func (*BasicError) pullsListCommentsForReviewRes()               {}
 func (*BasicError) pullsListFilesRes()                           {}
+func (*BasicError) rateLimitGetRes()                             {}
 func (*BasicError) reactionsListForIssueCommentRes()             {}
 func (*BasicError) reactionsListForPullRequestReviewCommentRes() {}
 func (*BasicError) reposGetCollaboratorPermissionLevelRes()      {}
@@ -4421,6 +4798,38 @@ func (s *Link) SetHref(val string) {
 	s.Href = val
 }
 
+type MetaGetAllVersionsOKApplicationJSON []time.Time
+
+func (*MetaGetAllVersionsOKApplicationJSON) metaGetAllVersionsRes() {}
+
+type MetaGetOctocatOK struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s MetaGetOctocatOK) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+type MetaGetZenOK struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s MetaGetZenOK) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
 // Minimal Repository.
 // Ref: #/components/schemas/minimal-repository
 type MinimalRepository struct {
@@ -6011,11 +6420,13 @@ type NotModified struct{}
 
 func (*NotModified) appsListReposAccessibleToInstallationRes()    {}
 func (*NotModified) issuesGetRes()                                {}
+func (*NotModified) metaGetRes()                                  {}
 func (*NotModified) orgsListForAuthenticatedUserRes()             {}
 func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()  {}
 func (*NotModified) pullsGetRes()                                 {}
 func (*NotModified) pullsGetReviewCommentRes()                    {}
 func (*NotModified) pullsListRes()                                {}
+func (*NotModified) rateLimitGetRes()                             {}
 func (*NotModified) reposListForAuthenticatedUserRes()            {}
 func (*NotModified) reposListInvitationsForAuthenticatedUserRes() {}
 func (*NotModified) usersGetAuthenticatedRes()                    {}
@@ -6849,6 +7260,190 @@ func (s *NullableSimpleUser) SetSiteAdmin(val bool) {
 // SetUserViewType sets the value of UserViewType.
 func (s *NullableSimpleUser) SetUserViewType(val OptString) {
 	s.UserViewType = val
+}
+
+// NewOptAPIOverviewDomains returns new OptAPIOverviewDomains with value set to v.
+func NewOptAPIOverviewDomains(v APIOverviewDomains) OptAPIOverviewDomains {
+	return OptAPIOverviewDomains{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAPIOverviewDomains is optional APIOverviewDomains.
+type OptAPIOverviewDomains struct {
+	Value APIOverviewDomains
+	Set   bool
+}
+
+// IsSet returns true if OptAPIOverviewDomains was set.
+func (o OptAPIOverviewDomains) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAPIOverviewDomains) Reset() {
+	var v APIOverviewDomains
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAPIOverviewDomains) SetTo(v APIOverviewDomains) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAPIOverviewDomains) Get() (v APIOverviewDomains, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAPIOverviewDomains) Or(d APIOverviewDomains) APIOverviewDomains {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAPIOverviewDomainsActionsInbound returns new OptAPIOverviewDomainsActionsInbound with value set to v.
+func NewOptAPIOverviewDomainsActionsInbound(v APIOverviewDomainsActionsInbound) OptAPIOverviewDomainsActionsInbound {
+	return OptAPIOverviewDomainsActionsInbound{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAPIOverviewDomainsActionsInbound is optional APIOverviewDomainsActionsInbound.
+type OptAPIOverviewDomainsActionsInbound struct {
+	Value APIOverviewDomainsActionsInbound
+	Set   bool
+}
+
+// IsSet returns true if OptAPIOverviewDomainsActionsInbound was set.
+func (o OptAPIOverviewDomainsActionsInbound) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAPIOverviewDomainsActionsInbound) Reset() {
+	var v APIOverviewDomainsActionsInbound
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAPIOverviewDomainsActionsInbound) SetTo(v APIOverviewDomainsActionsInbound) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAPIOverviewDomainsActionsInbound) Get() (v APIOverviewDomainsActionsInbound, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAPIOverviewDomainsActionsInbound) Or(d APIOverviewDomainsActionsInbound) APIOverviewDomainsActionsInbound {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAPIOverviewDomainsArtifactAttestations returns new OptAPIOverviewDomainsArtifactAttestations with value set to v.
+func NewOptAPIOverviewDomainsArtifactAttestations(v APIOverviewDomainsArtifactAttestations) OptAPIOverviewDomainsArtifactAttestations {
+	return OptAPIOverviewDomainsArtifactAttestations{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAPIOverviewDomainsArtifactAttestations is optional APIOverviewDomainsArtifactAttestations.
+type OptAPIOverviewDomainsArtifactAttestations struct {
+	Value APIOverviewDomainsArtifactAttestations
+	Set   bool
+}
+
+// IsSet returns true if OptAPIOverviewDomainsArtifactAttestations was set.
+func (o OptAPIOverviewDomainsArtifactAttestations) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAPIOverviewDomainsArtifactAttestations) Reset() {
+	var v APIOverviewDomainsArtifactAttestations
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAPIOverviewDomainsArtifactAttestations) SetTo(v APIOverviewDomainsArtifactAttestations) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAPIOverviewDomainsArtifactAttestations) Get() (v APIOverviewDomainsArtifactAttestations, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAPIOverviewDomainsArtifactAttestations) Or(d APIOverviewDomainsArtifactAttestations) APIOverviewDomainsArtifactAttestations {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAPIOverviewSSHKeyFingerprints returns new OptAPIOverviewSSHKeyFingerprints with value set to v.
+func NewOptAPIOverviewSSHKeyFingerprints(v APIOverviewSSHKeyFingerprints) OptAPIOverviewSSHKeyFingerprints {
+	return OptAPIOverviewSSHKeyFingerprints{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAPIOverviewSSHKeyFingerprints is optional APIOverviewSSHKeyFingerprints.
+type OptAPIOverviewSSHKeyFingerprints struct {
+	Value APIOverviewSSHKeyFingerprints
+	Set   bool
+}
+
+// IsSet returns true if OptAPIOverviewSSHKeyFingerprints was set.
+func (o OptAPIOverviewSSHKeyFingerprints) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAPIOverviewSSHKeyFingerprints) Reset() {
+	var v APIOverviewSSHKeyFingerprints
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAPIOverviewSSHKeyFingerprints) SetTo(v APIOverviewSSHKeyFingerprints) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAPIOverviewSSHKeyFingerprints) Get() (v APIOverviewSSHKeyFingerprints, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAPIOverviewSSHKeyFingerprints) Or(d APIOverviewSSHKeyFingerprints) APIOverviewSSHKeyFingerprints {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
 }
 
 // NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties with value set to v.
@@ -8423,6 +9018,52 @@ func (o OptPullRequestReviewCommentSubjectType) Get() (v PullRequestReviewCommen
 
 // Or returns value if set, or given parameter if does not.
 func (o OptPullRequestReviewCommentSubjectType) Or(d PullRequestReviewCommentSubjectType) PullRequestReviewCommentSubjectType {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptRateLimit returns new OptRateLimit with value set to v.
+func NewOptRateLimit(v RateLimit) OptRateLimit {
+	return OptRateLimit{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptRateLimit is optional RateLimit.
+type OptRateLimit struct {
+	Value RateLimit
+	Set   bool
+}
+
+// IsSet returns true if OptRateLimit was set.
+func (o OptRateLimit) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptRateLimit) Reset() {
+	var v RateLimit
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptRateLimit) SetTo(v RateLimit) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptRateLimit) Get() (v RateLimit, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptRateLimit) Or(d RateLimit) RateLimit {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -13422,6 +14063,269 @@ func (s *PullsListReviewsOKHeaders) SetLink(val OptString) {
 // SetResponse sets the value of Response.
 func (s *PullsListReviewsOKHeaders) SetResponse(val []PullRequestReview) {
 	s.Response = val
+}
+
+// Ref: #/components/schemas/rate-limit
+type RateLimit struct {
+	Limit     int `json:"limit"`
+	Remaining int `json:"remaining"`
+	Reset     int `json:"reset"`
+	Used      int `json:"used"`
+}
+
+// GetLimit returns the value of Limit.
+func (s *RateLimit) GetLimit() int {
+	return s.Limit
+}
+
+// GetRemaining returns the value of Remaining.
+func (s *RateLimit) GetRemaining() int {
+	return s.Remaining
+}
+
+// GetReset returns the value of Reset.
+func (s *RateLimit) GetReset() int {
+	return s.Reset
+}
+
+// GetUsed returns the value of Used.
+func (s *RateLimit) GetUsed() int {
+	return s.Used
+}
+
+// SetLimit sets the value of Limit.
+func (s *RateLimit) SetLimit(val int) {
+	s.Limit = val
+}
+
+// SetRemaining sets the value of Remaining.
+func (s *RateLimit) SetRemaining(val int) {
+	s.Remaining = val
+}
+
+// SetReset sets the value of Reset.
+func (s *RateLimit) SetReset(val int) {
+	s.Reset = val
+}
+
+// SetUsed sets the value of Used.
+func (s *RateLimit) SetUsed(val int) {
+	s.Used = val
+}
+
+// Rate limit status for the applicable requester and resource category. Requests authenticated as a
+// user share the user's rate limit across credentials. Requests without authentication use the
+// requesting IP address. API requests routed through either an API hostname or a web hostname can
+// count against the same applicable limit.
+// Ref: #/components/schemas/rate-limit-overview
+type RateLimitOverview struct {
+	Resources RateLimitOverviewResources `json:"resources"`
+	Rate      OptRateLimit               `json:"rate"`
+}
+
+// GetResources returns the value of Resources.
+func (s *RateLimitOverview) GetResources() RateLimitOverviewResources {
+	return s.Resources
+}
+
+// GetRate returns the value of Rate.
+func (s *RateLimitOverview) GetRate() OptRateLimit {
+	return s.Rate
+}
+
+// SetResources sets the value of Resources.
+func (s *RateLimitOverview) SetResources(val RateLimitOverviewResources) {
+	s.Resources = val
+}
+
+// SetRate sets the value of Rate.
+func (s *RateLimitOverview) SetRate(val OptRateLimit) {
+	s.Rate = val
+}
+
+// RateLimitOverviewHeaders wraps RateLimitOverview with response headers.
+type RateLimitOverviewHeaders struct {
+	XRateLimitLimit     OptInt
+	XRateLimitRemaining OptInt
+	XRateLimitReset     OptInt
+	Response            RateLimitOverview
+}
+
+// GetXRateLimitLimit returns the value of XRateLimitLimit.
+func (s *RateLimitOverviewHeaders) GetXRateLimitLimit() OptInt {
+	return s.XRateLimitLimit
+}
+
+// GetXRateLimitRemaining returns the value of XRateLimitRemaining.
+func (s *RateLimitOverviewHeaders) GetXRateLimitRemaining() OptInt {
+	return s.XRateLimitRemaining
+}
+
+// GetXRateLimitReset returns the value of XRateLimitReset.
+func (s *RateLimitOverviewHeaders) GetXRateLimitReset() OptInt {
+	return s.XRateLimitReset
+}
+
+// GetResponse returns the value of Response.
+func (s *RateLimitOverviewHeaders) GetResponse() RateLimitOverview {
+	return s.Response
+}
+
+// SetXRateLimitLimit sets the value of XRateLimitLimit.
+func (s *RateLimitOverviewHeaders) SetXRateLimitLimit(val OptInt) {
+	s.XRateLimitLimit = val
+}
+
+// SetXRateLimitRemaining sets the value of XRateLimitRemaining.
+func (s *RateLimitOverviewHeaders) SetXRateLimitRemaining(val OptInt) {
+	s.XRateLimitRemaining = val
+}
+
+// SetXRateLimitReset sets the value of XRateLimitReset.
+func (s *RateLimitOverviewHeaders) SetXRateLimitReset(val OptInt) {
+	s.XRateLimitReset = val
+}
+
+// SetResponse sets the value of Response.
+func (s *RateLimitOverviewHeaders) SetResponse(val RateLimitOverview) {
+	s.Response = val
+}
+
+func (*RateLimitOverviewHeaders) rateLimitGetRes() {}
+
+type RateLimitOverviewResources struct {
+	Core                      RateLimit    `json:"core"`
+	Graphql                   OptRateLimit `json:"graphql"`
+	Search                    RateLimit    `json:"search"`
+	CodeSearch                OptRateLimit `json:"code_search"`
+	SourceImport              OptRateLimit `json:"source_import"`
+	IntegrationManifest       OptRateLimit `json:"integration_manifest"`
+	ActionsRunnerRegistration OptRateLimit `json:"actions_runner_registration"`
+	Scim                      OptRateLimit `json:"scim"`
+	DependencySnapshots       OptRateLimit `json:"dependency_snapshots"`
+	DependencySbom            OptRateLimit `json:"dependency_sbom"`
+	CodeScanningAutofix       OptRateLimit `json:"code_scanning_autofix"`
+	CopilotUsageRecords       OptRateLimit `json:"copilot_usage_records"`
+}
+
+// GetCore returns the value of Core.
+func (s *RateLimitOverviewResources) GetCore() RateLimit {
+	return s.Core
+}
+
+// GetGraphql returns the value of Graphql.
+func (s *RateLimitOverviewResources) GetGraphql() OptRateLimit {
+	return s.Graphql
+}
+
+// GetSearch returns the value of Search.
+func (s *RateLimitOverviewResources) GetSearch() RateLimit {
+	return s.Search
+}
+
+// GetCodeSearch returns the value of CodeSearch.
+func (s *RateLimitOverviewResources) GetCodeSearch() OptRateLimit {
+	return s.CodeSearch
+}
+
+// GetSourceImport returns the value of SourceImport.
+func (s *RateLimitOverviewResources) GetSourceImport() OptRateLimit {
+	return s.SourceImport
+}
+
+// GetIntegrationManifest returns the value of IntegrationManifest.
+func (s *RateLimitOverviewResources) GetIntegrationManifest() OptRateLimit {
+	return s.IntegrationManifest
+}
+
+// GetActionsRunnerRegistration returns the value of ActionsRunnerRegistration.
+func (s *RateLimitOverviewResources) GetActionsRunnerRegistration() OptRateLimit {
+	return s.ActionsRunnerRegistration
+}
+
+// GetScim returns the value of Scim.
+func (s *RateLimitOverviewResources) GetScim() OptRateLimit {
+	return s.Scim
+}
+
+// GetDependencySnapshots returns the value of DependencySnapshots.
+func (s *RateLimitOverviewResources) GetDependencySnapshots() OptRateLimit {
+	return s.DependencySnapshots
+}
+
+// GetDependencySbom returns the value of DependencySbom.
+func (s *RateLimitOverviewResources) GetDependencySbom() OptRateLimit {
+	return s.DependencySbom
+}
+
+// GetCodeScanningAutofix returns the value of CodeScanningAutofix.
+func (s *RateLimitOverviewResources) GetCodeScanningAutofix() OptRateLimit {
+	return s.CodeScanningAutofix
+}
+
+// GetCopilotUsageRecords returns the value of CopilotUsageRecords.
+func (s *RateLimitOverviewResources) GetCopilotUsageRecords() OptRateLimit {
+	return s.CopilotUsageRecords
+}
+
+// SetCore sets the value of Core.
+func (s *RateLimitOverviewResources) SetCore(val RateLimit) {
+	s.Core = val
+}
+
+// SetGraphql sets the value of Graphql.
+func (s *RateLimitOverviewResources) SetGraphql(val OptRateLimit) {
+	s.Graphql = val
+}
+
+// SetSearch sets the value of Search.
+func (s *RateLimitOverviewResources) SetSearch(val RateLimit) {
+	s.Search = val
+}
+
+// SetCodeSearch sets the value of CodeSearch.
+func (s *RateLimitOverviewResources) SetCodeSearch(val OptRateLimit) {
+	s.CodeSearch = val
+}
+
+// SetSourceImport sets the value of SourceImport.
+func (s *RateLimitOverviewResources) SetSourceImport(val OptRateLimit) {
+	s.SourceImport = val
+}
+
+// SetIntegrationManifest sets the value of IntegrationManifest.
+func (s *RateLimitOverviewResources) SetIntegrationManifest(val OptRateLimit) {
+	s.IntegrationManifest = val
+}
+
+// SetActionsRunnerRegistration sets the value of ActionsRunnerRegistration.
+func (s *RateLimitOverviewResources) SetActionsRunnerRegistration(val OptRateLimit) {
+	s.ActionsRunnerRegistration = val
+}
+
+// SetScim sets the value of Scim.
+func (s *RateLimitOverviewResources) SetScim(val OptRateLimit) {
+	s.Scim = val
+}
+
+// SetDependencySnapshots sets the value of DependencySnapshots.
+func (s *RateLimitOverviewResources) SetDependencySnapshots(val OptRateLimit) {
+	s.DependencySnapshots = val
+}
+
+// SetDependencySbom sets the value of DependencySbom.
+func (s *RateLimitOverviewResources) SetDependencySbom(val OptRateLimit) {
+	s.DependencySbom = val
+}
+
+// SetCodeScanningAutofix sets the value of CodeScanningAutofix.
+func (s *RateLimitOverviewResources) SetCodeScanningAutofix(val OptRateLimit) {
+	s.CodeScanningAutofix = val
+}
+
+// SetCopilotUsageRecords sets the value of CopilotUsageRecords.
+func (s *RateLimitOverviewResources) SetCopilotUsageRecords(val OptRateLimit) {
+	s.CopilotUsageRecords = val
 }
 
 // Reactions to conversations provide a way to help people express their feelings more simply and
