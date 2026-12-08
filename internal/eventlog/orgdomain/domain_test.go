@@ -133,6 +133,8 @@ func story() []step {
 		{"alice", orgdomain.TeamRepoRemoved{Org: "acme", Team: "core", Repo: "acme/api"}},
 		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
 		{"alice", orgdomain.TeamDeleted{Org: "acme", Team: "core"}},
+		{"alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"}},
+		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},

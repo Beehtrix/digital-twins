@@ -56,6 +56,10 @@ type exchange struct {
 	// has no header for it (GitHub's description leaves it out; card 075's
 	// add-collaborator), and sent by finish.
 	location string
+	// pageLink is a page's Link for an operation whose description has no
+	// Link header to return it in (the block lists, card 078); finish sends
+	// it.
+	pageLink string
 }
 
 type problem struct {

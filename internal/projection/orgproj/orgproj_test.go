@@ -140,6 +140,12 @@ func story() []step {
 		{"alice", orgdomain.RepoDeleted{Repo: "acme/scratch"}},
 		// Deleting a team deletes its child teams.
 		{"alice", orgdomain.TeamDeleted{Org: "acme", Team: "core"}},
+		// Blocks (card 078): the organisation's takes dave's grants on its
+		// repositories; dave's own takes carol's on his.
+		{"alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"}},
+		{"dave", orgdomain.CollaboratorAdded{Repo: "dave/tools", User: "carol", Permission: orgdomain.Write}},
+		{"dave", orgdomain.UserBlocked{Blocker: "dave", User: "carol"}},
+		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
 		// Tokens: a user's own, one the harness issues for a user, and a bot's.
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},

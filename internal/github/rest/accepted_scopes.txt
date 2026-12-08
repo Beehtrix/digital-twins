@@ -111,3 +111,14 @@ repos/update-invitation                        |                                
 repos/delete-invitation                        |                                          | =
 repos/accept-invitation-for-authenticated-user | public_repo, repo, repo:invite           | -
 repos/decline-invitation-for-authenticated-user | public_repo, repo, repo:invite          | -
+# Blocks (card 078): the reads captured (org-users, both versions: the
+# owner's 200 and every 404 send the same); the writes believed, the
+# organisation's admin:org and the viewer's user, as GitHub's docs say.
+orgs/list-blocked-users                        | admin:org, repo                          | =
+orgs/check-blocked-user                        | admin:org, repo                          | =
+orgs/block-user                                | admin:org                                | -
+orgs/unblock-user                              | admin:org                                | -
+users/list-blocked-by-authenticated-user       | user                                     | =
+users/check-blocked                            | user                                     | =
+users/block                                    | user                                     | -
+users/unblock                                  | user                                     | -

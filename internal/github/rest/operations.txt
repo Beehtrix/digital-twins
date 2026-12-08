@@ -70,6 +70,15 @@ repos/update-invitation
 repos/delete-invitation
 repos/accept-invitation-for-authenticated-user
 repos/decline-invitation-for-authenticated-user
+# Blocks (card 078): an organisation's and the viewer's, reads and writes
+orgs/list-blocked-users
+orgs/check-blocked-user
+orgs/block-user
+orgs/unblock-user
+users/list-blocked-by-authenticated-user
+users/check-blocked
+users/block
+users/unblock
 
 # Teams (card 070): the /orgs/{org}/teams reads, the viewer's and a
 # repository's teams. The legacy /teams/{id} routes are out (milestone 1).

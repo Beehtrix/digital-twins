@@ -1750,6 +1750,7 @@ func (*BasicError) issuesGetLabelRes()                           {}
 func (*BasicError) issuesListCommentsForRepoRes()                {}
 func (*BasicError) issuesListLabelsForRepoRes()                  {}
 func (*BasicError) metaGetAllVersionsRes()                       {}
+func (*BasicError) orgsCheckBlockedUserRes()                     {}
 func (*BasicError) orgsGetOrgRoleRes()                           {}
 func (*BasicError) orgsGetRes()                                  {}
 func (*BasicError) orgsListFailedInvitationsRes()                {}
@@ -7438,10 +7439,14 @@ func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes() {}
 func (*NotModified) reposListForAuthenticatedUserRes()              {}
 func (*NotModified) reposListInvitationsForAuthenticatedUserRes()   {}
 func (*NotModified) teamsListForAuthenticatedUserRes()              {}
+func (*NotModified) usersBlockRes()                                 {}
+func (*NotModified) usersCheckBlockedRes()                          {}
 func (*NotModified) usersGetAuthenticatedRes()                      {}
+func (*NotModified) usersListBlockedByAuthenticatedUserRes()        {}
 func (*NotModified) usersListEmailsForAuthenticatedUserRes()        {}
 func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes()  {}
 func (*NotModified) usersListRes()                                  {}
+func (*NotModified) usersUnblockRes()                               {}
 
 // Collaborator.
 // Ref: #/components/schemas/nullable-collaborator
@@ -14216,6 +14221,16 @@ func (s *OrganizationSimple) SetDescription(val NilString) {
 	s.Description = val
 }
 
+// OrgsBlockUserNoContent is response for OrgsBlockUser operation.
+type OrgsBlockUserNoContent struct{}
+
+func (*OrgsBlockUserNoContent) orgsBlockUserRes() {}
+
+// OrgsCheckBlockedUserNoContent is response for OrgsCheckBlockedUser operation.
+type OrgsCheckBlockedUserNoContent struct{}
+
+func (*OrgsCheckBlockedUserNoContent) orgsCheckBlockedUserRes() {}
+
 // OrgsCheckMembershipForUserFound is response for OrgsCheckMembershipForUser operation.
 type OrgsCheckMembershipForUserFound struct {
 	Location OptString
@@ -14590,6 +14605,9 @@ func (s *OrgsListPublicMembersOKHeaders) SetLink(val OptString) {
 func (s *OrgsListPublicMembersOKHeaders) SetResponse(val []SimpleUser) {
 	s.Response = val
 }
+
+// OrgsUnblockUserNoContent is response for OrgsUnblockUser operation.
+type OrgsUnblockUserNoContent struct{}
 
 // Private User.
 // Ref: #/components/schemas/private-user
@@ -24740,6 +24758,40 @@ func (s *TeamsListReposInOrgOKHeaders) SetResponse(val []MinimalRepository) {
 	s.Response = val
 }
 
+type UsersBlockForbidden BasicError
+
+func (*UsersBlockForbidden) usersBlockRes() {}
+
+// UsersBlockNoContent is response for UsersBlock operation.
+type UsersBlockNoContent struct{}
+
+func (*UsersBlockNoContent) usersBlockRes() {}
+
+type UsersBlockNotFound BasicError
+
+func (*UsersBlockNotFound) usersBlockRes() {}
+
+type UsersBlockUnauthorized BasicError
+
+func (*UsersBlockUnauthorized) usersBlockRes() {}
+
+type UsersCheckBlockedForbidden BasicError
+
+func (*UsersCheckBlockedForbidden) usersCheckBlockedRes() {}
+
+// UsersCheckBlockedNoContent is response for UsersCheckBlocked operation.
+type UsersCheckBlockedNoContent struct{}
+
+func (*UsersCheckBlockedNoContent) usersCheckBlockedRes() {}
+
+type UsersCheckBlockedNotFound BasicError
+
+func (*UsersCheckBlockedNotFound) usersCheckBlockedRes() {}
+
+type UsersCheckBlockedUnauthorized BasicError
+
+func (*UsersCheckBlockedUnauthorized) usersCheckBlockedRes() {}
+
 type UsersGetAuthenticatedForbidden BasicError
 
 func (*UsersGetAuthenticatedForbidden) usersGetAuthenticatedRes() {}
@@ -24953,6 +25005,23 @@ func NewPublicUserUsersGetByUsernameOK(v PublicUser) UsersGetByUsernameOK {
 
 func (*UsersGetByUsernameOK) usersGetByUsernameRes() {}
 
+type UsersListBlockedByAuthenticatedUserForbidden BasicError
+
+func (*UsersListBlockedByAuthenticatedUserForbidden) usersListBlockedByAuthenticatedUserRes() {}
+
+type UsersListBlockedByAuthenticatedUserNotFound BasicError
+
+func (*UsersListBlockedByAuthenticatedUserNotFound) usersListBlockedByAuthenticatedUserRes() {}
+
+type UsersListBlockedByAuthenticatedUserOKApplicationJSON []SimpleUser
+
+func (*UsersListBlockedByAuthenticatedUserOKApplicationJSON) usersListBlockedByAuthenticatedUserRes() {
+}
+
+type UsersListBlockedByAuthenticatedUserUnauthorized BasicError
+
+func (*UsersListBlockedByAuthenticatedUserUnauthorized) usersListBlockedByAuthenticatedUserRes() {}
+
 type UsersListEmailsForAuthenticatedUserForbidden BasicError
 
 func (*UsersListEmailsForAuthenticatedUserForbidden) usersListEmailsForAuthenticatedUserRes() {}
@@ -25065,6 +25134,23 @@ type UsersListPublicEmailsForAuthenticatedUserUnauthorized BasicError
 func (*UsersListPublicEmailsForAuthenticatedUserUnauthorized) usersListPublicEmailsForAuthenticatedUserRes() {
 }
 
+type UsersUnblockForbidden BasicError
+
+func (*UsersUnblockForbidden) usersUnblockRes() {}
+
+// UsersUnblockNoContent is response for UsersUnblock operation.
+type UsersUnblockNoContent struct{}
+
+func (*UsersUnblockNoContent) usersUnblockRes() {}
+
+type UsersUnblockNotFound BasicError
+
+func (*UsersUnblockNotFound) usersUnblockRes() {}
+
+type UsersUnblockUnauthorized BasicError
+
+func (*UsersUnblockUnauthorized) usersUnblockRes() {}
+
 // Validation Error.
 // Ref: #/components/schemas/validation-error
 type ValidationError struct {
@@ -25105,6 +25191,7 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 
 func (*ValidationError) issuesListCommentsForRepoRes()               {}
 func (*ValidationError) issuesListForRepoRes()                       {}
+func (*ValidationError) orgsBlockUserRes()                           {}
 func (*ValidationError) orgsGetOrgRoleRes()                          {}
 func (*ValidationError) orgsListMembersRes()                         {}
 func (*ValidationError) orgsListMembershipsForAuthenticatedUserRes() {}
@@ -25117,6 +25204,7 @@ func (*ValidationError) reposCreateForAuthenticatedUserRes()         {}
 func (*ValidationError) reposCreateInOrgRes()                        {}
 func (*ValidationError) reposListForAuthenticatedUserRes()           {}
 func (*ValidationError) reposRemoveCollaboratorRes()                 {}
+func (*ValidationError) usersBlockRes()                              {}
 func (*ValidationError) usersGetContextForUserRes()                  {}
 
 type ValidationErrorErrorsItem struct {

@@ -41,6 +41,14 @@ type MetaGetRes interface {
 	metaGetRes()
 }
 
+type OrgsBlockUserRes interface {
+	orgsBlockUserRes()
+}
+
+type OrgsCheckBlockedUserRes interface {
+	orgsCheckBlockedUserRes()
+}
+
 type OrgsCheckMembershipForUserRes interface {
 	orgsCheckMembershipForUserRes()
 }
@@ -225,6 +233,14 @@ type TeamsListRes interface {
 	teamsListRes()
 }
 
+type UsersBlockRes interface {
+	usersBlockRes()
+}
+
+type UsersCheckBlockedRes interface {
+	usersCheckBlockedRes()
+}
+
 type UsersGetAuthenticatedRes interface {
 	usersGetAuthenticatedRes()
 }
@@ -241,6 +257,10 @@ type UsersGetContextForUserRes interface {
 	usersGetContextForUserRes()
 }
 
+type UsersListBlockedByAuthenticatedUserRes interface {
+	usersListBlockedByAuthenticatedUserRes()
+}
+
 type UsersListEmailsForAuthenticatedUserRes interface {
 	usersListEmailsForAuthenticatedUserRes()
 }
@@ -251,4 +271,8 @@ type UsersListPublicEmailsForAuthenticatedUserRes interface {
 
 type UsersListRes interface {
 	usersListRes()
+}
+
+type UsersUnblockRes interface {
+	usersUnblockRes()
 }

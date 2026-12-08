@@ -237,6 +237,26 @@ func (UnimplementedHandler) MetaRoot(ctx context.Context) (r *Root, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
+// OrgsBlockUser implements orgs/block-user operation.
+//
+// Blocks the given user on behalf of the specified organization and returns a 204. If the organization
+// cannot block the given user a 422 is returned.
+//
+// PUT /orgs/{org}/blocks/{username}
+func (UnimplementedHandler) OrgsBlockUser(ctx context.Context, params OrgsBlockUserParams) (r OrgsBlockUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsCheckBlockedUser implements orgs/check-blocked-user operation.
+//
+// Returns a 204 if the given user is blocked by the given organization. Returns a 404 if the
+// organization is not blocking the user, or if the user account has been identified as spam by GitHub.
+//
+// GET /orgs/{org}/blocks/{username}
+func (UnimplementedHandler) OrgsCheckBlockedUser(ctx context.Context, params OrgsCheckBlockedUserParams) (r OrgsCheckBlockedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // OrgsCheckMembershipForUser implements orgs/check-membership-for-user operation.
 //
 // Check if a user is, publicly or privately, a member of the organization.
@@ -335,6 +355,15 @@ func (UnimplementedHandler) OrgsGetOrgRole(ctx context.Context, params OrgsGetOr
 //
 // [Link header]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api#using-link-headers
 func (UnimplementedHandler) OrgsList(ctx context.Context, params OrgsListParams) (r OrgsListRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsListBlockedUsers implements orgs/list-blocked-users operation.
+//
+// List the users blocked by an organization.
+//
+// GET /orgs/{org}/blocks
+func (UnimplementedHandler) OrgsListBlockedUsers(ctx context.Context, params OrgsListBlockedUsersParams) (r []SimpleUser, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -461,6 +490,15 @@ func (UnimplementedHandler) OrgsListPendingInvitations(ctx context.Context, para
 // GET /orgs/{org}/public_members
 func (UnimplementedHandler) OrgsListPublicMembers(ctx context.Context, params OrgsListPublicMembersParams) (r *OrgsListPublicMembersOKHeaders, _ error) {
 	return r, ht.ErrNotImplemented
+}
+
+// OrgsUnblockUser implements orgs/unblock-user operation.
+//
+// Unblocks the given user on behalf of the specified organization.
+//
+// DELETE /orgs/{org}/blocks/{username}
+func (UnimplementedHandler) OrgsUnblockUser(ctx context.Context, params OrgsUnblockUserParams) error {
+	return ht.ErrNotImplemented
 }
 
 // PullsCheckIfMerged implements pulls/check-if-merged operation.
@@ -1340,6 +1378,27 @@ func (UnimplementedHandler) TeamsListReposInOrg(ctx context.Context, params Team
 	return r, ht.ErrNotImplemented
 }
 
+// UsersBlock implements users/block operation.
+//
+// Blocks the given user and returns a 204. If the authenticated user cannot block the given user a 422
+// is returned.
+//
+// PUT /user/blocks/{username}
+func (UnimplementedHandler) UsersBlock(ctx context.Context, params UsersBlockParams) (r UsersBlockRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersCheckBlocked implements users/check-blocked operation.
+//
+// Returns a 204 if the given user is blocked by the authenticated user. Returns a 404 if the given
+// user is not blocked by the authenticated user, or if the given user account has been identified as
+// spam by GitHub.
+//
+// GET /user/blocks/{username}
+func (UnimplementedHandler) UsersCheckBlocked(ctx context.Context, params UsersCheckBlockedParams) (r UsersCheckBlockedRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UsersGetAuthenticated implements users/get-authenticated operation.
 //
 // OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader
@@ -1465,6 +1524,15 @@ func (UnimplementedHandler) UsersList(ctx context.Context, params UsersListParam
 	return r, ht.ErrNotImplemented
 }
 
+// UsersListBlockedByAuthenticatedUser implements users/list-blocked-by-authenticated-user operation.
+//
+// List the users you've blocked on your personal account.
+//
+// GET /user/blocks
+func (UnimplementedHandler) UsersListBlockedByAuthenticatedUser(ctx context.Context, params UsersListBlockedByAuthenticatedUserParams) (r UsersListBlockedByAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UsersListEmailsForAuthenticatedUser implements users/list-emails-for-authenticated-user operation.
 //
 // Lists all of your email addresses, and specifies which one is visible to the public.
@@ -1497,5 +1565,14 @@ func (UnimplementedHandler) UsersListEmailsForAuthenticatedUser(ctx context.Cont
 //
 // [Set primary email visibility for the authenticated user]: https://docs.github.com/rest/users/emails#set-primary-email-visibility-for-the-authenticated-user
 func (UnimplementedHandler) UsersListPublicEmailsForAuthenticatedUser(ctx context.Context, params UsersListPublicEmailsForAuthenticatedUserParams) (r UsersListPublicEmailsForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersUnblock implements users/unblock operation.
+//
+// Unblocks the given user and returns a 204.
+//
+// DELETE /user/blocks/{username}
+func (UnimplementedHandler) UsersUnblock(ctx context.Context, params UsersUnblockParams) (r UsersUnblockRes, _ error) {
 	return r, ht.ErrNotImplemented
 }

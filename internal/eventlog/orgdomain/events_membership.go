@@ -40,7 +40,7 @@ func (p MemberInvited) check(d *Domain, ev eventlog.Event) error {
 	if m := o.members[fold(p.Invitee)]; m != nil {
 		return fmt.Errorf("%w: %q is already a member or invited to %s", eventlog.ErrExists, p.Invitee, o.login)
 	}
-	return nil
+	return d.blockedFromOrg(o, p.Invitee) // card 078
 }
 
 func (p MemberInvited) apply(d *Domain, _ eventlog.Event) {
@@ -71,7 +71,7 @@ func (p InvitationAccepted) check(d *Domain, ev eventlog.Event) error {
 	if m := o.members[fold(p.Invitee)]; m == nil || !m.pending {
 		return fmt.Errorf("%w: no pending invitation for %q to %s", eventlog.ErrReference, p.Invitee, o.login)
 	}
-	return nil
+	return d.blockedFromOrg(o, p.Invitee) // card 078: an owner's block since the invitation
 }
 
 func (p InvitationAccepted) apply(d *Domain, _ eventlog.Event) {

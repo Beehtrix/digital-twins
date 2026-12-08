@@ -1291,6 +1291,184 @@ func (s *Server) handleMetaRootRequest(args [0]string, argsEscaped bool, w http.
 	}
 }
 
+// handleOrgsBlockUserRequest handles orgs/block-user operation.
+//
+// Blocks the given user on behalf of the specified organization and returns a 204. If the organization
+// cannot block the given user a 422 is returned.
+//
+// PUT /orgs/{org}/blocks/{username}
+func (s *Server) handleOrgsBlockUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsBlockUserOperation,
+			ID:   "orgs/block-user",
+		}
+	)
+	params, err := decodeOrgsBlockUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsBlockUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsBlockUserOperation,
+			OperationSummary: "Block a user from an organization",
+			OperationID:      "orgs/block-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsBlockUserParams
+			Response = OrgsBlockUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsBlockUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsBlockUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsBlockUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsBlockUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsCheckBlockedUserRequest handles orgs/check-blocked-user operation.
+//
+// Returns a 204 if the given user is blocked by the given organization. Returns a 404 if the
+// organization is not blocking the user, or if the user account has been identified as spam by GitHub.
+//
+// GET /orgs/{org}/blocks/{username}
+func (s *Server) handleOrgsCheckBlockedUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsCheckBlockedUserOperation,
+			ID:   "orgs/check-blocked-user",
+		}
+	)
+	params, err := decodeOrgsCheckBlockedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsCheckBlockedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsCheckBlockedUserOperation,
+			OperationSummary: "Check if a user is blocked by an organization",
+			OperationID:      "orgs/check-blocked-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsCheckBlockedUserParams
+			Response = OrgsCheckBlockedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsCheckBlockedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsCheckBlockedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsCheckBlockedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsCheckBlockedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleOrgsCheckMembershipForUserRequest handles orgs/check-membership-for-user operation.
 //
 // Check if a user is, publicly or privately, a member of the organization.
@@ -1929,6 +2107,98 @@ func (s *Server) handleOrgsListRequest(args [0]string, argsEscaped bool, w http.
 	}
 
 	if err := encodeOrgsListResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsListBlockedUsersRequest handles orgs/list-blocked-users operation.
+//
+// List the users blocked by an organization.
+//
+// GET /orgs/{org}/blocks
+func (s *Server) handleOrgsListBlockedUsersRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsListBlockedUsersOperation,
+			ID:   "orgs/list-blocked-users",
+		}
+	)
+	params, err := decodeOrgsListBlockedUsersParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response []SimpleUser
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsListBlockedUsersOperation,
+			OperationSummary: "List users blocked by an organization",
+			OperationID:      "orgs/list-blocked-users",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsListBlockedUsersParams
+			Response = []SimpleUser
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsListBlockedUsersParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsListBlockedUsers(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsListBlockedUsers(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsListBlockedUsersResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -2896,6 +3166,94 @@ func (s *Server) handleOrgsListPublicMembersRequest(args [1]string, argsEscaped 
 	}
 
 	if err := encodeOrgsListPublicMembersResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsUnblockUserRequest handles orgs/unblock-user operation.
+//
+// Unblocks the given user on behalf of the specified organization.
+//
+// DELETE /orgs/{org}/blocks/{username}
+func (s *Server) handleOrgsUnblockUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsUnblockUserOperation,
+			ID:   "orgs/unblock-user",
+		}
+	)
+	params, err := decodeOrgsUnblockUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *OrgsUnblockUserNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsUnblockUserOperation,
+			OperationSummary: "Unblock a user from an organization",
+			OperationID:      "orgs/unblock-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsUnblockUserParams
+			Response = *OrgsUnblockUserNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsUnblockUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.OrgsUnblockUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.OrgsUnblockUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsUnblockUserResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -7722,6 +8080,177 @@ func (s *Server) handleTeamsListReposInOrgRequest(args [2]string, argsEscaped bo
 	}
 }
 
+// handleUsersBlockRequest handles users/block operation.
+//
+// Blocks the given user and returns a 204. If the authenticated user cannot block the given user a 422
+// is returned.
+//
+// PUT /user/blocks/{username}
+func (s *Server) handleUsersBlockRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersBlockOperation,
+			ID:   "users/block",
+		}
+	)
+	params, err := decodeUsersBlockParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersBlockRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersBlockOperation,
+			OperationSummary: "Block a user",
+			OperationID:      "users/block",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersBlockParams
+			Response = UsersBlockRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersBlockParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersBlock(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersBlock(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersBlockResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersCheckBlockedRequest handles users/check-blocked operation.
+//
+// Returns a 204 if the given user is blocked by the authenticated user. Returns a 404 if the given
+// user is not blocked by the authenticated user, or if the given user account has been identified as
+// spam by GitHub.
+//
+// GET /user/blocks/{username}
+func (s *Server) handleUsersCheckBlockedRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersCheckBlockedOperation,
+			ID:   "users/check-blocked",
+		}
+	)
+	params, err := decodeUsersCheckBlockedParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersCheckBlockedRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersCheckBlockedOperation,
+			OperationSummary: "Check if a user is blocked by the authenticated user",
+			OperationID:      "users/check-blocked",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersCheckBlockedParams
+			Response = UsersCheckBlockedRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersCheckBlockedParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersCheckBlocked(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersCheckBlocked(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersCheckBlockedResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleUsersGetAuthenticatedRequest handles users/get-authenticated operation.
 //
 // OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader
@@ -8215,6 +8744,94 @@ func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http
 	}
 }
 
+// handleUsersListBlockedByAuthenticatedUserRequest handles users/list-blocked-by-authenticated-user operation.
+//
+// List the users you've blocked on your personal account.
+//
+// GET /user/blocks
+func (s *Server) handleUsersListBlockedByAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListBlockedByAuthenticatedUserOperation,
+			ID:   "users/list-blocked-by-authenticated-user",
+		}
+	)
+	params, err := decodeUsersListBlockedByAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersListBlockedByAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListBlockedByAuthenticatedUserOperation,
+			OperationSummary: "List users blocked by the authenticated user",
+			OperationID:      "users/list-blocked-by-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListBlockedByAuthenticatedUserParams
+			Response = UsersListBlockedByAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListBlockedByAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListBlockedByAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListBlockedByAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListBlockedByAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleUsersListEmailsForAuthenticatedUserRequest handles users/list-emails-for-authenticated-user operation.
 //
 // Lists all of your email addresses, and specifies which one is visible to the public.
@@ -8400,6 +9017,90 @@ func (s *Server) handleUsersListPublicEmailsForAuthenticatedUserRequest(args [0]
 	}
 
 	if err := encodeUsersListPublicEmailsForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersUnblockRequest handles users/unblock operation.
+//
+// Unblocks the given user and returns a 204.
+//
+// DELETE /user/blocks/{username}
+func (s *Server) handleUsersUnblockRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersUnblockOperation,
+			ID:   "users/unblock",
+		}
+	)
+	params, err := decodeUsersUnblockParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersUnblockRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersUnblockOperation,
+			OperationSummary: "Unblock a user",
+			OperationID:      "users/unblock",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersUnblockParams
+			Response = UsersUnblockRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersUnblockParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersUnblock(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersUnblock(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersUnblockResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

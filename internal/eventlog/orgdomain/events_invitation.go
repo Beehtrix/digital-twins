@@ -56,6 +56,9 @@ func (p CollaboratorInvited) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
+	if err := d.blockedFromRepo(r, p.User, ev.Actor); err != nil { // card 078
+		return err
+	}
 	if _, ok := r.collaborators[fold(p.User)]; ok {
 		return fmt.Errorf("%w: %q is already a collaborator on %s", eventlog.ErrExists, p.User, r.fullName())
 	}

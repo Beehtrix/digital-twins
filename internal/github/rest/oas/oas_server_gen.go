@@ -191,6 +191,20 @@ type Handler interface {
 	//
 	// GET /
 	MetaRoot(ctx context.Context) (*Root, error)
+	// OrgsBlockUser implements orgs/block-user operation.
+	//
+	// Blocks the given user on behalf of the specified organization and returns a 204. If the organization
+	// cannot block the given user a 422 is returned.
+	//
+	// PUT /orgs/{org}/blocks/{username}
+	OrgsBlockUser(ctx context.Context, params OrgsBlockUserParams) (OrgsBlockUserRes, error)
+	// OrgsCheckBlockedUser implements orgs/check-blocked-user operation.
+	//
+	// Returns a 204 if the given user is blocked by the given organization. Returns a 404 if the
+	// organization is not blocking the user, or if the user account has been identified as spam by GitHub.
+	//
+	// GET /orgs/{org}/blocks/{username}
+	OrgsCheckBlockedUser(ctx context.Context, params OrgsCheckBlockedUserParams) (OrgsCheckBlockedUserRes, error)
 	// OrgsCheckMembershipForUser implements orgs/check-membership-for-user operation.
 	//
 	// Check if a user is, publicly or privately, a member of the organization.
@@ -271,6 +285,12 @@ type Handler interface {
 	//
 	// GET /organizations
 	OrgsList(ctx context.Context, params OrgsListParams) (OrgsListRes, error)
+	// OrgsListBlockedUsers implements orgs/list-blocked-users operation.
+	//
+	// List the users blocked by an organization.
+	//
+	// GET /orgs/{org}/blocks
+	OrgsListBlockedUsers(ctx context.Context, params OrgsListBlockedUsersParams) ([]SimpleUser, error)
 	// OrgsListFailedInvitations implements orgs/list-failed-invitations operation.
 	//
 	// The return hash contains `failed_at` and `failed_reason` fields which represent the time at which
@@ -366,6 +386,12 @@ type Handler interface {
 	//
 	// GET /orgs/{org}/public_members
 	OrgsListPublicMembers(ctx context.Context, params OrgsListPublicMembersParams) (*OrgsListPublicMembersOKHeaders, error)
+	// OrgsUnblockUser implements orgs/unblock-user operation.
+	//
+	// Unblocks the given user on behalf of the specified organization.
+	//
+	// DELETE /orgs/{org}/blocks/{username}
+	OrgsUnblockUser(ctx context.Context, params OrgsUnblockUserParams) error
 	// PullsCheckIfMerged implements pulls/check-if-merged operation.
 	//
 	// Checks if a pull request has been merged into the base branch. The HTTP status of the response
@@ -1098,6 +1124,21 @@ type Handler interface {
 	//
 	// GET /orgs/{org}/teams/{team_slug}/repos
 	TeamsListReposInOrg(ctx context.Context, params TeamsListReposInOrgParams) (*TeamsListReposInOrgOKHeaders, error)
+	// UsersBlock implements users/block operation.
+	//
+	// Blocks the given user and returns a 204. If the authenticated user cannot block the given user a 422
+	// is returned.
+	//
+	// PUT /user/blocks/{username}
+	UsersBlock(ctx context.Context, params UsersBlockParams) (UsersBlockRes, error)
+	// UsersCheckBlocked implements users/check-blocked operation.
+	//
+	// Returns a 204 if the given user is blocked by the authenticated user. Returns a 404 if the given
+	// user is not blocked by the authenticated user, or if the given user account has been identified as
+	// spam by GitHub.
+	//
+	// GET /user/blocks/{username}
+	UsersCheckBlocked(ctx context.Context, params UsersCheckBlockedParams) (UsersCheckBlockedRes, error)
 	// UsersGetAuthenticated implements users/get-authenticated operation.
 	//
 	// OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader
@@ -1208,6 +1249,12 @@ type Handler interface {
 	//
 	// GET /users
 	UsersList(ctx context.Context, params UsersListParams) (UsersListRes, error)
+	// UsersListBlockedByAuthenticatedUser implements users/list-blocked-by-authenticated-user operation.
+	//
+	// List the users you've blocked on your personal account.
+	//
+	// GET /user/blocks
+	UsersListBlockedByAuthenticatedUser(ctx context.Context, params UsersListBlockedByAuthenticatedUserParams) (UsersListBlockedByAuthenticatedUserRes, error)
 	// UsersListEmailsForAuthenticatedUser implements users/list-emails-for-authenticated-user operation.
 	//
 	// Lists all of your email addresses, and specifies which one is visible to the public.
@@ -1237,6 +1284,12 @@ type Handler interface {
 	//
 	// GET /user/public_emails
 	UsersListPublicEmailsForAuthenticatedUser(ctx context.Context, params UsersListPublicEmailsForAuthenticatedUserParams) (UsersListPublicEmailsForAuthenticatedUserRes, error)
+	// UsersUnblock implements users/unblock operation.
+	//
+	// Unblocks the given user and returns a 204.
+	//
+	// DELETE /user/blocks/{username}
+	UsersUnblock(ctx context.Context, params UsersUnblockParams) (UsersUnblockRes, error)
 }
 
 // Server implements http server based on OpenAPI v3 specification and

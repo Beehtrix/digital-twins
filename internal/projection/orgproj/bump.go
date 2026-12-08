@@ -110,22 +110,27 @@ func orgBumpRules() map[eventlog.Type]rule {
 		orgdomain.TypeAppInstalled:  none("creation sets it"),
 		orgdomain.TypeAppInstallationChanged: {
 			Bumps: "the installation", Status: projection.Believed, Source: "domain.md Apps: the installation's own updated_at",
-			rows: func(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error) {
-				c, ok := p.(orgdomain.AppInstallationChanged)
-				if !ok {
-					return nil, fmt.Errorf("%w: %T", ErrPayload, p)
-				}
-				id, err := findInstallation(ctx, tx, c.App, c.Org)
-				if err != nil {
-					return nil, err
-				}
-				return []bump{{tblInstallations, idColumn, id}}, nil
-			},
+			rows: installationBump,
 		},
 		orgdomain.TypeAppUninstalled: none("the installation is gone"),
 
-		orgdomain.TypeTokenIssued: none("a credential, not something GitHub shows"),
+		orgdomain.TypeTokenIssued:   none("a credential, not something GitHub shows"),
+		orgdomain.TypeUserBlocked:   none("a block is the blocker's settings, not a profile; what it takes bumps nothing either (card 078)"),
+		orgdomain.TypeUserUnblocked: none("a block is the blocker's settings, not a profile (card 078)"),
 	}
+}
+
+// installationBump is AppInstallationChanged's row: the installation's own.
+func installationBump(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error) {
+	c, ok := p.(orgdomain.AppInstallationChanged)
+	if !ok {
+		return nil, fmt.Errorf("%w: %T", ErrPayload, p)
+	}
+	id, err := findInstallation(ctx, tx, c.App, c.Org)
+	if err != nil {
+		return nil, err
+	}
+	return []bump{{tblInstallations, idColumn, id}}, nil
 }
 
 // none is a rule that bumps nothing, believed for the reason given.

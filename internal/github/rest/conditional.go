@@ -121,6 +121,7 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 		}
 		return false
 	}
+	c.pageLink(x)
 	cache, vary := cachePrivate, varyViewer
 	if m.Anonymous() {
 		// Served through GitHub's shared cache (observed).
@@ -226,4 +227,12 @@ func rateLimitBody(m *budget.Meter, version Version) string {
 	}
 	b.WriteByte('}')
 	return b.String()
+}
+
+// pageLink sends the Link an operation kept on the exchange because its
+// generated response has no Link header (exchange.pageLink).
+func (c *captured) pageLink(x *exchange) {
+	if x.pageLink != "" && c.header.Get("Link") == "" {
+		c.header.Set("Link", x.pageLink)
+	}
 }

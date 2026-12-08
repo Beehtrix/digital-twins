@@ -248,6 +248,30 @@ Membership is concealed (private) by default, so `orgs/ghtwin-lab/public_members
 | X's membership | none | `GET /orgs/{org}/memberships/{username}` |
 | Viewer's memberships | `viewerIsAMember` on `Organization` | `GET /user/memberships/orgs` |
 
+### Blocks
+
+An organisation or a user blocking a user (card 078, `orgdomain.UserBlocked` and `UserUnblocked`). GraphQL has no block fields in milestone 1; REST's eight operations are in [REST organisation](rest-organisation.md#blocks). Everything here is believed, from GitHub's docs on blocking a user from an organisation and from a personal account: no capture blocked anyone.
+
+| Event | Actor | Refused when |
+| --- | --- | --- |
+| `user_blocked` (blocker an organisation) | An active owner | The user is an active member (the owner included), already blocked, not a user |
+| `user_blocked` (blocker a user) | The user | The blocked user is themselves, already blocked, not a user |
+| `user_unblocked` | As for the block | The user isn't blocked |
+
+**What a block does**, applied with the event by the domain and the projection (the cause is the block; the effects are rules, not further events):
+
+- An organisation's block removes the user's direct grants on the organisation's repositories, cancels their pending repository invitations there, the invitations they sent there as an admin collaborator (as `CollaboratorRemoved` does, card 075), and their pending invitation to join. Afterwards, inviting them to the organisation or as a collaborator, or adding them as one, is refused (`ErrInvalid` with `orgdomain.ErrBlocked`), as is joining when any active owner has blocked them. REST's `repos/add-collaborator` answers that refusal 422 "User is blocked" (believed wording; `refusals.blocked`).
+- A user's block removes the blocked user's direct grants on the blocker's own repositories (with the invitations they sent there) and cancels the repository invitations between the two on either's own repositories. Afterwards neither can add or invite the other as a collaborator, and the blocker's repositories refuse the blocked user.
+- Unblocking restores nothing. Blocks bump no `updated_at`.
+
+**For later cards** (each checks `Domain.Blocked` in its write's rule):
+
+- Follows (cards 068, 079): a user's block removes the blocked user's follow of the blocker, and they can't follow again; `User.viewerCanFollow` reads false.
+- Stars and watches (cards 069 and later): an organisation's block removes the user's stars and watches on its repositories, a user's block on the blocker's own, and refuses new ones.
+- Milestone 2 (issues and comments) and milestone 4 (pull requests): a blocked user can't open issues or pull requests, comment, react or be assigned in the blocker's repositories (an organisation's, or a user's own), and their assignments there are removed with the block. GraphQL's `UserBlockedEvent` (an issue timeline item) belongs to milestone 2.
+- Organisation invitations with teams (card 076): `member_invited` already refuses a blocked invitee with `ErrBlocked`; the REST handler maps it to a 422, as `repos/add-collaborator` does (card 075), and a team maintainer adding a non-member (which invites them) is refused the same way. Team grants (card 070) need no rule of their own: a team's members are active members, whom an organisation can't block.
+- Not modelled: interaction limits, a block's duration (REST's `block-user` takes none), and the hiding of a blocked user's existing comments.
+
 ### Repository permissions
 
 How a user gets access to a repository, and what the viewer can see because of it.

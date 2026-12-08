@@ -41,6 +41,8 @@ undo() {
   gh_as admin api -X PUT "/orgs/$O/memberships/ghtwin-alpha" -f role=member >/dev/null 2>&1
   gh_as alpha api -X DELETE "/orgs/$O/public_members/ghtwin-alpha" >/dev/null 2>&1
   gh_as alpha api -X DELETE "/user/following/ghtwin-bravo" >/dev/null 2>&1
+  gh_as bravo api -X DELETE "/user/blocks/ghtwin-charlie" >/dev/null 2>&1
+  [ -z "${BLOCK_TARGET:-}" ] || gh_as admin api -X DELETE "/orgs/$O/blocks/$BLOCK_TARGET" >/dev/null 2>&1
   # charlie must end as a pending direct member (and never an active one)
   if gh_as admin api "/orgs/$O/members" --jq '.[].login' 2>/dev/null | grep -qx ghtwin-charlie; then
     gh_as admin api -X DELETE "/orgs/$O/memberships/ghtwin-charlie" >/dev/null 2>&1
@@ -310,11 +312,45 @@ member_pass() { # <n>
   gql admin "query Pending { organization(login: \"$O\") { pendingMembers(first: 5) { totalCount nodes { login } } membersWithRole(first: 10) { totalCount } } }"
 }
 
+# Blocks (card 078), last in each pass and undone at once: a block cancels
+# invitations, so charlie (a pending invitee) is never blocked by the org.
+# The viewer's own blocks need a token with the user scope (gh auth refresh
+# -s user for bravo); without it every /user/blocks call is a 404, as
+# org-users recorded. An organisation's block of a non-member runs only with
+# BLOCK_TARGET set to a throwaway account that is no member, collaborator or
+# invitee of the org (the delta persona): blocking a persona would break later
+# captures.
+block_pass() { # <n>
+  note "REST $API_VERSION: blocks: the organisation's refusals; bravo blocking and unblocking charlie; the org blocking BLOCK_TARGET if set"
+  pause; rest alpha PUT "/orgs/$O/blocks/ghtwin-charlie"; expect 404
+  pause; rest admin PUT "/orgs/$O/blocks/ghtwin-bravo"; expect 422
+  pause; rest admin PUT "/orgs/$O/blocks/nobody-ghtwin-404"; expect 404 422
+  pause; rest admin DELETE "/orgs/$O/blocks/ghtwin-bravo"; expect 404 422
+  arest PUT "/orgs/$O/blocks/ghtwin-bravo"
+  if [ -n "${BLOCK_TARGET:-}" ]; then
+    pause; rest admin PUT "/orgs/$O/blocks/$BLOCK_TARGET"; must 204
+    rest admin GET "/orgs/$O/blocks"
+    rest admin GET "/orgs/$O/blocks/$BLOCK_TARGET"
+    pause; rest admin PUT "/orgs/$O/blocks/$BLOCK_TARGET"; expect 204 422
+    pause; rest admin DELETE "/orgs/$O/blocks/$BLOCK_TARGET"; must 204
+    rest admin GET "/orgs/$O/blocks/$BLOCK_TARGET"
+  fi
+  pause; rest bravo PUT "/user/blocks/ghtwin-charlie"; expect 204 404
+  rest bravo GET "/user/blocks"
+  rest bravo GET "/user/blocks/ghtwin-charlie"
+  pause; rest bravo PUT "/user/blocks/ghtwin-charlie"; expect 204 404 422
+  pause; rest bravo PUT "/user/blocks/ghtwin-bravo"; expect 404 422
+  pause; rest bravo DELETE "/user/blocks/ghtwin-charlie"; expect 204 404
+  pause; rest bravo DELETE "/user/blocks/ghtwin-charlie"; expect 404
+  rest bravo GET "/user/blocks/ghtwin-charlie"
+}
+
 for N in 1 2; do
   if [ "$N" = 1 ]; then API_VERSION=2022-11-28; else API_VERSION=2026-03-10; fi
   member_pass "$N"
   repo_pass "$N"
   team_pass "$N"
+  block_pass "$N"
 done
 API_VERSION=2022-11-28
 

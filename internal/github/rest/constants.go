@@ -56,6 +56,7 @@ func orgSafe() []string {
 		"collaborator_invitation_changed", "collaborator_invitation_declined",
 		"app_registered", "app_installed", "app_installation_changed", "app_uninstalled", "token_issued",
 		"user_two_factor_set", "user_email_set",
+		"user_blocked", "user_unblocked", // card 078: they take grants and invitations, which no constant reads
 	}
 }
 

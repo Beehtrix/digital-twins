@@ -23,6 +23,13 @@ import (
 // owner as its collaborator (believed: GitHub's answer outside the captures).
 const msgOwnerNotCollaborator = "Repository owner cannot be a collaborator"
 
+// msgBlockedCollaborator is the 422 for adding or inviting a user the
+// repository's owner has blocked, or who and the admin have blocked one
+// another (orgdomain.ErrBlocked, card 078). Believed: GitHub's docs say a
+// blocked user can't be added as a collaborator, and its wording isn't
+// captured.
+const msgBlockedCollaborator = "User is blocked"
+
 // permPull is read as REST names it, and permPush write: add-collaborator's
 // default (GitHub's description).
 const (
@@ -121,6 +128,7 @@ func (s *service) ReposAddCollaborator(ctx context.Context, req oas.OptReposAddC
 	ref := refusals{
 		notAllowed: func() error { return x.fail(http.StatusForbidden, msgNeedRepoAdmin) },
 		invalid:    func() error { return x.validationFailed(msgOwnerNotCollaborator) },
+		blocked:    func() error { return x.validationFailed(msgBlockedCollaborator) },
 	}
 	full := r.FullName()
 	switch {

@@ -479,6 +479,10 @@ func orgCases() []bumpCase {
 		{name: "App uninstalled", typ: "app_uninstalled", event: fixed(`{"actor":"owen","type":"app_uninstalled","payload":{"app":"acme-writer","org":"acme"}}`), want: nothing},
 		{name: "two-factor set", typ: "user_two_factor_set", event: fixed(`{"actor":"zed","type":"user_two_factor_set","payload":{"login":"zed","method":"sms"}}`), watch: []string{"user zed"}, want: nothing},
 		{name: "email set", typ: "user_email_set", event: fixed(`{"actor":"zed","type":"user_email_set","payload":{"login":"zed","email":"zed@example.test","primary":true,"verified":true,"visibility":"public"}}`), watch: []string{"user zed"}, want: nothing},
+		// Card 078: frank is a collaborator on acme/web; the block takes it
+		// and moves no updatedAt, the blocker's, the user's or the repository's.
+		{name: "user blocked", typ: "user_blocked", event: fixed(`{"actor":"owen","type":"user_blocked","payload":{"blocker":"acme","user":"frank"}}`), watch: []string{"user frank", "repo acme/web"}, want: nothing},
+		{name: "user unblocked", typ: "user_unblocked", event: fixed(`{"actor":"owen","type":"user_unblocked","payload":{"blocker":"acme","user":"frank"}}`), want: nothing},
 		{name: "token issued", typ: "token_issued", event: fixed(`{"actor":"zed","type":"token_issued","payload":{"token":"fake-token-zed","login":"zed","scopes":["repo"]}}`), want: nothing},
 		// Last, as later cases would need the repository.
 		{name: "repository deleted", typ: "repo_deleted", event: fixed(`{"actor":"owen","type":"repo_deleted","payload":{"repo":"acme/web"}}`), want: nothing},

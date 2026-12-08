@@ -4513,6 +4513,14 @@ func (s UsersGetByUsernameOK) Validate() error {
 	}
 }
 
+func (s UsersListBlockedByAuthenticatedUserOKApplicationJSON) Validate() error {
+	alias := ([]SimpleUser)(s)
+	if alias == nil {
+		return errors.New("nil is invalid value")
+	}
+	return nil
+}
+
 func (s *UsersListEmailsForAuthenticatedUserOKHeaders) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer

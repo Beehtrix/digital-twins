@@ -202,6 +202,25 @@ An invitation expires `InvitationLifetime` (7 days) after it was made: a rule on
 
 Believed until `org-writes.sh` runs: every refusal and its wording, `update-invitation` and `decline-invitation-for-authenticated-user` as a whole, a second add or remove, the 201 for a pending invitee (from GitHub's answer to a repeated organisation invitation), the 404 for an expired invitation, the cascade of a removed inviter's invitations, and all six in `2026-03-10`. The 204-twice that `docs/raw-captures.md` records for cancelling is the organisation invitation's; a repository invitation already gone is a 404 (captured).
 
+## Blocks
+
+Card 078, in [`service_blocks.go`](../internal/github/rest/service_blocks.go): an organisation's blocks, for its owners, and the viewer's own, with `user_blocked` and `user_unblocked` ([domain](domain.md#blocks)) as the writes' events.
+
+| Operation | Answers |
+| --- | --- |
+| `GET /orgs/{org}/blocks` | Owners only: the blocked users as simple users, in the order blocked (believed), paged by `page` and `per_page` with a `Link` (the description declares none; believed, as GitHub's other lists). 404 for anyone else (captured: `org-users`, a member, a member and a pending invitee, both versions); 401 anonymous (believed) |
+| `GET /orgs/{org}/blocks/{user}` | Owners only: 204 if blocked, 404 if not (captured) or no such user |
+| `PUT /orgs/{org}/blocks/{user}` | 204. 404 for a non-owner, a token without `admin:org`, or no such user (an organisation's login included); 422 "Organization members cannot be blocked" for an active member (the owner too); 422 "Blocked user has already been blocked"; 403 for an App's bot |
+| `DELETE /orgs/{org}/blocks/{user}` | 204, or 404 if the user isn't blocked |
+| `GET /user/blocks`, `.../{user}` | The viewer's own, as the organisation's. Needs `user`: without it a 404 with `X-Accepted-OAuth-Scopes: user` (captured: every persona, both versions) |
+| `PUT /user/blocks/{user}`, `DELETE ...` | As the organisation's, with 422 "You can't block yourself" for the viewer's own login |
+
+`X-Accepted-OAuth-Scopes` is `admin:org, repo` on the organisation's reads and `user` on the viewer's (captured), and believed `admin:org` and `user` on the writes. What a block takes away (grants, invitations) shows in every read, through both APIs (`TestBlocksReadBackAcrossAPIs`); GraphQL has no block fields in milestone 1.
+
+`PUT /repos/{o}/{r}/collaborators/{u}` (card 075) answers a block's refusal (`orgdomain.ErrBlocked`, through `refusals.blocked`) 422 "User is blocked" (believed wording).
+
+Captured: only the empty lists and the 404s above (`org-users`). Believed until `org-writes.sh` gains a block chapter, run last and undone at once (blocking a persona would break later captures): every write, every 422's wording, the 204 of a check, the list's order and `Link`, and the writes' scopes.
+
 ## REST API versions
 
 One projection, one set of generated types, two versions. The generator reads both pinned descriptions and makes a field that `2026-03-10` removes optional where `2022-11-28` requires it (`has_downloads`), and strips GitHub's schema defaults (ogen would fill `has_downloads: true` into a body that left it out). A handler sets such a field only for the version that has it. `TestFieldsFollowTheVersion` checks that every field served exists in the version's pinned schema, and that the two versions otherwise render the same.

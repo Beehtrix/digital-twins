@@ -49,6 +49,14 @@ var restUnmatched = []reasoned{
 	{"teams/check-permissions-for-repo-in-org", "a status with no body (204 or 404), from the team's and its parents' grants; tested by TestTeamRepoPermission in internal/github/rest"},
 	{"teams/list-pending-invitations-in-org", "GraphQL's Team.invitations isn't served; empty until card 076's invitations carry teams (TestTeamInvitations in internal/github/rest)"},
 	{"orgs/list-invitation-teams", "GraphQL serves no invitation's teams; empty until card 076 (TestTeamInvitations in internal/github/rest)"},
+	{"orgs/list-blocked-users", "GraphQL serves no blocks (milestone 1 has no block fields); tested by TestOrgBlocks in internal/github/rest"},
+	{"orgs/check-blocked-user", "a status with no body (204 or 404); GraphQL serves no blocks (TestOrgBlocks)"},
+	{"orgs/block-user", "a write: TestBlocksReadBackAcrossAPIs checks both APIs hide what the block takes"},
+	{"orgs/unblock-user", "a write with nothing to compare: GraphQL serves no blocks (TestOrgBlocks)"},
+	{"users/list-blocked-by-authenticated-user", "GraphQL serves no blocks; tested by TestUserBlocks in internal/github/rest"},
+	{"users/check-blocked", "a status with no body (204 or 404); GraphQL serves no blocks (TestUserBlocks)"},
+	{"users/block", "a write: TestBlocksReadBackAcrossAPIs checks both APIs hide what the block takes"},
+	{"users/unblock", "a write with nothing to compare: GraphQL serves no blocks (TestUserBlocks)"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.

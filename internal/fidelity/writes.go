@@ -43,6 +43,11 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"repos/delete-invitation":                         {orgdomain.TypeCollaboratorInvitationRemoved},
 	"repos/accept-invitation-for-authenticated-user":  {orgdomain.TypeCollaboratorInvitationAccepted},
 	"repos/decline-invitation-for-authenticated-user": {orgdomain.TypeCollaboratorInvitationDeclined},
+	// Card 078: blocks, an organisation's and the viewer's.
+	"orgs/block-user":   {orgdomain.TypeUserBlocked},
+	"orgs/unblock-user": {orgdomain.TypeUserUnblocked},
+	"users/block":       {orgdomain.TypeUserBlocked},
+	"users/unblock":     {orgdomain.TypeUserUnblocked},
 }
 
 // claimed is the event types some operation in effects appends.

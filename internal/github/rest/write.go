@@ -50,6 +50,10 @@ type refusals struct {
 	exists     func() error // eventlog.ErrExists: the name or thing is taken
 	invalid    func() error // eventlog.ErrInvalid: a value the domain refuses
 	reference  func() error // eventlog.ErrReference: something named isn't there
+	// blocked is orgdomain.ErrBlocked, a refusal because of a block (card
+	// 078), matched before the ErrInvalid it is wrapped beside; nil leaves
+	// it to invalid.
+	blocked func() error
 }
 
 // errUnmapped means the domain refused a write in a way its operation has no
@@ -69,6 +73,7 @@ func (s *service) command(x *exchange, v auth.Viewer, p eventlog.Payload, r refu
 		sentinel error
 		answer   func() error
 	}{
+		{orgdomain.ErrBlocked, r.blocked},
 		{eventlog.ErrNotAllowed, r.notAllowed},
 		{eventlog.ErrExists, r.exists},
 		{eventlog.ErrInvalid, r.invalid},
