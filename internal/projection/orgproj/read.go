@@ -88,6 +88,8 @@ type Repo struct {
 	NetworkCount int
 	// Security is nil unless the viewer is an admin (SecurityAndAnalysis).
 	Security *SecurityAndAnalysis
+	// Topics are its topics, in the order they were given (card 074).
+	Topics []RepoTopic
 }
 
 // SecurityAndAnalysis is REST's security_and_analysis: which security
@@ -217,7 +219,7 @@ const (
 		r.created_at, r.updated_at, r.pushed_at, r.open_issues,
 		COALESCE(rp.permission, 'read'),
 		r.settings, (SELECT settings FROM orgs WHERE actor_id = r.owner_id), r.size,
-		(SELECT COUNT(*) - 1 FROM repos n WHERE n.network_id = r.network_id)`
+		(SELECT COUNT(*) - 1 FROM repos n WHERE n.network_id = r.network_id), ` + repoTopicsColumn
 	repoFrom    = ` FROM repos r JOIN actors o ON o.id = r.owner_id` + ViewerJoin
 	repoVisible = RepoVisible
 )
@@ -298,7 +300,7 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 		r                                                 Repo
 		vis, perm, created, updated                       string
 		desc, home, pushed, orgSettings                   sql.NullString
-		settings                                          string
+		settings, topics                                  string
 		parent                                            sql.NullInt64
 		empty, archived, disabled, fork, tmpl             int
 		issues, wiki, projects, discussions, pullRequests int
@@ -307,8 +309,11 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 		&empty, &archived, &disabled, &fork, &parent, &tmpl,
 		&issues, &wiki, &projects, &discussions, &pullRequests,
 		&created, &updated, &pushed, &r.OpenIssues, &perm,
-		&settings, &orgSettings, &r.Size, &r.NetworkCount); err != nil {
+		&settings, &orgSettings, &r.Size, &r.NetworkCount, &topics); err != nil {
 		return Repo{}, scanErr(err)
+	}
+	if err := scanTopics(topics, &r); err != nil {
+		return Repo{}, err
 	}
 	r.Visibility, r.Permission = orgdomain.Visibility(vis), orgdomain.Permission(perm)
 	if err := json.Unmarshal([]byte(settings), &r.Settings); err != nil {

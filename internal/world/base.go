@@ -166,13 +166,25 @@ func Base() *story.World {
 // tellAccounts tells what came after the pulls, in the order the cards added
 // it, each after the last so the IDs before stay put: two-factor states,
 // profiles, teams (card 070), follows, keys and social accounts (card 068),
-// and stars and watches (card 069).
+// stars and watches (card 069), and topics (card 074).
 func tellAccounts(w *story.World, acme *story.Org) {
 	tellTwoFactor(w)
 	tellProfiles(w)
 	tellTeams(acme)
 	tellSocial(w)
 	tellStars(w)
+	tellTopics(w)
+}
+
+// tellTopics gives frank's repositories topics (card 074), so the APIs have
+// values to agree on: two on public frank/dotfiles and one on private
+// frank/notes, which alice (a writer) sees but may not change. The
+// organisation's repositories have none, so their updated-at orders, which
+// the connection tests pin, stay as they were. Told last, like the profiles,
+// so the IDs of everything before stay put.
+func tellTopics(w *story.World) {
+	w.Do(Frank, orgdomain.RepoTopicsReplaced{Repo: RepoDotfiles, Names: []string{"dotfiles", "shell"}})
+	w.Do(Frank, orgdomain.RepoTopicsReplaced{Repo: RepoNotes, Names: []string{"notes"}})
 }
 
 // tellProfiles gives some users the rest of a profile and email addresses

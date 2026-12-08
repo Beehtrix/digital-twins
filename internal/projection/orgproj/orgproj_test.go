@@ -105,6 +105,7 @@ func story() []step {
 		{"bob", orgdomain.MembershipPublicised{Org: "acme", Member: "bob"}},
 		{"bob", orgdomain.MembershipConcealed{Org: "acme", Member: "bob"}},
 		{"alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("the api"), HasWiki: new(false)}},
+		{"alice", orgdomain.RepoTopicsReplaced{Repo: "acme/api", Names: []string{"go", "api"}}},
 		{"alice", orgdomain.RepoVisibilityChanged{Repo: "acme/web", Visibility: orgdomain.Private}},
 		{"alice", orgdomain.RepoArchived{Repo: "acme/web"}},
 		{"alice", orgdomain.RepoUnarchived{Repo: "acme/web"}},
@@ -136,6 +137,7 @@ func story() []step {
 		// A repository with a collaborator, deleted: its rows go with it.
 		{"alice", orgdomain.RepoCreated{Owner: "acme", Name: "scratch", Visibility: orgdomain.Private}},
 		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/scratch", User: "dave", Permission: orgdomain.Read}},
+		{"alice", orgdomain.RepoTopicsReplaced{Repo: "acme/scratch", Names: []string{"scratch"}}},
 		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/scratch", User: "carol", Permission: orgdomain.Write}},
 		{"alice", orgdomain.TeamRepoAdded{Org: "acme", Team: "platform", Repo: "acme/scratch", Permission: orgdomain.Write}},
 		{"dave", orgdomain.RepoStarred{Repo: "acme/scratch"}},

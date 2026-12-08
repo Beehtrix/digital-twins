@@ -62,7 +62,7 @@ func TestConstantsInBodies(t *testing.T) {
 	r := f.get(anon, "/repos/acme/api").object(t)
 	for k, want := range map[string]any{
 		"forks": 0.0, "forks_count": 0.0,
-		"language": nil, "mirror_url": nil, "has_pages": false, "has_downloads": false, "topics": []any{},
+		"language": nil, "mirror_url": nil, "has_pages": false, "has_downloads": false,
 	} {
 		if got, ok := r[k]; !ok || !equalJSON(got, want) {
 			t.Errorf("repository %s = %v (%t), want %v", k, got, ok, want)

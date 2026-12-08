@@ -236,6 +236,8 @@ var repoCols = []column{
 	{name: "web_commit_signoff_required", rest: "web_commit_signoff_required", gql: "webCommitSignoffRequired"},
 	{name: "pull_request_creation_policy", rest: "pull_request_creation_policy", gql: "pullRequestCreationPolicy", gqlMap: lower},
 	{name: "size", rest: "size", gql: "diskUsage"},
+	// A repository's topics in order (card 074): at most 20, so one page.
+	{name: "topics", rest: "topics", gql: "topics:repositoryTopics(first: 20).nodes.topic.name"},
 }
 
 // repoDetailCols are repoCols plus what only a repository's own page has.
@@ -273,7 +275,6 @@ var repoOnlyREST = []reasoned{
 	{"open_issues", "documented constant"},
 	{"forks", "forks_count again"},
 	{"watchers", "stargazers_count again: REST's old name for stars"},
-	{"topics", "documented empty constant"},
 	{"has_pages", "documented constant"},
 	{"has_downloads", "removed by REST 2026-03-10"},
 	{"organization", "REST-only: the owner again, as an organization"},

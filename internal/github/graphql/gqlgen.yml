@@ -100,6 +100,7 @@ models:
       viewerSubscription: { resolver: true }
       viewerCanSubscribe: { resolver: true }
       watchers: { resolver: true }
+      repositoryTopics: { resolver: true }
   # The pull request domain (card 018). A connection, or a field that reads
   # another row (a back-pointer, a commit), is read when it is asked for: the
   # simple fields are set when the pull request is converted.

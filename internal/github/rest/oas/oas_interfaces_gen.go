@@ -209,6 +209,10 @@ type ReposDeleteRes interface {
 	reposDeleteRes()
 }
 
+type ReposGetAllTopicsRes interface {
+	reposGetAllTopicsRes()
+}
+
 type ReposGetCollaboratorPermissionLevelRes interface {
 	reposGetCollaboratorPermissionLevelRes()
 }
@@ -239,6 +243,10 @@ type ReposListTeamsRes interface {
 
 type ReposRemoveCollaboratorRes interface {
 	reposRemoveCollaboratorRes()
+}
+
+type ReposReplaceAllTopicsRes interface {
+	reposReplaceAllTopicsRes()
 }
 
 type ReposUpdateRes interface {

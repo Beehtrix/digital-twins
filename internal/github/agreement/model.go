@@ -86,10 +86,27 @@ func segmentKey(seg string) string {
 // lookup walks a dotted path. An object that is null on the way down makes
 // the value null (present: GraphQL says so). A key that isn't there is absent.
 func lookup(o map[string]any, p string, key func(string) string) (any, bool) {
-	var cur any = o
-	for seg := range strings.SplitSeq(p, ".") {
+	return lookupIn(o, strings.Split(p, "."), key)
+}
+
+// lookupIn is lookup from cur, along segs. A list on the way is looked into
+// item by item, so "repositoryTopics.nodes.topic.name" is the list of
+// names.
+func lookupIn(cur any, segs []string, key func(string) string) (any, bool) {
+	for i, seg := range segs {
 		if cur == nil {
 			return nil, true
+		}
+		if list, ok := cur.([]any); ok {
+			out := make([]any, len(list))
+			for j, item := range list {
+				v, ok := lookupIn(item, segs[i:], key)
+				if !ok {
+					return nil, false
+				}
+				out[j] = v
+			}
+			return out, true
 		}
 		m, ok := cur.(map[string]any)
 		if !ok {

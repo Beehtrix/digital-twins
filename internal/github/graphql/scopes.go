@@ -51,6 +51,8 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.updateRepositoryWebCommitSignoffSetting":                repoScopes,
 		"Mutation.updateOrganizationWebCommitSignoffSetting":              {scopeAdminOrg},
 		"Mutation.updateOrganizationAllowPrivateRepositoryForkingSetting": {scopeAdminOrg},
+		// believed (card 074): what REST's replace-all-topics accepts.
+		"Mutation.updateTopics": repoScopes,
 	}
 }
 

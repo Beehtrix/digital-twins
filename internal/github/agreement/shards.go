@@ -36,7 +36,7 @@ var shards = []shard{
 	{name: "org", entities: []string{ // 7.1 s full, 3.2 s -short (card 060; 059: 5.1, 2.9)
 		"collaborator permission", // 2.2 full
 		"organization repositories", "user", "user repositories", "repository forks", "collaborators",
-		"repository", "membership role", "member check", "members", "viewer repositories",
+		"repository", "repository topics", "membership role", "member check", "members", "viewer repositories",
 		"organization private repositories", "viewer's membership", "organization", "organization settings",
 		"pending members", "outside collaborators", "public members", "viewer's organisations",
 		"viewer's memberships", "installation repositories", "viewer",

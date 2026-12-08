@@ -226,7 +226,8 @@ func repoModel(r orgproj.Repo, viewer orgproj.Viewer) (*model.Repository, error)
 		SquashMergeCommitTitle:   model.SquashMergeCommitTitle(st.SquashMergeCommitTitle),
 		SquashMergeCommitMessage: model.SquashMergeCommitMessage(st.SquashMergeCommitMessage),
 		DiskUsage:                new(r.Size), TempCloneToken: new(r.TempCloneToken(viewer)),
-		TemplateRepository: templateRepository(r),
+		TemplateRepository:    templateRepository(r),
+		ViewerCanUpdateTopics: viewerCanUpdateTopics(r, viewer),
 	}
 	for _, ok := range []bool{
 		m.PullRequestCreationPolicy.IsValid(), m.MergeCommitTitle.IsValid(), m.MergeCommitMessage.IsValid(),

@@ -217,17 +217,7 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 	var found model.Node
 	switch kind { //nolint:exhaustive // an App's ID and a type the twin lacks are both not found (default)
 	case ids.User:
-		var a orgproj.Account
-		if a, err = r.reader.AccountByID(ctx, n, orgproj.KindUser, orgproj.KindOrganization); err == nil {
-			if a.Kind == orgproj.KindOrganization {
-				var o orgproj.Org
-				if o, err = r.reader.OrgByID(ctx, v, n); err == nil {
-					found = orgModel(o)
-				}
-			} else {
-				found = userModel(a)
-			}
-		}
+		found, err = r.accountNode(ctx, v, n)
 	case ids.Organization:
 		var o orgproj.Org
 		if o, err = r.reader.OrgByID(ctx, v, n); err == nil {
@@ -249,6 +239,8 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 		}
 	case ids.PublicKey: // card 068
 		found, err = r.publicKeyNode(ctx, n)
+	case ids.Topic:
+		found, err = r.topicNode(ctx, n)
 	default: // an App's ID, or a type the twin doesn't have
 		err = orgproj.ErrNotFound
 	}
@@ -258,12 +250,36 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 	return found, nil
 }
 
+// accountNode is node(id:) of an ID of the user kind, which may name an
+// organisation's account: the user, or the organisation as the viewer sees
+// it.
+func (r *Resolver) accountNode(ctx context.Context, v orgproj.Viewer, n int64) (model.Node, error) {
+	a, err := r.reader.AccountByID(ctx, n, orgproj.KindUser, orgproj.KindOrganization)
+	if err != nil {
+		return nil, fmt.Errorf("twin: %w", err)
+	}
+	if a.Kind != orgproj.KindOrganization {
+		return userModel(a), nil
+	}
+	o, err := r.reader.OrgByID(ctx, v, n)
+	if err != nil {
+		return nil, fmt.Errorf("twin: %w", err)
+	}
+	return orgModel(o), nil
+}
+
 // prefixedNode resolves the node IDs that ids.ParseNode doesn't: a team's
 // and a pull request's (and their kin). ok is false for any other ID.
 func (r *Resolver) prefixedNode(ctx context.Context, id string) (found model.Node, ok bool, err error) {
 	if strings.HasPrefix(id, string(ids.Team)+"_") {
 		found, err = r.teamNode(ctx, id)
 		return found, true, err
+	}
+	if strings.HasPrefix(id, string(ids.RepositoryTopic)+"_") {
+		if found, err = r.repoTopicNode(ctx, id); err != nil {
+			return nil, true, fail(err, "Could not resolve to a node with the global id of '"+id+"'.")
+		}
+		return found, true, nil
 	}
 	if kind, resolved, ok := pullNodeKind(id); ok {
 		if !resolved {

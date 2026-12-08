@@ -7067,6 +7067,102 @@ func (s *Server) handleReposGetRequest(args [2]string, argsEscaped bool, w http.
 	}
 }
 
+// handleReposGetAllTopicsRequest handles repos/get-all-topics operation.
+//
+// Get all repository topics.
+//
+// GET /repos/{owner}/{repo}/topics
+func (s *Server) handleReposGetAllTopicsRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposGetAllTopicsOperation,
+			ID:   "repos/get-all-topics",
+		}
+	)
+	params, err := decodeReposGetAllTopicsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReposGetAllTopicsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposGetAllTopicsOperation,
+			OperationSummary: "Get all repository topics",
+			OperationID:      "repos/get-all-topics",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposGetAllTopicsParams
+			Response = ReposGetAllTopicsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposGetAllTopicsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposGetAllTopics(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposGetAllTopics(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposGetAllTopicsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleReposGetCollaboratorPermissionLevelRequest handles repos/get-collaborator-permission-level operation.
 //
 // Checks the repository permission and role of a collaborator.
@@ -8127,6 +8223,109 @@ func (s *Server) handleReposRemoveCollaboratorRequest(args [3]string, argsEscape
 	}
 
 	if err := encodeReposRemoveCollaboratorResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReposReplaceAllTopicsRequest handles repos/replace-all-topics operation.
+//
+// Replace all repository topics.
+//
+// PUT /repos/{owner}/{repo}/topics
+func (s *Server) handleReposReplaceAllTopicsRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposReplaceAllTopicsOperation,
+			ID:   "repos/replace-all-topics",
+		}
+	)
+	params, err := decodeReposReplaceAllTopicsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeReposReplaceAllTopicsRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response ReposReplaceAllTopicsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposReplaceAllTopicsOperation,
+			OperationSummary: "Replace all repository topics",
+			OperationID:      "repos/replace-all-topics",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *ReposReplaceAllTopicsReq
+			Params   = ReposReplaceAllTopicsParams
+			Response = ReposReplaceAllTopicsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposReplaceAllTopicsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposReplaceAllTopics(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposReplaceAllTopics(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposReplaceAllTopicsResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

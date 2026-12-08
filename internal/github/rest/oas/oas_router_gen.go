@@ -26,6 +26,9 @@ var (
 	rn109AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
+	rn110AllowedHeaders = map[string]string{
+		"PUT": "Content-Type",
+	}
 	rn105AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
@@ -2347,32 +2350,79 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 								}
 
-							case 't': // Prefix: "teams"
+							case 't': // Prefix: "t"
 
-								if l := len("teams"); len(elem) >= l && elem[0:l] == "teams" {
+								if l := len("t"); len(elem) >= l && elem[0:l] == "t" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
 								if len(elem) == 0 {
-									// Leaf node.
-									switch r.Method {
-									case "GET":
-										s.handleReposListTeamsRequest([2]string{
-											args[0],
-											args[1],
-										}, elemIsEscaped, w, r)
-									default:
-										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "GET",
-											allowedHeaders: nil,
-											acceptPost:     "",
-											acceptPatch:    "",
-										})
+									break
+								}
+								switch elem[0] {
+								case 'e': // Prefix: "eams"
+
+									if l := len("eams"); len(elem) >= l && elem[0:l] == "eams" {
+										elem = elem[l:]
+									} else {
+										break
 									}
 
-									return
+									if len(elem) == 0 {
+										// Leaf node.
+										switch r.Method {
+										case "GET":
+											s.handleReposListTeamsRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET",
+												allowedHeaders: nil,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+
+								case 'o': // Prefix: "opics"
+
+									if l := len("opics"); len(elem) >= l && elem[0:l] == "opics" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch r.Method {
+										case "GET":
+											s.handleReposGetAllTopicsRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										case "PUT":
+											s.handleReposReplaceAllTopicsRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "GET,PUT",
+												allowedHeaders: rn110AllowedHeaders,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+
 								}
 
 							}
@@ -5838,29 +5888,77 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 								}
 
-							case 't': // Prefix: "teams"
+							case 't': // Prefix: "t"
 
-								if l := len("teams"); len(elem) >= l && elem[0:l] == "teams" {
+								if l := len("t"); len(elem) >= l && elem[0:l] == "t" {
 									elem = elem[l:]
 								} else {
 									break
 								}
 
 								if len(elem) == 0 {
-									// Leaf node.
-									switch method {
-									case "GET":
-										r.name = ReposListTeamsOperation
-										r.summary = "List repository teams"
-										r.operationID = "repos/list-teams"
-										r.operationGroup = ""
-										r.pathPattern = "/repos/{owner}/{repo}/teams"
-										r.args = args
-										r.count = 2
-										return r, true
-									default:
-										return
+									break
+								}
+								switch elem[0] {
+								case 'e': // Prefix: "eams"
+
+									if l := len("eams"); len(elem) >= l && elem[0:l] == "eams" {
+										elem = elem[l:]
+									} else {
+										break
 									}
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch method {
+										case "GET":
+											r.name = ReposListTeamsOperation
+											r.summary = "List repository teams"
+											r.operationID = "repos/list-teams"
+											r.operationGroup = ""
+											r.pathPattern = "/repos/{owner}/{repo}/teams"
+											r.args = args
+											r.count = 2
+											return r, true
+										default:
+											return
+										}
+									}
+
+								case 'o': // Prefix: "opics"
+
+									if l := len("opics"); len(elem) >= l && elem[0:l] == "opics" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch method {
+										case "GET":
+											r.name = ReposGetAllTopicsOperation
+											r.summary = "Get all repository topics"
+											r.operationID = "repos/get-all-topics"
+											r.operationGroup = ""
+											r.pathPattern = "/repos/{owner}/{repo}/topics"
+											r.args = args
+											r.count = 2
+											return r, true
+										case "PUT":
+											r.name = ReposReplaceAllTopicsOperation
+											r.summary = "Replace all repository topics"
+											r.operationID = "repos/replace-all-topics"
+											r.operationGroup = ""
+											r.pathPattern = "/repos/{owner}/{repo}/topics"
+											r.args = args
+											r.count = 2
+											return r, true
+										default:
+											return
+										}
+									}
+
 								}
 
 							}

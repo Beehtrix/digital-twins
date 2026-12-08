@@ -453,6 +453,7 @@ func orgCases() []bumpCase {
 		{name: "repository created", typ: "repo_created", watch: []string{"repo acme/web"}, event: fixed(`{"actor":"owen","type":"repo_created","payload":{"owner":"acme","name":"web","visibility":"public","auto_init":true}}`), want: subjects("repo acme/web"), late: orgdomain.SetupTime},
 		{name: "repository forked", typ: "repo_forked", event: fixed(`{"actor":"alice","type":"repo_forked","payload":{"source":"acme/api","owner":"alice","name":"api"}}`), want: nothing},
 		{name: "repository settings changed", typ: "repo_settings_changed", event: fixed(`{"actor":"owen","type":"repo_settings_changed","payload":{"repo":"acme/api","homepage":"https://example.com"}}`), want: subjects("repo acme/api")},
+		{name: "repository topics replaced", typ: "repo_topics_replaced", event: fixed(`{"actor":"owen","type":"repo_topics_replaced","payload":{"repo":"acme/api","names":["api"]}}`), want: subjects("repo acme/api")},
 		{name: "repository made private", typ: "repo_visibility_changed", event: fixed(`{"actor":"owen","type":"repo_visibility_changed","payload":{"repo":"acme/web","visibility":"private"}}`), want: subjects("repo acme/web")},
 		{name: "repository archived", typ: "repo_archived", event: fixed(`{"actor":"owen","type":"repo_archived","payload":{"repo":"acme/web"}}`), want: subjects("repo acme/web")},
 		{name: "repository unarchived", typ: "repo_unarchived", event: fixed(`{"actor":"owen","type":"repo_unarchived","payload":{"repo":"acme/web"}}`), want: subjects("repo acme/web")},

@@ -1590,6 +1590,10 @@ func (UnimplementedRepository) PullRequests(ctx context.Context, obj *model.Repo
 	var zero *model.PullRequestConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedRepository) RepositoryTopics(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.RepositoryTopicConnection, error) {
+	var zero *model.RepositoryTopicConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedRepository) StargazerCount(ctx context.Context, obj *model.Repository) (int, error) {
 	var zero int
 	return zero, notImplemented(ctx)

@@ -52,6 +52,7 @@ func orgSafe() []string {
 		"user_created", "user_profile_changed", "org_created", "org_profile_changed", "org_setting_changed", "org_plan_set",
 		"member_invited", "invitation_accepted", "member_role_changed", "membership_publicised", "membership_concealed", "member_removed",
 		"repo_created", "repo_settings_changed", "repo_visibility_changed", "repo_archived", "repo_unarchived", "repo_forked", "repo_deleted",
+		"repo_topics_replaced",
 		"collaborator_added", "collaborator_permission_changed", "collaborator_removed",
 		"collaborator_invited", "collaborator_invitation_accepted", "collaborator_invitation_removed",
 		"collaborator_invitation_changed", "collaborator_invitation_declined",
@@ -66,11 +67,12 @@ func orgSafe() []string {
 }
 
 // repoSafe are the event types known not to change the repository constants
-// (language, topics, pages, mirror): none of them sets a topic or publishes
-// pages. repo_forked changes forks_count, and a star or a subscription the
-// star and subscriber counts, which are modelled, not constants; repo_deleted
-// takes the repository away, with its counts in the owner's. An
-// auto-initialised repository stands in for a push without content, so
+// (language, pages, mirror): none of them publishes pages.
+// repo_topics_replaced sets topics, which are modelled (card 074), not a
+// constant. repo_forked changes forks_count, and a star or a subscription
+// the star and subscriber counts, which are modelled, not constants;
+// repo_deleted takes the repository away, with its counts in the owner's.
+// An auto-initialised repository stands in for a push without content, so
 // language stays null.
 //
 // The pull request domain's events are on it too, with two reviewed
@@ -134,9 +136,6 @@ func hasPages(orgproj.Repo) bool { return false }
 // repository (observed 2026-11-29). It is in the 2022-11-28 version only:
 // 2026-03-10 removes the field (REST API versions in docs/domain.md).
 func hasDownloads(orgproj.Repo) bool { return false }
-
-// topics is empty: nothing sets one.
-func topics(orgproj.Repo) []string { return []string{} }
 
 // license is null: the twin detects no license (repoSafe).
 func license(orgproj.Repo) any { return nil }

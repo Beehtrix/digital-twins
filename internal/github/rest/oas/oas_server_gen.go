@@ -979,6 +979,12 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}
 	ReposGet(ctx context.Context, params ReposGetParams) (ReposGetRes, error)
+	// ReposGetAllTopics implements repos/get-all-topics operation.
+	//
+	// Get all repository topics.
+	//
+	// GET /repos/{owner}/{repo}/topics
+	ReposGetAllTopics(ctx context.Context, params ReposGetAllTopicsParams) (ReposGetAllTopicsRes, error)
 	// ReposGetCollaboratorPermissionLevel implements repos/get-collaborator-permission-level operation.
 	//
 	// Checks the repository permission and role of a collaborator.
@@ -1113,6 +1119,12 @@ type Handler interface {
 	//
 	// DELETE /repos/{owner}/{repo}/collaborators/{username}
 	ReposRemoveCollaborator(ctx context.Context, params ReposRemoveCollaboratorParams) (ReposRemoveCollaboratorRes, error)
+	// ReposReplaceAllTopics implements repos/replace-all-topics operation.
+	//
+	// Replace all repository topics.
+	//
+	// PUT /repos/{owner}/{repo}/topics
+	ReposReplaceAllTopics(ctx context.Context, req *ReposReplaceAllTopicsReq, params ReposReplaceAllTopicsParams) (ReposReplaceAllTopicsRes, error)
 	// ReposUpdate implements repos/update operation.
 	//
 	// Note: To edit a repository's topics, use the [Replace all repository topics] endpoint.

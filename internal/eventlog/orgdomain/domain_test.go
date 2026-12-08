@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -112,6 +113,7 @@ func story() []step {
 		{"bob", orgdomain.MembershipPublicised{Org: "acme", Member: "bob"}},
 		{"bob", orgdomain.MembershipConcealed{Org: "acme", Member: "bob"}},
 		{"alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("the api"), HasWiki: new(false)}},
+		{"alice", orgdomain.RepoTopicsReplaced{Repo: "acme/api", Names: []string{"go", "api"}}},
 		{"alice", orgdomain.RepoVisibilityChanged{Repo: "acme/web", Visibility: orgdomain.Private}},
 		{"alice", orgdomain.RepoArchived{Repo: "acme/web"}},
 		{"alice", orgdomain.RepoUnarchived{Repo: "acme/web"}},
@@ -318,6 +320,33 @@ func repoRejections() []rejection {
 		{"fork into someone's account", "carol", orgdomain.RepoForked{Source: "acme/web", Owner: "dave", Name: "web"}, eventlog.ErrNotAllowed},
 		{"delete without admin", "bob", orgdomain.RepoDeleted{Repo: "acme/web"}, eventlog.ErrNotAllowed},
 		{"delete an unknown repo", "alice", orgdomain.RepoDeleted{Repo: "acme/nope"}, eventlog.ErrReference},
+		{"a member with read can't manage topics", "bob", orgdomain.RepoTopicsReplaced{Repo: "acme/web", Names: []string{"go"}}, eventlog.ErrNotAllowed},
+		{"topics of an unknown repo", "alice", orgdomain.RepoTopicsReplaced{Repo: "acme/nope", Names: []string{"go"}}, eventlog.ErrReference},
+		{"a topic with a space", "alice", orgdomain.RepoTopicsReplaced{Repo: "acme/api", Names: []string{"bad topic"}}, eventlog.ErrInvalid},
+		{"a topic starting with a hyphen", "alice", orgdomain.RepoTopicsReplaced{Repo: "acme/api", Names: []string{"-go"}}, eventlog.ErrInvalid},
+		{"a topic over 50 characters", "alice", orgdomain.RepoTopicsReplaced{Repo: "acme/api", Names: []string{strings.Repeat("a", 51)}}, eventlog.ErrInvalid},
+		{"a topic not as GitHub saves it", "alice", orgdomain.RepoTopicsReplaced{Repo: "acme/api", Names: []string{"Go"}}, eventlog.ErrInvalid},
+		{"a topic twice", "alice", orgdomain.RepoTopicsReplaced{Repo: "acme/api", Names: []string{"go", "go"}}, eventlog.ErrInvalid},
+		{"more than 20 topics", "alice", orgdomain.RepoTopicsReplaced{Repo: "acme/api", Names: manyTopics(21)}, eventlog.ErrInvalid},
+	}
+}
+
+// manyTopics is n distinct topics.
+func manyTopics(n int) []string {
+	out := make([]string, n)
+	for i := range out {
+		out[i] = fmt.Sprintf("topic-%d", i)
+	}
+	return out
+}
+
+func TestTopicNames(t *testing.T) {
+	t.Parallel()
+	if got := orgdomain.TopicNames([]string{"Go", "api", "GO", "x-1"}); !slices.Equal(got, []string{"go", "api", "x-1"}) {
+		t.Errorf("TopicNames = %q", got)
+	}
+	if got := orgdomain.InvalidTopicNames([]string{"ok", "Bad Topic", "-x", "UPPER", strings.Repeat("a", 50), strings.Repeat("b", 51), ""}); !slices.Equal(got, []string{"Bad Topic", "-x", strings.Repeat("b", 51), ""}) {
+		t.Errorf("InvalidTopicNames = %q", got)
 	}
 }
 
@@ -603,6 +632,9 @@ func TestArchivedRepositoriesAreReadOnly(t *testing.T) {
 	}
 	if err := w.try("alice", orgdomain.RepoVisibilityChanged{Repo: "acme/api", Visibility: orgdomain.Public}); !errors.Is(err, eventlog.ErrNotAllowed) {
 		t.Errorf("visibility on an archived repo: error = %v, want ErrNotAllowed", err)
+	}
+	if err := w.try("alice", orgdomain.RepoTopicsReplaced{Repo: "acme/api", Names: []string{"go"}}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("topics on an archived repo: error = %v, want ErrNotAllowed", err)
 	}
 	if err := w.try("alice", orgdomain.RepoArchived{Repo: "acme/api"}); !errors.Is(err, eventlog.ErrInvalid) {
 		t.Errorf("archiving twice: error = %v, want ErrInvalid", err)

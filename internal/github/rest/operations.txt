@@ -111,6 +111,9 @@ orgs/list-invitation-teams
 # Settings writes (card 073): PATCH a repository and an organisation
 repos/update
 orgs/update
+# Topics (card 074)
+repos/get-all-topics
+repos/replace-all-topics
 
 # Stars and watching (card 069)
 activity/list-stargazers-for-repo

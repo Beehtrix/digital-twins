@@ -97,6 +97,10 @@ func orgBumpRules() map[eventlog.Type]rule {
 			func(p orgdomain.RepoArchived) bump { return repoBump(p.Repo) }),
 		orgdomain.TypeRepoUnarchived: on("the repository", "domain.md Repository (a setting in GitHub's UI)",
 			func(p orgdomain.RepoUnarchived) bump { return repoBump(p.Repo) }),
+		// A guess, like the settings: topics are edited beside the
+		// description in GitHub's UI.
+		orgdomain.TypeRepoTopicsReplaced: on("the repository", "domain.md Repository (topics, beside the description in GitHub's UI)",
+			func(p orgdomain.RepoTopicsReplaced) bump { return repoBump(p.Repo) }),
 		orgdomain.TypeCollaboratorAdded:             none("open: domain.md question 8"),
 		orgdomain.TypeCollaboratorPermissionChanged: none("open: domain.md question 8"),
 		orgdomain.TypeCollaboratorRemoved:           none("open: domain.md question 8; the star it takes back bumps nothing either"),

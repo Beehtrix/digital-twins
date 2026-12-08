@@ -194,6 +194,22 @@ func repoTables() []string {
 	) STRICT`,
 		`CREATE INDEX repo_invitations_by_invitee ON repo_invitations (invitee_id, id)`,
 
+		// Topics (card 074): GitHub's, by name, created by the first
+		// repo_topics_replaced that names one and never deleted; and a
+		// repository's, in the order it gave them (position from 1). The IDs
+		// are the event's children (ids.Child).
+		`CREATE TABLE topics (
+		id INTEGER PRIMARY KEY,
+		name TEXT NOT NULL UNIQUE
+	) STRICT`,
+		`CREATE TABLE repo_topics (
+		id INTEGER PRIMARY KEY,
+		repo_id INTEGER NOT NULL REFERENCES repos (id) ON DELETE CASCADE,
+		topic_id INTEGER NOT NULL REFERENCES topics (id) ON DELETE NO ACTION,
+		position INTEGER NOT NULL,
+		UNIQUE (repo_id, topic_id)
+	) STRICT`,
+
 		// The viewer's effective permission on a repository, for every actor that
 		// can act (users and bots) who has at least read, computed by the
 		// permissions system with orgdomain's rule. A repository is visible to a

@@ -64,6 +64,8 @@ func Declarations() []Declared {
 		milestone3Declarations(),
 		// card 072 and the write cards after it: declarations_072_writes.go
 		writeDeclarations(),
+		// card 074: declarations_074_topics.go
+		topicDeclarations(),
 	)
 }
 

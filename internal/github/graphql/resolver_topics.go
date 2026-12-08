@@ -1,0 +1,148 @@
+package graphql
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+)
+
+// Topics (card 074): Repository.repositoryTopics, Topic, Query.topic,
+// viewerCanUpdateTopics and updateTopics. docs/graphql-organisation.md#topics
+// says what each answers and what of it was observed.
+
+// topicModel is a topic: its ID and name. Its related topics, repositories
+// and stars are not implemented (fields.txt).
+func topicModel(t orgproj.Topic) *model.Topic {
+	return &model.Topic{ID: ids.Node(ids.Topic, t.ID), Name: t.Name}
+}
+
+// repoTopicModel is a topic on a repository: its URL is the topic's page on
+// github.com (believed: GitHub's RepositoryTopic url is /topics/<name>).
+func repoTopicModel(repoID int64, t orgproj.RepoTopic) *model.RepositoryTopic {
+	path := "/topics/" + t.Topic.Name
+	return &model.RepositoryTopic{
+		ID: ids.NodeInRepo(ids.RepositoryTopic, repoID, t.ID), ResourcePath: path, URL: webURL + path[1:],
+		Topic: topicModel(t.Topic),
+	}
+}
+
+// viewerCanUpdateTopics is whether the viewer may replace the repository's
+// topics: a user with maintain on a repository that isn't archived, as
+// orgdomain.RepoTopicsReplaced allows, past the write gate (auth.MayWrite:
+// an App's bot can't write yet, card 081).
+func viewerCanUpdateTopics(r orgproj.Repo, viewer orgproj.Viewer) bool {
+	return viewer != "" && auth.MayWrite(viewer) && !r.Archived && r.Permission.AtLeast(orgdomain.Maintain)
+}
+
+// RepositoryTopics are the repository's topics in the order they were
+// given. Believed: the cursors are positions, as for a pull request's labels
+// (the list is replaced whole, and at most 20 long).
+func (rr repositoryResolver) RepositoryTopics(ctx context.Context, obj *model.Repository, after, before *string, first, last *int) (*model.RepositoryTopicConnection, error) {
+	v := viewerOf(ctx)
+	repo, err := rr.r.reader.Repo(ctx, v, obj.NameWithOwner)
+	if err != nil {
+		return nil, fail(err, "Could not resolve to a Repository with the name '"+obj.NameWithOwner+"'.")
+	}
+	return serveConn(ctx, prArgs(first, last, after, before, "repositoryTopics"), true,
+		func(p projection.PageArgs) (projection.Paged[orgproj.RepoTopic], error) {
+			page, err := projection.PaginatePositions(repo.Topics, p)
+			if err != nil {
+				return projection.Paged[orgproj.RepoTopic]{}, fmt.Errorf("repository topics: %w", err)
+			}
+			return page, nil
+		},
+		plainConn[model.RepositoryTopicEdge, model.RepositoryTopicConnection](infallible(func(t orgproj.RepoTopic) *model.RepositoryTopic {
+			return repoTopicModel(repo.ID, t)
+		})))
+}
+
+// Topic is Query.topic: the topic with the name, or null if no repository
+// was ever given it (captured: org-users, topic(name: "github") for every
+// persona; null for a name with no topic is believed).
+func (q queryResolver) Topic(ctx context.Context, name string) (*model.Topic, error) {
+	t, err := q.r.reader.Topic(ctx, name)
+	if errors.Is(err, orgproj.ErrNotFound) {
+		return nil, nil //nolint:nilnil // a topic that doesn't exist is null, with no error
+	}
+	if err != nil {
+		return nil, fmt.Errorf("twin: %w", err)
+	}
+	return topicModel(t), nil
+}
+
+// topicNode is node(id:) of a Topic, which anyone may read.
+func (r *Resolver) topicNode(ctx context.Context, n int64) (model.Node, error) {
+	t, err := r.reader.TopicByID(ctx, n)
+	if err != nil {
+		return nil, fmt.Errorf("twin: %w", err)
+	}
+	return topicModel(t), nil
+}
+
+// repoTopicNode is node(id:) of a RepositoryTopic: the repository in its ID
+// must be one the viewer can see and must have it.
+func (r *Resolver) repoTopicNode(ctx context.Context, id string) (model.Node, error) {
+	_, repoID, n, err := ids.ParseRepoNode(id)
+	if err != nil {
+		return nil, orgproj.ErrNotFound
+	}
+	repo, err := r.reader.RepoByID(ctx, viewerOf(ctx), repoID)
+	if err != nil {
+		return nil, fmt.Errorf("twin: %w", err)
+	}
+	for _, t := range repo.Topics {
+		if t.ID == n {
+			return repoTopicModel(repo.ID, t), nil
+		}
+	}
+	return nil, orgproj.ErrNotFound
+}
+
+// UpdateTopics replaces the repository's topics, as REST's PUT does (the same
+// RepoTopicsReplaced, refused by the same rule). Believed throughout until
+// org-writes.sh's GraphQL block runs: names that aren't topics leave the
+// topics as they were and come back in invalidTopicNames, with the
+// repository and no error; more than 20 is UNPROCESSABLE; a viewer below
+// maintain, or an archived repository, FORBIDDEN; a repositoryId the viewer
+// can't see NOT_FOUND as node(id:) words it.
+func (m mutationResolver) UpdateTopics(ctx context.Context, input model.UpdateTopicsInput) (*model.UpdateTopicsPayload, error) {
+	const mutation = "UpdateTopics"
+	// GitHub answers a viewer below maintain before it looks at the names
+	// (believed); the rule itself is the domain's.
+	repo, err := m.r.writableRepo(ctx, input.RepositoryID, mutation, orgdomain.Maintain)
+	if err != nil {
+		return nil, err
+	}
+	v := viewerOf(ctx)
+	out := &model.UpdateTopicsPayload{ClientMutationID: input.ClientMutationID}
+	if bad := orgdomain.InvalidTopicNames(input.TopicNames); len(bad) > 0 {
+		out.InvalidTopicNames = bad
+		out.Repository, err = repoModel(repo, v)
+		return out, err
+	}
+	if repo.Archived {
+		return nil, forbidden(msgArchived)
+	}
+	p := orgdomain.RepoTopicsReplaced{Repo: repo.FullName(), Names: orgdomain.TopicNames(input.TopicNames)}
+	if err := m.r.command(ctx, "Mutation.updateTopics", p, refusals{
+		notAllowed: func() error { return noPermission(v, mutation) },
+		invalid: func() error {
+			return unprocessable("A repository cannot have more than %d topics.", orgdomain.MaxTopics)
+		},
+	}); err != nil {
+		return nil, err
+	}
+	after, err := m.r.reader.RepoByID(ctx, v, repo.ID)
+	if err != nil {
+		return nil, fmt.Errorf("twin: the repository just given topics: %w", err)
+	}
+	out.Repository, err = repoModel(after, v)
+	return out, err
+}

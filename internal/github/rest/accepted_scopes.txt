@@ -157,3 +157,8 @@ users/unblock                                  | user                           
 # create, orgs/update the organisation's admin scope.
 repos/update                                   | public_repo, repo                        | -
 orgs/update                                    | admin:org                                | -
+# Topics (card 074): get-all-topics captured (org-users: repo on the 200s
+# and the 404s); replace-all-topics believed to be the creates' (org-writes.sh
+# records it).
+repos/get-all-topics                           | repo                                     | =
+repos/replace-all-topics                       | public_repo, repo                        | -

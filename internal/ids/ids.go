@@ -33,6 +33,14 @@ const (
 	Team Kind = "T"
 )
 
+// Node ID prefixes of topics (card 074), believed: no capture read a topic's
+// ID. A Topic is GitHub's and has the [0, ID] shape; a RepositoryTopic is in a
+// repository and has [0, repositoryID, ID], like the pull request domain's.
+const (
+	Topic           Kind = "TO"
+	RepositoryTopic Kind = "RT"
+)
+
 // Node ID prefixes of the pull request domain. Their shapes carry the
 // repository's ID (observed 2026-11-29, docs/domain-pull-requests.md
 // "Identifiers"): [0, repositoryID, ID] for all but Reaction, PullRequestCommit

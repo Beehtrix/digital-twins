@@ -2023,11 +2023,13 @@ func (*BasicError) reactionsListForIssueCommentRes()             {}
 func (*BasicError) reactionsListForPullRequestReviewCommentRes() {}
 func (*BasicError) reposAddCollaboratorRes()                     {}
 func (*BasicError) reposCreateInOrgRes()                         {}
+func (*BasicError) reposGetAllTopicsRes()                        {}
 func (*BasicError) reposGetCollaboratorPermissionLevelRes()      {}
 func (*BasicError) reposListCollaboratorsRes()                   {}
 func (*BasicError) reposListForksRes()                           {}
 func (*BasicError) reposListTeamsRes()                           {}
 func (*BasicError) reposRemoveCollaboratorRes()                  {}
+func (*BasicError) reposReplaceAllTopicsRes()                    {}
 func (*BasicError) teamsGetByNameRes()                           {}
 func (*BasicError) teamsListRes()                                {}
 func (*BasicError) usersGetByIDRes()                             {}
@@ -22247,6 +22249,23 @@ type ReposRemoveCollaboratorNoContent struct{}
 
 func (*ReposRemoveCollaboratorNoContent) reposRemoveCollaboratorRes() {}
 
+type ReposReplaceAllTopicsReq struct {
+	// An array of topics to add to the repository. Pass one or more topics to replace the set of existing
+	// topics. Send an empty array (`[]`) to clear all topics from the repository. Note: Topic `names` will
+	// be saved as lowercase.
+	Names []string `json:"names"`
+}
+
+// GetNames returns the value of Names.
+func (s *ReposReplaceAllTopicsReq) GetNames() []string {
+	return s.Names
+}
+
+// SetNames sets the value of Names.
+func (s *ReposReplaceAllTopicsReq) SetNames(val []string) {
+	s.Names = val
+}
+
 type ReposUpdateForbidden BasicError
 
 func (*ReposUpdateForbidden) reposUpdateRes() {}
@@ -28043,6 +28062,25 @@ func (s *TeamsListReposInOrgOKHeaders) SetResponse(val []MinimalRepository) {
 	s.Response = val
 }
 
+// A topic aggregates entities that are related to a subject.
+// Ref: #/components/schemas/topic
+type Topic struct {
+	Names []string `json:"names"`
+}
+
+// GetNames returns the value of Names.
+func (s *Topic) GetNames() []string {
+	return s.Names
+}
+
+// SetNames sets the value of Names.
+func (s *Topic) SetNames(val []string) {
+	s.Names = val
+}
+
+func (*Topic) reposGetAllTopicsRes()     {}
+func (*Topic) reposReplaceAllTopicsRes() {}
+
 type UsersBlockForbidden BasicError
 
 func (*UsersBlockForbidden) usersBlockRes() {}
@@ -29125,6 +29163,7 @@ func (s *ValidationErrorSimple) SetErrors(val []string) {
 }
 
 func (*ValidationErrorSimple) appsListReposAccessibleToInstallationRes() {}
+func (*ValidationErrorSimple) reposReplaceAllTopicsRes()                 {}
 
 // Ref: #/components/schemas/verification
 type Verification struct {

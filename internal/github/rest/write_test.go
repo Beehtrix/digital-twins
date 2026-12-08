@@ -133,7 +133,7 @@ func TestEveryWritePassesTheWriteGate(t *testing.T) {
 	// decoder, which runs first: a write whose body requires more than a
 	// name gets its own here.
 	params := strings.NewReplacer("{org}", "acme", "{owner}", "acme", "{repo}", "api", "{username}", "dave", "{invitation_id}", "1")
-	bodies := map[string]string{}
+	bodies := map[string]string{"repos/replace-all-topics": `{"names":["x"]}`}
 	n := 0
 	for _, op := range operations {
 		if !op.generated || op.method == http.MethodGet || op.method == http.MethodHead {

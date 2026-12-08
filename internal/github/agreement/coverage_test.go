@@ -63,6 +63,8 @@ var gqlUnmatched = []reasoned{
 	{"Query.repositoryOwner", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.rateLimit", "compared with GET /rate_limit by TestRateLimitAgrees"},
 	{"Repository.viewerCanSubscribe", "GraphQL only: REST has no such flag; true for any user who can read the repository, tested in internal/github/graphql"},
+	{"Repository.viewerCanUpdateTopics", "GraphQL only: derived from viewerPermission (maintain) and isArchived, which the repository entity compares; tested in internal/github/graphql"},
+	{"Query.topic", "GraphQL only: GitHub's topic by name, which REST finds only through search (out of scope); its name is a repository topic's, which the repository topics entity compares; tested in internal/github/graphql"},
 	{"Repository.isEmpty", "GraphQL only: REST has no emptiness, and an empty repository's pushed_at is set at creation (captured 2026-12-02), so it can't stand in; tested in internal/github/graphql"},
 	{"PullRequest.reviewDecision", "GraphQL only: REST has no review decision (docs/domain-pull-requests.md)"},
 	{"PullRequest.reviewThreads", "GraphQL only: REST has review comments with in_reply_to_id and no thread (docs/domain-pull-requests.md)"},

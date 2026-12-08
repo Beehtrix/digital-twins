@@ -93,7 +93,7 @@ The constants, with the limit that makes each true:
 | `public_gists`, `is_verified` | `0`, `false` | nothing makes a gist or verifies (`followers` and `following` are counted from the follows since card 068) |
 | `stargazers_count`, `watchers_count`, `watchers` | not a constant | the repository's stars (card 069: `StarCounts`); `watchers` is GitHub's old name for stars. `subscribers_count` (full repository only) is its watchers |
 | `open_issues_count`, `open_issues` | not a constant | the repository's open pull requests, which GitHub counts as issues, and the twin has no issues (card 017: `Repo.OpenIssues`, from `repos.open_issues`) |
-| `language`, `mirror_url`, `topics`, `has_pages` | `null`, `null`, `[]`, `false` | no content, mirror, topic or pages cause |
+| `language`, `mirror_url`, `has_pages` | `null`, `null`, `false` | no content, mirror or pages cause (`topics` is the repository's, card 074: [topics](#topics)) |
 | `has_downloads` | `false`, **2022-11-28 only** | deprecated, false for every new repository (observed); 2026-03-10 removes it |
 | `email`, `failed_at`, `failed_reason`, `team_count`, `invitation_source` (invitations) | `null`, `null`, `null`, `0`, `"member"` | an invitation names a user, never fails, has no teams and no SCIM |
 | `enterprise_teams_providing_indirect_membership` | `[]` | no enterprise teams |
@@ -198,6 +198,17 @@ Card 073, in [`service_settings_write.go`](../internal/github/rest/service_setti
 501, rather than half done: a rename (`name` other than the current one; backlog `repository-rename`), `security_and_analysis`, turning off a merge method (`allow_merge_commit`, `allow_squash_merge`, `allow_rebase_merge`; backlog `merge-method-settings`), `use_squash_pr_title_as_default: false` without a squash title (what the title becomes isn't known), a visibility change of a fork or of a repository with forks (what becomes of the network isn't modelled), and one body changing two of settings, visibility and archiving. On an organisation: `company`, `blog` and `twitter_username` (not modelled, always null), `members_can_create_internal_repositories` (GitHub Enterprise Cloud's; what Free answers isn't known), and one body changing both profile and settings.
 
 Every refusal, its wording and status, the scopes (`accepted_scopes.txt`), and the 200's headers are believed until [`org-writes.sh`](../scripts/capture/org-writes.sh)'s settings block runs against the test org. Each is labelled `believed:` in the code. `updated_at` bumps on each event, `pushed_at` on none ([domain](domain.md#repository)).
+
+### Topics
+
+Card 074, in [`service_topics.go`](../internal/github/rest/service_topics.go). Every repository body's `topics` is the repository's topics in the order they were given (`orgproj.Repo.TopicNames`).
+
+| Operation | Event | Answers |
+| --- | --- | --- |
+| `GET /repos/{o}/{r}/topics` | none | 200 `{"names": [...]}` to anyone who can read the repository, 404 otherwise, no `Last-Modified` (captured: `org-users`, both versions, `{"names": []}` for each lab repository) |
+| `PUT /repos/{o}/{r}/topics` | `RepoTopicsReplaced` | 200 with the list a read gives: the names sent, lowercased and each once. 401 anonymous; 403 "Resource not accessible by integration" for an App's bot; 404 for a repository the viewer can't see or a token without `repo` (`public_repo` for a public one); 403 "Must have admin rights to Repository." below maintain; 403 "Repository was archived so is read-only." on an archived one; 422 "Validation Failed" with an `invalid` error on `names` for each name that isn't a topic (`"Bad Topic" is not a valid topic. Topics must start with …`), or "A repository cannot have more than 20 topics."; 422 `Invalid request.` without `names` |
+
+Believed until [`org-writes.sh`](../scripts/capture/org-writes.sh)'s topics block runs: every answer of the PUT but the body's shape, its scopes (`accepted_scopes.txt`), its headers, that a repeated name is dropped rather than refused, and the `updated_at` bump. Each is labelled `believed:` in the code.
 
 ### Collaborators and invitations
 

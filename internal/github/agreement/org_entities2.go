@@ -210,6 +210,29 @@ func repository() entity {
 	}
 }
 
+// topicsCols are a repository's topic names, in order (card 074): REST's
+// GET /repos/{owner}/{repo}/topics against repositoryTopics, which is at
+// most 20 long, so one page.
+var topicsCols = []column{
+	{name: "names", rest: "names", gql: "names:repositoryTopics(first: 20).nodes.topic.name"},
+}
+
+// repositoryTopics compares GET /repos/{owner}/{repo}/topics. Every
+// repository body's topics are compared by the repository entities' topics
+// column.
+func repositoryTopics() entity {
+	return entity{
+		name: "repository topics", ops: []string{"repos/get-all-topics"}, nodeType: "Repository",
+		columns: topicsCols, subjects: repos,
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			return restOne(c, v, "/repos/"+s+"/topics", topicsCols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			return gqlOne(c, v, gqlRepoRoot(s), topicsCols)
+		},
+	}
+}
+
 // emptyRepoDefaultBranch: an empty repository (one created without
 // auto_init, which the base world has none of; the writes tests make one)
 // has no default branch ref for GraphQL to point at, so defaultBranchRef is

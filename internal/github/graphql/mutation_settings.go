@@ -32,6 +32,12 @@ const msgArchived = "Repository was archived so is read-only."
 // sees it, after the write gate: NOT_FOUND if it can't, FORBIDDEN unless an
 // admin.
 func (r *Resolver) adminRepo(ctx context.Context, id, mutation string) (orgproj.Repo, error) {
+	return r.writableRepo(ctx, id, mutation, orgdomain.Admin)
+}
+
+// writableRepo is adminRepo for a mutation that needs least on the
+// repository (updateTopics: maintain).
+func (r *Resolver) writableRepo(ctx context.Context, id, mutation string, least orgdomain.Permission) (orgproj.Repo, error) {
 	if err := r.writeGate(ctx); err != nil {
 		return orgproj.Repo{}, err
 	}
@@ -48,7 +54,7 @@ func (r *Resolver) adminRepo(ctx context.Context, id, mutation string) (orgproj.
 		return orgproj.Repo{}, notFound("Could not resolve to a node with the global id of '%s'.", id)
 	case err != nil:
 		return orgproj.Repo{}, fmt.Errorf("twin: %w", err)
-	case repo.Permission != orgdomain.Admin:
+	case !repo.Permission.AtLeast(least):
 		return orgproj.Repo{}, noPermission(v, mutation)
 	}
 	return repo, nil

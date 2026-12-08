@@ -1204,6 +1204,15 @@ func (UnimplementedHandler) ReposGet(ctx context.Context, params ReposGetParams)
 	return r, ht.ErrNotImplemented
 }
 
+// ReposGetAllTopics implements repos/get-all-topics operation.
+//
+// Get all repository topics.
+//
+// GET /repos/{owner}/{repo}/topics
+func (UnimplementedHandler) ReposGetAllTopics(ctx context.Context, params ReposGetAllTopicsParams) (r ReposGetAllTopicsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ReposGetCollaboratorPermissionLevel implements repos/get-collaborator-permission-level operation.
 //
 // Checks the repository permission and role of a collaborator.
@@ -1367,6 +1376,15 @@ func (UnimplementedHandler) ReposListTeams(ctx context.Context, params ReposList
 //
 // [About permissions and visibility of forks]: https://docs.github.com/pull-requests/collaborating-with-pull-requests/working-with-forks/about-permissions-and-visibility-of-forks
 func (UnimplementedHandler) ReposRemoveCollaborator(ctx context.Context, params ReposRemoveCollaboratorParams) (r ReposRemoveCollaboratorRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReposReplaceAllTopics implements repos/replace-all-topics operation.
+//
+// Replace all repository topics.
+//
+// PUT /repos/{owner}/{repo}/topics
+func (UnimplementedHandler) ReposReplaceAllTopics(ctx context.Context, req *ReposReplaceAllTopicsReq, params ReposReplaceAllTopicsParams) (r ReposReplaceAllTopicsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

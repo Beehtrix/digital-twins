@@ -39,7 +39,7 @@ func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r org
 		set("mirror_url", nil).set("homepage", optString(r.Homepage)).set("language", nil).
 		set("forks_count", forks).set("stargazers_count", stars).set("watchers_count", stars).
 		set("default_branch", r.DefaultBranch).set("open_issues_count", r.OpenIssues).
-		set("is_template", r.IsTemplate).set("topics", topics(r)).
+		set("is_template", r.IsTemplate).set("topics", r.TopicNames()).
 		set("has_issues", r.HasIssues).set("has_projects", r.HasProjects).set("has_wiki", r.HasWiki).
 		set("has_pages", hasPages(r)).
 		setIf(x.version == Version20221128, "has_downloads", hasDownloads(r)).

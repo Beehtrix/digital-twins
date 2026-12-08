@@ -240,13 +240,7 @@ func (s *service) ReposUpdate(ctx context.Context, req oas.OptReposUpdateReq, pa
 	if !r.Permission.AtLeast(orgdomain.Admin) {
 		return nil, needAdmin()
 	}
-	// believed, as for a create: repo, or public_repo for a public
-	// repository, and a 404 without.
-	need := []orgdomain.Scope{scopeRepo}
-	if r.Visibility == orgdomain.Public {
-		need = append(need, "public_repo")
-	}
-	if err := x.requireScope(x.notFound, need...); err != nil {
+	if err := x.requireScope(x.notFound, repoScopes(r)...); err != nil {
 		return nil, err
 	}
 	forks, err := s.reader.ForkCount(ctx, r.ID)

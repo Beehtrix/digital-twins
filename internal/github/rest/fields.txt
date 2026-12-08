@@ -55,6 +55,8 @@ organization-invitation: id login email role created_at failed_at failed_reason 
 organization-role: id name description base_role source permissions organization created_at updated_at
 repository-collaborator-permission: permission role_name user
 repository-invitation: id repository invitee inviter permissions created_at expired url html_url node_id
+# A repository's topics (card 074): GET and PUT /repos/{owner}/{repo}/topics
+topic: names
 
 # Teams (card 070; docs/rest-organisation.md "Teams"). Shapes captured in
 # 20261203T121125Z-graphql-shape 002 (team-full, a new team with its

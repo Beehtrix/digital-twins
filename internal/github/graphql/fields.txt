@@ -259,6 +259,27 @@ StarredRepositoryConnection.totalCount
 StarredRepositoryEdge.cursor
 StarredRepositoryEdge.node
 StarredRepositoryEdge.starredAt
+# Topics (card 074): a repository's, GitHub's by name, and the mutation.
+# Topic's related topics, repositories and stars are not implemented.
+Repository.repositoryTopics
+Repository.viewerCanUpdateTopics
+RepositoryTopic.id
+RepositoryTopic.resourcePath
+RepositoryTopic.topic
+RepositoryTopic.url
+RepositoryTopicConnection.edges
+RepositoryTopicConnection.nodes
+RepositoryTopicConnection.pageInfo
+RepositoryTopicConnection.totalCount
+RepositoryTopicEdge.cursor
+RepositoryTopicEdge.node
+Topic.id
+Topic.name
+Query.topic
+Mutation.updateTopics
+UpdateTopicsPayload.clientMutationId
+UpdateTopicsPayload.invalidTopicNames
+UpdateTopicsPayload.repository
 
 # Ref (a repository's default branch, by name only)
 Ref.name

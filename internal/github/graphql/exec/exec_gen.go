@@ -10321,6 +10321,8 @@ type RepositoryResolver interface {
 
 	PullRequests(ctx context.Context, obj *model.Repository, after *string, baseRefName *string, before *string, first *int, headRefName *string, labels []string, last *int, orderBy *model.IssueOrder, states []model.PullRequestState) (*model.PullRequestConnection, error)
 
+	RepositoryTopics(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.RepositoryTopicConnection, error)
+
 	StargazerCount(ctx context.Context, obj *model.Repository) (int, error)
 	Stargazers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.StarOrder) (*model.StargazerConnection, error)
 
@@ -319682,7 +319684,8 @@ func (ec *executionContext) _Repository_repositoryTopics(ctx context.Context, fi
 			return ec.fieldContext_Repository_repositoryTopics(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.RepositoryTopics, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().RepositoryTopics(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.RepositoryTopicConnection) graphql.Marshaler {
@@ -319696,8 +319699,8 @@ func (ec *executionContext) fieldContext_Repository_repositoryTopics(ctx context
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_RepositoryTopicConnection(ctx, field)
 		},
@@ -454822,10 +454825,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "repositoryTopics":
-			out.Values[i] = ec._Repository_repositoryTopics(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_repositoryTopics(ctx, field, obj)
+				})
 		case "resourcePath":
 			out.Values[i] = ec._Repository_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {

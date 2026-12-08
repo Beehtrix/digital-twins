@@ -58,6 +58,10 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"Mutation.updateRepositoryWebCommitSignoffSetting":                {orgdomain.TypeRepoSettingsChanged},
 	"Mutation.updateOrganizationWebCommitSignoffSetting":              {orgdomain.TypeOrgSettingChanged},
 	"Mutation.updateOrganizationAllowPrivateRepositoryForkingSetting": {orgdomain.TypeOrgSettingChanged},
+
+	// Card 074: topics.
+	"repos/replace-all-topics": {orgdomain.TypeRepoTopicsReplaced},
+	"Mutation.updateTopics":    {orgdomain.TypeRepoTopicsReplaced},
 }
 
 // claimed is the event types some operation in effects appends.
