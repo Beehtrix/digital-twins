@@ -79,6 +79,18 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"orgs/convert-member-to-outside-collaborator":          {orgdomain.TypeMemberConvertedToOutsideCollaborator},
 	"Mutation.removeOutsideCollaborator":                   {orgdomain.TypeOutsideCollaboratorRemoved},
 
+	// Card 077: teams. Adding a member adds an organisation member, or
+	// invites a non-member with the team.
+	"teams/create":        {orgdomain.TypeTeamCreated},
+	"teams/update-in-org": {orgdomain.TypeTeamChanged},
+	"teams/delete-in-org": {orgdomain.TypeTeamDeleted},
+	"teams/add-or-update-membership-for-user-in-org": {orgdomain.TypeTeamMemberAdded, orgdomain.TypeMemberInvited},
+	"teams/remove-membership-for-user-in-org":        {orgdomain.TypeTeamMemberRemoved},
+	"teams/add-or-update-repo-permissions-in-org":    {orgdomain.TypeTeamRepoAdded},
+	"teams/remove-repo-in-org":                       {orgdomain.TypeTeamRepoRemoved},
+	"Mutation.updateTeamsRepository":                 {orgdomain.TypeTeamsRepoGranted},
+	"Mutation.updateTeamReviewAssignment":            {orgdomain.TypeTeamReviewAssignmentChanged},
+
 	// Card 074: topics.
 	"repos/replace-all-topics": {orgdomain.TypeRepoTopicsReplaced},
 	"Mutation.updateTopics":    {orgdomain.TypeRepoTopicsReplaced},

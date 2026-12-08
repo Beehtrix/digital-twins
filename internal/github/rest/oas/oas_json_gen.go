@@ -30456,6 +30456,336 @@ func (s *OptTeamPermissions) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes TeamsAddOrUpdateMembershipForUserInOrgReq as json.
+func (o OptTeamsAddOrUpdateMembershipForUserInOrgReq) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes TeamsAddOrUpdateMembershipForUserInOrgReq from json.
+func (o *OptTeamsAddOrUpdateMembershipForUserInOrgReq) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsAddOrUpdateMembershipForUserInOrgReq to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsAddOrUpdateMembershipForUserInOrgReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsAddOrUpdateMembershipForUserInOrgReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsAddOrUpdateMembershipForUserInOrgReqRole as json.
+func (o OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes TeamsAddOrUpdateMembershipForUserInOrgReqRole from json.
+func (o *OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsAddOrUpdateMembershipForUserInOrgReqRole to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsAddOrUpdateRepoPermissionsInOrgReq as json.
+func (o OptTeamsAddOrUpdateRepoPermissionsInOrgReq) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes TeamsAddOrUpdateRepoPermissionsInOrgReq from json.
+func (o *OptTeamsAddOrUpdateRepoPermissionsInOrgReq) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsAddOrUpdateRepoPermissionsInOrgReq to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsAddOrUpdateRepoPermissionsInOrgReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsAddOrUpdateRepoPermissionsInOrgReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsCreateReqNotificationSetting as json.
+func (o OptTeamsCreateReqNotificationSetting) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes TeamsCreateReqNotificationSetting from json.
+func (o *OptTeamsCreateReqNotificationSetting) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsCreateReqNotificationSetting to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsCreateReqNotificationSetting) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsCreateReqNotificationSetting) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsCreateReqPermission as json.
+func (o OptTeamsCreateReqPermission) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes TeamsCreateReqPermission from json.
+func (o *OptTeamsCreateReqPermission) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsCreateReqPermission to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsCreateReqPermission) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsCreateReqPermission) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsCreateReqPrivacy as json.
+func (o OptTeamsCreateReqPrivacy) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes TeamsCreateReqPrivacy from json.
+func (o *OptTeamsCreateReqPrivacy) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsCreateReqPrivacy to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsCreateReqPrivacy) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsCreateReqPrivacy) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgReq as json.
+func (o OptTeamsUpdateInOrgReq) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes TeamsUpdateInOrgReq from json.
+func (o *OptTeamsUpdateInOrgReq) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsUpdateInOrgReq to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsUpdateInOrgReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsUpdateInOrgReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgReqNotificationSetting as json.
+func (o OptTeamsUpdateInOrgReqNotificationSetting) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes TeamsUpdateInOrgReqNotificationSetting from json.
+func (o *OptTeamsUpdateInOrgReqNotificationSetting) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsUpdateInOrgReqNotificationSetting to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsUpdateInOrgReqNotificationSetting) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsUpdateInOrgReqNotificationSetting) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgReqPermission as json.
+func (o OptTeamsUpdateInOrgReqPermission) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes TeamsUpdateInOrgReqPermission from json.
+func (o *OptTeamsUpdateInOrgReqPermission) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsUpdateInOrgReqPermission to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsUpdateInOrgReqPermission) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsUpdateInOrgReqPermission) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgReqPrivacy as json.
+func (o OptTeamsUpdateInOrgReqPrivacy) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes TeamsUpdateInOrgReqPrivacy from json.
+func (o *OptTeamsUpdateInOrgReqPrivacy) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptTeamsUpdateInOrgReqPrivacy to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptTeamsUpdateInOrgReqPrivacy) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptTeamsUpdateInOrgReqPrivacy) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes ValidationErrorErrorsItemValue as json.
 func (o OptValidationErrorErrorsItemValue) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -57311,6 +57641,551 @@ func (s *TeamType) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode implements json.Marshaler.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReq) encodeFields(e *jx.Encoder) {
+	{
+		if s.Role.Set {
+			e.FieldStart("role")
+			s.Role.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfTeamsAddOrUpdateMembershipForUserInOrgReq = [1]string{
+	0: "role",
+}
+
+// Decode decodes TeamsAddOrUpdateMembershipForUserInOrgReq from json.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsAddOrUpdateMembershipForUserInOrgReq to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "role":
+			if err := func() error {
+				s.Role.Reset()
+				if err := s.Role.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"role\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode TeamsAddOrUpdateMembershipForUserInOrgReq")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsAddOrUpdateMembershipForUserInOrgReqRole as json.
+func (s TeamsAddOrUpdateMembershipForUserInOrgReqRole) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes TeamsAddOrUpdateMembershipForUserInOrgReqRole from json.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReqRole) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsAddOrUpdateMembershipForUserInOrgReqRole to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch TeamsAddOrUpdateMembershipForUserInOrgReqRole(v) {
+	case TeamsAddOrUpdateMembershipForUserInOrgReqRoleMember:
+		*s = TeamsAddOrUpdateMembershipForUserInOrgReqRoleMember
+	case TeamsAddOrUpdateMembershipForUserInOrgReqRoleMaintainer:
+		*s = TeamsAddOrUpdateMembershipForUserInOrgReqRoleMaintainer
+	default:
+		*s = TeamsAddOrUpdateMembershipForUserInOrgReqRole(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TeamsAddOrUpdateMembershipForUserInOrgReqRole) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReqRole) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *TeamsAddOrUpdateRepoPermissionsInOrgReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *TeamsAddOrUpdateRepoPermissionsInOrgReq) encodeFields(e *jx.Encoder) {
+	{
+		if s.Permission.Set {
+			e.FieldStart("permission")
+			s.Permission.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfTeamsAddOrUpdateRepoPermissionsInOrgReq = [1]string{
+	0: "permission",
+}
+
+// Decode decodes TeamsAddOrUpdateRepoPermissionsInOrgReq from json.
+func (s *TeamsAddOrUpdateRepoPermissionsInOrgReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsAddOrUpdateRepoPermissionsInOrgReq to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "permission":
+			if err := func() error {
+				s.Permission.Reset()
+				if err := s.Permission.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"permission\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode TeamsAddOrUpdateRepoPermissionsInOrgReq")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TeamsAddOrUpdateRepoPermissionsInOrgReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsAddOrUpdateRepoPermissionsInOrgReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *TeamsCreateReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *TeamsCreateReq) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("name")
+		e.Str(s.Name)
+	}
+	{
+		if s.Description.Set {
+			e.FieldStart("description")
+			s.Description.Encode(e)
+		}
+	}
+	{
+		if s.Maintainers != nil {
+			e.FieldStart("maintainers")
+			e.ArrStart()
+			for _, elem := range s.Maintainers {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.RepoNames != nil {
+			e.FieldStart("repo_names")
+			e.ArrStart()
+			for _, elem := range s.RepoNames {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.Privacy.Set {
+			e.FieldStart("privacy")
+			s.Privacy.Encode(e)
+		}
+	}
+	{
+		if s.NotificationSetting.Set {
+			e.FieldStart("notification_setting")
+			s.NotificationSetting.Encode(e)
+		}
+	}
+	{
+		if s.Permission.Set {
+			e.FieldStart("permission")
+			s.Permission.Encode(e)
+		}
+	}
+	{
+		if s.ParentTeamID.Set {
+			e.FieldStart("parent_team_id")
+			s.ParentTeamID.Encode(e)
+		}
+	}
+	{
+		if s.ParentTeamSlug.Set {
+			e.FieldStart("parent_team_slug")
+			s.ParentTeamSlug.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfTeamsCreateReq = [9]string{
+	0: "name",
+	1: "description",
+	2: "maintainers",
+	3: "repo_names",
+	4: "privacy",
+	5: "notification_setting",
+	6: "permission",
+	7: "parent_team_id",
+	8: "parent_team_slug",
+}
+
+// Decode decodes TeamsCreateReq from json.
+func (s *TeamsCreateReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsCreateReq to nil")
+	}
+	var requiredBitSet [2]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "name":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Name = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"name\"")
+			}
+		case "description":
+			if err := func() error {
+				s.Description.Reset()
+				if err := s.Description.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"description\"")
+			}
+		case "maintainers":
+			if err := func() error {
+				s.Maintainers = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Maintainers = append(s.Maintainers, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"maintainers\"")
+			}
+		case "repo_names":
+			if err := func() error {
+				s.RepoNames = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.RepoNames = append(s.RepoNames, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repo_names\"")
+			}
+		case "privacy":
+			if err := func() error {
+				s.Privacy.Reset()
+				if err := s.Privacy.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"privacy\"")
+			}
+		case "notification_setting":
+			if err := func() error {
+				s.NotificationSetting.Reset()
+				if err := s.NotificationSetting.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"notification_setting\"")
+			}
+		case "permission":
+			if err := func() error {
+				s.Permission.Reset()
+				if err := s.Permission.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"permission\"")
+			}
+		case "parent_team_id":
+			if err := func() error {
+				s.ParentTeamID.Reset()
+				if err := s.ParentTeamID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"parent_team_id\"")
+			}
+		case "parent_team_slug":
+			if err := func() error {
+				s.ParentTeamSlug.Reset()
+				if err := s.ParentTeamSlug.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"parent_team_slug\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode TeamsCreateReq")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [2]uint8{
+		0b00000001,
+		0b00000000,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfTeamsCreateReq) {
+					name = jsonFieldsNameOfTeamsCreateReq[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TeamsCreateReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsCreateReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsCreateReqNotificationSetting as json.
+func (s TeamsCreateReqNotificationSetting) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes TeamsCreateReqNotificationSetting from json.
+func (s *TeamsCreateReqNotificationSetting) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsCreateReqNotificationSetting to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch TeamsCreateReqNotificationSetting(v) {
+	case TeamsCreateReqNotificationSettingNotificationsEnabled:
+		*s = TeamsCreateReqNotificationSettingNotificationsEnabled
+	case TeamsCreateReqNotificationSettingNotificationsDisabled:
+		*s = TeamsCreateReqNotificationSettingNotificationsDisabled
+	default:
+		*s = TeamsCreateReqNotificationSetting(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TeamsCreateReqNotificationSetting) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsCreateReqNotificationSetting) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsCreateReqPermission as json.
+func (s TeamsCreateReqPermission) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes TeamsCreateReqPermission from json.
+func (s *TeamsCreateReqPermission) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsCreateReqPermission to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch TeamsCreateReqPermission(v) {
+	case TeamsCreateReqPermissionPull:
+		*s = TeamsCreateReqPermissionPull
+	case TeamsCreateReqPermissionPush:
+		*s = TeamsCreateReqPermissionPush
+	default:
+		*s = TeamsCreateReqPermission(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TeamsCreateReqPermission) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsCreateReqPermission) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsCreateReqPrivacy as json.
+func (s TeamsCreateReqPrivacy) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes TeamsCreateReqPrivacy from json.
+func (s *TeamsCreateReqPrivacy) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsCreateReqPrivacy to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch TeamsCreateReqPrivacy(v) {
+	case TeamsCreateReqPrivacySecret:
+		*s = TeamsCreateReqPrivacySecret
+	case TeamsCreateReqPrivacyClosed:
+		*s = TeamsCreateReqPrivacyClosed
+	default:
+		*s = TeamsCreateReqPrivacy(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TeamsCreateReqPrivacy) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsCreateReqPrivacy) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes TeamsListForAuthenticatedUserForbidden as json.
 func (s *TeamsListForAuthenticatedUserForbidden) Encode(e *jx.Encoder) {
 	unwrapped := (*BasicError)(s)
@@ -57383,6 +58258,445 @@ func (s *TeamsListForAuthenticatedUserNotFound) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *TeamsListForAuthenticatedUserNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgCreated as json.
+func (s *TeamsUpdateInOrgCreated) Encode(e *jx.Encoder) {
+	unwrapped := (*TeamFull)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes TeamsUpdateInOrgCreated from json.
+func (s *TeamsUpdateInOrgCreated) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsUpdateInOrgCreated to nil")
+	}
+	var unwrapped TeamFull
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = TeamsUpdateInOrgCreated(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TeamsUpdateInOrgCreated) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsUpdateInOrgCreated) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgForbidden as json.
+func (s *TeamsUpdateInOrgForbidden) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes TeamsUpdateInOrgForbidden from json.
+func (s *TeamsUpdateInOrgForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsUpdateInOrgForbidden to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = TeamsUpdateInOrgForbidden(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TeamsUpdateInOrgForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsUpdateInOrgForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgNotFound as json.
+func (s *TeamsUpdateInOrgNotFound) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes TeamsUpdateInOrgNotFound from json.
+func (s *TeamsUpdateInOrgNotFound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsUpdateInOrgNotFound to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = TeamsUpdateInOrgNotFound(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TeamsUpdateInOrgNotFound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsUpdateInOrgNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgOK as json.
+func (s *TeamsUpdateInOrgOK) Encode(e *jx.Encoder) {
+	unwrapped := (*TeamFull)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes TeamsUpdateInOrgOK from json.
+func (s *TeamsUpdateInOrgOK) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsUpdateInOrgOK to nil")
+	}
+	var unwrapped TeamFull
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = TeamsUpdateInOrgOK(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TeamsUpdateInOrgOK) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsUpdateInOrgOK) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *TeamsUpdateInOrgReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *TeamsUpdateInOrgReq) encodeFields(e *jx.Encoder) {
+	{
+		if s.Name.Set {
+			e.FieldStart("name")
+			s.Name.Encode(e)
+		}
+	}
+	{
+		if s.Description.Set {
+			e.FieldStart("description")
+			s.Description.Encode(e)
+		}
+	}
+	{
+		if s.Privacy.Set {
+			e.FieldStart("privacy")
+			s.Privacy.Encode(e)
+		}
+	}
+	{
+		if s.NotificationSetting.Set {
+			e.FieldStart("notification_setting")
+			s.NotificationSetting.Encode(e)
+		}
+	}
+	{
+		if s.Permission.Set {
+			e.FieldStart("permission")
+			s.Permission.Encode(e)
+		}
+	}
+	{
+		if s.ParentTeamID.Set {
+			e.FieldStart("parent_team_id")
+			s.ParentTeamID.Encode(e)
+		}
+	}
+	{
+		if s.ParentTeamSlug.Set {
+			e.FieldStart("parent_team_slug")
+			s.ParentTeamSlug.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfTeamsUpdateInOrgReq = [7]string{
+	0: "name",
+	1: "description",
+	2: "privacy",
+	3: "notification_setting",
+	4: "permission",
+	5: "parent_team_id",
+	6: "parent_team_slug",
+}
+
+// Decode decodes TeamsUpdateInOrgReq from json.
+func (s *TeamsUpdateInOrgReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsUpdateInOrgReq to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "name":
+			if err := func() error {
+				s.Name.Reset()
+				if err := s.Name.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"name\"")
+			}
+		case "description":
+			if err := func() error {
+				s.Description.Reset()
+				if err := s.Description.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"description\"")
+			}
+		case "privacy":
+			if err := func() error {
+				s.Privacy.Reset()
+				if err := s.Privacy.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"privacy\"")
+			}
+		case "notification_setting":
+			if err := func() error {
+				s.NotificationSetting.Reset()
+				if err := s.NotificationSetting.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"notification_setting\"")
+			}
+		case "permission":
+			if err := func() error {
+				s.Permission.Reset()
+				if err := s.Permission.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"permission\"")
+			}
+		case "parent_team_id":
+			if err := func() error {
+				s.ParentTeamID.Reset()
+				if err := s.ParentTeamID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"parent_team_id\"")
+			}
+		case "parent_team_slug":
+			if err := func() error {
+				s.ParentTeamSlug.Reset()
+				if err := s.ParentTeamSlug.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"parent_team_slug\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode TeamsUpdateInOrgReq")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TeamsUpdateInOrgReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsUpdateInOrgReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgReqNotificationSetting as json.
+func (s TeamsUpdateInOrgReqNotificationSetting) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes TeamsUpdateInOrgReqNotificationSetting from json.
+func (s *TeamsUpdateInOrgReqNotificationSetting) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsUpdateInOrgReqNotificationSetting to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch TeamsUpdateInOrgReqNotificationSetting(v) {
+	case TeamsUpdateInOrgReqNotificationSettingNotificationsEnabled:
+		*s = TeamsUpdateInOrgReqNotificationSettingNotificationsEnabled
+	case TeamsUpdateInOrgReqNotificationSettingNotificationsDisabled:
+		*s = TeamsUpdateInOrgReqNotificationSettingNotificationsDisabled
+	default:
+		*s = TeamsUpdateInOrgReqNotificationSetting(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TeamsUpdateInOrgReqNotificationSetting) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsUpdateInOrgReqNotificationSetting) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgReqPermission as json.
+func (s TeamsUpdateInOrgReqPermission) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes TeamsUpdateInOrgReqPermission from json.
+func (s *TeamsUpdateInOrgReqPermission) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsUpdateInOrgReqPermission to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch TeamsUpdateInOrgReqPermission(v) {
+	case TeamsUpdateInOrgReqPermissionPull:
+		*s = TeamsUpdateInOrgReqPermissionPull
+	case TeamsUpdateInOrgReqPermissionPush:
+		*s = TeamsUpdateInOrgReqPermissionPush
+	case TeamsUpdateInOrgReqPermissionAdmin:
+		*s = TeamsUpdateInOrgReqPermissionAdmin
+	default:
+		*s = TeamsUpdateInOrgReqPermission(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TeamsUpdateInOrgReqPermission) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsUpdateInOrgReqPermission) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TeamsUpdateInOrgReqPrivacy as json.
+func (s TeamsUpdateInOrgReqPrivacy) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes TeamsUpdateInOrgReqPrivacy from json.
+func (s *TeamsUpdateInOrgReqPrivacy) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TeamsUpdateInOrgReqPrivacy to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch TeamsUpdateInOrgReqPrivacy(v) {
+	case TeamsUpdateInOrgReqPrivacySecret:
+		*s = TeamsUpdateInOrgReqPrivacySecret
+	case TeamsUpdateInOrgReqPrivacyClosed:
+		*s = TeamsUpdateInOrgReqPrivacyClosed
+	default:
+		*s = TeamsUpdateInOrgReqPrivacy(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TeamsUpdateInOrgReqPrivacy) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TeamsUpdateInOrgReqPrivacy) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

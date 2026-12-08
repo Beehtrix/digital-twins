@@ -188,7 +188,8 @@ func (s *service) TeamsListMembersInOrg(ctx context.Context, params oas.TeamsLis
 
 // TeamsGetMembershipForUserInOrg is GET
 // /orgs/{org}/teams/{team_slug}/memberships/{username}: active, with the
-// user's role, through a child team too; 404 for someone in neither.
+// user's role, through a child team too; pending for someone invited with
+// the team (card 077); 404 for anyone else.
 func (s *service) TeamsGetMembershipForUserInOrg(ctx context.Context, params oas.TeamsGetMembershipForUserInOrgParams) (oas.TeamsGetMembershipForUserInOrgRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	t, err := s.team(ctx, x, v, params.Org, params.TeamSlug)
@@ -197,18 +198,33 @@ func (s *service) TeamsGetMembershipForUserInOrg(ctx context.Context, params oas
 	}
 	a, role, err := s.reader.TeamMembershipOf(ctx, t, params.Username)
 	if errors.Is(err, orgproj.ErrNotFound) {
-		return nil, x.notFound()
+		return s.pendingTeamMembership(ctx, x, t, params.Username)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("team membership: %w", err)
 	}
-	o := newObj().set("url", x.teamAPI(t)+"/memberships/"+a.Login).
-		set("role", string(role)).set("state", "active")
-	var out oas.TeamMembership
-	if err := decodeInto(o, &out); err != nil {
-		return nil, err
+	return x.teamMembershipBody(t, a.Login, role, string(orgproj.StateActive))
+}
+
+// pendingTeamMembership is the membership of someone invited to the
+// organisation with the team (card 077): pending, as a member, until they
+// accept (GitHub's description of the PUT); 404 for anyone else.
+func (s *service) pendingTeamMembership(ctx context.Context, x *exchange, t orgproj.Team, login string) (*oas.TeamMembership, error) {
+	u, err := s.reader.User(ctx, login)
+	if errors.Is(err, orgproj.ErrNotFound) {
+		return nil, x.notFound()
 	}
-	return &out, nil
+	if err != nil {
+		return nil, fmt.Errorf("user: %w", err)
+	}
+	_, ok, err := s.reader.TeamInvitationTo(ctx, t, u.ID)
+	if err != nil {
+		return nil, fmt.Errorf("team invitation: %w", err)
+	}
+	if !ok {
+		return nil, x.notFound()
+	}
+	return x.teamMembershipBody(t, u.Login, orgdomain.TeamMember, string(orgproj.StatePending))
 }
 
 // TeamsListPendingInvitationsInOrg is GET

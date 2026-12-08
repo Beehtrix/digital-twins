@@ -25,11 +25,14 @@ const typeInsufficientScopes = "INSUFFICIENT_SCOPES"
 // Every other implemented field answered tokens with gist, read:org and repo,
 // so a field that needs only repo or read:org would not show here: what a
 // token without them gets is not captured (backlog: token-scopes).
-const scopeAdminOrg orgdomain.Scope = "admin:org"
+const (
+	scopeAdminOrg orgdomain.Scope = "admin:org"
+	scopeRepo     orgdomain.Scope = "repo"
+)
 
 // repoScopes are the scopes a repository write takes: public_repo or repo
 // (believed for GraphQL, as REST's X-Accepted-OAuth-Scopes).
-var repoScopes = []orgdomain.Scope{"public_repo", "repo"} //nolint:gochecknoglobals // a constant list
+var repoScopes = []orgdomain.Scope{"public_repo", scopeRepo} //nolint:gochecknoglobals // a constant list
 
 func fieldScopes() map[string][]orgdomain.Scope {
 	return map[string][]orgdomain.Scope{
@@ -56,6 +59,10 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		// believed (card 076): REST's membership writes' write:org, which
 		// admin:org includes.
 		"Mutation.removeOutsideCollaborator": {"write:org"},
+		// believed (card 077): what REST's team writes accept, the
+		// repository permission's (captured) and a team edit's.
+		"Mutation.updateTeamsRepository":      {scopeAdminOrg, "read:org", scopeRepo, "user", "write:org"},
+		"Mutation.updateTeamReviewAssignment": {scopeAdminOrg, scopeRepo},
 	}
 }
 

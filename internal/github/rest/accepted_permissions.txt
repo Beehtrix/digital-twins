@@ -160,3 +160,13 @@ orgs/convert-member-to-outside-collaborator    | members=write
 orgs/update-membership-for-authenticated-user  | allows_permissionless_access=true
 orgs/set-public-membership-for-authenticated-user | allows_permissionless_access=true
 orgs/remove-public-membership-for-authenticated-user | allows_permissionless_access=true
+# Team writes (card 077): an organisation's members permission, as the team
+# reads' members=read (believed, from GitHub's "Permissions required for
+# GitHub Apps": the team endpoints are under Members).
+teams/create                                   | members=write
+teams/update-in-org                            | members=write
+teams/delete-in-org                            | members=write
+teams/add-or-update-membership-for-user-in-org | members=write
+teams/remove-membership-for-user-in-org        | members=write
+teams/add-or-update-repo-permissions-in-org    | members=write
+teams/remove-repo-in-org                       | members=write

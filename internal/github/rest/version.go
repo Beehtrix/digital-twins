@@ -143,9 +143,11 @@ func versionErrorText(requested string, now time.Time, retired bool) string {
 // POST /user/repos is believed to be create-in-org's twin. Accepting a
 // repository invitation sends them too (captured: org-reads 066, whose 2026-03-10
 // description adds a 451); declining, whose description didn't change, is
-// believed not to.
+// believed not to. Creating a team sends them (captured: graphql-shape 002);
+// its delete doesn't (070), and the rest of the team writes are believed not
+// to, as no other capture of them exists.
 func deprecatedOps() map[string]bool {
-	return map[string]bool{opCreateInOrg: true, opCreateForUser: true, opAcceptRepoInvitation: true}
+	return map[string]bool{opCreateInOrg: true, opCreateForUser: true, opAcceptRepoInvitation: true, opTeamsCreate: true}
 }
 
 // The operations deprecatedOps names.
@@ -153,6 +155,7 @@ const (
 	opCreateInOrg          = "repos/create-in-org"
 	opCreateForUser        = "repos/create-for-authenticated-user"
 	opAcceptRepoInvitation = "repos/accept-invitation-for-authenticated-user"
+	opTeamsCreate          = "teams/create"
 )
 
 // setVersionHeaders says which version answered and, for a deprecated

@@ -348,7 +348,7 @@ PermissionSource.source
 # Teams (card 070; docs/graphql-organisation.md "Teams"). Not served: avatarUrl
 # (a team's avatar isn't modelled), the newTeam* links, memberStatuses,
 # invitations (card 076), projects, discussions, subscriptions and the review
-# request delegation settings (card 077 stores them).
+# request delegation settings (card 077 stores them, below).
 Team.id
 Team.databaseId
 Team.name
@@ -704,3 +704,15 @@ ReviewRequestConnection.pageInfo
 ReviewRequestConnection.totalCount
 ReviewRequestEdge.cursor
 ReviewRequestEdge.node
+# Card 077: team writes, and the review assignment settings they store
+Mutation.updateTeamsRepository
+UpdateTeamsRepositoryPayload.clientMutationId
+UpdateTeamsRepositoryPayload.repository
+UpdateTeamsRepositoryPayload.teams
+Mutation.updateTeamReviewAssignment
+UpdateTeamReviewAssignmentPayload.clientMutationId
+UpdateTeamReviewAssignmentPayload.team
+Team.reviewRequestDelegationEnabled
+Team.reviewRequestDelegationAlgorithm
+Team.reviewRequestDelegationMemberCount
+Team.reviewRequestDelegationNotifyTeam

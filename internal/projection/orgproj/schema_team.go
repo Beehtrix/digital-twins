@@ -17,6 +17,16 @@ func teamTables() []string {
 		privacy TEXT NOT NULL CHECK (privacy IN ('closed', 'secret')),
 		notification_setting TEXT NOT NULL CHECK (notification_setting IN ('notifications_enabled', 'notifications_disabled')),
 		parent_id INTEGER REFERENCES teams (id) ON DELETE CASCADE,
+		-- The review assignment settings (card 077,
+		-- team_review_assignment_changed): off, with the input's defaults,
+		-- until they are set.
+		review_enabled INTEGER NOT NULL DEFAULT 0,
+		review_algorithm TEXT NOT NULL DEFAULT 'round_robin' CHECK (review_algorithm IN ('round_robin', 'load_balance')),
+		review_member_count INTEGER NOT NULL DEFAULT 1,
+		review_notify_team INTEGER NOT NULL DEFAULT 1,
+		review_count_requested INTEGER NOT NULL DEFAULT 1,
+		review_include_children INTEGER NOT NULL DEFAULT 1,
+		review_remove_request INTEGER NOT NULL DEFAULT 1,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
 		UNIQUE (org_id, slug_key)
@@ -43,5 +53,13 @@ func teamTables() []string {
 		PRIMARY KEY (team_id, repo_id)
 	) STRICT, WITHOUT ROWID`,
 		`CREATE INDEX team_repos_by_repo ON team_repos (repo_id, team_id)`,
+
+		// The members review assignment never picks (card 077): each set
+		// replaces the team's list.
+		`CREATE TABLE team_review_excluded (
+		team_id INTEGER NOT NULL REFERENCES teams (id) ON DELETE CASCADE,
+		user_id INTEGER NOT NULL REFERENCES actors (id) ON DELETE NO ACTION,
+		PRIMARY KEY (team_id, user_id)
+	) STRICT, WITHOUT ROWID`,
 	}
 }

@@ -228,6 +228,9 @@ func teamSteps() []step {
 		{"alice", orgdomain.TeamMemberAdded{Org: "acme", Team: "core", Member: "bob", Role: orgdomain.TeamMember}},
 		{"alice", orgdomain.TeamCreated{Org: "acme", Name: "Secret Ops"}},
 		{"alice", orgdomain.TeamDeleted{Org: "acme", Team: "secret-ops"}},
+		// Card 077: review assignment, and both teams given acme/web.
+		{"alice", orgdomain.TeamReviewAssignmentChanged{Org: "acme", Team: "core", Enabled: true, MemberCount: new(2), Excluded: []string{"bob"}}},
+		{"alice", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core", "platform"}, Repo: "acme/web", Permission: orgdomain.Write}},
 		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
 	}
 }

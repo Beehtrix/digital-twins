@@ -7345,6 +7345,7 @@ func (*BasicError) reposListForksRes()                              {}
 func (*BasicError) reposListTeamsRes()                              {}
 func (*BasicError) reposRemoveCollaboratorRes()                     {}
 func (*BasicError) reposReplaceAllTopicsRes()                       {}
+func (*BasicError) teamsCreateRes()                                 {}
 func (*BasicError) teamsGetByNameRes()                              {}
 func (*BasicError) teamsListRes()                                   {}
 func (*BasicError) usersGetByIDRes()                                {}
@@ -8278,6 +8279,7 @@ type EmptyObject struct{}
 // Ref: #/components/responses/enterprise_team_unsupported
 type EnterpriseTeamUnsupported struct{}
 
+func (*EnterpriseTeamUnsupported) teamsDeleteInOrgRes()                 {}
 func (*EnterpriseTeamUnsupported) teamsListPendingInvitationsInOrgRes() {}
 
 // Full Repository.
@@ -24759,6 +24761,466 @@ func (o OptTeamPermissions) Or(d TeamPermissions) TeamPermissions {
 	return d
 }
 
+// NewOptTeamsAddOrUpdateMembershipForUserInOrgReq returns new OptTeamsAddOrUpdateMembershipForUserInOrgReq with value set to v.
+func NewOptTeamsAddOrUpdateMembershipForUserInOrgReq(v TeamsAddOrUpdateMembershipForUserInOrgReq) OptTeamsAddOrUpdateMembershipForUserInOrgReq {
+	return OptTeamsAddOrUpdateMembershipForUserInOrgReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsAddOrUpdateMembershipForUserInOrgReq is optional TeamsAddOrUpdateMembershipForUserInOrgReq.
+type OptTeamsAddOrUpdateMembershipForUserInOrgReq struct {
+	Value TeamsAddOrUpdateMembershipForUserInOrgReq
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsAddOrUpdateMembershipForUserInOrgReq was set.
+func (o OptTeamsAddOrUpdateMembershipForUserInOrgReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsAddOrUpdateMembershipForUserInOrgReq) Reset() {
+	var v TeamsAddOrUpdateMembershipForUserInOrgReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsAddOrUpdateMembershipForUserInOrgReq) SetTo(v TeamsAddOrUpdateMembershipForUserInOrgReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsAddOrUpdateMembershipForUserInOrgReq) Get() (v TeamsAddOrUpdateMembershipForUserInOrgReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsAddOrUpdateMembershipForUserInOrgReq) Or(d TeamsAddOrUpdateMembershipForUserInOrgReq) TeamsAddOrUpdateMembershipForUserInOrgReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamsAddOrUpdateMembershipForUserInOrgReqRole returns new OptTeamsAddOrUpdateMembershipForUserInOrgReqRole with value set to v.
+func NewOptTeamsAddOrUpdateMembershipForUserInOrgReqRole(v TeamsAddOrUpdateMembershipForUserInOrgReqRole) OptTeamsAddOrUpdateMembershipForUserInOrgReqRole {
+	return OptTeamsAddOrUpdateMembershipForUserInOrgReqRole{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsAddOrUpdateMembershipForUserInOrgReqRole is optional TeamsAddOrUpdateMembershipForUserInOrgReqRole.
+type OptTeamsAddOrUpdateMembershipForUserInOrgReqRole struct {
+	Value TeamsAddOrUpdateMembershipForUserInOrgReqRole
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsAddOrUpdateMembershipForUserInOrgReqRole was set.
+func (o OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) Reset() {
+	var v TeamsAddOrUpdateMembershipForUserInOrgReqRole
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) SetTo(v TeamsAddOrUpdateMembershipForUserInOrgReqRole) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) Get() (v TeamsAddOrUpdateMembershipForUserInOrgReqRole, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) Or(d TeamsAddOrUpdateMembershipForUserInOrgReqRole) TeamsAddOrUpdateMembershipForUserInOrgReqRole {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamsAddOrUpdateRepoPermissionsInOrgReq returns new OptTeamsAddOrUpdateRepoPermissionsInOrgReq with value set to v.
+func NewOptTeamsAddOrUpdateRepoPermissionsInOrgReq(v TeamsAddOrUpdateRepoPermissionsInOrgReq) OptTeamsAddOrUpdateRepoPermissionsInOrgReq {
+	return OptTeamsAddOrUpdateRepoPermissionsInOrgReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsAddOrUpdateRepoPermissionsInOrgReq is optional TeamsAddOrUpdateRepoPermissionsInOrgReq.
+type OptTeamsAddOrUpdateRepoPermissionsInOrgReq struct {
+	Value TeamsAddOrUpdateRepoPermissionsInOrgReq
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsAddOrUpdateRepoPermissionsInOrgReq was set.
+func (o OptTeamsAddOrUpdateRepoPermissionsInOrgReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsAddOrUpdateRepoPermissionsInOrgReq) Reset() {
+	var v TeamsAddOrUpdateRepoPermissionsInOrgReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsAddOrUpdateRepoPermissionsInOrgReq) SetTo(v TeamsAddOrUpdateRepoPermissionsInOrgReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsAddOrUpdateRepoPermissionsInOrgReq) Get() (v TeamsAddOrUpdateRepoPermissionsInOrgReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsAddOrUpdateRepoPermissionsInOrgReq) Or(d TeamsAddOrUpdateRepoPermissionsInOrgReq) TeamsAddOrUpdateRepoPermissionsInOrgReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamsCreateReqNotificationSetting returns new OptTeamsCreateReqNotificationSetting with value set to v.
+func NewOptTeamsCreateReqNotificationSetting(v TeamsCreateReqNotificationSetting) OptTeamsCreateReqNotificationSetting {
+	return OptTeamsCreateReqNotificationSetting{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsCreateReqNotificationSetting is optional TeamsCreateReqNotificationSetting.
+type OptTeamsCreateReqNotificationSetting struct {
+	Value TeamsCreateReqNotificationSetting
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsCreateReqNotificationSetting was set.
+func (o OptTeamsCreateReqNotificationSetting) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsCreateReqNotificationSetting) Reset() {
+	var v TeamsCreateReqNotificationSetting
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsCreateReqNotificationSetting) SetTo(v TeamsCreateReqNotificationSetting) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsCreateReqNotificationSetting) Get() (v TeamsCreateReqNotificationSetting, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsCreateReqNotificationSetting) Or(d TeamsCreateReqNotificationSetting) TeamsCreateReqNotificationSetting {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamsCreateReqPermission returns new OptTeamsCreateReqPermission with value set to v.
+func NewOptTeamsCreateReqPermission(v TeamsCreateReqPermission) OptTeamsCreateReqPermission {
+	return OptTeamsCreateReqPermission{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsCreateReqPermission is optional TeamsCreateReqPermission.
+type OptTeamsCreateReqPermission struct {
+	Value TeamsCreateReqPermission
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsCreateReqPermission was set.
+func (o OptTeamsCreateReqPermission) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsCreateReqPermission) Reset() {
+	var v TeamsCreateReqPermission
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsCreateReqPermission) SetTo(v TeamsCreateReqPermission) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsCreateReqPermission) Get() (v TeamsCreateReqPermission, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsCreateReqPermission) Or(d TeamsCreateReqPermission) TeamsCreateReqPermission {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamsCreateReqPrivacy returns new OptTeamsCreateReqPrivacy with value set to v.
+func NewOptTeamsCreateReqPrivacy(v TeamsCreateReqPrivacy) OptTeamsCreateReqPrivacy {
+	return OptTeamsCreateReqPrivacy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsCreateReqPrivacy is optional TeamsCreateReqPrivacy.
+type OptTeamsCreateReqPrivacy struct {
+	Value TeamsCreateReqPrivacy
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsCreateReqPrivacy was set.
+func (o OptTeamsCreateReqPrivacy) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsCreateReqPrivacy) Reset() {
+	var v TeamsCreateReqPrivacy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsCreateReqPrivacy) SetTo(v TeamsCreateReqPrivacy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsCreateReqPrivacy) Get() (v TeamsCreateReqPrivacy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsCreateReqPrivacy) Or(d TeamsCreateReqPrivacy) TeamsCreateReqPrivacy {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamsUpdateInOrgReq returns new OptTeamsUpdateInOrgReq with value set to v.
+func NewOptTeamsUpdateInOrgReq(v TeamsUpdateInOrgReq) OptTeamsUpdateInOrgReq {
+	return OptTeamsUpdateInOrgReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsUpdateInOrgReq is optional TeamsUpdateInOrgReq.
+type OptTeamsUpdateInOrgReq struct {
+	Value TeamsUpdateInOrgReq
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsUpdateInOrgReq was set.
+func (o OptTeamsUpdateInOrgReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsUpdateInOrgReq) Reset() {
+	var v TeamsUpdateInOrgReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsUpdateInOrgReq) SetTo(v TeamsUpdateInOrgReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsUpdateInOrgReq) Get() (v TeamsUpdateInOrgReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsUpdateInOrgReq) Or(d TeamsUpdateInOrgReq) TeamsUpdateInOrgReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamsUpdateInOrgReqNotificationSetting returns new OptTeamsUpdateInOrgReqNotificationSetting with value set to v.
+func NewOptTeamsUpdateInOrgReqNotificationSetting(v TeamsUpdateInOrgReqNotificationSetting) OptTeamsUpdateInOrgReqNotificationSetting {
+	return OptTeamsUpdateInOrgReqNotificationSetting{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsUpdateInOrgReqNotificationSetting is optional TeamsUpdateInOrgReqNotificationSetting.
+type OptTeamsUpdateInOrgReqNotificationSetting struct {
+	Value TeamsUpdateInOrgReqNotificationSetting
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsUpdateInOrgReqNotificationSetting was set.
+func (o OptTeamsUpdateInOrgReqNotificationSetting) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsUpdateInOrgReqNotificationSetting) Reset() {
+	var v TeamsUpdateInOrgReqNotificationSetting
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsUpdateInOrgReqNotificationSetting) SetTo(v TeamsUpdateInOrgReqNotificationSetting) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsUpdateInOrgReqNotificationSetting) Get() (v TeamsUpdateInOrgReqNotificationSetting, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsUpdateInOrgReqNotificationSetting) Or(d TeamsUpdateInOrgReqNotificationSetting) TeamsUpdateInOrgReqNotificationSetting {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamsUpdateInOrgReqPermission returns new OptTeamsUpdateInOrgReqPermission with value set to v.
+func NewOptTeamsUpdateInOrgReqPermission(v TeamsUpdateInOrgReqPermission) OptTeamsUpdateInOrgReqPermission {
+	return OptTeamsUpdateInOrgReqPermission{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsUpdateInOrgReqPermission is optional TeamsUpdateInOrgReqPermission.
+type OptTeamsUpdateInOrgReqPermission struct {
+	Value TeamsUpdateInOrgReqPermission
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsUpdateInOrgReqPermission was set.
+func (o OptTeamsUpdateInOrgReqPermission) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsUpdateInOrgReqPermission) Reset() {
+	var v TeamsUpdateInOrgReqPermission
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsUpdateInOrgReqPermission) SetTo(v TeamsUpdateInOrgReqPermission) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsUpdateInOrgReqPermission) Get() (v TeamsUpdateInOrgReqPermission, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsUpdateInOrgReqPermission) Or(d TeamsUpdateInOrgReqPermission) TeamsUpdateInOrgReqPermission {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTeamsUpdateInOrgReqPrivacy returns new OptTeamsUpdateInOrgReqPrivacy with value set to v.
+func NewOptTeamsUpdateInOrgReqPrivacy(v TeamsUpdateInOrgReqPrivacy) OptTeamsUpdateInOrgReqPrivacy {
+	return OptTeamsUpdateInOrgReqPrivacy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTeamsUpdateInOrgReqPrivacy is optional TeamsUpdateInOrgReqPrivacy.
+type OptTeamsUpdateInOrgReqPrivacy struct {
+	Value TeamsUpdateInOrgReqPrivacy
+	Set   bool
+}
+
+// IsSet returns true if OptTeamsUpdateInOrgReqPrivacy was set.
+func (o OptTeamsUpdateInOrgReqPrivacy) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTeamsUpdateInOrgReqPrivacy) Reset() {
+	var v TeamsUpdateInOrgReqPrivacy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTeamsUpdateInOrgReqPrivacy) SetTo(v TeamsUpdateInOrgReqPrivacy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTeamsUpdateInOrgReqPrivacy) Get() (v TeamsUpdateInOrgReqPrivacy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTeamsUpdateInOrgReqPrivacy) Or(d TeamsUpdateInOrgReqPrivacy) TeamsUpdateInOrgReqPrivacy {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptValidationErrorErrorsItemValue returns new OptValidationErrorErrorsItemValue with value set to v.
 func NewOptValidationErrorErrorsItemValue(v ValidationErrorErrorsItemValue) OptValidationErrorErrorsItemValue {
 	return OptValidationErrorErrorsItemValue{
@@ -39127,6 +39589,7 @@ func (s *TeamFull) SetOrganizationID(val OptInt) {
 	s.OrganizationID = val
 }
 
+func (*TeamFull) teamsCreateRes()    {}
 func (*TeamFull) teamsGetByNameRes() {}
 
 // The notification setting the team has set.
@@ -39510,7 +39973,8 @@ func (s *TeamMembership) SetState(val TeamMembershipState) {
 	s.State = val
 }
 
-func (*TeamMembership) teamsGetMembershipForUserInOrgRes() {}
+func (*TeamMembership) teamsAddOrUpdateMembershipForUserInOrgRes() {}
+func (*TeamMembership) teamsGetMembershipForUserInOrgRes()         {}
 
 // The role of the user in the team.
 type TeamMembershipRole string
@@ -40204,6 +40668,96 @@ func (s *TeamType) UnmarshalText(data []byte) error {
 	}
 }
 
+// TeamsAddOrUpdateMembershipForUserInOrgForbidden is response for TeamsAddOrUpdateMembershipForUserInOrg operation.
+type TeamsAddOrUpdateMembershipForUserInOrgForbidden struct{}
+
+func (*TeamsAddOrUpdateMembershipForUserInOrgForbidden) teamsAddOrUpdateMembershipForUserInOrgRes() {}
+
+type TeamsAddOrUpdateMembershipForUserInOrgReq struct {
+	// The role that this user should have in the team.
+	Role OptTeamsAddOrUpdateMembershipForUserInOrgReqRole `json:"role"`
+}
+
+// GetRole returns the value of Role.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReq) GetRole() OptTeamsAddOrUpdateMembershipForUserInOrgReqRole {
+	return s.Role
+}
+
+// SetRole sets the value of Role.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReq) SetRole(val OptTeamsAddOrUpdateMembershipForUserInOrgReqRole) {
+	s.Role = val
+}
+
+// The role that this user should have in the team.
+type TeamsAddOrUpdateMembershipForUserInOrgReqRole string
+
+const (
+	TeamsAddOrUpdateMembershipForUserInOrgReqRoleMember     TeamsAddOrUpdateMembershipForUserInOrgReqRole = "member"
+	TeamsAddOrUpdateMembershipForUserInOrgReqRoleMaintainer TeamsAddOrUpdateMembershipForUserInOrgReqRole = "maintainer"
+)
+
+// AllValues returns all TeamsAddOrUpdateMembershipForUserInOrgReqRole values.
+func (TeamsAddOrUpdateMembershipForUserInOrgReqRole) AllValues() []TeamsAddOrUpdateMembershipForUserInOrgReqRole {
+	return []TeamsAddOrUpdateMembershipForUserInOrgReqRole{
+		TeamsAddOrUpdateMembershipForUserInOrgReqRoleMember,
+		TeamsAddOrUpdateMembershipForUserInOrgReqRoleMaintainer,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamsAddOrUpdateMembershipForUserInOrgReqRole) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamsAddOrUpdateMembershipForUserInOrgReqRoleMember:
+		return []byte(s), nil
+	case TeamsAddOrUpdateMembershipForUserInOrgReqRoleMaintainer:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamsAddOrUpdateMembershipForUserInOrgReqRole) UnmarshalText(data []byte) error {
+	switch TeamsAddOrUpdateMembershipForUserInOrgReqRole(data) {
+	case TeamsAddOrUpdateMembershipForUserInOrgReqRoleMember:
+		*s = TeamsAddOrUpdateMembershipForUserInOrgReqRoleMember
+		return nil
+	case TeamsAddOrUpdateMembershipForUserInOrgReqRoleMaintainer:
+		*s = TeamsAddOrUpdateMembershipForUserInOrgReqRoleMaintainer
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// TeamsAddOrUpdateMembershipForUserInOrgUnprocessableEntity is response for TeamsAddOrUpdateMembershipForUserInOrg operation.
+type TeamsAddOrUpdateMembershipForUserInOrgUnprocessableEntity struct{}
+
+func (*TeamsAddOrUpdateMembershipForUserInOrgUnprocessableEntity) teamsAddOrUpdateMembershipForUserInOrgRes() {
+}
+
+// TeamsAddOrUpdateRepoPermissionsInOrgNoContent is response for TeamsAddOrUpdateRepoPermissionsInOrg operation.
+type TeamsAddOrUpdateRepoPermissionsInOrgNoContent struct{}
+
+type TeamsAddOrUpdateRepoPermissionsInOrgReq struct {
+	// The permission to grant the team on this repository. We accept the following permissions to be set:
+	// `pull`, `triage`, `moderate`, `push`, `maintain`, `admin` and you can also specify a custom
+	// repository role name, if the owning organization has defined any. If no permission is specified, the
+	// team's `permission` attribute will be used to determine what permission to grant the team on this
+	// repository.
+	Permission OptString `json:"permission"`
+}
+
+// GetPermission returns the value of Permission.
+func (s *TeamsAddOrUpdateRepoPermissionsInOrgReq) GetPermission() OptString {
+	return s.Permission
+}
+
+// SetPermission sets the value of Permission.
+func (s *TeamsAddOrUpdateRepoPermissionsInOrgReq) SetPermission(val OptString) {
+	s.Permission = val
+}
+
 // TeamsCheckPermissionsForRepoInOrgNoContent is response for TeamsCheckPermissionsForRepoInOrg operation.
 type TeamsCheckPermissionsForRepoInOrgNoContent struct{}
 
@@ -40213,6 +40767,266 @@ func (*TeamsCheckPermissionsForRepoInOrgNoContent) teamsCheckPermissionsForRepoI
 type TeamsCheckPermissionsForRepoInOrgNotFound struct{}
 
 func (*TeamsCheckPermissionsForRepoInOrgNotFound) teamsCheckPermissionsForRepoInOrgRes() {}
+
+type TeamsCreateReq struct {
+	// The name of the team.
+	Name string `json:"name"`
+	// The description of the team.
+	Description OptString `json:"description"`
+	// List GitHub usernames for organization members who will become team maintainers.
+	Maintainers []string `json:"maintainers"`
+	// The full name (e.g., "organization-name/repository-name") of repositories to add the team to.
+	RepoNames []string `json:"repo_names"`
+	// The level of privacy this team should have. The options are: For a non-nested team:
+	//
+	//  - `secret` - only visible to organization owners and members of this team.
+	//  - `closed` - visible to all members of this organization. Default: `secret` For a parent or child
+	//    team:
+	//  - `closed` - visible to all members of this organization. Default for child team: `closed`
+	Privacy OptTeamsCreateReqPrivacy `json:"privacy"`
+	// The notification setting the team has chosen. The options are:
+	//
+	//  - `notifications_enabled` - team members receive notifications when the team is @mentioned.
+	//  - `notifications_disabled` - no one receives notifications. Default: `notifications_enabled`
+	NotificationSetting OptTeamsCreateReqNotificationSetting `json:"notification_setting"`
+	// Closing down notice. The permission that new repositories will be added to the team with when none
+	// is specified.
+	Permission OptTeamsCreateReqPermission `json:"permission"`
+	// The ID of a team to set as the parent team.
+	ParentTeamID OptInt `json:"parent_team_id"`
+	// The slug of a team to set as the parent team. Ignored when `parent_team_id` is also provided.
+	ParentTeamSlug OptString `json:"parent_team_slug"`
+}
+
+// GetName returns the value of Name.
+func (s *TeamsCreateReq) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *TeamsCreateReq) GetDescription() OptString {
+	return s.Description
+}
+
+// GetMaintainers returns the value of Maintainers.
+func (s *TeamsCreateReq) GetMaintainers() []string {
+	return s.Maintainers
+}
+
+// GetRepoNames returns the value of RepoNames.
+func (s *TeamsCreateReq) GetRepoNames() []string {
+	return s.RepoNames
+}
+
+// GetPrivacy returns the value of Privacy.
+func (s *TeamsCreateReq) GetPrivacy() OptTeamsCreateReqPrivacy {
+	return s.Privacy
+}
+
+// GetNotificationSetting returns the value of NotificationSetting.
+func (s *TeamsCreateReq) GetNotificationSetting() OptTeamsCreateReqNotificationSetting {
+	return s.NotificationSetting
+}
+
+// GetPermission returns the value of Permission.
+func (s *TeamsCreateReq) GetPermission() OptTeamsCreateReqPermission {
+	return s.Permission
+}
+
+// GetParentTeamID returns the value of ParentTeamID.
+func (s *TeamsCreateReq) GetParentTeamID() OptInt {
+	return s.ParentTeamID
+}
+
+// GetParentTeamSlug returns the value of ParentTeamSlug.
+func (s *TeamsCreateReq) GetParentTeamSlug() OptString {
+	return s.ParentTeamSlug
+}
+
+// SetName sets the value of Name.
+func (s *TeamsCreateReq) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *TeamsCreateReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetMaintainers sets the value of Maintainers.
+func (s *TeamsCreateReq) SetMaintainers(val []string) {
+	s.Maintainers = val
+}
+
+// SetRepoNames sets the value of RepoNames.
+func (s *TeamsCreateReq) SetRepoNames(val []string) {
+	s.RepoNames = val
+}
+
+// SetPrivacy sets the value of Privacy.
+func (s *TeamsCreateReq) SetPrivacy(val OptTeamsCreateReqPrivacy) {
+	s.Privacy = val
+}
+
+// SetNotificationSetting sets the value of NotificationSetting.
+func (s *TeamsCreateReq) SetNotificationSetting(val OptTeamsCreateReqNotificationSetting) {
+	s.NotificationSetting = val
+}
+
+// SetPermission sets the value of Permission.
+func (s *TeamsCreateReq) SetPermission(val OptTeamsCreateReqPermission) {
+	s.Permission = val
+}
+
+// SetParentTeamID sets the value of ParentTeamID.
+func (s *TeamsCreateReq) SetParentTeamID(val OptInt) {
+	s.ParentTeamID = val
+}
+
+// SetParentTeamSlug sets the value of ParentTeamSlug.
+func (s *TeamsCreateReq) SetParentTeamSlug(val OptString) {
+	s.ParentTeamSlug = val
+}
+
+// The notification setting the team has chosen. The options are:
+//
+//   - `notifications_enabled` - team members receive notifications when the team is @mentioned.
+//   - `notifications_disabled` - no one receives notifications. Default: `notifications_enabled`
+type TeamsCreateReqNotificationSetting string
+
+const (
+	TeamsCreateReqNotificationSettingNotificationsEnabled  TeamsCreateReqNotificationSetting = "notifications_enabled"
+	TeamsCreateReqNotificationSettingNotificationsDisabled TeamsCreateReqNotificationSetting = "notifications_disabled"
+)
+
+// AllValues returns all TeamsCreateReqNotificationSetting values.
+func (TeamsCreateReqNotificationSetting) AllValues() []TeamsCreateReqNotificationSetting {
+	return []TeamsCreateReqNotificationSetting{
+		TeamsCreateReqNotificationSettingNotificationsEnabled,
+		TeamsCreateReqNotificationSettingNotificationsDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamsCreateReqNotificationSetting) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamsCreateReqNotificationSettingNotificationsEnabled:
+		return []byte(s), nil
+	case TeamsCreateReqNotificationSettingNotificationsDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamsCreateReqNotificationSetting) UnmarshalText(data []byte) error {
+	switch TeamsCreateReqNotificationSetting(data) {
+	case TeamsCreateReqNotificationSettingNotificationsEnabled:
+		*s = TeamsCreateReqNotificationSettingNotificationsEnabled
+		return nil
+	case TeamsCreateReqNotificationSettingNotificationsDisabled:
+		*s = TeamsCreateReqNotificationSettingNotificationsDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Closing down notice. The permission that new repositories will be added to the team with when none
+// is specified.
+type TeamsCreateReqPermission string
+
+const (
+	TeamsCreateReqPermissionPull TeamsCreateReqPermission = "pull"
+	TeamsCreateReqPermissionPush TeamsCreateReqPermission = "push"
+)
+
+// AllValues returns all TeamsCreateReqPermission values.
+func (TeamsCreateReqPermission) AllValues() []TeamsCreateReqPermission {
+	return []TeamsCreateReqPermission{
+		TeamsCreateReqPermissionPull,
+		TeamsCreateReqPermissionPush,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamsCreateReqPermission) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamsCreateReqPermissionPull:
+		return []byte(s), nil
+	case TeamsCreateReqPermissionPush:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamsCreateReqPermission) UnmarshalText(data []byte) error {
+	switch TeamsCreateReqPermission(data) {
+	case TeamsCreateReqPermissionPull:
+		*s = TeamsCreateReqPermissionPull
+		return nil
+	case TeamsCreateReqPermissionPush:
+		*s = TeamsCreateReqPermissionPush
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of privacy this team should have. The options are: For a non-nested team:
+//
+//   - `secret` - only visible to organization owners and members of this team.
+//   - `closed` - visible to all members of this organization. Default: `secret` For a parent or child
+//     team:
+//   - `closed` - visible to all members of this organization. Default for child team: `closed`
+type TeamsCreateReqPrivacy string
+
+const (
+	TeamsCreateReqPrivacySecret TeamsCreateReqPrivacy = "secret"
+	TeamsCreateReqPrivacyClosed TeamsCreateReqPrivacy = "closed"
+)
+
+// AllValues returns all TeamsCreateReqPrivacy values.
+func (TeamsCreateReqPrivacy) AllValues() []TeamsCreateReqPrivacy {
+	return []TeamsCreateReqPrivacy{
+		TeamsCreateReqPrivacySecret,
+		TeamsCreateReqPrivacyClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamsCreateReqPrivacy) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamsCreateReqPrivacySecret:
+		return []byte(s), nil
+	case TeamsCreateReqPrivacyClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamsCreateReqPrivacy) UnmarshalText(data []byte) error {
+	switch TeamsCreateReqPrivacy(data) {
+	case TeamsCreateReqPrivacySecret:
+		*s = TeamsCreateReqPrivacySecret
+		return nil
+	case TeamsCreateReqPrivacyClosed:
+		*s = TeamsCreateReqPrivacyClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// TeamsDeleteInOrgNoContent is response for TeamsDeleteInOrg operation.
+type TeamsDeleteInOrgNoContent struct{}
+
+func (*TeamsDeleteInOrgNoContent) teamsDeleteInOrgRes() {}
 
 // TeamsGetMembershipForUserInOrgNotFound is response for TeamsGetMembershipForUserInOrg operation.
 type TeamsGetMembershipForUserInOrgNotFound struct{}
@@ -40387,6 +41201,277 @@ func (s *TeamsListReposInOrgOKHeaders) SetLink(val OptString) {
 // SetResponse sets the value of Response.
 func (s *TeamsListReposInOrgOKHeaders) SetResponse(val []MinimalRepository) {
 	s.Response = val
+}
+
+// TeamsRemoveMembershipForUserInOrgForbidden is response for TeamsRemoveMembershipForUserInOrg operation.
+type TeamsRemoveMembershipForUserInOrgForbidden struct{}
+
+func (*TeamsRemoveMembershipForUserInOrgForbidden) teamsRemoveMembershipForUserInOrgRes() {}
+
+// TeamsRemoveMembershipForUserInOrgNoContent is response for TeamsRemoveMembershipForUserInOrg operation.
+type TeamsRemoveMembershipForUserInOrgNoContent struct{}
+
+func (*TeamsRemoveMembershipForUserInOrgNoContent) teamsRemoveMembershipForUserInOrgRes() {}
+
+// TeamsRemoveRepoInOrgNoContent is response for TeamsRemoveRepoInOrg operation.
+type TeamsRemoveRepoInOrgNoContent struct{}
+
+type TeamsUpdateInOrgCreated TeamFull
+
+func (*TeamsUpdateInOrgCreated) teamsUpdateInOrgRes() {}
+
+type TeamsUpdateInOrgForbidden BasicError
+
+func (*TeamsUpdateInOrgForbidden) teamsUpdateInOrgRes() {}
+
+type TeamsUpdateInOrgNotFound BasicError
+
+func (*TeamsUpdateInOrgNotFound) teamsUpdateInOrgRes() {}
+
+type TeamsUpdateInOrgOK TeamFull
+
+func (*TeamsUpdateInOrgOK) teamsUpdateInOrgRes() {}
+
+type TeamsUpdateInOrgReq struct {
+	// The name of the team.
+	Name OptString `json:"name"`
+	// The description of the team.
+	Description OptString `json:"description"`
+	// The level of privacy this team should have. Editing teams without specifying this parameter leaves
+	// `privacy` intact. When a team is nested, the `privacy` for parent teams cannot be `secret`. The
+	// options are: For a non-nested team:
+	//
+	//  - `secret` - only visible to organization owners and members of this team.
+	//  - `closed` - visible to all members of this organization. For a parent or child team:
+	//  - `closed` - visible to all members of this organization.
+	Privacy OptTeamsUpdateInOrgReqPrivacy `json:"privacy"`
+	// The notification setting the team has chosen. Editing teams without specifying this parameter leaves
+	// `notification_setting` intact. The options are:
+	//
+	//  - `notifications_enabled` - team members receive notifications when the team is @mentioned.
+	//  - `notifications_disabled` - no one receives notifications.
+	NotificationSetting OptTeamsUpdateInOrgReqNotificationSetting `json:"notification_setting"`
+	// Closing down notice. The permission that new repositories will be added to the team with when none
+	// is specified.
+	Permission OptTeamsUpdateInOrgReqPermission `json:"permission"`
+	// The ID of a team to set as the parent team.
+	ParentTeamID OptNilInt `json:"parent_team_id"`
+	// The slug of a team to set as the parent team. Ignored when `parent_team_id` is also provided.
+	ParentTeamSlug OptNilString `json:"parent_team_slug"`
+}
+
+// GetName returns the value of Name.
+func (s *TeamsUpdateInOrgReq) GetName() OptString {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *TeamsUpdateInOrgReq) GetDescription() OptString {
+	return s.Description
+}
+
+// GetPrivacy returns the value of Privacy.
+func (s *TeamsUpdateInOrgReq) GetPrivacy() OptTeamsUpdateInOrgReqPrivacy {
+	return s.Privacy
+}
+
+// GetNotificationSetting returns the value of NotificationSetting.
+func (s *TeamsUpdateInOrgReq) GetNotificationSetting() OptTeamsUpdateInOrgReqNotificationSetting {
+	return s.NotificationSetting
+}
+
+// GetPermission returns the value of Permission.
+func (s *TeamsUpdateInOrgReq) GetPermission() OptTeamsUpdateInOrgReqPermission {
+	return s.Permission
+}
+
+// GetParentTeamID returns the value of ParentTeamID.
+func (s *TeamsUpdateInOrgReq) GetParentTeamID() OptNilInt {
+	return s.ParentTeamID
+}
+
+// GetParentTeamSlug returns the value of ParentTeamSlug.
+func (s *TeamsUpdateInOrgReq) GetParentTeamSlug() OptNilString {
+	return s.ParentTeamSlug
+}
+
+// SetName sets the value of Name.
+func (s *TeamsUpdateInOrgReq) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *TeamsUpdateInOrgReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetPrivacy sets the value of Privacy.
+func (s *TeamsUpdateInOrgReq) SetPrivacy(val OptTeamsUpdateInOrgReqPrivacy) {
+	s.Privacy = val
+}
+
+// SetNotificationSetting sets the value of NotificationSetting.
+func (s *TeamsUpdateInOrgReq) SetNotificationSetting(val OptTeamsUpdateInOrgReqNotificationSetting) {
+	s.NotificationSetting = val
+}
+
+// SetPermission sets the value of Permission.
+func (s *TeamsUpdateInOrgReq) SetPermission(val OptTeamsUpdateInOrgReqPermission) {
+	s.Permission = val
+}
+
+// SetParentTeamID sets the value of ParentTeamID.
+func (s *TeamsUpdateInOrgReq) SetParentTeamID(val OptNilInt) {
+	s.ParentTeamID = val
+}
+
+// SetParentTeamSlug sets the value of ParentTeamSlug.
+func (s *TeamsUpdateInOrgReq) SetParentTeamSlug(val OptNilString) {
+	s.ParentTeamSlug = val
+}
+
+// The notification setting the team has chosen. Editing teams without specifying this parameter leaves
+// `notification_setting` intact. The options are:
+//
+//   - `notifications_enabled` - team members receive notifications when the team is @mentioned.
+//   - `notifications_disabled` - no one receives notifications.
+type TeamsUpdateInOrgReqNotificationSetting string
+
+const (
+	TeamsUpdateInOrgReqNotificationSettingNotificationsEnabled  TeamsUpdateInOrgReqNotificationSetting = "notifications_enabled"
+	TeamsUpdateInOrgReqNotificationSettingNotificationsDisabled TeamsUpdateInOrgReqNotificationSetting = "notifications_disabled"
+)
+
+// AllValues returns all TeamsUpdateInOrgReqNotificationSetting values.
+func (TeamsUpdateInOrgReqNotificationSetting) AllValues() []TeamsUpdateInOrgReqNotificationSetting {
+	return []TeamsUpdateInOrgReqNotificationSetting{
+		TeamsUpdateInOrgReqNotificationSettingNotificationsEnabled,
+		TeamsUpdateInOrgReqNotificationSettingNotificationsDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamsUpdateInOrgReqNotificationSetting) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamsUpdateInOrgReqNotificationSettingNotificationsEnabled:
+		return []byte(s), nil
+	case TeamsUpdateInOrgReqNotificationSettingNotificationsDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamsUpdateInOrgReqNotificationSetting) UnmarshalText(data []byte) error {
+	switch TeamsUpdateInOrgReqNotificationSetting(data) {
+	case TeamsUpdateInOrgReqNotificationSettingNotificationsEnabled:
+		*s = TeamsUpdateInOrgReqNotificationSettingNotificationsEnabled
+		return nil
+	case TeamsUpdateInOrgReqNotificationSettingNotificationsDisabled:
+		*s = TeamsUpdateInOrgReqNotificationSettingNotificationsDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Closing down notice. The permission that new repositories will be added to the team with when none
+// is specified.
+type TeamsUpdateInOrgReqPermission string
+
+const (
+	TeamsUpdateInOrgReqPermissionPull  TeamsUpdateInOrgReqPermission = "pull"
+	TeamsUpdateInOrgReqPermissionPush  TeamsUpdateInOrgReqPermission = "push"
+	TeamsUpdateInOrgReqPermissionAdmin TeamsUpdateInOrgReqPermission = "admin"
+)
+
+// AllValues returns all TeamsUpdateInOrgReqPermission values.
+func (TeamsUpdateInOrgReqPermission) AllValues() []TeamsUpdateInOrgReqPermission {
+	return []TeamsUpdateInOrgReqPermission{
+		TeamsUpdateInOrgReqPermissionPull,
+		TeamsUpdateInOrgReqPermissionPush,
+		TeamsUpdateInOrgReqPermissionAdmin,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamsUpdateInOrgReqPermission) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamsUpdateInOrgReqPermissionPull:
+		return []byte(s), nil
+	case TeamsUpdateInOrgReqPermissionPush:
+		return []byte(s), nil
+	case TeamsUpdateInOrgReqPermissionAdmin:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamsUpdateInOrgReqPermission) UnmarshalText(data []byte) error {
+	switch TeamsUpdateInOrgReqPermission(data) {
+	case TeamsUpdateInOrgReqPermissionPull:
+		*s = TeamsUpdateInOrgReqPermissionPull
+		return nil
+	case TeamsUpdateInOrgReqPermissionPush:
+		*s = TeamsUpdateInOrgReqPermissionPush
+		return nil
+	case TeamsUpdateInOrgReqPermissionAdmin:
+		*s = TeamsUpdateInOrgReqPermissionAdmin
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The level of privacy this team should have. Editing teams without specifying this parameter leaves
+// `privacy` intact. When a team is nested, the `privacy` for parent teams cannot be `secret`. The
+// options are: For a non-nested team:
+//
+//   - `secret` - only visible to organization owners and members of this team.
+//   - `closed` - visible to all members of this organization. For a parent or child team:
+//   - `closed` - visible to all members of this organization.
+type TeamsUpdateInOrgReqPrivacy string
+
+const (
+	TeamsUpdateInOrgReqPrivacySecret TeamsUpdateInOrgReqPrivacy = "secret"
+	TeamsUpdateInOrgReqPrivacyClosed TeamsUpdateInOrgReqPrivacy = "closed"
+)
+
+// AllValues returns all TeamsUpdateInOrgReqPrivacy values.
+func (TeamsUpdateInOrgReqPrivacy) AllValues() []TeamsUpdateInOrgReqPrivacy {
+	return []TeamsUpdateInOrgReqPrivacy{
+		TeamsUpdateInOrgReqPrivacySecret,
+		TeamsUpdateInOrgReqPrivacyClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s TeamsUpdateInOrgReqPrivacy) MarshalText() ([]byte, error) {
+	switch s {
+	case TeamsUpdateInOrgReqPrivacySecret:
+		return []byte(s), nil
+	case TeamsUpdateInOrgReqPrivacyClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *TeamsUpdateInOrgReqPrivacy) UnmarshalText(data []byte) error {
+	switch TeamsUpdateInOrgReqPrivacy(data) {
+	case TeamsUpdateInOrgReqPrivacySecret:
+		*s = TeamsUpdateInOrgReqPrivacySecret
+		return nil
+	case TeamsUpdateInOrgReqPrivacyClosed:
+		*s = TeamsUpdateInOrgReqPrivacyClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // A topic aggregates entities that are related to a subject.
@@ -41486,6 +42571,8 @@ func (*ValidationError) reposRemoveCollaboratorRes()                  {}
 func (*ValidationError) reposUpdateRes()                              {}
 func (*ValidationError) searchReposRes()                              {}
 func (*ValidationError) searchUsersRes()                              {}
+func (*ValidationError) teamsCreateRes()                              {}
+func (*ValidationError) teamsUpdateInOrgRes()                         {}
 func (*ValidationError) usersBlockRes()                               {}
 func (*ValidationError) usersGetContextForUserRes()                   {}
 

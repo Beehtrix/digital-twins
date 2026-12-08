@@ -144,3 +144,59 @@ func TestTeamGrantIsNotDirect(t *testing.T) {
 		t.Errorf("the creator with a team's read: %s (%v), direct %s; want admin, directly", got, err, st.Direct)
 	}
 }
+
+// TestTeamWritesProject (card 077): a new team's maintainers and
+// repositories, its review assignment read back (off with the defaults until
+// set), several teams given a repository, and a team membership that is an
+// invitation.
+func TestTeamWritesProject(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base() // alice owns acme, bob is a member, carol isn't
+	rd := orgproj.NewReader(w.proj)
+	w.do("alice", orgdomain.TeamCreated{Org: "acme", Name: "Core", Privacy: orgdomain.TeamClosed, Maintainers: []string{"bob", "alice"}, Repos: []string{"acme/api"}})
+	core, err := rd.Team(ctx, "alice", "acme", "core")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if core.MembersCount != 2 || core.ReposCount != 1 {
+		t.Errorf("core's counts: %d members, %d repositories; want 2 and 1", core.MembersCount, core.ReposCount)
+	}
+	if want := (orgproj.TeamReview{Algorithm: orgdomain.TeamReviewRoundRobin, MemberCount: 1, NotifyTeam: true}); core.Review != want {
+		t.Errorf("review before any set: %+v, want %+v", core.Review, want)
+	}
+	if _, role, err := rd.TeamMembershipOf(ctx, core, "bob"); err != nil || role != orgdomain.TeamMaintainer {
+		t.Errorf("bob in core: %s, %v; want maintainer", role, err)
+	}
+	if p, err := rd.TeamRepoPermission(ctx, "alice", core, "acme/api"); err != nil || p != orgdomain.Read {
+		t.Errorf("core on acme/api: %s, %v; want read", p, err)
+	}
+	w.do("bob", orgdomain.TeamReviewAssignmentChanged{Org: "acme", Team: "core", Enabled: true, Algorithm: orgdomain.TeamReviewLoadBalance, MemberCount: new(3), NotifyTeam: new(false), Excluded: []string{"alice"}})
+	if core, err = rd.Team(ctx, "alice", "acme", "core"); err != nil {
+		t.Fatal(err)
+	}
+	if want := (orgproj.TeamReview{Enabled: true, Algorithm: orgdomain.TeamReviewLoadBalance, MemberCount: 3}); core.Review != want {
+		t.Errorf("review once set: %+v, want %+v", core.Review, want)
+	}
+	w.do("alice", orgdomain.TeamCreated{Org: "acme", Name: "Other", Privacy: orgdomain.TeamClosed})
+	w.do("alice", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core", "other"}, Repo: "acme/api", Permission: orgdomain.Write})
+	if p, err := rd.TeamRepoPermission(ctx, "alice", core, "acme/api"); err != nil || p != orgdomain.Write {
+		t.Errorf("core on acme/api after the grant: %s, %v; want write", p, err)
+	}
+	w.do("alice", orgdomain.MemberInvited{Org: "acme", Invitee: "carol", Role: orgdomain.RoleMember, Teams: []string{"other"}})
+	carol, err := rd.User(ctx, "carol")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := rd.Team(ctx, "alice", "acme", "other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := rd.TeamInvitationTo(ctx, other, carol.ID); err != nil || !ok {
+		t.Errorf("carol's invitation with other: %t, %v; want it", ok, err)
+	}
+	if _, ok, err := rd.TeamInvitationTo(ctx, core, carol.ID); err != nil || ok {
+		t.Errorf("carol's invitation with core: %t, %v; want none", ok, err)
+	}
+}

@@ -180,3 +180,13 @@ orgs/set-public-membership-for-authenticated-user
 orgs/remove-public-membership-for-authenticated-user
 orgs/remove-outside-collaborator
 orgs/convert-member-to-outside-collaborator
+
+# Team writes (card 077): a team made, changed and deleted, its members and
+# its repositories
+teams/create
+teams/update-in-org
+teams/delete-in-org
+teams/add-or-update-membership-for-user-in-org
+teams/remove-membership-for-user-in-org
+teams/add-or-update-repo-permissions-in-org
+teams/remove-repo-in-org

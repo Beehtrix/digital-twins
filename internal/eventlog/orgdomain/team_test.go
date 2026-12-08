@@ -156,3 +156,46 @@ func TestTeamAdminFollowsOrgSettings(t *testing.T) {
 		t.Errorf("the deleted repository's team grant: %v, want it gone", err)
 	}
 }
+
+// TestTeamWriteRules (card 077): a new team's maintainers and repositories,
+// review assignment, and several teams given a repository at once.
+func TestTeamWriteRules(t *testing.T) {
+	t.Parallel()
+
+	w := base(t) // alice owns acme, bob is a member, carol and dave aren't
+	w.do("alice", orgdomain.TeamCreated{Org: "acme", Name: "Core", Privacy: orgdomain.TeamClosed, Maintainers: []string{"bob"}, Repos: []string{"acme/api"}})
+	if p, _ := w.org.Permission("bob", "acme/api"); p != orgdomain.Read {
+		t.Errorf("bob through core: %s, want read", p)
+	}
+	w.do("bob", orgdomain.TeamChanged{Org: "acme", Team: "core", Description: new("bob maintains it")})
+	w.do("alice", orgdomain.TeamCreated{Org: "acme", Name: "Other", Privacy: orgdomain.TeamClosed})
+	w.do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "tools", Visibility: orgdomain.Public})
+	for _, c := range []struct {
+		name  string
+		actor string
+		p     eventlog.Payload
+		want  error
+	}{
+		{"a maintainer who isn't a member", "alice", orgdomain.TeamCreated{Org: "acme", Name: "X", Maintainers: []string{"carol"}}, eventlog.ErrReference},
+		{"another account's repository", "alice", orgdomain.TeamCreated{Org: "acme", Name: "X", Repos: []string{"dave/tools"}}, eventlog.ErrInvalid},
+		{"a member gives a repository they don't administer", "bob", orgdomain.TeamCreated{Org: "acme", Name: "X", Repos: []string{"acme/web"}}, eventlog.ErrNotAllowed},
+		{"review by a member who isn't the maintainer", "bob", orgdomain.TeamReviewAssignmentChanged{Org: "acme", Team: "other", Enabled: true}, eventlog.ErrNotAllowed},
+		{"review of no members", "alice", orgdomain.TeamReviewAssignmentChanged{Org: "acme", Team: "core", Enabled: true, MemberCount: new(0)}, eventlog.ErrInvalid},
+		{"a bad algorithm", "alice", orgdomain.TeamReviewAssignmentChanged{Org: "acme", Team: "core", Enabled: true, Algorithm: "random"}, eventlog.ErrInvalid},
+		{"excluding a non-member", "alice", orgdomain.TeamReviewAssignmentChanged{Org: "acme", Team: "core", Enabled: true, Excluded: []string{"carol"}}, eventlog.ErrReference},
+		{"no teams", "alice", orgdomain.TeamsRepoGranted{Org: "acme", Repo: "acme/web", Permission: orgdomain.Write}, eventlog.ErrInvalid},
+		{"a team twice", "alice", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core", "Core"}, Repo: "acme/web", Permission: orgdomain.Write}, eventlog.ErrInvalid},
+		{"eleven teams", "alice", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"}, Repo: "acme/web", Permission: orgdomain.Write}, eventlog.ErrInvalid},
+		{"a team bob doesn't maintain", "bob", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core", "other"}, Repo: "acme/api", Permission: orgdomain.Write}, eventlog.ErrNotAllowed},
+		{"a repository bob doesn't administer", "bob", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core"}, Repo: "acme/web", Permission: orgdomain.Write}, eventlog.ErrNotAllowed},
+	} {
+		if err := w.try(c.actor, c.p); !errors.Is(err, c.want) {
+			t.Errorf("%s: %v, want %v", c.name, err, c.want)
+		}
+	}
+	w.do("alice", orgdomain.TeamReviewAssignmentChanged{Org: "acme", Team: "core", Enabled: true, Excluded: []string{"bob"}})
+	w.do("alice", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core", "other"}, Repo: "acme/api", Permission: orgdomain.Maintain})
+	if p, _ := w.org.Permission("bob", "acme/api"); p != orgdomain.Maintain {
+		t.Errorf("bob after both teams got maintain: %s, want maintain", p)
+	}
+}

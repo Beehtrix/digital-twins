@@ -20,6 +20,12 @@ const (
 	TypeTeamMemberRemoved eventlog.Type = "team_member_removed"
 	TypeTeamRepoAdded     eventlog.Type = "team_repo_added"
 	TypeTeamRepoRemoved   eventlog.Type = "team_repo_removed"
+	// TypeTeamReviewAssignmentChanged is a team's review assignment
+	// settings (card 077).
+	TypeTeamReviewAssignmentChanged eventlog.Type = "team_review_assignment_changed"
+	// TypeTeamsRepoGranted is several teams given a repository at once
+	// (card 077, GraphQL's updateTeamsRepository).
+	TypeTeamsRepoGranted eventlog.Type = "teams_repo_granted"
 )
 
 // TeamPrivacy is who can see a team: every member of its organisation
@@ -199,6 +205,12 @@ func (d *Domain) checkTeamName(orgLogin, name string, self *team) error {
 // notification setting to enabled (believed, from teams/create's
 // description; the capture asked for closed and got notifications enabled).
 // A secret team can't have a parent (the same description).
+//
+// Maintainers are made maintainers beside the creator, each an active member
+// of the organisation, and Repos, repositories of the organisation, are given
+// to the team at read (card 077: teams/create's maintainers and repo_names,
+// at its permission's default "pull"; an actor who isn't an owner needs
+// admin on each, as TeamRepoAdded's).
 type TeamCreated struct {
 	Org                 string            `json:"org"`
 	Name                string            `json:"name"`
@@ -206,7 +218,9 @@ type TeamCreated struct {
 	Privacy             TeamPrivacy       `json:"privacy,omitempty"`
 	NotificationSetting TeamNotifications `json:"notification_setting,omitempty"`
 	// Parent is the slug of the parent team, empty for none.
-	Parent string `json:"parent,omitempty"`
+	Parent      string   `json:"parent,omitempty"`
+	Maintainers []string `json:"maintainers,omitempty"`
+	Repos       []string `json:"repos,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -250,6 +264,9 @@ func (p TeamCreated) check(d *Domain, ev eventlog.Event) error {
 	if !p.NotificationSetting.valid() {
 		return fmt.Errorf("%w: notification setting %q", eventlog.ErrInvalid, p.NotificationSetting)
 	}
+	if err := d.checkNewTeamGrants(o, p, ev); err != nil {
+		return err
+	}
 	if p.Parent == "" {
 		return nil
 	}
@@ -275,7 +292,35 @@ func (p TeamCreated) apply(d *Domain, ev eventlog.Event) {
 	if p.Parent != "" {
 		t.parent = d.teams[teamKey(p.Org, p.Parent)]
 	}
+	for _, m := range p.Maintainers {
+		t.members[fold(m)] = TeamMaintainer
+	}
+	for _, name := range p.Repos {
+		t.repos[d.repos[fold(name)].id] = Read
+	}
 	d.teams[teamKey(p.Org, t.slug)] = t
+}
+
+// checkNewTeamGrants refuses a new team's maintainer who isn't an active
+// member of the organisation, and a repository that isn't the
+// organisation's or, for an actor who isn't an owner, one they don't
+// administer.
+func (d *Domain) checkNewTeamGrants(o *org, p TeamCreated, ev eventlog.Event) error {
+	for _, m := range p.Maintainers {
+		if _, err := o.activeMember(m); err != nil {
+			return err
+		}
+	}
+	for _, name := range p.Repos {
+		r, err := d.teamRepo(o, name)
+		if err != nil {
+			return err
+		}
+		if !o.isOwner(ev.Actor) && !d.acting(ev, r).AtLeast(Admin) {
+			return fmt.Errorf("%w: %q is not an admin of %s", eventlog.ErrNotAllowed, ev.Actor, r.fullName())
+		}
+	}
+	return nil
 }
 
 // TeamChanged is an owner or the team's maintainer editing it. Only the set

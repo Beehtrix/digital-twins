@@ -313,8 +313,20 @@ type SearchUsersRes interface {
 	searchUsersRes()
 }
 
+type TeamsAddOrUpdateMembershipForUserInOrgRes interface {
+	teamsAddOrUpdateMembershipForUserInOrgRes()
+}
+
 type TeamsCheckPermissionsForRepoInOrgRes interface {
 	teamsCheckPermissionsForRepoInOrgRes()
+}
+
+type TeamsCreateRes interface {
+	teamsCreateRes()
+}
+
+type TeamsDeleteInOrgRes interface {
+	teamsDeleteInOrgRes()
 }
 
 type TeamsGetByNameRes interface {
@@ -335,6 +347,14 @@ type TeamsListPendingInvitationsInOrgRes interface {
 
 type TeamsListRes interface {
 	teamsListRes()
+}
+
+type TeamsRemoveMembershipForUserInOrgRes interface {
+	teamsRemoveMembershipForUserInOrgRes()
+}
+
+type TeamsUpdateInOrgRes interface {
+	teamsUpdateInOrgRes()
 }
 
 type UsersBlockRes interface {

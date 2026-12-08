@@ -16,11 +16,12 @@ func dec3(minute, second int) time.Time {
 // earlier runs of the script (sandbox-a #12 to #14, 12:07 to 12:10, each
 // opened and closed by alpha with its branch deleted) used the numbers #15
 // follows, so they are told as well, without their review requests, which
-// nothing reads. The team the script made (admin, with read on sandbox-a),
-// requested as a reviewer next to bravo, has no event: the twin has no team
-// writes (card 077) and no team review requests (backlog teams-domain).
-// The effect, a reviewer of type Team and the requested_reviewers list's
-// teams, is declared.
+// nothing reads. The team the script made (admin, with read on sandbox-a)
+// has no act: its create, permission and delete are the replay's own
+// writes (card 077). Its request as a reviewer next to bravo has no event,
+// as the twin has no team review requests (milestone 4); the effect, a
+// reviewer of type Team and the requested_reviewers list's teams, is
+// declared.
 func graphqlShape() []act {
 	var acts []act
 	run := func(stamp string, number int, push, opened, closed time.Time, requested time.Time) {

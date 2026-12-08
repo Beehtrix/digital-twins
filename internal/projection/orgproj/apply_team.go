@@ -3,10 +3,12 @@ package orgproj
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 )
 
 // teamHandlers are the module's handlers of the team events.
@@ -19,6 +21,9 @@ func teamHandlers() map[eventlog.Type]handler {
 		orgdomain.TypeTeamMemberRemoved: handle(applyTeamMemberRemoved),
 		orgdomain.TypeTeamRepoAdded:     handle(applyTeamRepoAdded),
 		orgdomain.TypeTeamRepoRemoved:   handle(applyTeamRepoRemoved),
+		// Card 077.
+		orgdomain.TypeTeamReviewAssignmentChanged: handle(applyTeamReviewAssignmentChanged),
+		orgdomain.TypeTeamsRepoGranted:            handle(applyTeamsRepoGranted),
 	}
 }
 
@@ -51,9 +56,23 @@ func applyTeamCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgd
 		string(p.Privacy), string(p.NotificationSetting), parent, ts(ev), ts(ev)); err != nil {
 		return err
 	}
-	// The creator is the team's maintainer (orgdomain.TeamCreated).
-	return execOne(ctx, tx, `INSERT INTO team_members (team_id, org_id, user_id, role)
-		VALUES (?, `+orgID+`, `+userID+`, 'maintainer')`, ids.Database(ev.Seq), key(p.Org), key(ev.Actor))
+	// The creator is the team's maintainer, and so is each of Maintainers;
+	// Repos are given at read (orgdomain.TeamCreated).
+	for _, m := range append([]string{ev.Actor}, p.Maintainers...) {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO team_members (team_id, org_id, user_id, role)
+			VALUES (?, `+orgID+`, `+userID+`, 'maintainer') ON CONFLICT (team_id, user_id) DO NOTHING`,
+			ids.Database(ev.Seq), key(p.Org), key(m)); err != nil {
+			return fmt.Errorf("%w: team maintainer %s: %w", projection.ErrDatabase, m, err)
+		}
+	}
+	for _, r := range p.Repos {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO team_repos (team_id, repo_id, permission)
+			VALUES (?, (SELECT id FROM repos WHERE full_name_key = ?), 'read')
+			ON CONFLICT (team_id, repo_id) DO NOTHING`, ids.Database(ev.Seq), key(r)); err != nil {
+			return fmt.Errorf("%w: team repository %s: %w", projection.ErrDatabase, r, err)
+		}
+	}
+	return nil
 }
 
 func applyTeamChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.TeamChanged) error {
@@ -126,4 +145,36 @@ func applyTeamRepoAdded(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p org
 func applyTeamRepoRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.TeamRepoRemoved) error {
 	return execOne(ctx, tx, `DELETE FROM team_repos WHERE team_id = `+teamID+` AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?)`,
 		key(p.Org), key(p.Team), key(p.Repo))
+}
+
+func applyTeamReviewAssignmentChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.TeamReviewAssignmentChanged) error {
+	id, err := findTeam(ctx, tx, p.Org, p.Team)
+	if err != nil {
+		return err
+	}
+	s := p.Settings()
+	if err := execOne(ctx, tx, `UPDATE teams SET review_enabled = ?, review_algorithm = ?, review_member_count = ?,
+		review_notify_team = ?, review_count_requested = ?, review_include_children = ?, review_remove_request = ?
+		WHERE id = ?`, s.Enabled, string(s.Algorithm), s.MemberCount, s.NotifyTeam, s.CountMembersAlreadyRequested,
+		s.IncludeChildTeamMembers, s.RemoveTeamRequest, id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM team_review_excluded WHERE team_id = ?`, id); err != nil {
+		return fmt.Errorf("%w: team review exclusions: %w", projection.ErrDatabase, err)
+	}
+	for _, login := range p.Excluded {
+		if err := execOne(ctx, tx, `INSERT INTO team_review_excluded (team_id, user_id) VALUES (?, `+userID+`)`, id, key(login)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func applyTeamsRepoGranted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.TeamsRepoGranted) error {
+	for _, slug := range p.Teams {
+		if err := applyTeamRepoAdded(ctx, tx, ev, orgdomain.TeamRepoAdded{Org: p.Org, Team: slug, Repo: p.Repo, Permission: p.Permission}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

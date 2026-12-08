@@ -1779,6 +1779,67 @@ func (UnimplementedHandler) SearchUsers(ctx context.Context, params SearchUsersP
 	return r, ht.ErrNotImplemented
 }
 
+// TeamsAddOrUpdateMembershipForUserInOrg implements teams/add-or-update-membership-for-user-in-org operation.
+//
+// Adds an organization member to a team. An authenticated organization owner or team maintainer can
+// add organization members to a team.
+//
+// Team synchronization is available for organizations using GitHub Enterprise Cloud. For more
+// information, see [GitHub's products] in the GitHub Help documentation.
+//
+//	[!NOTE] When you have team synchronization set up for a team with your organization's identity
+//	provider (IdP), you will see an error if you attempt to use the API for making changes to the
+//	team's membership. If you have access to manage group membership in your IdP, you can manage GitHub
+//	team membership through your identity provider, which automatically adds and removes team members
+//	in an organization. For more information, see
+//	"[Synchronizing teams between your identity provider and GitHub]."
+//
+// An organization owner can add someone who is not part of the team's organization to a team. When an
+// organization owner adds someone to a team who is not an organization member, this endpoint will send
+// an invitation to the person via email. This newly-created membership will be in the "pending" state
+// until the person accepts the invitation, at which point the membership will transition to the
+// "active" state and the user will be added as a member of the team.
+//
+// If the user is already a member of the team, this endpoint will update the role of the team member's
+// role. To update the membership of a team member, the authenticated user must be an organization
+// owner or a team maintainer.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`PUT /organizations/{org_id}/team/{team_id}/memberships/{username}`.
+//
+// PUT /orgs/{org}/teams/{team_slug}/memberships/{username}
+//
+// [GitHub's products]: https://docs.github.com/github/getting-started-with-github/githubs-products
+//
+// [Synchronizing teams between your identity provider and GitHub]: https://docs.github.com/articles/synchronizing-teams-between-your-identity-provider-and-github/
+func (UnimplementedHandler) TeamsAddOrUpdateMembershipForUserInOrg(ctx context.Context, req OptTeamsAddOrUpdateMembershipForUserInOrgReq, params TeamsAddOrUpdateMembershipForUserInOrgParams) (r TeamsAddOrUpdateMembershipForUserInOrgRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsAddOrUpdateRepoPermissionsInOrg implements teams/add-or-update-repo-permissions-in-org operation.
+//
+// To add a repository to a team or update the team's permission on a repository, the authenticated
+// user must have admin access to the repository, and must be able to see the team. The repository must
+// be owned by the organization, or a direct fork of a repository owned by the organization. You will
+// get a `422 Unprocessable Entity` status if you attempt to add a repository to a team that is not
+// owned by the organization. Note that, if you choose not to pass any parameters, you'll need to set
+// `Content-Length` to zero when calling out to this endpoint. For more information, see
+// "[HTTP method]."
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`PUT /organizations/{org_id}/team/{team_id}/repos/{owner}/{repo}`.
+//
+// For more information about the permission levels, see
+// "[Repository permission levels for an organization]".
+//
+// PUT /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
+//
+// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+// [Repository permission levels for an organization]: https://docs.github.com/github/setting-up-and-managing-organizations-and-teams/repository-permission-levels-for-an-organization#permission-levels-for-repositories-owned-by-an-organization
+func (UnimplementedHandler) TeamsAddOrUpdateRepoPermissionsInOrg(ctx context.Context, req OptTeamsAddOrUpdateRepoPermissionsInOrgReq, params TeamsAddOrUpdateRepoPermissionsInOrgParams) error {
+	return ht.ErrNotImplemented
+}
+
 // TeamsCheckPermissionsForRepoInOrg implements teams/check-permissions-for-repo-in-org operation.
 //
 // Checks whether a team has `admin`, `push`, `maintain`, `triage`, or `pull` permission for a
@@ -1802,6 +1863,37 @@ func (UnimplementedHandler) SearchUsers(ctx context.Context, params SearchUsersP
 //
 // [media type]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types/
 func (UnimplementedHandler) TeamsCheckPermissionsForRepoInOrg(ctx context.Context, params TeamsCheckPermissionsForRepoInOrgParams) (r TeamsCheckPermissionsForRepoInOrgRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsCreate implements teams/create operation.
+//
+// To create a team, the authenticated user must be a member or owner of `{org}`. By default,
+// organization members can create teams. Organization owners can limit team creation to organization
+// owners. For more information, see "[Setting team creation permissions]."
+//
+// When you create a new team, you automatically become a team maintainer without explicitly adding
+// yourself to the optional array of `maintainers`. For more information, see "[About teams]".
+//
+// POST /orgs/{org}/teams
+//
+// [Setting team creation permissions]: https://docs.github.com/articles/setting-team-creation-permissions-in-your-organization
+// [About teams]: https://docs.github.com/github/setting-up-and-managing-organizations-and-teams/about-teams
+func (UnimplementedHandler) TeamsCreate(ctx context.Context, req *TeamsCreateReq, params TeamsCreateParams) (r TeamsCreateRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsDeleteInOrg implements teams/delete-in-org operation.
+//
+// To delete a team, the authenticated user must be an organization owner or team maintainer.
+//
+// If you are an organization owner, deleting a parent team will delete all of its child teams as well.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`DELETE /organizations/{org_id}/team/{team_id}`.
+//
+// DELETE /orgs/{org}/teams/{team_slug}
+func (UnimplementedHandler) TeamsDeleteInOrg(ctx context.Context, params TeamsDeleteInOrgParams) (r TeamsDeleteInOrgRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -1922,6 +2014,61 @@ func (UnimplementedHandler) TeamsListPendingInvitationsInOrg(ctx context.Context
 //
 // GET /orgs/{org}/teams/{team_slug}/repos
 func (UnimplementedHandler) TeamsListReposInOrg(ctx context.Context, params TeamsListReposInOrgParams) (r *TeamsListReposInOrgOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsRemoveMembershipForUserInOrg implements teams/remove-membership-for-user-in-org operation.
+//
+// To remove a membership between a user and a team, the authenticated user must have 'admin'
+// permissions to the team or be an owner of the organization that the team is associated with.
+// Removing team membership does not delete the user, it just removes their membership from the team.
+//
+// Team synchronization is available for organizations using GitHub Enterprise Cloud. For more
+// information, see [GitHub's products] in the GitHub Help documentation.
+//
+//	[!NOTE] When you have team synchronization set up for a team with your organization's identity
+//	provider (IdP), you will see an error if you attempt to use the API for making changes to the
+//	team's membership. If you have access to manage group membership in your IdP, you can manage GitHub
+//	team membership through your identity provider, which automatically adds and removes team members
+//	in an organization. For more information, see
+//	"[Synchronizing teams between your identity provider and GitHub]."
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`DELETE /organizations/{org_id}/team/{team_id}/memberships/{username}`.
+//
+// DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}
+//
+// [GitHub's products]: https://docs.github.com/github/getting-started-with-github/githubs-products
+//
+// [Synchronizing teams between your identity provider and GitHub]: https://docs.github.com/articles/synchronizing-teams-between-your-identity-provider-and-github/
+func (UnimplementedHandler) TeamsRemoveMembershipForUserInOrg(ctx context.Context, params TeamsRemoveMembershipForUserInOrgParams) (r TeamsRemoveMembershipForUserInOrgRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TeamsRemoveRepoInOrg implements teams/remove-repo-in-org operation.
+//
+// If the authenticated user is an organization owner or a team maintainer, they can remove any
+// repositories from the team. To remove a repository from a team as an organization member, the
+// authenticated user must have admin access to the repository and must be able to see the team. This
+// does not delete the repository, it just removes it from the team.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`DELETE /organizations/{org_id}/team/{team_id}/repos/{owner}/{repo}`.
+//
+// DELETE /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
+func (UnimplementedHandler) TeamsRemoveRepoInOrg(ctx context.Context, params TeamsRemoveRepoInOrgParams) error {
+	return ht.ErrNotImplemented
+}
+
+// TeamsUpdateInOrg implements teams/update-in-org operation.
+//
+// To edit a team, the authenticated user must either be an organization owner or a team maintainer.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`PATCH /organizations/{org_id}/team/{team_id}`.
+//
+// PATCH /orgs/{org}/teams/{team_slug}
+func (UnimplementedHandler) TeamsUpdateInOrg(ctx context.Context, req OptTeamsUpdateInOrgReq, params TeamsUpdateInOrgParams) (r TeamsUpdateInOrgRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

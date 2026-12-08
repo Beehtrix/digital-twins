@@ -189,3 +189,15 @@ orgs/convert-member-to-outside-collaborator    | admin:org, write:org           
 orgs/update-membership-for-authenticated-user  | admin:org, read:org, repo, user, write:org | -
 orgs/set-public-membership-for-authenticated-user | admin:org, write:org                  | -
 orgs/remove-public-membership-for-authenticated-user | admin:org, write:org               | -
+# Team writes (card 077): create and delete captured (graphql-shape 002 and
+# 070, the owner's 201 and 204), and the repository permission (003, its
+# 204). The edit is believed to be the delete's (the same path), and the
+# memberships and the repository removal the repository permission's (paths
+# under the team); no 404 was captured.
+teams/create                                   | admin:org, repo                          | -
+teams/update-in-org                            | admin:org, repo                          | -
+teams/delete-in-org                            | admin:org, repo                          | -
+teams/add-or-update-membership-for-user-in-org | admin:org, read:org, repo, user, write:org | -
+teams/remove-membership-for-user-in-org        | admin:org, read:org, repo, user, write:org | -
+teams/add-or-update-repo-permissions-in-org    | admin:org, read:org, repo, user, write:org | -
+teams/remove-repo-in-org                       | admin:org, read:org, repo, user, write:org | -

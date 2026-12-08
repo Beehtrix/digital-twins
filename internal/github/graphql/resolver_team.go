@@ -36,7 +36,7 @@ func teamModel(t orgproj.Team) *model.Team {
 	if t.Notifications == orgdomain.TeamNotificationsDisabled {
 		notifications = model.TeamNotificationSettingNotificationsDisabled
 	}
-	return &model.Team{
+	out := &model.Team{
 		ID: t.NodeID(), DatabaseID: intp(t.ID), Name: t.Name, Slug: t.Slug,
 		CombinedSlug: t.Org.Login + "/" + t.Slug, Description: t.Description,
 		Privacy: privacy, NotificationSetting: notifications,
@@ -48,7 +48,16 @@ func teamModel(t orgproj.Team) *model.Team {
 		RepositoriesResourcePath: path + "/repositories",
 		TeamsURL:                 webURL + strings.TrimPrefix(path, "/") + "/teams", TeamsResourcePath: path + "/teams",
 		ViewerCanAdminister: t.CanAdminister(),
+		// Card 077's review assignment: the algorithm and the count are
+		// null while it is off (believed: the schema has them nullable, and
+		// they mean nothing then).
+		ReviewRequestDelegationEnabled: t.Review.Enabled, ReviewRequestDelegationNotifyTeam: t.Review.NotifyTeam,
 	}
+	if t.Review.Enabled {
+		alg := model.TeamReviewAssignmentAlgorithm(strings.ToUpper(string(t.Review.Algorithm)))
+		out.ReviewRequestDelegationAlgorithm, out.ReviewRequestDelegationMemberCount = &alg, &t.Review.MemberCount
+	}
+	return out
 }
 
 // teamConnection is a page of teams.
@@ -289,16 +298,26 @@ func (tr teamResolver) Repositories(ctx context.Context, obj *model.Team, after,
 // teamNode resolves a team's node ID, [0, organisation, team]: a team the
 // viewer can't see, or whose organisation doesn't match, is not found.
 func (r *Resolver) teamNode(ctx context.Context, id string) (model.Node, error) {
+	t, err := r.teamByNode(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return teamModel(t), nil
+}
+
+// teamByNode is the team a T_ ID names, as the viewer sees it, or
+// node(id:)'s NOT_FOUND.
+func (r *Resolver) teamByNode(ctx context.Context, id string) (orgproj.Team, error) {
 	_, orgID, teamID, err := ids.ParseRepoNode(id)
 	if err != nil {
-		return nil, notFound("Could not resolve to a node with the global id of '%s'", id)
+		return orgproj.Team{}, notFound("Could not resolve to a node with the global id of '%s'", id)
 	}
 	t, err := r.reader.TeamByID(ctx, viewerOf(ctx), teamID)
 	if err == nil && t.Org.ID != orgID {
 		err = orgproj.ErrNotFound
 	}
 	if err != nil {
-		return nil, fail(err, "Could not resolve to a node with the global id of '"+id+"'.")
+		return orgproj.Team{}, fail(err, "Could not resolve to a node with the global id of '"+id+"'.")
 	}
-	return teamModel(t), nil
+	return t, nil
 }

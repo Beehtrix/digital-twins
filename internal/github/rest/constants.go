@@ -36,14 +36,14 @@ func accountSafe() []string {
 	return slices.Concat(orgSafe(), teamSafe(), prSafe(), faultSafe())
 }
 
-// teamSafe are the team events (card 070), reviewed for both groups: a team
+// teamSafe are the team events (cards 070 and 077), reviewed for both groups: a team
 // sets no account's profile fields, and no repository's stars, topics or
 // pages. Nor do they turn off an organisation's projects (team-organization's
 // has_organization_projects and has_repository_projects, rep_team.go).
 func teamSafe() []string {
 	return []string{
 		"team_created", "team_changed", "team_deleted", "team_member_added", "team_member_removed",
-		"team_repo_added", "team_repo_removed",
+		"team_repo_added", "team_repo_removed", "team_review_assignment_changed", "teams_repo_granted", // card 077
 	}
 }
 

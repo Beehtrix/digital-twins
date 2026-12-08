@@ -198,7 +198,7 @@ func repoOfPath(template, path string) (string, string, bool) {
 //     administration=write: the domain checks its role (orgdomain.BotLevel,
 //     admin with administration=write) as for anyone.
 //   - An organisation's (its settings, its blocks, a new repository in it,
-//     its invitations and members: card 076)
+//     its invitations and members: card 076; its teams: card 077)
 //     need rules for a bot the domain doesn't have: an owner's check, the
 //     creator's grant. Not implemented, with the permission.
 //   - A user's own (/user/... and an invitee's answer) refuse any
@@ -226,6 +226,13 @@ orgs/remove-membership-for-user                 unmodelled
 orgs/remove-member                              unmodelled
 orgs/remove-outside-collaborator                unmodelled
 orgs/convert-member-to-outside-collaborator     unmodelled
+teams/create                                    unmodelled
+teams/update-in-org                             unmodelled
+teams/delete-in-org                             unmodelled
+teams/add-or-update-membership-for-user-in-org  unmodelled
+teams/remove-membership-for-user-in-org         unmodelled
+teams/add-or-update-repo-permissions-in-org     unmodelled
+teams/remove-repo-in-org                        unmodelled
 repos/create-for-authenticated-user             refused
 repos/accept-invitation-for-authenticated-user  refused
 repos/decline-invitation-for-authenticated-user refused

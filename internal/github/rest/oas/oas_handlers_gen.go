@@ -10692,6 +10692,267 @@ func (s *Server) handleSearchUsersRequest(args [0]string, argsEscaped bool, w ht
 	}
 }
 
+// handleTeamsAddOrUpdateMembershipForUserInOrgRequest handles teams/add-or-update-membership-for-user-in-org operation.
+//
+// Adds an organization member to a team. An authenticated organization owner or team maintainer can
+// add organization members to a team.
+//
+// Team synchronization is available for organizations using GitHub Enterprise Cloud. For more
+// information, see [GitHub's products] in the GitHub Help documentation.
+//
+//	[!NOTE] When you have team synchronization set up for a team with your organization's identity
+//	provider (IdP), you will see an error if you attempt to use the API for making changes to the
+//	team's membership. If you have access to manage group membership in your IdP, you can manage GitHub
+//	team membership through your identity provider, which automatically adds and removes team members
+//	in an organization. For more information, see
+//	"[Synchronizing teams between your identity provider and GitHub]."
+//
+// An organization owner can add someone who is not part of the team's organization to a team. When an
+// organization owner adds someone to a team who is not an organization member, this endpoint will send
+// an invitation to the person via email. This newly-created membership will be in the "pending" state
+// until the person accepts the invitation, at which point the membership will transition to the
+// "active" state and the user will be added as a member of the team.
+//
+// If the user is already a member of the team, this endpoint will update the role of the team member's
+// role. To update the membership of a team member, the authenticated user must be an organization
+// owner or a team maintainer.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`PUT /organizations/{org_id}/team/{team_id}/memberships/{username}`.
+//
+// PUT /orgs/{org}/teams/{team_slug}/memberships/{username}
+//
+// [GitHub's products]: https://docs.github.com/github/getting-started-with-github/githubs-products
+//
+// [Synchronizing teams between your identity provider and GitHub]: https://docs.github.com/articles/synchronizing-teams-between-your-identity-provider-and-github/
+func (s *Server) handleTeamsAddOrUpdateMembershipForUserInOrgRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsAddOrUpdateMembershipForUserInOrgOperation,
+			ID:   "teams/add-or-update-membership-for-user-in-org",
+		}
+	)
+	params, err := decodeTeamsAddOrUpdateMembershipForUserInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeTeamsAddOrUpdateMembershipForUserInOrgRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response TeamsAddOrUpdateMembershipForUserInOrgRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsAddOrUpdateMembershipForUserInOrgOperation,
+			OperationSummary: "Add or update team membership for a user",
+			OperationID:      "teams/add-or-update-membership-for-user-in-org",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptTeamsAddOrUpdateMembershipForUserInOrgReq
+			Params   = TeamsAddOrUpdateMembershipForUserInOrgParams
+			Response = TeamsAddOrUpdateMembershipForUserInOrgRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsAddOrUpdateMembershipForUserInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsAddOrUpdateMembershipForUserInOrg(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsAddOrUpdateMembershipForUserInOrg(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsAddOrUpdateMembershipForUserInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsAddOrUpdateRepoPermissionsInOrgRequest handles teams/add-or-update-repo-permissions-in-org operation.
+//
+// To add a repository to a team or update the team's permission on a repository, the authenticated
+// user must have admin access to the repository, and must be able to see the team. The repository must
+// be owned by the organization, or a direct fork of a repository owned by the organization. You will
+// get a `422 Unprocessable Entity` status if you attempt to add a repository to a team that is not
+// owned by the organization. Note that, if you choose not to pass any parameters, you'll need to set
+// `Content-Length` to zero when calling out to this endpoint. For more information, see
+// "[HTTP method]."
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`PUT /organizations/{org_id}/team/{team_id}/repos/{owner}/{repo}`.
+//
+// For more information about the permission levels, see
+// "[Repository permission levels for an organization]".
+//
+// PUT /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
+//
+// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+// [Repository permission levels for an organization]: https://docs.github.com/github/setting-up-and-managing-organizations-and-teams/repository-permission-levels-for-an-organization#permission-levels-for-repositories-owned-by-an-organization
+func (s *Server) handleTeamsAddOrUpdateRepoPermissionsInOrgRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsAddOrUpdateRepoPermissionsInOrgOperation,
+			ID:   "teams/add-or-update-repo-permissions-in-org",
+		}
+	)
+	params, err := decodeTeamsAddOrUpdateRepoPermissionsInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeTeamsAddOrUpdateRepoPermissionsInOrgRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response *TeamsAddOrUpdateRepoPermissionsInOrgNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsAddOrUpdateRepoPermissionsInOrgOperation,
+			OperationSummary: "Add or update team repository permissions",
+			OperationID:      "teams/add-or-update-repo-permissions-in-org",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptTeamsAddOrUpdateRepoPermissionsInOrgReq
+			Params   = TeamsAddOrUpdateRepoPermissionsInOrgParams
+			Response = *TeamsAddOrUpdateRepoPermissionsInOrgNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsAddOrUpdateRepoPermissionsInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.TeamsAddOrUpdateRepoPermissionsInOrg(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.TeamsAddOrUpdateRepoPermissionsInOrg(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsAddOrUpdateRepoPermissionsInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleTeamsCheckPermissionsForRepoInOrgRequest handles teams/check-permissions-for-repo-in-org operation.
 //
 // Checks whether a team has `admin`, `push`, `maintain`, `triage`, or `pull` permission for a
@@ -10797,6 +11058,206 @@ func (s *Server) handleTeamsCheckPermissionsForRepoInOrgRequest(args [4]string, 
 	}
 
 	if err := encodeTeamsCheckPermissionsForRepoInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsCreateRequest handles teams/create operation.
+//
+// To create a team, the authenticated user must be a member or owner of `{org}`. By default,
+// organization members can create teams. Organization owners can limit team creation to organization
+// owners. For more information, see "[Setting team creation permissions]."
+//
+// When you create a new team, you automatically become a team maintainer without explicitly adding
+// yourself to the optional array of `maintainers`. For more information, see "[About teams]".
+//
+// POST /orgs/{org}/teams
+//
+// [Setting team creation permissions]: https://docs.github.com/articles/setting-team-creation-permissions-in-your-organization
+// [About teams]: https://docs.github.com/github/setting-up-and-managing-organizations-and-teams/about-teams
+func (s *Server) handleTeamsCreateRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsCreateOperation,
+			ID:   "teams/create",
+		}
+	)
+	params, err := decodeTeamsCreateParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeTeamsCreateRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response TeamsCreateRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsCreateOperation,
+			OperationSummary: "Create a team",
+			OperationID:      "teams/create",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *TeamsCreateReq
+			Params   = TeamsCreateParams
+			Response = TeamsCreateRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsCreateParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsCreate(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsCreate(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsCreateResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsDeleteInOrgRequest handles teams/delete-in-org operation.
+//
+// To delete a team, the authenticated user must be an organization owner or team maintainer.
+//
+// If you are an organization owner, deleting a parent team will delete all of its child teams as well.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`DELETE /organizations/{org_id}/team/{team_id}`.
+//
+// DELETE /orgs/{org}/teams/{team_slug}
+func (s *Server) handleTeamsDeleteInOrgRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsDeleteInOrgOperation,
+			ID:   "teams/delete-in-org",
+		}
+	)
+	params, err := decodeTeamsDeleteInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response TeamsDeleteInOrgRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsDeleteInOrgOperation,
+			OperationSummary: "Delete a team",
+			OperationID:      "teams/delete-in-org",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsDeleteInOrgParams
+			Response = TeamsDeleteInOrgRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsDeleteInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsDeleteInOrg(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsDeleteInOrg(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsDeleteInOrgResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -11597,6 +12058,325 @@ func (s *Server) handleTeamsListReposInOrgRequest(args [2]string, argsEscaped bo
 	}
 
 	if err := encodeTeamsListReposInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsRemoveMembershipForUserInOrgRequest handles teams/remove-membership-for-user-in-org operation.
+//
+// To remove a membership between a user and a team, the authenticated user must have 'admin'
+// permissions to the team or be an owner of the organization that the team is associated with.
+// Removing team membership does not delete the user, it just removes their membership from the team.
+//
+// Team synchronization is available for organizations using GitHub Enterprise Cloud. For more
+// information, see [GitHub's products] in the GitHub Help documentation.
+//
+//	[!NOTE] When you have team synchronization set up for a team with your organization's identity
+//	provider (IdP), you will see an error if you attempt to use the API for making changes to the
+//	team's membership. If you have access to manage group membership in your IdP, you can manage GitHub
+//	team membership through your identity provider, which automatically adds and removes team members
+//	in an organization. For more information, see
+//	"[Synchronizing teams between your identity provider and GitHub]."
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`DELETE /organizations/{org_id}/team/{team_id}/memberships/{username}`.
+//
+// DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}
+//
+// [GitHub's products]: https://docs.github.com/github/getting-started-with-github/githubs-products
+//
+// [Synchronizing teams between your identity provider and GitHub]: https://docs.github.com/articles/synchronizing-teams-between-your-identity-provider-and-github/
+func (s *Server) handleTeamsRemoveMembershipForUserInOrgRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsRemoveMembershipForUserInOrgOperation,
+			ID:   "teams/remove-membership-for-user-in-org",
+		}
+	)
+	params, err := decodeTeamsRemoveMembershipForUserInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response TeamsRemoveMembershipForUserInOrgRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsRemoveMembershipForUserInOrgOperation,
+			OperationSummary: "Remove team membership for a user",
+			OperationID:      "teams/remove-membership-for-user-in-org",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsRemoveMembershipForUserInOrgParams
+			Response = TeamsRemoveMembershipForUserInOrgRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsRemoveMembershipForUserInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsRemoveMembershipForUserInOrg(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsRemoveMembershipForUserInOrg(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsRemoveMembershipForUserInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsRemoveRepoInOrgRequest handles teams/remove-repo-in-org operation.
+//
+// If the authenticated user is an organization owner or a team maintainer, they can remove any
+// repositories from the team. To remove a repository from a team as an organization member, the
+// authenticated user must have admin access to the repository and must be able to see the team. This
+// does not delete the repository, it just removes it from the team.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`DELETE /organizations/{org_id}/team/{team_id}/repos/{owner}/{repo}`.
+//
+// DELETE /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
+func (s *Server) handleTeamsRemoveRepoInOrgRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsRemoveRepoInOrgOperation,
+			ID:   "teams/remove-repo-in-org",
+		}
+	)
+	params, err := decodeTeamsRemoveRepoInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *TeamsRemoveRepoInOrgNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsRemoveRepoInOrgOperation,
+			OperationSummary: "Remove a repository from a team",
+			OperationID:      "teams/remove-repo-in-org",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = TeamsRemoveRepoInOrgParams
+			Response = *TeamsRemoveRepoInOrgNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsRemoveRepoInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.TeamsRemoveRepoInOrg(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.TeamsRemoveRepoInOrg(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsRemoveRepoInOrgResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleTeamsUpdateInOrgRequest handles teams/update-in-org operation.
+//
+// To edit a team, the authenticated user must either be an organization owner or a team maintainer.
+//
+//	[!NOTE] You can also specify a team by `org_id` and `team_id` using the route
+//	`PATCH /organizations/{org_id}/team/{team_id}`.
+//
+// PATCH /orgs/{org}/teams/{team_slug}
+func (s *Server) handleTeamsUpdateInOrgRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: TeamsUpdateInOrgOperation,
+			ID:   "teams/update-in-org",
+		}
+	)
+	params, err := decodeTeamsUpdateInOrgParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeTeamsUpdateInOrgRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response TeamsUpdateInOrgRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    TeamsUpdateInOrgOperation,
+			OperationSummary: "Update a team",
+			OperationID:      "teams/update-in-org",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "team_slug",
+					In:   "path",
+				}: params.TeamSlug,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptTeamsUpdateInOrgReq
+			Params   = TeamsUpdateInOrgParams
+			Response = TeamsUpdateInOrgRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackTeamsUpdateInOrgParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.TeamsUpdateInOrg(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.TeamsUpdateInOrg(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeTeamsUpdateInOrgResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

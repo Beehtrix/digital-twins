@@ -141,6 +141,9 @@ func story() []step {
 		{"alice", orgdomain.TeamMemberAdded{Org: "acme", Team: "core", Member: "bob", Role: orgdomain.TeamMember}},
 		{"bob", orgdomain.TeamMemberRemoved{Org: "acme", Team: "core", Member: "bob"}},
 		{"alice", orgdomain.TeamRepoRemoved{Org: "acme", Team: "core", Repo: "acme/api"}},
+		// Card 077: review assignment, and both teams given acme/web.
+		{"alice", orgdomain.TeamReviewAssignmentChanged{Org: "acme", Team: "platform", Enabled: true, Algorithm: orgdomain.TeamReviewLoadBalance, MemberCount: new(2), Excluded: []string{"carol"}}},
+		{"alice", orgdomain.TeamsRepoGranted{Org: "acme", Teams: []string{"core", "platform"}, Repo: "acme/web", Permission: orgdomain.Triage}},
 		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
 		{"alice", orgdomain.TeamDeleted{Org: "acme", Team: "core"}},
 		{"bob", orgdomain.RepoStarred{Repo: "acme/api"}},

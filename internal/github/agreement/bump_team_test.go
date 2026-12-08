@@ -33,6 +33,9 @@ func teamCases() []bumpCase {
 		{name: "team member removed", typ: "team_member_removed", event: fixed(`{"actor":"owen","type":"team_member_removed","payload":{` + qa + `,"member":"alice"}}`), want: nothing},
 		{name: "team repository added", typ: "team_repo_added", event: fixed(`{"actor":"owen","type":"team_repo_added","payload":{` + qa + `,"repo":"acme/api","permission":"admin"}}`), want: nothing},
 		{name: "team repository removed", typ: "team_repo_removed", event: fixed(`{"actor":"owen","type":"team_repo_removed","payload":{` + qa + `,"repo":"acme/api"}}`), want: nothing},
+		// Card 077 (believed): neither bumps the team.
+		{name: "teams given a repository", typ: "teams_repo_granted", event: fixed(`{"actor":"owen","type":"teams_repo_granted","payload":{"org":"acme","teams":["qa","engineering"],"repo":"acme/ops","permission":"triage"}}`), want: nothing},
+		{name: "team review assignment changed", typ: "team_review_assignment_changed", event: fixed(`{"actor":"owen","type":"team_review_assignment_changed","payload":{` + qa + `,"enabled":true,"algorithm":"load_balance"}}`), want: nothing},
 		{name: "team deleted", typ: "team_deleted", event: fixed(`{"actor":"owen","type":"team_deleted","payload":{` + qa + `}}`), want: nothing},
 	}
 }

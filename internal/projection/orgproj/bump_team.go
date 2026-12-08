@@ -41,5 +41,10 @@ func teamBumpRules() map[eventlog.Type]rule {
 		orgdomain.TypeTeamMemberRemoved: none("open: domain.md Teams"),
 		orgdomain.TypeTeamRepoAdded:     none("open: domain.md Teams"),
 		orgdomain.TypeTeamRepoRemoved:   none("open: domain.md Teams"),
+		// Card 077: believed none, as a repository's grant and a member
+		// are; review assignment is a code review setting, not the team's
+		// profile.
+		orgdomain.TypeTeamsRepoGranted:            none("open: domain.md Teams"),
+		orgdomain.TypeTeamReviewAssignmentChanged: none("open: domain.md Teams"),
 	}
 }

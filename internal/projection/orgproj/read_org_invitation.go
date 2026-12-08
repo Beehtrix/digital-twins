@@ -91,6 +91,20 @@ func (r *Reader) TeamInvitations(ctx context.Context, t Team, page projection.Pa
 	}, []any{t.ID}, page)
 }
 
+// TeamInvitationTo is the user's pending invitation to the team's
+// organisation if it adds them to the team (card 077: a team membership
+// that is pending, teams/get-membership-for-user-in-org's state), ok false
+// otherwise.
+func (r *Reader) TeamInvitationTo(ctx context.Context, t Team, userID int64) (Invitation, bool, error) {
+	page, err := r.invitations(ctx, []string{
+		`i.invitee_id = ?`, `i.id IN (SELECT invitation_id FROM org_invitation_teams WHERE team_id = ?)`, invitationPending,
+	}, []any{userID, t.ID}, projection.PageArgs{Size: 1})
+	if err != nil || len(page.Items) == 0 {
+		return Invitation{}, false, err
+	}
+	return page.Items[0], true, nil
+}
+
 // OrgInvitation is the organisation's invitation with the ID, pending or
 // failed, for the write that names it (which has checked the viewer).
 // cancelled is true, with ErrNotFound, for one that was cancelled; an ID

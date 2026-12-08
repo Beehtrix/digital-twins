@@ -29,6 +29,18 @@ var (
 	rn123AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
+	rn148AllowedHeaders = map[string]string{
+		"POST": "Content-Type",
+	}
+	rn140AllowedHeaders = map[string]string{
+		"PATCH": "Content-Type",
+	}
+	rn142AllowedHeaders = map[string]string{
+		"PUT": "Content-Type",
+	}
+	rn147AllowedHeaders = map[string]string{
+		"PUT": "Content-Type",
+	}
 	rn9AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
@@ -1133,11 +1145,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										s.handleTeamsListRequest([1]string{
 											args[0],
 										}, elemIsEscaped, w, r)
+									case "POST":
+										s.handleTeamsCreateRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "GET",
-											allowedHeaders: nil,
-											acceptPost:     "",
+											allowedMethods: "GET,POST",
+											allowedHeaders: rn148AllowedHeaders,
+											acceptPost:     "application/json",
 											acceptPatch:    "",
 										})
 									}
@@ -1164,17 +1180,27 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 									if len(elem) == 0 {
 										switch r.Method {
+										case "DELETE":
+											s.handleTeamsDeleteInOrgRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
 										case "GET":
 											s.handleTeamsGetByNameRequest([2]string{
 												args[0],
 												args[1],
 											}, elemIsEscaped, w, r)
+										case "PATCH":
+											s.handleTeamsUpdateInOrgRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
 										default:
 											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
-												allowedHeaders: nil,
+												allowedMethods: "DELETE,GET,PATCH",
+												allowedHeaders: rn140AllowedHeaders,
 												acceptPost:     "",
-												acceptPatch:    "",
+												acceptPatch:    "application/json",
 											})
 										}
 
@@ -1268,16 +1294,28 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 												if len(elem) == 0 {
 													// Leaf node.
 													switch r.Method {
+													case "DELETE":
+														s.handleTeamsRemoveMembershipForUserInOrgRequest([3]string{
+															args[0],
+															args[1],
+															args[2],
+														}, elemIsEscaped, w, r)
 													case "GET":
 														s.handleTeamsGetMembershipForUserInOrgRequest([3]string{
 															args[0],
 															args[1],
 															args[2],
 														}, elemIsEscaped, w, r)
+													case "PUT":
+														s.handleTeamsAddOrUpdateMembershipForUserInOrgRequest([3]string{
+															args[0],
+															args[1],
+															args[2],
+														}, elemIsEscaped, w, r)
 													default:
 														s.notAllowed(w, r, notAllowedParams{
-															allowedMethods: "GET",
-															allowedHeaders: nil,
+															allowedMethods: "DELETE,GET,PUT",
+															allowedHeaders: rn142AllowedHeaders,
 															acceptPost:     "",
 															acceptPatch:    "",
 														})
@@ -1356,6 +1394,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 													if len(elem) == 0 {
 														// Leaf node.
 														switch r.Method {
+														case "DELETE":
+															s.handleTeamsRemoveRepoInOrgRequest([4]string{
+																args[0],
+																args[1],
+																args[2],
+																args[3],
+															}, elemIsEscaped, w, r)
 														case "GET":
 															s.handleTeamsCheckPermissionsForRepoInOrgRequest([4]string{
 																args[0],
@@ -1363,10 +1408,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 																args[2],
 																args[3],
 															}, elemIsEscaped, w, r)
+														case "PUT":
+															s.handleTeamsAddOrUpdateRepoPermissionsInOrgRequest([4]string{
+																args[0],
+																args[1],
+																args[2],
+																args[3],
+															}, elemIsEscaped, w, r)
 														default:
 															s.notAllowed(w, r, notAllowedParams{
-																allowedMethods: "GET",
-																allowedHeaders: nil,
+																allowedMethods: "DELETE,GET,PUT",
+																allowedHeaders: rn147AllowedHeaders,
 																acceptPost:     "",
 																acceptPatch:    "",
 															})
@@ -5306,6 +5358,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										r.args = args
 										r.count = 1
 										return r, true
+									case "POST":
+										r.name = TeamsCreateOperation
+										r.summary = "Create a team"
+										r.operationID = "teams/create"
+										r.operationGroup = ""
+										r.pathPattern = "/orgs/{org}/teams"
+										r.args = args
+										r.count = 1
+										return r, true
 									default:
 										return
 									}
@@ -5330,10 +5391,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 									if len(elem) == 0 {
 										switch method {
+										case "DELETE":
+											r.name = TeamsDeleteInOrgOperation
+											r.summary = "Delete a team"
+											r.operationID = "teams/delete-in-org"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/teams/{team_slug}"
+											r.args = args
+											r.count = 2
+											return r, true
 										case "GET":
 											r.name = TeamsGetByNameOperation
 											r.summary = "Get a team by name"
 											r.operationID = "teams/get-by-name"
+											r.operationGroup = ""
+											r.pathPattern = "/orgs/{org}/teams/{team_slug}"
+											r.args = args
+											r.count = 2
+											return r, true
+										case "PATCH":
+											r.name = TeamsUpdateInOrgOperation
+											r.summary = "Update a team"
+											r.operationID = "teams/update-in-org"
 											r.operationGroup = ""
 											r.pathPattern = "/orgs/{org}/teams/{team_slug}"
 											r.args = args
@@ -5425,10 +5504,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 												if len(elem) == 0 {
 													// Leaf node.
 													switch method {
+													case "DELETE":
+														r.name = TeamsRemoveMembershipForUserInOrgOperation
+														r.summary = "Remove team membership for a user"
+														r.operationID = "teams/remove-membership-for-user-in-org"
+														r.operationGroup = ""
+														r.pathPattern = "/orgs/{org}/teams/{team_slug}/memberships/{username}"
+														r.args = args
+														r.count = 3
+														return r, true
 													case "GET":
 														r.name = TeamsGetMembershipForUserInOrgOperation
 														r.summary = "Get team membership for a user"
 														r.operationID = "teams/get-membership-for-user-in-org"
+														r.operationGroup = ""
+														r.pathPattern = "/orgs/{org}/teams/{team_slug}/memberships/{username}"
+														r.args = args
+														r.count = 3
+														return r, true
+													case "PUT":
+														r.name = TeamsAddOrUpdateMembershipForUserInOrgOperation
+														r.summary = "Add or update team membership for a user"
+														r.operationID = "teams/add-or-update-membership-for-user-in-org"
 														r.operationGroup = ""
 														r.pathPattern = "/orgs/{org}/teams/{team_slug}/memberships/{username}"
 														r.args = args
@@ -5506,10 +5603,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 													if len(elem) == 0 {
 														// Leaf node.
 														switch method {
+														case "DELETE":
+															r.name = TeamsRemoveRepoInOrgOperation
+															r.summary = "Remove a repository from a team"
+															r.operationID = "teams/remove-repo-in-org"
+															r.operationGroup = ""
+															r.pathPattern = "/orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}"
+															r.args = args
+															r.count = 4
+															return r, true
 														case "GET":
 															r.name = TeamsCheckPermissionsForRepoInOrgOperation
 															r.summary = "Check team permissions for a repository"
 															r.operationID = "teams/check-permissions-for-repo-in-org"
+															r.operationGroup = ""
+															r.pathPattern = "/orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}"
+															r.args = args
+															r.count = 4
+															return r, true
+														case "PUT":
+															r.name = TeamsAddOrUpdateRepoPermissionsInOrgOperation
+															r.summary = "Add or update team repository permissions"
+															r.operationID = "teams/add-or-update-repo-permissions-in-org"
 															r.operationGroup = ""
 															r.pathPattern = "/orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}"
 															r.args = args

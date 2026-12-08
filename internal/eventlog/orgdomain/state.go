@@ -270,7 +270,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		AppRegistered{}, AppInstalled{}, AppInstallationChanged{}, AppUninstalled{},
 		TokenIssued{}, TokenRevoked{},
 		TeamCreated{}, TeamChanged{}, TeamDeleted{}, TeamMemberAdded{}, TeamMemberRemoved{},
-		TeamRepoAdded{}, TeamRepoRemoved{},
+		TeamRepoAdded{}, TeamRepoRemoved{}, TeamReviewAssignmentChanged{}, TeamsRepoGranted{},
 		UserBlocked{}, UserUnblocked{},
 		UserFollowed{}, UserUnfollowed{}, SSHKeyAdded{}, SSHKeyRemoved{}, SocialAccountAdded{}, SocialAccountRemoved{},
 		RepoStarred{}, RepoUnstarred{}, RepoSubscriptionSet{},

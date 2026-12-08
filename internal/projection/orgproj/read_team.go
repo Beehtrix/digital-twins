@@ -39,6 +39,18 @@ type Team struct {
 	// in it. ViewerIsOwner is true for an owner of the organisation.
 	ViewerRole    orgdomain.TeamRole
 	ViewerIsOwner bool
+	// Review is the part of the team's review assignment settings GraphQL's
+	// Team shows (card 077): whether it is on, the algorithm, how many
+	// members, and whether the team is notified.
+	Review TeamReview
+}
+
+// TeamReview is a team's review assignment as GraphQL's Team shows it.
+type TeamReview struct {
+	Enabled     bool
+	Algorithm   orgdomain.TeamReviewAlgorithm
+	MemberCount int
+	NotifyTeam  bool
 }
 
 // NodeID is the team's node ID: [0, organisation, team].
@@ -57,6 +69,7 @@ const (
 	viewerUser   = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`
 	teamColumns  = `t.id, o.id, o.kind, o.login, t.name, t.slug, t.description, t.privacy, t.notification_setting,
 		t.parent_id, t.created_at, t.updated_at,
+		t.review_enabled, t.review_algorithm, t.review_member_count, t.review_notify_team,
 		(SELECT COUNT(*) FROM team_members c WHERE c.team_id = t.id),
 		(SELECT COUNT(*) FROM team_repos c WHERE c.team_id = t.id),
 		COALESCE((SELECT vt.role FROM team_members vt WHERE vt.team_id = t.id AND vt.user_id = ` + viewerUser + `), ''),
@@ -102,15 +115,18 @@ func scanTeam(scan func(dest ...any) error, extra ...any) (Team, error) {
 		parent                sql.NullInt64
 		created, updated      string
 		owner                 int
+		algorithm             string
 	)
 	dest := append([]any{&t.ID, &t.Org.ID, &t.Org.Kind, &t.Org.Login, &t.Name, &t.Slug, &desc, &privacy, &notify,
-		&parent, &created, &updated, &t.MembersCount, &t.ReposCount, &role, &owner}, extra...)
+		&parent, &created, &updated, &t.Review.Enabled, &algorithm, &t.Review.MemberCount, &t.Review.NotifyTeam,
+		&t.MembersCount, &t.ReposCount, &role, &owner}, extra...)
 	if err := scan(dest...); err != nil {
 		return Team{}, scanErr(err)
 	}
 	t.Description = nullable(desc)
 	t.Privacy, t.Notifications = orgdomain.TeamPrivacy(privacy), orgdomain.TeamNotifications(notify)
 	t.ViewerRole, t.ViewerIsOwner = orgdomain.TeamRole(role), owner != 0
+	t.Review.Algorithm = orgdomain.TeamReviewAlgorithm(algorithm)
 	if parent.Valid {
 		t.ParentID = &parent.Int64
 	}
@@ -371,8 +387,8 @@ func (r *Reader) TeamMembers(ctx context.Context, t Team, q TeamMemberQuery) (pr
 // maintainer for an owner of the organisation ("The role for organization
 // owners is set to maintainer", teams/get-membership-for-user-in-org). A
 // user in neither the team nor its child teams is ErrNotFound. Every
-// membership is active: a pending one is an invitation, which card 076
-// brings.
+// membership here is active: a pending one is an invitation to the
+// organisation with the team (TeamInvitationTo).
 func (r *Reader) TeamMembershipOf(ctx context.Context, t Team, user string) (Account, orgdomain.TeamRole, error) {
 	page, err := r.TeamMembers(ctx, t, TeamMemberQuery{Login: user, Page: projection.PageArgs{Size: 1}})
 	if err != nil {
@@ -515,4 +531,21 @@ func (r *Reader) RepoTeams(ctx context.Context, v Viewer, fullName string, page 
 		return projection.Paged[RepoTeam]{}, fmt.Errorf("list repository teams: %w", err)
 	}
 	return out, nil
+}
+
+// TeamGrant is the team's own grant on the repository, not its ancestors',
+// None for none, for a write that has found both as the viewer (card 077).
+func (r *Reader) TeamGrant(ctx context.Context, t Team, repoID int64) (orgdomain.Permission, error) {
+	db, err := r.p.Read(ctx)
+	if err != nil {
+		return orgdomain.None, fmt.Errorf("read team grant: %w", err)
+	}
+	perms, err := queryAll(ctx, db, func(rows *sql.Rows) (string, error) {
+		var p string
+		return p, scanErr(rows.Scan(&p))
+	}, `SELECT permission FROM team_repos WHERE team_id = ? AND repo_id = ?`, t.ID, repoID)
+	if err != nil || len(perms) == 0 {
+		return orgdomain.None, err
+	}
+	return orgdomain.Permission(perms[0]), nil
 }

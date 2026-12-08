@@ -132,6 +132,8 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"updateOrganizationWebCommitSignoffSetting":              {auth.BotUnmodelled, orgAdminWrite},
 	"updateOrganizationAllowPrivateRepositoryForkingSetting": {auth.BotUnmodelled, orgAdminWrite},
 	"removeOutsideCollaborator":                              {auth.BotUnmodelled, membersWrite},
+	"updateTeamsRepository":                                  {auth.BotUnmodelled, membersWrite},
+	"updateTeamReviewAssignment":                             {auth.BotUnmodelled, membersWrite},
 }
 
 var (
