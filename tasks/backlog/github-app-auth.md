@@ -1,13 +1,8 @@
-# GitHub App auth
+# GitHub App auth beyond milestone 1
 
-Needs test org: for the recordings and the minimal App. Modelling App auth in the twin from the docs doesn't.
+Needs test org: yes, for both parts.
 
-App JWTs, installation access tokens, and per-token permissions, so consumers authenticate as they do against GitHub. Includes 401/403/404 behaviour by permission.
+Card [081](../ready/081-apps.md) models App auth as milestone 1 needs it: App JWTs, installation access tokens, per-resource installation permissions, `X-Accepted-GitHub-Permissions`, and the "App, not permitted" answers, believed from the docs where no recording shows them. What is left:
 
-The test org's reader App has read on every permission (see [test-org.md](../../docs/test-org.md)), so it never hits a missing permission. To record the "no permission" side (the REST 403 "Resource not accessible by integration", GraphQL errors with partial data, and fields that only appear with extra permissions), add a minimal App alongside it, for example metadata and pull requests only, and record the same reads with both.
-
-What card 028 found but couldn't capture (2026-12-01): the App's private key is in 1Password, so `scripts/capture/scopes.sh` skipped `apps/list-repos-accessible-to-installation` and every read as the installation. Still to record with an installation token:
-
-- The headers: no `X-OAuth-Scopes` or `X-OAuth-Client-Id` (believed; the twin sends none for a bot), and `X-Accepted-GitHub-Permissions` on each operation (e.g. `contents=read; pull_requests=read`), which the twin doesn't send yet. Its values belong in a table beside `acceptedScopes` in `internal/github/rest/scopes.go`.
-- GraphQL fields that the persona tokens find gated by a scope: `User.email`, `Organization.requiresTwoFactorAuthentication`, `pendingMembers`. The twin skips the scope check for a bot, and keeps the believed FORBIDDEN on `pendingMembers` for a bot that isn't an owner (`orgproj.Reader.PendingMembers`).
-- A user-to-server token (an App acting for a user), whose access is the intersection of the user's and the App's.
+- **A narrower App to record the "not permitted" side.** The test org's reader App has read on every permission ([test org](../../docs/test-org.md)), so it never gets the REST 403 "Resource not accessible by integration", the GraphQL errors with partial data, or misses fields that need an extra permission. Add a minimal App (for example metadata and pull requests only) and record the same reads with both, to confirm card 081's believed answers and the visibility matrix's "App, not permitted" column ([domain](../../docs/domain.md#viewers)).
+- **User-to-server tokens** (an App acting for a user), whose access is the intersection of the user's and the App's. Out of milestone 1's scope ([milestone scopes](../../docs/milestones-scope.md#milestone-1-organisations-and-users)).

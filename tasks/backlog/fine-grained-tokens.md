@@ -11,6 +11,6 @@ The twin models classic tokens (OAuth scopes, card 028) and App installation tok
 - **Expiry** is mandatory (at most a year, unless the org allows none), which overlaps [token-lifecycle](token-lifecycle.md).
 - **Rate limits** are the user's, shared with their other tokens (believed).
 
-Model: `token_issued` with a `kind` (`classic`, `fine_grained`), the resource owner, the repository selection and permissions, validated like `app_installation_changed`. Reuse the App permission checks ([app-bot-permissions](app-bot-permissions.md)), since the permission names are the same.
+Model: `token_issued` with a `kind` (`classic`, `fine_grained`), the resource owner, the repository selection and permissions, validated like `app_installation_changed`. Reuse the App permission checks (card [081](../ready/081-apps.md)), since the permission names are the same.
 
 Recording plan: one fine-grained PAT for alpha on `ghtwin-lab` with read-only metadata, contents and pull requests on `sandbox-a` alone, then `scripts/capture/scopes.sh` with it, to see the headers, the 404 for `private-sandbox`, and the refusals.

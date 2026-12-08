@@ -23,7 +23,7 @@ var tokenPattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,255}$`)
 // Login is the holder: a user, or an App's bot ("slug[bot]"), which stands for
 // an installation token. A user issues their own tokens (a personal access
 // token). A bot's tokens are issued by the harness, which stands in for the
-// App's JWT exchange with GitHub (the backlog idea github-app-auth). A token
+// App's JWT exchange with GitHub (card 081). A token
 // is valid for as long as the log lasts: there is no expiry or revocation yet,
 // and an uninstalled App's token still resolves (believed to differ from
 // GitHub, where an installation token dies with its installation).
@@ -33,7 +33,7 @@ var tokenPattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,255}$`)
 // token may do (card 028). OAuthClientID is the OAuth app that minted it (gh's,
 // for a `gh auth login` token), empty for a personal access token. A bot's
 // token has neither: an installation token has permissions, not scopes, and
-// the twin doesn't model them yet (backlog: github-app-auth).
+// the twin doesn't model them yet (card 081).
 type TokenIssued struct {
 	Token string `json:"token"`
 	Login string `json:"login"`

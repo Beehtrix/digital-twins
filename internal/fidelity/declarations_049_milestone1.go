@@ -27,10 +27,10 @@ func milestone1Declarations() []Declared {
 		flagged   = "GitHub flagged ghtwin-charlie (docs/test-org.md): its profile 404s to everyone and its updated_at is later than the lab's; pendingMembers hides its invitation; its rate limits are lower"
 		budgets   = "the lab's personas spend GitHub's budgets outside the capture, so used, remaining and reset differ (docs/rate-limits.md)"
 		weak      = "GitHub marks an ETag weak when it streams the body, which depends on its servers, not the resource (docs/rate-limits.md)"
-		edge      = "GitHub answers a 401 for a missing token, and anonymous GraphQL, from its edge, with its own headers (backlog: edge-error-headers)"
+		edge      = "GitHub answers a 401 for a missing token, and anonymous GraphQL, from its edge, with its own headers (card 063)"
 		invite    = "GitHub sends an invitation's created_at with milliseconds and a local offset (docs/rest-organisation.md)"
-		specGap   = "an owner's GET /orgs/{org} has secret_scanning_validity_checks_enabled, which the pinned REST description doesn't (backlog: spec-gaps)"
-		column    = "for a field on the fifth line GitHub reported column 420 (the offset of the field in the query's text from line 2), the twin the column on its line (backlog: graphql-error-columns)"
+		specGap   = "an owner's GET /orgs/{org} has secret_scanning_validity_checks_enabled, which the pinned REST description doesn't (card 063)"
+		column    = "for a field on the fifth line GitHub reported column 420 (the offset of the field in the query's text from line 2), the twin the column on its line (card 063)"
 	)
 	const o = scOrgUsers
 	lowered := []string{

@@ -100,5 +100,5 @@ The tests: incremental equals rebuilt after every event (clock still and steppin
 - **A push is one event with the commits inside.** The alternative, one event per commit, would split what GitHub shows as one push (`pushed_at`, one `updatedAt` bump).
 - **IDs of children are `ids.Child`.** The alternative, a counter in the log, would make IDs depend on state rather than the sequence.
 - **No default actor for a story's repository or existing pull request handles.** `RepoRef` and `PR(n)` must be told `By`, because who may push, label or merge is the point of the rules.
-- **Bots may comment, review and react at read** (the coarse bot permission, [backlog](../tasks/backlog/app-bot-permissions.md)), and can't open a pull request, which needs write.
+- **Bots may comment, review and react at read** (the coarse bot permission, card [081](../tasks/ready/081-apps.md)), and can't open a pull request, which needs write.
 - **Deferred**, with their reasons in the card's outcome: rename detection, conflict detection, `diffHunk`, `position` and the other read-side derivations (cards 018 and 019).

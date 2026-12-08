@@ -109,9 +109,9 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | An invitation's `created_at` has milliseconds and a local offset | [REST organisation](rest-organisation.md) |
 | GitHub's rate-limit counts include traffic outside the capture, in two sharded counters | [rate limits](rate-limits.md#windows-observed) (nothing to fix: the twin counts its own requests) |
 | Weak ETags on streamed bodies; `Last-Modified` lagging `updated_at`; Go drops `Content-Type` from a 304 | [rate limits](rate-limits.md#conditional-requests-observed) |
-| Edge errors' headers (401, unknown route, Varnish, fasthttp) | [edge-error-headers](../tasks/backlog/edge-error-headers.md) |
+| Edge errors' headers (401, unknown route, Varnish, fasthttp) | card [063](../tasks/ready/063-milestone-one-replay-causes.md) |
 | Nested repository fields `fields.txt` leaves out | [REST organisation](rest-organisation.md) |
-| GitHub sends `archived_at` on labels and `secret_scanning_validity_checks_enabled` on an owner's organisation; the spec lacks them | [spec-gaps](../tasks/backlog/spec-gaps.md) |
+| GitHub sends `archived_at` on labels and `secret_scanning_validity_checks_enabled` on an owner's organisation; the spec lacks them | card [063](../tasks/ready/063-milestone-one-replay-causes.md) |
 | Review body edits | [review-body-edits](../tasks/ready/027-graphql-pull-extras.md) |
 | Milestone deletion; milestoning bumps the milestone | [milestone-deletion-bumps](../tasks/backlog/milestone-deletion-bumps.md) |
 | Asynchronous writes beyond the modelled delays: a force push's `pushed_at` read late, writes straddling a second; the lagging sort key | [consistency](consistency.md#evidence-and-what-isnt-modelled) |
@@ -119,7 +119,7 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
 | Issues that aren't pull requests (`new-repos` reads issue #1) | [issues-domain](../tasks/backlog/issues-domain.md) |
 | No teams, so a team can't be a requested reviewer (`graphql-shape`) | [teams-domain](../tasks/backlog/teams-domain.md) |
-| Milestone 1 not implemented yet (card 049: a pending invitee reading its own membership, a non-member's collaborator check, anonymous `permissions`); a capture's small numbers that collide with IDs; GraphQL error columns on later lines | `declarations_049_milestone1.go`; [capture-small-numbers](../tasks/backlog/capture-small-numbers.md), [graphql-error-columns](../tasks/backlog/graphql-error-columns.md) |
+| Milestone 1 not implemented yet (card 049: a pending invitee reading its own membership, a non-member's collaborator check, anonymous `permissions`); a capture's small numbers that collide with IDs; GraphQL error columns on later lines | `declarations_049_milestone1.go`; cards [063](../tasks/ready/063-milestone-one-replay-causes.md) (small numbers, error columns) and [065](../tasks/ready/065-organisation-reads.md) (the rest) |
 
 The 2026-12-02 captures' causes are in one file per card that will model them, `declarations_0NN_*.go`, so those cards can work in parallel and each delete its own file (and its line in `Declarations()`) when it is done. Causes they share with the earlier captures (weak ETags, the `mergeable` window, spec gaps) are in `declarations_dec02.go`; `causeTestMerge` moved to its card's file, with the earlier declarations that use them left where they were.
 

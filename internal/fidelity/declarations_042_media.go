@@ -18,7 +18,7 @@ func mediaTypesDeclarations() []Declared {
 		clientID  = "GitHub keeps X-OAuth-Client-Id (twice) on a 304 of a diff; the twin never sends it on a 304 (docs/server.md)"
 		weak      = "GitHub marks the ETag of a pull request list weak when it streams the body, which depends on its servers (docs/rate-limits.md)"
 		budgets   = "the lab's personas spend GitHub's budgets outside the capture (docs/rate-limits.md)"
-		edge      = "GitHub answers bad credentials from its edge, with another Access-Control-Expose-Headers list (backlog: edge-error-headers)"
+		edge      = "GitHub answers bad credentials from its edge, with another Access-Control-Expose-Headers list (card 063)"
 	)
 	return []Declared{
 		{Cause: causeCommitOffset, Reason: offset, Scenario: scMediaTypes, Steps: []int{9, 13, 17, 21}, Where: "body", Kind: DivValue},

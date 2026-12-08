@@ -11,7 +11,7 @@
 # rather than guess. GET /rate_limit (rate-limit/get) and every operation in
 # operations.txt have a line but
 # apps/list-repos-accessible-to-installation, which needs an installation
-# token: it has permissions, not scopes (backlog: github-app-auth).
+# token: it has permissions, not scopes (card 081).
 # meta/root is believed, not captured (card 040): no scope needed, as for
 # GET /user; scripts/capture/root.sh records it.
 meta/root                                      |                                          | -

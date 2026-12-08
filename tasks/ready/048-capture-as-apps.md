@@ -20,7 +20,7 @@ Captures so far act only as personas through their gh config dirs. Card 028 coul
 
 ## Out of scope
 
-- Modelling App auth in the twin (JWTs, installation tokens): [github-app-auth](../backlog/github-app-auth.md) and the milestone cards.
+- Modelling App auth in the twin (JWTs, installation tokens): card [081](081-apps.md).
 
 ## Done when
 

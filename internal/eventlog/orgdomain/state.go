@@ -258,8 +258,8 @@ func (d *Domain) RepoExists(fullName string) bool {
 // for members, a direct collaboration, and read on a public repository. An
 // App's bot gets what its installation gives (believed: a coarse
 // approximation of GitHub's per-resource permissions, invented for the twin:
-// write if any permission is write or admin, else read; see the backlog card
-// app-bot-permissions). The result is None when the
+// write if any permission is write or admin, else read; see card 081,
+// which models them). The result is None when the
 // actor can't see the repository, and ok is false if there is no such
 // repository. Teams are not modelled.
 func (d *Domain) Permission(actor, fullName string) (p Permission, ok bool) {
@@ -401,7 +401,7 @@ func (d *Domain) botPermission(actor string, o *org, r *repo) Permission {
 // BotLevel is what an installation's permissions give its bot on a repository
 // the installation covers (believed: invented, a coarse approximation of
 // GitHub's per-resource permissions; write if any permission is write or
-// admin, else read; see the backlog card app-bot-permissions).
+// admin, else read; see card 081).
 func BotLevel(permissions map[string]string) Permission {
 	for _, level := range permissions {
 		if level == string(Write) || level == string(Admin) {

@@ -69,8 +69,7 @@ func (x *exchange) simpleRepoObj(r orgproj.Repo) *obj {
 // is left out (believed: not observed). A viewer with push also gets the merge
 // methods (card 041; captured: alpha and admin got allow_merge_commit,
 // allow_squash_merge and allow_rebase_merge, charlie with read and anonymous
-// none). The rest of that group isn't served yet (backlog:
-// rest-merge-settings).
+// none). The rest of that group isn't served yet (card 066).
 func (s *service) fullRepoObj(ctx context.Context, x *exchange, v auth.Viewer, r orgproj.Repo) (*obj, error) {
 	o, err := s.repoObj(ctx, x, v, r)
 	if err != nil {

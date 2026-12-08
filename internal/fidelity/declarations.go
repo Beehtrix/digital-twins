@@ -93,9 +93,9 @@ func headerDeclarations() []Declared {
 		{Cause: cause304Type, Reason: ct304, Scenario: scLimits, Steps: []int{33}, Where: "header content-type", Kind: DivMissing},
 		// Bad credentials (401), an unknown route (404), anonymous GraphQL
 		// (403, from Varnish) and anonymous GET /rate_limit (fasthttp).
-		{Cause: causeEdge, Reason: "GitHub answers these before its API does, with another Access-Control-Expose-Headers list and, from Varnish or fasthttp, other security headers; the twin sends the API's constant headers on every response (backlog: edge-error-headers)",
+		{Cause: causeEdge, Reason: "GitHub answers these before its API does, with another Access-Control-Expose-Headers list and, from Varnish or fasthttp, other security headers; the twin sends the API's constant headers on every response (card 063)",
 			Scenario: scReads, Steps: []int{6, 7, 8, 9, 10, 11, 28, 49, 65}, Where: whereAnyHdr},
-		{Cause: causeEdge, Reason: "GitHub answers an anonymous GET /rate_limit from fasthttp, with its own headers (backlog: edge-error-headers)",
+		{Cause: causeEdge, Reason: "GitHub answers an anonymous GET /rate_limit from fasthttp, with its own headers (card 063)",
 			Scenario: scLimits, Steps: []int{35}, Where: whereAnyHdr},
 	}
 }
@@ -111,7 +111,7 @@ func repoDeclarations() []Declared {
 
 func pullDeclarations() []Declared {
 	const (
-		specGap = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (backlog: spec-gaps)"
+		specGap = "GitHub sends archived_at on a pull request's labels; the pinned REST description doesn't have it, so the generated server can't (card 063)"
 		async   = "GitHub applies some writes after it answers them, beyond the delays the lab sets (a review's bump readable 10 s late, mergeable null after a change: card 023; a push reaching its pull requests 2 s late: card 032): a force push's pushed_at, read a second later, hadn't moved, and some writes straddle a second; the twin applies each cause in its tick"
 	)
 	var d []Declared
@@ -197,7 +197,7 @@ func scopesDeclarations() []Declared {
 	const (
 		budgets = "the lab's personas spend GitHub's budgets outside the capture, so used, remaining and reset differ (docs/rate-limits.md)"
 		weak    = "GitHub marks an ETag weak when it streams the body, which depends on its servers, not the resource (docs/rate-limits.md)"
-		specGap = "an owner's GET /orgs/{org} has secret_scanning_validity_checks_enabled, which the pinned REST description doesn't, so the generated server can't send it (backlog: spec-gaps)"
+		specGap = "an owner's GET /orgs/{org} has secret_scanning_validity_checks_enabled, which the pinned REST description doesn't, so the generated server can't send it (card 063)"
 		flagged = "GitHub flagged ghtwin-charlie at sign-up (docs/test-org.md): its rate limits are lower than a normal account's on every resource but core and graphql, and its pending invitation, which REST's invitations list shows, is missing from GraphQL's pendingMembers for everyone; the twin has no flagged accounts, and charlie can't be replaced (no new accounts)"
 		legacy  = "GitHub gave the lab's commit dated 2020-01-02 a legacy MDY6 node ID and its 2026 commits next-generation C_ IDs, in the same repository; the cutoff date isn't known, so the twin gives every commit the new format (backlog: graphql-legacy-node-ids)"
 		invite  = "GitHub sends an invitation's created_at with milliseconds and a +11:00 offset, unlike every other timestamp; which offset (the inviter's, a server's) isn't known (docs/rest-organisation.md)"

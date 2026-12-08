@@ -129,7 +129,7 @@ GH_CONFIG_DIR=~/.config/gh-ghtwin/<persona> GH_BROWSER=true \
   gh auth login --hostname github.com --web --git-protocol ssh --skip-ssh-key
 ```
 
-The App's installation tokens are minted from the key when needed and last an hour. The capture library mints them itself and revokes them at exit ([raw captures](raw-captures.md#running)); modelling App auth in the twin is [a backlog card](../tasks/backlog/github-app-auth.md).
+The App's installation tokens are minted from the key when needed and last an hour. The capture library mints them itself and revokes them at exit ([raw captures](raw-captures.md#running)); modelling App auth in the twin is card [081](../tasks/ready/081-apps.md).
 
 ## Things we learned
 

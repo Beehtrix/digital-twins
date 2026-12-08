@@ -88,7 +88,7 @@ func (r *Reader) members(ctx context.Context, org string, seeAll bool, role orgd
 // connection, not an error (captured 2026-12-01). That it holds what an owner
 // sees is believed: both saw none there, as GitHub hides flagged charlie's
 // invitation. An App's bot that isn't an owner is still refused (ErrForbidden;
-// believed, never observed: backlog github-app-auth). An unknown organisation
+// believed, never observed: card 081). An unknown organisation
 // is ErrNotFound.
 func (r *Reader) PendingMembers(ctx context.Context, v Viewer, org string, page projection.PageArgs) (projection.Paged[Account], error) {
 	o, err := r.Org(ctx, v, org)

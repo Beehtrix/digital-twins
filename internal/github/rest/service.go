@@ -942,7 +942,7 @@ func (s *service) ReposListForAuthenticatedUser(ctx context.Context, params oas.
 // timestamp before or after every repository, 2030, or "nope"), alpha's list
 // was private-collab alone, the one repository alpha reaches only through
 // the organisation, where without them it is all four (the scopes capture).
-// The timestamps made no difference (backlog: user-repos-since-before).
+// The timestamps made no difference (card 065).
 func (x *exchange) viewerRepoSelection(params oas.ReposListForAuthenticatedUserParams) ([]orgproj.Affiliation, orgdomain.Visibility, error) {
 	if params.Type.Set && (params.Visibility.Set || params.Affiliation.Set) {
 		return nil, "", x.failDocs(http.StatusUnprocessableEntity, "If you specify visibility or affiliation, you cannot specify type.",
