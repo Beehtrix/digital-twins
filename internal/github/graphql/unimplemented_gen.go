@@ -1318,6 +1318,10 @@ func (UnimplementedOrganization) Teams(ctx context.Context, obj *model.Organizat
 	var zero *model.TeamConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedOrganization) ViewerIsFollowing(ctx context.Context, obj *model.Organization) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedPullRequest) Assignees(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.UserConnection, error) {
 	var zero *model.UserConnection
 	return zero, notImplemented(ctx)
@@ -1630,6 +1634,18 @@ func (UnimplementedUser) CompanyHTML(ctx context.Context, obj *model.User) (stri
 	var zero string
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) Followers(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.FollowerConnection, error) {
+	var zero *model.FollowerConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) Following(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.FollowingConnection, error) {
+	var zero *model.FollowingConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) IsFollowingViewer(ctx context.Context, obj *model.User) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) IsHireable(ctx context.Context, obj *model.User) (bool, error) {
 	var zero bool
 	return zero, notImplemented(ctx)
@@ -1654,6 +1670,10 @@ func (UnimplementedUser) Pronouns(ctx context.Context, obj *model.User) (*string
 	var zero *string
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) PublicKeys(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.PublicKeyConnection, error) {
+	var zero *model.PublicKeyConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) Repositories(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isArchived *bool, isFork *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
 	var zero *model.RepositoryConnection
 	return zero, notImplemented(ctx)
@@ -1662,8 +1682,20 @@ func (UnimplementedUser) Repository(ctx context.Context, obj *model.User, follow
 	var zero *model.Repository
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) SocialAccounts(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.SocialAccountConnection, error) {
+	var zero *model.SocialAccountConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) TwitterUsername(ctx context.Context, obj *model.User) (*string, error) {
 	var zero *string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) ViewerCanFollow(ctx context.Context, obj *model.User) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) ViewerIsFollowing(ctx context.Context, obj *model.User) (bool, error) {
+	var zero bool
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedUser) WebsiteURL(ctx context.Context, obj *model.User) (*string, error) {

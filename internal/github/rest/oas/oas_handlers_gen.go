@@ -8251,6 +8251,178 @@ func (s *Server) handleUsersCheckBlockedRequest(args [1]string, argsEscaped bool
 	}
 }
 
+// handleUsersCheckFollowingForUserRequest handles users/check-following-for-user operation.
+//
+// Check if a user follows another user.
+//
+// GET /users/{username}/following/{target_user}
+func (s *Server) handleUsersCheckFollowingForUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersCheckFollowingForUserOperation,
+			ID:   "users/check-following-for-user",
+		}
+	)
+	params, err := decodeUsersCheckFollowingForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersCheckFollowingForUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersCheckFollowingForUserOperation,
+			OperationSummary: "Check if a user follows another user",
+			OperationID:      "users/check-following-for-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+				{
+					Name: "target_user",
+					In:   "path",
+				}: params.TargetUser,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersCheckFollowingForUserParams
+			Response = UsersCheckFollowingForUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersCheckFollowingForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersCheckFollowingForUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersCheckFollowingForUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersCheckFollowingForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersCheckPersonIsFollowedByAuthenticatedRequest handles users/check-person-is-followed-by-authenticated operation.
+//
+// Check if a person is followed by the authenticated user.
+//
+// GET /user/following/{username}
+func (s *Server) handleUsersCheckPersonIsFollowedByAuthenticatedRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersCheckPersonIsFollowedByAuthenticatedOperation,
+			ID:   "users/check-person-is-followed-by-authenticated",
+		}
+	)
+	params, err := decodeUsersCheckPersonIsFollowedByAuthenticatedParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersCheckPersonIsFollowedByAuthenticatedRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersCheckPersonIsFollowedByAuthenticatedOperation,
+			OperationSummary: "Check if a person is followed by the authenticated user",
+			OperationID:      "users/check-person-is-followed-by-authenticated",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersCheckPersonIsFollowedByAuthenticatedParams
+			Response = UsersCheckPersonIsFollowedByAuthenticatedRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersCheckPersonIsFollowedByAuthenticatedParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersCheckPersonIsFollowedByAuthenticated(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersCheckPersonIsFollowedByAuthenticated(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersCheckPersonIsFollowedByAuthenticatedResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleUsersGetAuthenticatedRequest handles users/get-authenticated operation.
 //
 // OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader
@@ -8650,6 +8822,180 @@ func (s *Server) handleUsersGetContextForUserRequest(args [1]string, argsEscaped
 	}
 }
 
+// handleUsersGetPublicSSHKeyForAuthenticatedUserRequest handles users/get-public-ssh-key-for-authenticated-user operation.
+//
+// View extended details for a single public SSH key.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:public_key` scope to use this
+// endpoint.
+//
+// GET /user/keys/{key_id}
+func (s *Server) handleUsersGetPublicSSHKeyForAuthenticatedUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersGetPublicSSHKeyForAuthenticatedUserOperation,
+			ID:   "users/get-public-ssh-key-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersGetPublicSSHKeyForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersGetPublicSSHKeyForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersGetPublicSSHKeyForAuthenticatedUserOperation,
+			OperationSummary: "Get a public SSH key for the authenticated user",
+			OperationID:      "users/get-public-ssh-key-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "key_id",
+					In:   "path",
+				}: params.KeyID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersGetPublicSSHKeyForAuthenticatedUserParams
+			Response = UsersGetPublicSSHKeyForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersGetPublicSSHKeyForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersGetPublicSSHKeyForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersGetPublicSSHKeyForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersGetPublicSSHKeyForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersGetSSHSigningKeyForAuthenticatedUserRequest handles users/get-ssh-signing-key-for-authenticated-user operation.
+//
+// Gets extended details for an SSH signing key.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:ssh_signing_key` scope to use
+// this endpoint.
+//
+// GET /user/ssh_signing_keys/{ssh_signing_key_id}
+func (s *Server) handleUsersGetSSHSigningKeyForAuthenticatedUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersGetSSHSigningKeyForAuthenticatedUserOperation,
+			ID:   "users/get-ssh-signing-key-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersGetSSHSigningKeyForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersGetSSHSigningKeyForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersGetSSHSigningKeyForAuthenticatedUserOperation,
+			OperationSummary: "Get an SSH signing key for the authenticated user",
+			OperationID:      "users/get-ssh-signing-key-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "ssh_signing_key_id",
+					In:   "path",
+				}: params.SSHSigningKeyID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersGetSSHSigningKeyForAuthenticatedUserParams
+			Response = UsersGetSSHSigningKeyForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersGetSSHSigningKeyForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersGetSSHSigningKeyForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersGetSSHSigningKeyForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersGetSSHSigningKeyForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleUsersListRequest handles users/list operation.
 //
 // Lists all users, in the order that they signed up on GitHub. This list includes personal user
@@ -8931,6 +9277,378 @@ func (s *Server) handleUsersListEmailsForAuthenticatedUserRequest(args [0]string
 	}
 }
 
+// handleUsersListFollowedByAuthenticatedUserRequest handles users/list-followed-by-authenticated-user operation.
+//
+// Lists the people who the authenticated user follows.
+//
+// GET /user/following
+func (s *Server) handleUsersListFollowedByAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListFollowedByAuthenticatedUserOperation,
+			ID:   "users/list-followed-by-authenticated-user",
+		}
+	)
+	params, err := decodeUsersListFollowedByAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersListFollowedByAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListFollowedByAuthenticatedUserOperation,
+			OperationSummary: "List the people the authenticated user follows",
+			OperationID:      "users/list-followed-by-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListFollowedByAuthenticatedUserParams
+			Response = UsersListFollowedByAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListFollowedByAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListFollowedByAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListFollowedByAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListFollowedByAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListFollowersForAuthenticatedUserRequest handles users/list-followers-for-authenticated-user operation.
+//
+// Lists the people following the authenticated user.
+//
+// GET /user/followers
+func (s *Server) handleUsersListFollowersForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListFollowersForAuthenticatedUserOperation,
+			ID:   "users/list-followers-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersListFollowersForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersListFollowersForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListFollowersForAuthenticatedUserOperation,
+			OperationSummary: "List followers of the authenticated user",
+			OperationID:      "users/list-followers-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListFollowersForAuthenticatedUserParams
+			Response = UsersListFollowersForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListFollowersForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListFollowersForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListFollowersForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListFollowersForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListFollowersForUserRequest handles users/list-followers-for-user operation.
+//
+// Lists the people following the specified user.
+//
+// If the specified user has a [private profile], this endpoint returns an empty list unless the
+// request is authenticated as that user. A request authenticated as the specified user returns the
+// list even if the token has no OAuth scopes.
+//
+// GET /users/{username}/followers
+//
+// [private profile]: https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles
+func (s *Server) handleUsersListFollowersForUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListFollowersForUserOperation,
+			ID:   "users/list-followers-for-user",
+		}
+	)
+	params, err := decodeUsersListFollowersForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *UsersListFollowersForUserOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListFollowersForUserOperation,
+			OperationSummary: "List followers of a user",
+			OperationID:      "users/list-followers-for-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListFollowersForUserParams
+			Response = *UsersListFollowersForUserOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListFollowersForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListFollowersForUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListFollowersForUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListFollowersForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListFollowingForUserRequest handles users/list-following-for-user operation.
+//
+// Lists the people who the specified user follows.
+//
+// If the specified user has a [private profile], this endpoint returns an empty list unless the
+// request is authenticated as that user. A request authenticated as the specified user returns the
+// list even if the token has no OAuth scopes.
+//
+// GET /users/{username}/following
+//
+// [private profile]: https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles
+func (s *Server) handleUsersListFollowingForUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListFollowingForUserOperation,
+			ID:   "users/list-following-for-user",
+		}
+	)
+	params, err := decodeUsersListFollowingForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *UsersListFollowingForUserOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListFollowingForUserOperation,
+			OperationSummary: "List the people a user follows",
+			OperationID:      "users/list-following-for-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListFollowingForUserParams
+			Response = *UsersListFollowingForUserOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListFollowingForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListFollowingForUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListFollowingForUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListFollowingForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleUsersListPublicEmailsForAuthenticatedUserRequest handles users/list-public-emails-for-authenticated-user operation.
 //
 // Lists your publicly visible email address, which you can set with the
@@ -9017,6 +9735,552 @@ func (s *Server) handleUsersListPublicEmailsForAuthenticatedUserRequest(args [0]
 	}
 
 	if err := encodeUsersListPublicEmailsForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListPublicKeysForUserRequest handles users/list-public-keys-for-user operation.
+//
+// Lists the verified public SSH keys for a user. This is accessible by anyone.
+//
+// GET /users/{username}/keys
+func (s *Server) handleUsersListPublicKeysForUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListPublicKeysForUserOperation,
+			ID:   "users/list-public-keys-for-user",
+		}
+	)
+	params, err := decodeUsersListPublicKeysForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *UsersListPublicKeysForUserOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListPublicKeysForUserOperation,
+			OperationSummary: "List public keys for a user",
+			OperationID:      "users/list-public-keys-for-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListPublicKeysForUserParams
+			Response = *UsersListPublicKeysForUserOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListPublicKeysForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListPublicKeysForUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListPublicKeysForUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListPublicKeysForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListPublicSSHKeysForAuthenticatedUserRequest handles users/list-public-ssh-keys-for-authenticated-user operation.
+//
+// Lists the public SSH keys for the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:public_key` scope to use this
+// endpoint.
+//
+// GET /user/keys
+func (s *Server) handleUsersListPublicSSHKeysForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListPublicSSHKeysForAuthenticatedUserOperation,
+			ID:   "users/list-public-ssh-keys-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersListPublicSSHKeysForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersListPublicSSHKeysForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListPublicSSHKeysForAuthenticatedUserOperation,
+			OperationSummary: "List public SSH keys for the authenticated user",
+			OperationID:      "users/list-public-ssh-keys-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListPublicSSHKeysForAuthenticatedUserParams
+			Response = UsersListPublicSSHKeysForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListPublicSSHKeysForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListPublicSSHKeysForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListPublicSSHKeysForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListPublicSSHKeysForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListSSHSigningKeysForAuthenticatedUserRequest handles users/list-ssh-signing-keys-for-authenticated-user operation.
+//
+// Lists the SSH signing keys for the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:ssh_signing_key` scope to use
+// this endpoint.
+//
+// GET /user/ssh_signing_keys
+func (s *Server) handleUsersListSSHSigningKeysForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListSSHSigningKeysForAuthenticatedUserOperation,
+			ID:   "users/list-ssh-signing-keys-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersListSSHSigningKeysForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersListSSHSigningKeysForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListSSHSigningKeysForAuthenticatedUserOperation,
+			OperationSummary: "List SSH signing keys for the authenticated user",
+			OperationID:      "users/list-ssh-signing-keys-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListSSHSigningKeysForAuthenticatedUserParams
+			Response = UsersListSSHSigningKeysForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListSSHSigningKeysForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListSSHSigningKeysForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListSSHSigningKeysForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListSSHSigningKeysForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListSSHSigningKeysForUserRequest handles users/list-ssh-signing-keys-for-user operation.
+//
+// Lists the SSH signing keys for a user. This operation is accessible by anyone.
+//
+// GET /users/{username}/ssh_signing_keys
+func (s *Server) handleUsersListSSHSigningKeysForUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListSSHSigningKeysForUserOperation,
+			ID:   "users/list-ssh-signing-keys-for-user",
+		}
+	)
+	params, err := decodeUsersListSSHSigningKeysForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *UsersListSSHSigningKeysForUserOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListSSHSigningKeysForUserOperation,
+			OperationSummary: "List SSH signing keys for a user",
+			OperationID:      "users/list-ssh-signing-keys-for-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListSSHSigningKeysForUserParams
+			Response = *UsersListSSHSigningKeysForUserOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListSSHSigningKeysForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListSSHSigningKeysForUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListSSHSigningKeysForUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListSSHSigningKeysForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListSocialAccountsForAuthenticatedUserRequest handles users/list-social-accounts-for-authenticated-user operation.
+//
+// Lists all of your social accounts.
+//
+// GET /user/social_accounts
+func (s *Server) handleUsersListSocialAccountsForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListSocialAccountsForAuthenticatedUserOperation,
+			ID:   "users/list-social-accounts-for-authenticated-user",
+		}
+	)
+	params, err := decodeUsersListSocialAccountsForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersListSocialAccountsForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListSocialAccountsForAuthenticatedUserOperation,
+			OperationSummary: "List social accounts for the authenticated user",
+			OperationID:      "users/list-social-accounts-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListSocialAccountsForAuthenticatedUserParams
+			Response = UsersListSocialAccountsForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListSocialAccountsForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListSocialAccountsForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListSocialAccountsForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListSocialAccountsForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListSocialAccountsForUserRequest handles users/list-social-accounts-for-user operation.
+//
+// Lists social media accounts for a user. This endpoint is accessible by anyone.
+//
+// GET /users/{username}/social_accounts
+func (s *Server) handleUsersListSocialAccountsForUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersListSocialAccountsForUserOperation,
+			ID:   "users/list-social-accounts-for-user",
+		}
+	)
+	params, err := decodeUsersListSocialAccountsForUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *UsersListSocialAccountsForUserOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListSocialAccountsForUserOperation,
+			OperationSummary: "List social accounts for a user",
+			OperationID:      "users/list-social-accounts-for-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersListSocialAccountsForUserParams
+			Response = *UsersListSocialAccountsForUserOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersListSocialAccountsForUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListSocialAccountsForUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListSocialAccountsForUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListSocialAccountsForUserResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

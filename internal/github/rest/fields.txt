@@ -37,6 +37,13 @@ private-user: login id user_view_type node_id avatar_url gravatar_id url html_ur
 hovercard: contexts
 hovercard.contexts: message octicon
 email: email primary verified visibility
+# Card 068: keys and social accounts. key-simple (GET /users/{username}/keys)
+# is id and key alone, as GitHub's public key list is (believed: no capture
+# lists a key); last_used is null, nothing uses a key (no SSH transport).
+key: key id url title created_at verified read_only last_used
+key-simple: id key
+ssh-signing-key: key id title created_at
+social-account: provider url
 
 organization-simple: login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description
 collaborator.permissions: pull triage push maintain admin

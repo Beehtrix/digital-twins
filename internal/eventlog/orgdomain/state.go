@@ -20,6 +20,7 @@ type Domain struct {
 	tokens        map[string]string        // token to the holder's lowercase login
 	forked        []func(RepoForked)       // OnForked
 	teams         map[string]*team         // by lowercase "org/slug" (events_team.go)
+	social        social                   // follows, SSH keys and social accounts (card 068)
 
 	// blocks is each blocker's blocked users, lowercase (card 078).
 	blocks map[string]map[string]bool
@@ -247,6 +248,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		TeamCreated{}, TeamChanged{}, TeamDeleted{}, TeamMemberAdded{}, TeamMemberRemoved{},
 		TeamRepoAdded{}, TeamRepoRemoved{},
 		UserBlocked{}, UserUnblocked{},
+		UserFollowed{}, UserUnfollowed{}, SSHKeyAdded{}, SSHKeyRemoved{}, SocialAccountAdded{}, SocialAccountRemoved{},
 	}
 }
 

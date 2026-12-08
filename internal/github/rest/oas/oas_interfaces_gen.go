@@ -241,6 +241,14 @@ type UsersCheckBlockedRes interface {
 	usersCheckBlockedRes()
 }
 
+type UsersCheckFollowingForUserRes interface {
+	usersCheckFollowingForUserRes()
+}
+
+type UsersCheckPersonIsFollowedByAuthenticatedRes interface {
+	usersCheckPersonIsFollowedByAuthenticatedRes()
+}
+
 type UsersGetAuthenticatedRes interface {
 	usersGetAuthenticatedRes()
 }
@@ -257,6 +265,14 @@ type UsersGetContextForUserRes interface {
 	usersGetContextForUserRes()
 }
 
+type UsersGetPublicSSHKeyForAuthenticatedUserRes interface {
+	usersGetPublicSSHKeyForAuthenticatedUserRes()
+}
+
+type UsersGetSSHSigningKeyForAuthenticatedUserRes interface {
+	usersGetSSHSigningKeyForAuthenticatedUserRes()
+}
+
 type UsersListBlockedByAuthenticatedUserRes interface {
 	usersListBlockedByAuthenticatedUserRes()
 }
@@ -265,12 +281,32 @@ type UsersListEmailsForAuthenticatedUserRes interface {
 	usersListEmailsForAuthenticatedUserRes()
 }
 
+type UsersListFollowedByAuthenticatedUserRes interface {
+	usersListFollowedByAuthenticatedUserRes()
+}
+
+type UsersListFollowersForAuthenticatedUserRes interface {
+	usersListFollowersForAuthenticatedUserRes()
+}
+
 type UsersListPublicEmailsForAuthenticatedUserRes interface {
 	usersListPublicEmailsForAuthenticatedUserRes()
 }
 
+type UsersListPublicSSHKeysForAuthenticatedUserRes interface {
+	usersListPublicSSHKeysForAuthenticatedUserRes()
+}
+
 type UsersListRes interface {
 	usersListRes()
+}
+
+type UsersListSSHSigningKeysForAuthenticatedUserRes interface {
+	usersListSSHSigningKeysForAuthenticatedUserRes()
+}
+
+type UsersListSocialAccountsForAuthenticatedUserRes interface {
+	usersListSocialAccountsForAuthenticatedUserRes()
 }
 
 type UsersUnblockRes interface {

@@ -91,7 +91,11 @@ func (s *service) teamFull(ctx context.Context, x *exchange, v auth.Viewer, t or
 	if err != nil {
 		return nil, err
 	}
-	return x.teamFull(t, parent, org), nil
+	f, err := s.follows(ctx, org.ID)
+	if err != nil {
+		return nil, err
+	}
+	return x.teamFull(t, parent, org, f), nil
 }
 
 // TeamsList is GET /orgs/{org}/teams, for members. team_type "enterprise"

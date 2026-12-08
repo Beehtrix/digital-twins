@@ -4192,6 +4192,278 @@
         }
       }
     },
+    "/user/followers": {
+      "get": {
+        "summary": "List followers of the authenticated user",
+        "description": "Lists the people following the authenticated user.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-followers-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/followers#list-followers-of-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/simple-user"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "followers"
+        }
+      }
+    },
+    "/user/following": {
+      "get": {
+        "summary": "List the people the authenticated user follows",
+        "description": "Lists the people who the authenticated user follows.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-followed-by-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/followers#list-the-people-the-authenticated-user-follows"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/simple-user"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "followers"
+        }
+      }
+    },
+    "/user/following/{username}": {
+      "get": {
+        "summary": "Check if a person is followed by the authenticated user",
+        "description": "",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/check-person-is-followed-by-authenticated",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/followers#check-if-a-person-is-followed-by-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "if the person is followed by the authenticated user"
+          },
+          "404": {
+            "description": "if the person is not followed by the authenticated user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/basic-error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "followers"
+        }
+      }
+    },
+    "/user/keys": {
+      "get": {
+        "summary": "List public SSH keys for the authenticated user",
+        "description": "Lists the public SSH keys for the authenticated user's GitHub account.\n\nOAuth app tokens and personal access tokens (classic) need the `read:public_key` scope to use this endpoint.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-public-ssh-keys-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/keys#list-public-ssh-keys-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/key"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "keys"
+        }
+      }
+    },
+    "/user/keys/{key_id}": {
+      "get": {
+        "summary": "Get a public SSH key for the authenticated user",
+        "description": "View extended details for a single public SSH key.\n\nOAuth app tokens and personal access tokens (classic) need the `read:public_key` scope to use this endpoint.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/get-public-ssh-key-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/keys#get-a-public-ssh-key-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/key-id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/key"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "keys"
+        }
+      }
+    },
     "/user/memberships/orgs": {
       "get": {
         "summary": "List organization memberships for the authenticated user",
@@ -4877,6 +5149,176 @@
         }
       }
     },
+    "/user/social_accounts": {
+      "get": {
+        "summary": "List social accounts for the authenticated user",
+        "description": "Lists all of your social accounts.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-social-accounts-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/social-accounts#list-social-accounts-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/social-account"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "social-accounts"
+        }
+      }
+    },
+    "/user/ssh_signing_keys": {
+      "get": {
+        "summary": "List SSH signing keys for the authenticated user",
+        "description": "Lists the SSH signing keys for the authenticated user's GitHub account.\n\nOAuth app tokens and personal access tokens (classic) need the `read:ssh_signing_key` scope to use this endpoint.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-ssh-signing-keys-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/ssh-signing-keys#list-ssh-signing-keys-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ssh-signing-key"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "previews": [],
+          "category": "users",
+          "subcategory": "ssh-signing-keys"
+        }
+      }
+    },
+    "/user/ssh_signing_keys/{ssh_signing_key_id}": {
+      "get": {
+        "summary": "Get an SSH signing key for the authenticated user",
+        "description": "Gets extended details for an SSH signing key.\n\nOAuth app tokens and personal access tokens (classic) need the `read:ssh_signing_key` scope to use this endpoint.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/get-ssh-signing-key-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/ssh-signing-keys#get-an-ssh-signing-key-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ssh-signing-key-id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ssh-signing-key"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "ssh-signing-keys"
+        }
+      }
+    },
     "/user/teams": {
       "get": {
         "summary": "List teams for the authenticated user",
@@ -5096,6 +5538,149 @@
         }
       }
     },
+    "/users/{username}/followers": {
+      "get": {
+        "summary": "List followers of a user",
+        "description": "Lists the people following the specified user.\n\nIf the specified user has a [private profile](https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles), this endpoint returns an empty list unless the request is authenticated as that user. A request authenticated as the specified user returns the list even if the token has no OAuth scopes.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-followers-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/followers#list-followers-of-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/simple-user"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "users",
+          "subcategory": "followers"
+        }
+      }
+    },
+    "/users/{username}/following": {
+      "get": {
+        "summary": "List the people a user follows",
+        "description": "Lists the people who the specified user follows.\n\nIf the specified user has a [private profile](https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles), this endpoint returns an empty list unless the request is authenticated as that user. A request authenticated as the specified user returns the list even if the token has no OAuth scopes.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-following-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/followers#list-the-people-a-user-follows"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/simple-user"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "users",
+          "subcategory": "followers"
+        }
+      }
+    },
+    "/users/{username}/following/{target_user}": {
+      "get": {
+        "summary": "Check if a user follows another user",
+        "description": "",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/check-following-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/followers#check-if-a-user-follows-another-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          },
+          {
+            "name": "target_user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "if the user follows the target user"
+          },
+          "404": {
+            "description": "if the user does not follow the target user"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "users",
+          "subcategory": "followers"
+        }
+      }
+    },
     "/users/{username}/hovercard": {
       "get": {
         "summary": "Get contextual information for a user",
@@ -5152,6 +5737,57 @@
           "enabledForGitHubApps": false,
           "category": "users",
           "subcategory": "users"
+        }
+      }
+    },
+    "/users/{username}/keys": {
+      "get": {
+        "summary": "List public keys for a user",
+        "description": "Lists the _verified_ public SSH keys for a user. This is accessible by anyone.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-public-keys-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/keys#list-public-keys-for-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/key-simple"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "users",
+          "subcategory": "keys"
         }
       }
     },
@@ -5278,6 +5914,108 @@
           "enabledForGitHubApps": true,
           "category": "repos",
           "subcategory": "repos"
+        }
+      }
+    },
+    "/users/{username}/social_accounts": {
+      "get": {
+        "summary": "List social accounts for a user",
+        "description": "Lists social media accounts for a user. This endpoint is accessible by anyone.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-social-accounts-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/social-accounts#list-social-accounts-for-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/social-account"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "users",
+          "subcategory": "social-accounts"
+        }
+      }
+    },
+    "/users/{username}/ssh_signing_keys": {
+      "get": {
+        "summary": "List SSH signing keys for a user",
+        "description": "Lists the SSH signing keys for a user. This operation is accessible by anyone.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-ssh-signing-keys-for-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/ssh-signing-keys#list-ssh-signing-keys-for-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ssh-signing-key"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "users",
+          "subcategory": "ssh-signing-keys"
         }
       }
     },
@@ -5436,6 +6174,15 @@
           "type": "integer"
         }
       },
+      "key-id": {
+        "name": "key_id",
+        "description": "The unique identifier of the key.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        }
+      },
       "labels": {
         "name": "labels",
         "description": "A list of comma separated label names. Example: `bug,ui,@high`",
@@ -5552,6 +6299,15 @@
         "in": "query",
         "schema": {
           "type": "string"
+        }
+      },
+      "ssh-signing-key-id": {
+        "name": "ssh_signing_key_id",
+        "description": "The unique identifier of the SSH signing key.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
         }
       },
       "team-slug": {
@@ -7392,6 +8148,67 @@
           "node_id",
           "name",
           "description"
+        ]
+      },
+      "key": {
+        "title": "Key",
+        "description": "Key",
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "last_used": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "id",
+          "url",
+          "title",
+          "created_at",
+          "verified",
+          "read_only"
+        ]
+      },
+      "key-simple": {
+        "title": "Key Simple",
+        "description": "Key Simple",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "id"
         ]
       },
       "label": {
@@ -11815,6 +12632,51 @@
           "subscriptions_url",
           "type",
           "url"
+        ]
+      },
+      "social-account": {
+        "title": "Social account",
+        "description": "Social media account",
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "example": "linkedin"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://www.linkedin.com/company/github/"
+          }
+        },
+        "required": [
+          "provider",
+          "url"
+        ]
+      },
+      "ssh-signing-key": {
+        "title": "SSH Signing Key",
+        "description": "A public SSH key used to sign Git commits",
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "id",
+          "title",
+          "created_at"
         ]
       },
       "team": {

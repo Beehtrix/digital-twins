@@ -59,6 +59,7 @@ type rule struct {
 func bumpRules() map[eventlog.Type]rule {
 	rules := orgBumpRules()
 	maps.Copy(rules, teamBumpRules())
+	maps.Copy(rules, socialBumpRules())
 	return rules
 }
 

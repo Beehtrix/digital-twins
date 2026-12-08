@@ -162,6 +162,7 @@ func Base() *story.World {
 	tellTwoFactor(w)
 	tellProfiles(w)
 	tellTeams(acme)
+	tellSocial(w)
 	return w
 }
 

@@ -28,6 +28,25 @@ users/list                                     |                                
 users/get-context-for-user                     | repo                                     | -
 users/list-emails-for-authenticated-user       | user, user:email                         | =
 users/list-public-emails-for-authenticated-user |                                         | -
+# Card 068 (org-users, every persona): the follow and social account reads
+# send "" on every 200 and 404 captured. GET /user/keys and its get, and
+# GET /user/ssh_signing_keys, 404 without the read scope, naming the key
+# scopes; GET /user/ssh_signing_keys/{id}'s 404 sent "" (captured), its 200
+# is believed the same. The per-user lists' 404 wasn't captured.
+users/list-followers-for-authenticated-user    |                                          | -
+users/list-followed-by-authenticated-user      |                                          | -
+users/check-person-is-followed-by-authenticated |                                         | =
+users/list-followers-for-user                  |                                          | -
+users/list-following-for-user                  |                                          | -
+users/check-following-for-user                 |                                          | =
+users/list-public-ssh-keys-for-authenticated-user | admin:public_key, read:public_key, write:public_key | =
+users/get-public-ssh-key-for-authenticated-user | admin:public_key, read:public_key, write:public_key | =
+users/list-public-keys-for-user                |                                          | -
+users/list-ssh-signing-keys-for-authenticated-user | admin:ssh_signing_key, read:ssh_signing_key, write:ssh_signing_key | =
+users/get-ssh-signing-key-for-authenticated-user |                                        | =
+users/list-ssh-signing-keys-for-user           |                                          | -
+users/list-social-accounts-for-authenticated-user |                                       | -
+users/list-social-accounts-for-user            |                                          | -
 orgs/get                                       | admin:org, read:org, repo, user, write:org | =
 orgs/list-for-authenticated-user               | admin:org, read:org, repo, user, write:org | -
 orgs/list-members                              |                                          | -

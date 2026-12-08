@@ -31,9 +31,13 @@ func (s *service) publicUserOf(ctx context.Context, x *exchange, a orgproj.Accou
 	if err != nil {
 		return oas.PublicUser{}, fmt.Errorf("profile: %w", err)
 	}
+	f, err := s.follows(ctx, a.ID)
+	if err != nil {
+		return oas.PublicUser{}, err
+	}
 	x.lastModified = a.UpdatedAt // captured: its updated_at
 	var u oas.PublicUser
-	if err := decodeInto(x.publicUser(a, p, n, withNotificationEmail), &u); err != nil {
+	if err := decodeInto(x.publicUser(a, p, n, f, withNotificationEmail), &u); err != nil {
 		return oas.PublicUser{}, err
 	}
 	return u, nil

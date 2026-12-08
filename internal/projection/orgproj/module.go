@@ -131,6 +131,12 @@ func handlers() map[eventlog.Type]handler {
 		orgdomain.TypeTokenIssued:                    handle(applyTokenIssued),
 		orgdomain.TypeUserBlocked:                    handle(applyUserBlocked),
 		orgdomain.TypeUserUnblocked:                  handle(applyUserUnblocked),
+		orgdomain.TypeUserFollowed:                   handle(applyUserFollowed),
+		orgdomain.TypeUserUnfollowed:                 handle(applyUserUnfollowed),
+		orgdomain.TypeSSHKeyAdded:                    handle(applySSHKeyAdded),
+		orgdomain.TypeSSHKeyRemoved:                  handle(applySSHKeyRemoved),
+		orgdomain.TypeSocialAccountAdded:             handle(applySocialAccountAdded),
+		orgdomain.TypeSocialAccountRemoved:           handle(applySocialAccountRemoved),
 	}
 }
 

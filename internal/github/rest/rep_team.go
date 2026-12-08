@@ -65,11 +65,11 @@ func (x *exchange) teamParent(parent *orgproj.Team) any {
 
 // teamFull is team-full: the team, its counts and timestamps, and its
 // organisation (team-organization).
-func (x *exchange) teamFull(t orgproj.Team, parent *orgproj.Team, org orgproj.Org) *obj {
+func (x *exchange) teamFull(t orgproj.Team, parent *orgproj.Team, org orgproj.Org, f follows) *obj {
 	return x.teamSimple(t).
 		set("created_at", timestamp(t.CreatedAt)).set("updated_at", timestamp(t.UpdatedAt)).
 		set("members_count", t.MembersCount).set("repos_count", t.ReposCount).
-		set("organization", x.teamOrg(org)).
+		set("organization", x.teamOrg(org, f)).
 		set("parent", x.teamParent(parent))
 }
 
@@ -77,10 +77,11 @@ func (x *exchange) teamFull(t orgproj.Team, parent *orgproj.Team, org orgproj.Or
 // sees it, and has_organization_projects and has_repository_projects
 // (captured: both true, for an owner, without the member or owner fields
 // organization-full would give them). No event turns either off (the GitHub
-// default; TestConstantsNameTheirLimit).
-func (x *exchange) teamOrg(o orgproj.Org) *obj {
+// default; TestConstantsNameTheirLimit). Its followers are counted, as
+// organization-full's (card 068).
+func (x *exchange) teamOrg(o orgproj.Org, f follows) *obj {
 	o.Member, o.Settings = nil, nil
-	return x.orgFull(o).set("has_organization_projects", true).set("has_repository_projects", true)
+	return x.orgFull(o, f).set("has_organization_projects", true).set("has_repository_projects", true)
 }
 
 // legacyTeamPermission is a team's grant as REST's team permission names it:

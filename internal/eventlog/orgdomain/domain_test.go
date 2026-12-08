@@ -91,6 +91,14 @@ type step struct {
 // story continues base with one event of every remaining type.
 func story() []step {
 	return []step{
+		// Card 068's first, so the key's ID is base's 11 events and four more.
+		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "alice"}},
+		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "acme"}},
+		{"bob", orgdomain.UserUnfollowed{Login: "bob", Target: "acme"}},
+		{"bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHAuthentication, Title: "laptop", Key: testKey}},
+		{"bob", orgdomain.SSHKeyRemoved{Login: "bob", ID: 15}},
+		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://x.com/bob"}},
+		{"bob", orgdomain.SocialAccountRemoved{Login: "bob", URL: "https://x.com/bob"}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
 		{"bob", orgdomain.UserTwoFactorSet{Login: "bob", Method: orgdomain.TwoFactorSMS}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Company: new("Acme"), Blog: new("https://bob.example"), Hireable: new(true), Pronouns: new("he/him")}},

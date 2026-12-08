@@ -143,9 +143,13 @@ func (s *service) OrgsGet(ctx context.Context, params oas.OrgsGetParams) (oas.Or
 	if err != nil {
 		return nil, err
 	}
+	f, err := s.follows(ctx, o.ID)
+	if err != nil {
+		return nil, err
+	}
 	x.lastModified = o.UpdatedAt // captured: its updated_at
 	var out oas.OrganizationFull
-	if err := decodeInto(x.orgFull(o), &out); err != nil {
+	if err := decodeInto(x.orgFull(o, f), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

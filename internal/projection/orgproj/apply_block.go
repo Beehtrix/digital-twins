@@ -35,6 +35,9 @@ func applyUserBlocked(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgd
 		// An organisation's pending invitation to join; a user has no
 		// members, so this matches nothing for a user's block.
 		{`DELETE FROM memberships WHERE org_id = ` + blocker + ` AND user_id = ` + userID + ` AND state = 'pending'`, []any{key(p.Blocker), key(p.User)}},
+		// The blocked user's follow of the blocker (card 068,
+		// orgdomain.UserBlocked).
+		{`DELETE FROM follows WHERE follower_id = ` + userID + ` AND target_id = ` + blocker, []any{key(p.User), key(p.Blocker)}},
 		// The blocker's invitations to the blocked user's own repositories:
 		// an organisation is never invited, so this matches nothing for one.
 		{`DELETE FROM repo_invitations WHERE invitee_id = ` + blocker + ` AND repo_id IN (SELECT id FROM repos WHERE owner_id = ` + userID + `)`, []any{key(p.Blocker), key(p.User)}},

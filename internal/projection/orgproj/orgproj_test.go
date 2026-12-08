@@ -88,7 +88,8 @@ type step struct {
 
 // story continues base with one event of every remaining type.
 func story() []step {
-	return slices.Concat([]step{
+	// Card 068's first, so the first key's ID is base's 11 events and four more.
+	return slices.Concat(socialSteps(), []step{
 		// A member creates a repository: its admin, by a direct grant.
 		{"bob", orgdomain.RepoCreated{Owner: "acme", Name: "bobs", Visibility: orgdomain.Private}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
@@ -151,6 +152,23 @@ func story() []step {
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "builder-token", Login: "builder[bot]"}},
 	})
+}
+
+// socialSteps are story's follows, keys and social accounts (card 068).
+func socialSteps() []step {
+	return []step{
+		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "alice"}},
+		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "acme"}},
+		{"bob", orgdomain.UserUnfollowed{Login: "bob", Target: "acme"}},
+		{"bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHAuthentication, Title: "laptop", Key: testKey}},
+		{"bob", orgdomain.SSHKeyRemoved{Login: "bob", ID: 15}},
+		{"bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHAuthentication, Title: "desk", Key: testKey, ReadOnly: true}},
+		{"bob", orgdomain.SSHKeyAdded{Login: "bob", Use: orgdomain.SSHSigning, Title: "signing", Key: testKey}},
+		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://x.com/bob"}},
+		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://bob.example"}},
+		{"bob", orgdomain.SocialAccountRemoved{Login: "bob", URL: "https://x.com/bob"}},
+		{"alice", orgdomain.UserFollowed{Login: "alice", Target: "bob"}},
+	}
 }
 
 // teamSteps are story's teams (card 070): a grant through a team, one

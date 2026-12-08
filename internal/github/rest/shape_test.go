@@ -45,7 +45,7 @@ func TestConstantsInBodies(t *testing.T) {
 	f := newBase(t)
 	u := f.get(anon, "/users/alice").object(t)
 	for k, want := range map[string]any{
-		"gravatar_id": "", "site_admin": false, "user_view_type": "public", "followers": 0.0, "following": 0.0, "public_gists": 0.0,
+		"gravatar_id": "", "site_admin": false, "user_view_type": "public", "public_gists": 0.0,
 	} {
 		if got, ok := u[k]; !ok || got != want {
 			t.Errorf("user %s = %v (%t), want %v", k, got, ok, want)
@@ -53,7 +53,7 @@ func TestConstantsInBodies(t *testing.T) {
 	}
 	o := f.get(anon, "/orgs/acme").object(t)
 	for k, want := range map[string]any{
-		"is_verified": false, "followers": 0.0, "following": 0.0, "public_gists": 0.0, "company": nil, "blog": nil, "twitter_username": nil,
+		"is_verified": false, "public_gists": 0.0, "company": nil, "blog": nil, "twitter_username": nil,
 	} {
 		if got, ok := o[k]; !ok || got != want {
 			t.Errorf("org %s = %v (%t), want %v", k, got, ok, want)

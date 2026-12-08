@@ -28,9 +28,10 @@ import (
 // accountSafe are the event types known not to change the account constants.
 // A user's profile (company, blog, Twitter name, bio, hireable flag: card 067)
 // is read from the projection, not a constant; nothing here sets a
-// notification email, follows, makes a gist, verifies an organisation or
-// makes a site administrator, and a user's email addresses (user_email_set)
-// are only GET /user/emails'.
+// notification email, makes a gist, verifies an organisation or makes a site
+// administrator, and a user's email addresses (user_email_set) are only GET
+// /user/emails'. Follows, keys and social accounts (card 068) are read from
+// the projection: the follow counts are counted, not constants.
 func accountSafe() []string {
 	return slices.Concat(orgSafe(), teamSafe(), prSafe(), faultSafe())
 }
@@ -57,6 +58,7 @@ func orgSafe() []string {
 		"app_registered", "app_installed", "app_installation_changed", "app_uninstalled", "token_issued",
 		"user_two_factor_set", "user_email_set",
 		"user_blocked", "user_unblocked", // card 078: they take grants and invitations, which no constant reads
+		"user_followed", "user_unfollowed", "ssh_key_added", "ssh_key_removed", "social_account_added", "social_account_removed",
 	}
 }
 
@@ -114,8 +116,8 @@ const (
 
 func siteAdmin(orgproj.Actor) bool { return false }
 
-// accountCount is followers, following and public_gists: nothing follows
-// and nothing makes a gist.
+// accountCount is public_gists: nothing makes a gist. followers and
+// following are counted from the follows (card 068).
 func accountCount(orgproj.Actor) int { return 0 }
 
 // verified is an organisation's is_verified: nothing verifies one.

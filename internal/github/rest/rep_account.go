@@ -122,8 +122,9 @@ func (x *exchange) collaborator(a orgproj.Account, p orgdomain.Permission) *obj 
 // number of public repositories the account owns. withNotificationEmail adds
 // the field GET /user has beyond it (observed 2026-11-29: always null). The
 // profile's unset fields are null, but blog, which is "" (observed; card 067
-// for the rest).
-func (x *exchange) publicUser(a orgproj.Account, p orgproj.Profile, publicRepos int, withNotificationEmail bool) *obj {
+// for the rest). followers and following are counted from the follows
+// (card 068).
+func (x *exchange) publicUser(a orgproj.Account, p orgproj.Profile, publicRepos int, f follows, withNotificationEmail bool) *obj {
 	blog := any(userBlog)
 	if p.Blog != nil {
 		blog = *p.Blog
@@ -137,7 +138,7 @@ func (x *exchange) publicUser(a orgproj.Account, p orgproj.Profile, publicRepos 
 		set("location", optString(a.Location)).set("email", optString(a.Email)).
 		set("hireable", hireable).set("bio", optString(a.Description)).set("twitter_username", optString(p.TwitterUsername)).
 		set("public_repos", publicRepos).set("public_gists", accountCount(a.Actor)).
-		set("followers", accountCount(a.Actor)).set("following", accountCount(a.Actor)).
+		set("followers", f.followers).set("following", f.following).
 		set("created_at", timestamp(a.CreatedAt)).set("updated_at", timestamp(a.UpdatedAt))
 	return o.setIf(withNotificationEmail, "notification_email", nil)
 }
@@ -173,7 +174,10 @@ func (x *exchange) orgSimple(a orgproj.Account) *obj {
 //     not in 2026-03-10's description, nor sent).
 //
 // An organisation with no name has no name key at all (observed).
-func (x *exchange) orgFull(o orgproj.Org) *obj {
+//
+// followers is counted from the follows (card 068); following is 0, as an
+// organisation follows no one.
+func (x *exchange) orgFull(o orgproj.Org, f follows) *obj {
 	r := x.orgSimple(o.Account)
 	r.setIf(o.Name != nil, "name", optString(o.Name))
 	r.set("company", nil).set("blog", nil).set("location", optString(o.Location)).
@@ -181,7 +185,7 @@ func (x *exchange) orgFull(o orgproj.Org) *obj {
 		set("has_organization_projects", o.Public.HasOrganizationProjects).
 		set("has_repository_projects", o.Public.HasRepositoryProjects).
 		set("public_repos", o.PublicRepos).set("public_gists", accountCount(o.Actor)).
-		set("followers", accountCount(o.Actor)).set("following", accountCount(o.Actor)).
+		set("followers", f.followers).set("following", f.following).
 		set("html_url", webURL+o.Login).
 		set("created_at", timestamp(o.CreatedAt)).set("updated_at", timestamp(o.UpdatedAt)).
 		set("archived_at", nil).set("type", o.Kind)

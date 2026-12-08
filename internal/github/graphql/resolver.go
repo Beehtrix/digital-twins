@@ -247,6 +247,8 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 		if a, err = r.reader.AccountByID(ctx, n, orgproj.KindBot); err == nil {
 			found = botModel(a)
 		}
+	case ids.PublicKey: // card 068
+		found, err = r.publicKeyNode(ctx, n)
 	default: // an App's ID, or a type the twin doesn't have
 		err = orgproj.ErrNotFound
 	}

@@ -96,6 +96,9 @@ var userCols = append(append([]column{}, simpleUserCols...),
 	column{name: "twitter_username", rest: "twitter_username", gql: "twitterUsername"},
 	column{name: "hireable", rest: "hireable", gql: "isHireable", restMap: nullIsFalse},
 	column{name: "user_view_type", rest: "user_view_type", gql: "userViewType", restMap: upper},
+	// Counted from the follows (card 068).
+	column{name: "followers", rest: "followers", gql: "followers.totalCount"},
+	column{name: "following", rest: "following", gql: "following.totalCount"},
 )
 
 // emptyIsNull reads REST's "" as GraphQL's null.
@@ -121,8 +124,6 @@ var userOnlyREST = []reasoned{
 	{"user_view_type", "in a simple-user list; the user entities compare it with userViewType"},
 	{"public_repos", "REST counts; GraphQL gives the list, compared by the user repositories entity"},
 	{"public_gists", "documented constant"},
-	{"followers", "documented constant"},
-	{"following", "documented constant"},
 	{"notification_email", "REST-only"},
 }
 
@@ -157,8 +158,8 @@ var orgOnlyREST = []reasoned{
 	{"*_url", "URL templates for routes the twin doesn't serve"},
 	{"company", "not a core field"},
 	{"public_gists", "documented constant"},
-	{"followers", "documented constant"},
-	{"following", "documented constant"},
+	{"followers", "counted from the follows (card 068); GraphQL's Organization has no followers"},
+	{"following", "0: an organisation follows no one; GraphQL's Organization has no following"},
 	{"total_private_repos", "compared by the organization private repositories entity"},
 	{"owned_private_repos", "REST-only"},
 	{"plan", "REST-only: not on GraphQL's Organization (domain.md)"},

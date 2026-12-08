@@ -1139,6 +1139,18 @@ type Handler interface {
 	//
 	// GET /user/blocks/{username}
 	UsersCheckBlocked(ctx context.Context, params UsersCheckBlockedParams) (UsersCheckBlockedRes, error)
+	// UsersCheckFollowingForUser implements users/check-following-for-user operation.
+	//
+	// Check if a user follows another user.
+	//
+	// GET /users/{username}/following/{target_user}
+	UsersCheckFollowingForUser(ctx context.Context, params UsersCheckFollowingForUserParams) (UsersCheckFollowingForUserRes, error)
+	// UsersCheckPersonIsFollowedByAuthenticated implements users/check-person-is-followed-by-authenticated operation.
+	//
+	// Check if a person is followed by the authenticated user.
+	//
+	// GET /user/following/{username}
+	UsersCheckPersonIsFollowedByAuthenticated(ctx context.Context, params UsersCheckPersonIsFollowedByAuthenticatedParams) (UsersCheckPersonIsFollowedByAuthenticatedRes, error)
 	// UsersGetAuthenticated implements users/get-authenticated operation.
 	//
 	// OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader
@@ -1237,6 +1249,24 @@ type Handler interface {
 	//
 	// GET /users/{username}/hovercard
 	UsersGetContextForUser(ctx context.Context, params UsersGetContextForUserParams) (UsersGetContextForUserRes, error)
+	// UsersGetPublicSSHKeyForAuthenticatedUser implements users/get-public-ssh-key-for-authenticated-user operation.
+	//
+	// View extended details for a single public SSH key.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `read:public_key` scope to use this
+	// endpoint.
+	//
+	// GET /user/keys/{key_id}
+	UsersGetPublicSSHKeyForAuthenticatedUser(ctx context.Context, params UsersGetPublicSSHKeyForAuthenticatedUserParams) (UsersGetPublicSSHKeyForAuthenticatedUserRes, error)
+	// UsersGetSSHSigningKeyForAuthenticatedUser implements users/get-ssh-signing-key-for-authenticated-user operation.
+	//
+	// Gets extended details for an SSH signing key.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `read:ssh_signing_key` scope to use
+	// this endpoint.
+	//
+	// GET /user/ssh_signing_keys/{ssh_signing_key_id}
+	UsersGetSSHSigningKeyForAuthenticatedUser(ctx context.Context, params UsersGetSSHSigningKeyForAuthenticatedUserParams) (UsersGetSSHSigningKeyForAuthenticatedUserRes, error)
 	// UsersList implements users/list operation.
 	//
 	// Lists all users, in the order that they signed up on GitHub. This list includes personal user
@@ -1272,6 +1302,42 @@ type Handler interface {
 	//
 	// GET /user/emails
 	UsersListEmailsForAuthenticatedUser(ctx context.Context, params UsersListEmailsForAuthenticatedUserParams) (UsersListEmailsForAuthenticatedUserRes, error)
+	// UsersListFollowedByAuthenticatedUser implements users/list-followed-by-authenticated-user operation.
+	//
+	// Lists the people who the authenticated user follows.
+	//
+	// GET /user/following
+	UsersListFollowedByAuthenticatedUser(ctx context.Context, params UsersListFollowedByAuthenticatedUserParams) (UsersListFollowedByAuthenticatedUserRes, error)
+	// UsersListFollowersForAuthenticatedUser implements users/list-followers-for-authenticated-user operation.
+	//
+	// Lists the people following the authenticated user.
+	//
+	// GET /user/followers
+	UsersListFollowersForAuthenticatedUser(ctx context.Context, params UsersListFollowersForAuthenticatedUserParams) (UsersListFollowersForAuthenticatedUserRes, error)
+	// UsersListFollowersForUser implements users/list-followers-for-user operation.
+	//
+	// Lists the people following the specified user.
+	//
+	// If the specified user has a [private profile], this endpoint returns an empty list unless the
+	// request is authenticated as that user. A request authenticated as the specified user returns the
+	// list even if the token has no OAuth scopes.
+	//
+	// [private profile]: https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles
+	//
+	// GET /users/{username}/followers
+	UsersListFollowersForUser(ctx context.Context, params UsersListFollowersForUserParams) (*UsersListFollowersForUserOKHeaders, error)
+	// UsersListFollowingForUser implements users/list-following-for-user operation.
+	//
+	// Lists the people who the specified user follows.
+	//
+	// If the specified user has a [private profile], this endpoint returns an empty list unless the
+	// request is authenticated as that user. A request authenticated as the specified user returns the
+	// list even if the token has no OAuth scopes.
+	//
+	// [private profile]: https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles
+	//
+	// GET /users/{username}/following
+	UsersListFollowingForUser(ctx context.Context, params UsersListFollowingForUserParams) (*UsersListFollowingForUserOKHeaders, error)
 	// UsersListPublicEmailsForAuthenticatedUser implements users/list-public-emails-for-authenticated-user operation.
 	//
 	// Lists your publicly visible email address, which you can set with the
@@ -1284,6 +1350,48 @@ type Handler interface {
 	//
 	// GET /user/public_emails
 	UsersListPublicEmailsForAuthenticatedUser(ctx context.Context, params UsersListPublicEmailsForAuthenticatedUserParams) (UsersListPublicEmailsForAuthenticatedUserRes, error)
+	// UsersListPublicKeysForUser implements users/list-public-keys-for-user operation.
+	//
+	// Lists the verified public SSH keys for a user. This is accessible by anyone.
+	//
+	// GET /users/{username}/keys
+	UsersListPublicKeysForUser(ctx context.Context, params UsersListPublicKeysForUserParams) (*UsersListPublicKeysForUserOKHeaders, error)
+	// UsersListPublicSSHKeysForAuthenticatedUser implements users/list-public-ssh-keys-for-authenticated-user operation.
+	//
+	// Lists the public SSH keys for the authenticated user's GitHub account.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `read:public_key` scope to use this
+	// endpoint.
+	//
+	// GET /user/keys
+	UsersListPublicSSHKeysForAuthenticatedUser(ctx context.Context, params UsersListPublicSSHKeysForAuthenticatedUserParams) (UsersListPublicSSHKeysForAuthenticatedUserRes, error)
+	// UsersListSSHSigningKeysForAuthenticatedUser implements users/list-ssh-signing-keys-for-authenticated-user operation.
+	//
+	// Lists the SSH signing keys for the authenticated user's GitHub account.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `read:ssh_signing_key` scope to use
+	// this endpoint.
+	//
+	// GET /user/ssh_signing_keys
+	UsersListSSHSigningKeysForAuthenticatedUser(ctx context.Context, params UsersListSSHSigningKeysForAuthenticatedUserParams) (UsersListSSHSigningKeysForAuthenticatedUserRes, error)
+	// UsersListSSHSigningKeysForUser implements users/list-ssh-signing-keys-for-user operation.
+	//
+	// Lists the SSH signing keys for a user. This operation is accessible by anyone.
+	//
+	// GET /users/{username}/ssh_signing_keys
+	UsersListSSHSigningKeysForUser(ctx context.Context, params UsersListSSHSigningKeysForUserParams) (*UsersListSSHSigningKeysForUserOKHeaders, error)
+	// UsersListSocialAccountsForAuthenticatedUser implements users/list-social-accounts-for-authenticated-user operation.
+	//
+	// Lists all of your social accounts.
+	//
+	// GET /user/social_accounts
+	UsersListSocialAccountsForAuthenticatedUser(ctx context.Context, params UsersListSocialAccountsForAuthenticatedUserParams) (UsersListSocialAccountsForAuthenticatedUserRes, error)
+	// UsersListSocialAccountsForUser implements users/list-social-accounts-for-user operation.
+	//
+	// Lists social media accounts for a user. This endpoint is accessible by anyone.
+	//
+	// GET /users/{username}/social_accounts
+	UsersListSocialAccountsForUser(ctx context.Context, params UsersListSocialAccountsForUserParams) (*UsersListSocialAccountsForUserOKHeaders, error)
 	// UsersUnblock implements users/unblock operation.
 	//
 	// Unblocks the given user and returns a 204.

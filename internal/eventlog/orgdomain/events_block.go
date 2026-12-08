@@ -43,8 +43,9 @@ var ErrBlocked = errors.New("blocked")
 //
 // After it, the rules that would bring them together again refuse
 // (Domain.Blocked): inviting or adding the user to the organisation or as a
-// collaborator. Stars, watches, follows, comments, issues and pull requests
-// are not modelled yet; docs/domain.md lists what each card applies.
+// collaborator, or following the blocker (card 068: the block also ends the
+// user's follow of the blocker). Stars, watches, comments, issues and pull
+// requests are not modelled yet; docs/domain.md lists what each card applies.
 type UserBlocked struct {
 	Blocker string `json:"blocker"` // an organisation's or a user's login
 	User    string `json:"user"`
@@ -80,6 +81,7 @@ func (p UserBlocked) apply(d *Domain, _ eventlog.Event) {
 		d.blocks[blocker] = map[string]bool{}
 	}
 	d.blocks[blocker][user] = true
+	d.unfollowBlocker(blocker, user) // card 068
 	if o := d.orgs[blocker]; o != nil {
 		if m := o.members[user]; m != nil && m.pending {
 			delete(o.members, user)

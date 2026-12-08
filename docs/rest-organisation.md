@@ -87,7 +87,7 @@ The constants, with the limit that makes each true:
 | --- | --- | --- |
 | `gravatar_id`, `user_view_type`, `site_admin` | `""`, `"public"`, `false` | observed on every account; no cause sets them |
 | `notification_email`, org `blog`, org `company`, org `twitter_username` | `null` | no cause sets them; an organisation's profile is a name, a description, an email and a location |
-| `followers`, `following`, `public_gists`, `is_verified` | `0`, `0`, `0`, `false` | nothing follows, makes a gist or verifies |
+| `public_gists`, `is_verified` | `0`, `false` | nothing makes a gist or verifies (`followers` and `following` are counted from the follows since card 068) |
 | `stargazers_count`, `watchers_count`, `watchers` | `0` | no stars or watches exist |
 | `open_issues_count`, `open_issues` | not a constant | the repository's open pull requests, which GitHub counts as issues, and the twin has no issues (card 017: `Repo.OpenIssues`, from `repos.open_issues`) |
 | `language`, `mirror_url`, `topics`, `has_pages` | `null`, `null`, `[]`, `false` | no content, mirror, topic or pages cause |
@@ -220,6 +220,22 @@ Card 078, in [`service_blocks.go`](../internal/github/rest/service_blocks.go): a
 `PUT /repos/{o}/{r}/collaborators/{u}` (card 075) answers a block's refusal (`orgdomain.ErrBlocked`, through `refusals.blocked`) 422 "User is blocked" (believed wording).
 
 Captured: only the empty lists and the 404s above (`org-users`). Believed until `org-writes.sh` gains a block chapter, run last and undone at once (blocking a persona would break later captures): every write, every 422's wording, the 204 of a check, the list's order and `Link`, and the writes' scopes.
+
+## Follows, keys and social accounts
+
+Card 068's 14 reads (`service_social.go`), served from `user_followed`, `ssh_key_added`, `social_account_added` and their removals ([domain model](domain.md#actor)). `org-users` captured them for every persona in both versions, but every persona follows no one and has no keys or social accounts, so only the empty lists, the 404 checks and the scope 404s are observed. Every non-empty body is believed from GitHub's description, until `org-writes.sh` follows and card 080's capture adds a key and a social account.
+
+| Read | Answer |
+| --- | --- |
+| `GET /users/{u}/followers`, `/following`, `GET /user/followers`, `/following` | `simple-user`s in the order they followed (believed), paged by `per_page` and `page`. An organisation has followers; `following` lists users only. An unknown account is a 404 |
+| `GET /users/{u}/following/{t}`, `GET /user/following/{t}` | 204 if followed, else a 404 naming the operation, with an empty `X-Accepted-OAuth-Scopes` (observed). A missing account is the same 404 |
+| `GET /users/{u}/keys` | `key-simple`: `id` and `key` only, the key without its comment (believed) |
+| `GET /users/{u}/ssh_signing_keys` | `ssh-signing-key`, anyone may read them |
+| `GET /user/keys`, `/user/keys/{id}` | `key`, the viewer's own authentication keys, with `url` (`/user/keys/{id}`), `title`, `verified` (always true: the twin adds no unverified key), `read_only`, `created_at` and `last_used` null. Needs `read:public_key` (or `write:` or `admin:`): without it a 404 that names `admin:public_key, read:public_key, write:public_key` (observed). Another user's key, a signing key or no key is a 404 |
+| `GET /user/ssh_signing_keys`, `/user/ssh_signing_keys/{id}` | The same for signing keys with `read:ssh_signing_key`. The get by ID's 404 named no scope (`X-Accepted-OAuth-Scopes` empty, observed), which the twin copies |
+| `GET /users/{u}/social_accounts`, `GET /user/social_accounts` | `social-account`: `provider` and `url`, in the order added (believed). No scope needed (observed) |
+
+A user's `followers` and `following` (and an organisation's) count the follows; `following` counts users only. The provider is the host's (`x.com` and `twitter.com` are `twitter`, `bsky.app` `bluesky`, and so on through GraphQL's `SocialAccountProvider`; `www.` and `m.` ignored), a `/@name` path on any other host `mastodon`, and anything else `generic`. `hometown` is never derived: GitHub's docs name no rule for it. A key in use for the same purpose on any account is refused, and a key's fingerprint, where GraphQL shows one, is derived from it. The base world's tokens have no key scope, so the agreement suite doesn't compare the viewer's key reads; `social_test.go` reads them with a token that has.
 
 ## REST API versions
 

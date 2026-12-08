@@ -45,6 +45,7 @@ models:
       notificationDeliveryRestrictionEnabledSetting: { resolver: true }
       team: { resolver: true }
       teams: { resolver: true }
+      viewerIsFollowing: { resolver: true }
   # Teams (card 070): the connections, and the rows a team points at.
   Team:
     fields:
@@ -71,6 +72,13 @@ models:
       repository: { resolver: true }
       organizationVerifiedDomainEmails: { resolver: true }
       canReceiveOrganizationEmailsWhenNotificationsRestricted: { resolver: true }
+      followers: { resolver: true }
+      following: { resolver: true }
+      isFollowingViewer: { resolver: true }
+      viewerIsFollowing: { resolver: true }
+      viewerCanFollow: { resolver: true }
+      publicKeys: { resolver: true }
+      socialAccounts: { resolver: true }
   Bot:
     fields:
       avatarUrl: { resolver: true }

@@ -5377,6 +5377,128 @@ func (s *IssuesListLabelsForRepoOKHeaders) SetResponse(val []Label) {
 
 func (*IssuesListLabelsForRepoOKHeaders) issuesListLabelsForRepoRes() {}
 
+// Key.
+// Ref: #/components/schemas/key
+type Key struct {
+	Key       string         `json:"key"`
+	ID        int64          `json:"id"`
+	URL       string         `json:"url"`
+	Title     string         `json:"title"`
+	CreatedAt time.Time      `json:"created_at"`
+	Verified  bool           `json:"verified"`
+	ReadOnly  bool           `json:"read_only"`
+	LastUsed  OptNilDateTime `json:"last_used"`
+}
+
+// GetKey returns the value of Key.
+func (s *Key) GetKey() string {
+	return s.Key
+}
+
+// GetID returns the value of ID.
+func (s *Key) GetID() int64 {
+	return s.ID
+}
+
+// GetURL returns the value of URL.
+func (s *Key) GetURL() string {
+	return s.URL
+}
+
+// GetTitle returns the value of Title.
+func (s *Key) GetTitle() string {
+	return s.Title
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *Key) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetVerified returns the value of Verified.
+func (s *Key) GetVerified() bool {
+	return s.Verified
+}
+
+// GetReadOnly returns the value of ReadOnly.
+func (s *Key) GetReadOnly() bool {
+	return s.ReadOnly
+}
+
+// GetLastUsed returns the value of LastUsed.
+func (s *Key) GetLastUsed() OptNilDateTime {
+	return s.LastUsed
+}
+
+// SetKey sets the value of Key.
+func (s *Key) SetKey(val string) {
+	s.Key = val
+}
+
+// SetID sets the value of ID.
+func (s *Key) SetID(val int64) {
+	s.ID = val
+}
+
+// SetURL sets the value of URL.
+func (s *Key) SetURL(val string) {
+	s.URL = val
+}
+
+// SetTitle sets the value of Title.
+func (s *Key) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *Key) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetVerified sets the value of Verified.
+func (s *Key) SetVerified(val bool) {
+	s.Verified = val
+}
+
+// SetReadOnly sets the value of ReadOnly.
+func (s *Key) SetReadOnly(val bool) {
+	s.ReadOnly = val
+}
+
+// SetLastUsed sets the value of LastUsed.
+func (s *Key) SetLastUsed(val OptNilDateTime) {
+	s.LastUsed = val
+}
+
+func (*Key) usersGetPublicSSHKeyForAuthenticatedUserRes() {}
+
+// Key Simple.
+// Ref: #/components/schemas/key-simple
+type KeySimple struct {
+	ID  int    `json:"id"`
+	Key string `json:"key"`
+}
+
+// GetID returns the value of ID.
+func (s *KeySimple) GetID() int {
+	return s.ID
+}
+
+// GetKey returns the value of Key.
+func (s *KeySimple) GetKey() string {
+	return s.Key
+}
+
+// SetID sets the value of ID.
+func (s *KeySimple) SetID(val int) {
+	s.ID = val
+}
+
+// SetKey sets the value of Key.
+func (s *KeySimple) SetKey(val string) {
+	s.Key = val
+}
+
 // Color-coded labels help you categorize and filter your issues (just like labels in Gmail).
 // Ref: #/components/schemas/label
 type Label struct {
@@ -7423,30 +7545,38 @@ func (o NilString) Or(d string) string {
 // Ref: #/components/responses/not_modified
 type NotModified struct{}
 
-func (*NotModified) appsListReposAccessibleToInstallationRes()      {}
-func (*NotModified) issuesGetRes()                                  {}
-func (*NotModified) metaGetRes()                                    {}
-func (*NotModified) orgsListForAuthenticatedUserRes()               {}
-func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()    {}
-func (*NotModified) orgsListRes()                                   {}
-func (*NotModified) pullsGetRes()                                   {}
-func (*NotModified) pullsGetReviewCommentRes()                      {}
-func (*NotModified) pullsListRes()                                  {}
-func (*NotModified) rateLimitGetRes()                               {}
-func (*NotModified) reposAcceptInvitationForAuthenticatedUserRes()  {}
-func (*NotModified) reposCreateForAuthenticatedUserRes()            {}
-func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes() {}
-func (*NotModified) reposListForAuthenticatedUserRes()              {}
-func (*NotModified) reposListInvitationsForAuthenticatedUserRes()   {}
-func (*NotModified) teamsListForAuthenticatedUserRes()              {}
-func (*NotModified) usersBlockRes()                                 {}
-func (*NotModified) usersCheckBlockedRes()                          {}
-func (*NotModified) usersGetAuthenticatedRes()                      {}
-func (*NotModified) usersListBlockedByAuthenticatedUserRes()        {}
-func (*NotModified) usersListEmailsForAuthenticatedUserRes()        {}
-func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes()  {}
-func (*NotModified) usersListRes()                                  {}
-func (*NotModified) usersUnblockRes()                               {}
+func (*NotModified) appsListReposAccessibleToInstallationRes()       {}
+func (*NotModified) issuesGetRes()                                   {}
+func (*NotModified) metaGetRes()                                     {}
+func (*NotModified) orgsListForAuthenticatedUserRes()                {}
+func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()     {}
+func (*NotModified) orgsListRes()                                    {}
+func (*NotModified) pullsGetRes()                                    {}
+func (*NotModified) pullsGetReviewCommentRes()                       {}
+func (*NotModified) pullsListRes()                                   {}
+func (*NotModified) rateLimitGetRes()                                {}
+func (*NotModified) reposAcceptInvitationForAuthenticatedUserRes()   {}
+func (*NotModified) reposCreateForAuthenticatedUserRes()             {}
+func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes()  {}
+func (*NotModified) reposListForAuthenticatedUserRes()               {}
+func (*NotModified) reposListInvitationsForAuthenticatedUserRes()    {}
+func (*NotModified) teamsListForAuthenticatedUserRes()               {}
+func (*NotModified) usersBlockRes()                                  {}
+func (*NotModified) usersCheckBlockedRes()                           {}
+func (*NotModified) usersCheckPersonIsFollowedByAuthenticatedRes()   {}
+func (*NotModified) usersGetAuthenticatedRes()                       {}
+func (*NotModified) usersGetPublicSSHKeyForAuthenticatedUserRes()    {}
+func (*NotModified) usersGetSSHSigningKeyForAuthenticatedUserRes()   {}
+func (*NotModified) usersListBlockedByAuthenticatedUserRes()         {}
+func (*NotModified) usersListEmailsForAuthenticatedUserRes()         {}
+func (*NotModified) usersListFollowedByAuthenticatedUserRes()        {}
+func (*NotModified) usersListFollowersForAuthenticatedUserRes()      {}
+func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes()   {}
+func (*NotModified) usersListPublicSSHKeysForAuthenticatedUserRes()  {}
+func (*NotModified) usersListRes()                                   {}
+func (*NotModified) usersListSSHSigningKeysForAuthenticatedUserRes() {}
+func (*NotModified) usersListSocialAccountsForAuthenticatedUserRes() {}
+func (*NotModified) usersUnblockRes()                                {}
 
 // Collaborator.
 // Ref: #/components/schemas/nullable-collaborator
@@ -22411,6 +22541,57 @@ func (s *Root) SetUserSearchURL(val string) {
 	s.UserSearchURL = val
 }
 
+// A public SSH key used to sign Git commits.
+// Ref: #/components/schemas/ssh-signing-key
+type SSHSigningKey struct {
+	Key       string    `json:"key"`
+	ID        int       `json:"id"`
+	Title     string    `json:"title"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// GetKey returns the value of Key.
+func (s *SSHSigningKey) GetKey() string {
+	return s.Key
+}
+
+// GetID returns the value of ID.
+func (s *SSHSigningKey) GetID() int {
+	return s.ID
+}
+
+// GetTitle returns the value of Title.
+func (s *SSHSigningKey) GetTitle() string {
+	return s.Title
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *SSHSigningKey) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// SetKey sets the value of Key.
+func (s *SSHSigningKey) SetKey(val string) {
+	s.Key = val
+}
+
+// SetID sets the value of ID.
+func (s *SSHSigningKey) SetID(val int) {
+	s.ID = val
+}
+
+// SetTitle sets the value of Title.
+func (s *SSHSigningKey) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *SSHSigningKey) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+func (*SSHSigningKey) usersGetSSHSigningKeyForAuthenticatedUserRes() {}
+
 // Scim Error.
 // Ref: #/components/schemas/scim-error
 type ScimError struct {
@@ -23078,6 +23259,33 @@ func (s *SimpleUser) SetSiteAdmin(val bool) {
 // SetUserViewType sets the value of UserViewType.
 func (s *SimpleUser) SetUserViewType(val OptString) {
 	s.UserViewType = val
+}
+
+// Social media account.
+// Ref: #/components/schemas/social-account
+type SocialAccount struct {
+	Provider string `json:"provider"`
+	URL      string `json:"url"`
+}
+
+// GetProvider returns the value of Provider.
+func (s *SocialAccount) GetProvider() string {
+	return s.Provider
+}
+
+// GetURL returns the value of URL.
+func (s *SocialAccount) GetURL() string {
+	return s.URL
+}
+
+// SetProvider sets the value of Provider.
+func (s *SocialAccount) SetProvider(val string) {
+	s.Provider = val
+}
+
+// SetURL sets the value of URL.
+func (s *SocialAccount) SetURL(val string) {
+	s.URL = val
 }
 
 // Groups of organization members that gives permissions on specified repositories.
@@ -24792,6 +25000,37 @@ type UsersCheckBlockedUnauthorized BasicError
 
 func (*UsersCheckBlockedUnauthorized) usersCheckBlockedRes() {}
 
+// UsersCheckFollowingForUserNoContent is response for UsersCheckFollowingForUser operation.
+type UsersCheckFollowingForUserNoContent struct{}
+
+func (*UsersCheckFollowingForUserNoContent) usersCheckFollowingForUserRes() {}
+
+// UsersCheckFollowingForUserNotFound is response for UsersCheckFollowingForUser operation.
+type UsersCheckFollowingForUserNotFound struct{}
+
+func (*UsersCheckFollowingForUserNotFound) usersCheckFollowingForUserRes() {}
+
+type UsersCheckPersonIsFollowedByAuthenticatedForbidden BasicError
+
+func (*UsersCheckPersonIsFollowedByAuthenticatedForbidden) usersCheckPersonIsFollowedByAuthenticatedRes() {
+}
+
+// UsersCheckPersonIsFollowedByAuthenticatedNoContent is response for UsersCheckPersonIsFollowedByAuthenticated operation.
+type UsersCheckPersonIsFollowedByAuthenticatedNoContent struct{}
+
+func (*UsersCheckPersonIsFollowedByAuthenticatedNoContent) usersCheckPersonIsFollowedByAuthenticatedRes() {
+}
+
+type UsersCheckPersonIsFollowedByAuthenticatedNotFound BasicError
+
+func (*UsersCheckPersonIsFollowedByAuthenticatedNotFound) usersCheckPersonIsFollowedByAuthenticatedRes() {
+}
+
+type UsersCheckPersonIsFollowedByAuthenticatedUnauthorized BasicError
+
+func (*UsersCheckPersonIsFollowedByAuthenticatedUnauthorized) usersCheckPersonIsFollowedByAuthenticatedRes() {
+}
+
 type UsersGetAuthenticatedForbidden BasicError
 
 func (*UsersGetAuthenticatedForbidden) usersGetAuthenticatedRes() {}
@@ -25005,6 +25244,36 @@ func NewPublicUserUsersGetByUsernameOK(v PublicUser) UsersGetByUsernameOK {
 
 func (*UsersGetByUsernameOK) usersGetByUsernameRes() {}
 
+type UsersGetPublicSSHKeyForAuthenticatedUserForbidden BasicError
+
+func (*UsersGetPublicSSHKeyForAuthenticatedUserForbidden) usersGetPublicSSHKeyForAuthenticatedUserRes() {
+}
+
+type UsersGetPublicSSHKeyForAuthenticatedUserNotFound BasicError
+
+func (*UsersGetPublicSSHKeyForAuthenticatedUserNotFound) usersGetPublicSSHKeyForAuthenticatedUserRes() {
+}
+
+type UsersGetPublicSSHKeyForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersGetPublicSSHKeyForAuthenticatedUserUnauthorized) usersGetPublicSSHKeyForAuthenticatedUserRes() {
+}
+
+type UsersGetSSHSigningKeyForAuthenticatedUserForbidden BasicError
+
+func (*UsersGetSSHSigningKeyForAuthenticatedUserForbidden) usersGetSSHSigningKeyForAuthenticatedUserRes() {
+}
+
+type UsersGetSSHSigningKeyForAuthenticatedUserNotFound BasicError
+
+func (*UsersGetSSHSigningKeyForAuthenticatedUserNotFound) usersGetSSHSigningKeyForAuthenticatedUserRes() {
+}
+
+type UsersGetSSHSigningKeyForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersGetSSHSigningKeyForAuthenticatedUserUnauthorized) usersGetSSHSigningKeyForAuthenticatedUserRes() {
+}
+
 type UsersListBlockedByAuthenticatedUserForbidden BasicError
 
 func (*UsersListBlockedByAuthenticatedUserForbidden) usersListBlockedByAuthenticatedUserRes() {}
@@ -25061,6 +25330,131 @@ func (*UsersListEmailsForAuthenticatedUserOKHeaders) usersListEmailsForAuthentic
 type UsersListEmailsForAuthenticatedUserUnauthorized BasicError
 
 func (*UsersListEmailsForAuthenticatedUserUnauthorized) usersListEmailsForAuthenticatedUserRes() {}
+
+type UsersListFollowedByAuthenticatedUserForbidden BasicError
+
+func (*UsersListFollowedByAuthenticatedUserForbidden) usersListFollowedByAuthenticatedUserRes() {}
+
+// UsersListFollowedByAuthenticatedUserOKHeaders wraps []SimpleUser with response headers.
+type UsersListFollowedByAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []SimpleUser
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListFollowedByAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListFollowedByAuthenticatedUserOKHeaders) GetResponse() []SimpleUser {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListFollowedByAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListFollowedByAuthenticatedUserOKHeaders) SetResponse(val []SimpleUser) {
+	s.Response = val
+}
+
+func (*UsersListFollowedByAuthenticatedUserOKHeaders) usersListFollowedByAuthenticatedUserRes() {}
+
+type UsersListFollowedByAuthenticatedUserUnauthorized BasicError
+
+func (*UsersListFollowedByAuthenticatedUserUnauthorized) usersListFollowedByAuthenticatedUserRes() {}
+
+type UsersListFollowersForAuthenticatedUserForbidden BasicError
+
+func (*UsersListFollowersForAuthenticatedUserForbidden) usersListFollowersForAuthenticatedUserRes() {}
+
+// UsersListFollowersForAuthenticatedUserOKHeaders wraps []SimpleUser with response headers.
+type UsersListFollowersForAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []SimpleUser
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListFollowersForAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListFollowersForAuthenticatedUserOKHeaders) GetResponse() []SimpleUser {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListFollowersForAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListFollowersForAuthenticatedUserOKHeaders) SetResponse(val []SimpleUser) {
+	s.Response = val
+}
+
+func (*UsersListFollowersForAuthenticatedUserOKHeaders) usersListFollowersForAuthenticatedUserRes() {}
+
+type UsersListFollowersForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersListFollowersForAuthenticatedUserUnauthorized) usersListFollowersForAuthenticatedUserRes() {
+}
+
+// UsersListFollowersForUserOKHeaders wraps []SimpleUser with response headers.
+type UsersListFollowersForUserOKHeaders struct {
+	Link     OptString
+	Response []SimpleUser
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListFollowersForUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListFollowersForUserOKHeaders) GetResponse() []SimpleUser {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListFollowersForUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListFollowersForUserOKHeaders) SetResponse(val []SimpleUser) {
+	s.Response = val
+}
+
+// UsersListFollowingForUserOKHeaders wraps []SimpleUser with response headers.
+type UsersListFollowingForUserOKHeaders struct {
+	Link     OptString
+	Response []SimpleUser
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListFollowingForUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListFollowingForUserOKHeaders) GetResponse() []SimpleUser {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListFollowingForUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListFollowingForUserOKHeaders) SetResponse(val []SimpleUser) {
+	s.Response = val
+}
 
 // UsersListOKHeaders wraps []SimpleUser with response headers.
 type UsersListOKHeaders struct {
@@ -25132,6 +25526,216 @@ func (*UsersListPublicEmailsForAuthenticatedUserOKHeaders) usersListPublicEmails
 type UsersListPublicEmailsForAuthenticatedUserUnauthorized BasicError
 
 func (*UsersListPublicEmailsForAuthenticatedUserUnauthorized) usersListPublicEmailsForAuthenticatedUserRes() {
+}
+
+// UsersListPublicKeysForUserOKHeaders wraps []KeySimple with response headers.
+type UsersListPublicKeysForUserOKHeaders struct {
+	Link     OptString
+	Response []KeySimple
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListPublicKeysForUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListPublicKeysForUserOKHeaders) GetResponse() []KeySimple {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListPublicKeysForUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListPublicKeysForUserOKHeaders) SetResponse(val []KeySimple) {
+	s.Response = val
+}
+
+type UsersListPublicSSHKeysForAuthenticatedUserForbidden BasicError
+
+func (*UsersListPublicSSHKeysForAuthenticatedUserForbidden) usersListPublicSSHKeysForAuthenticatedUserRes() {
+}
+
+type UsersListPublicSSHKeysForAuthenticatedUserNotFound BasicError
+
+func (*UsersListPublicSSHKeysForAuthenticatedUserNotFound) usersListPublicSSHKeysForAuthenticatedUserRes() {
+}
+
+// UsersListPublicSSHKeysForAuthenticatedUserOKHeaders wraps []Key with response headers.
+type UsersListPublicSSHKeysForAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []Key
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListPublicSSHKeysForAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListPublicSSHKeysForAuthenticatedUserOKHeaders) GetResponse() []Key {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListPublicSSHKeysForAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListPublicSSHKeysForAuthenticatedUserOKHeaders) SetResponse(val []Key) {
+	s.Response = val
+}
+
+func (*UsersListPublicSSHKeysForAuthenticatedUserOKHeaders) usersListPublicSSHKeysForAuthenticatedUserRes() {
+}
+
+type UsersListPublicSSHKeysForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersListPublicSSHKeysForAuthenticatedUserUnauthorized) usersListPublicSSHKeysForAuthenticatedUserRes() {
+}
+
+type UsersListSSHSigningKeysForAuthenticatedUserForbidden BasicError
+
+func (*UsersListSSHSigningKeysForAuthenticatedUserForbidden) usersListSSHSigningKeysForAuthenticatedUserRes() {
+}
+
+type UsersListSSHSigningKeysForAuthenticatedUserNotFound BasicError
+
+func (*UsersListSSHSigningKeysForAuthenticatedUserNotFound) usersListSSHSigningKeysForAuthenticatedUserRes() {
+}
+
+// UsersListSSHSigningKeysForAuthenticatedUserOKHeaders wraps []SSHSigningKey with response headers.
+type UsersListSSHSigningKeysForAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []SSHSigningKey
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListSSHSigningKeysForAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListSSHSigningKeysForAuthenticatedUserOKHeaders) GetResponse() []SSHSigningKey {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListSSHSigningKeysForAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListSSHSigningKeysForAuthenticatedUserOKHeaders) SetResponse(val []SSHSigningKey) {
+	s.Response = val
+}
+
+func (*UsersListSSHSigningKeysForAuthenticatedUserOKHeaders) usersListSSHSigningKeysForAuthenticatedUserRes() {
+}
+
+type UsersListSSHSigningKeysForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersListSSHSigningKeysForAuthenticatedUserUnauthorized) usersListSSHSigningKeysForAuthenticatedUserRes() {
+}
+
+// UsersListSSHSigningKeysForUserOKHeaders wraps []SSHSigningKey with response headers.
+type UsersListSSHSigningKeysForUserOKHeaders struct {
+	Link     OptString
+	Response []SSHSigningKey
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListSSHSigningKeysForUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListSSHSigningKeysForUserOKHeaders) GetResponse() []SSHSigningKey {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListSSHSigningKeysForUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListSSHSigningKeysForUserOKHeaders) SetResponse(val []SSHSigningKey) {
+	s.Response = val
+}
+
+type UsersListSocialAccountsForAuthenticatedUserForbidden BasicError
+
+func (*UsersListSocialAccountsForAuthenticatedUserForbidden) usersListSocialAccountsForAuthenticatedUserRes() {
+}
+
+type UsersListSocialAccountsForAuthenticatedUserNotFound BasicError
+
+func (*UsersListSocialAccountsForAuthenticatedUserNotFound) usersListSocialAccountsForAuthenticatedUserRes() {
+}
+
+// UsersListSocialAccountsForAuthenticatedUserOKHeaders wraps []SocialAccount with response headers.
+type UsersListSocialAccountsForAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []SocialAccount
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListSocialAccountsForAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListSocialAccountsForAuthenticatedUserOKHeaders) GetResponse() []SocialAccount {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListSocialAccountsForAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListSocialAccountsForAuthenticatedUserOKHeaders) SetResponse(val []SocialAccount) {
+	s.Response = val
+}
+
+func (*UsersListSocialAccountsForAuthenticatedUserOKHeaders) usersListSocialAccountsForAuthenticatedUserRes() {
+}
+
+type UsersListSocialAccountsForAuthenticatedUserUnauthorized BasicError
+
+func (*UsersListSocialAccountsForAuthenticatedUserUnauthorized) usersListSocialAccountsForAuthenticatedUserRes() {
+}
+
+// UsersListSocialAccountsForUserOKHeaders wraps []SocialAccount with response headers.
+type UsersListSocialAccountsForUserOKHeaders struct {
+	Link     OptString
+	Response []SocialAccount
+}
+
+// GetLink returns the value of Link.
+func (s *UsersListSocialAccountsForUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *UsersListSocialAccountsForUserOKHeaders) GetResponse() []SocialAccount {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *UsersListSocialAccountsForUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *UsersListSocialAccountsForUserOKHeaders) SetResponse(val []SocialAccount) {
+	s.Response = val
 }
 
 type UsersUnblockForbidden BasicError

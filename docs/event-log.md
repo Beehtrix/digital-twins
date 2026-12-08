@@ -154,3 +154,4 @@ Causes from [domain.md](domain.md) left out of card 005:
 - **Deleted repositories** are in the log since card 033, as `repo_deleted` (repo admin): the domain forgets the repository (its name is free again) and the projection deletes its row, with everything that references it by `ON DELETE CASCADE`. A repository with forks can't be deleted yet (`ErrInvalid`). A deleted fork's pull requests stay, with their head as last seen (card 037).
 - **Renamed and transferred repositories.** Not in v1 per domain.md.
 - **Billing managers**, `internal` visibility, teams, and installations on user accounts. All out of v1.
+- **Follows, SSH keys and social accounts** are in the log since card 068 (`user_followed`, `user_unfollowed`, `ssh_key_added`, `ssh_key_removed`, `social_account_added`, `social_account_removed`, in `orgdomain/events_social.go`). GPG keys are not: they wait for signed commits.

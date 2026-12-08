@@ -1399,6 +1399,24 @@ func (UnimplementedHandler) UsersCheckBlocked(ctx context.Context, params UsersC
 	return r, ht.ErrNotImplemented
 }
 
+// UsersCheckFollowingForUser implements users/check-following-for-user operation.
+//
+// Check if a user follows another user.
+//
+// GET /users/{username}/following/{target_user}
+func (UnimplementedHandler) UsersCheckFollowingForUser(ctx context.Context, params UsersCheckFollowingForUserParams) (r UsersCheckFollowingForUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersCheckPersonIsFollowedByAuthenticated implements users/check-person-is-followed-by-authenticated operation.
+//
+// Check if a person is followed by the authenticated user.
+//
+// GET /user/following/{username}
+func (UnimplementedHandler) UsersCheckPersonIsFollowedByAuthenticated(ctx context.Context, params UsersCheckPersonIsFollowedByAuthenticatedParams) (r UsersCheckPersonIsFollowedByAuthenticatedRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UsersGetAuthenticated implements users/get-authenticated operation.
 //
 // OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader
@@ -1509,6 +1527,30 @@ func (UnimplementedHandler) UsersGetContextForUser(ctx context.Context, params U
 	return r, ht.ErrNotImplemented
 }
 
+// UsersGetPublicSSHKeyForAuthenticatedUser implements users/get-public-ssh-key-for-authenticated-user operation.
+//
+// View extended details for a single public SSH key.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:public_key` scope to use this
+// endpoint.
+//
+// GET /user/keys/{key_id}
+func (UnimplementedHandler) UsersGetPublicSSHKeyForAuthenticatedUser(ctx context.Context, params UsersGetPublicSSHKeyForAuthenticatedUserParams) (r UsersGetPublicSSHKeyForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersGetSSHSigningKeyForAuthenticatedUser implements users/get-ssh-signing-key-for-authenticated-user operation.
+//
+// Gets extended details for an SSH signing key.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:ssh_signing_key` scope to use
+// this endpoint.
+//
+// GET /user/ssh_signing_keys/{ssh_signing_key_id}
+func (UnimplementedHandler) UsersGetSSHSigningKeyForAuthenticatedUser(ctx context.Context, params UsersGetSSHSigningKeyForAuthenticatedUserParams) (r UsersGetSSHSigningKeyForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UsersList implements users/list operation.
 //
 // Lists all users, in the order that they signed up on GitHub. This list includes personal user
@@ -1553,6 +1595,54 @@ func (UnimplementedHandler) UsersListEmailsForAuthenticatedUser(ctx context.Cont
 	return r, ht.ErrNotImplemented
 }
 
+// UsersListFollowedByAuthenticatedUser implements users/list-followed-by-authenticated-user operation.
+//
+// Lists the people who the authenticated user follows.
+//
+// GET /user/following
+func (UnimplementedHandler) UsersListFollowedByAuthenticatedUser(ctx context.Context, params UsersListFollowedByAuthenticatedUserParams) (r UsersListFollowedByAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListFollowersForAuthenticatedUser implements users/list-followers-for-authenticated-user operation.
+//
+// Lists the people following the authenticated user.
+//
+// GET /user/followers
+func (UnimplementedHandler) UsersListFollowersForAuthenticatedUser(ctx context.Context, params UsersListFollowersForAuthenticatedUserParams) (r UsersListFollowersForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListFollowersForUser implements users/list-followers-for-user operation.
+//
+// Lists the people following the specified user.
+//
+// If the specified user has a [private profile], this endpoint returns an empty list unless the
+// request is authenticated as that user. A request authenticated as the specified user returns the
+// list even if the token has no OAuth scopes.
+//
+// GET /users/{username}/followers
+//
+// [private profile]: https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles
+func (UnimplementedHandler) UsersListFollowersForUser(ctx context.Context, params UsersListFollowersForUserParams) (r *UsersListFollowersForUserOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListFollowingForUser implements users/list-following-for-user operation.
+//
+// Lists the people who the specified user follows.
+//
+// If the specified user has a [private profile], this endpoint returns an empty list unless the
+// request is authenticated as that user. A request authenticated as the specified user returns the
+// list even if the token has no OAuth scopes.
+//
+// GET /users/{username}/following
+//
+// [private profile]: https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles
+func (UnimplementedHandler) UsersListFollowingForUser(ctx context.Context, params UsersListFollowingForUserParams) (r *UsersListFollowingForUserOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UsersListPublicEmailsForAuthenticatedUser implements users/list-public-emails-for-authenticated-user operation.
 //
 // Lists your publicly visible email address, which you can set with the
@@ -1565,6 +1655,66 @@ func (UnimplementedHandler) UsersListEmailsForAuthenticatedUser(ctx context.Cont
 //
 // [Set primary email visibility for the authenticated user]: https://docs.github.com/rest/users/emails#set-primary-email-visibility-for-the-authenticated-user
 func (UnimplementedHandler) UsersListPublicEmailsForAuthenticatedUser(ctx context.Context, params UsersListPublicEmailsForAuthenticatedUserParams) (r UsersListPublicEmailsForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListPublicKeysForUser implements users/list-public-keys-for-user operation.
+//
+// Lists the verified public SSH keys for a user. This is accessible by anyone.
+//
+// GET /users/{username}/keys
+func (UnimplementedHandler) UsersListPublicKeysForUser(ctx context.Context, params UsersListPublicKeysForUserParams) (r *UsersListPublicKeysForUserOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListPublicSSHKeysForAuthenticatedUser implements users/list-public-ssh-keys-for-authenticated-user operation.
+//
+// Lists the public SSH keys for the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:public_key` scope to use this
+// endpoint.
+//
+// GET /user/keys
+func (UnimplementedHandler) UsersListPublicSSHKeysForAuthenticatedUser(ctx context.Context, params UsersListPublicSSHKeysForAuthenticatedUserParams) (r UsersListPublicSSHKeysForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListSSHSigningKeysForAuthenticatedUser implements users/list-ssh-signing-keys-for-authenticated-user operation.
+//
+// Lists the SSH signing keys for the authenticated user's GitHub account.
+//
+// OAuth app tokens and personal access tokens (classic) need the `read:ssh_signing_key` scope to use
+// this endpoint.
+//
+// GET /user/ssh_signing_keys
+func (UnimplementedHandler) UsersListSSHSigningKeysForAuthenticatedUser(ctx context.Context, params UsersListSSHSigningKeysForAuthenticatedUserParams) (r UsersListSSHSigningKeysForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListSSHSigningKeysForUser implements users/list-ssh-signing-keys-for-user operation.
+//
+// Lists the SSH signing keys for a user. This operation is accessible by anyone.
+//
+// GET /users/{username}/ssh_signing_keys
+func (UnimplementedHandler) UsersListSSHSigningKeysForUser(ctx context.Context, params UsersListSSHSigningKeysForUserParams) (r *UsersListSSHSigningKeysForUserOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListSocialAccountsForAuthenticatedUser implements users/list-social-accounts-for-authenticated-user operation.
+//
+// Lists all of your social accounts.
+//
+// GET /user/social_accounts
+func (UnimplementedHandler) UsersListSocialAccountsForAuthenticatedUser(ctx context.Context, params UsersListSocialAccountsForAuthenticatedUserParams) (r UsersListSocialAccountsForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListSocialAccountsForUser implements users/list-social-accounts-for-user operation.
+//
+// Lists social media accounts for a user. This endpoint is accessible by anyone.
+//
+// GET /users/{username}/social_accounts
+func (UnimplementedHandler) UsersListSocialAccountsForUser(ctx context.Context, params UsersListSocialAccountsForUserParams) (r *UsersListSocialAccountsForUserOKHeaders, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

@@ -68,6 +68,8 @@ Organization.notificationDeliveryRestrictionEnabledSetting
 # Card 070
 Organization.team
 Organization.teams
+# Card 068
+Organization.viewerIsFollowing
 
 # User
 User.id
@@ -105,6 +107,45 @@ User.organization
 User.repository
 User.organizationVerifiedDomainEmails
 User.canReceiveOrganizationEmailsWhenNotificationsRestricted
+# Follows, public keys and social accounts (card 068,
+# docs/graphql-organisation.md)
+User.followers
+User.following
+User.isFollowingViewer
+User.viewerIsFollowing
+User.viewerCanFollow
+User.publicKeys
+User.socialAccounts
+FollowerConnection.edges
+FollowerConnection.nodes
+FollowerConnection.pageInfo
+FollowerConnection.totalCount
+FollowingConnection.edges
+FollowingConnection.nodes
+FollowingConnection.pageInfo
+FollowingConnection.totalCount
+PublicKeyConnection.edges
+PublicKeyConnection.nodes
+PublicKeyConnection.pageInfo
+PublicKeyConnection.totalCount
+PublicKeyEdge.cursor
+PublicKeyEdge.node
+PublicKey.id
+PublicKey.key
+PublicKey.fingerprint
+PublicKey.isReadOnly
+PublicKey.createdAt
+PublicKey.updatedAt
+PublicKey.accessedAt
+SocialAccountConnection.edges
+SocialAccountConnection.nodes
+SocialAccountConnection.pageInfo
+SocialAccountConnection.totalCount
+SocialAccountEdge.cursor
+SocialAccountEdge.node
+SocialAccount.displayName
+SocialAccount.provider
+SocialAccount.url
 
 # Bot
 Bot.id

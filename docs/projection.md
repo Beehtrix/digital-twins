@@ -63,6 +63,9 @@ Both APIs read these rows; REST's `snake_case` and GraphQL's `camelCase` fields 
 | `two_factor` | A user's two-factor method | `off`, `sms` or `secure`; no row is `off` (card 065) |
 | `profiles` | A user's profile beyond `actors` | `company`, `blog`, `twitter_username`, `hireable`, `pronouns`, each null until set; no row is all null (card 067) |
 | `emails` | A user's email addresses | Keyed by the lowercase address; `seq` keeps the order told, `is_primary` and `verified`, `visibility` only on the primary. The noreply address is derived, not stored (card 067) |
+| `follows` | Who follows which user or organisation | `seq` keeps the order followed; indexed by target. Counts are derived (card 068) |
+| `ssh_keys` | SSH authentication and signing keys | ID is the adding event's; `use`, `title`, `key` (type and blob, no comment), `read_only`, `created_at`. The fingerprint is derived (card 068) |
+| `social_accounts` | A user's social accounts | `seq` keeps the order added, `url_key` the lowercase lookup; the provider is derived from the URL (card 068) |
 | `orgs` | Organisation settings, plan, counts | Counts and `filled_seats` are derived |
 | `memberships` | Members and pending invitations | `role`, `state`, `public`. Sort by user ID. A pending invitation also has its ID (the event's sequence), time and inviter, for REST's invitations list |
 | `repos` | Repositories | Indexed for the listing sorts, each ending in the ID tie-break |

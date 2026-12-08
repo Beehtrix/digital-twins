@@ -57,6 +57,11 @@ var restUnmatched = []reasoned{
 	{"users/check-blocked", "a status with no body (204 or 404); GraphQL serves no blocks (TestUserBlocks)"},
 	{"users/block", "a write: TestBlocksReadBackAcrossAPIs checks both APIs hide what the block takes"},
 	{"users/unblock", "a write with nothing to compare: GraphQL serves no blocks (TestUserBlocks)"},
+	{"users/list-public-ssh-keys-for-authenticated-user", "needs read:public_key, which no base-world token has (the 404 is captured); a user's keys are compared by the user public keys entity, and the viewer's list is tested by TestKeys in internal/github/rest"},
+	{"users/get-public-ssh-key-for-authenticated-user", "needs read:public_key, which no base-world token has; GraphQL finds a key by node ID only; tested by TestKeys in internal/github/rest"},
+	{"users/list-ssh-signing-keys-for-authenticated-user", "GraphQL serves no signing keys (User.publicKeys are authentication keys); tested by TestKeys in internal/github/rest"},
+	{"users/get-ssh-signing-key-for-authenticated-user", "GraphQL serves no signing keys; tested by TestKeys in internal/github/rest"},
+	{"users/list-ssh-signing-keys-for-user", "GraphQL serves no signing keys; tested by TestKeys in internal/github/rest"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.
@@ -98,6 +103,7 @@ var gqlUnmatched = []reasoned{
 	{"User.repository", "the user's repository by name, as Query.repository, which the repository entity compares; tested in internal/github/graphql"},
 	{"User.organizationVerifiedDomainEmails", "GraphQL only: empty, no organisation on Free verifies a domain; tested in internal/github/graphql"},
 	{"User.canReceiveOrganizationEmailsWhenNotificationsRestricted", "GraphQL only: false, no verified domains; tested in internal/github/graphql"},
+	{"User.viewerCanFollow", "GraphQL only: whether the viewer may follow the user (REST's follow is card 079's write); tested in internal/github/graphql"},
 	{"PullRequest.reactionGroups", "REST's counterpart is the reactions rollup of GET /issues/{n}, which the twin doesn't serve yet (backlog: rest-pull-request-extras); the comments' rollups are compared with GraphQL's reactions(content:) counts by the comment entities"},
 }
 

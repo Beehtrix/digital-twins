@@ -26,6 +26,21 @@ users/list
 users/get-context-for-user
 users/list-emails-for-authenticated-user
 users/list-public-emails-for-authenticated-user
+# Follows, SSH and signing keys, and social accounts (card 068)
+users/list-followers-for-authenticated-user
+users/list-followed-by-authenticated-user
+users/check-person-is-followed-by-authenticated
+users/list-followers-for-user
+users/list-following-for-user
+users/check-following-for-user
+users/list-public-ssh-keys-for-authenticated-user
+users/get-public-ssh-key-for-authenticated-user
+users/list-public-keys-for-user
+users/list-ssh-signing-keys-for-authenticated-user
+users/get-ssh-signing-key-for-authenticated-user
+users/list-ssh-signing-keys-for-user
+users/list-social-accounts-for-authenticated-user
+users/list-social-accounts-for-user
 
 # Organisations and membership
 orgs/get

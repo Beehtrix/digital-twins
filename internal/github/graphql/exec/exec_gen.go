@@ -10221,6 +10221,8 @@ type OrganizationResolver interface {
 
 	Team(ctx context.Context, obj *model.Organization, slug string) (*model.Team, error)
 	Teams(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, ldapMapped *bool, notificationSetting *model.TeamNotificationSetting, orderBy *model.TeamOrder, privacy *model.TeamPrivacy, query *string, role *model.TeamRole, rootTeamsOnly *bool, userLogins []string) (*model.TeamConnection, error)
+
+	ViewerIsFollowing(ctx context.Context, obj *model.Organization) (bool, error)
 }
 type PullRequestResolver interface {
 	Assignees(ctx context.Context, obj *model.PullRequest, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
@@ -10340,6 +10342,11 @@ type UserResolver interface {
 	Company(ctx context.Context, obj *model.User) (*string, error)
 	CompanyHTML(ctx context.Context, obj *model.User) (string, error)
 
+	Followers(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.FollowerConnection, error)
+	Following(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.FollowingConnection, error)
+
+	IsFollowingViewer(ctx context.Context, obj *model.User) (bool, error)
+
 	IsHireable(ctx context.Context, obj *model.User) (bool, error)
 
 	IsViewer(ctx context.Context, obj *model.User) (bool, error)
@@ -10349,12 +10356,19 @@ type UserResolver interface {
 	Organizations(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.OrganizationOrder) (*model.OrganizationConnection, error)
 
 	Pronouns(ctx context.Context, obj *model.User) (*string, error)
+	PublicKeys(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.PublicKeyConnection, error)
 
 	Repositories(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isArchived *bool, isFork *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error)
 
 	Repository(ctx context.Context, obj *model.User, followRenames *bool, name string) (*model.Repository, error)
 
+	SocialAccounts(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.SocialAccountConnection, error)
+
 	TwitterUsername(ctx context.Context, obj *model.User) (*string, error)
+
+	ViewerCanFollow(ctx context.Context, obj *model.User) (bool, error)
+
+	ViewerIsFollowing(ctx context.Context, obj *model.User) (bool, error)
 
 	WebsiteURL(ctx context.Context, obj *model.User) (*string, error)
 }
@@ -269120,7 +269134,7 @@ func (ec *executionContext) _Organization_viewerIsFollowing(ctx context.Context,
 			return ec.fieldContext_Organization_viewerIsFollowing(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerIsFollowing, nil
+			return ec.Resolvers.Organization().ViewerIsFollowing(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -269131,7 +269145,7 @@ func (ec *executionContext) _Organization_viewerIsFollowing(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext_Organization_viewerIsFollowing(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Organization", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("Organization", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _Organization_viewerIsSponsoring(ctx context.Context, field graphql.CollectedField, obj *model.Organization) (ret graphql.Marshaler) {
@@ -352160,7 +352174,8 @@ func (ec *executionContext) _User_followers(ctx context.Context, field graphql.C
 			return ec.fieldContext_User_followers(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Followers, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().Followers(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.FollowerConnection) graphql.Marshaler {
@@ -352174,8 +352189,8 @@ func (ec *executionContext) fieldContext_User_followers(ctx context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_FollowerConnection(ctx, field)
 		},
@@ -352203,7 +352218,8 @@ func (ec *executionContext) _User_following(ctx context.Context, field graphql.C
 			return ec.fieldContext_User_following(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Following, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().Following(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.FollowingConnection) graphql.Marshaler {
@@ -352217,8 +352233,8 @@ func (ec *executionContext) fieldContext_User_following(ctx context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_FollowingConnection(ctx, field)
 		},
@@ -352588,7 +352604,7 @@ func (ec *executionContext) _User_isFollowingViewer(ctx context.Context, field g
 			return ec.fieldContext_User_isFollowingViewer(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IsFollowingViewer, nil
+			return ec.Resolvers.User().IsFollowingViewer(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -352599,7 +352615,7 @@ func (ec *executionContext) _User_isFollowingViewer(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_User_isFollowingViewer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("User", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _User_isGitHubStar(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -353762,7 +353778,8 @@ func (ec *executionContext) _User_publicKeys(ctx context.Context, field graphql.
 			return ec.fieldContext_User_publicKeys(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PublicKeys, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().PublicKeys(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PublicKeyConnection) graphql.Marshaler {
@@ -353776,8 +353793,8 @@ func (ec *executionContext) fieldContext_User_publicKeys(ctx context.Context, fi
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PublicKeyConnection(ctx, field)
 		},
@@ -354174,7 +354191,8 @@ func (ec *executionContext) _User_socialAccounts(ctx context.Context, field grap
 			return ec.fieldContext_User_socialAccounts(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.SocialAccounts, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().SocialAccounts(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.SocialAccountConnection) graphql.Marshaler {
@@ -354188,8 +354206,8 @@ func (ec *executionContext) fieldContext_User_socialAccounts(ctx context.Context
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_SocialAccountConnection(ctx, field)
 		},
@@ -354924,7 +354942,7 @@ func (ec *executionContext) _User_viewerCanFollow(ctx context.Context, field gra
 			return ec.fieldContext_User_viewerCanFollow(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanFollow, nil
+			return ec.Resolvers.User().ViewerCanFollow(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -354935,7 +354953,7 @@ func (ec *executionContext) _User_viewerCanFollow(ctx context.Context, field gra
 	)
 }
 func (ec *executionContext) fieldContext_User_viewerCanFollow(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("User", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _User_viewerCanSponsor(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -355062,7 +355080,7 @@ func (ec *executionContext) _User_viewerIsFollowing(ctx context.Context, field g
 			return ec.fieldContext_User_viewerIsFollowing(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerIsFollowing, nil
+			return ec.Resolvers.User().ViewerIsFollowing(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -355073,7 +355091,7 @@ func (ec *executionContext) _User_viewerIsFollowing(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_User_viewerIsFollowing(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("User", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _User_viewerIsSponsoring(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -438521,10 +438539,11 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerIsFollowing":
-			out.Values[i] = ec._Organization_viewerIsFollowing(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_viewerIsFollowing(ctx, field, obj)
+				})
 		case "viewerIsSponsoring":
 			out.Values[i] = ec._Organization_viewerIsSponsoring(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468425,15 +468444,17 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "followers":
-			out.Values[i] = ec._User_followers(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_followers(ctx, field, obj)
+				})
 		case "following":
-			out.Values[i] = ec._User_following(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_following(ctx, field, obj)
+				})
 		case "gist":
 			out.Values[i] = ec._User_gist(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -468490,10 +468511,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isFollowingViewer":
-			out.Values[i] = ec._User_isFollowingViewer(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_isFollowingViewer(ctx, field, obj)
+				})
 		case "isGitHubStar":
 			out.Values[i] = ec._User_isGitHubStar(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468666,10 +468688,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 					return ec._User_pronouns(ctx, field, obj)
 				})
 		case "publicKeys":
-			out.Values[i] = ec._User_publicKeys(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_publicKeys(ctx, field, obj)
+				})
 		case "pullRequests":
 			out.Values[i] = ec._User_pullRequests(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468718,10 +468741,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "socialAccounts":
-			out.Values[i] = ec._User_socialAccounts(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_socialAccounts(ctx, field, obj)
+				})
 		case "sponsoring":
 			out.Values[i] = ec._User_sponsoring(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468824,10 +468848,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanFollow":
-			out.Values[i] = ec._User_viewerCanFollow(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_viewerCanFollow(ctx, field, obj)
+				})
 		case "viewerCanSponsor":
 			out.Values[i] = ec._User_viewerCanSponsor(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468854,10 +468879,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerIsFollowing":
-			out.Values[i] = ec._User_viewerIsFollowing(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_viewerIsFollowing(ctx, field, obj)
+				})
 		case "viewerIsSponsoring":
 			out.Values[i] = ec._User_viewerIsSponsoring(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
