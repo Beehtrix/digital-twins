@@ -48,6 +48,16 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"orgs/unblock-user": {orgdomain.TypeUserUnblocked},
 	"users/block":       {orgdomain.TypeUserBlocked},
 	"users/unblock":     {orgdomain.TypeUserUnblocked},
+
+	// Card 073: repository and organisation settings.
+	"repos/update":                                                    {orgdomain.TypeRepoSettingsChanged, orgdomain.TypeRepoVisibilityChanged, orgdomain.TypeRepoArchived, orgdomain.TypeRepoUnarchived},
+	"orgs/update":                                                     {orgdomain.TypeOrgProfileChanged, orgdomain.TypeOrgSettingChanged},
+	"Mutation.updateRepository":                                       {orgdomain.TypeRepoSettingsChanged},
+	"Mutation.archiveRepository":                                      {orgdomain.TypeRepoArchived},
+	"Mutation.unarchiveRepository":                                    {orgdomain.TypeRepoUnarchived},
+	"Mutation.updateRepositoryWebCommitSignoffSetting":                {orgdomain.TypeRepoSettingsChanged},
+	"Mutation.updateOrganizationWebCommitSignoffSetting":              {orgdomain.TypeOrgSettingChanged},
+	"Mutation.updateOrganizationAllowPrivateRepositoryForkingSetting": {orgdomain.TypeOrgSettingChanged},
 }
 
 // claimed is the event types some operation in effects appends.

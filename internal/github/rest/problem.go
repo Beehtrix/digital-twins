@@ -130,7 +130,7 @@ type invalidField struct {
 func (x *exchange) invalidParam(resource, field, value, docs string) error {
 	x.problem = &problem{
 		status: http.StatusUnprocessableEntity, message: "Validation Failed", docs: docs,
-		invalid: []invalidField{{Value: value, Resource: resource, Field: field, Code: "invalid"}},
+		invalid: []invalidField{{Value: value, Resource: resource, Field: field, Code: codeInvalid}},
 	}
 	return ErrProblem
 }

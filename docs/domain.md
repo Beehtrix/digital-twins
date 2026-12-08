@@ -133,9 +133,9 @@ Everything else (the many `*_enabled_for_new_repositories` flags, sponsors, proj
 | Event | Actor | Effect |
 | --- | --- | --- |
 | Repository created | Owner, or a member if the org allows it | Creates the repo, with an initial commit if requested, a direct admin grant for a creating member who isn't an owner (derived from the actor, believed), and GitHub's ten [default labels](domain-pull-requests.md#labels-and-milestones) (not on a fork). In the test org, members can't create repos |
-| Settings changed (description, homepage, features, default branch, merge options) | Repo admin | Bumps `updated_at` |
-| Visibility changed (public to private and back) | Org owner, or repo admin if the org allows it | Changes who can see the repo. `internal` is a known gap |
-| Archived or unarchived | Repo admin | Sets `isArchived` |
+| Settings changed (description, homepage, features, default branch, merge options) | Repo admin | Bumps `updated_at` (believed, card 073), not `pushed_at`. The default branch must exist (a reference refusal). Refused on an archived repository |
+| Visibility changed (public to private and back) | Org owner, or repo admin if the org allows it | Changes who can see the repo; bumps `updated_at`, not `pushed_at` (believed). `internal` is a known gap. Refused on an archived repository |
+| Archived or unarchived | Repo admin | Sets `isArchived`; bumps `updated_at`, not `pushed_at` (believed). An archived repository refuses every other write to it |
 | Commits pushed | Anyone with write | Sets `pushed_at`, makes the repo non-empty. Deleting a branch sets `pushed_at` too (captured 2026-12-02, through the git refs API) |
 | Forked | Anyone who can read it, into an account they can create repos in | Creates a repo with `fork: true`, a `parent` and a `source` (the network's root), the source's branches (or only its default, `default_branch_only`), its `pushed_at` and `has_issues` false (captured 2026-12-02, `forks`; [pull requests from forks](domain-pull-requests.md#pull-requests-from-forks)) |
 | Deleted (`repo_deleted`) | Repo admin or org owner | The repository and everything in it go: REST 404 and GraphQL `NOT_FOUND` for everyone, gone from every list and the organisation's counts (captured 2026-12-02). Its name is free again. The twin refuses to delete a repository that has forks (what happens to them isn't modelled) |

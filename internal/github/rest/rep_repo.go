@@ -91,8 +91,8 @@ func (s *service) fullRepoObj(ctx context.Context, x *exchange, v auth.Viewer, r
 			set("allow_auto_merge", st.AllowAutoMerge).set("delete_branch_on_merge", st.DeleteBranchOnMerge).
 			set("allow_update_branch", st.AllowUpdateBranch).
 			setIf(x.version == Version20221128, "use_squash_pr_title_as_default", st.UseSquashPRTitleAsDefault()).
-			set("squash_merge_commit_title", st.SquashMergeCommitTitle).set("squash_merge_commit_message", st.SquashMergeCommitMessage).
-			set("merge_commit_title", st.MergeCommitTitle).set("merge_commit_message", st.MergeCommitMessage)
+			set(fieldSquashTitle, st.SquashMergeCommitTitle).set(fieldSquashMessage, st.SquashMergeCommitMessage).
+			set(fieldMergeTitle, st.MergeCommitTitle).set(fieldMergeMessage, st.MergeCommitMessage)
 	}
 	o.set("network_count", r.NetworkCount).set("temp_clone_token", tempCloneToken(v, r))
 	if r.Owner.Kind == orgproj.KindOrganization {

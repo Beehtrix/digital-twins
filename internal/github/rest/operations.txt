@@ -108,6 +108,9 @@ teams/list-child-in-org
 teams/list-for-authenticated-user
 repos/list-teams
 orgs/list-invitation-teams
+# Settings writes (card 073): PATCH a repository and an organisation
+repos/update
+orgs/update
 
 # Pull requests (docs/rest-pull-requests.md)
 pulls/list

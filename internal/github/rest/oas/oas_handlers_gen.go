@@ -3262,6 +3262,125 @@ func (s *Server) handleOrgsUnblockUserRequest(args [2]string, argsEscaped bool, 
 	}
 }
 
+// handleOrgsUpdateRequest handles orgs/update operation.
+//
+//	[!WARNING] Closing down notice: GitHub will replace and discontinue
+//	`members_allowed_repository_creation_type` in favor of more granular permissions. The new input
+//	parameters are `members_can_create_public_repositories`, `members_can_create_private_repositories`
+//	for all organizations and `members_can_create_internal_repositories` for organizations associated
+//	with an enterprise account using GitHub Enterprise Cloud or GitHub Enterprise Server 2.20+. For
+//	more information, see the [blog post].
+//
+//	[!WARNING] Closing down notice: Code security product enablement for new repositories through the
+//	organization API is closing down. Please use [code security configurations] to set defaults
+//	instead. For more information on setting a default security configuration, see the [changelog].
+//
+// Updates the organization's profile and member privileges.
+//
+// The authenticated user must be an organization owner to use this endpoint.
+//
+// OAuth app tokens and personal access tokens (classic) need the `admin:org` or `repo` scope to use
+// this endpoint.
+//
+// PATCH /orgs/{org}
+//
+// [blog post]: https://developer.github.com/changes/2019-12-03-internal-visibility-changes
+// [code security configurations]: https://docs.github.com/rest/code-security/configurations#set-a-code-security-configuration-as-a-default-for-an-organization
+// [changelog]: https://github.blog/changelog/2024-07-09-sunsetting-security-settings-defaults-parameters-in-the-organizations-rest-api/
+func (s *Server) handleOrgsUpdateRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsUpdateOperation,
+			ID:   "orgs/update",
+		}
+	)
+	params, err := decodeOrgsUpdateParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeOrgsUpdateRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response OrgsUpdateRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsUpdateOperation,
+			OperationSummary: "Update an organization",
+			OperationID:      "orgs/update",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptOrgsUpdateReq
+			Params   = OrgsUpdateParams
+			Response = OrgsUpdateRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsUpdateParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsUpdate(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsUpdate(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsUpdateResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handlePullsCheckIfMergedRequest handles pulls/check-if-merged operation.
 //
 // Checks if a pull request has been merged into the base branch. The HTTP status of the response
@@ -7052,6 +7171,111 @@ func (s *Server) handleReposRemoveCollaboratorRequest(args [3]string, argsEscape
 	}
 
 	if err := encodeReposRemoveCollaboratorResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReposUpdateRequest handles repos/update operation.
+//
+// Note: To edit a repository's topics, use the [Replace all repository topics] endpoint.
+//
+// PATCH /repos/{owner}/{repo}
+//
+// [Replace all repository topics]: https://docs.github.com/rest/repos/repos#replace-all-repository-topics
+func (s *Server) handleReposUpdateRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposUpdateOperation,
+			ID:   "repos/update",
+		}
+	)
+	params, err := decodeReposUpdateParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeReposUpdateRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response ReposUpdateRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposUpdateOperation,
+			OperationSummary: "Update a repository",
+			OperationID:      "repos/update",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptReposUpdateReq
+			Params   = ReposUpdateParams
+			Response = ReposUpdateRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposUpdateParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposUpdate(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposUpdate(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposUpdateResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

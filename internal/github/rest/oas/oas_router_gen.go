@@ -11,8 +11,14 @@ import (
 )
 
 var (
+	rn24AllowedHeaders = map[string]string{
+		"PATCH": "Content-Type",
+	}
 	rn87AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
+	}
+	rn6AllowedHeaders = map[string]string{
+		"PATCH": "Content-Type",
 	}
 	rn85AllowedHeaders = map[string]string{
 		"PUT": "Content-Type",
@@ -235,12 +241,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								s.handleOrgsGetRequest([1]string{
 									args[0],
 								}, elemIsEscaped, w, r)
+							case "PATCH":
+								s.handleOrgsUpdateRequest([1]string{
+									args[0],
+								}, elemIsEscaped, w, r)
 							default:
 								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET",
-									allowedHeaders: nil,
+									allowedMethods: "GET,PATCH",
+									allowedHeaders: rn24AllowedHeaders,
 									acceptPost:     "",
-									acceptPatch:    "",
+									acceptPatch:    "application/json",
 								})
 							}
 
@@ -1133,12 +1143,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									args[0],
 									args[1],
 								}, elemIsEscaped, w, r)
+							case "PATCH":
+								s.handleReposUpdateRequest([2]string{
+									args[0],
+									args[1],
+								}, elemIsEscaped, w, r)
 							default:
 								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "DELETE,GET",
-									allowedHeaders: nil,
+									allowedMethods: "DELETE,GET,PATCH",
+									allowedHeaders: rn6AllowedHeaders,
 									acceptPost:     "",
-									acceptPatch:    "",
+									acceptPatch:    "application/json",
 								})
 							}
 
@@ -3525,6 +3540,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								r.args = args
 								r.count = 1
 								return r, true
+							case "PATCH":
+								r.name = OrgsUpdateOperation
+								r.summary = "Update an organization"
+								r.operationID = "orgs/update"
+								r.operationGroup = ""
+								r.pathPattern = "/orgs/{org}"
+								r.args = args
+								r.count = 1
+								return r, true
 							default:
 								return
 							}
@@ -4372,6 +4396,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								r.name = ReposGetOperation
 								r.summary = "Get a repository"
 								r.operationID = "repos/get"
+								r.operationGroup = ""
+								r.pathPattern = "/repos/{owner}/{repo}"
+								r.args = args
+								r.count = 2
+								return r, true
+							case "PATCH":
+								r.name = ReposUpdateOperation
+								r.summary = "Update a repository"
+								r.operationID = "repos/update"
 								r.operationGroup = ""
 								r.pathPattern = "/repos/{owner}/{repo}"
 								r.args = args

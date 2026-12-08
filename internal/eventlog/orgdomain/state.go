@@ -16,11 +16,12 @@ type Domain struct {
 	orgs          map[string]*org
 	repos         map[string]*repo // by lowercase "owner/name"
 	apps          map[string]*app
-	installations map[string]*installation // by lowercase "org/slug"
-	tokens        map[string]string        // token to the holder's lowercase login
-	forked        []func(RepoForked)       // OnForked
-	teams         map[string]*team         // by lowercase "org/slug" (events_team.go)
-	social        social                   // follows, SSH keys and social accounts (card 068)
+	installations map[string]*installation       // by lowercase "org/slug"
+	tokens        map[string]string              // token to the holder's lowercase login
+	forked        []func(RepoForked)             // OnForked
+	teams         map[string]*team               // by lowercase "org/slug" (events_team.go)
+	social        social                         // follows, SSH keys and social accounts (card 068)
+	hasBranch     func(repo, branch string) bool // KnowBranches
 
 	// blocks is each blocker's blocked users, lowercase (card 078).
 	blocks map[string]map[string]bool

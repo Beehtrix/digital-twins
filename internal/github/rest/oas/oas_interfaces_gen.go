@@ -105,6 +105,10 @@ type OrgsListRes interface {
 	orgsListRes()
 }
 
+type OrgsUpdateRes interface {
+	orgsUpdateRes()
+}
+
 type PullsCheckIfMergedRes interface {
 	pullsCheckIfMergedRes()
 }
@@ -207,6 +211,10 @@ type ReposListTeamsRes interface {
 
 type ReposRemoveCollaboratorRes interface {
 	reposRemoveCollaboratorRes()
+}
+
+type ReposUpdateRes interface {
+	reposUpdateRes()
 }
 
 type TeamsCheckPermissionsForRepoInOrgRes interface {

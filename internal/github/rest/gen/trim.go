@@ -39,6 +39,9 @@ func trim(src *object, later []*object, routes []route, ids []string, fields []f
 		}
 		m := strings.ToLower(r.method)
 		op, _ := item.get(m)
+		if o, ok := op.(*object); ok {
+			oneErrorBody(o)
+		}
 		dst.set(m, op)
 	}
 
@@ -568,6 +571,46 @@ func stripExamples(o *object) {
 	if v, ok := o.get("examples"); ok {
 		if _, isMap := v.(*object); isMap {
 			o.del("examples")
+		}
+	}
+}
+
+// oneErrorBody cuts an error response's inline oneOf of bodies to its first
+// branch: orgs/update's 422 is validation-error or validation-error-simple,
+// two objects ogen can't tell apart ("type-based discrimination with same
+// jxType"). The twin writes its error bodies itself (problem.go), never
+// through a generated type, so only a type that generates matters.
+func oneErrorBody(op *object) {
+	responses, err := op.child("responses")
+	if err != nil {
+		return
+	}
+	for _, code := range responses.keys {
+		if strings.HasPrefix(code, "2") {
+			continue
+		}
+		r, err := responses.child(code)
+		if err != nil {
+			continue
+		}
+		content, err := r.child("content")
+		if err != nil {
+			continue
+		}
+		for _, mt := range content.keys {
+			media, err := content.child(mt)
+			if err != nil {
+				continue
+			}
+			schema, err := media.child("schema")
+			if err != nil {
+				continue
+			}
+			if v, ok := schema.get("oneOf"); ok {
+				if list, _ := v.([]any); len(list) > 0 {
+					media.set("schema", list[0])
+				}
+			}
 		}
 	}
 }

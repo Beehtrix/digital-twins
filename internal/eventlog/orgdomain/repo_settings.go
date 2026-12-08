@@ -49,6 +49,38 @@ type RepoSettings struct {
 	MergeCommitMessage        string                    `json:"merge_commit_message"`
 }
 
+// RepoSettingsChange is a change to RepoSettings: only set fields change.
+// RepoSettingsChanged carries one, and so does RepoCreated for the settings
+// asked for at creation (card 073). Embedded, its fields are the event's own
+// in JSON.
+type RepoSettingsChange struct {
+	AllowForking              *bool                      `json:"allow_forking,omitempty"`
+	WebCommitSignoffRequired  *bool                      `json:"web_commit_signoff_required,omitempty"`
+	PullRequestCreationPolicy *PullRequestCreationPolicy `json:"pull_request_creation_policy,omitempty"`
+	AllowAutoMerge            *bool                      `json:"allow_auto_merge,omitempty"`
+	DeleteBranchOnMerge       *bool                      `json:"delete_branch_on_merge,omitempty"`
+	AllowUpdateBranch         *bool                      `json:"allow_update_branch,omitempty"`
+	SquashMergeCommitTitle    *string                    `json:"squash_merge_commit_title,omitempty"`
+	SquashMergeCommitMessage  *string                    `json:"squash_merge_commit_message,omitempty"`
+	MergeCommitTitle          *string                    `json:"merge_commit_title,omitempty"`
+	MergeCommitMessage        *string                    `json:"merge_commit_message,omitempty"`
+}
+
+// Change applies the set fields to s: the domain's index and the projection
+// both apply them through here.
+func (c RepoSettingsChange) Change(s *RepoSettings) {
+	setTo(&s.AllowForking, c.AllowForking)
+	setTo(&s.WebCommitSignoffRequired, c.WebCommitSignoffRequired)
+	setTo(&s.PullRequestCreationPolicy, c.PullRequestCreationPolicy)
+	setTo(&s.AllowAutoMerge, c.AllowAutoMerge)
+	setTo(&s.DeleteBranchOnMerge, c.DeleteBranchOnMerge)
+	setTo(&s.AllowUpdateBranch, c.AllowUpdateBranch)
+	setTo(&s.SquashMergeCommitTitle, c.SquashMergeCommitTitle)
+	setTo(&s.SquashMergeCommitMessage, c.SquashMergeCommitMessage)
+	setTo(&s.MergeCommitTitle, c.MergeCommitTitle)
+	setTo(&s.MergeCommitMessage, c.MergeCommitMessage)
+}
+
 // DefaultRepoSettings are a new repository's settings, a fork's included:
 // what every repository of the test org showed (captured 2026-11-29 to
 // 2026-12-03: allow_auto_merge, delete_branch_on_merge and

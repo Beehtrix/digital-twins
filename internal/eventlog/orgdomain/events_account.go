@@ -322,12 +322,20 @@ func setTo[T any](dst *T, v *T) {
 	}
 }
 
+// AnySet reports whether a settings event (RepoSettingsChanged,
+// OrgSettingChanged, OrgProfileChanged) sets any field, so changes something:
+// the domain refuses one that doesn't, and a handler appends none.
+func AnySet(p any) bool { return anySet(p) }
+
 // anySet reports whether a settings event sets any field: every pointer
-// field of the struct p.
+// field of the struct p, and of the structs it embeds.
 func anySet(p any) bool {
 	v := reflect.ValueOf(p)
-	for _, f := range v.Fields() {
-		if f.Kind() == reflect.Pointer && !f.IsNil() {
+	for sf, f := range v.Fields() {
+		switch {
+		case f.Kind() == reflect.Pointer && !f.IsNil():
+			return true
+		case sf.Anonymous && f.Kind() == reflect.Struct && anySet(f.Interface()):
 			return true
 		}
 	}

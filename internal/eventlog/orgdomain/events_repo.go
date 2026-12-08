@@ -57,6 +57,10 @@ type RepoCreated struct {
 	HasWiki        *bool  `json:"has_wiki,omitempty"`
 	HasDiscussions *bool  `json:"has_discussions,omitempty"`
 	IsTemplate     bool   `json:"is_template,omitempty"`
+
+	// The settings asked for at creation (REST's create body, card 073),
+	// on top of DefaultRepoSettings: unset is GitHub's default.
+	RepoSettingsChange
 }
 
 // CreatorGrant is the direct permission a member who isn't an owner gets
@@ -88,6 +92,11 @@ func (p RepoCreated) check(d *Domain, ev eventlog.Event) error {
 	if !p.Visibility.valid() {
 		return fmt.Errorf("%w: visibility %q (want public or private)", eventlog.ErrInvalid, p.Visibility)
 	}
+	s := DefaultRepoSettings()
+	p.Change(&s)
+	if err := s.valid(); err != nil {
+		return err
+	}
 	return d.checkCanCreateIn(p.Owner, p.Name, p.Visibility, ev)
 }
 
@@ -95,6 +104,7 @@ func (p RepoCreated) apply(d *Domain, ev eventlog.Event) {
 	branch := d.NewRepoBranch(p)
 	r := d.addRepo(p.Owner, p.Name, p.Visibility, ev.Seq)
 	r.defaultBranch = branch
+	p.Change(&r.settings)
 	r.setUpAt = ev.At.Add(SetupTime)
 	if r.ownerIsOrg && !d.orgs[fold(p.Owner)].isOwner(ev.Actor) {
 		r.collaborators[fold(ev.Actor)] = CreatorGrant
@@ -157,17 +167,8 @@ type RepoSettingsChanged struct {
 	HasPullRequests *bool   `json:"has_pull_requests,omitempty"`
 	IsTemplate      *bool   `json:"is_template,omitempty"`
 
-	// The settings in RepoSettings (Change applies them).
-	AllowForking              *bool                      `json:"allow_forking,omitempty"`
-	WebCommitSignoffRequired  *bool                      `json:"web_commit_signoff_required,omitempty"`
-	PullRequestCreationPolicy *PullRequestCreationPolicy `json:"pull_request_creation_policy,omitempty"`
-	AllowAutoMerge            *bool                      `json:"allow_auto_merge,omitempty"`
-	DeleteBranchOnMerge       *bool                      `json:"delete_branch_on_merge,omitempty"`
-	AllowUpdateBranch         *bool                      `json:"allow_update_branch,omitempty"`
-	SquashMergeCommitTitle    *string                    `json:"squash_merge_commit_title,omitempty"`
-	SquashMergeCommitMessage  *string                    `json:"squash_merge_commit_message,omitempty"`
-	MergeCommitTitle          *string                    `json:"merge_commit_title,omitempty"`
-	MergeCommitMessage        *string                    `json:"merge_commit_message,omitempty"`
+	// The settings in RepoSettings (RepoSettingsChange.Change applies them).
+	RepoSettingsChange
 }
 
 // EventType implements eventlog.Payload.
@@ -187,6 +188,9 @@ func (p RepoSettingsChanged) check(d *Domain, ev eventlog.Event) error {
 	if p.DefaultBranch != nil && *p.DefaultBranch == "" {
 		return fmt.Errorf("%w: empty default branch", eventlog.ErrInvalid)
 	}
+	if b := p.DefaultBranch; b != nil && d.hasBranch != nil && !d.hasBranch(r.fullName(), *b) {
+		return fmt.Errorf("%w: %s has no branch %q", eventlog.ErrReference, r.fullName(), *b)
+	}
 	s := r.settings
 	p.Change(&s)
 	return s.valid()
@@ -198,21 +202,6 @@ func (p RepoSettingsChanged) apply(d *Domain, _ eventlog.Event) {
 		r.defaultBranch = *p.DefaultBranch
 	}
 	p.Change(&r.settings)
-}
-
-// Change applies the event's RepoSettings fields to s: the domain's index and
-// the projection both apply them through here.
-func (p RepoSettingsChanged) Change(s *RepoSettings) {
-	setTo(&s.AllowForking, p.AllowForking)
-	setTo(&s.WebCommitSignoffRequired, p.WebCommitSignoffRequired)
-	setTo(&s.PullRequestCreationPolicy, p.PullRequestCreationPolicy)
-	setTo(&s.AllowAutoMerge, p.AllowAutoMerge)
-	setTo(&s.DeleteBranchOnMerge, p.DeleteBranchOnMerge)
-	setTo(&s.AllowUpdateBranch, p.AllowUpdateBranch)
-	setTo(&s.SquashMergeCommitTitle, p.SquashMergeCommitTitle)
-	setTo(&s.SquashMergeCommitMessage, p.SquashMergeCommitMessage)
-	setTo(&s.MergeCommitTitle, p.MergeCommitTitle)
-	setTo(&s.MergeCommitMessage, p.MergeCommitMessage)
 }
 
 // RepoVisibilityChanged is the repository going public or private. The actor
@@ -350,6 +339,13 @@ func (p RepoForked) apply(d *Domain, ev eventlog.Event) {
 		f(p)
 	}
 }
+
+// KnowBranches registers has, which says whether a repository has a branch,
+// so a settings change can refuse a default branch that doesn't exist
+// (believed: GitHub's 422 on PATCH /repos/{owner}/{repo}). Branches are the
+// pull request domain's (prdomain.New registers it); without it any name is
+// taken.
+func (d *Domain) KnowBranches(has func(repo, branch string) bool) { d.hasBranch = has }
 
 // OnForked registers f to run when a fork is applied, after the fork exists:
 // how the pull request domain copies the source's branches at that moment,

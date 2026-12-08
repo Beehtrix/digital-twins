@@ -117,11 +117,23 @@ type reactionKey struct {
 }
 
 // New returns an empty pull request domain over org. It copies a fork's
-// branches from its source when org applies the fork (orgdomain.OnForked).
+// branches from its source when org applies the fork (orgdomain.OnForked),
+// and tells org which branches exist (orgdomain.KnowBranches).
 func New(org *orgdomain.Domain) *Domain {
 	d := &Domain{org: org, repos: map[string]*repoState{}}
 	org.OnForked(d.forked)
+	org.KnowBranches(d.hasBranch)
 	return d
+}
+
+// hasBranch says whether a repository has the branch, for the organisation
+// domain's check of a new default branch (orgdomain.KnowBranches).
+func (d *Domain) hasBranch(repo, branch string) bool {
+	if _, ok := d.org.Repo(repo); !ok {
+		return false
+	}
+	_, ok := d.git(d.state(repo)).Tip(branch)
+	return ok
 }
 
 // forked gives a new fork its source's branches as they are now (or the

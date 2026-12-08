@@ -61,13 +61,10 @@ func visibilityOf(visibility string, private oas.OptBool) string {
 // strips request bodies' defaults, docs/rest-codegen.md), so a handler
 // applies GitHub's default itself, by name, where it needs one.
 const (
-	defHasDownloads        = true
-	defAllowSquashMerge    = true
-	defAllowMergeCommit    = true
-	defAllowRebaseMerge    = true
-	defAllowAutoMerge      = false
-	defDeleteBranchOnMerge = false
-	defUseSquashPrTitle    = false
+	defHasDownloads     = true
+	defAllowSquashMerge = true
+	defAllowMergeCommit = true
+	defAllowRebaseMerge = true
 )
 
 // sentBool is a body's flag as the event records it: what was sent, or nil
@@ -82,6 +79,8 @@ func sentBool(o oas.OptBool) *bool {
 // offDefault reports whether a flag the twin doesn't model was sent as other
 // than GitHub's default: sending the default asks for nothing the twin
 // can't honour.
+//
+//nolint:unparam // every flag modelled off-default today defaults true; the parameter keeps the default named at the call
 func offDefault(o oas.OptBool, def bool) bool {
 	v, ok := o.Get()
 	return ok && v != def
@@ -115,22 +114,35 @@ func orgCreate(org string, req *oas.ReposCreateInOrgReq) createRepo {
 			AutoInit: req.AutoInit.Or(false), Description: req.Description.Or(""), Homepage: req.Homepage.Or(""),
 			HasIssues: sentBool(req.HasIssues), HasProjects: sentBool(req.HasProjects),
 			HasWiki: sentBool(req.HasWiki), IsTemplate: req.IsTemplate.Or(false),
+			RepoSettingsChange: createSettings(req.AllowAutoMerge, req.DeleteBranchOnMerge,
+				//nolint:staticcheck // deprecated in the description, still taken
+				req.UseSquashPrTitleAsDefault,
+				sentString(req.SquashMergeCommitTitle.Get()), sentString(req.SquashMergeCommitMessage.Get()),
+				sentString(req.MergeCommitTitle.Get()), sentString(req.MergeCommitMessage.Get())),
 		},
 		visibility: visibilityOf(string(req.Visibility.Or("")), req.Private),
 		unmodelled: sent(
 			sentIf("has_downloads", offDefault(req.HasDownloads, defHasDownloads)), sentIf("team_id", req.TeamID.Set),
 			sentIf("gitignore_template", req.GitignoreTemplate.Set), sentIf("license_template", req.LicenseTemplate.Set),
 			sentIf("allow_squash_merge", offDefault(req.AllowSquashMerge, defAllowSquashMerge)), sentIf("allow_merge_commit", offDefault(req.AllowMergeCommit, defAllowMergeCommit)),
-			sentIf("allow_rebase_merge", offDefault(req.AllowRebaseMerge, defAllowRebaseMerge)), sentIf("allow_auto_merge", offDefault(req.AllowAutoMerge, defAllowAutoMerge)),
-			sentIf("delete_branch_on_merge", offDefault(req.DeleteBranchOnMerge, defDeleteBranchOnMerge)),
-			//nolint:staticcheck // deprecated in the description, still taken: off its default it isn't modelled
-			sentIf("use_squash_pr_title_as_default", offDefault(req.UseSquashPrTitleAsDefault, defUseSquashPrTitle)),
-			sentIf("squash_merge_commit_title", req.SquashMergeCommitTitle.Set),
-			sentIf("squash_merge_commit_message", req.SquashMergeCommitMessage.Set),
-			sentIf("merge_commit_title", req.MergeCommitTitle.Set), sentIf("merge_commit_message", req.MergeCommitMessage.Set),
+			sentIf("allow_rebase_merge", offDefault(req.AllowRebaseMerge, defAllowRebaseMerge)),
 			sentIf("custom_properties", req.CustomProperties.Set),
 		),
 	}
+}
+
+// createSettings is the merge and branch settings a create body asks for
+// (card 073), on top of DefaultRepoSettings: what was sent, and
+// use_squash_pr_title_as_default true as the pull request's title for a
+// squash (as on an update, commitSettings).
+func createSettings(autoMerge, deleteBranch, squashPRTitle oas.OptBool, squashTitle, squashMessage, mergeTitle, mergeMessage *string) orgdomain.RepoSettingsChange {
+	c := orgdomain.RepoSettingsChange{
+		AllowAutoMerge: sentBool(autoMerge), DeleteBranchOnMerge: sentBool(deleteBranch),
+		SquashMergeCommitTitle: squashTitle, SquashMergeCommitMessage: squashMessage,
+		MergeCommitTitle: mergeTitle, MergeCommitMessage: mergeMessage,
+	}
+	commitSettings(&c, squashPRTitle, orgdomain.DefaultRepoSettings())
+	return c
 }
 
 func userCreate(login string, req *oas.ReposCreateForAuthenticatedUserReq) createRepo {
@@ -142,17 +154,16 @@ func userCreate(login string, req *oas.ReposCreateForAuthenticatedUserReq) creat
 			HasIssues: sentBool(req.HasIssues), HasProjects: sentBool(req.HasProjects),
 			HasWiki: sentBool(req.HasWiki), HasDiscussions: sentBool(req.HasDiscussions),
 			IsTemplate: req.IsTemplate.Or(false),
+			RepoSettingsChange: createSettings(req.AllowAutoMerge, req.DeleteBranchOnMerge, oas.OptBool{},
+				sentString(req.SquashMergeCommitTitle.Get()), sentString(req.SquashMergeCommitMessage.Get()),
+				sentString(req.MergeCommitTitle.Get()), sentString(req.MergeCommitMessage.Get())),
 		},
 		visibility: visibilityOf("", req.Private),
 		unmodelled: sent(
 			sentIf("has_downloads", offDefault(req.HasDownloads, defHasDownloads)), sentIf("team_id", req.TeamID.Set),
 			sentIf("gitignore_template", req.GitignoreTemplate.Set), sentIf("license_template", req.LicenseTemplate.Set),
 			sentIf("allow_squash_merge", offDefault(req.AllowSquashMerge, defAllowSquashMerge)), sentIf("allow_merge_commit", offDefault(req.AllowMergeCommit, defAllowMergeCommit)),
-			sentIf("allow_rebase_merge", offDefault(req.AllowRebaseMerge, defAllowRebaseMerge)), sentIf("allow_auto_merge", offDefault(req.AllowAutoMerge, defAllowAutoMerge)),
-			sentIf("delete_branch_on_merge", offDefault(req.DeleteBranchOnMerge, defDeleteBranchOnMerge)),
-			sentIf("squash_merge_commit_title", req.SquashMergeCommitTitle.Set),
-			sentIf("squash_merge_commit_message", req.SquashMergeCommitMessage.Set),
-			sentIf("merge_commit_title", req.MergeCommitTitle.Set), sentIf("merge_commit_message", req.MergeCommitMessage.Set),
+			sentIf("allow_rebase_merge", offDefault(req.AllowRebaseMerge, defAllowRebaseMerge)),
 		),
 	}
 }
@@ -204,7 +215,7 @@ func (s *service) createRepo(ctx context.Context, x *exchange, v auth.Viewer, c 
 	// repository (X-Accepted-OAuth-Scopes: public_repo, repo, captured), and
 	// GitHub hides the operation from one without, as it does other writes
 	// a token's scopes don't reach.
-	need := []orgdomain.Scope{"repo"}
+	need := []orgdomain.Scope{scopeRepo}
 	if c.visibility == string(orgdomain.Public) {
 		need = append(need, "public_repo")
 	}
@@ -228,26 +239,17 @@ func (s *service) createRepo(ctx context.Context, x *exchange, v auth.Viewer, c 
 		exists: func() error {
 			return x.validationFailed(msgCreateFailed, nameError(msgNameTaken))
 		},
+		// The name was checked above, so the domain's ErrInvalid is a merge
+		// or squash title and message GitHub doesn't pair.
+		invalid: func() error { return x.validationFailed(msgCreateFailed, commitFieldError(p.RepoSettingsChange)) },
 	}); err != nil {
 		return nil, err
 	}
-	r, err := s.reader.Repo(ctx, v, c.owner+"/"+p.Name)
-	if err != nil {
-		return nil, fmt.Errorf("the repository just created: %w", err)
-	}
-	o, err := s.fullRepoObj(ctx, x, v, r)
+	body, err := s.writtenRepo(ctx, x, v, c.owner+"/"+p.Name)
 	if err != nil {
 		return nil, err
 	}
-	// The 201 is the read without the two fields GitHub adds only on a
-	// later GET (captured: new-repos 002 and 015 have neither, 003 and 016
-	// have temp_clone_token, 003 security_and_analysis).
-	o.without("temp_clone_token", "security_and_analysis")
-	var body oas.FullRepository
-	if err := decodeInto(o, &body); err != nil {
-		return nil, err
-	}
-	return &oas.FullRepositoryHeaders{Location: oas.NewOptString(x.repoAPI(r.FullName())), Response: body}, nil
+	return &oas.FullRepositoryHeaders{Location: oas.NewOptString(x.repoAPI(body.FullName)), Response: *body}, nil
 }
 
 // checkRepoName answers for a name the twin won't create as asked
@@ -308,5 +310,5 @@ func (s *service) ReposDelete(ctx context.Context, params oas.ReposDeleteParams)
 // nameError is the 422's error for a repository's name.
 func nameError(message string) fieldError {
 	const name = "name"
-	return fieldError{Resource: "Repository", Code: "custom", Field: name, Message: message}
+	return fieldError{Resource: resourceRepository, Code: "custom", Field: name, Message: message}
 }

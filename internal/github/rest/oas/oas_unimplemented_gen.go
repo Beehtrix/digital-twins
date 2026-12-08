@@ -501,6 +501,35 @@ func (UnimplementedHandler) OrgsUnblockUser(ctx context.Context, params OrgsUnbl
 	return ht.ErrNotImplemented
 }
 
+// OrgsUpdate implements orgs/update operation.
+//
+//	[!WARNING] Closing down notice: GitHub will replace and discontinue
+//	`members_allowed_repository_creation_type` in favor of more granular permissions. The new input
+//	parameters are `members_can_create_public_repositories`, `members_can_create_private_repositories`
+//	for all organizations and `members_can_create_internal_repositories` for organizations associated
+//	with an enterprise account using GitHub Enterprise Cloud or GitHub Enterprise Server 2.20+. For
+//	more information, see the [blog post].
+//
+//	[!WARNING] Closing down notice: Code security product enablement for new repositories through the
+//	organization API is closing down. Please use [code security configurations] to set defaults
+//	instead. For more information on setting a default security configuration, see the [changelog].
+//
+// Updates the organization's profile and member privileges.
+//
+// The authenticated user must be an organization owner to use this endpoint.
+//
+// OAuth app tokens and personal access tokens (classic) need the `admin:org` or `repo` scope to use
+// this endpoint.
+//
+// PATCH /orgs/{org}
+//
+// [blog post]: https://developer.github.com/changes/2019-12-03-internal-visibility-changes
+// [code security configurations]: https://docs.github.com/rest/code-security/configurations#set-a-code-security-configuration-as-a-default-for-an-organization
+// [changelog]: https://github.blog/changelog/2024-07-09-sunsetting-security-settings-defaults-parameters-in-the-organizations-rest-api/
+func (UnimplementedHandler) OrgsUpdate(ctx context.Context, req OptOrgsUpdateReq, params OrgsUpdateParams) (r OrgsUpdateRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // PullsCheckIfMerged implements pulls/check-if-merged operation.
 //
 // Checks if a pull request has been merged into the base branch. The HTTP status of the response
@@ -1220,6 +1249,17 @@ func (UnimplementedHandler) ReposListTeams(ctx context.Context, params ReposList
 //
 // [About permissions and visibility of forks]: https://docs.github.com/pull-requests/collaborating-with-pull-requests/working-with-forks/about-permissions-and-visibility-of-forks
 func (UnimplementedHandler) ReposRemoveCollaborator(ctx context.Context, params ReposRemoveCollaboratorParams) (r ReposRemoveCollaboratorRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReposUpdate implements repos/update operation.
+//
+// Note: To edit a repository's topics, use the [Replace all repository topics] endpoint.
+//
+// PATCH /repos/{owner}/{repo}
+//
+// [Replace all repository topics]: https://docs.github.com/rest/repos/repos#replace-all-repository-topics
+func (UnimplementedHandler) ReposUpdate(ctx context.Context, req OptReposUpdateReq, params ReposUpdateParams) (r ReposUpdateRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

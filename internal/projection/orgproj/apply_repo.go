@@ -24,14 +24,16 @@ const (
 // "Repository"). Its default branch is orgdomain.Domain.NewRepoBranch's rule
 // in SQL: the one the event names, else its organisation's
 // default_repository_branch, else orgdomain.DefaultBranchName. Its settings
-// start as orgdomain.DefaultRepoSettings, and it is the root of its own fork
-// network.
+// start as orgdomain.DefaultRepoSettings with the event's asked-for changes
+// (card 073), and it is the root of its own fork network.
 //
 // The features start as asked, GitHub's defaults where nothing was. has_wiki
 // is what was asked: what reads show is derived (repoColumns' wikiShown).
 func applyRepoCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoCreated) error {
 	setUp := projection.FormatTime(ev.At.Add(orgdomain.SetupTime))
-	settings, err := settingsJSON(orgdomain.DefaultRepoSettings())
+	st := orgdomain.DefaultRepoSettings()
+	p.Change(&st)
+	settings, err := settingsJSON(st)
 	if err != nil {
 		return err
 	}

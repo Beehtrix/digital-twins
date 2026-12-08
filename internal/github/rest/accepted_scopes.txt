@@ -141,3 +141,7 @@ users/list-blocked-by-authenticated-user       | user                           
 users/check-blocked                            | user                                     | =
 users/block                                    | user                                     | -
 users/unblock                                  | user                                     | -
+# The settings writes (card 073), believed: not captured. repos/update as a
+# create, orgs/update the organisation's admin scope.
+repos/update                                   | public_repo, repo                        | -
+orgs/update                                    | admin:org                                | -

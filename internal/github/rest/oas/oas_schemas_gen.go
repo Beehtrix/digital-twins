@@ -1757,6 +1757,7 @@ func (*BasicError) orgsListFailedInvitationsRes()                {}
 func (*BasicError) orgsListInvitationTeamsRes()                  {}
 func (*BasicError) orgsListOrgRolesRes()                         {}
 func (*BasicError) orgsListPendingInvitationsRes()               {}
+func (*BasicError) orgsUpdateRes()                               {}
 func (*BasicError) pullsGetReviewCommentRes()                    {}
 func (*BasicError) pullsGetReviewRes()                           {}
 func (*BasicError) pullsListCommentsForReviewRes()               {}
@@ -3841,7 +3842,8 @@ func (s *FullRepository) SetCustomProperties(val OptFullRepositoryCustomProperti
 	s.CustomProperties = val
 }
 
-func (*FullRepository) reposGetRes() {}
+func (*FullRepository) reposGetRes()    {}
+func (*FullRepository) reposUpdateRes() {}
 
 // The custom properties that were defined for the repository. The keys are the custom property names,
 // and the values are the corresponding custom property values.
@@ -10741,6 +10743,74 @@ func (o OptNilPullRequestReviewCommentStartSide) Or(d PullRequestReviewCommentSt
 	return d
 }
 
+// NewOptNilReposUpdateReqSecurityAndAnalysis returns new OptNilReposUpdateReqSecurityAndAnalysis with value set to v.
+func NewOptNilReposUpdateReqSecurityAndAnalysis(v ReposUpdateReqSecurityAndAnalysis) OptNilReposUpdateReqSecurityAndAnalysis {
+	return OptNilReposUpdateReqSecurityAndAnalysis{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilReposUpdateReqSecurityAndAnalysis is optional nullable ReposUpdateReqSecurityAndAnalysis.
+type OptNilReposUpdateReqSecurityAndAnalysis struct {
+	Value ReposUpdateReqSecurityAndAnalysis
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilReposUpdateReqSecurityAndAnalysis was set.
+func (o OptNilReposUpdateReqSecurityAndAnalysis) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilReposUpdateReqSecurityAndAnalysis) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysis
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilReposUpdateReqSecurityAndAnalysis) SetTo(v ReposUpdateReqSecurityAndAnalysis) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilReposUpdateReqSecurityAndAnalysis) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilReposUpdateReqSecurityAndAnalysis) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v ReposUpdateReqSecurityAndAnalysis
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilReposUpdateReqSecurityAndAnalysis) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilReposUpdateReqSecurityAndAnalysis) Get() (v ReposUpdateReqSecurityAndAnalysis, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilReposUpdateReqSecurityAndAnalysis) Or(d ReposUpdateReqSecurityAndAnalysis) ReposUpdateReqSecurityAndAnalysis {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilReviewCommentCopilotCodeReviewSeverity returns new OptNilReviewCommentCopilotCodeReviewSeverity with value set to v.
 func NewOptNilReviewCommentCopilotCodeReviewSeverity(v ReviewCommentCopilotCodeReviewSeverity) OptNilReviewCommentCopilotCodeReviewSeverity {
 	return OptNilReviewCommentCopilotCodeReviewSeverity{
@@ -11099,6 +11169,144 @@ func (o OptOrganizationFullPlan) Get() (v OrganizationFullPlan, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptOrganizationFullPlan) Or(d OrganizationFullPlan) OrganizationFullPlan {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptOrgsUpdateReq returns new OptOrgsUpdateReq with value set to v.
+func NewOptOrgsUpdateReq(v OrgsUpdateReq) OptOrgsUpdateReq {
+	return OptOrgsUpdateReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptOrgsUpdateReq is optional OrgsUpdateReq.
+type OptOrgsUpdateReq struct {
+	Value OrgsUpdateReq
+	Set   bool
+}
+
+// IsSet returns true if OptOrgsUpdateReq was set.
+func (o OptOrgsUpdateReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptOrgsUpdateReq) Reset() {
+	var v OrgsUpdateReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptOrgsUpdateReq) SetTo(v OrgsUpdateReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptOrgsUpdateReq) Get() (v OrgsUpdateReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptOrgsUpdateReq) Or(d OrgsUpdateReq) OrgsUpdateReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptOrgsUpdateReqDefaultRepositoryPermission returns new OptOrgsUpdateReqDefaultRepositoryPermission with value set to v.
+func NewOptOrgsUpdateReqDefaultRepositoryPermission(v OrgsUpdateReqDefaultRepositoryPermission) OptOrgsUpdateReqDefaultRepositoryPermission {
+	return OptOrgsUpdateReqDefaultRepositoryPermission{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptOrgsUpdateReqDefaultRepositoryPermission is optional OrgsUpdateReqDefaultRepositoryPermission.
+type OptOrgsUpdateReqDefaultRepositoryPermission struct {
+	Value OrgsUpdateReqDefaultRepositoryPermission
+	Set   bool
+}
+
+// IsSet returns true if OptOrgsUpdateReqDefaultRepositoryPermission was set.
+func (o OptOrgsUpdateReqDefaultRepositoryPermission) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptOrgsUpdateReqDefaultRepositoryPermission) Reset() {
+	var v OrgsUpdateReqDefaultRepositoryPermission
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptOrgsUpdateReqDefaultRepositoryPermission) SetTo(v OrgsUpdateReqDefaultRepositoryPermission) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptOrgsUpdateReqDefaultRepositoryPermission) Get() (v OrgsUpdateReqDefaultRepositoryPermission, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptOrgsUpdateReqDefaultRepositoryPermission) Or(d OrgsUpdateReqDefaultRepositoryPermission) OrgsUpdateReqDefaultRepositoryPermission {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptOrgsUpdateReqMembersAllowedRepositoryCreationType returns new OptOrgsUpdateReqMembersAllowedRepositoryCreationType with value set to v.
+func NewOptOrgsUpdateReqMembersAllowedRepositoryCreationType(v OrgsUpdateReqMembersAllowedRepositoryCreationType) OptOrgsUpdateReqMembersAllowedRepositoryCreationType {
+	return OptOrgsUpdateReqMembersAllowedRepositoryCreationType{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptOrgsUpdateReqMembersAllowedRepositoryCreationType is optional OrgsUpdateReqMembersAllowedRepositoryCreationType.
+type OptOrgsUpdateReqMembersAllowedRepositoryCreationType struct {
+	Value OrgsUpdateReqMembersAllowedRepositoryCreationType
+	Set   bool
+}
+
+// IsSet returns true if OptOrgsUpdateReqMembersAllowedRepositoryCreationType was set.
+func (o OptOrgsUpdateReqMembersAllowedRepositoryCreationType) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptOrgsUpdateReqMembersAllowedRepositoryCreationType) Reset() {
+	var v OrgsUpdateReqMembersAllowedRepositoryCreationType
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptOrgsUpdateReqMembersAllowedRepositoryCreationType) SetTo(v OrgsUpdateReqMembersAllowedRepositoryCreationType) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptOrgsUpdateReqMembersAllowedRepositoryCreationType) Get() (v OrgsUpdateReqMembersAllowedRepositoryCreationType, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptOrgsUpdateReqMembersAllowedRepositoryCreationType) Or(d OrgsUpdateReqMembersAllowedRepositoryCreationType) OrgsUpdateReqMembersAllowedRepositoryCreationType {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -11881,6 +12089,796 @@ func (o OptReposUpdateInvitationReqPermissions) Get() (v ReposUpdateInvitationRe
 
 // Or returns value if set, or given parameter if does not.
 func (o OptReposUpdateInvitationReqPermissions) Or(d ReposUpdateInvitationReqPermissions) ReposUpdateInvitationReqPermissions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReq returns new OptReposUpdateReq with value set to v.
+func NewOptReposUpdateReq(v ReposUpdateReq) OptReposUpdateReq {
+	return OptReposUpdateReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReq is optional ReposUpdateReq.
+type OptReposUpdateReq struct {
+	Value ReposUpdateReq
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReq was set.
+func (o OptReposUpdateReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReq) Reset() {
+	var v ReposUpdateReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReq) SetTo(v ReposUpdateReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReq) Get() (v ReposUpdateReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReq) Or(d ReposUpdateReq) ReposUpdateReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqMergeCommitMessage returns new OptReposUpdateReqMergeCommitMessage with value set to v.
+func NewOptReposUpdateReqMergeCommitMessage(v ReposUpdateReqMergeCommitMessage) OptReposUpdateReqMergeCommitMessage {
+	return OptReposUpdateReqMergeCommitMessage{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqMergeCommitMessage is optional ReposUpdateReqMergeCommitMessage.
+type OptReposUpdateReqMergeCommitMessage struct {
+	Value ReposUpdateReqMergeCommitMessage
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqMergeCommitMessage was set.
+func (o OptReposUpdateReqMergeCommitMessage) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqMergeCommitMessage) Reset() {
+	var v ReposUpdateReqMergeCommitMessage
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqMergeCommitMessage) SetTo(v ReposUpdateReqMergeCommitMessage) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqMergeCommitMessage) Get() (v ReposUpdateReqMergeCommitMessage, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqMergeCommitMessage) Or(d ReposUpdateReqMergeCommitMessage) ReposUpdateReqMergeCommitMessage {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqMergeCommitTitle returns new OptReposUpdateReqMergeCommitTitle with value set to v.
+func NewOptReposUpdateReqMergeCommitTitle(v ReposUpdateReqMergeCommitTitle) OptReposUpdateReqMergeCommitTitle {
+	return OptReposUpdateReqMergeCommitTitle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqMergeCommitTitle is optional ReposUpdateReqMergeCommitTitle.
+type OptReposUpdateReqMergeCommitTitle struct {
+	Value ReposUpdateReqMergeCommitTitle
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqMergeCommitTitle was set.
+func (o OptReposUpdateReqMergeCommitTitle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqMergeCommitTitle) Reset() {
+	var v ReposUpdateReqMergeCommitTitle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqMergeCommitTitle) SetTo(v ReposUpdateReqMergeCommitTitle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqMergeCommitTitle) Get() (v ReposUpdateReqMergeCommitTitle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqMergeCommitTitle) Or(d ReposUpdateReqMergeCommitTitle) ReposUpdateReqMergeCommitTitle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqPullRequestCreationPolicy returns new OptReposUpdateReqPullRequestCreationPolicy with value set to v.
+func NewOptReposUpdateReqPullRequestCreationPolicy(v ReposUpdateReqPullRequestCreationPolicy) OptReposUpdateReqPullRequestCreationPolicy {
+	return OptReposUpdateReqPullRequestCreationPolicy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqPullRequestCreationPolicy is optional ReposUpdateReqPullRequestCreationPolicy.
+type OptReposUpdateReqPullRequestCreationPolicy struct {
+	Value ReposUpdateReqPullRequestCreationPolicy
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqPullRequestCreationPolicy was set.
+func (o OptReposUpdateReqPullRequestCreationPolicy) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqPullRequestCreationPolicy) Reset() {
+	var v ReposUpdateReqPullRequestCreationPolicy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqPullRequestCreationPolicy) SetTo(v ReposUpdateReqPullRequestCreationPolicy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqPullRequestCreationPolicy) Get() (v ReposUpdateReqPullRequestCreationPolicy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqPullRequestCreationPolicy) Or(d ReposUpdateReqPullRequestCreationPolicy) ReposUpdateReqPullRequestCreationPolicy {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisAdvancedSecurity returns new OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisAdvancedSecurity(v ReposUpdateReqSecurityAndAnalysisAdvancedSecurity) OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity {
+	return OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity is optional ReposUpdateReqSecurityAndAnalysisAdvancedSecurity.
+type OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity struct {
+	Value ReposUpdateReqSecurityAndAnalysisAdvancedSecurity
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity was set.
+func (o OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisAdvancedSecurity
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity) SetTo(v ReposUpdateReqSecurityAndAnalysisAdvancedSecurity) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity) Get() (v ReposUpdateReqSecurityAndAnalysisAdvancedSecurity, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity) Or(d ReposUpdateReqSecurityAndAnalysisAdvancedSecurity) ReposUpdateReqSecurityAndAnalysisAdvancedSecurity {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisCodeSecurity returns new OptReposUpdateReqSecurityAndAnalysisCodeSecurity with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisCodeSecurity(v ReposUpdateReqSecurityAndAnalysisCodeSecurity) OptReposUpdateReqSecurityAndAnalysisCodeSecurity {
+	return OptReposUpdateReqSecurityAndAnalysisCodeSecurity{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisCodeSecurity is optional ReposUpdateReqSecurityAndAnalysisCodeSecurity.
+type OptReposUpdateReqSecurityAndAnalysisCodeSecurity struct {
+	Value ReposUpdateReqSecurityAndAnalysisCodeSecurity
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisCodeSecurity was set.
+func (o OptReposUpdateReqSecurityAndAnalysisCodeSecurity) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisCodeSecurity) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisCodeSecurity
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisCodeSecurity) SetTo(v ReposUpdateReqSecurityAndAnalysisCodeSecurity) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisCodeSecurity) Get() (v ReposUpdateReqSecurityAndAnalysisCodeSecurity, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisCodeSecurity) Or(d ReposUpdateReqSecurityAndAnalysisCodeSecurity) ReposUpdateReqSecurityAndAnalysisCodeSecurity {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisSecretScanning returns new OptReposUpdateReqSecurityAndAnalysisSecretScanning with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisSecretScanning(v ReposUpdateReqSecurityAndAnalysisSecretScanning) OptReposUpdateReqSecurityAndAnalysisSecretScanning {
+	return OptReposUpdateReqSecurityAndAnalysisSecretScanning{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisSecretScanning is optional ReposUpdateReqSecurityAndAnalysisSecretScanning.
+type OptReposUpdateReqSecurityAndAnalysisSecretScanning struct {
+	Value ReposUpdateReqSecurityAndAnalysisSecretScanning
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisSecretScanning was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanning) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanning) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisSecretScanning
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanning) SetTo(v ReposUpdateReqSecurityAndAnalysisSecretScanning) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanning) Get() (v ReposUpdateReqSecurityAndAnalysisSecretScanning, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanning) Or(d ReposUpdateReqSecurityAndAnalysisSecretScanning) ReposUpdateReqSecurityAndAnalysisSecretScanning {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection returns new OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection(v ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection {
+	return OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection is optional ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection.
+type OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection struct {
+	Value ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) SetTo(v ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) Get() (v ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) Or(d ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal returns new OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal(v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal {
+	return OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal is optional ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal.
+type OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal struct {
+	Value ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) IsSet() bool {
+	return o.Set
+}
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) SetTo(v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Get() (v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) Or(d ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass returns new OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass(v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass {
+	return OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass is optional ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass.
+type OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass struct {
+	Value ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) SetTo(v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) Get() (v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) Or(d ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions returns new OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions(v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions {
+	return OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions is optional ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions.
+type OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions struct {
+	Value ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) IsSet() bool {
+	return o.Set
+}
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) SetTo(v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) Get() (v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) Or(d ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode returns new OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode(v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode {
+	return OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode is optional ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode.
+type OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode struct {
+	Value ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) IsSet() bool {
+	return o.Set
+}
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) SetTo(v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Get() (v ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) Or(d ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns returns new OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns(v ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns {
+	return OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns is optional ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns.
+type OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns struct {
+	Value ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) IsSet() bool {
+	return o.Set
+}
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) SetTo(v ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) Get() (v ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) Or(d ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection returns new OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection with value set to v.
+func NewOptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection(v ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection {
+	return OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection is optional ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection.
+type OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection struct {
+	Value ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) Reset() {
+	var v ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) SetTo(v ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) Get() (v ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) Or(d ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSquashMergeCommitMessage returns new OptReposUpdateReqSquashMergeCommitMessage with value set to v.
+func NewOptReposUpdateReqSquashMergeCommitMessage(v ReposUpdateReqSquashMergeCommitMessage) OptReposUpdateReqSquashMergeCommitMessage {
+	return OptReposUpdateReqSquashMergeCommitMessage{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSquashMergeCommitMessage is optional ReposUpdateReqSquashMergeCommitMessage.
+type OptReposUpdateReqSquashMergeCommitMessage struct {
+	Value ReposUpdateReqSquashMergeCommitMessage
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSquashMergeCommitMessage was set.
+func (o OptReposUpdateReqSquashMergeCommitMessage) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSquashMergeCommitMessage) Reset() {
+	var v ReposUpdateReqSquashMergeCommitMessage
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSquashMergeCommitMessage) SetTo(v ReposUpdateReqSquashMergeCommitMessage) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSquashMergeCommitMessage) Get() (v ReposUpdateReqSquashMergeCommitMessage, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSquashMergeCommitMessage) Or(d ReposUpdateReqSquashMergeCommitMessage) ReposUpdateReqSquashMergeCommitMessage {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqSquashMergeCommitTitle returns new OptReposUpdateReqSquashMergeCommitTitle with value set to v.
+func NewOptReposUpdateReqSquashMergeCommitTitle(v ReposUpdateReqSquashMergeCommitTitle) OptReposUpdateReqSquashMergeCommitTitle {
+	return OptReposUpdateReqSquashMergeCommitTitle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqSquashMergeCommitTitle is optional ReposUpdateReqSquashMergeCommitTitle.
+type OptReposUpdateReqSquashMergeCommitTitle struct {
+	Value ReposUpdateReqSquashMergeCommitTitle
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqSquashMergeCommitTitle was set.
+func (o OptReposUpdateReqSquashMergeCommitTitle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqSquashMergeCommitTitle) Reset() {
+	var v ReposUpdateReqSquashMergeCommitTitle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqSquashMergeCommitTitle) SetTo(v ReposUpdateReqSquashMergeCommitTitle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqSquashMergeCommitTitle) Get() (v ReposUpdateReqSquashMergeCommitTitle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqSquashMergeCommitTitle) Or(d ReposUpdateReqSquashMergeCommitTitle) ReposUpdateReqSquashMergeCommitTitle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptReposUpdateReqVisibility returns new OptReposUpdateReqVisibility with value set to v.
+func NewOptReposUpdateReqVisibility(v ReposUpdateReqVisibility) OptReposUpdateReqVisibility {
+	return OptReposUpdateReqVisibility{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptReposUpdateReqVisibility is optional ReposUpdateReqVisibility.
+type OptReposUpdateReqVisibility struct {
+	Value ReposUpdateReqVisibility
+	Set   bool
+}
+
+// IsSet returns true if OptReposUpdateReqVisibility was set.
+func (o OptReposUpdateReqVisibility) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptReposUpdateReqVisibility) Reset() {
+	var v ReposUpdateReqVisibility
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptReposUpdateReqVisibility) SetTo(v ReposUpdateReqVisibility) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptReposUpdateReqVisibility) Get() (v ReposUpdateReqVisibility, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptReposUpdateReqVisibility) Or(d ReposUpdateReqVisibility) ReposUpdateReqVisibility {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -13784,7 +14782,8 @@ func (s *OrganizationFull) SetDeployKeysEnabledForRepositories(val OptBool) {
 	s.DeployKeysEnabledForRepositories = val
 }
 
-func (*OrganizationFull) orgsGetRes() {}
+func (*OrganizationFull) orgsGetRes()    {}
+func (*OrganizationFull) orgsUpdateRes() {}
 
 type OrganizationFullPlan struct {
 	Name         string `json:"name"`
@@ -14738,6 +15737,592 @@ func (s *OrgsListPublicMembersOKHeaders) SetResponse(val []SimpleUser) {
 
 // OrgsUnblockUserNoContent is response for OrgsUnblockUser operation.
 type OrgsUnblockUserNoContent struct{}
+
+type OrgsUpdateReq struct {
+	// Billing email address. This address is not publicized.
+	BillingEmail OptString `json:"billing_email"`
+	// The company name.
+	Company OptString `json:"company"`
+	// The publicly visible email address.
+	Email OptString `json:"email"`
+	// The Twitter username of the company.
+	TwitterUsername OptString `json:"twitter_username"`
+	// The location.
+	Location OptString `json:"location"`
+	// The shorthand name of the company.
+	Name OptString `json:"name"`
+	// The description of the company. The maximum size is 160 characters.
+	Description OptString `json:"description"`
+	// Whether an organization can use organization projects.
+	HasOrganizationProjects OptBool `json:"has_organization_projects"`
+	// Whether repositories that belong to the organization can use repository projects.
+	HasRepositoryProjects OptBool `json:"has_repository_projects"`
+	// Default permission level members have for organization repositories.
+	DefaultRepositoryPermission OptOrgsUpdateReqDefaultRepositoryPermission `json:"default_repository_permission"`
+	// Whether of non-admin organization members can create repositories. Note: A parameter can override
+	// this parameter. See `members_allowed_repository_creation_type` in this table for details.
+	MembersCanCreateRepositories OptBool `json:"members_can_create_repositories"`
+	// Whether organization members can create internal repositories, which are visible to all enterprise
+	// members. You can only allow members to create internal repositories if your organization is
+	// associated with an enterprise account using GitHub Enterprise Cloud or GitHub Enterprise Server
+	// 2.20+. For more information, see "[Restricting repository creation in your organization]" in the
+	// GitHub Help documentation.
+	//
+	// [Restricting repository creation in your organization]: https://docs.github.com/github/setting-up-and-managing-organizations-and-teams/restricting-repository-creation-in-your-organization
+	MembersCanCreateInternalRepositories OptBool `json:"members_can_create_internal_repositories"`
+	// Whether organization members can create private repositories, which are visible to organization
+	// members with permission. For more information, see
+	// "[Restricting repository creation in your organization]" in the GitHub Help documentation.
+	//
+	// [Restricting repository creation in your organization]: https://docs.github.com/github/setting-up-and-managing-organizations-and-teams/restricting-repository-creation-in-your-organization
+	MembersCanCreatePrivateRepositories OptBool `json:"members_can_create_private_repositories"`
+	// Whether organization members can create public repositories, which are visible to anyone. For more
+	// information, see "[Restricting repository creation in your organization]" in the GitHub Help
+	// documentation.
+	//
+	// [Restricting repository creation in your organization]: https://docs.github.com/github/setting-up-and-managing-organizations-and-teams/restricting-repository-creation-in-your-organization
+	MembersCanCreatePublicRepositories OptBool `json:"members_can_create_public_repositories"`
+	// Specifies which types of repositories non-admin organization members can create. `private` is only
+	// available to repositories that are part of an organization on GitHub Enterprise Cloud. Note: This
+	// parameter is closing down and will be removed in the future. Its return value ignores internal
+	// repositories. Using this parameter overrides values set in `members_can_create_repositories`. See
+	// the parameter deprecation notice in the operation description for details.
+	MembersAllowedRepositoryCreationType OptOrgsUpdateReqMembersAllowedRepositoryCreationType `json:"members_allowed_repository_creation_type"`
+	// Whether organization members can create GitHub Pages sites. Existing published sites will not be
+	// impacted.
+	MembersCanCreatePages OptBool `json:"members_can_create_pages"`
+	// Whether organization members can create public GitHub Pages sites. Existing published sites will not
+	// be impacted.
+	MembersCanCreatePublicPages OptBool `json:"members_can_create_public_pages"`
+	// Whether organization members can create private GitHub Pages sites. Existing published sites will
+	// not be impacted.
+	MembersCanCreatePrivatePages OptBool `json:"members_can_create_private_pages"`
+	// Whether organization members can fork private organization repositories.
+	MembersCanForkPrivateRepositories OptBool `json:"members_can_fork_private_repositories"`
+	// Whether contributors to organization repositories are required to sign off on commits they make
+	// through GitHub's web interface.
+	WebCommitSignoffRequired OptBool   `json:"web_commit_signoff_required"`
+	Blog                     OptString `json:"blog"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether GitHub Advanced Security is automatically enabled for new repositories and repositories
+	// transferred to this organization.
+	//
+	// To use this parameter, you must have admin permissions for the repository or be an owner or security
+	// manager for the organization that owns the repository. For more information, see
+	// "[Managing security managers in your organization]."
+	//
+	// You can check which security and analysis features are currently enabled by using a
+	// `GET /orgs/{org}` request.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	// [Managing security managers in your organization]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization
+	//
+	// Deprecated: schema marks this property as deprecated.
+	AdvancedSecurityEnabledForNewRepositories OptBool `json:"advanced_security_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether Dependabot alerts are automatically enabled for new repositories and repositories
+	// transferred to this organization.
+	//
+	// To use this parameter, you must have admin permissions for the repository or be an owner or security
+	// manager for the organization that owns the repository. For more information, see
+	// "[Managing security managers in your organization]."
+	//
+	// You can check which security and analysis features are currently enabled by using a
+	// `GET /orgs/{org}` request.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	// [Managing security managers in your organization]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization
+	//
+	// Deprecated: schema marks this property as deprecated.
+	DependabotAlertsEnabledForNewRepositories OptBool `json:"dependabot_alerts_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether Dependabot security updates are automatically enabled for new repositories and repositories
+	// transferred to this organization.
+	//
+	// To use this parameter, you must have admin permissions for the repository or be an owner or security
+	// manager for the organization that owns the repository. For more information, see
+	// "[Managing security managers in your organization]."
+	//
+	// You can check which security and analysis features are currently enabled by using a
+	// `GET /orgs/{org}` request.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	// [Managing security managers in your organization]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization
+	//
+	// Deprecated: schema marks this property as deprecated.
+	DependabotSecurityUpdatesEnabledForNewRepositories OptBool `json:"dependabot_security_updates_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether dependency graph is automatically enabled for new repositories and repositories transferred
+	// to this organization.
+	//
+	// To use this parameter, you must have admin permissions for the repository or be an owner or security
+	// manager for the organization that owns the repository. For more information, see
+	// "[Managing security managers in your organization]."
+	//
+	// You can check which security and analysis features are currently enabled by using a
+	// `GET /orgs/{org}` request.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	// [Managing security managers in your organization]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization
+	//
+	// Deprecated: schema marks this property as deprecated.
+	DependencyGraphEnabledForNewRepositories OptBool `json:"dependency_graph_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether secret scanning is automatically enabled for new repositories and repositories transferred
+	// to this organization.
+	//
+	// To use this parameter, you must have admin permissions for the repository or be an owner or security
+	// manager for the organization that owns the repository. For more information, see
+	// "[Managing security managers in your organization]."
+	//
+	// You can check which security and analysis features are currently enabled by using a
+	// `GET /orgs/{org}` request.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	// [Managing security managers in your organization]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization
+	//
+	// Deprecated: schema marks this property as deprecated.
+	SecretScanningEnabledForNewRepositories OptBool `json:"secret_scanning_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether secret scanning push protection is automatically enabled for new repositories and
+	// repositories transferred to this organization.
+	//
+	// To use this parameter, you must have admin permissions for the repository or be an owner or security
+	// manager for the organization that owns the repository. For more information, see
+	// "[Managing security managers in your organization]."
+	//
+	// You can check which security and analysis features are currently enabled by using a
+	// `GET /orgs/{org}` request.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	// [Managing security managers in your organization]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization
+	//
+	// Deprecated: schema marks this property as deprecated.
+	SecretScanningPushProtectionEnabledForNewRepositories OptBool `json:"secret_scanning_push_protection_enabled_for_new_repositories"`
+	// Whether a custom link is shown to contributors who are blocked from pushing a secret by push
+	// protection.
+	SecretScanningPushProtectionCustomLinkEnabled OptBool `json:"secret_scanning_push_protection_custom_link_enabled"`
+	// If `secret_scanning_push_protection_custom_link_enabled` is true, the URL that will be displayed to
+	// contributors who are blocked from pushing a secret.
+	SecretScanningPushProtectionCustomLink OptString `json:"secret_scanning_push_protection_custom_link"`
+	// Controls whether or not deploy keys may be added and used for repositories in the organization.
+	DeployKeysEnabledForRepositories OptBool `json:"deploy_keys_enabled_for_repositories"`
+}
+
+// GetBillingEmail returns the value of BillingEmail.
+func (s *OrgsUpdateReq) GetBillingEmail() OptString {
+	return s.BillingEmail
+}
+
+// GetCompany returns the value of Company.
+func (s *OrgsUpdateReq) GetCompany() OptString {
+	return s.Company
+}
+
+// GetEmail returns the value of Email.
+func (s *OrgsUpdateReq) GetEmail() OptString {
+	return s.Email
+}
+
+// GetTwitterUsername returns the value of TwitterUsername.
+func (s *OrgsUpdateReq) GetTwitterUsername() OptString {
+	return s.TwitterUsername
+}
+
+// GetLocation returns the value of Location.
+func (s *OrgsUpdateReq) GetLocation() OptString {
+	return s.Location
+}
+
+// GetName returns the value of Name.
+func (s *OrgsUpdateReq) GetName() OptString {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *OrgsUpdateReq) GetDescription() OptString {
+	return s.Description
+}
+
+// GetHasOrganizationProjects returns the value of HasOrganizationProjects.
+func (s *OrgsUpdateReq) GetHasOrganizationProjects() OptBool {
+	return s.HasOrganizationProjects
+}
+
+// GetHasRepositoryProjects returns the value of HasRepositoryProjects.
+func (s *OrgsUpdateReq) GetHasRepositoryProjects() OptBool {
+	return s.HasRepositoryProjects
+}
+
+// GetDefaultRepositoryPermission returns the value of DefaultRepositoryPermission.
+func (s *OrgsUpdateReq) GetDefaultRepositoryPermission() OptOrgsUpdateReqDefaultRepositoryPermission {
+	return s.DefaultRepositoryPermission
+}
+
+// GetMembersCanCreateRepositories returns the value of MembersCanCreateRepositories.
+func (s *OrgsUpdateReq) GetMembersCanCreateRepositories() OptBool {
+	return s.MembersCanCreateRepositories
+}
+
+// GetMembersCanCreateInternalRepositories returns the value of MembersCanCreateInternalRepositories.
+func (s *OrgsUpdateReq) GetMembersCanCreateInternalRepositories() OptBool {
+	return s.MembersCanCreateInternalRepositories
+}
+
+// GetMembersCanCreatePrivateRepositories returns the value of MembersCanCreatePrivateRepositories.
+func (s *OrgsUpdateReq) GetMembersCanCreatePrivateRepositories() OptBool {
+	return s.MembersCanCreatePrivateRepositories
+}
+
+// GetMembersCanCreatePublicRepositories returns the value of MembersCanCreatePublicRepositories.
+func (s *OrgsUpdateReq) GetMembersCanCreatePublicRepositories() OptBool {
+	return s.MembersCanCreatePublicRepositories
+}
+
+// GetMembersAllowedRepositoryCreationType returns the value of MembersAllowedRepositoryCreationType.
+func (s *OrgsUpdateReq) GetMembersAllowedRepositoryCreationType() OptOrgsUpdateReqMembersAllowedRepositoryCreationType {
+	return s.MembersAllowedRepositoryCreationType
+}
+
+// GetMembersCanCreatePages returns the value of MembersCanCreatePages.
+func (s *OrgsUpdateReq) GetMembersCanCreatePages() OptBool {
+	return s.MembersCanCreatePages
+}
+
+// GetMembersCanCreatePublicPages returns the value of MembersCanCreatePublicPages.
+func (s *OrgsUpdateReq) GetMembersCanCreatePublicPages() OptBool {
+	return s.MembersCanCreatePublicPages
+}
+
+// GetMembersCanCreatePrivatePages returns the value of MembersCanCreatePrivatePages.
+func (s *OrgsUpdateReq) GetMembersCanCreatePrivatePages() OptBool {
+	return s.MembersCanCreatePrivatePages
+}
+
+// GetMembersCanForkPrivateRepositories returns the value of MembersCanForkPrivateRepositories.
+func (s *OrgsUpdateReq) GetMembersCanForkPrivateRepositories() OptBool {
+	return s.MembersCanForkPrivateRepositories
+}
+
+// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
+func (s *OrgsUpdateReq) GetWebCommitSignoffRequired() OptBool {
+	return s.WebCommitSignoffRequired
+}
+
+// GetBlog returns the value of Blog.
+func (s *OrgsUpdateReq) GetBlog() OptString {
+	return s.Blog
+}
+
+// GetAdvancedSecurityEnabledForNewRepositories returns the value of AdvancedSecurityEnabledForNewRepositories.
+func (s *OrgsUpdateReq) GetAdvancedSecurityEnabledForNewRepositories() OptBool {
+	return s.AdvancedSecurityEnabledForNewRepositories
+}
+
+// GetDependabotAlertsEnabledForNewRepositories returns the value of DependabotAlertsEnabledForNewRepositories.
+func (s *OrgsUpdateReq) GetDependabotAlertsEnabledForNewRepositories() OptBool {
+	return s.DependabotAlertsEnabledForNewRepositories
+}
+
+// GetDependabotSecurityUpdatesEnabledForNewRepositories returns the value of DependabotSecurityUpdatesEnabledForNewRepositories.
+func (s *OrgsUpdateReq) GetDependabotSecurityUpdatesEnabledForNewRepositories() OptBool {
+	return s.DependabotSecurityUpdatesEnabledForNewRepositories
+}
+
+// GetDependencyGraphEnabledForNewRepositories returns the value of DependencyGraphEnabledForNewRepositories.
+func (s *OrgsUpdateReq) GetDependencyGraphEnabledForNewRepositories() OptBool {
+	return s.DependencyGraphEnabledForNewRepositories
+}
+
+// GetSecretScanningEnabledForNewRepositories returns the value of SecretScanningEnabledForNewRepositories.
+func (s *OrgsUpdateReq) GetSecretScanningEnabledForNewRepositories() OptBool {
+	return s.SecretScanningEnabledForNewRepositories
+}
+
+// GetSecretScanningPushProtectionEnabledForNewRepositories returns the value of SecretScanningPushProtectionEnabledForNewRepositories.
+func (s *OrgsUpdateReq) GetSecretScanningPushProtectionEnabledForNewRepositories() OptBool {
+	return s.SecretScanningPushProtectionEnabledForNewRepositories
+}
+
+// GetSecretScanningPushProtectionCustomLinkEnabled returns the value of SecretScanningPushProtectionCustomLinkEnabled.
+func (s *OrgsUpdateReq) GetSecretScanningPushProtectionCustomLinkEnabled() OptBool {
+	return s.SecretScanningPushProtectionCustomLinkEnabled
+}
+
+// GetSecretScanningPushProtectionCustomLink returns the value of SecretScanningPushProtectionCustomLink.
+func (s *OrgsUpdateReq) GetSecretScanningPushProtectionCustomLink() OptString {
+	return s.SecretScanningPushProtectionCustomLink
+}
+
+// GetDeployKeysEnabledForRepositories returns the value of DeployKeysEnabledForRepositories.
+func (s *OrgsUpdateReq) GetDeployKeysEnabledForRepositories() OptBool {
+	return s.DeployKeysEnabledForRepositories
+}
+
+// SetBillingEmail sets the value of BillingEmail.
+func (s *OrgsUpdateReq) SetBillingEmail(val OptString) {
+	s.BillingEmail = val
+}
+
+// SetCompany sets the value of Company.
+func (s *OrgsUpdateReq) SetCompany(val OptString) {
+	s.Company = val
+}
+
+// SetEmail sets the value of Email.
+func (s *OrgsUpdateReq) SetEmail(val OptString) {
+	s.Email = val
+}
+
+// SetTwitterUsername sets the value of TwitterUsername.
+func (s *OrgsUpdateReq) SetTwitterUsername(val OptString) {
+	s.TwitterUsername = val
+}
+
+// SetLocation sets the value of Location.
+func (s *OrgsUpdateReq) SetLocation(val OptString) {
+	s.Location = val
+}
+
+// SetName sets the value of Name.
+func (s *OrgsUpdateReq) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *OrgsUpdateReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetHasOrganizationProjects sets the value of HasOrganizationProjects.
+func (s *OrgsUpdateReq) SetHasOrganizationProjects(val OptBool) {
+	s.HasOrganizationProjects = val
+}
+
+// SetHasRepositoryProjects sets the value of HasRepositoryProjects.
+func (s *OrgsUpdateReq) SetHasRepositoryProjects(val OptBool) {
+	s.HasRepositoryProjects = val
+}
+
+// SetDefaultRepositoryPermission sets the value of DefaultRepositoryPermission.
+func (s *OrgsUpdateReq) SetDefaultRepositoryPermission(val OptOrgsUpdateReqDefaultRepositoryPermission) {
+	s.DefaultRepositoryPermission = val
+}
+
+// SetMembersCanCreateRepositories sets the value of MembersCanCreateRepositories.
+func (s *OrgsUpdateReq) SetMembersCanCreateRepositories(val OptBool) {
+	s.MembersCanCreateRepositories = val
+}
+
+// SetMembersCanCreateInternalRepositories sets the value of MembersCanCreateInternalRepositories.
+func (s *OrgsUpdateReq) SetMembersCanCreateInternalRepositories(val OptBool) {
+	s.MembersCanCreateInternalRepositories = val
+}
+
+// SetMembersCanCreatePrivateRepositories sets the value of MembersCanCreatePrivateRepositories.
+func (s *OrgsUpdateReq) SetMembersCanCreatePrivateRepositories(val OptBool) {
+	s.MembersCanCreatePrivateRepositories = val
+}
+
+// SetMembersCanCreatePublicRepositories sets the value of MembersCanCreatePublicRepositories.
+func (s *OrgsUpdateReq) SetMembersCanCreatePublicRepositories(val OptBool) {
+	s.MembersCanCreatePublicRepositories = val
+}
+
+// SetMembersAllowedRepositoryCreationType sets the value of MembersAllowedRepositoryCreationType.
+func (s *OrgsUpdateReq) SetMembersAllowedRepositoryCreationType(val OptOrgsUpdateReqMembersAllowedRepositoryCreationType) {
+	s.MembersAllowedRepositoryCreationType = val
+}
+
+// SetMembersCanCreatePages sets the value of MembersCanCreatePages.
+func (s *OrgsUpdateReq) SetMembersCanCreatePages(val OptBool) {
+	s.MembersCanCreatePages = val
+}
+
+// SetMembersCanCreatePublicPages sets the value of MembersCanCreatePublicPages.
+func (s *OrgsUpdateReq) SetMembersCanCreatePublicPages(val OptBool) {
+	s.MembersCanCreatePublicPages = val
+}
+
+// SetMembersCanCreatePrivatePages sets the value of MembersCanCreatePrivatePages.
+func (s *OrgsUpdateReq) SetMembersCanCreatePrivatePages(val OptBool) {
+	s.MembersCanCreatePrivatePages = val
+}
+
+// SetMembersCanForkPrivateRepositories sets the value of MembersCanForkPrivateRepositories.
+func (s *OrgsUpdateReq) SetMembersCanForkPrivateRepositories(val OptBool) {
+	s.MembersCanForkPrivateRepositories = val
+}
+
+// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
+func (s *OrgsUpdateReq) SetWebCommitSignoffRequired(val OptBool) {
+	s.WebCommitSignoffRequired = val
+}
+
+// SetBlog sets the value of Blog.
+func (s *OrgsUpdateReq) SetBlog(val OptString) {
+	s.Blog = val
+}
+
+// SetAdvancedSecurityEnabledForNewRepositories sets the value of AdvancedSecurityEnabledForNewRepositories.
+func (s *OrgsUpdateReq) SetAdvancedSecurityEnabledForNewRepositories(val OptBool) {
+	s.AdvancedSecurityEnabledForNewRepositories = val
+}
+
+// SetDependabotAlertsEnabledForNewRepositories sets the value of DependabotAlertsEnabledForNewRepositories.
+func (s *OrgsUpdateReq) SetDependabotAlertsEnabledForNewRepositories(val OptBool) {
+	s.DependabotAlertsEnabledForNewRepositories = val
+}
+
+// SetDependabotSecurityUpdatesEnabledForNewRepositories sets the value of DependabotSecurityUpdatesEnabledForNewRepositories.
+func (s *OrgsUpdateReq) SetDependabotSecurityUpdatesEnabledForNewRepositories(val OptBool) {
+	s.DependabotSecurityUpdatesEnabledForNewRepositories = val
+}
+
+// SetDependencyGraphEnabledForNewRepositories sets the value of DependencyGraphEnabledForNewRepositories.
+func (s *OrgsUpdateReq) SetDependencyGraphEnabledForNewRepositories(val OptBool) {
+	s.DependencyGraphEnabledForNewRepositories = val
+}
+
+// SetSecretScanningEnabledForNewRepositories sets the value of SecretScanningEnabledForNewRepositories.
+func (s *OrgsUpdateReq) SetSecretScanningEnabledForNewRepositories(val OptBool) {
+	s.SecretScanningEnabledForNewRepositories = val
+}
+
+// SetSecretScanningPushProtectionEnabledForNewRepositories sets the value of SecretScanningPushProtectionEnabledForNewRepositories.
+func (s *OrgsUpdateReq) SetSecretScanningPushProtectionEnabledForNewRepositories(val OptBool) {
+	s.SecretScanningPushProtectionEnabledForNewRepositories = val
+}
+
+// SetSecretScanningPushProtectionCustomLinkEnabled sets the value of SecretScanningPushProtectionCustomLinkEnabled.
+func (s *OrgsUpdateReq) SetSecretScanningPushProtectionCustomLinkEnabled(val OptBool) {
+	s.SecretScanningPushProtectionCustomLinkEnabled = val
+}
+
+// SetSecretScanningPushProtectionCustomLink sets the value of SecretScanningPushProtectionCustomLink.
+func (s *OrgsUpdateReq) SetSecretScanningPushProtectionCustomLink(val OptString) {
+	s.SecretScanningPushProtectionCustomLink = val
+}
+
+// SetDeployKeysEnabledForRepositories sets the value of DeployKeysEnabledForRepositories.
+func (s *OrgsUpdateReq) SetDeployKeysEnabledForRepositories(val OptBool) {
+	s.DeployKeysEnabledForRepositories = val
+}
+
+// Default permission level members have for organization repositories.
+type OrgsUpdateReqDefaultRepositoryPermission string
+
+const (
+	OrgsUpdateReqDefaultRepositoryPermissionRead  OrgsUpdateReqDefaultRepositoryPermission = "read"
+	OrgsUpdateReqDefaultRepositoryPermissionWrite OrgsUpdateReqDefaultRepositoryPermission = "write"
+	OrgsUpdateReqDefaultRepositoryPermissionAdmin OrgsUpdateReqDefaultRepositoryPermission = "admin"
+	OrgsUpdateReqDefaultRepositoryPermissionNone  OrgsUpdateReqDefaultRepositoryPermission = "none"
+)
+
+// AllValues returns all OrgsUpdateReqDefaultRepositoryPermission values.
+func (OrgsUpdateReqDefaultRepositoryPermission) AllValues() []OrgsUpdateReqDefaultRepositoryPermission {
+	return []OrgsUpdateReqDefaultRepositoryPermission{
+		OrgsUpdateReqDefaultRepositoryPermissionRead,
+		OrgsUpdateReqDefaultRepositoryPermissionWrite,
+		OrgsUpdateReqDefaultRepositoryPermissionAdmin,
+		OrgsUpdateReqDefaultRepositoryPermissionNone,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s OrgsUpdateReqDefaultRepositoryPermission) MarshalText() ([]byte, error) {
+	switch s {
+	case OrgsUpdateReqDefaultRepositoryPermissionRead:
+		return []byte(s), nil
+	case OrgsUpdateReqDefaultRepositoryPermissionWrite:
+		return []byte(s), nil
+	case OrgsUpdateReqDefaultRepositoryPermissionAdmin:
+		return []byte(s), nil
+	case OrgsUpdateReqDefaultRepositoryPermissionNone:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *OrgsUpdateReqDefaultRepositoryPermission) UnmarshalText(data []byte) error {
+	switch OrgsUpdateReqDefaultRepositoryPermission(data) {
+	case OrgsUpdateReqDefaultRepositoryPermissionRead:
+		*s = OrgsUpdateReqDefaultRepositoryPermissionRead
+		return nil
+	case OrgsUpdateReqDefaultRepositoryPermissionWrite:
+		*s = OrgsUpdateReqDefaultRepositoryPermissionWrite
+		return nil
+	case OrgsUpdateReqDefaultRepositoryPermissionAdmin:
+		*s = OrgsUpdateReqDefaultRepositoryPermissionAdmin
+		return nil
+	case OrgsUpdateReqDefaultRepositoryPermissionNone:
+		*s = OrgsUpdateReqDefaultRepositoryPermissionNone
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Specifies which types of repositories non-admin organization members can create. `private` is only
+// available to repositories that are part of an organization on GitHub Enterprise Cloud. Note: This
+// parameter is closing down and will be removed in the future. Its return value ignores internal
+// repositories. Using this parameter overrides values set in `members_can_create_repositories`. See
+// the parameter deprecation notice in the operation description for details.
+type OrgsUpdateReqMembersAllowedRepositoryCreationType string
+
+const (
+	OrgsUpdateReqMembersAllowedRepositoryCreationTypeAll     OrgsUpdateReqMembersAllowedRepositoryCreationType = "all"
+	OrgsUpdateReqMembersAllowedRepositoryCreationTypePrivate OrgsUpdateReqMembersAllowedRepositoryCreationType = "private"
+	OrgsUpdateReqMembersAllowedRepositoryCreationTypeNone    OrgsUpdateReqMembersAllowedRepositoryCreationType = "none"
+)
+
+// AllValues returns all OrgsUpdateReqMembersAllowedRepositoryCreationType values.
+func (OrgsUpdateReqMembersAllowedRepositoryCreationType) AllValues() []OrgsUpdateReqMembersAllowedRepositoryCreationType {
+	return []OrgsUpdateReqMembersAllowedRepositoryCreationType{
+		OrgsUpdateReqMembersAllowedRepositoryCreationTypeAll,
+		OrgsUpdateReqMembersAllowedRepositoryCreationTypePrivate,
+		OrgsUpdateReqMembersAllowedRepositoryCreationTypeNone,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s OrgsUpdateReqMembersAllowedRepositoryCreationType) MarshalText() ([]byte, error) {
+	switch s {
+	case OrgsUpdateReqMembersAllowedRepositoryCreationTypeAll:
+		return []byte(s), nil
+	case OrgsUpdateReqMembersAllowedRepositoryCreationTypePrivate:
+		return []byte(s), nil
+	case OrgsUpdateReqMembersAllowedRepositoryCreationTypeNone:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *OrgsUpdateReqMembersAllowedRepositoryCreationType) UnmarshalText(data []byte) error {
+	switch OrgsUpdateReqMembersAllowedRepositoryCreationType(data) {
+	case OrgsUpdateReqMembersAllowedRepositoryCreationTypeAll:
+		*s = OrgsUpdateReqMembersAllowedRepositoryCreationTypeAll
+		return nil
+	case OrgsUpdateReqMembersAllowedRepositoryCreationTypePrivate:
+		*s = OrgsUpdateReqMembersAllowedRepositoryCreationTypePrivate
+		return nil
+	case OrgsUpdateReqMembersAllowedRepositoryCreationTypeNone:
+		*s = OrgsUpdateReqMembersAllowedRepositoryCreationTypeNone
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 // Private User.
 // Ref: #/components/schemas/private-user
@@ -20392,6 +21977,10 @@ type ReposRemoveCollaboratorNoContent struct{}
 
 func (*ReposRemoveCollaboratorNoContent) reposRemoveCollaboratorRes() {}
 
+type ReposUpdateForbidden BasicError
+
+func (*ReposUpdateForbidden) reposUpdateRes() {}
+
 type ReposUpdateInvitationReq struct {
 	// The permissions that the associated user will have on the repository. Valid values are `read`,
 	// `write`, `maintain`, `triage`, `moderate`, and `admin`.
@@ -20478,6 +22067,1108 @@ func (s *ReposUpdateInvitationReqPermissions) UnmarshalText(data []byte) error {
 		return errors.Errorf("invalid value: %q", data)
 	}
 }
+
+type ReposUpdateNotFound BasicError
+
+func (*ReposUpdateNotFound) reposUpdateRes() {}
+
+type ReposUpdateReq struct {
+	// The name of the repository.
+	Name OptString `json:"name"`
+	// A short description of the repository.
+	Description OptString `json:"description"`
+	// A URL with more information about the repository.
+	Homepage OptString `json:"homepage"`
+	// Either `true` to make the repository private or `false` to make it public. Default: `false`. Note:
+	// You will get a `422` error if the organization restricts [changing repository visibility] to
+	// organization owners and a non-owner tries to change the value of private.
+	//
+	// [changing repository visibility]: https://docs.github.com/articles/repository-permission-levels-for-an-organization#changing-the-visibility-of-repositories
+	Private OptBool `json:"private"`
+	// The visibility of the repository.
+	Visibility OptReposUpdateReqVisibility `json:"visibility"`
+	// Specify which security and analysis features to enable or disable for the repository.
+	//
+	// To use this parameter, you must have admin permissions for the repository or be an owner or security
+	// manager for the organization that owns the repository. For more information, see
+	// "[Managing security managers in your organization]."
+	//
+	// For example, to enable GitHub Advanced Security, use this data in the body of the `PATCH` request:
+	// `{ "security_and_analysis": {"advanced_security": { "status": "enabled" } } }`.
+	//
+	// You can check which security and analysis features are currently enabled by using a
+	// `GET /repos/{owner}/{repo}` request.
+	//
+	// [Managing security managers in your organization]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization
+	SecurityAndAnalysis OptNilReposUpdateReqSecurityAndAnalysis `json:"security_and_analysis"`
+	// Either `true` to enable issues for this repository or `false` to disable them.
+	HasIssues OptBool `json:"has_issues"`
+	// Either `true` to enable projects for this repository or `false` to disable them. Note: If you're
+	// creating a repository in an organization that has disabled repository projects, the default is
+	// `false`, and if you pass `true`, the API returns an error.
+	HasProjects OptBool `json:"has_projects"`
+	// Either `true` to enable the wiki for this repository or `false` to disable it.
+	HasWiki OptBool `json:"has_wiki"`
+	// Either `true` to allow pull requests for this repository or `false` to prevent pull requests.
+	HasPullRequests OptBool `json:"has_pull_requests"`
+	// The policy that controls who can create pull requests for this repository: `all` or
+	// `collaborators_only`.
+	PullRequestCreationPolicy OptReposUpdateReqPullRequestCreationPolicy `json:"pull_request_creation_policy"`
+	// Either `true` to make this repo available as a template repository or `false` to prevent it.
+	IsTemplate OptBool `json:"is_template"`
+	// Updates the default branch for this repository.
+	DefaultBranch OptString `json:"default_branch"`
+	// Either `true` to allow squash-merging pull requests, or `false` to prevent squash-merging.
+	AllowSquashMerge OptBool `json:"allow_squash_merge"`
+	// Either `true` to allow merging pull requests with a merge commit, or `false` to prevent merging pull
+	// requests with merge commits.
+	AllowMergeCommit OptBool `json:"allow_merge_commit"`
+	// Either `true` to allow rebase-merging pull requests, or `false` to prevent rebase-merging.
+	AllowRebaseMerge OptBool `json:"allow_rebase_merge"`
+	// Either `true` to allow auto-merge on pull requests, or `false` to disallow auto-merge.
+	AllowAutoMerge OptBool `json:"allow_auto_merge"`
+	// Either `true` to allow automatically deleting head branches when pull requests are merged, or
+	// `false` to prevent automatic deletion.
+	DeleteBranchOnMerge OptBool `json:"delete_branch_on_merge"`
+	// Either `true` to always allow a pull request head branch that is behind its base branch to be
+	// updated even if it is not required to be up to date before merging, or false otherwise.
+	AllowUpdateBranch OptBool `json:"allow_update_branch"`
+	// Either `true` to allow squash-merge commits to use pull request title, or `false` to use commit
+	// message. This property is closing down. Please use `squash_merge_commit_title` instead.
+	//
+	// Deprecated: schema marks this property as deprecated.
+	UseSquashPrTitleAsDefault OptBool `json:"use_squash_pr_title_as_default"`
+	// Required when using `squash_merge_commit_message`.
+	//
+	// The default value for a squash merge commit title:
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
+	//    title (when more than one commit).
+	SquashMergeCommitTitle OptReposUpdateReqSquashMergeCommitTitle `json:"squash_merge_commit_title"`
+	// The default value for a squash merge commit message:
+	//
+	//  - `PR_BODY` - default to the pull request's body.
+	//  - `COMMIT_MESSAGES` - default to the branch's commit messages.
+	//  - `BLANK` - default to a blank commit message.
+	SquashMergeCommitMessage OptReposUpdateReqSquashMergeCommitMessage `json:"squash_merge_commit_message"`
+	// Required when using `merge_commit_message`.
+	//
+	// The default value for a merge commit title.
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
+	//    from branch-name).
+	MergeCommitTitle OptReposUpdateReqMergeCommitTitle `json:"merge_commit_title"`
+	// The default value for a merge commit message.
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `PR_BODY` - default to the pull request's body.
+	//  - `BLANK` - default to a blank commit message.
+	MergeCommitMessage OptReposUpdateReqMergeCommitMessage `json:"merge_commit_message"`
+	// Whether to archive this repository. `false` will unarchive a previously archived repository.
+	Archived OptBool `json:"archived"`
+	// Either `true` to allow private forks, or `false` to prevent private forks.
+	AllowForking OptBool `json:"allow_forking"`
+	// Either `true` to require contributors to sign off on web-based commits, or `false` to not require
+	// contributors to sign off on web-based commits.
+	WebCommitSignoffRequired OptBool `json:"web_commit_signoff_required"`
+}
+
+// GetName returns the value of Name.
+func (s *ReposUpdateReq) GetName() OptString {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *ReposUpdateReq) GetDescription() OptString {
+	return s.Description
+}
+
+// GetHomepage returns the value of Homepage.
+func (s *ReposUpdateReq) GetHomepage() OptString {
+	return s.Homepage
+}
+
+// GetPrivate returns the value of Private.
+func (s *ReposUpdateReq) GetPrivate() OptBool {
+	return s.Private
+}
+
+// GetVisibility returns the value of Visibility.
+func (s *ReposUpdateReq) GetVisibility() OptReposUpdateReqVisibility {
+	return s.Visibility
+}
+
+// GetSecurityAndAnalysis returns the value of SecurityAndAnalysis.
+func (s *ReposUpdateReq) GetSecurityAndAnalysis() OptNilReposUpdateReqSecurityAndAnalysis {
+	return s.SecurityAndAnalysis
+}
+
+// GetHasIssues returns the value of HasIssues.
+func (s *ReposUpdateReq) GetHasIssues() OptBool {
+	return s.HasIssues
+}
+
+// GetHasProjects returns the value of HasProjects.
+func (s *ReposUpdateReq) GetHasProjects() OptBool {
+	return s.HasProjects
+}
+
+// GetHasWiki returns the value of HasWiki.
+func (s *ReposUpdateReq) GetHasWiki() OptBool {
+	return s.HasWiki
+}
+
+// GetHasPullRequests returns the value of HasPullRequests.
+func (s *ReposUpdateReq) GetHasPullRequests() OptBool {
+	return s.HasPullRequests
+}
+
+// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
+func (s *ReposUpdateReq) GetPullRequestCreationPolicy() OptReposUpdateReqPullRequestCreationPolicy {
+	return s.PullRequestCreationPolicy
+}
+
+// GetIsTemplate returns the value of IsTemplate.
+func (s *ReposUpdateReq) GetIsTemplate() OptBool {
+	return s.IsTemplate
+}
+
+// GetDefaultBranch returns the value of DefaultBranch.
+func (s *ReposUpdateReq) GetDefaultBranch() OptString {
+	return s.DefaultBranch
+}
+
+// GetAllowSquashMerge returns the value of AllowSquashMerge.
+func (s *ReposUpdateReq) GetAllowSquashMerge() OptBool {
+	return s.AllowSquashMerge
+}
+
+// GetAllowMergeCommit returns the value of AllowMergeCommit.
+func (s *ReposUpdateReq) GetAllowMergeCommit() OptBool {
+	return s.AllowMergeCommit
+}
+
+// GetAllowRebaseMerge returns the value of AllowRebaseMerge.
+func (s *ReposUpdateReq) GetAllowRebaseMerge() OptBool {
+	return s.AllowRebaseMerge
+}
+
+// GetAllowAutoMerge returns the value of AllowAutoMerge.
+func (s *ReposUpdateReq) GetAllowAutoMerge() OptBool {
+	return s.AllowAutoMerge
+}
+
+// GetDeleteBranchOnMerge returns the value of DeleteBranchOnMerge.
+func (s *ReposUpdateReq) GetDeleteBranchOnMerge() OptBool {
+	return s.DeleteBranchOnMerge
+}
+
+// GetAllowUpdateBranch returns the value of AllowUpdateBranch.
+func (s *ReposUpdateReq) GetAllowUpdateBranch() OptBool {
+	return s.AllowUpdateBranch
+}
+
+// GetUseSquashPrTitleAsDefault returns the value of UseSquashPrTitleAsDefault.
+func (s *ReposUpdateReq) GetUseSquashPrTitleAsDefault() OptBool {
+	return s.UseSquashPrTitleAsDefault
+}
+
+// GetSquashMergeCommitTitle returns the value of SquashMergeCommitTitle.
+func (s *ReposUpdateReq) GetSquashMergeCommitTitle() OptReposUpdateReqSquashMergeCommitTitle {
+	return s.SquashMergeCommitTitle
+}
+
+// GetSquashMergeCommitMessage returns the value of SquashMergeCommitMessage.
+func (s *ReposUpdateReq) GetSquashMergeCommitMessage() OptReposUpdateReqSquashMergeCommitMessage {
+	return s.SquashMergeCommitMessage
+}
+
+// GetMergeCommitTitle returns the value of MergeCommitTitle.
+func (s *ReposUpdateReq) GetMergeCommitTitle() OptReposUpdateReqMergeCommitTitle {
+	return s.MergeCommitTitle
+}
+
+// GetMergeCommitMessage returns the value of MergeCommitMessage.
+func (s *ReposUpdateReq) GetMergeCommitMessage() OptReposUpdateReqMergeCommitMessage {
+	return s.MergeCommitMessage
+}
+
+// GetArchived returns the value of Archived.
+func (s *ReposUpdateReq) GetArchived() OptBool {
+	return s.Archived
+}
+
+// GetAllowForking returns the value of AllowForking.
+func (s *ReposUpdateReq) GetAllowForking() OptBool {
+	return s.AllowForking
+}
+
+// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
+func (s *ReposUpdateReq) GetWebCommitSignoffRequired() OptBool {
+	return s.WebCommitSignoffRequired
+}
+
+// SetName sets the value of Name.
+func (s *ReposUpdateReq) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *ReposUpdateReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetHomepage sets the value of Homepage.
+func (s *ReposUpdateReq) SetHomepage(val OptString) {
+	s.Homepage = val
+}
+
+// SetPrivate sets the value of Private.
+func (s *ReposUpdateReq) SetPrivate(val OptBool) {
+	s.Private = val
+}
+
+// SetVisibility sets the value of Visibility.
+func (s *ReposUpdateReq) SetVisibility(val OptReposUpdateReqVisibility) {
+	s.Visibility = val
+}
+
+// SetSecurityAndAnalysis sets the value of SecurityAndAnalysis.
+func (s *ReposUpdateReq) SetSecurityAndAnalysis(val OptNilReposUpdateReqSecurityAndAnalysis) {
+	s.SecurityAndAnalysis = val
+}
+
+// SetHasIssues sets the value of HasIssues.
+func (s *ReposUpdateReq) SetHasIssues(val OptBool) {
+	s.HasIssues = val
+}
+
+// SetHasProjects sets the value of HasProjects.
+func (s *ReposUpdateReq) SetHasProjects(val OptBool) {
+	s.HasProjects = val
+}
+
+// SetHasWiki sets the value of HasWiki.
+func (s *ReposUpdateReq) SetHasWiki(val OptBool) {
+	s.HasWiki = val
+}
+
+// SetHasPullRequests sets the value of HasPullRequests.
+func (s *ReposUpdateReq) SetHasPullRequests(val OptBool) {
+	s.HasPullRequests = val
+}
+
+// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
+func (s *ReposUpdateReq) SetPullRequestCreationPolicy(val OptReposUpdateReqPullRequestCreationPolicy) {
+	s.PullRequestCreationPolicy = val
+}
+
+// SetIsTemplate sets the value of IsTemplate.
+func (s *ReposUpdateReq) SetIsTemplate(val OptBool) {
+	s.IsTemplate = val
+}
+
+// SetDefaultBranch sets the value of DefaultBranch.
+func (s *ReposUpdateReq) SetDefaultBranch(val OptString) {
+	s.DefaultBranch = val
+}
+
+// SetAllowSquashMerge sets the value of AllowSquashMerge.
+func (s *ReposUpdateReq) SetAllowSquashMerge(val OptBool) {
+	s.AllowSquashMerge = val
+}
+
+// SetAllowMergeCommit sets the value of AllowMergeCommit.
+func (s *ReposUpdateReq) SetAllowMergeCommit(val OptBool) {
+	s.AllowMergeCommit = val
+}
+
+// SetAllowRebaseMerge sets the value of AllowRebaseMerge.
+func (s *ReposUpdateReq) SetAllowRebaseMerge(val OptBool) {
+	s.AllowRebaseMerge = val
+}
+
+// SetAllowAutoMerge sets the value of AllowAutoMerge.
+func (s *ReposUpdateReq) SetAllowAutoMerge(val OptBool) {
+	s.AllowAutoMerge = val
+}
+
+// SetDeleteBranchOnMerge sets the value of DeleteBranchOnMerge.
+func (s *ReposUpdateReq) SetDeleteBranchOnMerge(val OptBool) {
+	s.DeleteBranchOnMerge = val
+}
+
+// SetAllowUpdateBranch sets the value of AllowUpdateBranch.
+func (s *ReposUpdateReq) SetAllowUpdateBranch(val OptBool) {
+	s.AllowUpdateBranch = val
+}
+
+// SetUseSquashPrTitleAsDefault sets the value of UseSquashPrTitleAsDefault.
+func (s *ReposUpdateReq) SetUseSquashPrTitleAsDefault(val OptBool) {
+	s.UseSquashPrTitleAsDefault = val
+}
+
+// SetSquashMergeCommitTitle sets the value of SquashMergeCommitTitle.
+func (s *ReposUpdateReq) SetSquashMergeCommitTitle(val OptReposUpdateReqSquashMergeCommitTitle) {
+	s.SquashMergeCommitTitle = val
+}
+
+// SetSquashMergeCommitMessage sets the value of SquashMergeCommitMessage.
+func (s *ReposUpdateReq) SetSquashMergeCommitMessage(val OptReposUpdateReqSquashMergeCommitMessage) {
+	s.SquashMergeCommitMessage = val
+}
+
+// SetMergeCommitTitle sets the value of MergeCommitTitle.
+func (s *ReposUpdateReq) SetMergeCommitTitle(val OptReposUpdateReqMergeCommitTitle) {
+	s.MergeCommitTitle = val
+}
+
+// SetMergeCommitMessage sets the value of MergeCommitMessage.
+func (s *ReposUpdateReq) SetMergeCommitMessage(val OptReposUpdateReqMergeCommitMessage) {
+	s.MergeCommitMessage = val
+}
+
+// SetArchived sets the value of Archived.
+func (s *ReposUpdateReq) SetArchived(val OptBool) {
+	s.Archived = val
+}
+
+// SetAllowForking sets the value of AllowForking.
+func (s *ReposUpdateReq) SetAllowForking(val OptBool) {
+	s.AllowForking = val
+}
+
+// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
+func (s *ReposUpdateReq) SetWebCommitSignoffRequired(val OptBool) {
+	s.WebCommitSignoffRequired = val
+}
+
+// The default value for a merge commit message.
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `PR_BODY` - default to the pull request's body.
+//   - `BLANK` - default to a blank commit message.
+type ReposUpdateReqMergeCommitMessage string
+
+const (
+	ReposUpdateReqMergeCommitMessagePRBODY  ReposUpdateReqMergeCommitMessage = "PR_BODY"
+	ReposUpdateReqMergeCommitMessagePRTITLE ReposUpdateReqMergeCommitMessage = "PR_TITLE"
+	ReposUpdateReqMergeCommitMessageBLANK   ReposUpdateReqMergeCommitMessage = "BLANK"
+)
+
+// AllValues returns all ReposUpdateReqMergeCommitMessage values.
+func (ReposUpdateReqMergeCommitMessage) AllValues() []ReposUpdateReqMergeCommitMessage {
+	return []ReposUpdateReqMergeCommitMessage{
+		ReposUpdateReqMergeCommitMessagePRBODY,
+		ReposUpdateReqMergeCommitMessagePRTITLE,
+		ReposUpdateReqMergeCommitMessageBLANK,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposUpdateReqMergeCommitMessage) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposUpdateReqMergeCommitMessagePRBODY:
+		return []byte(s), nil
+	case ReposUpdateReqMergeCommitMessagePRTITLE:
+		return []byte(s), nil
+	case ReposUpdateReqMergeCommitMessageBLANK:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposUpdateReqMergeCommitMessage) UnmarshalText(data []byte) error {
+	switch ReposUpdateReqMergeCommitMessage(data) {
+	case ReposUpdateReqMergeCommitMessagePRBODY:
+		*s = ReposUpdateReqMergeCommitMessagePRBODY
+		return nil
+	case ReposUpdateReqMergeCommitMessagePRTITLE:
+		*s = ReposUpdateReqMergeCommitMessagePRTITLE
+		return nil
+	case ReposUpdateReqMergeCommitMessageBLANK:
+		*s = ReposUpdateReqMergeCommitMessageBLANK
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Required when using `merge_commit_message`.
+//
+// The default value for a merge commit title.
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
+//     from branch-name).
+type ReposUpdateReqMergeCommitTitle string
+
+const (
+	ReposUpdateReqMergeCommitTitlePRTITLE      ReposUpdateReqMergeCommitTitle = "PR_TITLE"
+	ReposUpdateReqMergeCommitTitleMERGEMESSAGE ReposUpdateReqMergeCommitTitle = "MERGE_MESSAGE"
+)
+
+// AllValues returns all ReposUpdateReqMergeCommitTitle values.
+func (ReposUpdateReqMergeCommitTitle) AllValues() []ReposUpdateReqMergeCommitTitle {
+	return []ReposUpdateReqMergeCommitTitle{
+		ReposUpdateReqMergeCommitTitlePRTITLE,
+		ReposUpdateReqMergeCommitTitleMERGEMESSAGE,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposUpdateReqMergeCommitTitle) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposUpdateReqMergeCommitTitlePRTITLE:
+		return []byte(s), nil
+	case ReposUpdateReqMergeCommitTitleMERGEMESSAGE:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposUpdateReqMergeCommitTitle) UnmarshalText(data []byte) error {
+	switch ReposUpdateReqMergeCommitTitle(data) {
+	case ReposUpdateReqMergeCommitTitlePRTITLE:
+		*s = ReposUpdateReqMergeCommitTitlePRTITLE
+		return nil
+	case ReposUpdateReqMergeCommitTitleMERGEMESSAGE:
+		*s = ReposUpdateReqMergeCommitTitleMERGEMESSAGE
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The policy that controls who can create pull requests for this repository: `all` or
+// `collaborators_only`.
+type ReposUpdateReqPullRequestCreationPolicy string
+
+const (
+	ReposUpdateReqPullRequestCreationPolicyAll               ReposUpdateReqPullRequestCreationPolicy = "all"
+	ReposUpdateReqPullRequestCreationPolicyCollaboratorsOnly ReposUpdateReqPullRequestCreationPolicy = "collaborators_only"
+)
+
+// AllValues returns all ReposUpdateReqPullRequestCreationPolicy values.
+func (ReposUpdateReqPullRequestCreationPolicy) AllValues() []ReposUpdateReqPullRequestCreationPolicy {
+	return []ReposUpdateReqPullRequestCreationPolicy{
+		ReposUpdateReqPullRequestCreationPolicyAll,
+		ReposUpdateReqPullRequestCreationPolicyCollaboratorsOnly,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposUpdateReqPullRequestCreationPolicy) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposUpdateReqPullRequestCreationPolicyAll:
+		return []byte(s), nil
+	case ReposUpdateReqPullRequestCreationPolicyCollaboratorsOnly:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposUpdateReqPullRequestCreationPolicy) UnmarshalText(data []byte) error {
+	switch ReposUpdateReqPullRequestCreationPolicy(data) {
+	case ReposUpdateReqPullRequestCreationPolicyAll:
+		*s = ReposUpdateReqPullRequestCreationPolicyAll
+		return nil
+	case ReposUpdateReqPullRequestCreationPolicyCollaboratorsOnly:
+		*s = ReposUpdateReqPullRequestCreationPolicyCollaboratorsOnly
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Specify which security and analysis features to enable or disable for the repository.
+//
+// To use this parameter, you must have admin permissions for the repository or be an owner or security
+// manager for the organization that owns the repository. For more information, see
+// "[Managing security managers in your organization]."
+//
+// For example, to enable GitHub Advanced Security, use this data in the body of the `PATCH` request:
+// `{ "security_and_analysis": {"advanced_security": { "status": "enabled" } } }`.
+//
+// You can check which security and analysis features are currently enabled by using a
+// `GET /repos/{owner}/{repo}` request.
+//
+// [Managing security managers in your organization]: https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization
+type ReposUpdateReqSecurityAndAnalysis struct {
+	// Use the `status` property to enable or disable GitHub Advanced Security for this repository. For
+	// more information, see "[About GitHub AdvancedSecurity]."
+	//
+	// For standalone Code Scanning or Secret Protection products, this parameter cannot be used.
+	//
+	// [About GitHub AdvancedSecurity]: /github/getting-started-with-github/learning-about-github/about-github-advanced-security
+	AdvancedSecurity OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity `json:"advanced_security"`
+	// Use the `status` property to enable or disable GitHub Code Security for this repository.
+	CodeSecurity OptReposUpdateReqSecurityAndAnalysisCodeSecurity `json:"code_security"`
+	// Use the `status` property to enable or disable secret scanning for this repository. For more
+	// information, see "[About secret scanning].".
+	//
+	// [About secret scanning]: /code-security/secret-security/about-secret-scanning
+	SecretScanning OptReposUpdateReqSecurityAndAnalysisSecretScanning `json:"secret_scanning"`
+	// Use the `status` property to enable or disable secret scanning push protection for this repository.
+	// For more information, see "[Protecting pushes with secret scanning].".
+	//
+	// [Protecting pushes with secret scanning]: /code-security/secret-scanning/protecting-pushes-with-secret-scanning
+	SecretScanningPushProtection OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection `json:"secret_scanning_push_protection"`
+	// Use the `status` property to enable or disable secret scanning AI detection for this repository. For
+	// more information, see "[Responsible detection of generic secrets with AI].".
+	//
+	// [Responsible detection of generic secrets with AI]: https://docs.github.com/code-security/secret-scanning/using-advanced-secret-scanning-and-push-protection-features/generic-secret-detection/responsible-ai-generic-secrets
+	SecretScanningAiDetection OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection `json:"secret_scanning_ai_detection"`
+	// Use the `status` property to enable or disable secret scanning non-provider patterns for this
+	// repository. For more information, see "[Supported secret scanning patterns].".
+	//
+	// [Supported secret scanning patterns]: /code-security/secret-scanning/introduction/supported-secret-scanning-patterns#supported-secrets
+	SecretScanningNonProviderPatterns OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns `json:"secret_scanning_non_provider_patterns"`
+	// Use the `status` property to enable or disable secret scanning delegated alert dismissal for this
+	// repository.
+	SecretScanningDelegatedAlertDismissal OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal `json:"secret_scanning_delegated_alert_dismissal"`
+	// Use the `status` property to enable or disable secret scanning delegated bypass for this repository.
+	SecretScanningDelegatedBypass OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass `json:"secret_scanning_delegated_bypass"`
+	// Feature options for secret scanning delegated bypass. This object is only honored when
+	// `security_and_analysis.secret_scanning_delegated_bypass.status` is set to `enabled`. You can send
+	// this object in the same request as `secret_scanning_delegated_bypass`, or update just the options in
+	// a separate request.
+	SecretScanningDelegatedBypassOptions OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions `json:"secret_scanning_delegated_bypass_options"`
+}
+
+// GetAdvancedSecurity returns the value of AdvancedSecurity.
+func (s *ReposUpdateReqSecurityAndAnalysis) GetAdvancedSecurity() OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity {
+	return s.AdvancedSecurity
+}
+
+// GetCodeSecurity returns the value of CodeSecurity.
+func (s *ReposUpdateReqSecurityAndAnalysis) GetCodeSecurity() OptReposUpdateReqSecurityAndAnalysisCodeSecurity {
+	return s.CodeSecurity
+}
+
+// GetSecretScanning returns the value of SecretScanning.
+func (s *ReposUpdateReqSecurityAndAnalysis) GetSecretScanning() OptReposUpdateReqSecurityAndAnalysisSecretScanning {
+	return s.SecretScanning
+}
+
+// GetSecretScanningPushProtection returns the value of SecretScanningPushProtection.
+func (s *ReposUpdateReqSecurityAndAnalysis) GetSecretScanningPushProtection() OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection {
+	return s.SecretScanningPushProtection
+}
+
+// GetSecretScanningAiDetection returns the value of SecretScanningAiDetection.
+func (s *ReposUpdateReqSecurityAndAnalysis) GetSecretScanningAiDetection() OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection {
+	return s.SecretScanningAiDetection
+}
+
+// GetSecretScanningNonProviderPatterns returns the value of SecretScanningNonProviderPatterns.
+func (s *ReposUpdateReqSecurityAndAnalysis) GetSecretScanningNonProviderPatterns() OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns {
+	return s.SecretScanningNonProviderPatterns
+}
+
+// GetSecretScanningDelegatedAlertDismissal returns the value of SecretScanningDelegatedAlertDismissal.
+func (s *ReposUpdateReqSecurityAndAnalysis) GetSecretScanningDelegatedAlertDismissal() OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal {
+	return s.SecretScanningDelegatedAlertDismissal
+}
+
+// GetSecretScanningDelegatedBypass returns the value of SecretScanningDelegatedBypass.
+func (s *ReposUpdateReqSecurityAndAnalysis) GetSecretScanningDelegatedBypass() OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass {
+	return s.SecretScanningDelegatedBypass
+}
+
+// GetSecretScanningDelegatedBypassOptions returns the value of SecretScanningDelegatedBypassOptions.
+func (s *ReposUpdateReqSecurityAndAnalysis) GetSecretScanningDelegatedBypassOptions() OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions {
+	return s.SecretScanningDelegatedBypassOptions
+}
+
+// SetAdvancedSecurity sets the value of AdvancedSecurity.
+func (s *ReposUpdateReqSecurityAndAnalysis) SetAdvancedSecurity(val OptReposUpdateReqSecurityAndAnalysisAdvancedSecurity) {
+	s.AdvancedSecurity = val
+}
+
+// SetCodeSecurity sets the value of CodeSecurity.
+func (s *ReposUpdateReqSecurityAndAnalysis) SetCodeSecurity(val OptReposUpdateReqSecurityAndAnalysisCodeSecurity) {
+	s.CodeSecurity = val
+}
+
+// SetSecretScanning sets the value of SecretScanning.
+func (s *ReposUpdateReqSecurityAndAnalysis) SetSecretScanning(val OptReposUpdateReqSecurityAndAnalysisSecretScanning) {
+	s.SecretScanning = val
+}
+
+// SetSecretScanningPushProtection sets the value of SecretScanningPushProtection.
+func (s *ReposUpdateReqSecurityAndAnalysis) SetSecretScanningPushProtection(val OptReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) {
+	s.SecretScanningPushProtection = val
+}
+
+// SetSecretScanningAiDetection sets the value of SecretScanningAiDetection.
+func (s *ReposUpdateReqSecurityAndAnalysis) SetSecretScanningAiDetection(val OptReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) {
+	s.SecretScanningAiDetection = val
+}
+
+// SetSecretScanningNonProviderPatterns sets the value of SecretScanningNonProviderPatterns.
+func (s *ReposUpdateReqSecurityAndAnalysis) SetSecretScanningNonProviderPatterns(val OptReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) {
+	s.SecretScanningNonProviderPatterns = val
+}
+
+// SetSecretScanningDelegatedAlertDismissal sets the value of SecretScanningDelegatedAlertDismissal.
+func (s *ReposUpdateReqSecurityAndAnalysis) SetSecretScanningDelegatedAlertDismissal(val OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) {
+	s.SecretScanningDelegatedAlertDismissal = val
+}
+
+// SetSecretScanningDelegatedBypass sets the value of SecretScanningDelegatedBypass.
+func (s *ReposUpdateReqSecurityAndAnalysis) SetSecretScanningDelegatedBypass(val OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) {
+	s.SecretScanningDelegatedBypass = val
+}
+
+// SetSecretScanningDelegatedBypassOptions sets the value of SecretScanningDelegatedBypassOptions.
+func (s *ReposUpdateReqSecurityAndAnalysis) SetSecretScanningDelegatedBypassOptions(val OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) {
+	s.SecretScanningDelegatedBypassOptions = val
+}
+
+// Use the `status` property to enable or disable GitHub Advanced Security for this repository. For
+// more information, see "[About GitHub AdvancedSecurity]."
+//
+// For standalone Code Scanning or Secret Protection products, this parameter cannot be used.
+//
+// [About GitHub AdvancedSecurity]: /github/getting-started-with-github/learning-about-github/about-github-advanced-security
+type ReposUpdateReqSecurityAndAnalysisAdvancedSecurity struct {
+	// Can be `enabled` or `disabled`.
+	Status OptString `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisAdvancedSecurity) GetStatus() OptString {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisAdvancedSecurity) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// Use the `status` property to enable or disable GitHub Code Security for this repository.
+type ReposUpdateReqSecurityAndAnalysisCodeSecurity struct {
+	// Can be `enabled` or `disabled`.
+	Status OptString `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisCodeSecurity) GetStatus() OptString {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisCodeSecurity) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// Use the `status` property to enable or disable secret scanning for this repository. For more
+// information, see "[About secret scanning].".
+//
+// [About secret scanning]: /code-security/secret-security/about-secret-scanning
+type ReposUpdateReqSecurityAndAnalysisSecretScanning struct {
+	// Can be `enabled` or `disabled`.
+	Status OptString `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanning) GetStatus() OptString {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanning) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// Use the `status` property to enable or disable secret scanning AI detection for this repository. For
+// more information, see "[Responsible detection of generic secrets with AI].".
+//
+// [Responsible detection of generic secrets with AI]: https://docs.github.com/code-security/secret-scanning/using-advanced-secret-scanning-and-push-protection-features/generic-secret-detection/responsible-ai-generic-secrets
+type ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection struct {
+	// Can be `enabled` or `disabled`.
+	Status OptString `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) GetStatus() OptString {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningAiDetection) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// Use the `status` property to enable or disable secret scanning delegated alert dismissal for this
+// repository.
+type ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal struct {
+	// Can be `enabled` or `disabled`.
+	Status OptString `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) GetStatus() OptString {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedAlertDismissal) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// Use the `status` property to enable or disable secret scanning delegated bypass for this repository.
+type ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass struct {
+	// Can be `enabled` or `disabled`.
+	Status OptString `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) GetStatus() OptString {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypass) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// Feature options for secret scanning delegated bypass. This object is only honored when
+// `security_and_analysis.secret_scanning_delegated_bypass.status` is set to `enabled`. You can send
+// this object in the same request as `secret_scanning_delegated_bypass`, or update just the options in
+// a separate request.
+type ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions struct {
+	// The bypass reviewers for secret scanning delegated bypass. If you omit this field, the existing set
+	// of reviewers is unchanged.
+	Reviewers []ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem `json:"reviewers"`
+}
+
+// GetReviewers returns the value of Reviewers.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) GetReviewers() []ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem {
+	return s.Reviewers
+}
+
+// SetReviewers sets the value of Reviewers.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptions) SetReviewers(val []ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) {
+	s.Reviewers = val
+}
+
+type ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem struct {
+	// The ID of the team or role selected as a bypass reviewer.
+	ReviewerID int `json:"reviewer_id"`
+	// The type of the bypass reviewer.
+	ReviewerType ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType `json:"reviewer_type"`
+	// The bypass mode for the reviewer.
+	Mode OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode `json:"mode"`
+}
+
+// GetReviewerID returns the value of ReviewerID.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) GetReviewerID() int {
+	return s.ReviewerID
+}
+
+// GetReviewerType returns the value of ReviewerType.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) GetReviewerType() ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType {
+	return s.ReviewerType
+}
+
+// GetMode returns the value of Mode.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) GetMode() OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode {
+	return s.Mode
+}
+
+// SetReviewerID sets the value of ReviewerID.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) SetReviewerID(val int) {
+	s.ReviewerID = val
+}
+
+// SetReviewerType sets the value of ReviewerType.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) SetReviewerType(val ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) {
+	s.ReviewerType = val
+}
+
+// SetMode sets the value of Mode.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItem) SetMode(val OptReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) {
+	s.Mode = val
+}
+
+// The bypass mode for the reviewer.
+type ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode string
+
+const (
+	ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode = "ALWAYS"
+	ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode = "EXEMPT"
+)
+
+// AllValues returns all ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode values.
+func (ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) AllValues() []ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode {
+	return []ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode{
+		ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS,
+		ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS:
+		return []byte(s), nil
+	case ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode) UnmarshalText(data []byte) error {
+	switch ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemMode(data) {
+	case ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS:
+		*s = ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeALWAYS
+		return nil
+	case ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT:
+		*s = ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemModeEXEMPT
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The type of the bypass reviewer.
+type ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType string
+
+const (
+	ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType = "TEAM"
+	ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType = "ROLE"
+)
+
+// AllValues returns all ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType values.
+func (ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) AllValues() []ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType {
+	return []ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType{
+		ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM,
+		ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM:
+		return []byte(s), nil
+	case ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType) UnmarshalText(data []byte) error {
+	switch ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerType(data) {
+	case ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM:
+		*s = ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeTEAM
+		return nil
+	case ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE:
+		*s = ReposUpdateReqSecurityAndAnalysisSecretScanningDelegatedBypassOptionsReviewersItemReviewerTypeROLE
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Use the `status` property to enable or disable secret scanning non-provider patterns for this
+// repository. For more information, see "[Supported secret scanning patterns].".
+//
+// [Supported secret scanning patterns]: /code-security/secret-scanning/introduction/supported-secret-scanning-patterns#supported-secrets
+type ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns struct {
+	// Can be `enabled` or `disabled`.
+	Status OptString `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) GetStatus() OptString {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningNonProviderPatterns) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// Use the `status` property to enable or disable secret scanning push protection for this repository.
+// For more information, see "[Protecting pushes with secret scanning].".
+//
+// [Protecting pushes with secret scanning]: /code-security/secret-scanning/protecting-pushes-with-secret-scanning
+type ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection struct {
+	// Can be `enabled` or `disabled`.
+	Status OptString `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) GetStatus() OptString {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *ReposUpdateReqSecurityAndAnalysisSecretScanningPushProtection) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// The default value for a squash merge commit message:
+//
+//   - `PR_BODY` - default to the pull request's body.
+//   - `COMMIT_MESSAGES` - default to the branch's commit messages.
+//   - `BLANK` - default to a blank commit message.
+type ReposUpdateReqSquashMergeCommitMessage string
+
+const (
+	ReposUpdateReqSquashMergeCommitMessagePRBODY         ReposUpdateReqSquashMergeCommitMessage = "PR_BODY"
+	ReposUpdateReqSquashMergeCommitMessageCOMMITMESSAGES ReposUpdateReqSquashMergeCommitMessage = "COMMIT_MESSAGES"
+	ReposUpdateReqSquashMergeCommitMessageBLANK          ReposUpdateReqSquashMergeCommitMessage = "BLANK"
+)
+
+// AllValues returns all ReposUpdateReqSquashMergeCommitMessage values.
+func (ReposUpdateReqSquashMergeCommitMessage) AllValues() []ReposUpdateReqSquashMergeCommitMessage {
+	return []ReposUpdateReqSquashMergeCommitMessage{
+		ReposUpdateReqSquashMergeCommitMessagePRBODY,
+		ReposUpdateReqSquashMergeCommitMessageCOMMITMESSAGES,
+		ReposUpdateReqSquashMergeCommitMessageBLANK,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposUpdateReqSquashMergeCommitMessage) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposUpdateReqSquashMergeCommitMessagePRBODY:
+		return []byte(s), nil
+	case ReposUpdateReqSquashMergeCommitMessageCOMMITMESSAGES:
+		return []byte(s), nil
+	case ReposUpdateReqSquashMergeCommitMessageBLANK:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposUpdateReqSquashMergeCommitMessage) UnmarshalText(data []byte) error {
+	switch ReposUpdateReqSquashMergeCommitMessage(data) {
+	case ReposUpdateReqSquashMergeCommitMessagePRBODY:
+		*s = ReposUpdateReqSquashMergeCommitMessagePRBODY
+		return nil
+	case ReposUpdateReqSquashMergeCommitMessageCOMMITMESSAGES:
+		*s = ReposUpdateReqSquashMergeCommitMessageCOMMITMESSAGES
+		return nil
+	case ReposUpdateReqSquashMergeCommitMessageBLANK:
+		*s = ReposUpdateReqSquashMergeCommitMessageBLANK
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Required when using `squash_merge_commit_message`.
+//
+// The default value for a squash merge commit title:
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
+//     title (when more than one commit).
+type ReposUpdateReqSquashMergeCommitTitle string
+
+const (
+	ReposUpdateReqSquashMergeCommitTitlePRTITLE         ReposUpdateReqSquashMergeCommitTitle = "PR_TITLE"
+	ReposUpdateReqSquashMergeCommitTitleCOMMITORPRTITLE ReposUpdateReqSquashMergeCommitTitle = "COMMIT_OR_PR_TITLE"
+)
+
+// AllValues returns all ReposUpdateReqSquashMergeCommitTitle values.
+func (ReposUpdateReqSquashMergeCommitTitle) AllValues() []ReposUpdateReqSquashMergeCommitTitle {
+	return []ReposUpdateReqSquashMergeCommitTitle{
+		ReposUpdateReqSquashMergeCommitTitlePRTITLE,
+		ReposUpdateReqSquashMergeCommitTitleCOMMITORPRTITLE,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposUpdateReqSquashMergeCommitTitle) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposUpdateReqSquashMergeCommitTitlePRTITLE:
+		return []byte(s), nil
+	case ReposUpdateReqSquashMergeCommitTitleCOMMITORPRTITLE:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposUpdateReqSquashMergeCommitTitle) UnmarshalText(data []byte) error {
+	switch ReposUpdateReqSquashMergeCommitTitle(data) {
+	case ReposUpdateReqSquashMergeCommitTitlePRTITLE:
+		*s = ReposUpdateReqSquashMergeCommitTitlePRTITLE
+		return nil
+	case ReposUpdateReqSquashMergeCommitTitleCOMMITORPRTITLE:
+		*s = ReposUpdateReqSquashMergeCommitTitleCOMMITORPRTITLE
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The visibility of the repository.
+type ReposUpdateReqVisibility string
+
+const (
+	ReposUpdateReqVisibilityPublic  ReposUpdateReqVisibility = "public"
+	ReposUpdateReqVisibilityPrivate ReposUpdateReqVisibility = "private"
+)
+
+// AllValues returns all ReposUpdateReqVisibility values.
+func (ReposUpdateReqVisibility) AllValues() []ReposUpdateReqVisibility {
+	return []ReposUpdateReqVisibility{
+		ReposUpdateReqVisibilityPublic,
+		ReposUpdateReqVisibilityPrivate,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReposUpdateReqVisibility) MarshalText() ([]byte, error) {
+	switch s {
+	case ReposUpdateReqVisibilityPublic:
+		return []byte(s), nil
+	case ReposUpdateReqVisibilityPrivate:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReposUpdateReqVisibility) UnmarshalText(data []byte) error {
+	switch ReposUpdateReqVisibility(data) {
+	case ReposUpdateReqVisibilityPublic:
+		*s = ReposUpdateReqVisibilityPublic
+		return nil
+	case ReposUpdateReqVisibilityPrivate:
+		*s = ReposUpdateReqVisibilityPrivate
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type ReposUpdateTemporaryRedirect BasicError
+
+func (*ReposUpdateTemporaryRedirect) reposUpdateRes() {}
 
 // A repository on GitHub.
 // Ref: #/components/schemas/repository
@@ -25800,6 +28491,7 @@ func (*ValidationError) orgsGetOrgRoleRes()                          {}
 func (*ValidationError) orgsListMembersRes()                         {}
 func (*ValidationError) orgsListMembershipsForAuthenticatedUserRes() {}
 func (*ValidationError) orgsListOrgRolesRes()                        {}
+func (*ValidationError) orgsUpdateRes()                              {}
 func (*ValidationError) pullsGetRes()                                {}
 func (*ValidationError) pullsListFilesRes()                          {}
 func (*ValidationError) pullsListRes()                               {}
@@ -25808,6 +28500,7 @@ func (*ValidationError) reposCreateForAuthenticatedUserRes()         {}
 func (*ValidationError) reposCreateInOrgRes()                        {}
 func (*ValidationError) reposListForAuthenticatedUserRes()           {}
 func (*ValidationError) reposRemoveCollaboratorRes()                 {}
+func (*ValidationError) reposUpdateRes()                             {}
 func (*ValidationError) usersBlockRes()                              {}
 func (*ValidationError) usersGetContextForUserRes()                  {}
 

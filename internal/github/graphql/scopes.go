@@ -27,6 +27,10 @@ const typeInsufficientScopes = "INSUFFICIENT_SCOPES"
 // token without them gets is not captured (backlog: token-scopes).
 const scopeAdminOrg orgdomain.Scope = "admin:org"
 
+// repoScopes are the scopes a repository write takes: public_repo or repo
+// (believed for GraphQL, as REST's X-Accepted-OAuth-Scopes).
+var repoScopes = []orgdomain.Scope{"public_repo", "repo"} //nolint:gochecknoglobals // a constant list
+
 func fieldScopes() map[string][]orgdomain.Scope {
 	return map[string][]orgdomain.Scope{
 		"User.email": {"user:email", "read:user"},
@@ -38,7 +42,15 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		// believed (card 072): what REST's create accepts
 		// (X-Accepted-OAuth-Scopes: public_repo, repo, captured), and only
 		// repo for a repository that isn't public (argScopes).
-		"Mutation.createRepository": {"public_repo", "repo"},
+		"Mutation.createRepository": repoScopes,
+		// believed (card 073): as REST's PATCH writes, repo or public_repo
+		// for a repository and admin:org for an organisation.
+		"Mutation.updateRepository":                                       repoScopes,
+		"Mutation.archiveRepository":                                      repoScopes,
+		"Mutation.unarchiveRepository":                                    repoScopes,
+		"Mutation.updateRepositoryWebCommitSignoffSetting":                repoScopes,
+		"Mutation.updateOrganizationWebCommitSignoffSetting":              {scopeAdminOrg},
+		"Mutation.updateOrganizationAllowPrivateRepositoryForkingSetting": {scopeAdminOrg},
 	}
 }
 

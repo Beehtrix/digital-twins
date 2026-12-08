@@ -94,7 +94,9 @@ func (c *captured) created(r *http.Request, x *exchange) {
 
 func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 	h := c.header
-	if c.status == http.StatusCreated {
+	// A create's 201, and an update's 200 (captured: pr-bumps 021, PATCH of
+	// a pull request; card 073's PATCH writes are believed the same).
+	if c.status == http.StatusCreated || (r.Method == http.MethodPatch && c.status == http.StatusOK) {
 		c.created(r, x)
 		return false
 	}
