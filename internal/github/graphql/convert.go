@@ -67,6 +67,11 @@ func userModel(a orgproj.Account) *model.User {
 		Bio: a.Description, Location: a.Location, UserViewType: userViewType(a),
 		IsEmployee: isProgramMember(a), IsBountyHunter: isProgramMember(a), IsCampusExpert: isProgramMember(a),
 		IsDeveloperProgramMember: isProgramMember(a), IsGitHubStar: isProgramMember(a),
+		ProjectsURL: webURL + "users/" + a.Login + "/projects", ProjectsResourcePath: "/users/" + a.Login + "/projects",
+		// Card 083's constants (resolver_account.go).
+		PinnedItemsRemaining: pinnedItemsRemaining(a), HasSponsorsListing: hasSponsorsListing(a),
+		IsSponsoringViewer: isSponsoring(a), ViewerIsSponsoring: isSponsoring(a), ViewerCanSponsor: viewerCanSponsor(a),
+		EstimatedNextSponsorsPayoutInCents: sponsorsCents(a), MonthlyEstimatedSponsorsIncomeInCents: sponsorsCents(a),
 	}
 }
 
@@ -89,6 +94,11 @@ func orgModel(o orgproj.Org) *model.Organization {
 		NewTeamURL: webURL + "orgs/" + o.Login + "/new-team", NewTeamResourcePath: "/orgs/" + o.Login + "/new-team",
 		TeamsURL: webURL + "orgs/" + o.Login + "/teams", TeamsResourcePath: "/orgs/" + o.Login + "/teams",
 		ProjectsURL: webURL + "orgs/" + o.Login + "/projects", ProjectsResourcePath: "/orgs/" + o.Login + "/projects",
+		// Card 083's constants (resolver_account.go).
+		PinnedItemsRemaining: pinnedItemsRemaining(o.Account), ViewerCanChangePinnedItems: viewerCanChangeOrgPins(o),
+		HasSponsorsListing: hasSponsorsListing(o.Account), IsSponsoringViewer: isSponsoring(o.Account),
+		ViewerIsSponsoring: isSponsoring(o.Account), ViewerCanSponsor: viewerCanSponsor(o.Account),
+		EstimatedNextSponsorsPayoutInCents: sponsorsCents(o.Account), MonthlyEstimatedSponsorsIncomeInCents: sponsorsCents(o.Account),
 	}
 }
 

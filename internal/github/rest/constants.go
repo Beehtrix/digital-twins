@@ -31,7 +31,10 @@ import (
 // notification email, makes a gist, verifies an organisation or makes a site
 // administrator, and a user's email addresses (user_email_set) are only GET
 // /user/emails'. Follows, keys and social accounts (card 068) are read from
-// the projection: the follow counts are counted, not constants.
+// the projection: the follow counts are counted, not constants. Nothing
+// pins an item to a profile, makes a sponsors listing or sponsors anyone, so
+// GraphQL's pins and sponsors constants (card 083, graphql's
+// resolver_account.go) hold too.
 func accountSafe() []string {
 	return slices.Concat(orgSafe(), teamSafe(), prSafe(), faultSafe())
 }

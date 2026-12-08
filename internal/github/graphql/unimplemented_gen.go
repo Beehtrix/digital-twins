@@ -1272,6 +1272,10 @@ func (UnimplementedMutation) VerifyVerifiableDomain(ctx context.Context, input m
 	var zero *model.VerifyVerifiableDomainPayload
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedOrganization) AnyPinnableItems(ctx context.Context, obj *model.Organization, typeArg *model.PinnableItemType) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedOrganization) AvatarURL(ctx context.Context, obj *model.Organization, size *int) (string, error) {
 	var zero string
 	return zero, notImplemented(ctx)
@@ -1286,6 +1290,10 @@ func (UnimplementedOrganization) IPAllowListEnabledSetting(ctx context.Context, 
 }
 func (UnimplementedOrganization) IPAllowListForInstalledAppsEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListForInstalledAppsEnabledSettingValue, error) {
 	var zero model.IPAllowListForInstalledAppsEnabledSettingValue
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) IsSponsoredBy(ctx context.Context, obj *model.Organization, accountLogin string) (bool, error) {
+	var zero bool
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedOrganization) MemberStatuses(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, orderBy *model.UserStatusOrder) (*model.UserStatusConnection, error) {
@@ -1326,6 +1334,10 @@ func (UnimplementedOrganization) Team(ctx context.Context, obj *model.Organizati
 }
 func (UnimplementedOrganization) Teams(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, ldapMapped *bool, notificationSetting *model.TeamNotificationSetting, orderBy *model.TeamOrder, privacy *model.TeamPrivacy, query *string, role *model.TeamRole, rootTeamsOnly *bool, userLogins []string) (*model.TeamConnection, error) {
 	var zero *model.TeamConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedOrganization) TotalSponsorshipAmountAsSponsorInCents(ctx context.Context, obj *model.Organization, since *string, sponsorableLogins []string, until *string) (*int, error) {
+	var zero *int
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedOrganization) ViewerIsFollowing(ctx context.Context, obj *model.Organization) (bool, error) {
@@ -1708,6 +1720,10 @@ func (UnimplementedTeam) Repositories(ctx context.Context, obj *model.Team, afte
 	var zero *model.TeamRepositoryConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) AnyPinnableItems(ctx context.Context, obj *model.User, typeArg *model.PinnableItemType) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) AvatarURL(ctx context.Context, obj *model.User, size *int) (string, error) {
 	var zero string
 	return zero, notImplemented(ctx)
@@ -1744,6 +1760,10 @@ func (UnimplementedUser) IsHireable(ctx context.Context, obj *model.User) (bool,
 	var zero bool
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) IsSponsoredBy(ctx context.Context, obj *model.User, accountLogin string) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) IsViewer(ctx context.Context, obj *model.User) (bool, error) {
 	var zero bool
 	return zero, notImplemented(ctx)
@@ -1772,6 +1792,10 @@ func (UnimplementedUser) Repositories(ctx context.Context, obj *model.User, affi
 	var zero *model.RepositoryConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) RepositoriesContributedTo(ctx context.Context, obj *model.User, after *string, before *string, contributionTypes []*model.RepositoryContributionType, first *int, hasIssues *bool, includeUserRepositories *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, privacy *model.RepositoryPrivacy) (*model.RepositoryConnection, error) {
+	var zero *model.RepositoryConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) Repository(ctx context.Context, obj *model.User, followRenames *bool, name string) (*model.Repository, error) {
 	var zero *model.Repository
 	return zero, notImplemented(ctx)
@@ -1788,8 +1812,20 @@ func (UnimplementedUser) Status(ctx context.Context, obj *model.User) (*model.Us
 	var zero *model.UserStatus
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) TopRepositories(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy model.RepositoryOrder, since *string) (*model.RepositoryConnection, error) {
+	var zero *model.RepositoryConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) TotalSponsorshipAmountAsSponsorInCents(ctx context.Context, obj *model.User, since *string, sponsorableLogins []string, until *string) (*int, error) {
+	var zero *int
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) TwitterUsername(ctx context.Context, obj *model.User) (*string, error) {
 	var zero *string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) ViewerCanChangePinnedItems(ctx context.Context, obj *model.User) (bool, error) {
+	var zero bool
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedUser) ViewerCanFollow(ctx context.Context, obj *model.User) (bool, error) {

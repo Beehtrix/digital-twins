@@ -4,7 +4,7 @@
 # status  Type.field  [# reason]
 # Mutations are listed apart, as Mutation.name.
 
-## Milestone 1: Organisations and users (fields 501 in, 47 out, 268 later; mutations 19 in, 47 out, 0 later)
+## Milestone 1: Organisations and users (fields 489 in, 51 out, 268 later; mutations 19 in, 47 out, 0 later)
 
 ### ActorConnection
 in     ActorConnection.edges
@@ -15,13 +15,6 @@ in     ActorConnection.totalCount
 ### ActorEdge
 in     ActorEdge.cursor
 in     ActorEdge.node
-
-### ActorLocation
-in     ActorLocation.city
-in     ActorLocation.country
-in     ActorLocation.countryCode
-in     ActorLocation.region
-in     ActorLocation.regionCode
 
 ### AddStarPayload
 in     AddStarPayload.clientMutationId
@@ -1056,10 +1049,10 @@ in     User.viewerCanChangePinnedItems
 out    User.viewerCanCreateProjects  # deprecated by GitHub
 in     User.viewerCanFollow
 in     User.viewerCanSponsor
-in     User.viewerCopilotAgentCreatesChannel
-in     User.viewerCopilotAgentLogUpdatesChannel
-in     User.viewerCopilotAgentTaskUpdatesChannel
-in     User.viewerCopilotAgentUpdatesChannel
+out    User.viewerCopilotAgentCreatesChannel  # live-update channels for Copilot agent sessions, which the twin can't serve
+out    User.viewerCopilotAgentLogUpdatesChannel  # live-update channels for Copilot agent sessions, which the twin can't serve
+out    User.viewerCopilotAgentTaskUpdatesChannel  # live-update channels for Copilot agent sessions, which the twin can't serve
+out    User.viewerCopilotAgentUpdatesChannel  # live-update channels for Copilot agent sessions, which the twin can't serve
 in     User.viewerIsFollowing
 in     User.viewerIsSponsoring
 in     User.watching
@@ -1074,11 +1067,6 @@ in     UserConnection.totalCount
 ### UserEdge
 in     UserEdge.cursor
 in     UserEdge.node
-
-### UserEmailMetadata
-in     UserEmailMetadata.primary
-in     UserEmailMetadata.type
-in     UserEmailMetadata.value
 
 ### UserStatus
 in     UserStatus.createdAt

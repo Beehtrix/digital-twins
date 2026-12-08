@@ -23,7 +23,7 @@ Both REST descriptions (`2022-11-28`, the default, and `2026-03-10`) list **the 
 
 | Milestone | REST in | REST out | REST later | GraphQL fields in | out | later | Mutations in | out | later |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 Organisations and users | 139 | 72 | 150 | 501 | 47 | 268 | 19 | 47 | 0 |
+| 1 Organisations and users | 139 | 72 | 150 | 489 | 51 | 268 | 19 | 47 | 0 |
 | 2 Issues | 65 | 3 | 15 | 563 | 6 | 17 | 38 | 0 | 0 |
 | 3 Git database | 35 | 0 | 42 | 192 | 2 | 9 | 6 | 0 | 0 |
 | 4 Pull requests | 34 | 0 | 9 | 522 | 7 | 52 | 30 | 0 | 2 |
@@ -65,7 +65,7 @@ Both REST descriptions (`2022-11-28`, the default, and `2026-03-10`) list **the 
 | `search/code`, `search/topics` | out | their own index and ranking |
 | `meta/meta`, `rate-limit` | in | `meta/root` is done; the rest is cheap |
 
-GraphQL: `Query` (`viewer`, `organization`, `user`, `repositoryOwner`, `repository`, `node`, `nodes`, `rateLimit`, `topic`, `resource`), `Organization`, `User`, `Bot`, `App`, `Team`, `OrganizationInvitation`, `RepositoryInvitation`, `Repository`, stars, followers, collaborators, members, topics, and the 19 mutations that act on them (`createRepository`, `updateRepository`, archive and unarchive, `removeOutsideCollaborator`, follow and unfollow, `addStar`, `removeStar`, `changeUserStatus`, `updateTopics`, `updateSubscription`, `updateTeamsRepository`, and a few settings). GraphQL has no invitation or membership mutations: those are REST only, and the lists say so by not listing any.
+GraphQL: `Query` (`viewer`, `organization`, `user`, `repositoryOwner`, `repository`, `node`, `nodes`, `rateLimit`, `topic`, `resource`), `Organization`, `User`, `Bot`, `App`, `Team`, `OrganizationInvitation`, `RepositoryInvitation`, `Repository`, stars, followers, collaborators, members, topics, and the 19 mutations that act on them (`createRepository`, `updateRepository`, archive and unarchive, `removeOutsideCollaborator`, follow and unfollow, `addStar`, `removeStar`, `changeUserStatus`, `updateTopics`, `updateSubscription`, `updateTeamsRepository`, and a few settings). GraphQL has no invitation or membership mutations: those are REST only, and the lists say so by not listing any. Out (card 083): `ActorLocation`, which only audit log entries reach, `UserEmailMetadata`, which only SAML and SCIM identities reach, and `User`'s four `viewerCopilotAgent*Channel` fields, live-update channels for Copilot agent sessions, which the twin can't serve.
 
 ## Milestone 2: issues
 

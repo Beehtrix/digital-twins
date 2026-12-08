@@ -119,7 +119,7 @@ One does: **OverlappingFieldsCanBeMerged**. The spec's `SameResponseShape` compa
 
 ## The one ungated field
 
-`Query.relay` isn't gated: gqlgen writes it as "return an empty root object" with no middleware, so `{ relay { ... } }` resolves, to the same `Query`. Everything under it is gated like any other field, and GitHub's `relay` is the same value, so nothing wrong can come back through it. It is the only field known to skip the gate.
+`Query.relay` isn't gated: gqlgen writes it as "return an empty root object" with no middleware, so `{ relay { ... } }` resolves, to the same `Query`. Everything under it is gated like any other field, and GitHub's `relay` is the same value, so nothing wrong can come back through it. It is the only field known to skip the gate, and since card 083 it is in `fields.txt` too, so the gate would serve it anyway.
 
 ## Directives are no-ops
 

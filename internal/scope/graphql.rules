@@ -34,6 +34,12 @@ mutation 1 in updateTopics updateSubscription updateTeamsRepository updateTeamRe
 mutation 1 in updateOrganizationWebCommitSignoffSetting updateOrganizationAllowPrivateRepositoryForkingSetting updateRepositoryWebCommitSignoffSetting
 mutation 1 out *nterprise* | Enterprise Cloud
 mutation 1 out *Sponsor* *Sponsorship* | sponsors are not a consumer surface
+# Card 083: what milestone 1 can't serve on accounts. The schema reaches
+# ActorLocation only from audit log entries and UserEmailMetadata only from
+# SAML and SCIM identities, both Enterprise Cloud (card 067).
+type 1 out ActorLocation | reached only from audit log entries (Enterprise Cloud)
+type 1 out UserEmailMetadata | reached only from SAML and SCIM identities (Enterprise Cloud)
+field 1 out User.viewerCopilotAgent*Channel | live-update channels for Copilot agent sessions, which the twin can't serve
 
 # ---------------------------------------------------------------- milestone 2
 # Issues.

@@ -805,3 +805,37 @@ Repository.viewerCanSeeIssueFields
 Repository.viewerDefaultCommitEmail
 Repository.viewerDefaultMergeMethod
 Repository.viewerPossibleCommitEmails
+# Card 083: the rest of Query, Organization and User. Sponsors and pins are
+# documented constants (no event makes a listing, a sponsorship or a pin);
+# repositoriesContributedTo and topRepositories follow the believed rule in
+# docs/graphql-organisation.md. The Copilot channels and ActorLocation are
+# out of milestone 1 (internal/scope/graphql.rules).
+Query.id
+Query.relay
+Query.resource
+Organization.anyPinnableItems
+Organization.pinnedItemsRemaining
+Organization.viewerCanChangePinnedItems
+Organization.hasSponsorsListing
+Organization.isSponsoredBy
+Organization.isSponsoringViewer
+Organization.viewerCanSponsor
+Organization.viewerIsSponsoring
+Organization.estimatedNextSponsorsPayoutInCents
+Organization.monthlyEstimatedSponsorsIncomeInCents
+Organization.totalSponsorshipAmountAsSponsorInCents
+User.anyPinnableItems
+User.pinnedItemsRemaining
+User.viewerCanChangePinnedItems
+User.hasSponsorsListing
+User.isSponsoredBy
+User.isSponsoringViewer
+User.viewerCanSponsor
+User.viewerIsSponsoring
+User.estimatedNextSponsorsPayoutInCents
+User.monthlyEstimatedSponsorsIncomeInCents
+User.totalSponsorshipAmountAsSponsorInCents
+User.projectsUrl
+User.projectsResourcePath
+User.repositoriesContributedTo
+User.topRepositories

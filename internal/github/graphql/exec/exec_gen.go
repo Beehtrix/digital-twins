@@ -10200,6 +10200,8 @@ type MutationResolver interface {
 	VerifyVerifiableDomain(ctx context.Context, input model.VerifyVerifiableDomainInput) (*model.VerifyVerifiableDomainPayload, error)
 }
 type OrganizationResolver interface {
+	AnyPinnableItems(ctx context.Context, obj *model.Organization, typeArg *model.PinnableItemType) (bool, error)
+
 	AvatarURL(ctx context.Context, obj *model.Organization, size *int) (string, error)
 
 	DescriptionHTML(ctx context.Context, obj *model.Organization) (*string, error)
@@ -10207,6 +10209,7 @@ type OrganizationResolver interface {
 	IPAllowListEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListEnabledSettingValue, error)
 
 	IPAllowListForInstalledAppsEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListForInstalledAppsEnabledSettingValue, error)
+	IsSponsoredBy(ctx context.Context, obj *model.Organization, accountLogin string) (bool, error)
 
 	MemberStatuses(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, orderBy *model.UserStatusOrder) (*model.UserStatusConnection, error)
 	MembersCanForkPrivateRepositories(ctx context.Context, obj *model.Organization) (bool, error)
@@ -10223,6 +10226,8 @@ type OrganizationResolver interface {
 
 	Team(ctx context.Context, obj *model.Organization, slug string) (*model.Team, error)
 	Teams(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, ldapMapped *bool, notificationSetting *model.TeamNotificationSetting, orderBy *model.TeamOrder, privacy *model.TeamPrivacy, query *string, role *model.TeamRole, rootTeamsOnly *bool, userLogins []string) (*model.TeamConnection, error)
+
+	TotalSponsorshipAmountAsSponsorInCents(ctx context.Context, obj *model.Organization, since *string, sponsorableLogins []string, until *string) (*int, error)
 
 	ViewerIsFollowing(ctx context.Context, obj *model.Organization) (bool, error)
 }
@@ -10373,6 +10378,7 @@ type TeamResolver interface {
 	Repositories(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int, orderBy *model.TeamRepositoryOrder, query *string) (*model.TeamRepositoryConnection, error)
 }
 type UserResolver interface {
+	AnyPinnableItems(ctx context.Context, obj *model.User, typeArg *model.PinnableItemType) (bool, error)
 	AvatarURL(ctx context.Context, obj *model.User, size *int) (string, error)
 
 	BioHTML(ctx context.Context, obj *model.User) (string, error)
@@ -10388,6 +10394,8 @@ type UserResolver interface {
 
 	IsHireable(ctx context.Context, obj *model.User) (bool, error)
 
+	IsSponsoredBy(ctx context.Context, obj *model.User, accountLogin string) (bool, error)
+
 	IsViewer(ctx context.Context, obj *model.User) (bool, error)
 
 	Organization(ctx context.Context, obj *model.User, login string) (*model.Organization, error)
@@ -10398,7 +10406,7 @@ type UserResolver interface {
 	PublicKeys(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.PublicKeyConnection, error)
 
 	Repositories(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isArchived *bool, isFork *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error)
-
+	RepositoriesContributedTo(ctx context.Context, obj *model.User, after *string, before *string, contributionTypes []*model.RepositoryContributionType, first *int, hasIssues *bool, includeUserRepositories *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, privacy *model.RepositoryPrivacy) (*model.RepositoryConnection, error)
 	Repository(ctx context.Context, obj *model.User, followRenames *bool, name string) (*model.Repository, error)
 
 	SocialAccounts(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.SocialAccountConnection, error)
@@ -10406,7 +10414,11 @@ type UserResolver interface {
 	StarredRepositories(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.StarOrder, ownedByViewer *bool) (*model.StarredRepositoryConnection, error)
 	Status(ctx context.Context, obj *model.User) (*model.UserStatus, error)
 
+	TopRepositories(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy model.RepositoryOrder, since *string) (*model.RepositoryConnection, error)
+	TotalSponsorshipAmountAsSponsorInCents(ctx context.Context, obj *model.User, since *string, sponsorableLogins []string, until *string) (*int, error)
 	TwitterUsername(ctx context.Context, obj *model.User) (*string, error)
+
+	ViewerCanChangePinnedItems(ctx context.Context, obj *model.User) (bool, error)
 
 	ViewerCanFollow(ctx context.Context, obj *model.User) (bool, error)
 
@@ -266117,7 +266129,8 @@ func (ec *executionContext) _Organization_anyPinnableItems(ctx context.Context, 
 			return ec.fieldContext_Organization_anyPinnableItems(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.AnyPinnableItems, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Organization().AnyPinnableItems(ctx, obj, fc.Args["type"].(*model.PinnableItemType))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -266131,8 +266144,8 @@ func (ec *executionContext) fieldContext_Organization_anyPinnableItems(ctx conte
 	fc = &graphql.FieldContext{
 		Object:     "Organization",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Boolean does not have child fields")
 		},
@@ -266768,7 +266781,8 @@ func (ec *executionContext) _Organization_isSponsoredBy(ctx context.Context, fie
 			return ec.fieldContext_Organization_isSponsoredBy(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IsSponsoredBy, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Organization().IsSponsoredBy(ctx, obj, fc.Args["accountLogin"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -266782,8 +266796,8 @@ func (ec *executionContext) fieldContext_Organization_isSponsoredBy(ctx context.
 	fc = &graphql.FieldContext{
 		Object:     "Organization",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Boolean does not have child fields")
 		},
@@ -268908,7 +268922,8 @@ func (ec *executionContext) _Organization_totalSponsorshipAmountAsSponsorInCents
 			return ec.fieldContext_Organization_totalSponsorshipAmountAsSponsorInCents(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.TotalSponsorshipAmountAsSponsorInCents, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Organization().TotalSponsorshipAmountAsSponsorInCents(ctx, obj, fc.Args["since"].(*string), fc.Args["sponsorableLogins"].([]string), fc.Args["until"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
@@ -268922,8 +268937,8 @@ func (ec *executionContext) fieldContext_Organization_totalSponsorshipAmountAsSp
 	fc = &graphql.FieldContext{
 		Object:     "Organization",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Int does not have child fields")
 		},
@@ -351752,7 +351767,8 @@ func (ec *executionContext) _User_anyPinnableItems(ctx context.Context, field gr
 			return ec.fieldContext_User_anyPinnableItems(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.AnyPinnableItems, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().AnyPinnableItems(ctx, obj, fc.Args["type"].(*model.PinnableItemType))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -351766,8 +351782,8 @@ func (ec *executionContext) fieldContext_User_anyPinnableItems(ctx context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Boolean does not have child fields")
 		},
@@ -352750,7 +352766,8 @@ func (ec *executionContext) _User_isSponsoredBy(ctx context.Context, field graph
 			return ec.fieldContext_User_isSponsoredBy(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IsSponsoredBy, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().IsSponsoredBy(ctx, obj, fc.Args["accountLogin"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -352764,8 +352781,8 @@ func (ec *executionContext) fieldContext_User_isSponsoredBy(ctx context.Context,
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Boolean does not have child fields")
 		},
@@ -354006,7 +354023,8 @@ func (ec *executionContext) _User_repositoriesContributedTo(ctx context.Context,
 			return ec.fieldContext_User_repositoriesContributedTo(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.RepositoriesContributedTo, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().RepositoriesContributedTo(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["contributionTypes"].([]*model.RepositoryContributionType), fc.Args["first"].(*int), fc.Args["hasIssues"].(*bool), fc.Args["includeUserRepositories"].(*bool), fc.Args["isLocked"].(*bool), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.RepositoryOrder), fc.Args["privacy"].(*model.RepositoryPrivacy))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.RepositoryConnection) graphql.Marshaler {
@@ -354020,8 +354038,8 @@ func (ec *executionContext) fieldContext_User_repositoriesContributedTo(ctx cont
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_RepositoryConnection(ctx, field)
 		},
@@ -354773,7 +354791,8 @@ func (ec *executionContext) _User_topRepositories(ctx context.Context, field gra
 			return ec.fieldContext_User_topRepositories(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.TopRepositories, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().TopRepositories(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(model.RepositoryOrder), fc.Args["since"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.RepositoryConnection) graphql.Marshaler {
@@ -354787,8 +354806,8 @@ func (ec *executionContext) fieldContext_User_topRepositories(ctx context.Contex
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_RepositoryConnection(ctx, field)
 		},
@@ -354816,7 +354835,8 @@ func (ec *executionContext) _User_totalSponsorshipAmountAsSponsorInCents(ctx con
 			return ec.fieldContext_User_totalSponsorshipAmountAsSponsorInCents(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.TotalSponsorshipAmountAsSponsorInCents, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().TotalSponsorshipAmountAsSponsorInCents(ctx, obj, fc.Args["since"].(*string), fc.Args["sponsorableLogins"].([]string), fc.Args["until"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
@@ -354830,8 +354850,8 @@ func (ec *executionContext) fieldContext_User_totalSponsorshipAmountAsSponsorInC
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Int does not have child fields")
 		},
@@ -354951,7 +354971,7 @@ func (ec *executionContext) _User_viewerCanChangePinnedItems(ctx context.Context
 			return ec.fieldContext_User_viewerCanChangePinnedItems(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanChangePinnedItems, nil
+			return ec.Resolvers.User().ViewerCanChangePinnedItems(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -354962,7 +354982,7 @@ func (ec *executionContext) _User_viewerCanChangePinnedItems(ctx context.Context
 	)
 }
 func (ec *executionContext) fieldContext_User_viewerCanChangePinnedItems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("User", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _User_viewerCanCreateProjects(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -438127,10 +438147,11 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "anyPinnableItems":
-			out.Values[i] = ec._Organization_anyPinnableItems(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_anyPinnableItems(ctx, field, obj)
+				})
 		case "archivedAt":
 			out.Values[i] = ec._Organization_archivedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -438236,10 +438257,11 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 					return ec._Organization_ipAllowListForInstalledAppsEnabledSetting(ctx, field, obj)
 				})
 		case "isSponsoredBy":
-			out.Values[i] = ec._Organization_isSponsoredBy(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_isSponsoredBy(ctx, field, obj)
+				})
 		case "isSponsoringViewer":
 			out.Values[i] = ec._Organization_isSponsoringViewer(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -438541,10 +438563,11 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "totalSponsorshipAmountAsSponsorInCents":
-			out.Values[i] = ec._Organization_totalSponsorshipAmountAsSponsorInCents(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_totalSponsorshipAmountAsSponsorInCents(ctx, field, obj)
+				})
 		case "twitterUsername":
 			out.Values[i] = ec._Organization_twitterUsername(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -468442,10 +468465,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("User")
 		case "anyPinnableItems":
-			out.Values[i] = ec._User_anyPinnableItems(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_anyPinnableItems(ctx, field, obj)
+				})
 		case "avatarUrl":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -468611,10 +468635,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isSponsoredBy":
-			out.Values[i] = ec._User_isSponsoredBy(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_isSponsoredBy(ctx, field, obj)
+				})
 		case "isSponsoringViewer":
 			out.Values[i] = ec._User_isSponsoringViewer(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468788,10 +468813,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 					return ec._User_repositories(ctx, field, obj)
 				})
 		case "repositoriesContributedTo":
-			out.Values[i] = ec._User_repositoriesContributedTo(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_repositoriesContributedTo(ctx, field, obj)
+				})
 		case "repository":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, false,
@@ -468887,15 +468913,17 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "topRepositories":
-			out.Values[i] = ec._User_topRepositories(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_topRepositories(ctx, field, obj)
+				})
 		case "totalSponsorshipAmountAsSponsorInCents":
-			out.Values[i] = ec._User_totalSponsorshipAmountAsSponsorInCents(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_totalSponsorshipAmountAsSponsorInCents(ctx, field, obj)
+				})
 		case "twitterUsername":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, false,
@@ -468918,10 +468946,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanChangePinnedItems":
-			out.Values[i] = ec._User_viewerCanChangePinnedItems(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_viewerCanChangePinnedItems(ctx, field, obj)
+				})
 		case "viewerCanCreateProjects":
 			out.Values[i] = ec._User_viewerCanCreateProjects(ctx, field, obj)
 			if out.Values[i] == graphql.Null {

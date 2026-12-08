@@ -47,6 +47,10 @@ models:
       teams: { resolver: true }
       viewerIsFollowing: { resolver: true }
       memberStatuses: { resolver: true }
+      # Card 083: pins and sponsors that take arguments or read the projection.
+      anyPinnableItems: { resolver: true }
+      isSponsoredBy: { resolver: true }
+      totalSponsorshipAmountAsSponsorInCents: { resolver: true }
   # Teams (card 070): the connections, and the rows a team points at.
   Team:
     fields:
@@ -83,6 +87,13 @@ models:
       starredRepositories: { resolver: true }
       watching: { resolver: true }
       status: { resolver: true }
+      # Card 083: pins, sponsors and contributions.
+      anyPinnableItems: { resolver: true }
+      viewerCanChangePinnedItems: { resolver: true }
+      isSponsoredBy: { resolver: true }
+      totalSponsorshipAmountAsSponsorInCents: { resolver: true }
+      repositoriesContributedTo: { resolver: true }
+      topRepositories: { resolver: true }
   # A user's status (card 080): its organisation is read as the viewer sees it.
   UserStatus:
     fields:
