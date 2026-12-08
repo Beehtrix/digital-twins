@@ -56,6 +56,9 @@ func applyOrgCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdo
 	if err := exec(ctx, tx, `INSERT INTO orgs (actor_id, settings) VALUES (?, ?)`, ev.Seq, settings); err != nil {
 		return err
 	}
+	if err := insertDefaultIssueTypes(ctx, tx, ev); err != nil { // card 090
+		return err
+	}
 	// The creator becomes the first owner; an organisation the harness
 	// records has none (orgdomain.OrgCreated).
 	if ev.Actor == orgdomain.HarnessActor {

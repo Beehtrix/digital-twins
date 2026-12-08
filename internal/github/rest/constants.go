@@ -73,6 +73,8 @@ func orgSafe() []string {
 		// Card 080: the primary address's visibility is GET /user/emails',
 		// and a status is GraphQL's alone.
 		"user_email_visibility_set", "user_status_changed",
+		// Card 090: an organisation's issue types are rows of their own.
+		"issue_type_created", "issue_type_updated", "issue_type_deleted",
 	}
 }
 

@@ -184,6 +184,7 @@ func (p OrgCreated) apply(d *Domain, ev eventlog.Event) {
 		members:  members,
 		Settings: DefaultSettings(),
 	}
+	d.addDefaultIssueTypes(p.Login, ev.Seq) // card 090
 }
 
 // OrgProfileChanged is an owner editing the profile. Only set fields change.

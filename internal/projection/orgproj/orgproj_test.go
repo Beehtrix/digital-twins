@@ -149,7 +149,7 @@ func story() []step {
 		{"dave", orgdomain.CollaboratorAdded{Repo: "dave/tools", User: "carol", Permission: orgdomain.Write}},
 		{"dave", orgdomain.UserBlocked{Blocker: "dave", User: "carol"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
-	}, membershipSteps(), []step{
+	}, issueTypeSteps(), membershipSteps(), []step{
 		// Tokens: a user's own, one the harness issues for a user, and a bot's.
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
 		{orgdomain.HarnessActor, orgdomain.TokenIssued{Token: "alice-token", Login: "alice", Scopes: []string{"repo"}}},
@@ -902,5 +902,16 @@ func TestApplyFailsWhenItHitsNoRow(t *testing.T) {
 		case !errors.Is(err, projection.ErrApply):
 			t.Errorf("%T: %v, want ErrApply", p, err)
 		}
+	}
+}
+
+// issueTypeSteps (card 090): one type created, renamed and disabled, and
+// deleted, and a default's colour changed.
+func issueTypeSteps() []step {
+	return []step{
+		{"alice", orgdomain.IssueTypeCreated{Org: "acme", Name: "Epic", Description: "Big", Color: orgdomain.IssueTypePurple, Enabled: true}},
+		{"alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "epic", Name: new("Saga"), Description: new(""), Enabled: new(false)}},
+		{"alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "Bug", Color: new(orgdomain.IssueTypeOrange)}},
+		{"alice", orgdomain.IssueTypeDeleted{Org: "acme", Type: "Saga"}},
 	}
 }

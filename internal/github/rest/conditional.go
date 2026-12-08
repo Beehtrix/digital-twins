@@ -94,8 +94,10 @@ func (c *captured) created(r *http.Request, x *exchange) {
 func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 	h := c.header
 	// A create's 201, and an update's 200 (captured: pr-bumps 021, PATCH of
-	// a pull request; card 073's PATCH writes are believed the same).
-	if c.status == http.StatusCreated || (r.Method == http.MethodPatch && c.status == http.StatusOK) {
+	// a pull request; card 073's PATCH writes are believed the same), and
+	// an issue type's create and update, both 200s (captured: issues-rest,
+	// card 090).
+	if c.status == http.StatusCreated || (c.status == http.StatusOK && (r.Method == http.MethodPatch || issueTypeBodyOp(x.op.id))) {
 		c.created(r, x)
 		return false
 	}

@@ -121,6 +121,16 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"users/add-social-account-for-authenticated-user":           {orgdomain.TypeSocialAccountAdded},
 	"users/delete-social-account-for-authenticated-user":        {orgdomain.TypeSocialAccountRemoved},
 	"Mutation.changeUserStatus":                                 {orgdomain.TypeUserStatusChanged},
+
+	// Card 090: an organisation's issue types. No lab act told one (the
+	// twin had no event for them), so the issue captures' writes now
+	// make them.
+	"orgs/create-issue-type":   {orgdomain.TypeIssueTypeCreated},
+	"orgs/update-issue-type":   {orgdomain.TypeIssueTypeUpdated},
+	"orgs/delete-issue-type":   {orgdomain.TypeIssueTypeDeleted},
+	"Mutation.createIssueType": {orgdomain.TypeIssueTypeCreated},
+	"Mutation.updateIssueType": {orgdomain.TypeIssueTypeUpdated},
+	"Mutation.deleteIssueType": {orgdomain.TypeIssueTypeDeleted},
 }
 
 // claimed is the event types some operation in effects appends.

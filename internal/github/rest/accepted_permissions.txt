@@ -190,3 +190,14 @@ users/create-ssh-signing-key-for-authenticated-user | allows_permissionless_acce
 users/delete-ssh-signing-key-for-authenticated-user | allows_permissionless_access=true
 users/add-social-account-for-authenticated-user | allows_permissionless_access=true
 users/delete-social-account-for-authenticated-user | allows_permissionless_access=true
+# Issue types (card 090), believed: GitHub's "Permissions required for
+# GitHub Apps" lists the organisation's issue types under issue_types, and
+# the repository's list under metadata (its description). The viewer's own
+# list is not enabled for Apps (an installation token gets the integration
+# 403), so it needs none.
+orgs/list-issue-types                          | issue_types=read
+orgs/create-issue-type                         | issue_types=write
+orgs/update-issue-type                         | issue_types=write
+orgs/delete-issue-type                         | issue_types=write
+repos/list-issue-types                         | metadata=read
+users/list-issue-types-for-authenticated-user  | allows_permissionless_access=true

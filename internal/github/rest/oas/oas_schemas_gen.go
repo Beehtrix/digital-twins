@@ -7384,15 +7384,19 @@ func (*BasicError) orgsCancelInvitationRes()                        {}
 func (*BasicError) orgsCheckBlockedUserRes()                        {}
 func (*BasicError) orgsConvertMemberToOutsideCollaboratorRes()      {}
 func (*BasicError) orgsCreateInvitationRes()                        {}
+func (*BasicError) orgsCreateIssueTypeRes()                         {}
+func (*BasicError) orgsDeleteIssueTypeRes()                         {}
 func (*BasicError) orgsGetOrgRoleRes()                              {}
 func (*BasicError) orgsGetRes()                                     {}
 func (*BasicError) orgsListFailedInvitationsRes()                   {}
 func (*BasicError) orgsListInvitationTeamsRes()                     {}
+func (*BasicError) orgsListIssueTypesRes()                          {}
 func (*BasicError) orgsListOrgRolesRes()                            {}
 func (*BasicError) orgsListPendingInvitationsRes()                  {}
 func (*BasicError) orgsRemoveMemberRes()                            {}
 func (*BasicError) orgsSetMembershipForUserRes()                    {}
 func (*BasicError) orgsSetPublicMembershipForAuthenticatedUserRes() {}
+func (*BasicError) orgsUpdateIssueTypeRes()                         {}
 func (*BasicError) orgsUpdateRes()                                  {}
 func (*BasicError) pullsGetReviewCommentRes()                       {}
 func (*BasicError) pullsGetReviewRes()                              {}
@@ -7407,6 +7411,7 @@ func (*BasicError) reposGetAllTopicsRes()                           {}
 func (*BasicError) reposGetCollaboratorPermissionLevelRes()         {}
 func (*BasicError) reposListCollaboratorsRes()                      {}
 func (*BasicError) reposListForksRes()                              {}
+func (*BasicError) reposListIssueTypesRes()                         {}
 func (*BasicError) reposListTeamsRes()                              {}
 func (*BasicError) reposRemoveCollaboratorRes()                     {}
 func (*BasicError) reposReplaceAllTopicsRes()                       {}
@@ -7416,6 +7421,7 @@ func (*BasicError) teamsListRes()                                   {}
 func (*BasicError) usersGetByIDRes()                                {}
 func (*BasicError) usersGetByUsernameRes()                          {}
 func (*BasicError) usersGetContextForUserRes()                      {}
+func (*BasicError) usersListIssueTypesForAuthenticatedUserRes()     {}
 
 // Collaborator.
 // Ref: #/components/schemas/collaborator
@@ -11474,6 +11480,14 @@ type IssueType struct {
 	Name string `json:"name"`
 	// The description of the issue type.
 	Description NilString `json:"description"`
+	// The color of the issue type.
+	Color OptNilIssueTypeColor `json:"color"`
+	// The time the issue type created.
+	CreatedAt OptDateTime `json:"created_at"`
+	// The time the issue type last updated.
+	UpdatedAt OptDateTime `json:"updated_at"`
+	// The enabled state of the issue type.
+	IsEnabled OptBool `json:"is_enabled"`
 }
 
 // GetID returns the value of ID.
@@ -11496,6 +11510,26 @@ func (s *IssueType) GetDescription() NilString {
 	return s.Description
 }
 
+// GetColor returns the value of Color.
+func (s *IssueType) GetColor() OptNilIssueTypeColor {
+	return s.Color
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *IssueType) GetCreatedAt() OptDateTime {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *IssueType) GetUpdatedAt() OptDateTime {
+	return s.UpdatedAt
+}
+
+// GetIsEnabled returns the value of IsEnabled.
+func (s *IssueType) GetIsEnabled() OptBool {
+	return s.IsEnabled
+}
+
 // SetID sets the value of ID.
 func (s *IssueType) SetID(val int) {
 	s.ID = val
@@ -11514,6 +11548,246 @@ func (s *IssueType) SetName(val string) {
 // SetDescription sets the value of Description.
 func (s *IssueType) SetDescription(val NilString) {
 	s.Description = val
+}
+
+// SetColor sets the value of Color.
+func (s *IssueType) SetColor(val OptNilIssueTypeColor) {
+	s.Color = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *IssueType) SetCreatedAt(val OptDateTime) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *IssueType) SetUpdatedAt(val OptDateTime) {
+	s.UpdatedAt = val
+}
+
+// SetIsEnabled sets the value of IsEnabled.
+func (s *IssueType) SetIsEnabled(val OptBool) {
+	s.IsEnabled = val
+}
+
+// The color of the issue type.
+type IssueTypeColor string
+
+const (
+	IssueTypeColorGray   IssueTypeColor = "gray"
+	IssueTypeColorBlue   IssueTypeColor = "blue"
+	IssueTypeColorGreen  IssueTypeColor = "green"
+	IssueTypeColorYellow IssueTypeColor = "yellow"
+	IssueTypeColorOrange IssueTypeColor = "orange"
+	IssueTypeColorRed    IssueTypeColor = "red"
+	IssueTypeColorPink   IssueTypeColor = "pink"
+	IssueTypeColorPurple IssueTypeColor = "purple"
+)
+
+// AllValues returns all IssueTypeColor values.
+func (IssueTypeColor) AllValues() []IssueTypeColor {
+	return []IssueTypeColor{
+		IssueTypeColorGray,
+		IssueTypeColorBlue,
+		IssueTypeColorGreen,
+		IssueTypeColorYellow,
+		IssueTypeColorOrange,
+		IssueTypeColorRed,
+		IssueTypeColorPink,
+		IssueTypeColorPurple,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssueTypeColor) MarshalText() ([]byte, error) {
+	switch s {
+	case IssueTypeColorGray:
+		return []byte(s), nil
+	case IssueTypeColorBlue:
+		return []byte(s), nil
+	case IssueTypeColorGreen:
+		return []byte(s), nil
+	case IssueTypeColorYellow:
+		return []byte(s), nil
+	case IssueTypeColorOrange:
+		return []byte(s), nil
+	case IssueTypeColorRed:
+		return []byte(s), nil
+	case IssueTypeColorPink:
+		return []byte(s), nil
+	case IssueTypeColorPurple:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssueTypeColor) UnmarshalText(data []byte) error {
+	switch IssueTypeColor(data) {
+	case IssueTypeColorGray:
+		*s = IssueTypeColorGray
+		return nil
+	case IssueTypeColorBlue:
+		*s = IssueTypeColorBlue
+		return nil
+	case IssueTypeColorGreen:
+		*s = IssueTypeColorGreen
+		return nil
+	case IssueTypeColorYellow:
+		*s = IssueTypeColorYellow
+		return nil
+	case IssueTypeColorOrange:
+		*s = IssueTypeColorOrange
+		return nil
+	case IssueTypeColorRed:
+		*s = IssueTypeColorRed
+		return nil
+	case IssueTypeColorPink:
+		*s = IssueTypeColorPink
+		return nil
+	case IssueTypeColorPurple:
+		*s = IssueTypeColorPurple
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/issue-type-request
+type IssueTypeRequest struct {
+	// Name of the issue type.
+	Name string `json:"name"`
+	// Whether or not the issue type is enabled.
+	IsEnabled bool `json:"is_enabled"`
+	// Description of the issue type.
+	Description OptNilString `json:"description"`
+	// Color for the issue type.
+	Color OptNilIssueTypeRequestColor `json:"color"`
+}
+
+// GetName returns the value of Name.
+func (s *IssueTypeRequest) GetName() string {
+	return s.Name
+}
+
+// GetIsEnabled returns the value of IsEnabled.
+func (s *IssueTypeRequest) GetIsEnabled() bool {
+	return s.IsEnabled
+}
+
+// GetDescription returns the value of Description.
+func (s *IssueTypeRequest) GetDescription() OptNilString {
+	return s.Description
+}
+
+// GetColor returns the value of Color.
+func (s *IssueTypeRequest) GetColor() OptNilIssueTypeRequestColor {
+	return s.Color
+}
+
+// SetName sets the value of Name.
+func (s *IssueTypeRequest) SetName(val string) {
+	s.Name = val
+}
+
+// SetIsEnabled sets the value of IsEnabled.
+func (s *IssueTypeRequest) SetIsEnabled(val bool) {
+	s.IsEnabled = val
+}
+
+// SetDescription sets the value of Description.
+func (s *IssueTypeRequest) SetDescription(val OptNilString) {
+	s.Description = val
+}
+
+// SetColor sets the value of Color.
+func (s *IssueTypeRequest) SetColor(val OptNilIssueTypeRequestColor) {
+	s.Color = val
+}
+
+// Color for the issue type.
+type IssueTypeRequestColor string
+
+const (
+	IssueTypeRequestColorGray   IssueTypeRequestColor = "gray"
+	IssueTypeRequestColorBlue   IssueTypeRequestColor = "blue"
+	IssueTypeRequestColorGreen  IssueTypeRequestColor = "green"
+	IssueTypeRequestColorYellow IssueTypeRequestColor = "yellow"
+	IssueTypeRequestColorOrange IssueTypeRequestColor = "orange"
+	IssueTypeRequestColorRed    IssueTypeRequestColor = "red"
+	IssueTypeRequestColorPink   IssueTypeRequestColor = "pink"
+	IssueTypeRequestColorPurple IssueTypeRequestColor = "purple"
+)
+
+// AllValues returns all IssueTypeRequestColor values.
+func (IssueTypeRequestColor) AllValues() []IssueTypeRequestColor {
+	return []IssueTypeRequestColor{
+		IssueTypeRequestColorGray,
+		IssueTypeRequestColorBlue,
+		IssueTypeRequestColorGreen,
+		IssueTypeRequestColorYellow,
+		IssueTypeRequestColorOrange,
+		IssueTypeRequestColorRed,
+		IssueTypeRequestColorPink,
+		IssueTypeRequestColorPurple,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssueTypeRequestColor) MarshalText() ([]byte, error) {
+	switch s {
+	case IssueTypeRequestColorGray:
+		return []byte(s), nil
+	case IssueTypeRequestColorBlue:
+		return []byte(s), nil
+	case IssueTypeRequestColorGreen:
+		return []byte(s), nil
+	case IssueTypeRequestColorYellow:
+		return []byte(s), nil
+	case IssueTypeRequestColorOrange:
+		return []byte(s), nil
+	case IssueTypeRequestColorRed:
+		return []byte(s), nil
+	case IssueTypeRequestColorPink:
+		return []byte(s), nil
+	case IssueTypeRequestColorPurple:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssueTypeRequestColor) UnmarshalText(data []byte) error {
+	switch IssueTypeRequestColor(data) {
+	case IssueTypeRequestColorGray:
+		*s = IssueTypeRequestColorGray
+		return nil
+	case IssueTypeRequestColorBlue:
+		*s = IssueTypeRequestColorBlue
+		return nil
+	case IssueTypeRequestColorGreen:
+		*s = IssueTypeRequestColorGreen
+		return nil
+	case IssueTypeRequestColorYellow:
+		*s = IssueTypeRequestColorYellow
+		return nil
+	case IssueTypeRequestColorOrange:
+		*s = IssueTypeRequestColorOrange
+		return nil
+	case IssueTypeRequestColorRed:
+		*s = IssueTypeRequestColorRed
+		return nil
+	case IssueTypeRequestColorPink:
+		*s = IssueTypeRequestColorPink
+		return nil
+	case IssueTypeRequestColorPurple:
+		*s = IssueTypeRequestColorPurple
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 type IssuesGetGone BasicError
@@ -13463,6 +13737,54 @@ func (o NilIssueFieldValueValue) Or(d IssueFieldValueValue) IssueFieldValueValue
 	}
 	return d
 }
+
+// NewNilIssueType returns new NilIssueType with value set to v.
+func NewNilIssueType(v IssueType) NilIssueType {
+	return NilIssueType{
+		Value: v,
+	}
+}
+
+// NilIssueType is nullable IssueType.
+type NilIssueType struct {
+	Value IssueType
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilIssueType) SetTo(v IssueType) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilIssueType) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilIssueType) SetToNull() {
+	o.Null = true
+	var v IssueType
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilIssueType) Get() (v IssueType, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilIssueType) Or(d IssueType) IssueType {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+func (*NilIssueType) orgsCreateIssueTypeRes() {}
+func (*NilIssueType) orgsUpdateIssueTypeRes() {}
 
 // NewNilNullableCollaborator returns new NilNullableCollaborator with value set to v.
 func NewNilNullableCollaborator(v NullableCollaborator) NilNullableCollaborator {
@@ -21027,6 +21349,142 @@ func (o OptNilIssueType) Or(d IssueType) IssueType {
 	return d
 }
 
+// NewOptNilIssueTypeColor returns new OptNilIssueTypeColor with value set to v.
+func NewOptNilIssueTypeColor(v IssueTypeColor) OptNilIssueTypeColor {
+	return OptNilIssueTypeColor{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssueTypeColor is optional nullable IssueTypeColor.
+type OptNilIssueTypeColor struct {
+	Value IssueTypeColor
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssueTypeColor was set.
+func (o OptNilIssueTypeColor) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssueTypeColor) Reset() {
+	var v IssueTypeColor
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssueTypeColor) SetTo(v IssueTypeColor) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssueTypeColor) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssueTypeColor) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssueTypeColor
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssueTypeColor) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssueTypeColor) Get() (v IssueTypeColor, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssueTypeColor) Or(d IssueTypeColor) IssueTypeColor {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssueTypeRequestColor returns new OptNilIssueTypeRequestColor with value set to v.
+func NewOptNilIssueTypeRequestColor(v IssueTypeRequestColor) OptNilIssueTypeRequestColor {
+	return OptNilIssueTypeRequestColor{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssueTypeRequestColor is optional nullable IssueTypeRequestColor.
+type OptNilIssueTypeRequestColor struct {
+	Value IssueTypeRequestColor
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssueTypeRequestColor was set.
+func (o OptNilIssueTypeRequestColor) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssueTypeRequestColor) Reset() {
+	var v IssueTypeRequestColor
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssueTypeRequestColor) SetTo(v IssueTypeRequestColor) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssueTypeRequestColor) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssueTypeRequestColor) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssueTypeRequestColor
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssueTypeRequestColor) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssueTypeRequestColor) Get() (v IssueTypeRequestColor, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssueTypeRequestColor) Or(d IssueTypeRequestColor) IssueTypeRequestColor {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilMinimalRepositoryLicense returns new OptNilMinimalRepositoryLicense with value set to v.
 func NewOptNilMinimalRepositoryLicense(v MinimalRepositoryLicense) OptNilMinimalRepositoryLicense {
 	return OptNilMinimalRepositoryLicense{
@@ -27287,6 +27745,11 @@ func (s *OrgsCreateInvitationReqRole) UnmarshalText(data []byte) error {
 	}
 }
 
+// OrgsDeleteIssueTypeNoContent is response for OrgsDeleteIssueType operation.
+type OrgsDeleteIssueTypeNoContent struct{}
+
+func (*OrgsDeleteIssueTypeNoContent) orgsDeleteIssueTypeRes() {}
+
 type OrgsGetMembershipForAuthenticatedUserForbidden BasicError
 
 func (*OrgsGetMembershipForAuthenticatedUserForbidden) orgsGetMembershipForAuthenticatedUserRes() {}
@@ -27471,6 +27934,10 @@ func (s *OrgsListInvitationTeamsOKHeaders) SetResponse(val []Team) {
 }
 
 func (*OrgsListInvitationTeamsOKHeaders) orgsListInvitationTeamsRes() {}
+
+type OrgsListIssueTypesOKApplicationJSON []NilIssueType
+
+func (*OrgsListIssueTypesOKApplicationJSON) orgsListIssueTypesRes() {}
 
 // OrgsListMembersOKHeaders wraps []SimpleUser with response headers.
 type OrgsListMembersOKHeaders struct {
@@ -35099,6 +35566,10 @@ func (s *ReposListInvitationsOKHeaders) SetResponse(val []RepositoryInvitation) 
 	s.Response = val
 }
 
+type ReposListIssueTypesOKApplicationJSON []NilIssueType
+
+func (*ReposListIssueTypesOKApplicationJSON) reposListIssueTypesRes() {}
+
 // ReposListTeamsOKHeaders wraps []Team with response headers.
 type ReposListTeamsOKHeaders struct {
 	Link     OptString
@@ -42598,6 +43069,11 @@ func (s *UsersListFollowingForUserOKHeaders) SetResponse(val []SimpleUser) {
 	s.Response = val
 }
 
+type UsersListIssueTypesForAuthenticatedUserOKApplicationJSON []NilIssueType
+
+func (*UsersListIssueTypesForAuthenticatedUserOKApplicationJSON) usersListIssueTypesForAuthenticatedUserRes() {
+}
+
 // UsersListOKHeaders wraps []SimpleUser with response headers.
 type UsersListOKHeaders struct {
 	Link     OptString
@@ -43411,6 +43887,9 @@ func (s *ValidationErrorSimple) SetErrors(val []string) {
 }
 
 func (*ValidationErrorSimple) appsListReposAccessibleToInstallationRes() {}
+func (*ValidationErrorSimple) orgsCreateIssueTypeRes()                   {}
+func (*ValidationErrorSimple) orgsDeleteIssueTypeRes()                   {}
+func (*ValidationErrorSimple) orgsUpdateIssueTypeRes()                   {}
 func (*ValidationErrorSimple) reposReplaceAllTopicsRes()                 {}
 
 // Ref: #/components/schemas/verification

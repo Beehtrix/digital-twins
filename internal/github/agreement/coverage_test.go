@@ -63,6 +63,8 @@ var restUnmatched = []reasoned{
 	{"users/get-ssh-signing-key-for-authenticated-user", "GraphQL serves no signing keys; tested by TestKeys in internal/github/rest"},
 	{"users/list-ssh-signing-keys-for-user", "GraphQL serves no signing keys; tested by TestKeys in internal/github/rest"},
 	{"activity/get-stargazer-history-for-repo", "REST only: GraphQL has no star history; its weeks are the stars the stargazers entity compares, tested by TestStargazerHistory in internal/github/rest"},
+	// card 090
+	{"users/list-issue-types-for-authenticated-user", "403 to every user (captured); GraphQL's User.issueTypes is not implemented, its answer not recorded; tested by TestIssueTypesREST in internal/github/rest"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.
@@ -188,6 +190,8 @@ var gqlUnmatched = []reasoned{
 	{"UserStatus.emojiHTML", "GraphQL only: REST has no user status; tested in internal/github/graphql"},
 	{"RepositoryInvitation.id", "found by node ID only, for whom REST's repos/list-invitations and list-invitations-for-authenticated-user show it; tested in internal/github/graphql"},
 	{"OrganizationInvitation.id", "found by node ID only, for the owners REST's orgs/list-pending-invitations shows it to; the team invitations entity compares the fields; tested in internal/github/graphql"},
+	// card 090
+	{"Repository.issueType", "GraphQL only: one of the repository's issue types by name (any case), which the repository issue types entity compares; tested by TestIssueTypesGraphQL in internal/github/graphql"},
 }
 
 // gqlChecked are the types whose served fields must all be accounted for.

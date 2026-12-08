@@ -219,7 +219,11 @@ func (x *exchange) badBody(err error) bool {
 		errors.As(err, &body) && !json.Valid(body.Body):
 		x.problem = &problem{status: http.StatusBadRequest, message: problemsParsingJSON, docs: x.op.docs}
 	case errors.As(err, &invalid) && len(invalid.Fields) > 0 && errors.Is(invalid.Fields[0].Error, validate.ErrFieldRequired):
-		x.problem = &problem{status: http.StatusUnprocessableEntity, message: invalidRequest + fmt.Sprintf("%q wasn't supplied.", invalid.Fields[0].Name), docs: x.op.docs}
+		msg := fmt.Sprintf("%q wasn't supplied.", invalid.Fields[0].Name)
+		if issueTypeBodyOp(x.op.id) { // card 090: GitHub's schema wording
+			msg = missingKey(invalid.Fields[0].Name)
+		}
+		x.problem = &problem{status: http.StatusUnprocessableEntity, message: invalidRequest + msg, docs: x.op.docs}
 	default:
 		x.problem = &problem{status: http.StatusNotImplemented, message: "not implemented: GitHub's answer to this body (" + dre.Err.Error() + ")", docs: x.op.docs}
 	}

@@ -10214,6 +10214,8 @@ type OrganizationResolver interface {
 	IPAllowListForInstalledAppsEnabledSetting(ctx context.Context, obj *model.Organization) (model.IPAllowListForInstalledAppsEnabledSettingValue, error)
 	IsSponsoredBy(ctx context.Context, obj *model.Organization, accountLogin string) (bool, error)
 
+	IssueTypes(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, orderBy *model.IssueTypeOrder) (*model.IssueTypeConnection, error)
+
 	MemberStatuses(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, orderBy *model.UserStatusOrder) (*model.UserStatusConnection, error)
 	MembersCanForkPrivateRepositories(ctx context.Context, obj *model.Organization) (bool, error)
 	MembersWithRole(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int) (*model.OrganizationMemberConnection, error)
@@ -10335,6 +10337,9 @@ type RepositoryResolver interface {
 	IsBlankIssuesEnabled(ctx context.Context, obj *model.Repository) (bool, error)
 
 	IsSecurityPolicyEnabled(ctx context.Context, obj *model.Repository) (*bool, error)
+
+	IssueType(ctx context.Context, obj *model.Repository, name string) (*model.IssueType, error)
+	IssueTypes(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.IssueTypeOrder) (*model.IssueTypeConnection, error)
 
 	Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error)
 
@@ -266933,7 +266938,8 @@ func (ec *executionContext) _Organization_issueTypes(ctx context.Context, field 
 			return ec.fieldContext_Organization_issueTypes(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IssueTypes, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Organization().IssueTypes(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.IssueTypeOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueTypeConnection) graphql.Marshaler {
@@ -266947,8 +266953,8 @@ func (ec *executionContext) fieldContext_Organization_issueTypes(ctx context.Con
 	fc = &graphql.FieldContext{
 		Object:     "Organization",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueTypeConnection(ctx, field)
 		},
@@ -317870,7 +317876,8 @@ func (ec *executionContext) _Repository_issueType(ctx context.Context, field gra
 			return ec.fieldContext_Repository_issueType(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IssueType, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().IssueType(ctx, obj, fc.Args["name"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueType) graphql.Marshaler {
@@ -317884,8 +317891,8 @@ func (ec *executionContext) fieldContext_Repository_issueType(ctx context.Contex
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueType(ctx, field)
 		},
@@ -317913,7 +317920,8 @@ func (ec *executionContext) _Repository_issueTypes(ctx context.Context, field gr
 			return ec.fieldContext_Repository_issueTypes(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IssueTypes, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().IssueTypes(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.IssueTypeOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueTypeConnection) graphql.Marshaler {
@@ -317927,8 +317935,8 @@ func (ec *executionContext) fieldContext_Repository_issueTypes(ctx context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueTypeConnection(ctx, field)
 		},
@@ -438303,10 +438311,11 @@ func (ec *executionContext) _Organization(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "issueTypes":
-			out.Values[i] = ec._Organization_issueTypes(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Organization_issueTypes(ctx, field, obj)
+				})
 		case "itemShowcase":
 			out.Values[i] = ec._Organization_itemShowcase(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454651,15 +454660,17 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "issueType":
-			out.Values[i] = ec._Repository_issueType(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_issueType(ctx, field, obj)
+				})
 		case "issueTypes":
-			out.Values[i] = ec._Repository_issueTypes(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_issueTypes(ctx, field, obj)
+				})
 		case "issues":
 			out.Values[i] = ec._Repository_issues(ctx, field, obj)
 			if out.Values[i] == graphql.Null {

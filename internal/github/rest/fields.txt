@@ -124,7 +124,7 @@ nullable-milestone: url html_url labels_url id node_id number state title descri
 # requires) so the generated types exist.
 auto-merge: enabled_by merge_method commit_title commit_message
 team-simple: id node_id url members_url name description permission html_url repositories_url slug
-unserved: private-user nullable-license-simple auto-merge team-simple team-repository nullable-integration issue-type issue-field-value nullable-issue-comment-minimized
+unserved: private-user nullable-license-simple auto-merge team-simple team-repository nullable-integration issue-field-value nullable-issue-comment-minimized
 diff-entry: sha filename status additions deletions changes blob_url raw_url contents_url patch previous_filename
 commit: url sha node_id html_url comments_url commit author committer parents
 commit.commit: url author committer message comment_count tree verification
@@ -143,11 +143,10 @@ issue.labels: id node_id url name description color default archived_at archived
 issue.pull_request: merged_at diff_url html_url patch_url url
 label: id node_id url name description color default archived_at archived_by
 # Never produced: no App acts through the API yet, the twin has no issue
-# types, issue fields or minimised comments, so each of these
+# fields or minimised comments, so each of these
 # is null or empty (constants.go). Listed, cut to a few fields, so the
 # generated types exist.
 nullable-integration: id node_id name
-issue-type: id node_id name description
 issue-field-value: issue_field_id node_id data_type value
 nullable-issue-comment-minimized: reason
 reaction-rollup: url total_count +1 -1 laugh confused heart hooray eyes rocket
@@ -194,3 +193,6 @@ installation: id client_id account repository_selection access_tokens_url reposi
 installation-token: token expires_at permissions repository_selection repositories
 integration.permissions: issues checks metadata contents deployments
 app-permissions: actions actions_variables administration agent_secrets agent_tasks agent_variables artifact_metadata attestations checks code_quality codespaces codespaces_lifecycle_admin codespaces_metadata contents copilot_agent_settings custom_properties_for_organizations dependabot_secrets deployments discussions email_addresses enterprise_custom_properties_for_organizations environments followers git_ssh_keys gpg_keys interaction_limits issue_fields issue_types issues license_compliance_alerts members merge_queues metadata org_copilot_content_exclusion organization_actions_variables organization_administration organization_agent_secrets organization_agent_variables organization_announcement_banners organization_api_insights organization_campaigns organization_code_scanning_dismissal_requests organization_codespaces organization_codespaces_secrets organization_codespaces_settings organization_copilot_agent_settings organization_copilot_metrics organization_copilot_requests organization_copilot_seat_management organization_copilot_spaces organization_credentials organization_custom_org_roles organization_custom_properties organization_custom_roles organization_dependabot_dismissal_requests organization_dependabot_secrets organization_events organization_external_properties_for_repos organization_hooks organization_innersource_vulnerabilities organization_ip_allow_list organization_models organization_network_configurations organization_packages organization_personal_access_token_requests organization_personal_access_tokens organization_plan organization_private_registries organization_projects organization_runner_custom_images organization_secret_scanning_bypass_requests organization_secrets organization_self_hosted_runners organization_user_blocking organization_verifiable_domains packages pages profile pull_requests repo_secret_scanning_dismissal_requests repository_advisories repository_custom_properties repository_hooks repository_license_policy repository_projects secret_scanning_alerts secret_scanning_bypass_requests secret_scanning_dismissal_requests secrets security_events single_file starring statuses vulnerability_alerts workflows
+# An organisation's issue type (card 090; captured: issues-rest, both
+# versions), as the issue-types operations and an issue's type serve it.
+issue-type: id node_id name description color created_at updated_at is_enabled

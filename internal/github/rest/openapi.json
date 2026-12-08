@@ -1343,6 +1343,193 @@
         }
       }
     },
+    "/orgs/{org}/issue-types": {
+      "get": {
+        "summary": "List issue types for an organization",
+        "description": "Lists all issue types for an organization. OAuth app tokens and personal access tokens (classic) need the read:org scope to use this endpoint.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/list-issue-types",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/issue-types#list-issue-types-for-an-organization"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/issue-type"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "issue-types"
+        }
+      },
+      "post": {
+        "summary": "Create issue type for an organization",
+        "description": "Create a new issue type for an organization.\n\nYou can find out more about issue types in [Managing issue types in an organization](https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization).\n\nTo use this endpoint, the authenticated user must be an administrator for the organization. OAuth app tokens and\npersonal access tokens (classic) need the `admin:org` scope to use this endpoint.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/create-issue-type",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/issue-types#create-issue-type-for-an-organization"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/issue-type-request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/issue-type"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed_simple"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "issue-types"
+        }
+      }
+    },
+    "/orgs/{org}/issue-types/{issue_type_id}": {
+      "put": {
+        "summary": "Update issue type for an organization",
+        "description": "Updates an issue type for an organization.\n\nYou can find out more about issue types in [Managing issue types in an organization](https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization).\n\nTo use this endpoint, the authenticated user must be an administrator for the organization. OAuth app tokens and\npersonal access tokens (classic) need the `admin:org` scope to use this endpoint.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/update-issue-type",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/issue-types#update-issue-type-for-an-organization"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "$ref": "#/components/parameters/issue-type-id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/issue-type-request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/issue-type"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed_simple"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "issue-types"
+        }
+      },
+      "delete": {
+        "summary": "Delete issue type for an organization",
+        "description": "Deletes an issue type for an organization.\n\nYou can find out more about issue types in [Managing issue types in an organization](https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization).\n\nTo use this endpoint, the authenticated user must be an administrator for the organization. OAuth app tokens and\npersonal access tokens (classic) need the `admin:org` scope to use this endpoint.",
+        "tags": [
+          "orgs"
+        ],
+        "operationId": "orgs/delete-issue-type",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/issue-types#delete-issue-type-for-an-organization"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "$ref": "#/components/parameters/issue-type-id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed_simple"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "orgs",
+          "subcategory": "issue-types"
+        }
+      }
+    },
     "/orgs/{org}/members": {
       "get": {
         "summary": "List organization members",
@@ -4223,6 +4410,52 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/issue-types": {
+      "get": {
+        "summary": "List issue types for a repository",
+        "description": "Lists enabled issue types inherited from the repository owner.\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint.\nFine-grained access tokens require the \"Metadata\" repository permission (read).",
+        "tags": [
+          "repos"
+        ],
+        "operationId": "repos/list-issue-types",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/repos/issue-types#list-issue-types-for-a-repository"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/issue-type"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "repos",
+          "subcategory": "issue-types"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/issues": {
       "get": {
         "summary": "List repository issues",
@@ -7080,6 +7313,44 @@
         }
       }
     },
+    "/user/issue-types": {
+      "get": {
+        "summary": "List issue types",
+        "description": "Lists all issue types for the authenticated user. OAuth app tokens and personal access tokens (classic) need the `read:user` scope to use this endpoint.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/list-issue-types-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/issue-types#list-issue-types"
+        },
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/issue-type"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "issue-types"
+        }
+      }
+    },
     "/user/keys": {
       "get": {
         "summary": "List public SSH keys for the authenticated user",
@@ -9744,6 +10015,15 @@
       "issue-number": {
         "name": "issue_number",
         "description": "The number that identifies the issue.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "issue-type-id": {
+        "name": "issue_type_id",
+        "description": "The unique identifier of the issue type.",
         "in": "path",
         "required": true,
         "schema": {
@@ -12779,6 +13059,35 @@
             "type": "string",
             "description": "The description of the issue type.",
             "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "description": "The color of the issue type.",
+            "enum": [
+              "gray",
+              "blue",
+              "green",
+              "yellow",
+              "orange",
+              "red",
+              "pink",
+              "purple"
+            ],
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "description": "The time the issue type created.",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "The time the issue type last updated.",
+            "format": "date-time"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "description": "The enabled state of the issue type."
           }
         },
         "required": [
@@ -12786,6 +13095,43 @@
           "node_id",
           "name",
           "description"
+        ]
+      },
+      "issue-type-request": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Name of the issue type.",
+            "type": "string"
+          },
+          "is_enabled": {
+            "description": "Whether or not the issue type is enabled.",
+            "type": "boolean"
+          },
+          "description": {
+            "description": "Description of the issue type.",
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "description": "Color for the issue type.",
+            "type": "string",
+            "enum": [
+              "gray",
+              "blue",
+              "green",
+              "yellow",
+              "orange",
+              "red",
+              "pink",
+              "purple"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "is_enabled"
         ]
       },
       "key": {

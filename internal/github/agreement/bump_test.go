@@ -285,7 +285,7 @@ var (
 )
 
 func bumpCases() []bumpCase {
-	return slices.Concat(pullCases(), commentCases(), pendingCases(), repoCases(), orgCases(), membershipBumpCases(), teamCases())
+	return slices.Concat(pullCases(), commentCases(), pendingCases(), repoCases(), orgCases(), issueTypeBumpCases(), membershipBumpCases(), teamCases())
 }
 
 // pullCases are what is done to a pull request itself, and pushes.
@@ -531,5 +531,15 @@ func membershipBumpCases() []bumpCase {
 			event: fixed(`{"actor":"owen","type":"outside_collaborator_removed","payload":{"org":"acme","user":"zed"}}`), want: nothing},
 		{name: "invitation limits set", typ: "invitation_limits_set",
 			event: fixed(`{"actor":"twin","type":"invitation_limits_set","payload":{"rate_limit":50}}`), want: nothing},
+	}
+}
+
+// issueTypeBumpCases (card 090): an organisation's issue types bump nothing,
+// neither the organisation nor its repositories (believed).
+func issueTypeBumpCases() []bumpCase {
+	return []bumpCase{
+		{name: "issue type created", typ: "issue_type_created", event: fixed(`{"actor":"owen","type":"issue_type_created","payload":{"org":"acme","name":"Epic","color":"purple","enabled":true}}`), want: nothing},
+		{name: "issue type updated", typ: "issue_type_updated", event: fixed(`{"actor":"owen","type":"issue_type_updated","payload":{"org":"acme","type":"Epic","name":"Saga","enabled":false}}`), want: nothing},
+		{name: "issue type deleted", typ: "issue_type_deleted", event: fixed(`{"actor":"owen","type":"issue_type_deleted","payload":{"org":"acme","type":"Saga"}}`), want: nothing},
 	}
 }

@@ -121,6 +121,14 @@ type OrgsCreateInvitationRes interface {
 	orgsCreateInvitationRes()
 }
 
+type OrgsCreateIssueTypeRes interface {
+	orgsCreateIssueTypeRes()
+}
+
+type OrgsDeleteIssueTypeRes interface {
+	orgsDeleteIssueTypeRes()
+}
+
 type OrgsGetMembershipForAuthenticatedUserRes interface {
 	orgsGetMembershipForAuthenticatedUserRes()
 }
@@ -147,6 +155,10 @@ type OrgsListForAuthenticatedUserRes interface {
 
 type OrgsListInvitationTeamsRes interface {
 	orgsListInvitationTeamsRes()
+}
+
+type OrgsListIssueTypesRes interface {
+	orgsListIssueTypesRes()
 }
 
 type OrgsListMembersRes interface {
@@ -187,6 +199,10 @@ type OrgsSetMembershipForUserRes interface {
 
 type OrgsSetPublicMembershipForAuthenticatedUserRes interface {
 	orgsSetPublicMembershipForAuthenticatedUserRes()
+}
+
+type OrgsUpdateIssueTypeRes interface {
+	orgsUpdateIssueTypeRes()
 }
 
 type OrgsUpdateMembershipForAuthenticatedUserRes interface {
@@ -295,6 +311,10 @@ type ReposListForksRes interface {
 
 type ReposListInvitationsForAuthenticatedUserRes interface {
 	reposListInvitationsForAuthenticatedUserRes()
+}
+
+type ReposListIssueTypesRes interface {
+	reposListIssueTypesRes()
 }
 
 type ReposListTeamsRes interface {
@@ -447,6 +467,10 @@ type UsersListFollowedByAuthenticatedUserRes interface {
 
 type UsersListFollowersForAuthenticatedUserRes interface {
 	usersListFollowersForAuthenticatedUserRes()
+}
+
+type UsersListIssueTypesForAuthenticatedUserRes interface {
+	usersListIssueTypesForAuthenticatedUserRes()
 }
 
 type UsersListPublicEmailsForAuthenticatedUserRes interface {

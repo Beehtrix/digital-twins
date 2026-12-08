@@ -18,8 +18,11 @@ type Declared struct {
 
 	// What it matches. Empty means any. Where and NotImplemented are globs
 	// where * is any run of characters and | separates alternatives.
-	Scenario       string
-	Steps          []int
+	Scenario string
+	Steps    []int
+	// NotSteps are the steps it doesn't apply to, for a scenario-wide cause
+	// that later cards narrow step by step (card 090).
+	NotSteps       []int
 	FromStep       int // the first step it applies to, when a cause starts mid-scenario
 	Where          string
 	Kind           string
@@ -58,6 +61,9 @@ func (d Declared) matches(v Divergence) bool {
 	if len(d.Steps) > 0 && !slices.Contains(d.Steps, v.Step) {
 		return false
 	}
+	if slices.Contains(d.NotSteps, v.Step) {
+		return false
+	}
 	if v.Step < d.FromStep {
 		return false
 	}
@@ -93,6 +99,9 @@ func (d Declared) String() string {
 	}
 	if len(d.Steps) > 0 {
 		parts = append(parts, fmt.Sprintf("steps=%v", d.Steps))
+	}
+	if len(d.NotSteps) > 0 {
+		parts = append(parts, fmt.Sprintf("not steps=%v", d.NotSteps))
 	}
 	if d.FromStep > 0 {
 		parts = append(parts, fmt.Sprintf("from step %d", d.FromStep))

@@ -145,12 +145,18 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"unfollowOrganization": {auth.BotRefused, nil},
 	// Card 080: a user's own status; a bot has none.
 	"changeUserStatus": {auth.BotRefused, nil},
+	// Card 090: an organisation's issue types, as REST's (botWrites).
+	"createIssueType": {auth.BotUnmodelled, issueTypesWrite},
+	"updateIssueType": {auth.BotUnmodelled, issueTypesWrite},
+	"deleteIssueType": {auth.BotUnmodelled, issueTypesWrite},
 }
 
 var (
 	adminWrite    = auth.Permissions{{"administration": levelWrite}}              //nolint:gochecknoglobals // a constant set
 	orgAdminWrite = auth.Permissions{{"organization_administration": levelWrite}} //nolint:gochecknoglobals // a constant set
 	membersWrite  = auth.Permissions{{permMembers: levelWrite}}                   //nolint:gochecknoglobals // a constant set
+	// issueTypesWrite is an organisation's issue type writes' (card 090).
+	issueTypesWrite = auth.Permissions{{"issue_types": levelWrite}} //nolint:gochecknoglobals // a constant set
 )
 
 // command appends a mutation's one event, caused by the viewer and stamped

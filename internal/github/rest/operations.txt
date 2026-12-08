@@ -209,3 +209,12 @@ users/create-ssh-signing-key-for-authenticated-user
 users/delete-ssh-signing-key-for-authenticated-user
 users/add-social-account-for-authenticated-user
 users/delete-social-account-for-authenticated-user
+# Issue types (card 090): an organisation's, listed and written by its
+# owners; a repository's, inherited from its owner; and the viewer's own,
+# GitHub's recorded 403
+orgs/list-issue-types
+orgs/create-issue-type
+orgs/update-issue-type
+orgs/delete-issue-type
+repos/list-issue-types
+users/list-issue-types-for-authenticated-user

@@ -278,6 +278,10 @@ func (r *Resolver) prefixedNode(ctx context.Context, id string) (found model.Nod
 		found, err = r.teamNode(ctx, id)
 		return found, true, err
 	}
+	if strings.HasPrefix(id, string(ids.IssueType)+"_") { // card 090
+		found, err = r.issueTypeNode(ctx, id)
+		return found, true, err
+	}
 	if strings.HasPrefix(id, string(ids.RepositoryTopic)+"_") {
 		if found, err = r.repoTopicNode(ctx, id); err != nil {
 			return nil, true, fail(err, "Could not resolve to a node with the global id of '"+id+"'.")

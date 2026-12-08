@@ -29,6 +29,7 @@ const typeInsufficientScopes = "INSUFFICIENT_SCOPES"
 const (
 	scopeAdminOrg orgdomain.Scope = "admin:org"
 	scopeRepo     orgdomain.Scope = "repo"
+	scopeUser     orgdomain.Scope = "user"
 )
 
 // repoScopes are the scopes a repository write takes: public_repo or repo
@@ -39,9 +40,12 @@ var followScopes = []orgdomain.Scope{"user:follow"} //nolint:gochecknoglobals //
 
 var repoScopes = []orgdomain.Scope{"public_repo", scopeRepo} //nolint:gochecknoglobals // a constant list
 
+// issueTypeScopes are what the issue type mutations take (card 090).
+var issueTypeScopes = []orgdomain.Scope{scopeAdminOrg, scopeUser} //nolint:gochecknoglobals // a constant list
+
 // teamScopes are what REST's team reads accept (accepted_scopes.txt), and
 // so updateTeamsRepository (card 077) and Team.invitations (card 085).
-var teamScopes = []orgdomain.Scope{scopeAdminOrg, "read:org", scopeRepo, "user", "write:org"} //nolint:gochecknoglobals // a constant list
+var teamScopes = []orgdomain.Scope{scopeAdminOrg, "read:org", scopeRepo, scopeUser, "write:org"} //nolint:gochecknoglobals // a constant list
 
 // orgInvitationScopes are what REST's orgs/list-pending-invitations
 // accepts, and repoInviteeScopes what
@@ -104,10 +108,16 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.unfollowOrganization": followScopes,
 		// believed (card 080): GitHub's docs on user status ask for the
 		// user scope, as REST's profile writes.
-		"Mutation.changeUserStatus": {"user"},
+		"Mutation.changeUserStatus": {scopeUser},
 		// believed (card 085): what REST's
 		// teams/list-pending-invitations-in-org accepts.
 		"Team.invitations": teamScopes,
+		// Card 090: createIssueType's recorded INSUFFICIENT_SCOPES (bravo,
+		// issues-graphql) names admin:org and user; update and delete are
+		// believed the same.
+		"Mutation.createIssueType": issueTypeScopes,
+		"Mutation.updateIssueType": issueTypeScopes,
+		"Mutation.deleteIssueType": issueTypeScopes,
 	}
 }
 

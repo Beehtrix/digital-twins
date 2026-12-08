@@ -3877,6 +3877,24 @@ func (s *Issue) Validate() error {
 		})
 	}
 	if err := func() error {
+		if value, ok := s.Type.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "type",
+			Error: err,
+		})
+	}
+	if err := func() error {
 		if value, ok := s.AuthorAssociation.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
@@ -4038,6 +4056,112 @@ func (s IssueStateReason) Validate() error {
 	case "not_planned":
 		return nil
 	case "duplicate":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *IssueType) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if value, ok := s.Color.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "color",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s IssueTypeColor) Validate() error {
+	switch s {
+	case "gray":
+		return nil
+	case "blue":
+		return nil
+	case "green":
+		return nil
+	case "yellow":
+		return nil
+	case "orange":
+		return nil
+	case "red":
+		return nil
+	case "pink":
+		return nil
+	case "purple":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *IssueTypeRequest) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if value, ok := s.Color.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "color",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s IssueTypeRequestColor) Validate() error {
+	switch s {
+	case "gray":
+		return nil
+	case "blue":
+		return nil
+	case "green":
+		return nil
+	case "yellow":
+		return nil
+	case "orange":
+		return nil
+	case "red":
+		return nil
+	case "pink":
+		return nil
+	case "purple":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -4772,6 +4896,38 @@ func (s *OrgsListInvitationTeamsOKHeaders) Validate() error {
 			Name:  "Response",
 			Error: err,
 		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s OrgsListIssueTypesOKApplicationJSON) Validate() error {
+	alias := ([]NilIssueType)(s)
+	if alias == nil {
+		return errors.New("nil is invalid value")
+	}
+	var failures []validate.FieldError
+	for i, elem := range alias {
+		if err := func() error {
+			if value, ok := elem.Get(); ok {
+				if err := func() error {
+					if err := value.Validate(); err != nil {
+						return err
+					}
+					return nil
+				}(); err != nil {
+					return err
+				}
+			}
+			return nil
+		}(); err != nil {
+			failures = append(failures, validate.FieldError{
+				Name:  fmt.Sprintf("[%d]", i),
+				Error: err,
+			})
+		}
 	}
 	if len(failures) > 0 {
 		return &validate.Error{Fields: failures}
@@ -6981,6 +7137,38 @@ func (s *ReposListInvitationsOKHeaders) Validate() error {
 	return nil
 }
 
+func (s ReposListIssueTypesOKApplicationJSON) Validate() error {
+	alias := ([]NilIssueType)(s)
+	if alias == nil {
+		return errors.New("nil is invalid value")
+	}
+	var failures []validate.FieldError
+	for i, elem := range alias {
+		if err := func() error {
+			if value, ok := elem.Get(); ok {
+				if err := func() error {
+					if err := value.Validate(); err != nil {
+						return err
+					}
+					return nil
+				}(); err != nil {
+					return err
+				}
+			}
+			return nil
+		}(); err != nil {
+			failures = append(failures, validate.FieldError{
+				Name:  fmt.Sprintf("[%d]", i),
+				Error: err,
+			})
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
 func (s *ReposListTeamsOKHeaders) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -9079,6 +9267,38 @@ func (s *UsersListFollowingForUserOKHeaders) Validate() error {
 			Name:  "Response",
 			Error: err,
 		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s UsersListIssueTypesForAuthenticatedUserOKApplicationJSON) Validate() error {
+	alias := ([]NilIssueType)(s)
+	if alias == nil {
+		return errors.New("nil is invalid value")
+	}
+	var failures []validate.FieldError
+	for i, elem := range alias {
+		if err := func() error {
+			if value, ok := elem.Get(); ok {
+				if err := func() error {
+					if err := value.Validate(); err != nil {
+						return err
+					}
+					return nil
+				}(); err != nil {
+					return err
+				}
+			}
+			return nil
+		}(); err != nil {
+			failures = append(failures, validate.FieldError{
+				Name:  fmt.Sprintf("[%d]", i),
+				Error: err,
+			})
+		}
 	}
 	if len(failures) > 0 {
 		return &validate.Error{Fields: failures}

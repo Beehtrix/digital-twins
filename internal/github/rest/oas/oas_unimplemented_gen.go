@@ -637,6 +637,38 @@ func (UnimplementedHandler) OrgsCreateInvitation(ctx context.Context, req OptOrg
 	return r, ht.ErrNotImplemented
 }
 
+// OrgsCreateIssueType implements orgs/create-issue-type operation.
+//
+// Create a new issue type for an organization.
+//
+// You can find out more about issue types in [Managing issue types in an organization].
+//
+// To use this endpoint, the authenticated user must be an administrator for the organization. OAuth
+// app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+//
+// POST /orgs/{org}/issue-types
+//
+// [Managing issue types in an organization]: https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization
+func (UnimplementedHandler) OrgsCreateIssueType(ctx context.Context, req *IssueTypeRequest, params OrgsCreateIssueTypeParams) (r OrgsCreateIssueTypeRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsDeleteIssueType implements orgs/delete-issue-type operation.
+//
+// Deletes an issue type for an organization.
+//
+// You can find out more about issue types in [Managing issue types in an organization].
+//
+// To use this endpoint, the authenticated user must be an administrator for the organization. OAuth
+// app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+//
+// DELETE /orgs/{org}/issue-types/{issue_type_id}
+//
+// [Managing issue types in an organization]: https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization
+func (UnimplementedHandler) OrgsDeleteIssueType(ctx context.Context, params OrgsDeleteIssueTypeParams) (r OrgsDeleteIssueTypeRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // OrgsGet implements orgs/get operation.
 //
 // Gets information about an organization.
@@ -795,6 +827,16 @@ func (UnimplementedHandler) OrgsListForUser(ctx context.Context, params OrgsList
 //
 // GET /orgs/{org}/invitations/{invitation_id}/teams
 func (UnimplementedHandler) OrgsListInvitationTeams(ctx context.Context, params OrgsListInvitationTeamsParams) (r OrgsListInvitationTeamsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsListIssueTypes implements orgs/list-issue-types operation.
+//
+// Lists all issue types for an organization. OAuth app tokens and personal access tokens (classic)
+// need the read:org scope to use this endpoint.
+//
+// GET /orgs/{org}/issue-types
+func (UnimplementedHandler) OrgsListIssueTypes(ctx context.Context, params OrgsListIssueTypesParams) (r OrgsListIssueTypesRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -996,6 +1038,22 @@ func (UnimplementedHandler) OrgsUnblockUser(ctx context.Context, params OrgsUnbl
 // [code security configurations]: https://docs.github.com/rest/code-security/configurations#set-a-code-security-configuration-as-a-default-for-an-organization
 // [changelog]: https://github.blog/changelog/2024-07-09-sunsetting-security-settings-defaults-parameters-in-the-organizations-rest-api/
 func (UnimplementedHandler) OrgsUpdate(ctx context.Context, req OptOrgsUpdateReq, params OrgsUpdateParams) (r OrgsUpdateRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OrgsUpdateIssueType implements orgs/update-issue-type operation.
+//
+// Updates an issue type for an organization.
+//
+// You can find out more about issue types in [Managing issue types in an organization].
+//
+// To use this endpoint, the authenticated user must be an administrator for the organization. OAuth
+// app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+//
+// PUT /orgs/{org}/issue-types/{issue_type_id}
+//
+// [Managing issue types in an organization]: https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization
+func (UnimplementedHandler) OrgsUpdateIssueType(ctx context.Context, req *IssueTypeRequest, params OrgsUpdateIssueTypeParams) (r OrgsUpdateIssueTypeRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -1680,6 +1738,17 @@ func (UnimplementedHandler) ReposListInvitations(ctx context.Context, params Rep
 //
 // GET /user/repository_invitations
 func (UnimplementedHandler) ReposListInvitationsForAuthenticatedUser(ctx context.Context, params ReposListInvitationsForAuthenticatedUserParams) (r ReposListInvitationsForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReposListIssueTypes implements repos/list-issue-types operation.
+//
+// Lists enabled issue types inherited from the repository owner. OAuth app tokens and personal access
+// tokens (classic) need the `repo` scope to use this endpoint. Fine-grained access tokens require the
+// "Metadata" repository permission (read).
+//
+// GET /repos/{owner}/{repo}/issue-types
+func (UnimplementedHandler) ReposListIssueTypes(ctx context.Context, params ReposListIssueTypesParams) (r ReposListIssueTypesRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -2465,6 +2534,16 @@ func (UnimplementedHandler) UsersListFollowersForUser(ctx context.Context, param
 //
 // [private profile]: https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles
 func (UnimplementedHandler) UsersListFollowingForUser(ctx context.Context, params UsersListFollowingForUserParams) (r *UsersListFollowingForUserOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersListIssueTypesForAuthenticatedUser implements users/list-issue-types-for-authenticated-user operation.
+//
+// Lists all issue types for the authenticated user. OAuth app tokens and personal access tokens
+// (classic) need the `read:user` scope to use this endpoint.
+//
+// GET /user/issue-types
+func (UnimplementedHandler) UsersListIssueTypesForAuthenticatedUser(ctx context.Context) (r UsersListIssueTypesForAuthenticatedUserRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

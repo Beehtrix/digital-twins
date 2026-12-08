@@ -1,0 +1,65 @@
+package orgproj
+
+import (
+	"context"
+	"database/sql"
+	"time"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+)
+
+// defaultIssueTypesAfter is how long after an organisation GitHub's default
+// issue types are made (captured once: issues-rest, the lab organisation
+// created at 11:31:45 and its types at 11:31:47).
+const defaultIssueTypesAfter = 2 * time.Second
+
+// insertDefaultIssueTypes gives an organisation created by ev its default
+// types (orgdomain.DefaultIssueTypes), with the domain's IDs.
+func insertDefaultIssueTypes(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	at := projection.FormatTime(ev.At.Add(defaultIssueTypesAfter))
+	for i, t := range orgdomain.DefaultIssueTypes() {
+		if err := exec(ctx, tx, `INSERT INTO issue_types (id, org_id, name, name_key, description, color, enabled, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`, orgdomain.DefaultIssueTypeID(ev.Seq, i), ev.Seq, t.Name, key(t.Name), t.Description, string(t.Color), at, at); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+const orgIDOf = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'Organization')`
+
+func applyIssueTypeCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.IssueTypeCreated) error {
+	return exec(ctx, tx, `INSERT INTO issue_types (id, org_id, name, name_key, description, color, enabled, created_at, updated_at)
+		VALUES (?, `+orgIDOf+`, ?, ?, ?, ?, ?, ?, ?)`, orgdomain.IssueTypeID(ev.Seq), key(p.Org), p.Name, key(p.Name),
+		null(p.Description), string(p.ColorOrDefault()), p.Enabled, ts(ev), ts(ev))
+}
+
+// applyIssueTypeUpdated changes the fields set, and moves updated_at.
+func applyIssueTypeUpdated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.IssueTypeUpdated) error {
+	setName, name := opt(p.Name)
+	var nameKey string
+	if p.Name != nil {
+		nameKey = key(*p.Name)
+	}
+	setDesc, desc := optStr(p.Description)
+	var color any
+	if p.Color != nil {
+		color = string(*p.Color)
+	}
+	setEnabled, enabled := opt(p.Enabled)
+	return execOne(ctx, tx, `UPDATE issue_types SET
+		name = CASE WHEN ? THEN ? ELSE name END,
+		name_key = CASE WHEN ? THEN ? ELSE name_key END,
+		description = CASE WHEN ? THEN ? ELSE description END,
+		color = COALESCE(?, color),
+		enabled = CASE WHEN ? THEN ? ELSE enabled END,
+		updated_at = ?
+		WHERE org_id = `+orgIDOf+` AND name_key = ?`,
+		setName, name, setName, nameKey, setDesc, desc, color, setEnabled, enabled, ts(ev), key(p.Org), key(p.Type))
+}
+
+func applyIssueTypeDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.IssueTypeDeleted) error {
+	return execOne(ctx, tx, `DELETE FROM issue_types WHERE org_id = `+orgIDOf+` AND name_key = ?`, key(p.Org), key(p.Type))
+}

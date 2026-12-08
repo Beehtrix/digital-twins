@@ -1318,6 +1318,10 @@ func (UnimplementedOrganization) IsSponsoredBy(ctx context.Context, obj *model.O
 	var zero bool
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedOrganization) IssueTypes(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, orderBy *model.IssueTypeOrder) (*model.IssueTypeConnection, error) {
+	var zero *model.IssueTypeConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedOrganization) MemberStatuses(ctx context.Context, obj *model.Organization, after *string, before *string, first *int, last *int, orderBy *model.UserStatusOrder) (*model.UserStatusConnection, error) {
 	var zero *model.UserStatusConnection
 	return zero, notImplemented(ctx)
@@ -1640,6 +1644,14 @@ func (UnimplementedRepository) IsBlankIssuesEnabled(ctx context.Context, obj *mo
 }
 func (UnimplementedRepository) IsSecurityPolicyEnabled(ctx context.Context, obj *model.Repository) (*bool, error) {
 	var zero *bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) IssueType(ctx context.Context, obj *model.Repository, name string) (*model.IssueType, error) {
+	var zero *model.IssueType
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) IssueTypes(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.IssueTypeOrder) (*model.IssueTypeConnection, error) {
+	var zero *model.IssueTypeConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error) {

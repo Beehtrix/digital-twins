@@ -151,7 +151,17 @@ func story() []step {
 		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Ignored}},
 		{"alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
-	}, slices.Concat(membershipSteps(), tokenSteps(), profileSteps())...)
+	}, slices.Concat(issueTypeSteps(), membershipSteps(), tokenSteps(), profileSteps())...)
+}
+
+// issueTypeSteps are story's issue type writes (card 090): one created,
+// renamed and disabled, and deleted.
+func issueTypeSteps() []step {
+	return []step{
+		{"alice", orgdomain.IssueTypeCreated{Org: "acme", Name: "Epic", Color: orgdomain.IssueTypePurple, Enabled: true}},
+		{"alice", orgdomain.IssueTypeUpdated{Org: "acme", Type: "epic", Name: new("Saga"), Enabled: new(false)}},
+		{"alice", orgdomain.IssueTypeDeleted{Org: "acme", Type: "Saga"}},
+	}
 }
 
 // membershipSteps are story's invitation and membership writes (card 076):

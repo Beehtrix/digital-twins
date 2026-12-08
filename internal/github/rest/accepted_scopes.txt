@@ -223,3 +223,15 @@ users/create-ssh-signing-key-for-authenticated-user | admin:ssh_signing_key, wri
 users/delete-ssh-signing-key-for-authenticated-user | admin:ssh_signing_key               | -
 users/add-social-account-for-authenticated-user | user                                    | -
 users/delete-social-account-for-authenticated-user | user                                 | -
+# Issue types (card 090), captured (issues-rest, both versions): the list's
+# 200 (admin, bravo) and 404 (charlie) send the same; the create's 200 and
+# 404 (bravo) and the delete's 204 and 404 admin:org, the update's 200
+# admin:org (its 404 believed the same); the repository's list repo on a
+# 200 (its 404 was anonymous, with no header); the viewer's read:user, user
+# on its 403s.
+orgs/list-issue-types                          | admin:org, read:org, write:org           | =
+orgs/create-issue-type                         | admin:org                                | =
+orgs/update-issue-type                         | admin:org                                | =
+orgs/delete-issue-type                         | admin:org                                | =
+repos/list-issue-types                         | repo                                     | -
+users/list-issue-types-for-authenticated-user  | read:user, user                          | -

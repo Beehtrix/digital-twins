@@ -54,6 +54,10 @@ func fieldPermissions(coord string) auth.Permissions {
 	// only metadata; viewerCanCreateIssues reads the token's issues itself.
 	case "Repository.assignableUsers", "Repository.mentionableUsers", "Repository.suggestedActors":
 		return needIssuesOrPulls
+	// Card 090: an organisation's issue types, as REST's orgs/list-issue-types;
+	// a repository's need only metadata, as repos/list-issue-types.
+	case "Organization.issueTypes":
+		return needIssueTypes
 	}
 	return nil
 }

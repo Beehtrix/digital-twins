@@ -309,6 +309,24 @@ An organisation or a user blocking a user (card 078, `orgdomain.UserBlocked` and
 - Organisation invitations with teams: `member_invited` refuses a blocked invitee with `ErrBlocked`; `orgs/create-invitation` maps it to a 422, as `repos/add-collaborator` does (card 076), and a team maintainer adding a non-member (which invites them, card 077) is to be refused the same way. A block deletes the blocked user's invitation with its teams. Team grants (card 070) need no rule of their own: a team's members are active members, whom an organisation can't block.
 - Not modelled: interaction limits, a block's duration (REST's `block-user` takes none), and the hiding of a blocked user's existing comments.
 
+### Issue types
+
+An organisation's issue types (card 090, `orgdomain.IssueTypeCreated`, `IssueTypeUpdated` and `IssueTypeDeleted`, in `events_issue_type.go`; `orgproj`'s `issue_types`). They belong to the organisation, not to issues: an issue in one of its repositories carries one of its enabled types (cards 091 and 092). A user account has none: GitHub answers `GET /user/issue-types` 403 "Must have admin rights to Repository." (captured), so the user's create, update and delete are `out` ([milestone scopes](milestones-scope.md#milestone-2-issues)). Move this section to `docs/domain-issues.md` once card 089 makes it.
+
+| Event | Actor | Refused when |
+| --- | --- | --- |
+| `issue_type_created` | An active owner | The name is empty, over 50 characters (believed), or taken in the organisation in any case (believed); the colour isn't one of GitHub's eight |
+| `issue_type_updated` (by current name; only set fields change, a description of `""` removes it) | An active owner | No such type; the new name or colour as for a create |
+| `issue_type_deleted` (by current name) | An active owner | No such type |
+
+- **Defaults.** A new organisation has GitHub's three, made with it (`OrgCreated`'s apply and `orgproj`'s `insertDefaultIssueTypes`), two seconds after it, all enabled: Task (yellow, "A specific piece of work"), Bug (red, "An unexpected problem or behavior"), Feature (blue, "A request, idea, or new functionality") (captured: `issues-rest`, the lab's three, in this order). They need no event and take no sequence number: their IDs are children of `org_created`'s sequence (`orgdomain.DefaultIssueTypeID`), as a repository's default labels are of `repo_created`'s.
+- **IDs.** A created type's ID is the first child of its event's sequence (`orgdomain.IssueTypeID`), so ordering by ID is creation order across the defaults and the created ones, and lists use it. The node ID is `IT_` with `[0, organisationID, typeID]` (captured, like a team's).
+- **Defaults of a create** (believed): no colour is gray; no description is none. REST answers a create 200, not 201 (captured), and its update is a PUT whose body requires the name and `is_enabled`.
+- **Who sees them.** The organisation's list (both APIs) is its active members' (captured: REST's 404 to charlie, an outside collaborator); a repository's is its owner's enabled types, to anyone signed in who can read the repository (captured: REST's 404 anonymously, even on a public repository); a user's repository has none (believed). GraphQL's answer to a non-member's `Organization.issueTypes` wasn't recorded, so it is `NOT_IMPLEMENTED`.
+- **Deleting a type in use** clears it from its issues, and nothing else changes on them (believed, from GitHub's docs on managing issue types). It is the issue domain's rule: card 091 applies it in `prproj` from `issue_type_deleted` (the issue's type column set to none where it held the deleted type's ID). Disabling a type leaves it on the issues that carry it (believed); only enabled types can be given.
+- **For cards 091 and 092.** An issue's type is the type's database ID, `orgdomain.Domain.IssueType(owner, name)` (any case; false for a user's repository or no such type) gives it and whether it is enabled, and `orgproj.Reader.IssueTypeByID(orgID, id)` reads the type for an issue's `type` (REST's `issue-type` schema, now served whole) and `issueType` (GraphQL's `IssueType`, `issueTypeModel`). The type's name can change, so events naming an issue's type should name it as REST's `type` does (by name, resolved at the write) and store the ID.
+- Not modelled: issue fields and `IssueType.pinnedFields`, the deprecated `isPrivate`, `IssueType.issues` (card 093), the timeline's type events (card 100), and a limit on how many types an organisation may have.
+
 ### Repository permissions
 
 How a user gets access to a repository, and what the viewer can see because of it.

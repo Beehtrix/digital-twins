@@ -200,3 +200,14 @@ func TestParseNodeRejectsOtherLegacyIDs(t *testing.T) {
 		}
 	}
 }
+
+func TestIssueTypeNode(t *testing.T) {
+	t.Parallel()
+	if got, want := IssueTypeNode(362307611, 953448203), "IT_kwDOFZhgG8441HcL"; got != want {
+		t.Fatalf("IssueTypeNode = %q, want %q", got, want)
+	}
+	kind, org, id, err := ParseRepoNode("IT_kwDOFZhgG8441HcL")
+	if err != nil || kind != IssueType || org != 362307611 || id != 953448203 {
+		t.Fatalf("ParseRepoNode = %s, %d, %d, %v", kind, org, id, err)
+	}
+}

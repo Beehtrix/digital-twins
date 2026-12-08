@@ -51,6 +51,8 @@ models:
       anyPinnableItems: { resolver: true }
       isSponsoredBy: { resolver: true }
       totalSponsorshipAmountAsSponsorInCents: { resolver: true }
+      # Card 090: the organisation's issue types.
+      issueTypes: { resolver: true }
   # Teams (card 070): the connections, and the rows a team points at.
   Team:
     fields:
@@ -140,6 +142,9 @@ models:
       viewerDefaultCommitEmail: { resolver: true }
       viewerDefaultMergeMethod: { resolver: true }
       viewerPossibleCommitEmails: { resolver: true }
+      # Card 090: the owner's issue types, enabled only.
+      issueType: { resolver: true }
+      issueTypes: { resolver: true }
   # The pull request domain (card 018). A connection, or a field that reads
   # another row (a back-pointer, a commit), is read when it is asked for: the
   # simple fields are set when the pull request is converted.

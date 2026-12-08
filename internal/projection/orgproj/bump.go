@@ -62,6 +62,7 @@ func bumpRules() map[eventlog.Type]rule {
 	maps.Copy(rules, socialBumpRules())
 	maps.Copy(rules, profileBumpRules())
 	maps.Copy(rules, starBumpRules())
+	maps.Copy(rules, issueTypeBumpRules())
 	return rules
 }
 
@@ -220,4 +221,14 @@ func applyBumps(ctx context.Context, tx *sql.Tx, ev eventlog.Event, rows []bump)
 		}
 	}
 	return nil
+}
+
+// issueTypeBumpRules: card 090's. An organisation's issue types are rows of
+// their own (believed: nothing captured read the organisation after one).
+func issueTypeBumpRules() map[eventlog.Type]rule {
+	return map[eventlog.Type]rule{
+		orgdomain.TypeIssueTypeCreated: none("an issue type has its own updated_at, not the organisation's (card 090)"),
+		orgdomain.TypeIssueTypeUpdated: none("an issue type has its own updated_at (card 090)"),
+		orgdomain.TypeIssueTypeDeleted: none("an issue type is not the organisation's profile (card 090)"),
+	}
 }

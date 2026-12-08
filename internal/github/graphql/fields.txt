@@ -888,3 +888,29 @@ UpdateOrganizationAllowPrivateRepositoryForkingSettingPayload.message
 UpdateOrganizationWebCommitSignoffSettingPayload.message
 UpdateRepositoryWebCommitSignoffSettingPayload.message
 UserStatus.emojiHTML
+
+# Issue types (card 090): an organisation's, its repositories' (enabled
+# only), and the three mutations. IssueType.issues is card 093's.
+IssueType.id
+IssueType.name
+IssueType.description
+IssueType.color
+IssueType.isEnabled
+IssueTypeConnection.edges
+IssueTypeConnection.nodes
+IssueTypeConnection.pageInfo
+IssueTypeConnection.totalCount
+IssueTypeEdge.cursor
+IssueTypeEdge.node
+Organization.issueTypes
+Repository.issueTypes
+Repository.issueType
+Mutation.createIssueType
+CreateIssueTypePayload.clientMutationId
+CreateIssueTypePayload.issueType
+Mutation.updateIssueType
+UpdateIssueTypePayload.clientMutationId
+UpdateIssueTypePayload.issueType
+Mutation.deleteIssueType
+DeleteIssueTypePayload.clientMutationId
+DeleteIssueTypePayload.deletedIssueTypeId

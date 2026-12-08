@@ -29,6 +29,7 @@ type Domain struct {
 	stars         map[starKey]bool         // events_star.go
 	subscriptions map[starKey]Subscription // events_star.go
 	revoked       map[string]bool          // tokens revoked (card 081)
+	issueTypes    map[int64]*issueType     // by ID (events_issue_type.go, card 090)
 
 	// inviteLifetime is the invitation lifetime the harness set, nil for
 	// GitHub's (InvitationLimitsSet, card 076).
@@ -242,6 +243,7 @@ func New() *Domain {
 		subscriptions: map[starKey]Subscription{},
 		revoked:       map[string]bool{},
 		primaries:     map[string]string{},
+		issueTypes:    map[int64]*issueType{},
 	}
 }
 
@@ -277,6 +279,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		UserFollowed{}, UserUnfollowed{}, SSHKeyAdded{}, SSHKeyRemoved{}, SocialAccountAdded{}, SocialAccountRemoved{},
 		RepoStarred{}, RepoUnstarred{}, RepoSubscriptionSet{},
 		UserEmailVisibilitySet{}, UserStatusChanged{}, // card 080
+		IssueTypeCreated{}, IssueTypeUpdated{}, IssueTypeDeleted{}, // card 090
 	}
 }
 

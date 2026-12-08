@@ -140,7 +140,8 @@ func TestEveryWritePassesTheWriteGate(t *testing.T) {
 	// decoder, which runs first: a write whose body requires more than a
 	// name gets its own here.
 	params := strings.NewReplacer("{org}", "acme", "{owner}", "acme", "{repo}", "api", "{username}", "dave",
-		"{invitation_id}", "1", "{installation_id}", "1", "{key_id}", "1", "{ssh_signing_key_id}", "1")
+		"{invitation_id}", "1", "{installation_id}", "1", "{key_id}", "1", "{ssh_signing_key_id}", "1",
+		"{issue_type_id}", "1")
 	n := 0
 	for i, op := range operations {
 		if !op.generated || op.method == http.MethodGet || op.method == http.MethodHead {
@@ -190,6 +191,8 @@ func gateBody(op operation) string {
 		return `{"title":"x","key":"x"}`
 	case op.id == "users/add-social-account-for-authenticated-user", op.id == "users/delete-social-account-for-authenticated-user":
 		return `{"account_urls":["https://x.com/x"]}`
+	case issueTypeBodyOp(op.id): // card 090
+		return `{"name":"x","is_enabled":true}`
 	case op.method == http.MethodDelete:
 		return ""
 	}

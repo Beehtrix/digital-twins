@@ -4107,6 +4107,207 @@ func (s *Server) handleOrgsCreateInvitationRequest(args [1]string, argsEscaped b
 	}
 }
 
+// handleOrgsCreateIssueTypeRequest handles orgs/create-issue-type operation.
+//
+// Create a new issue type for an organization.
+//
+// You can find out more about issue types in [Managing issue types in an organization].
+//
+// To use this endpoint, the authenticated user must be an administrator for the organization. OAuth
+// app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+//
+// POST /orgs/{org}/issue-types
+//
+// [Managing issue types in an organization]: https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization
+func (s *Server) handleOrgsCreateIssueTypeRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsCreateIssueTypeOperation,
+			ID:   "orgs/create-issue-type",
+		}
+	)
+	params, err := decodeOrgsCreateIssueTypeParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeOrgsCreateIssueTypeRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response OrgsCreateIssueTypeRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsCreateIssueTypeOperation,
+			OperationSummary: "Create issue type for an organization",
+			OperationID:      "orgs/create-issue-type",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *IssueTypeRequest
+			Params   = OrgsCreateIssueTypeParams
+			Response = OrgsCreateIssueTypeRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsCreateIssueTypeParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsCreateIssueType(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsCreateIssueType(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsCreateIssueTypeResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsDeleteIssueTypeRequest handles orgs/delete-issue-type operation.
+//
+// Deletes an issue type for an organization.
+//
+// You can find out more about issue types in [Managing issue types in an organization].
+//
+// To use this endpoint, the authenticated user must be an administrator for the organization. OAuth
+// app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+//
+// DELETE /orgs/{org}/issue-types/{issue_type_id}
+//
+// [Managing issue types in an organization]: https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization
+func (s *Server) handleOrgsDeleteIssueTypeRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsDeleteIssueTypeOperation,
+			ID:   "orgs/delete-issue-type",
+		}
+	)
+	params, err := decodeOrgsDeleteIssueTypeParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsDeleteIssueTypeRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsDeleteIssueTypeOperation,
+			OperationSummary: "Delete issue type for an organization",
+			OperationID:      "orgs/delete-issue-type",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "issue_type_id",
+					In:   "path",
+				}: params.IssueTypeID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsDeleteIssueTypeParams
+			Response = OrgsDeleteIssueTypeRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsDeleteIssueTypeParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsDeleteIssueType(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsDeleteIssueType(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsDeleteIssueTypeResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleOrgsGetRequest handles orgs/get operation.
 //
 // Gets information about an organization.
@@ -5145,6 +5346,91 @@ func (s *Server) handleOrgsListInvitationTeamsRequest(args [2]string, argsEscape
 	}
 
 	if err := encodeOrgsListInvitationTeamsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsListIssueTypesRequest handles orgs/list-issue-types operation.
+//
+// Lists all issue types for an organization. OAuth app tokens and personal access tokens (classic)
+// need the read:org scope to use this endpoint.
+//
+// GET /orgs/{org}/issue-types
+func (s *Server) handleOrgsListIssueTypesRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsListIssueTypesOperation,
+			ID:   "orgs/list-issue-types",
+		}
+	)
+	params, err := decodeOrgsListIssueTypesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response OrgsListIssueTypesRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsListIssueTypesOperation,
+			OperationSummary: "List issue types for an organization",
+			OperationID:      "orgs/list-issue-types",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = OrgsListIssueTypesParams
+			Response = OrgsListIssueTypesRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsListIssueTypesParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsListIssueTypes(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsListIssueTypes(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsListIssueTypesResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -6514,6 +6800,116 @@ func (s *Server) handleOrgsUpdateRequest(args [1]string, argsEscaped bool, w htt
 	}
 
 	if err := encodeOrgsUpdateResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleOrgsUpdateIssueTypeRequest handles orgs/update-issue-type operation.
+//
+// Updates an issue type for an organization.
+//
+// You can find out more about issue types in [Managing issue types in an organization].
+//
+// To use this endpoint, the authenticated user must be an administrator for the organization. OAuth
+// app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+//
+// PUT /orgs/{org}/issue-types/{issue_type_id}
+//
+// [Managing issue types in an organization]: https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization
+func (s *Server) handleOrgsUpdateIssueTypeRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: OrgsUpdateIssueTypeOperation,
+			ID:   "orgs/update-issue-type",
+		}
+	)
+	params, err := decodeOrgsUpdateIssueTypeParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeOrgsUpdateIssueTypeRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response OrgsUpdateIssueTypeRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    OrgsUpdateIssueTypeOperation,
+			OperationSummary: "Update issue type for an organization",
+			OperationID:      "orgs/update-issue-type",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "org",
+					In:   "path",
+				}: params.Org,
+				{
+					Name: "issue_type_id",
+					In:   "path",
+				}: params.IssueTypeID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *IssueTypeRequest
+			Params   = OrgsUpdateIssueTypeParams
+			Response = OrgsUpdateIssueTypeRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackOrgsUpdateIssueTypeParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.OrgsUpdateIssueType(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.OrgsUpdateIssueType(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeOrgsUpdateIssueTypeResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -10281,6 +10677,96 @@ func (s *Server) handleReposListInvitationsForAuthenticatedUserRequest(args [0]s
 	}
 
 	if err := encodeReposListInvitationsForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReposListIssueTypesRequest handles repos/list-issue-types operation.
+//
+// Lists enabled issue types inherited from the repository owner. OAuth app tokens and personal access
+// tokens (classic) need the `repo` scope to use this endpoint. Fine-grained access tokens require the
+// "Metadata" repository permission (read).
+//
+// GET /repos/{owner}/{repo}/issue-types
+func (s *Server) handleReposListIssueTypesRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReposListIssueTypesOperation,
+			ID:   "repos/list-issue-types",
+		}
+	)
+	params, err := decodeReposListIssueTypesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ReposListIssueTypesRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReposListIssueTypesOperation,
+			OperationSummary: "List issue types for a repository",
+			OperationID:      "repos/list-issue-types",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReposListIssueTypesParams
+			Response = ReposListIssueTypesRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReposListIssueTypesParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReposListIssueTypes(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReposListIssueTypes(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReposListIssueTypesResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -14933,6 +15419,72 @@ func (s *Server) handleUsersListFollowingForUserRequest(args [1]string, argsEsca
 	}
 
 	if err := encodeUsersListFollowingForUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersListIssueTypesForAuthenticatedUserRequest handles users/list-issue-types-for-authenticated-user operation.
+//
+// Lists all issue types for the authenticated user. OAuth app tokens and personal access tokens
+// (classic) need the `read:user` scope to use this endpoint.
+//
+// GET /user/issue-types
+func (s *Server) handleUsersListIssueTypesForAuthenticatedUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err error
+	)
+
+	var rawBody []byte
+
+	var response UsersListIssueTypesForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersListIssueTypesForAuthenticatedUserOperation,
+			OperationSummary: "List issue types",
+			OperationID:      "users/list-issue-types-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			Raw:              r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = struct{}
+			Response = UsersListIssueTypesForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersListIssueTypesForAuthenticatedUser(ctx)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersListIssueTypesForAuthenticatedUser(ctx)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersListIssueTypesForAuthenticatedUserResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

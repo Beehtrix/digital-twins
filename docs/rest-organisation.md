@@ -286,6 +286,21 @@ Card 078, in [`service_blocks.go`](../internal/github/rest/service_blocks.go): a
 
 Captured: only the empty lists and the 404s above (`org-users`). Believed until `org-writes.sh` gains a block chapter, run last and undone at once (blocking a persona would break later captures): every write, every 422's wording, the 204 of a check, the list's order and `Link`, and the writes' scopes.
 
+## Issue types
+
+Card 090, in [`service_issue_type.go`](../internal/github/rest/service_issue_type.go): an organisation's issue types, with `issue_type_created`, `issue_type_updated` and `issue_type_deleted` ([domain](domain.md#issue-types)) as the writes' events. Every body is `issue-type` whole: `id`, `node_id`, `name`, `description` (null for none), `color`, `created_at`, `updated_at`, `is_enabled`, all modelled. Recorded in `issues-rest`, both versions, and every recorded step replays and matches.
+
+| Operation | Answers |
+| --- | --- |
+| `GET /orgs/{org}/issue-types` | Active members: every type, disabled ones too, in creation order, unpaginated (captured: admin and bravo). 404 for anyone else (captured: charlie) or a token without `read:org`, `write:org` or `admin:org` (believed); 401 anonymously (captured) |
+| `POST /orgs/{org}/issue-types` | Owners: 200 with the type (captured), with a strong ETag and private caching, as a create's 201. 404 for a member who isn't an owner (captured: bravo); 422 "Invalid request.\n\nInvalid input: object is missing required key: is_enabled." for a body without it (captured; GitHub's schema wording, not the "wasn't supplied" of older writes). A name taken or refused is 501 (GitHub's 422 wasn't recorded) |
+| `PUT /orgs/{org}/issue-types/{id}` | Owners: the name and enabled state, and the description and colour when sent (a null description removes it, a null colour keeps the type's; believed). 200 with the type (captured), 404 for no such type |
+| `DELETE /orgs/{org}/issue-types/{id}` | Owners: 204, then 404 for the same ID (captured) |
+| `GET /repos/{o}/{r}/issue-types` | The owner's enabled types to a signed-in viewer who can read the repository (captured: admin); 404 anonymously, even on a public repository (captured), and where the repository is hidden; `[]` for a user's repository (believed) |
+| `GET /user/issue-types` | 403 "Must have admin rights to Repository." to every user (captured: admin and bravo), 401 anonymously and the integration 403 to an App (believed) |
+
+`X-Accepted-OAuth-Scopes` is `admin:org, read:org, write:org` on the organisation's list (200s and 404 alike), `admin:org` on the writes, `repo` on the repository's list and `read:user, user` on the viewer's (captured). An installation token needs `issue_types` read or write for the organisation's (believed: GitHub's App permissions page); the writes are "not implemented" for a bot, as other organisation writes (`botWrites`). The repository's list needs only `metadata`. `TestIssueTypeWritesReadBackAcrossAPIs` sends every write over both APIs and compares the organisation's and a repository's types after each.
+
 ## Follows, keys and social accounts
 
 Card 068's 14 reads (`service_social.go`), served from `user_followed`, `ssh_key_added`, `social_account_added` and their removals ([domain model](domain.md#actor)). `org-users` captured them for every persona in both versions, but every persona follows no one and has no keys or social accounts, so only the empty lists, the 404 checks and the scope 404s are observed. Every non-empty body is believed from GitHub's description, until `org-writes.sh` follows and card 080's capture adds a key and a social account.

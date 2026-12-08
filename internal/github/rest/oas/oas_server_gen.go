@@ -500,6 +500,32 @@ type Handler interface {
 	//
 	// POST /orgs/{org}/invitations
 	OrgsCreateInvitation(ctx context.Context, req OptOrgsCreateInvitationReq, params OrgsCreateInvitationParams) (OrgsCreateInvitationRes, error)
+	// OrgsCreateIssueType implements orgs/create-issue-type operation.
+	//
+	// Create a new issue type for an organization.
+	//
+	// You can find out more about issue types in [Managing issue types in an organization].
+	//
+	// To use this endpoint, the authenticated user must be an administrator for the organization. OAuth
+	// app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+	//
+	// [Managing issue types in an organization]: https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization
+	//
+	// POST /orgs/{org}/issue-types
+	OrgsCreateIssueType(ctx context.Context, req *IssueTypeRequest, params OrgsCreateIssueTypeParams) (OrgsCreateIssueTypeRes, error)
+	// OrgsDeleteIssueType implements orgs/delete-issue-type operation.
+	//
+	// Deletes an issue type for an organization.
+	//
+	// You can find out more about issue types in [Managing issue types in an organization].
+	//
+	// To use this endpoint, the authenticated user must be an administrator for the organization. OAuth
+	// app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+	//
+	// [Managing issue types in an organization]: https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization
+	//
+	// DELETE /orgs/{org}/issue-types/{issue_type_id}
+	OrgsDeleteIssueType(ctx context.Context, params OrgsDeleteIssueTypeParams) (OrgsDeleteIssueTypeRes, error)
 	// OrgsGet implements orgs/get operation.
 	//
 	// Gets information about an organization.
@@ -628,6 +654,13 @@ type Handler interface {
 	//
 	// GET /orgs/{org}/invitations/{invitation_id}/teams
 	OrgsListInvitationTeams(ctx context.Context, params OrgsListInvitationTeamsParams) (OrgsListInvitationTeamsRes, error)
+	// OrgsListIssueTypes implements orgs/list-issue-types operation.
+	//
+	// Lists all issue types for an organization. OAuth app tokens and personal access tokens (classic)
+	// need the read:org scope to use this endpoint.
+	//
+	// GET /orgs/{org}/issue-types
+	OrgsListIssueTypes(ctx context.Context, params OrgsListIssueTypesParams) (OrgsListIssueTypesRes, error)
 	// OrgsListMembers implements orgs/list-members operation.
 	//
 	// List all users who are members of an organization. If the authenticated user is also a member of
@@ -787,6 +820,19 @@ type Handler interface {
 	//
 	// PATCH /orgs/{org}
 	OrgsUpdate(ctx context.Context, req OptOrgsUpdateReq, params OrgsUpdateParams) (OrgsUpdateRes, error)
+	// OrgsUpdateIssueType implements orgs/update-issue-type operation.
+	//
+	// Updates an issue type for an organization.
+	//
+	// You can find out more about issue types in [Managing issue types in an organization].
+	//
+	// To use this endpoint, the authenticated user must be an administrator for the organization. OAuth
+	// app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+	//
+	// [Managing issue types in an organization]: https://docs.github.com/issues/tracking-your-work-with-issues/configuring-issues/managing-issue-types-in-an-organization
+	//
+	// PUT /orgs/{org}/issue-types/{issue_type_id}
+	OrgsUpdateIssueType(ctx context.Context, req *IssueTypeRequest, params OrgsUpdateIssueTypeParams) (OrgsUpdateIssueTypeRes, error)
 	// OrgsUpdateMembershipForAuthenticatedUser implements orgs/update-membership-for-authenticated-user operation.
 	//
 	// Converts the authenticated user to an active member of the organization, if that user has a pending
@@ -1358,6 +1404,14 @@ type Handler interface {
 	//
 	// GET /user/repository_invitations
 	ReposListInvitationsForAuthenticatedUser(ctx context.Context, params ReposListInvitationsForAuthenticatedUserParams) (ReposListInvitationsForAuthenticatedUserRes, error)
+	// ReposListIssueTypes implements repos/list-issue-types operation.
+	//
+	// Lists enabled issue types inherited from the repository owner. OAuth app tokens and personal access
+	// tokens (classic) need the `repo` scope to use this endpoint. Fine-grained access tokens require the
+	// "Metadata" repository permission (read).
+	//
+	// GET /repos/{owner}/{repo}/issue-types
+	ReposListIssueTypes(ctx context.Context, params ReposListIssueTypesParams) (ReposListIssueTypesRes, error)
 	// ReposListTeams implements repos/list-teams operation.
 	//
 	// Lists the teams that have access to the specified repository and that are also visible to the
@@ -1998,6 +2052,13 @@ type Handler interface {
 	//
 	// GET /users/{username}/following
 	UsersListFollowingForUser(ctx context.Context, params UsersListFollowingForUserParams) (*UsersListFollowingForUserOKHeaders, error)
+	// UsersListIssueTypesForAuthenticatedUser implements users/list-issue-types-for-authenticated-user operation.
+	//
+	// Lists all issue types for the authenticated user. OAuth app tokens and personal access tokens
+	// (classic) need the `read:user` scope to use this endpoint.
+	//
+	// GET /user/issue-types
+	UsersListIssueTypesForAuthenticatedUser(ctx context.Context) (UsersListIssueTypesForAuthenticatedUserRes, error)
 	// UsersListPublicEmailsForAuthenticatedUser implements users/list-public-emails-for-authenticated-user operation.
 	//
 	// Lists your publicly visible email address, which you can set with the

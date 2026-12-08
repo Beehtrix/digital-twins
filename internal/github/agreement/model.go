@@ -231,6 +231,9 @@ const (
 	unauthenticated outcome = "unauthenticated" // REST 401
 	refused         outcome = "refused"         // GraphQL 403 for a caller with no token
 	scopeRefused    outcome = "scopes"          // GraphQL INSUFFICIENT_SCOPES, before anything runs
+	// notImplemented is GraphQL's NOT_IMPLEMENTED: never equal to a REST
+	// outcome, so only a declared difference can reconcile it (card 090).
+	notImplemented outcome = "not implemented"
 )
 
 // result is what one API says about one subject for one viewer.
@@ -283,6 +286,8 @@ func gqlOutcome(t *testing.T, r gqlResponse) outcome {
 		return forbidden
 	case "INSUFFICIENT_SCOPES":
 		return scopeRefused
+	case "NOT_IMPLEMENTED":
+		return notImplemented
 	}
 	t.Fatalf("GraphQL error %q, which no agreement can be reached about: %s\nquery: %s", first, r.raw, r.query)
 	return ""
