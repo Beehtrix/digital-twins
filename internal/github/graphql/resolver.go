@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"html"
 	"slices"
 	"strings"
 
@@ -372,11 +371,11 @@ func (organizationResolver) DescriptionHTML(ctx context.Context, obj *model.Orga
 	if d == nil {
 		return nil, nil //nolint:nilnil // no description: null, without an error
 	}
-	if *d == "" || strings.ContainsAny(*d, "@#:/<>&") || strings.Contains(*d, "www.") {
-		return nil, notImplementedArg("Organization.descriptionHTML (a description with mentions, links, references, emoji or markup, or an empty one)")
+	text, err := plainDescription("Organization.descriptionHTML", *d)
+	if err != nil {
+		return nil, err
 	}
-	out := "<div>" + html.EscapeString(*d) + "</div>"
-	return &out, nil
+	return new("<div>" + text + "</div>"), nil
 }
 
 // Repository finds one of the organisation's repositories by name, as

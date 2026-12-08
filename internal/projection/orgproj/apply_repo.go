@@ -114,12 +114,16 @@ func applyRepoVisibilityChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Even
 	return execOne(ctx, tx, `UPDATE repos SET visibility = ? WHERE full_name_key = ?`, string(p.Visibility), key(p.Repo))
 }
 
-func applyRepoArchived(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoArchived) error {
-	return execOne(ctx, tx, `UPDATE repos SET archived = 1 WHERE full_name_key = ?`, key(p.Repo))
+// applyRepoArchived records when, GraphQL's archivedAt (believed: the time
+// of the archiving, and null again once unarchived, from the field's
+// description; not recorded).
+func applyRepoArchived(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoArchived) error {
+	return execOne(ctx, tx, `UPDATE repos SET archived = 1, archived_at = ? WHERE full_name_key = ?`,
+		projection.FormatTime(ev.At), key(p.Repo))
 }
 
 func applyRepoUnarchived(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoUnarchived) error {
-	return execOne(ctx, tx, `UPDATE repos SET archived = 0 WHERE full_name_key = ?`, key(p.Repo))
+	return execOne(ctx, tx, `UPDATE repos SET archived = 0, archived_at = NULL WHERE full_name_key = ?`, key(p.Repo))
 }
 
 // applyRepoForked copies what a fork starts with from its source: visibility

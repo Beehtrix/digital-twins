@@ -124,6 +124,8 @@ func reposTable() []string {
 		default_branch TEXT NOT NULL,
 		is_empty INTEGER NOT NULL,
 		archived INTEGER NOT NULL DEFAULT 0,
+		-- when it was last archived, NULL while it isn't (card 082)
+		archived_at TEXT,
 		disabled INTEGER NOT NULL DEFAULT 0,
 		fork INTEGER NOT NULL DEFAULT 0,
 		parent_id INTEGER REFERENCES repos (id) ON DELETE NO ACTION,

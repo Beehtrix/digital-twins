@@ -238,6 +238,23 @@ var repoCols = []column{
 	{name: "size", rest: "size", gql: "diskUsage"},
 	// A repository's topics in order (card 074): at most 20, so one page.
 	{name: "topics", rest: "topics", gql: "topics:repositoryTopics(first: 20).nodes.topic.name"},
+	// Card 082: archivedAt is set exactly while REST's archived is true, and
+	// the projects page hangs off the repository's own.
+	{name: "archived_at", rest: "archived", gql: "archivedAt", gqlMap: func(v any) any { return v != nil }},
+	{name: "projects_url", rest: "html_url", gql: "projectsUrl", restMap: suffixed("/projects")},
+	{name: "projects_path", rest: "html_url", gql: "projectsResourcePath",
+		restMap: func(v any, p bool) (any, bool) { return webPath(suffixed("/projects")(v, p)) }},
+}
+
+// suffixed appends a path to a REST URL.
+func suffixed(path string) func(v any, present bool) (any, bool) {
+	return func(v any, present bool) (any, bool) {
+		s, ok := v.(string)
+		if !present || !ok {
+			return v, present
+		}
+		return s + path, true
+	}
 }
 
 // repoDetailCols are repoCols plus what only a repository's own page has.

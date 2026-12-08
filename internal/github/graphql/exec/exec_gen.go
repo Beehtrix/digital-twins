@@ -10307,13 +10307,27 @@ type QueryResolver interface {
 	Viewer(ctx context.Context) (*model.User, error)
 }
 type RepositoryResolver interface {
+	AssignableUsers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, query *string) (*model.UserConnection, error)
+
 	Collaborators(ctx context.Context, obj *model.Repository, affiliation *model.CollaboratorAffiliation, after *string, before *string, first *int, last *int, login *string, query *string) (*model.RepositoryCollaboratorConnection, error)
+
+	ContactLinks(ctx context.Context, obj *model.Repository) ([]*model.RepositoryContactLink, error)
+
+	DescriptionHTML(ctx context.Context, obj *model.Repository) (string, error)
 
 	ForkCount(ctx context.Context, obj *model.Repository) (int, error)
 
 	Forks(ctx context.Context, obj *model.Repository, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error)
 
+	FundingLinks(ctx context.Context, obj *model.Repository) ([]*model.FundingLink, error)
+
+	IsBlankIssuesEnabled(ctx context.Context, obj *model.Repository) (bool, error)
+
+	IsSecurityPolicyEnabled(ctx context.Context, obj *model.Repository) (*bool, error)
+
 	Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error)
+
+	MentionableUsers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, query *string) (*model.UserConnection, error)
 
 	Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error)
 
@@ -10325,13 +10339,23 @@ type RepositoryResolver interface {
 
 	RepositoryTopics(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.RepositoryTopicConnection, error)
 
+	SecurityPolicyURL(ctx context.Context, obj *model.Repository) (*string, error)
+	ShortDescriptionHTML(ctx context.Context, obj *model.Repository, limit *int) (string, error)
+
 	StargazerCount(ctx context.Context, obj *model.Repository) (int, error)
 	Stargazers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.StarOrder) (*model.StargazerConnection, error)
 
+	SuggestedActors(ctx context.Context, obj *model.Repository, after *string, before *string, capabilities []model.RepositorySuggestedActorFilter, first *int, last *int, loginNames *string, query *string) (*model.ActorConnection, error)
+
+	ViewerCanCreateIssues(ctx context.Context, obj *model.Repository) (bool, error)
+
 	ViewerCanSubscribe(ctx context.Context, obj *model.Repository) (bool, error)
 
+	ViewerDefaultCommitEmail(ctx context.Context, obj *model.Repository) (*string, error)
+	ViewerDefaultMergeMethod(ctx context.Context, obj *model.Repository) (model.PullRequestMergeMethod, error)
 	ViewerHasStarred(ctx context.Context, obj *model.Repository) (bool, error)
 
+	ViewerPossibleCommitEmails(ctx context.Context, obj *model.Repository) ([]string, error)
 	ViewerSubscription(ctx context.Context, obj *model.Repository) (*model.SubscriptionState, error)
 
 	Watchers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
@@ -316075,7 +316099,8 @@ func (ec *executionContext) _Repository_assignableUsers(ctx context.Context, fie
 			return ec.fieldContext_Repository_assignableUsers(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.AssignableUsers, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().AssignableUsers(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["query"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserConnection) graphql.Marshaler {
@@ -316089,8 +316114,8 @@ func (ec *executionContext) fieldContext_Repository_assignableUsers(ctx context.
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserConnection(ctx, field)
 		},
@@ -316346,7 +316371,7 @@ func (ec *executionContext) _Repository_contactLinks(ctx context.Context, field 
 			return ec.fieldContext_Repository_contactLinks(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ContactLinks, nil
+			return ec.Resolvers.Repository().ContactLinks(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.RepositoryContactLink) graphql.Marshaler {
@@ -316360,8 +316385,8 @@ func (ec *executionContext) fieldContext_Repository_contactLinks(_ context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_RepositoryContactLink(ctx, field)
 		},
@@ -316663,7 +316688,7 @@ func (ec *executionContext) _Repository_descriptionHTML(ctx context.Context, fie
 			return ec.fieldContext_Repository_descriptionHTML(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.DescriptionHTML, nil
+			return ec.Resolvers.Repository().DescriptionHTML(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
@@ -316674,7 +316699,7 @@ func (ec *executionContext) _Repository_descriptionHTML(ctx context.Context, fie
 	)
 }
 func (ec *executionContext) fieldContext_Repository_descriptionHTML(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "HTML")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "HTML")
 }
 
 func (ec *executionContext) _Repository_discussion(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -317080,7 +317105,7 @@ func (ec *executionContext) _Repository_fundingLinks(ctx context.Context, field 
 			return ec.fieldContext_Repository_fundingLinks(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.FundingLinks, nil
+			return ec.Resolvers.Repository().FundingLinks(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.FundingLink) graphql.Marshaler {
@@ -317094,8 +317119,8 @@ func (ec *executionContext) fieldContext_Repository_fundingLinks(_ context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_FundingLink(ctx, field)
 		},
@@ -317374,7 +317399,7 @@ func (ec *executionContext) _Repository_isBlankIssuesEnabled(ctx context.Context
 			return ec.fieldContext_Repository_isBlankIssuesEnabled(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IsBlankIssuesEnabled, nil
+			return ec.Resolvers.Repository().IsBlankIssuesEnabled(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -317385,7 +317410,7 @@ func (ec *executionContext) _Repository_isBlankIssuesEnabled(ctx context.Context
 	)
 }
 func (ec *executionContext) fieldContext_Repository_isBlankIssuesEnabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _Repository_isDisabled(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -317558,7 +317583,7 @@ func (ec *executionContext) _Repository_isSecurityPolicyEnabled(ctx context.Cont
 			return ec.fieldContext_Repository_isSecurityPolicyEnabled(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IsSecurityPolicyEnabled, nil
+			return ec.Resolvers.Repository().IsSecurityPolicyEnabled(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *bool) graphql.Marshaler {
@@ -317569,7 +317594,7 @@ func (ec *executionContext) _Repository_isSecurityPolicyEnabled(ctx context.Cont
 	)
 }
 func (ec *executionContext) fieldContext_Repository_isSecurityPolicyEnabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _Repository_isTemplate(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -318157,7 +318182,8 @@ func (ec *executionContext) _Repository_mentionableUsers(ctx context.Context, fi
 			return ec.fieldContext_Repository_mentionableUsers(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.MentionableUsers, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().MentionableUsers(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["query"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserConnection) graphql.Marshaler {
@@ -318171,8 +318197,8 @@ func (ec *executionContext) fieldContext_Repository_mentionableUsers(ctx context
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserConnection(ctx, field)
 		},
@@ -319844,7 +319870,7 @@ func (ec *executionContext) _Repository_securityPolicyUrl(ctx context.Context, f
 			return ec.fieldContext_Repository_securityPolicyUrl(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.SecurityPolicyURL, nil
+			return ec.Resolvers.Repository().SecurityPolicyURL(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -319855,7 +319881,7 @@ func (ec *executionContext) _Repository_securityPolicyUrl(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_Repository_securityPolicyUrl(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "URI")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "URI")
 }
 
 func (ec *executionContext) _Repository_shortDescriptionHTML(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -319867,7 +319893,8 @@ func (ec *executionContext) _Repository_shortDescriptionHTML(ctx context.Context
 			return ec.fieldContext_Repository_shortDescriptionHTML(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ShortDescriptionHTML, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().ShortDescriptionHTML(ctx, obj, fc.Args["limit"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
@@ -319881,8 +319908,8 @@ func (ec *executionContext) fieldContext_Repository_shortDescriptionHTML(ctx con
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type HTML does not have child fields")
 		},
@@ -320135,7 +320162,8 @@ func (ec *executionContext) _Repository_suggestedActors(ctx context.Context, fie
 			return ec.fieldContext_Repository_suggestedActors(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.SuggestedActors, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().SuggestedActors(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["capabilities"].([]model.RepositorySuggestedActorFilter), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["loginNames"].(*string), fc.Args["query"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ActorConnection) graphql.Marshaler {
@@ -320149,8 +320177,8 @@ func (ec *executionContext) fieldContext_Repository_suggestedActors(ctx context.
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ActorConnection(ctx, field)
 		},
@@ -320325,7 +320353,7 @@ func (ec *executionContext) _Repository_viewerCanCreateIssues(ctx context.Contex
 			return ec.fieldContext_Repository_viewerCanCreateIssues(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanCreateIssues, nil
+			return ec.Resolvers.Repository().ViewerCanCreateIssues(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -320336,7 +320364,7 @@ func (ec *executionContext) _Repository_viewerCanCreateIssues(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_Repository_viewerCanCreateIssues(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _Repository_viewerCanCreateProjects(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -320472,7 +320500,7 @@ func (ec *executionContext) _Repository_viewerDefaultCommitEmail(ctx context.Con
 			return ec.fieldContext_Repository_viewerDefaultCommitEmail(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerDefaultCommitEmail, nil
+			return ec.Resolvers.Repository().ViewerDefaultCommitEmail(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -320483,7 +320511,7 @@ func (ec *executionContext) _Repository_viewerDefaultCommitEmail(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_Repository_viewerDefaultCommitEmail(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "String")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "String")
 }
 
 func (ec *executionContext) _Repository_viewerDefaultMergeMethod(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -320495,7 +320523,7 @@ func (ec *executionContext) _Repository_viewerDefaultMergeMethod(ctx context.Con
 			return ec.fieldContext_Repository_viewerDefaultMergeMethod(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerDefaultMergeMethod, nil
+			return ec.Resolvers.Repository().ViewerDefaultMergeMethod(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v model.PullRequestMergeMethod) graphql.Marshaler {
@@ -320506,7 +320534,7 @@ func (ec *executionContext) _Repository_viewerDefaultMergeMethod(ctx context.Con
 	)
 }
 func (ec *executionContext) fieldContext_Repository_viewerDefaultMergeMethod(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "PullRequestMergeMethod")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "PullRequestMergeMethod")
 }
 
 func (ec *executionContext) _Repository_viewerHasStarred(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -320564,7 +320592,7 @@ func (ec *executionContext) _Repository_viewerPossibleCommitEmails(ctx context.C
 			return ec.fieldContext_Repository_viewerPossibleCommitEmails(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerPossibleCommitEmails, nil
+			return ec.Resolvers.Repository().ViewerPossibleCommitEmails(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
@@ -320575,7 +320603,7 @@ func (ec *executionContext) _Repository_viewerPossibleCommitEmails(ctx context.C
 	)
 }
 func (ec *executionContext) fieldContext_Repository_viewerPossibleCommitEmails(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "String")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "String")
 }
 
 func (ec *executionContext) _Repository_viewerSubscription(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -454280,10 +454308,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "assignableUsers":
-			out.Values[i] = ec._Repository_assignableUsers(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_assignableUsers(ctx, field, obj)
+				})
 		case "autoMergeAllowed":
 			out.Values[i] = ec._Repository_autoMergeAllowed(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454316,10 +454345,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "contactLinks":
-			out.Values[i] = ec._Repository_contactLinks(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_contactLinks(ctx, field, obj)
+				})
 		case "contributingGuidelines":
 			out.Values[i] = ec._Repository_contributingGuidelines(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -454366,10 +454396,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "descriptionHTML":
-			out.Values[i] = ec._Repository_descriptionHTML(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_descriptionHTML(ctx, field, obj)
+				})
 		case "discussion":
 			out.Values[i] = ec._Repository_discussion(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -454428,10 +454459,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "fundingLinks":
-			out.Values[i] = ec._Repository_fundingLinks(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_fundingLinks(ctx, field, obj)
+				})
 		case "hasDiscussionsEnabled":
 			out.Values[i] = ec._Repository_hasDiscussionsEnabled(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454488,10 +454520,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isBlankIssuesEnabled":
-			out.Values[i] = ec._Repository_isBlankIssuesEnabled(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_isBlankIssuesEnabled(ctx, field, obj)
+				})
 		case "isDisabled":
 			out.Values[i] = ec._Repository_isDisabled(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454528,10 +454561,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isSecurityPolicyEnabled":
-			out.Values[i] = ec._Repository_isSecurityPolicyEnabled(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_isSecurityPolicyEnabled(ctx, field, obj)
+				})
 		case "isTemplate":
 			out.Values[i] = ec._Repository_isTemplate(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454614,10 +454648,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "mentionableUsers":
-			out.Values[i] = ec._Repository_mentionableUsers(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_mentionableUsers(ctx, field, obj)
+				})
 		case "mergeCommitAllowed":
 			out.Values[i] = ec._Repository_mergeCommitAllowed(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454854,15 +454889,17 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "securityPolicyUrl":
-			out.Values[i] = ec._Repository_securityPolicyUrl(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_securityPolicyUrl(ctx, field, obj)
+				})
 		case "shortDescriptionHTML":
-			out.Values[i] = ec._Repository_shortDescriptionHTML(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_shortDescriptionHTML(ctx, field, obj)
+				})
 		case "squashMergeAllowed":
 			out.Values[i] = ec._Repository_squashMergeAllowed(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454906,10 +454943,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "suggestedActors":
-			out.Values[i] = ec._Repository_suggestedActors(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_suggestedActors(ctx, field, obj)
+				})
 		case "tempCloneToken":
 			out.Values[i] = ec._Repository_tempCloneToken(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -454941,10 +454979,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanCreateIssues":
-			out.Values[i] = ec._Repository_viewerCanCreateIssues(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_viewerCanCreateIssues(ctx, field, obj)
+				})
 		case "viewerCanCreateProjects":
 			out.Values[i] = ec._Repository_viewerCanCreateProjects(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454972,15 +455011,17 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerDefaultCommitEmail":
-			out.Values[i] = ec._Repository_viewerDefaultCommitEmail(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_viewerDefaultCommitEmail(ctx, field, obj)
+				})
 		case "viewerDefaultMergeMethod":
-			out.Values[i] = ec._Repository_viewerDefaultMergeMethod(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_viewerDefaultMergeMethod(ctx, field, obj)
+				})
 		case "viewerHasStarred":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -454993,10 +455034,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerPossibleCommitEmails":
-			out.Values[i] = ec._Repository_viewerPossibleCommitEmails(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_viewerPossibleCommitEmails(ctx, field, obj)
+				})
 		case "viewerSubscription":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, false,

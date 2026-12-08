@@ -183,7 +183,7 @@ func TestRepositoryFields(t *testing.T) {
 func TestFieldsOutsideTheDomainAreNotImplemented(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
-	r := f.ask("owen", `{ repository(owner: "acme", name: "api") { name isLocked issues(first: 1) { totalCount } } }`)
+	r := f.ask("owen", `{ repository(owner: "acme", name: "api") { name primaryLanguage { name } issues(first: 1) { totalCount } } }`)
 	if len(r.Errors) != 2 || r.Errors[0]["type"] != "NOT_IMPLEMENTED" || r.Errors[1]["type"] != "NOT_IMPLEMENTED" {
 		t.Errorf("%s", r.Raw)
 	}

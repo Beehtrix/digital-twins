@@ -74,7 +74,10 @@ func orgSafe() []string {
 }
 
 // repoSafe are the event types known not to change the repository constants
-// (language, pages, mirror): none of them publishes pages.
+// (language, pages, mirror, and GraphQL's in convert.go's repoConstants:
+// lock, mirror, social preview, sponsorships, issue creation policy and
+// issue fields, card 082): none of them publishes pages, locks or mirrors a
+// repository, or sets the rest.
 // repo_topics_replaced sets topics, which are modelled (card 074), not a
 // constant. repo_forked changes forks_count, and a star or a subscription
 // the star and subscriber counts, which are modelled, not constants;

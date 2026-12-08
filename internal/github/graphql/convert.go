@@ -1,6 +1,8 @@
 package graphql
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strconv"
 	"strings"
@@ -250,5 +252,73 @@ func repoModel(r orgproj.Repo, viewer orgproj.Viewer) (*model.Repository, error)
 		}
 		m.ViewerPermission = &p
 	}
+	repoRest(m, r)
 	return m, nil
+}
+
+// repoRest sets card 082's fields that need no read beyond the repository:
+// derived from it, or documented constants (repoConstants).
+func repoRest(m *model.Repository, r orgproj.Repo) {
+	if r.ArchivedAt != nil {
+		m.ArchivedAt = new(timestamp(*r.ArchivedAt))
+	}
+	m.IsInOrganization, m.HasVulnerabilityAlertsEnabled = r.InOrganization, r.VulnerabilityAlerts
+	m.ProjectsURL, m.ProjectsResourcePath = webURL+r.FullName()+"/projects", "/"+r.FullName()+"/projects"
+	m.OpenGraphImageURL = openGraphImageURL(r)
+	m.IsUserConfigurationRepository = isUserConfigurationRepository(r)
+	c := repoConstants(r)
+	m.UsesCustomOpenGraphImage, m.HasSponsorshipsEnabled = c.customOpenGraphImage, c.sponsorships
+	m.IsLocked, m.LockReason, m.IsMirror, m.MirrorURL = c.locked, c.lockReason, c.mirror, c.mirrorURL
+	m.IssueCreationPolicy, m.ViewerCanSeeIssueFields = &c.issueCreationPolicy, c.viewerCanSeeIssueFields
+}
+
+// repoConstantValues are a repository's documented constants (card 082):
+// each is the true value for every repository the model can produce,
+// because no event can change it. REST's TestConstantsNameTheirLimit lists
+// the events reviewed against them (its repository group), and
+// TestNoRepositoryFieldCause names the settings that would change them.
+type repoConstantValues struct {
+	// customOpenGraphImage: no event uploads a social preview.
+	customOpenGraphImage bool
+	// sponsorships is the repository's "Sponsorships" setting, which no
+	// event turns on (and which shows a button only with a FUNDING.yml).
+	sponsorships bool
+	// locked and lockReason: GitHub locks a repository for billing, a
+	// migration, a move, a rename or a transfer, none of which the twin
+	// models.
+	locked     bool
+	lockReason *model.RepositoryLockReason
+	// mirror and mirrorURL: the twin makes no mirrors (REST's mirror_url
+	// is null too).
+	mirror    bool
+	mirrorURL *string
+	// issueCreationPolicy is ALL: no event sets the newer
+	// collaborators-only policy (believed: ALL is GitHub's default, as
+	// pull_request_creation_policy's all; issues aren't modelled).
+	issueCreationPolicy model.IssueCreationPolicy
+	// viewerCanSeeIssueFields is false: the twin models no issue fields
+	// (Repository.issueFields is later), so no viewer has any to see.
+	viewerCanSeeIssueFields bool
+}
+
+func repoConstants(orgproj.Repo) repoConstantValues {
+	return repoConstantValues{issueCreationPolicy: model.IssueCreationPolicyAll}
+}
+
+// isUserConfigurationRepository is a user's profile repository, the one
+// named for its owner (believed, from GitHub's docs on profile READMEs; an
+// organisation's profile lives in its .github repository, which the field's
+// name doesn't cover).
+func isUserConfigurationRepository(r orgproj.Repo) bool {
+	return r.Owner.Kind == orgproj.KindUser && strings.EqualFold(r.Name, r.Owner.Login)
+}
+
+// openGraphImageURL is the image GitHub's Open Graph data shows for a
+// repository without a custom one: opengraph.githubassets.com/<hash>/<owner>/<name>
+// (believed: GitHub's form, from its pages' og:image; its hash is a cache
+// key the twin can't know, so the twin's is derived from the repository's
+// ID alone, stable across reads and runs).
+func openGraphImageURL(r orgproj.Repo) string {
+	sum := sha256.Sum256([]byte("open_graph_image\x00" + strconv.FormatInt(r.ID, 10)))
+	return "https://opengraph.githubassets.com/" + hex.EncodeToString(sum[:]) + "/" + r.FullName()
 }

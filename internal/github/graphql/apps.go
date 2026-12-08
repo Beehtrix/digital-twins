@@ -47,6 +47,12 @@ func fieldPermissions(coord string) auth.Permissions {
 	case "Organization.membersWithRole", "Organization.pendingMembers", "Organization.teams", "Organization.team",
 		"Organization.memberStatuses": // card 080: its members' statuses, as membersWithRole
 		return needMembers
+	// Card 082: who can be assigned or mentioned, as REST's
+	// issues/list-assignees accepts (believed: GitHub's docs give it issues
+	// or pull requests read). The rest of the repository's fields need
+	// only metadata; viewerCanCreateIssues reads the token's issues itself.
+	case "Repository.assignableUsers", "Repository.mentionableUsers", "Repository.suggestedActors":
+		return needIssuesOrPulls
 	}
 	return nil
 }

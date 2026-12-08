@@ -361,7 +361,7 @@ func (r *Reader) TeamMembers(ctx context.Context, t Team, q TeamMemberQuery) (pr
 	}
 	spec := projection.Spec[TeamMember]{
 		Select: accountColumns + `, ` + teamRole + `, NOT ` + immediate, SelectArgs: []any{t.ID, t.ID, t.ID},
-		From: `FROM actors a`, Where: conds, Args: args, ID: accountID, Descending: q.Descending, Page: q.Page,
+		From: fromActors, Where: conds, Args: args, ID: accountID, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (TeamMember, error) {
 			var role string
 			var inherited int

@@ -90,6 +90,20 @@ type Repo struct {
 	Security *SecurityAndAnalysis
 	// Topics are its topics, in the order they were given (card 074).
 	Topics []RepoTopic
+
+	// ArchivedAt is when it was archived, nil while it isn't (card 082).
+	ArchivedAt *time.Time
+	// InOrganization is GraphQL's isInOrganization: owned by an
+	// organisation, or a private fork of an organisation's repository (the
+	// field's description; believed: the fork's own parent, not its
+	// network's root).
+	InOrganization bool
+	// VulnerabilityAlerts is whether Dependabot alerts are on: an
+	// organisation's repository takes its organisation's
+	// dependabot_alerts_enabled_for_new_repositories, read as it is now, as
+	// SecurityAndAnalysis does, and a user's repository has them off
+	// (believed: GitHub's default; not recorded). Every reader sees it.
+	VulnerabilityAlerts bool
 }
 
 // SecurityAndAnalysis is REST's security_and_analysis: which security
@@ -198,6 +212,9 @@ const (
 	accountID = "a.id"
 	// fromMemberUsers joins each membership to its user's account.
 	fromMemberUsers = `FROM memberships m JOIN actors a ON a.id = m.user_id`
+	// fromActors is a listing of accounts a, and isUser keeps the users.
+	fromActors = `FROM actors a`
+	isUser     = `a.kind = 'User'`
 )
 
 // Reader reads the organisation domain from a projection. Every read goes
@@ -219,10 +236,19 @@ const (
 		r.created_at, r.updated_at, r.pushed_at, r.open_issues,
 		COALESCE(rp.permission, 'read'),
 		r.settings, (SELECT settings FROM orgs WHERE actor_id = r.owner_id), r.size,
-		(SELECT COUNT(*) - 1 FROM repos n WHERE n.network_id = r.network_id), ` + repoTopicsColumn
+		(SELECT COUNT(*) - 1 FROM repos n WHERE n.network_id = r.network_id), ` + repoTopicsColumn + `,
+		r.archived_at, ` + inOrganization
 	repoFrom    = ` FROM repos r JOIN actors o ON o.id = r.owner_id` + ViewerJoin
 	repoVisible = RepoVisible
 )
+
+// inOrganization is GraphQL's isInOrganization for a repository r owned by
+// o (Repo.InOrganization). It looks at the parent's owner only, keyed off
+// the row the viewer may already see, and says nothing of the parent but
+// whether an organisation owns it.
+const inOrganization = `(o.kind = 'Organization' OR (r.fork = 1 AND r.visibility = 'private' AND EXISTS (
+			SELECT 1 FROM repos pr JOIN actors po ON po.id = pr.owner_id
+			WHERE pr.id = r.parent_id AND po.kind = 'Organization')))`
 
 // wikiShown is whether a repository r shows a wiki: as asked (has_wiki),
 // except that a private repository of an organisation on GitHub Free has
@@ -304,17 +330,17 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 	var (
 		r                                                 Repo
 		vis, perm, created, updated                       string
-		desc, home, pushed, orgSettings                   sql.NullString
+		desc, home, pushed, orgSettings, archivedAt       sql.NullString
 		settings, topics                                  string
 		parent                                            sql.NullInt64
-		empty, archived, disabled, fork, tmpl             int
+		empty, archived, disabled, fork, tmpl, inOrg      int
 		issues, wiki, projects, discussions, pullRequests int
 	)
 	if err := scan(&r.ID, &r.Owner.ID, &r.Owner.Kind, &r.Owner.Login, &r.Name, &vis, &desc, &home, &r.DefaultBranch,
 		&empty, &archived, &disabled, &fork, &parent, &tmpl,
 		&issues, &wiki, &projects, &discussions, &pullRequests,
 		&created, &updated, &pushed, &r.OpenIssues, &perm,
-		&settings, &orgSettings, &r.Size, &r.NetworkCount, &topics); err != nil {
+		&settings, &orgSettings, &r.Size, &r.NetworkCount, &topics, &archivedAt, &inOrg); err != nil {
 		return Repo{}, scanErr(err)
 	}
 	if err := scanTopics(topics, &r); err != nil {
@@ -332,6 +358,7 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 		}
 	}
 	r.Settings = r.Settings.Effective(r.Visibility, org)
+	r.InOrganization, r.VulnerabilityAlerts = inOrg != 0, org != nil && org.DependabotAlertsForNewRepos
 	if r.Permission == orgdomain.Admin {
 		r.Security = new(security(org, r.Visibility))
 	}
@@ -348,14 +375,25 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 	if r.UpdatedAt, err = parseTime(updated, r.ID, "updated_at"); err != nil {
 		return Repo{}, err
 	}
-	if pushed.Valid {
-		t, err := parseTime(pushed.String, r.ID, "pushed_at")
-		if err != nil {
-			return Repo{}, err
-		}
-		r.PushedAt = &t
+	if r.PushedAt, err = optTime(pushed, r.ID, "pushed_at"); err != nil {
+		return Repo{}, err
+	}
+	if r.ArchivedAt, err = optTime(archivedAt, r.ID, "archived_at"); err != nil {
+		return Repo{}, err
 	}
 	return r, nil
+}
+
+// optTime parses a nullable time column: nil for NULL.
+func optTime(s sql.NullString, repoID int64, column string) (*time.Time, error) {
+	if !s.Valid {
+		return nil, nil //nolint:nilnil // NULL: no time, and no error
+	}
+	t, err := parseTime(s.String, repoID, column)
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
 }
 
 func parseTime(s string, repoID int64, column string) (time.Time, error) {

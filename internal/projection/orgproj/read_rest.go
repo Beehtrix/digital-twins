@@ -231,7 +231,7 @@ func (r *Reader) OutsideCollaborators(ctx context.Context, v Viewer, org string,
 		return projection.Paged[Account]{}, fmt.Errorf("%w: outside collaborators of %q", ErrForbidden, org)
 	}
 	where := []string{
-		`a.kind = 'User'`,
+		isUser,
 		`EXISTS (SELECT 1 FROM collaborations c JOIN repos r ON r.id = c.repo_id WHERE c.user_id = a.id AND r.owner_id = ?)`,
 		`NOT EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = ? AND m.user_id = a.id AND m.state = 'active')`,
 	}
@@ -239,7 +239,7 @@ func (r *Reader) OutsideCollaborators(ctx context.Context, v Viewer, org string,
 		where = append(where, c)
 	}
 	spec := projection.Spec[Account]{
-		Select: accountColumns, From: `FROM actors a`,
+		Select: accountColumns, From: fromActors,
 		Where: where,
 		Args:  []any{o.ID, o.ID}, ID: accountID, Page: page,
 		Scan: func(scan func(dest ...any) error) (Account, error) { return scanAccount(scan) },

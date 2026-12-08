@@ -1568,8 +1568,20 @@ func (UnimplementedQuery) Viewer(ctx context.Context) (*model.User, error) {
 	var zero *model.User
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedRepository) AssignableUsers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, query *string) (*model.UserConnection, error) {
+	var zero *model.UserConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedRepository) Collaborators(ctx context.Context, obj *model.Repository, affiliation *model.CollaboratorAffiliation, after *string, before *string, first *int, last *int, login *string, query *string) (*model.RepositoryCollaboratorConnection, error) {
 	var zero *model.RepositoryCollaboratorConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) ContactLinks(ctx context.Context, obj *model.Repository) ([]*model.RepositoryContactLink, error) {
+	var zero []*model.RepositoryContactLink
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) DescriptionHTML(ctx context.Context, obj *model.Repository) (string, error) {
+	var zero string
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) ForkCount(ctx context.Context, obj *model.Repository) (int, error) {
@@ -1580,8 +1592,24 @@ func (UnimplementedRepository) Forks(ctx context.Context, obj *model.Repository,
 	var zero *model.RepositoryConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedRepository) FundingLinks(ctx context.Context, obj *model.Repository) ([]*model.FundingLink, error) {
+	var zero []*model.FundingLink
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) IsBlankIssuesEnabled(ctx context.Context, obj *model.Repository) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) IsSecurityPolicyEnabled(ctx context.Context, obj *model.Repository) (*bool, error) {
+	var zero *bool
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedRepository) Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error) {
 	var zero *model.LabelConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) MentionableUsers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, query *string) (*model.UserConnection, error) {
+	var zero *model.UserConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error) {
@@ -1604,6 +1632,14 @@ func (UnimplementedRepository) RepositoryTopics(ctx context.Context, obj *model.
 	var zero *model.RepositoryTopicConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedRepository) SecurityPolicyURL(ctx context.Context, obj *model.Repository) (*string, error) {
+	var zero *string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) ShortDescriptionHTML(ctx context.Context, obj *model.Repository, limit *int) (string, error) {
+	var zero string
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedRepository) StargazerCount(ctx context.Context, obj *model.Repository) (int, error) {
 	var zero int
 	return zero, notImplemented(ctx)
@@ -1612,12 +1648,32 @@ func (UnimplementedRepository) Stargazers(ctx context.Context, obj *model.Reposi
 	var zero *model.StargazerConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedRepository) SuggestedActors(ctx context.Context, obj *model.Repository, after *string, before *string, capabilities []model.RepositorySuggestedActorFilter, first *int, last *int, loginNames *string, query *string) (*model.ActorConnection, error) {
+	var zero *model.ActorConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) ViewerCanCreateIssues(ctx context.Context, obj *model.Repository) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedRepository) ViewerCanSubscribe(ctx context.Context, obj *model.Repository) (bool, error) {
 	var zero bool
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedRepository) ViewerDefaultCommitEmail(ctx context.Context, obj *model.Repository) (*string, error) {
+	var zero *string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) ViewerDefaultMergeMethod(ctx context.Context, obj *model.Repository) (model.PullRequestMergeMethod, error) {
+	var zero model.PullRequestMergeMethod
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedRepository) ViewerHasStarred(ctx context.Context, obj *model.Repository) (bool, error) {
 	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) ViewerPossibleCommitEmails(ctx context.Context, obj *model.Repository) ([]string, error) {
+	var zero []string
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) ViewerSubscription(ctx context.Context, obj *model.Repository) (*model.SubscriptionState, error) {

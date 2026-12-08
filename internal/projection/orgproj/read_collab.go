@@ -151,7 +151,7 @@ func collaboratorConds(repoID int64, q CollaboratorQuery) ([]string, []any, erro
 			WHERE r.id = rp.repo_id AND NOT EXISTS (SELECT 1 FROM memberships m
 				WHERE m.org_id = o.id AND m.user_id = a.id AND m.state = 'active'))`
 	)
-	conds := []string{`a.kind = 'User'`}
+	conds := []string{isUser}
 	switch q.Affiliation {
 	case CollaboratorsDirect:
 		conds = append(conds, direct)

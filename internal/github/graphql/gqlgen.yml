@@ -107,6 +107,22 @@ models:
       viewerCanSubscribe: { resolver: true }
       watchers: { resolver: true }
       repositoryTopics: { resolver: true }
+      # Card 082: the lists, what reads a repository's files or the
+      # viewer's merges and addresses, and what depends on the viewer.
+      assignableUsers: { resolver: true }
+      mentionableUsers: { resolver: true }
+      suggestedActors: { resolver: true }
+      contactLinks: { resolver: true }
+      fundingLinks: { resolver: true }
+      isBlankIssuesEnabled: { resolver: true }
+      isSecurityPolicyEnabled: { resolver: true }
+      securityPolicyUrl: { resolver: true }
+      descriptionHTML: { resolver: true }
+      shortDescriptionHTML: { resolver: true }
+      viewerCanCreateIssues: { resolver: true }
+      viewerDefaultCommitEmail: { resolver: true }
+      viewerDefaultMergeMethod: { resolver: true }
+      viewerPossibleCommitEmails: { resolver: true }
   # The pull request domain (card 018). A connection, or a field that reads
   # another row (a back-pointer, a commit), is read when it is asked for: the
   # simple fields are set when the pull request is converted.
