@@ -136,6 +136,16 @@ func TestHovercard(t *testing.T) { // GET /users/{username}/hovercard
 	if got := contexts(t, f.get(erin, "/users/erin/hovercard?subject_type=repository&subject_id="+notes)); got != nil {
 		t.Errorf("someone else's repository: %v", got)
 	}
+	// The subject organisation is found however many others the user is in.
+	f.append(`{"actor":"owen","type":"org_created","payload":{"login":"beta"}}
+{"actor":"owen","type":"org_created","payload":{"login":"gamma"}}`)
+	gamma := jsonNumber(f.get(owen, "/orgs/gamma").object(t)["id"])
+	if got := contexts(t, f.get(owen, "/users/owen/hovercard?subject_type=organization&subject_id="+gamma)); !slices.Equal(got, []string{"organization: Member of @gamma"}) {
+		t.Errorf("subject gamma, owen's third organisation: %v", got)
+	}
+	if got := contexts(t, f.get(owen, "/users/bob/hovercard?subject_type=organization&subject_id="+gamma)); got != nil {
+		t.Errorf("subject gamma, which bob isn't in: %v", got)
+	}
 	for _, q := range []string{
 		"subject_type=issue&subject_id=1", "subject_type=organization", "subject_id=" + acme,
 		"subject_type=organization&subject_id=99999", "subject_type=repository&subject_id=x",

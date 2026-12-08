@@ -140,8 +140,8 @@ type OrgPublicSettings struct {
 // setting, and what GitHub derives for an owner alone.
 type OrgSettings struct {
 	orgdomain.Settings
-	// Collaborators counts the outside collaborators of its repositories
-	// (the org_counts system).
+	// Collaborators counts the distinct users with a direct grant on any of
+	// its private repositories, members included (the org_counts system).
 	Collaborators int
 	// DiskUsage is the sum of its repositories' sizes, in KB (captured
 	// 2026-12-03, org-users: 196, sandbox-a's 192 and cap-init's 4).

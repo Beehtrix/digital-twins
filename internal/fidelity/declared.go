@@ -24,6 +24,9 @@ type Declared struct {
 	Where          string
 	Kind           string
 	NotImplemented string
+	// Request is a glob on the step's request, "METHOD path?query" as the
+	// recording has it, for a cause that belongs to some operations only.
+	Request string
 }
 
 // Where globs more than one declaration uses.
@@ -55,6 +58,9 @@ func (d Declared) matches(v Divergence) bool {
 	if d.Where != "" && !glob(d.Where, v.Where) {
 		return false
 	}
+	if d.Request != "" && !glob(d.Request, v.Request) {
+		return false
+	}
 	if d.NotImplemented != "" && (v.NotImplemented == "" || !glob(d.NotImplemented, v.NotImplemented)) {
 		return false
 	}
@@ -64,7 +70,7 @@ func (d Declared) matches(v Divergence) bool {
 func (d Declared) String() string {
 	var parts []string
 	for _, kv := range [][2]string{
-		{"scenario", d.Scenario}, {"where", d.Where}, {"kind", d.Kind}, {"not implemented", d.NotImplemented},
+		{"scenario", d.Scenario}, {"request", d.Request}, {"where", d.Where}, {"kind", d.Kind}, {"not implemented", d.NotImplemented},
 	} {
 		if kv[1] != "" {
 			parts = append(parts, kv[0]+"="+kv[1])

@@ -39,9 +39,11 @@ func TestStoriesAreValidatedByTheLogsOwnRules(t *testing.T) {
 			func(w *story.World) {
 				w.User("a")
 				w.User("b")
+				w.User("c")
 				o := w.Org("acme", "a")
+				r := o.Repo("api") // a creates it: b is no admin of it
 				o.Member("b")
-				o.Repo("api").By("b").Collaborator("b", orgdomain.Write)
+				r.By("b").Collaborator("c", orgdomain.Write)
 			},
 			eventlog.ErrNotAllowed,
 		},

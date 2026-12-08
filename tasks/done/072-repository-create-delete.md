@@ -78,6 +78,11 @@ Done 2026-12-08, offline from `captures/` and the specs. The test org wasn't rea
   - Milestone 2's writes are at 39.5% (from 37.8%), with no new divergence. Milestone 3's writes are at 65.8% (from 63.2%).
   - Recomputed after rebasing onto card 067 (the numbers above are from before it): milestone 1 is REST 43 of 139 implemented, GraphQL 167 of 501 fields, 1 of 19 mutations; values 144,543 of 156,704 matched, 396 fixable, 593 nothing to fix, 0 unexplained. Not MET. The scenario figures above are unchanged, total 75.5%.
 - **Checks.** Every `mise run verify` step passes: gen, `golangci-lint fmt`, `go mod tidy`, golangci-lint (0 issues) and oxfmt. The lint and later steps were run by hand with `--allow-parallel-runners`, because a sibling worktree's golangci-lint held the lock. `go test ./...` passes apart from `TestGhCLI` and `TestGhDifferential`: the machine's `gh` is 2.106.0 rather than the pinned 2.105.0. `mise run fidelity` exits 0.
+- **Review fixes.**
+  - A member who isn't an owner and creates an organisation's repository is its admin, through a direct grant listed among its direct collaborators. Both the domain and the projection derive it from `RepoCreated`'s actor (`CreatorGrant`). Believed. Before, the creator had only the base permission: a 403 on delete, and a 500 after the append when the base was `none`.
+  - GraphQL `createRepository` needs `repo` for a repository that isn't public, as REST does (`argScopes`, believed).
+  - An empty name is `UNPROCESSABLE` in GraphQL, as REST's 422 (`orgdomain.CheckNewRepoName`, shared).
+  - `has_wiki` stores what was asked. The Free-plan private rule is derived at read time (`wikiShown`), so a visibility or plan change shows it.
 
 For later cards:
 

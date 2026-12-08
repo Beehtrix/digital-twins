@@ -151,19 +151,12 @@ func (s *service) UsersGetContextForUser(ctx context.Context, params oas.UsersGe
 		return nil, x.notImplemented("subject_type without subject_id, or subject_id without subject_type")
 	}
 	var contexts []oas.HovercardContextsItem
-	orgs, err := s.reader.UserOrgs(ctx, v, a.Login, projection.PageArgs{Size: 2})
-	if err != nil {
-		return nil, fmt.Errorf("organizations: %w", err)
-	}
-	owns, err := s.hovercardSubject(ctx, x, v, typ, id, a, &orgs)
+	orgs, owns, err := s.hovercardSubject(ctx, x, v, typ, id, a)
 	if err != nil {
 		return nil, err
 	}
-	switch {
-	case orgs.Total > 1:
-		return nil, x.notImplemented("the hovercard of a user in more than one organization")
-	case orgs.Total == 1:
-		contexts = append(contexts, oas.HovercardContextsItem{Message: "Member of @" + orgs.Items[0].Login, Octicon: "organization"})
+	for _, o := range orgs {
+		contexts = append(contexts, oas.HovercardContextsItem{Message: "Member of @" + o.Login, Octicon: "organization"})
 	}
 	if owns {
 		contexts = append(contexts, oas.HovercardContextsItem{Message: "Owns this repository", Octicon: "repo"})
@@ -177,41 +170,47 @@ func (s *service) UsersGetContextForUser(ctx context.Context, params oas.UsersGe
 	return &oas.Hovercard{Contexts: contexts}, nil
 }
 
-// hovercardSubject applies the hovercard's subject: an organisation keeps
-// only that organisation in orgs; a repository says whether the user owns it.
+// hovercardSubject applies the hovercard's subject: the organisations to
+// name ("Member of"), and whether the user owns the subject repository. An
+// organisation subject names only that organisation, looked up directly, if
+// the viewer may see the user in it. Otherwise it is the organisations the
+// viewer may see the user in, of which more than one isn't implemented.
 func (s *service) hovercardSubject(ctx context.Context, x *exchange, v orgproj.Viewer, typ, id string,
-	a orgproj.Account, orgs *projection.Paged[orgproj.Org],
-) (bool, error) {
+	a orgproj.Account,
+) ([]orgproj.Org, bool, error) {
+	owns := false
 	switch typ {
 	case "":
-		return false, nil
 	case subjectOrganization:
 		o, err := s.subjectOrg(ctx, x, v, id)
 		if err != nil {
-			return false, err
+			return nil, false, err
 		}
-		orgs.Items = keepOrg(orgs.Items, o.ID)
-		orgs.Total = len(orgs.Items)
-		return false, nil
+		m, err := s.reader.UserOrg(ctx, v, a.Login, o.Login)
+		if errors.Is(err, orgproj.ErrNotFound) {
+			return nil, false, nil
+		}
+		if err != nil {
+			return nil, false, fmt.Errorf("organization of the user: %w", err)
+		}
+		return []orgproj.Org{m}, false, nil
 	case subjectRepository:
 		r, err := s.subjectRepo(ctx, x, v, id)
 		if err != nil {
-			return false, err
+			return nil, false, err
 		}
-		return r.Owner.ID == a.ID, nil
+		owns = r.Owner.ID == a.ID
 	default:
-		return false, x.notImplemented("subject_type=" + typ)
+		return nil, false, x.notImplemented("subject_type=" + typ)
 	}
-}
-
-func keepOrg(orgs []orgproj.Org, id int64) []orgproj.Org {
-	var out []orgproj.Org
-	for _, o := range orgs {
-		if o.ID == id {
-			out = append(out, o)
-		}
+	orgs, err := s.reader.UserOrgs(ctx, v, a.Login, projection.PageArgs{Size: 2})
+	if err != nil {
+		return nil, false, fmt.Errorf("organizations: %w", err)
 	}
-	return out
+	if orgs.Total > 1 {
+		return nil, false, x.notImplemented("the hovercard of a user in more than one organization")
+	}
+	return orgs.Items, owns, nil
 }
 
 // subjectOrg is the organisation a hovercard's subject_id names.

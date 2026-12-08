@@ -102,8 +102,13 @@ func repoDeclarations() []Declared {
 		size  = "a repository's size (REST's size, GraphQL's diskUsage) and an organisation's disk_usage (the sum of its repositories') are GitHub's storage on disk in KB, packed and compressed and recomputed some time after a push (a repository with one README read 0, then 4); the twin derives them from the bytes of the repository's file versions (prproj's repo_size), so the value can't match but its type is compared (docs/rest-organisation.md)"
 		token = "a private repository's temp_clone_token is a fresh random credential on every read (admin's two reads of cap-init a second apart differ); the twin's has the same shape, derived from the viewer and the repository, so the value can't match but its type is compared (docs/rest-organisation.md)"
 	)
+	// A list item's size is a repository's only in the repository lists:
+	// elsewhere (a directory's contents) it is a file's size in bytes,
+	// which the twin must match.
+	const repoLists = "GET /orgs/*/repos*|GET /user/repos*|GET /users/*/repos*|GET /repos/*/forks*"
 	return []Declared{
-		{Cause: causeStorageSize, Reason: size, Where: "body.size|body[*].size|body*repo.size|body.parent.size|body.source.size|body.disk_usage", Kind: DivValue},
+		{Cause: causeStorageSize, Reason: size, Where: "body.size|body*repo.size|body.parent.size|body.source.size|body.disk_usage", Kind: DivValue},
+		{Cause: causeStorageSize, Reason: size, Request: repoLists, Where: "body[*].size", Kind: DivValue},
 		{Cause: causeGitHubRandom, Reason: token, Where: "body.temp_clone_token", Kind: DivValue},
 	}
 }

@@ -36,9 +36,25 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"RepositoryCollaboratorEdge.permissionSources": {scopeAdminOrg},
 		"PermissionSource.permission":                  {scopeAdminOrg},
 		// believed (card 072): what REST's create accepts
-		// (X-Accepted-OAuth-Scopes: public_repo, repo, captured).
+		// (X-Accepted-OAuth-Scopes: public_repo, repo, captured), and only
+		// repo for a repository that isn't public (argScopes).
 		"Mutation.createRepository": {"public_repo", "repo"},
 	}
+}
+
+// argScopes narrows what a field needs by its arguments, resolved against
+// the operation's variables. createRepository needs repo for a repository
+// that isn't public, as REST's create does (believed: public_repo reaches
+// public repositories only), so a public_repo token asking for a private
+// one gets the same INSUFFICIENT_SCOPES, naming repo alone.
+func argScopes(coord string, f *ast.Field, vars map[string]any, need []orgdomain.Scope) []orgdomain.Scope {
+	if coord != "Mutation.createRepository" {
+		return need
+	}
+	if input, ok := f.ArgumentMap(vars)["input"].(map[string]any); ok && input["visibility"] != "PUBLIC" {
+		return []orgdomain.Scope{"repo"}
+	}
+	return need
 }
 
 // setScopeHeaders adds GitHub's OAuth headers for a user's token. /graphql
@@ -79,8 +95,10 @@ func scopeErrors(oc *gqlgen.OperationContext, c auth.Credential) gqlerror.List {
 			case *ast.Field:
 				if s.ObjectDefinition != nil {
 					coord := s.ObjectDefinition.Name + "." + s.Name
-					if need, ok := gated[coord]; ok && !granted(c.Scopes, need) {
-						errs = append(errs, insufficientScopes(s, need, c.Scopes))
+					if need, ok := gated[coord]; ok {
+						if need = argScopes(coord, s, oc.Variables, need); !granted(c.Scopes, need) {
+							errs = append(errs, insufficientScopes(s, need, c.Scopes))
+						}
 					}
 				}
 				walk(s.SelectionSet)

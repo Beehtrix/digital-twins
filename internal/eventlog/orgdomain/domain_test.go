@@ -454,15 +454,36 @@ func TestOrgSettingsGateWhatMembersMayDo(t *testing.T) {
 		t.Errorf("create after the setting is off: error = %v, want ErrNotAllowed", err)
 	}
 
-	// bob administers his repo (as the creator he only has base read, so make
-	// him admin directly), but can't change its visibility until allowed.
-	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/bobs", User: "bob", Permission: orgdomain.Admin})
+	// bob administers his repo (its creator), but can't change its
+	// visibility until allowed.
 	vis := orgdomain.RepoVisibilityChanged{Repo: "acme/bobs", Visibility: orgdomain.Public}
 	if err := w.try("bob", vis); !errors.Is(err, eventlog.ErrNotAllowed) {
 		t.Errorf("visibility change by a repo admin: error = %v, want ErrNotAllowed", err)
 	}
 	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanChangeRepoVisibility: new(true)})
 	w.do("bob", vis)
+}
+
+// A member who creates an organisation's repository is its admin, through a
+// direct grant (believed: GitHub lists the creator as a direct admin
+// collaborator), whatever the base permission. An owner needs none and gets
+// none (captured: org-reads 016, sandbox-a's direct collaborators leave out
+// ghtwin-admin, who created it).
+func TestCreatorAdministersTheirRepository(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryPermission: new(orgdomain.None)})
+	w.do("bob", orgdomain.RepoCreated{Owner: "acme", Name: "bobs", Visibility: orgdomain.Private})
+	if p, _ := w.org.Permission("bob", "acme/bobs"); p != orgdomain.Admin {
+		t.Errorf("the creating member's permission = %q, want admin", p)
+	}
+	if err := w.try("alice", orgdomain.CollaboratorAdded{Repo: "acme/bobs", User: "bob", Permission: orgdomain.Write}); !errors.Is(err, eventlog.ErrExists) {
+		t.Errorf("granting the creator again: %v, want ErrExists (a direct collaborator)", err)
+	}
+	w.do("alice", orgdomain.RepoCreated{Owner: "acme", Name: "owned", Visibility: orgdomain.Private})
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/owned", User: "alice", Permission: orgdomain.Read}) // no direct grant yet
+	w.do("bob", orgdomain.RepoDeleted{Repo: "acme/bobs"})
 }
 
 // Card 066's settings: creation by visibility, deletion by repository
@@ -480,9 +501,8 @@ func TestOrgSettingsForRepositories(t *testing.T) {
 	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanCreateRepositories: new(true)})
 	w.do("bob", orgdomain.RepoCreated{Owner: "acme", Name: "pub", Visibility: orgdomain.Public})
 
-	// A repository admin may delete until the organisation says only owners.
-	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/pub", User: "bob", Permission: orgdomain.Admin})
-	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/priv", User: "bob", Permission: orgdomain.Admin})
+	// A repository admin (bob, as their creator) may delete until the
+	// organisation says only owners.
 	w.do("bob", orgdomain.RepoDeleted{Repo: "acme/pub"})
 	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanDeleteRepositories: new(false)})
 	if err := w.try("bob", orgdomain.RepoDeleted{Repo: "acme/priv"}); !errors.Is(err, eventlog.ErrNotAllowed) {

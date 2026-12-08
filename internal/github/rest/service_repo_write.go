@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -223,20 +224,20 @@ func (s *service) createRepo(ctx context.Context, x *exchange, v auth.Viewer, c 
 	return &oas.FullRepositoryHeaders{Location: oas.NewOptString(x.repoAPI(r.FullName())), Response: body}, nil
 }
 
-// checkRepoName answers for a name the twin won't create as asked. An empty
-// one is GitHub's 422 (believed: the message GitHub gives for a too-short
-// name). Any other name GitHub doesn't keep as sent (characters outside
-// letters, digits, '-', '_' and '.', or "." and "..") GitHub rewrites
-// ("my repo" becomes "my-repo") rather than refuses; its exact rule wasn't
-// captured, so the twin answers "not implemented" rather than guess.
+// checkRepoName answers for a name the twin won't create as asked
+// (orgdomain.CheckNewRepoName, the rule GraphQL's createRepository shares):
+// an empty one is GitHub's 422, and one GitHub would rewrite is "not
+// implemented".
 func (x *exchange) checkRepoName(name string) error {
-	if name == "" {
-		return x.validationFailed(msgCreateFailed, nameError("name is too short (minimum is 1 character)"))
-	}
-	if _, _, err := orgdomain.SplitRepo("x/" + name); err != nil {
+	err := orgdomain.CheckNewRepoName(name)
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, orgdomain.ErrNameTooShort):
+		return x.validationFailed(msgCreateFailed, nameError(orgdomain.NameTooShort))
+	default:
 		return x.notImplemented("a repository name GitHub would rewrite")
 	}
-	return nil
 }
 
 // ReposDelete is DELETE /repos/{owner}/{repo} (captured: new-repos 077 and

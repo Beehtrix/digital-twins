@@ -70,6 +70,7 @@ Done, with the email bodies and most of the hovercard believed: no capture had a
   - `org-users` stands at 92.2%;
   - not MET.
 - **Checks.** `mise run check` and `mise run verify` pass, `TestGhCLI` and `TestGhDifferential` included. `mise run fidelity` exits 0.
+- **Review fixes.** An organisation subject's "Member of" is looked up directly (`Reader.UserOrg`), so it appears however many organisations the user is in; before, a subject org beyond the first two was dropped.
 
 For later cards:
 

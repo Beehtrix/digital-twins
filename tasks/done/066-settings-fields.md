@@ -92,6 +92,7 @@ Done 2026-12-08, offline from `captures/` and the specs. It finishes the WIP com
   - recomputed after rebasing onto cards 067 and 072 (the numbers above are from before them): REST 43 of 139 implemented, recorded 93 and 84; GraphQL 182 of 501 fields, 1 of 19 mutations; values 156,632 compared, 145,316 matched, 10,217 not implemented, 396 fixable, 703 nothing to fix, 0 unexplained; not MET. Total over every scenario 76.3%, `new-repos` 83.8%.
 - **Merged with card 072's writes.** A create writes `repos.settings` as `DefaultRepoSettings` and takes the default-branch rule, beside 072's features and the Free plan's `has_wiki`, in one `applyRepoCreated`. Its permission is `checkCanCreateIn`'s visibility-aware rule and a delete honours `members_can_delete_repositories`, both through the domain (`TestCreateFollowsOrgSettings`). The 201 is the read less `temp_clone_token` and `security_and_analysis`, which GitHub adds only on a later GET (captured: `new-repos` 002 and 015 against 003 and 016). `createRepository` passes the viewer to `repoModel`.
 - **Checks.** `mise run verify` passes. `mise run fidelity` exits 0.
+- **Review fixes.** A member who creates a private repository now has a direct admin grant (card 072's review fix), so it counts toward `collaborators`, by the rule above. `body[*].size` is declared for the repository lists only (`Declared.Request`), not every list. A user's private repository has secret scanning and push protection off (believed), as the `security_and_analysis` comment said; REST shows it nowhere.
 
 For later cards:
 

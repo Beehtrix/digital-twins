@@ -27,30 +27,40 @@ const (
 // start as orgdomain.DefaultRepoSettings, and it is the root of its own fork
 // network.
 //
-// The features start as asked, GitHub's defaults where nothing was, but a
-// private repository in an organisation on GitHub Free has no wiki: has_wiki
-// is false even when created with the default (captured: new-repos 015,
-// private-sandbox and private-collab; backlog plan-derived-features has the
-// rest of what follows the plan).
+// The features start as asked, GitHub's defaults where nothing was. has_wiki
+// is what was asked: what reads show is derived (repoColumns' wikiShown).
 func applyRepoCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoCreated) error {
 	setUp := projection.FormatTime(ev.At.Add(orgdomain.SetupTime))
 	settings, err := settingsJSON(orgdomain.DefaultRepoSettings())
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description, homepage,
+	if err := execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description, homepage,
 			default_branch, is_empty, is_template, has_issues, has_projects, has_discussions, has_wiki,
 			settings, network_id, created_at, updated_at, pushed_at)
 		VALUES (?, `+ownerID+`, ?, ?, ?, ?, ?,
 			COALESCE(NULLIF(?, ''), (SELECT json_extract(settings, '$.default_repository_branch') FROM orgs WHERE actor_id = `+ownerID+`), ?),
-			?, ?, ?, ?, ?,
-			CASE WHEN ? = 'private' AND (SELECT plan_name FROM orgs WHERE actor_id = `+ownerID+`) = 'free' THEN 0 ELSE ? END,
+			?, ?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?)`,
 		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), string(p.Visibility), null(p.Description), null(p.Homepage),
 		p.DefaultBranch, key(p.Owner), orgdomain.DefaultBranchName,
 		b2i(!p.AutoInit), b2i(p.IsTemplate), b2i(boolOr(p.HasIssues, true)), b2i(boolOr(p.HasProjects, true)),
-		b2i(boolOr(p.HasDiscussions, false)), string(p.Visibility), key(p.Owner), b2i(boolOr(p.HasWiki, true)),
-		settings, ev.Seq, ts(ev), setUp, setUp)
+		b2i(boolOr(p.HasDiscussions, false)), b2i(boolOr(p.HasWiki, true)),
+		settings, ev.Seq, ts(ev), setUp, setUp); err != nil {
+		return err
+	}
+	return grantCreator(ctx, tx, ev, p)
+}
+
+// grantCreator is orgdomain's rule for who created a repository: a member
+// of the owning organisation who isn't an owner gets orgdomain.CreatorGrant
+// directly. In a user's account, or for an owner, it inserts nothing.
+func grantCreator(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoCreated) error {
+	return exec(ctx, tx, `INSERT INTO collaborations (repo_id, user_id, permission)
+		SELECT ?, u.id, ? FROM actors u JOIN orgs o ON o.actor_id = `+ownerID+`
+		WHERE u.login_key = ? AND u.kind = 'User' AND NOT EXISTS (SELECT 1 FROM memberships m
+			WHERE m.org_id = o.actor_id AND m.user_id = u.id AND m.state = 'active' AND m.role = ?)`,
+		ev.Seq, string(orgdomain.CreatorGrant), key(p.Owner), key(ev.Actor), string(orgdomain.RoleAdmin))
 }
 
 // boolOr is *p, or def when p is nil.

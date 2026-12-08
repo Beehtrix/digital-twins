@@ -132,7 +132,7 @@ Everything else (the many `*_enabled_for_new_repositories` flags, sponsors, proj
 
 | Event | Actor | Effect |
 | --- | --- | --- |
-| Repository created | Owner, or a member if the org allows it | Creates the repo, with an initial commit if requested, and GitHub's ten [default labels](domain-pull-requests.md#labels-and-milestones) (not on a fork). In the test org, members can't create repos |
+| Repository created | Owner, or a member if the org allows it | Creates the repo, with an initial commit if requested, a direct admin grant for a creating member who isn't an owner (derived from the actor, believed), and GitHub's ten [default labels](domain-pull-requests.md#labels-and-milestones) (not on a fork). In the test org, members can't create repos |
 | Settings changed (description, homepage, features, default branch, merge options) | Repo admin | Bumps `updated_at` |
 | Visibility changed (public to private and back) | Org owner, or repo admin if the org allows it | Changes who can see the repo. `internal` is a known gap |
 | Archived or unarchived | Repo admin | Sets `isArchived` |

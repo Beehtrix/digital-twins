@@ -28,6 +28,12 @@ const (
 // separate cause, so a repository starts empty unless AutoInit asks for the
 // initial commit. GitHub finishes creating it SetupTime later: that is its
 // updated_at and pushed_at, and the initial commit's date.
+//
+// A member who isn't an owner becomes the new repository's admin through a
+// direct grant, whatever the base permission: the consequence of who created
+// it, applied by the domain and the projection alike (CreatorGrant), never a
+// field of the event (believed: GitHub lists the creator as a direct admin
+// collaborator; captured for an owner, who gets no grant: org-reads 016).
 type RepoCreated struct {
 	Owner      string     `json:"owner"`
 	Name       string     `json:"name"`
@@ -43,7 +49,8 @@ type RepoCreated struct {
 	// CreateRepositoryInput, card 072): unset is GitHub's default (issues,
 	// projects and the wiki on, discussions off, not a template). They are
 	// the request, not the outcome: a private repository on GitHub Free
-	// has no wiki whatever was asked (orgproj's applyRepoCreated).
+	// shows no wiki whatever was asked (orgproj's wikiShown, derived at
+	// read time).
 	Homepage       string `json:"homepage,omitempty"`
 	HasIssues      *bool  `json:"has_issues,omitempty"`
 	HasProjects    *bool  `json:"has_projects,omitempty"`
@@ -51,6 +58,10 @@ type RepoCreated struct {
 	HasDiscussions *bool  `json:"has_discussions,omitempty"`
 	IsTemplate     bool   `json:"is_template,omitempty"`
 }
+
+// CreatorGrant is the direct permission a member who isn't an owner gets
+// on an organisation's repository they create (RepoCreated).
+const CreatorGrant = Admin
 
 // EventType implements eventlog.Payload.
 func (RepoCreated) EventType() eventlog.Type { return TypeRepoCreated }
@@ -85,6 +96,9 @@ func (p RepoCreated) apply(d *Domain, ev eventlog.Event) {
 	r := d.addRepo(p.Owner, p.Name, p.Visibility, ev.Seq)
 	r.defaultBranch = branch
 	r.setUpAt = ev.At.Add(SetupTime)
+	if r.ownerIsOrg && !d.orgs[fold(p.Owner)].isOwner(ev.Actor) {
+		r.collaborators[fold(ev.Actor)] = CreatorGrant
+	}
 	if p.AutoInit {
 		r.origin = &Origin{Name: p.Name, Description: p.Description, Creator: ev.Actor, CreatedAt: ev.At, Branch: branch}
 	}

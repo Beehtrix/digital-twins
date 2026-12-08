@@ -144,11 +144,51 @@ func TestCreateFollowsOrgSettings(t *testing.T) {
 	wantStatus(t, r, http.StatusForbidden, msgNeedOrgAdmin)
 	r = f.send(http.MethodPost, "alice", "/orgs/acme/repos", `{"name":"site","private":true}`)
 	wantStatus(t, r, http.StatusCreated, "")
-	r = f.get(world.Owner, "/repos/acme/site")
+	// Read back as the member who created it: she is its admin.
+	r = f.get("alice", "/repos/acme/site")
 	body := r.object(t)
 	if body["default_branch"] != "trunk" || body["allow_merge_commit"] != true || body["delete_branch_on_merge"] != false ||
 		body["web_commit_signoff_required"] != false || body["allow_forking"] != false {
 		t.Errorf("body: %s", r.Raw)
+	}
+	if perms, _ := body["permissions"].(map[string]any); perms["admin"] != true {
+		t.Errorf("the creator's permissions: %v", body["permissions"])
+	}
+}
+
+// TestCreatorIsAdmin: a member who creates an organisation's repository is
+// its admin through a direct grant, even when the base permission is none,
+// so she can read, list as a direct collaborator and delete it. The grant
+// counts toward the organisation's collaborators.
+func TestCreatorIsAdmin(t *testing.T) {
+	f := newBase(t)
+	f.append(`{"actor":"owen","type":"org_setting_changed","payload":{"org":"acme","default_repository_permission":"none","members_can_create_private_repositories":true}}
+{"actor":"dana","type":"token_issued","payload":{"token":"dana-delete","login":"dana","scopes":["repo","delete_repo"]}}`)
+	collaborators := func() float64 {
+		n, _ := f.get(world.Owner, "/orgs/acme").object(t)["collaborators"].(float64)
+		return n
+	}
+	before := collaborators()
+	r := f.send(http.MethodPost, "dana", "/orgs/acme/repos", `{"name":"site","private":true}`)
+	wantStatus(t, r, http.StatusCreated, "")
+	if perms, _ := r.object(t)["permissions"].(map[string]any); perms["admin"] != true || perms["push"] != true {
+		t.Errorf("the 201's permissions: %v", r.object(t)["permissions"])
+	}
+	r = f.get("dana", "/repos/acme/site")
+	if perms, _ := r.object(t)["permissions"].(map[string]any); r.Status != http.StatusOK || perms["admin"] != true {
+		t.Errorf("dana's read: %d %s", r.Status, r.Raw)
+	}
+	direct := f.get(world.Owner, "/repos/acme/site/collaborators?affiliation=direct")
+	if !strings.Contains(direct.Raw, `"login":"dana"`) || !strings.Contains(direct.Raw, `"role_name":"admin"`) || strings.Contains(direct.Raw, `"login":"owen"`) {
+		t.Errorf("direct collaborators: %s", direct.Raw)
+	}
+	// dana had no direct grant on a private repository before.
+	if a := collaborators(); a != before+1 {
+		t.Errorf("collaborators %v after the create, %v before", a, before)
+	}
+	r = f.send(http.MethodDelete, "token:dana-delete", "/repos/acme/site", "")
+	if r.Status != http.StatusNoContent {
+		t.Errorf("the creator's delete: %d %s", r.Status, r.Raw)
 	}
 }
 
@@ -223,5 +263,34 @@ func TestDeleteRefusals(t *testing.T) {
 			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodDelete, c.login, "/repos/"+c.repo, "") })
 			wantStatus(t, r, c.status, c.message)
 		})
+	}
+}
+
+// TestWikiFollowsPlanAndVisibility: a private repository of an organisation
+// on GitHub Free shows no wiki, whatever was asked, but what was asked is
+// kept: making it public, or the plan an upgrade, shows the wiki again.
+func TestWikiFollowsPlanAndVisibility(t *testing.T) {
+	f := newBase(t)
+	wiki := func() any { return f.get(world.Owner, "/repos/acme/web").object(t)["has_wiki"] }
+	wantStatus(t, f.send(http.MethodPost, world.Owner, "/orgs/acme/repos", `{"name":"web","private":true}`), http.StatusCreated, "")
+	if got := wiki(); got != false {
+		t.Errorf("private on Free: has_wiki %v", got)
+	}
+	f.append(`{"actor":"owen","type":"repo_visibility_changed","payload":{"repo":"acme/web","visibility":"public"}}`)
+	if got := wiki(); got != true {
+		t.Errorf("made public: has_wiki %v", got)
+	}
+	f.append(`{"actor":"owen","type":"repo_visibility_changed","payload":{"repo":"acme/web","visibility":"private"}}`)
+	if got := wiki(); got != false {
+		t.Errorf("private again: has_wiki %v", got)
+	}
+	f.append(`{"actor":"twin","type":"org_plan_set","payload":{"org":"acme","name":"team","space":976562499,"private_repos":10000,"seats":10}}`)
+	if got := wiki(); got != true {
+		t.Errorf("on Team: has_wiki %v", got)
+	}
+	// Asked for none, it has none on any plan.
+	wantStatus(t, f.send(http.MethodPost, world.Owner, "/orgs/acme/repos", `{"name":"nowiki","private":true,"has_wiki":false}`), http.StatusCreated, "")
+	if got := f.get(world.Owner, "/repos/acme/nowiki").object(t)["has_wiki"]; got != false {
+		t.Errorf("asked for no wiki: has_wiki %v", got)
 	}
 }

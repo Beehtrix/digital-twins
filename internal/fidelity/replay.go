@@ -105,6 +105,7 @@ func Replay(ctx context.Context, rec *Recording, world World, topic func(Step) s
 		for i := range res.Divergences {
 			d := &res.Divergences[i]
 			d.Scenario, d.Step, d.File, d.Area = rec.Header.Recording, s.N, s.File, res.Area
+			d.Request = s.Request.Method + " " + s.Request.Path
 		}
 		out = append(out, res)
 	}

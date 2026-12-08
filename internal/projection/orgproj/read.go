@@ -102,7 +102,9 @@ type Repo struct {
 // and its repositories read every feature disabled), read as they are now
 // rather than when the repository was created; a user's public repository
 // has secret scanning and push protection on, as GitHub turns them on for
-// every user's public repository (captured: ghtwin-admin/sandbox-a, a fork).
+// every user's public repository (captured: ghtwin-admin/sandbox-a, a fork),
+// and off on a user's private one (believed: none is captured, and REST
+// shows the field on neither a private repository's page nor a user's list).
 // Non-provider patterns and validity checks need GitHub Advanced Security,
 // which nothing turns on.
 type SecurityAndAnalysis struct {
@@ -111,10 +113,11 @@ type SecurityAndAnalysis struct {
 }
 
 // security derives a repository's SecurityAndAnalysis from its owner's
-// settings, nil for a user's repository.
-func security(org *orgdomain.Settings) SecurityAndAnalysis {
+// settings (org, nil for a user's repository) and its visibility now.
+func security(org *orgdomain.Settings, vis orgdomain.Visibility) SecurityAndAnalysis {
 	if org == nil {
-		return SecurityAndAnalysis{SecretScanning: true, SecretScanningPushProtection: true}
+		public := vis == orgdomain.Public
+		return SecurityAndAnalysis{SecretScanning: public, SecretScanningPushProtection: public}
 	}
 	return SecurityAndAnalysis{
 		DependabotSecurityUpdates:    org.DependabotSecurityUpdatesForNewRepos,
@@ -210,7 +213,7 @@ func NewReader(p *projection.Projection) *Reader { return &Reader{p: p} }
 const (
 	repoColumns = `r.id, o.id, o.kind, o.login, r.name, r.visibility, r.description, r.homepage, r.default_branch,
 		r.is_empty, r.archived, r.disabled, r.fork, r.parent_id, r.is_template,
-		r.has_issues, r.has_wiki, r.has_projects, r.has_discussions, r.has_pull_requests,
+		r.has_issues, ` + wikiShown + `, r.has_projects, r.has_discussions, r.has_pull_requests,
 		r.created_at, r.updated_at, r.pushed_at, r.open_issues,
 		COALESCE(rp.permission, 'read'),
 		r.settings, (SELECT settings FROM orgs WHERE actor_id = r.owner_id), r.size,
@@ -218,6 +221,15 @@ const (
 	repoFrom    = ` FROM repos r JOIN actors o ON o.id = r.owner_id` + ViewerJoin
 	repoVisible = RepoVisible
 )
+
+// wikiShown is whether a repository r shows a wiki: as asked (has_wiki),
+// except that a private repository of an organisation on GitHub Free has
+// none (captured: new-repos 015, private-sandbox and private-collab).
+// Derived at read time, so a visibility change or a plan change shows it
+// (believed: GitHub keeps the setting and gates it on the plan; backlog
+// plan-derived-features has the rest of what follows the plan).
+const wikiShown = `CASE WHEN r.visibility = 'private'
+			AND (SELECT plan_name FROM orgs WHERE actor_id = r.owner_id) = 'free' THEN 0 ELSE r.has_wiki END`
 
 // ViewerJoin joins the viewer's permission row (rp) to a query on a repository
 // r, and RepoVisible keeps the rows the viewer may see: public, or with a row.
@@ -311,7 +323,7 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 	}
 	r.Settings = r.Settings.Effective(r.Visibility, org)
 	if r.Permission == orgdomain.Admin {
-		r.Security = new(security(org))
+		r.Security = new(security(org, r.Visibility))
 	}
 	r.Description, r.Homepage = nullable(desc), nullable(home)
 	r.IsEmpty, r.Archived, r.Disabled, r.Fork, r.IsTemplate = empty != 0, archived != 0, disabled != 0, fork != 0, tmpl != 0

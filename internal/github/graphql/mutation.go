@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
@@ -46,6 +47,10 @@ func unprocessable(format string, args ...any) error {
 // no GitHub answer for: a twin bug, never a guess.
 var errUnmapped = errors.New("the domain refused a mutation its resolver doesn't map")
 
+// errNoWriter means the resolver was built without a writer, so it serves
+// reads only: a mutation is a twin wiring bug, not a domain refusal.
+var errNoWriter = errors.New("the resolver has no writer")
+
 // refusals map the domain's refusal of a mutation to GitHub's error. A nil
 // one leaves that refusal unmapped.
 type refusals struct {
@@ -59,7 +64,7 @@ type refusals struct {
 // with the clock's now. The projection has applied it when command returns.
 func (r *Resolver) command(ctx context.Context, field string, p eventlog.Payload, rf refusals) error {
 	if r.writer == nil {
-		return fmt.Errorf("%w: %s has no writer", errUnmapped, field)
+		return fmt.Errorf("%w: %s", errNoWriter, field)
 	}
 	_, err := r.writer.Append(string(viewerOf(ctx)), p)
 	if err == nil {
@@ -139,9 +144,12 @@ func (m mutationResolver) CreateRepository(ctx context.Context, input model.Crea
 	if input.TeamID != nil {
 		return nil, notImplementedArg("Mutation.createRepository(input: {teamId})")
 	}
-	if _, _, err := orgdomain.SplitRepo("x/" + input.Name); err != nil {
-		// GitHub rewrites such a name rather than refusing it (REST's
-		// checkRepoName): not captured, so not guessed.
+	// The rule REST's creates share (orgdomain.CheckNewRepoName). An empty
+	// name is UNPROCESSABLE in REST's words, capitalised as for a taken
+	// name (believed).
+	if err := orgdomain.CheckNewRepoName(input.Name); errors.Is(err, orgdomain.ErrNameTooShort) {
+		return nil, unprocessable("%s", capitalise(orgdomain.NameTooShort))
+	} else if err != nil {
 		return nil, notImplementedArg("Mutation.createRepository(input: {name}) with a name GitHub would rewrite")
 	}
 	p := orgdomain.RepoCreated{
@@ -184,6 +192,15 @@ func (r *Resolver) ownerOf(ctx context.Context, id string) (string, error) {
 		}
 	}
 	return "", notFound("Could not resolve to a node with the global id of '%s'.", id)
+}
+
+// capitalise is s with its first letter upper case, as GraphQL's messages
+// start where REST's errors[] messages don't (s is ASCII).
+func capitalise(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // unlessDefault is p, or nil when it is def (or nil).

@@ -1,7 +1,9 @@
 package graphql
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
@@ -36,6 +38,12 @@ func TestCreateRepository(t *testing.T) {
 		r = f.ask("frank", `mutation { createRepository(input: {name: "blog", visibility: PUBLIC}) { repository { nameWithOwner } } }`)
 	}, twintest.Want{Actor: "frank", Payload: orgdomain.RepoCreated{Owner: "frank", Name: "blog", Visibility: orgdomain.Public, HasWiki: new(false)}})
 	r.want(t, `{"createRepository":{"repository":{"nameWithOwner":"frank/blog"}}}`)
+
+	// A member who creates one is its admin, even with no base permission.
+	f.append(`{"actor":"owen","type":"org_setting_changed","payload":{"org":"acme","default_repository_permission":"none","members_can_create_private_repositories":true}}`)
+	r = f.ask("dana", fmt.Sprintf(`mutation { createRepository(input: {name: "site", ownerId: %q, visibility: PRIVATE}) { repository { nameWithOwner viewerPermission } } }`, acme))
+	r.want(t, `{"createRepository":{"repository":{"nameWithOwner":"acme/site","viewerPermission":"ADMIN"}}}`)
+	f.ask("dana", `{ repository(owner: "acme", name: "site") { viewerPermission } }`).want(t, `{"repository":{"viewerPermission":"ADMIN"}}`)
 }
 
 // TestCreateRepositoryRefusals: each is an error at the mutation's path,
@@ -43,7 +51,8 @@ func TestCreateRepository(t *testing.T) {
 func TestCreateRepositoryRefusals(t *testing.T) {
 	f := newBase(t)
 	acme := str(obj(obj(f.ask(world.Owner, `{ organization(login: "acme") { id } }`).Data)["organization"])["id"])
-	f.append(`{"actor":"alice","type":"token_issued","payload":{"token":"alice-gist","login":"alice","scopes":["gist"]}}`)
+	f.append(`{"actor":"alice","type":"token_issued","payload":{"token":"alice-gist","login":"alice","scopes":["gist"]}}
+{"actor":"owen","type":"token_issued","payload":{"token":"owen-public","login":"owen","scopes":["public_repo"]}}`)
 	nobody := ids.Node(ids.Organization, 999999)
 	cases := []struct {
 		name, login, input, typ, message string
@@ -54,6 +63,8 @@ func TestCreateRepositoryRefusals(t *testing.T) {
 		{"an owner that isn't there", world.Owner, fmt.Sprintf(`{name: "x", ownerId: %q, visibility: PUBLIC}`, nobody), typeNotFound,
 			"Could not resolve to a node with the global id of '" + nobody + "'."},
 		{"internal visibility", world.Owner, `{name: "x", visibility: INTERNAL}`, typeNotImplemented, ""},
+		{"an empty name", world.Owner, `{name: "", visibility: PUBLIC}`, typeUnprocessable, "Name is too short (minimum is 1 character)"},
+		{"a name GitHub rewrites", world.Owner, `{name: "my repo", visibility: PUBLIC}`, typeNotImplemented, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -71,11 +82,43 @@ func TestCreateRepositoryRefusals(t *testing.T) {
 			r.wantData(t, `{"createRepository":null}`)
 		})
 	}
-	// A token without repo or public_repo is refused before the mutation runs.
-	twintest.WantNothingAppended(t, f.tw, func() {
-		r := f.ask("token:alice-gist", `mutation { createRepository(input: {name: "x", visibility: PUBLIC}) { repository { id } } }`)
-		if len(r.Errors) != 1 || str(r.Errors[0]["type"]) != typeInsufficientScopes || r.Data != nil {
-			t.Errorf("want INSUFFICIENT_SCOPES and no data: %s", r.Raw)
-		}
-	})
+	// A token without repo or public_repo is refused before the mutation
+	// runs, and so is a public_repo token asking for a private repository
+	// (as REST's create, believed), whether the visibility is written in the
+	// document or passed as a variable.
+	for _, c := range []struct {
+		name, login, query string
+		vars               map[string]any
+		need               string
+	}{
+		{"no repo or public_repo", "token:alice-gist", `mutation { createRepository(input: {name: "x", visibility: PUBLIC}) { repository { id } } }`, nil, "'public_repo', 'repo'"},
+		{"public_repo, for a private one", "token:owen-public", `mutation { createRepository(input: {name: "x", visibility: PRIVATE}) { repository { id } } }`, nil, "'repo'"},
+		{"public_repo, for a private one in a variable", "token:owen-public",
+			`mutation($v: RepositoryVisibility!) { createRepository(input: {name: "x", visibility: $v}) { repository { id } } }`, map[string]any{"v": "PRIVATE"}, "'repo'"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			twintest.WantNothingAppended(t, f.tw, func() {
+				r := f.askVars(c.login, c.query, c.vars)
+				if len(r.Errors) != 1 || str(r.Errors[0]["type"]) != typeInsufficientScopes || r.Data != nil ||
+					!strings.Contains(str(r.Errors[0]["message"]), "The 'createRepository' field requires one of the following scopes: ["+c.need+"]") {
+					t.Errorf("want INSUFFICIENT_SCOPES needing %s and no data: %s", c.need, r.Raw)
+				}
+			})
+		})
+	}
+	// public_repo is enough for a public one.
+	if r := f.ask("token:owen-public", `mutation { createRepository(input: {name: "pub", visibility: PUBLIC}) { repository { nameWithOwner } } }`); len(r.Errors) != 0 {
+		t.Errorf("a public create with public_repo: %s", r.Raw)
+	}
+}
+
+// A resolver built without a writer (a read-only use of the package) says
+// so, rather than claiming the domain refused the mutation.
+func TestMutationWithoutWriter(t *testing.T) {
+	t.Parallel()
+
+	err := (&Resolver{}).command(t.Context(), "createRepository", orgdomain.RepoCreated{Owner: "acme", Name: "x"}, refusals{})
+	if !errors.Is(err, errNoWriter) || errors.Is(err, errUnmapped) {
+		t.Errorf("error = %v, want errNoWriter", err)
+	}
 }

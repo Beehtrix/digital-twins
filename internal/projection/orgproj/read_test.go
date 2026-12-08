@@ -144,3 +144,33 @@ func TestFutureTokenIsNoCredentialYet(t *testing.T) {
 		t.Errorf("after its time = %q, %v; want bob", got, err)
 	}
 }
+
+// TestUserRepoSecurity: GitHub turns secret scanning and push protection on
+// for every user's public repository (captured: ghtwin-admin/sandbox-a), not
+// for a private one (believed: none is captured), so the twin derives them
+// from the visibility as it is now.
+func TestUserRepoSecurity(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	rd := orgproj.NewReader(w.proj)
+	w.do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "pub", Visibility: orgdomain.Public})
+	w.do("dave", orgdomain.RepoCreated{Owner: "dave", Name: "priv", Visibility: orgdomain.Private})
+	for _, c := range []struct {
+		repo string
+		want bool
+	}{{"dave/pub", true}, {"dave/priv", false}} {
+		r, err := rd.Repo(ctx, "dave", c.repo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Security == nil || r.Security.SecretScanning != c.want || r.Security.SecretScanningPushProtection != c.want {
+			t.Errorf("%s: security %+v, want secret scanning and push protection %t", c.repo, r.Security, c.want)
+		}
+	}
+	w.do("dave", orgdomain.RepoVisibilityChanged{Repo: "dave/priv", Visibility: orgdomain.Public})
+	if r, err := rd.Repo(ctx, "dave", "dave/priv"); err != nil || !r.Security.SecretScanning {
+		t.Errorf("made public: %+v %v", r.Security, err)
+	}
+}

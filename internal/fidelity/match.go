@@ -33,6 +33,8 @@ type Divergence struct {
 	Step     int
 	File     string
 	Area     string
+	// Request is the step's request, "METHOD path?query" as recorded.
+	Request string
 	// Where is "status", "header <name>" or "body<path>", such as
 	// body.data.repository.pullRequests.edges[0].node.number.
 	Where  string

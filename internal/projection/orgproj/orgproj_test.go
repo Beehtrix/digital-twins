@@ -89,6 +89,8 @@ type step struct {
 // story continues base with one event of every remaining type.
 func story() []step {
 	return []step{
+		// A member creates a repository: its admin, by a direct grant.
+		{"bob", orgdomain.RepoCreated{Owner: "acme", Name: "bobs", Visibility: orgdomain.Private}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
 		{"bob", orgdomain.UserTwoFactorSet{Login: "bob", Method: orgdomain.TwoFactorSMS}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Company: new("Acme"), Blog: new("https://bob.example"), Hireable: new(true), Pronouns: new("he/him")}},

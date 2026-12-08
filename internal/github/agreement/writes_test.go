@@ -64,15 +64,19 @@ func TestWritesReadBackAcrossAPIs(t *testing.T) {
 	wantSeen(t, en, "erin", "frank/made-by-graphql", true)
 	wantSeen(t, en, "", "frank/made-by-graphql", true)
 
-	// REST deletes each; neither API shows it to anyone.
+	// REST deletes each, with a token that has delete_repo (frank's base
+	// token hasn't); neither API shows it to anyone. acme/api is the base
+	// world's busiest repository, with everything that goes with it.
+	en.appendEvents(`{"actor":"frank","type":"token_issued","payload":{"token":"frank-delete","login":"frank","scopes":["repo","delete_repo"]}}`)
 	for _, d := range []struct{ repo, token string }{
 		{"acme/made-by-rest", owen.Token},
+		{"frank/made-by-graphql", "frank-delete"},
 		{"acme/api", owen.Token},
 	} {
 		if r := cl.send(http.MethodDelete, "/repos/"+d.repo, d.token, "", ""); r.status != http.StatusNoContent {
 			t.Fatalf("REST delete %s: %d %s", d.repo, r.status, r.raw)
 		}
-		for _, login := range []string{"owen", "alice", "erin"} {
+		for _, login := range []string{"owen", "alice", "erin", "frank", ""} {
 			wantSeen(t, en, login, d.repo, false)
 		}
 	}

@@ -1,6 +1,7 @@
 package orgdomain
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -120,6 +121,36 @@ func validLogin(login string) error {
 func validRepoName(name string) error {
 	if !repoPattern.MatchString(name) || name == "." || name == ".." {
 		return fmt.Errorf("%w: %q is not a valid repository name", eventlog.ErrInvalid, name)
+	}
+	return nil
+}
+
+// Why a name asked for at creation isn't created as sent (CheckNewRepoName).
+var (
+	// ErrNameTooShort is an empty name, which GitHub refuses (believed: its
+	// message for a too-short name, NameTooShort).
+	ErrNameTooShort = errors.New("repository name is empty")
+	// ErrNameRewritten is a name GitHub doesn't keep as sent (characters
+	// outside letters, digits, '-', '_' and '.', or "." and ".."): GitHub
+	// rewrites it ("my repo" becomes "my-repo") rather than refusing it. Its
+	// exact rule wasn't captured, so both APIs answer "not implemented"
+	// rather than guess.
+	ErrNameRewritten = errors.New("a repository name GitHub would rewrite")
+)
+
+// NameTooShort is GitHub's message for ErrNameTooShort, as REST's 422
+// errors[] words it (believed); GraphQL capitalises it.
+const NameTooShort = "name is too short (minimum is 1 character)"
+
+// CheckNewRepoName is the rule REST's creates and GraphQL's createRepository
+// share for the name a caller asks for: nil, ErrNameTooShort or
+// ErrNameRewritten.
+func CheckNewRepoName(name string) error {
+	if name == "" {
+		return ErrNameTooShort
+	}
+	if validRepoName(name) != nil {
+		return fmt.Errorf("%w: %q", ErrNameRewritten, name)
 	}
 	return nil
 }
